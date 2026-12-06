@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 401FE94F-FE4C-4167-A318-4D12A6DB6934
+:END:
+#+title: Task: Store the repository's writes through the write function
+#+description: The generated repository stores put, put_many and in-process sets through the write function, sending each part as one binary array through ores.database, with a bound the use case configures; no new repository method.
+#+type: task
+#+level: s1
+#+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The generated repository stores put, put_many and in-process sets through the write function, sending each part as one binary array through ores.database, with a bound the use case configures; no new repository method.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- A repository test writes, rewrites unchanged and changes a set, has a failed claim refused with its outcome, and honours a configured bound above the protocol's 1,000.
+- The cost of a batch of one, including the plan-cache discard, is measured on a pooled backend and recorded.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

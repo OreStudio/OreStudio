@@ -637,6 +637,7 @@ a burst of ticks at a chosen rate and times the drain.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where this record measures the write ceiling that the set-based write removes.
 - [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — the target this record led to.
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note of the cluster.
 - [[id:A600B721-6BE3-4750-AF03-2438C3A06F94][Carry one hundred thousand feeds on the data path]] — the story that commissioned it.

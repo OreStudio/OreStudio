@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: CB392B81-1D33-45FB-BB3B-8B34352B8D2A
+:END:
+#+title: Bulk writes
+#+description: Structure note for writing many rows at once: the use cases, the principles, the set-based write of a temporal entity, the DQ publication route that feeds it, the append-only tick store beside it, and the guards it keeps.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:database:bulk:structure_note:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+* Summary
+
+A bulk write stores many rows in one act, and in ORE Studio it takes one of two
+forms, decided by whether the table keeps a history. A table with no temporal
+axis, such as the tick store or a report's result tables, is loaded by binary
+=COPY= with no trigger. A temporal entity is written through its generated write
+function, which validates, versions, closes and inserts a whole set in a few
+statements; every writer in the tree uses it, from a person's edit to the
+publication of a staged DQ dataset. This note orders the pages a reader needs to
+understand both forms: the principles, the rules a set write keeps, the write
+itself, the routes that feed it, and the guards around it.
+
+* Detail
+
+** Terms
+
+- /Set/ --- the rows one call writes. An edit is a set of one.
+- /Write function/ --- =ores_<component>_<plural>_write_fn=, the generated function
+  through which every writer in the tree stores a set of a temporal entity.
+- /Bound/ --- the most rows one call or one request may carry. A request on the bus
+  carries at most 1,000; a write function's bound is set by its use case.
+- /Staging table/ --- a DQ artefact table, =ores_dq_<plural>_artefact_tbl=, which
+  holds a dataset's rows until a publication writes them on. The word means
+  nothing else in this cluster.
+- /Close/ --- setting =valid_to= on the current row a new row replaces.
+
+** The sequence
+
+1. [[id:BBD43BF2-9FEE-42B0-A667-9468AF759DC2][Data-Oriented Design in ORE Studio]]
+   --- the principle: batch over per-object.
+2. [[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS entity protocol specification]],
+   /Batching/ --- what a batch means to a caller: one transaction, a claim per
+   element, one intent, a bound, and the single write as the batch of one.
+3. [[id:81AB065B-E6EB-4CC2-BB18-F3FD2652EC47][PostgreSQL: Database Architecture and Conventions]],
+   /Insert trigger patterns/ --- the rules a row of a temporal entity must meet,
+   in their order.
+4. [[id:CE4752C0-7A3C-46B4-AC97-922C5B940BB1][Optimistic Concurrency Versioning]]
+   --- what a claim about a version means.
+   [[id:5724BDE2-7FA4-4667-9129-2D9DD7783AB2][Repository-mediated writes to entity tables]]
+   --- who may write an entity table: its repository, whose store half the write
+   function is.
+5. [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]
+   --- the write function: its use cases, its steps, the replica role, its
+   privileges, its transport and bound, and its notice. The centre of the cluster.
+6. [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]]
+   and [[id:F05B779F-769B-49D5-B369-D2AAC029B36D][DQ Bundle Publication Pipeline]]
+   --- the route from a staging table to the owning table, whose last step is a
+   call of the write function.
+7. [[id:BCD7D253-8B1E-4887-B476-EDD3EDE01BE6][Ticks reach the store through sharded binary COPY in bounded batches]]
+   --- the other form: an append-only table with no trigger, loaded by =COPY=.
+8. [[id:12CE932E-6562-4D4D-A66E-C910E6423ED1][Report processing data characteristics]]
+   --- the same form for a report's result files.
+
+** The guards
+
+- [[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the information flow]]
+  --- the scope a write function applies itself, because its owner bypasses the
+  policy.
+- [[id:07177FE0-F0B9-44E8-B67C-CEAA6DCC696A][RLS and permission exceptions register]]
+  --- where a write that needs an exception to the policy is recorded.
+- [[id:B28747DF-A735-1C84-4E43-11ADFA8B05E3][PostgreSQL Row-Level Security]]
+  --- the policy a write function's owner bypasses and therefore restates.
+- [[id:42930B6A-544A-4F7E-ACF4-9ABC60F2B408][The environments share the database through a transaction pooler]]
+  --- why a write keeps nothing beyond its transaction.
+- [[id:E11DB09A-328A-476A-A71B-8E303A68D07D][Classification of store errors by retryability]]
+  --- what a caller does when a set is refused.
+- [[id:4A7B2C8E-F391-4D5A-B6E0-1C9D3F7A5B2E][Eventing Pipeline]] and
+  [[id:F489BD14-CB2D-445F-9EDC-0CF4AC7F2A42][Change notification]] --- how the notice
+  of a set reaches services and screens.
+
+** The record
+
+- [[id:9026E024-4E21-486A-9908-8715110E61CB][Investigation: The set-based write design record]]
+  --- the measurements and the mechanisms set aside.
+- [[id:4E423566-F61B-4D0F-8787-25E4EEB4887C][Investigation: The tick ingest pipeline design record]]
+  --- the write ceiling of the observation table and the append-only answer.
+- [[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]]
+  --- the same ceiling on the trading schema.
+
+* See also
+
+- [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]] --- the parent cluster: where the durable data lives.
+- [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] --- contrasts: how a service reaches the database and how ticks reach the store; bulk writes are its write side.
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] --- exemplifies: the fixing ingest and its replay, the first use of the write function.

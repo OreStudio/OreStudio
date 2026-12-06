@@ -1,0 +1,365 @@
+:PROPERTIES:
+:ID: FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58
+:END:
+#+title: Set-based writes of temporal entities
+#+description: One generated write function per temporal entity, through which every writer in the tree stores a set of rows: it does the row triggers' work once for the set under the replica role, keeps every constraint and every tenancy rule, and serves edits, ingests, DQ publication, trade population, imports and migrations alike.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:database:codegen:bitemporality:bulk:security:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+* Summary
+
+A temporal entity is written through one generated function, and a set of rows is
+the unit of every write: an edit is a set of one, an ingest or a publication a set
+of thousands. The function does for the whole set, in a few statements, what the
+entity's row triggers do one row at a time --- check the tenant and the party,
+validate references, check claims and assign versions, close the current rows and
+insert the new ones --- and announces the change once. It runs with
+=session_replication_role= set to =replica= for the length of the call, so no row
+trigger repeats that work, while every unique and exclusion constraint still holds.
+The function, the row triggers, the repository and the DQ publish function are all
+generated from the entity's model, so the rules have one source and the writers
+have one way in. The design serves seven use cases, from a person's edit to the
+publication of a staged dataset and the population of a million trades, and it
+leaves the append-only stores, which have no temporal axis, to plain =COPY=.
+
+* Detail
+
+** The use cases
+
+#+caption: The seven use cases that write a set of a temporal entity, each of which includes the one write the entity's function performs.
+[[proj:doc/knowledge/architecture/set_based_write_use_cases.png]]
+
+Source: [[./set_based_write_use_cases.puml][=set_based_write_use_cases.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/set_based_write_use_cases.puml=.
+
+#+ATTR_HTML: :class hug-leading
+| Use case | Writer | Typical set | Where it is described |
+|----------+--------+-------------+-----------------------|
+| UC1 Edit a few rows | a person through a screen, the shell or HTTP, as =put= or =put_many= | 1 to 1,000 rows | [[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS entity protocol specification]] |
+| UC2 Ingest fixings | the market data adapter, live or replaying cached history | up to hundreds of thousands | [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] |
+| UC3 Store derived observations | a derived source, such as derived FX volatility | thousands a run | [[id:4E2AD35F-121F-452F-8D01-8B27723022B8][Read a batch of rows in one query]] |
+| UC4 Publish a staged dataset | the DQ publication workflow, into the owning service | tens to hundreds of thousands | [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]], [[id:F05B779F-769B-49D5-B369-D2AAC029B36D][DQ Bundle Publication Pipeline]] |
+| UC5 Populate trades | the trade population generator, through =ores.trading= | up to a million trades | [[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]] |
+| UC6 Apply an import | the importer, once a person has reviewed it | a portfolio or a convention set | [[id:4FD3AE3D-27DE-4984-890A-CD78852D32FC][Review an import before it is applied]] |
+| UC7 Rewrite rows in a migration | a schema migration | a table | [[id:D7943D7E-2889-4C6B-857A-C382DBF755BA][the bond relational model task]] |
+
+Two stores are outside this page because they have no temporal axis. Ticks go to
+an append-only table by sharded binary =COPY=
+([[id:BCD7D253-8B1E-4887-B476-EDD3EDE01BE6][Ticks reach the store through sharded binary COPY in bounded batches]]),
+and the result files of a report are loaded into narrow tables written once
+([[id:12CE932E-6562-4D4D-A66E-C910E6423ED1][Report processing data characteristics]]).
+Neither closes a row a key replaces, which is the work that makes a temporal write
+expensive.
+
+** What a set write must keep
+
+The write function introduces no rule about what a row may be. It keeps five rules that other pages own.
+
+1. *The trigger contract.* An insert trigger validates the tenant, the references,
+   the change reason and the actor, in that order, before it manages the version
+   and the validity window
+   ([[id:81AB065B-E6EB-4CC2-BB18-F3FD2652EC47][PostgreSQL: Database Architecture and Conventions]],
+   /Insert trigger patterns/). The function applies the same checks in the same
+   order, each as one statement over the set.
+2. *The protocol's batch.* A batch is one transaction, each element states its own
+   precondition, the intent is stated once, and a batch of one is the single write
+   ([[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS entity protocol specification]],
+   /Batching/). The function is called with a set, so the single write and the
+   batch reach the store the same way.
+3. *The claims of a batch.* Every row states what it believes of the current row:
+   that none exists, that it holds a version, or that whatever is current is
+   replaced
+   ([[id:DBCB9D0E-2592-4968-95FC-A2EE2C3536AD][Make every generated batch write check its claims]];
+   [[id:CE4752C0-7A3C-46B4-AC97-922C5B940BB1][Optimistic Concurrency Versioning]]).
+   The function checks all of them in one join against the locked current rows.
+4. *The publish contract.* A publication accepts the modes =upsert=, =insert_only=
+   and =replace_all=, skips a row it already holds unchanged, closes with
+   =clock_timestamp()= and returns the count of each action
+   ([[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]],
+   /The publish function/). The write function takes those modes and returns those
+   counts, so every writer skips a row the table already holds unchanged, and a repeated
+   publication adds no version.
+5. *Tenancy.* A row belongs to the session's tenant, or to the system tenant when a
+   system-tenant session publishes shared data, and a party-owned row to a party
+   the session may write
+   ([[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the information flow]];
+   [[id:7287B58F-964C-4D42-8EC4-6C5DA53EEE2D][Reference data classification by publication level]]).
+
+** One write function per entity
+
+#+caption: Codegen renders the entity model's knobs into the row triggers, the write function and its callers; every caller in the tree writes through the function, and the row triggers guard any other write.
+[[proj:doc/knowledge/architecture/set_based_write_components.png]]
+
+Source: [[./set_based_write_components.puml][=set_based_write_components.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/set_based_write_components.puml=.
+
+The function is named =ores_<component>_<plural>_write_fn=. It takes the rows as one
+array per written column, the mode, the change intent and, for =replace_all=, the
+scope it closes; it returns one row per action with its count. Codegen renders
+it from the =* SQL= section of the entity's model
+([[id:729E44CA-6AB7-4ADB-BA54-B1AD5A12DD27][Codegen entity meta-model — SQL]]),
+the same knobs that render the row triggers, so a row written either way meets the
+same rules.
+
+Every writer in the tree calls it:
+
+- the generated repository, for =put= and =put_many= and for in-process callers
+  such as an ingest, a population or an import (UC1, UC2, UC3, UC5, UC6);
+- the generated DQ publish function, which reads the dataset's artefact rows and
+  passes them on with the dataset's mode (UC4);
+- a migration or a seed script, which calls the function rather than inserting
+  (UC7).
+
+The write function is the store half of the entity's repository. The rule that
+only an entity's generated repository writes its table
+([[id:5724BDE2-7FA4-4667-9129-2D9DD7783AB2][Repository-mediated writes to entity tables]])
+holds unchanged: the repository states the claims, the audit and the scope, and
+its write function, generated from the same model, is the one SQL that stores
+them. The =entity_writes= check admits a write function for its own entity's
+table and for no other, and the publish functions, which write entity tables
+directly today, leave the ratchet baseline once they call it.
+
+The row triggers stay on the table. They guard a write that does not come through
+the function, such as an operator's statement in =psql=, and they are what such a
+write is checked by. Because the function sets the replica role, they do not fire
+during its call, so no row is checked twice.
+
+The DQ publish function becomes generated as part of this design. Its contract
+already matches the write function's, and the capture to generate it
+([[id:53116563-2667-48CD-941E-8521D3E42CBC][Codegen facet: generate the DQ publish-from-dq pattern]])
+is the same work: a generated publish function is the artefact read plus one call.
+The sanctioned cross-service read of the artefact table stays exactly as
+[[id:F05B779F-769B-49D5-B369-D2AAC029B36D][DQ Bundle Publication Pipeline]] states it.
+
+** The steps of a call
+
+#+caption: One call of a write function: the bound, the set-based validation in the order of the trigger contract, the claims and versions, the close and the insert, and the notice.
+[[proj:doc/knowledge/architecture/set_based_write_steps.png]]
+
+Source: [[./set_based_write_steps.puml][=set_based_write_steps.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/set_based_write_steps.puml=.
+
+1. *Bound.* A set larger than the function's bound is refused as
+   =batch_too_large=, before anything is read.
+2. *Materialise.* The column arrays are zipped into rows by one multi-argument
+   =unnest=, kept in a table that lives for the call, and analysed, so that the
+   joins that follow are planned on the set's real size.
+3. *Scope.* A row whose tenant or party the session may not write refuses the set.
+4. *References, change reason and actor.* Each reference the model states is an
+   anti-join against the referenced table's current rows; each validation function
+   the trigger calls is applied to the distinct values of its column, not to every
+   row.
+5. *Duplicates.* A key that appears twice in the set refuses it, as the batch write
+   already does.
+6. *Claims and versions.* The current rows of the set's keys are locked in key
+   order, each row's claim is checked against them, and a failed claim raises the
+   outcome the trigger raises today, =already_exists= or =version_conflict=, naming
+   the key. Each key gets its current version plus one, or 1.
+   Two calls that create the same new key at once lock nothing, because no current
+   row exists; the second waits on the current-row unique index and then fails with
+   a unique violation, which the store classes as refused, as it does on the row
+   path today
+   ([[id:E11DB09A-328A-476A-A71B-8E303A68D07D][Classification of store errors by retryability]]).
+7. *Unchanged rows.* A row equal to the current row of its key is dropped and
+   counted as skipped.
+8. *Close and insert.* One =UPDATE= closes the current row of every changed key and
+   one =INSERT= writes the new rows. Both use one =clock_timestamp()= taken for the
+   call, so a later call in the same transaction closes what an earlier one wrote,
+   which is why the triggers use =clock_timestamp()= and not =current_timestamp=
+   ([[id:4AAD3581-CFA7-4B44-A2DD-0236784E939F][Time and Timestamps]]).
+   =performed_by= and =acting_agent= are computed once.
+9. *Parent touch.* A child of a composite entity bumps its parent's version in the
+   same transaction
+   ([[id:BA159E88-74EB-4401-91CC-1DE7DF5AE50A][Temporal Composite Entity Versioning: Target State]]).
+   Under the replica role the parent's trigger would not fire, so a child's write
+   function touches each distinct parent of its set once, through the parent's
+   write function, which takes the parent's lock as the trigger does.
+10. *Notice.* Described under /The notice of a set/.
+
+The work the row trigger does per row --- the per-row =UPDATE= that closes the
+current row is most of it --- is done once. On the fixing table that took a
+replacement of 44,000 current rows from 25.6 seconds to 2.25 seconds
+([[id:9026E024-4E21-486A-9908-8715110E61CB][Investigation: The set-based write design record]]).
+
+** The replica role
+
+=session_replication_role= controls whether triggers and rules fire. Its intended
+use is that a logical replication system sets it to =replica= while it applies
+changes, so that triggers do not fire on the replica; only superusers and roles
+granted =SET= on it may change it, and changing it discards the session's cached
+plans (PostgreSQL Global Development Group, 2025a). The write function stands in
+the same relation to its set: it has already done, for the set, what the triggers
+would do per row.
+
+The setting is applied by a =SET= clause of the function's definition. Such a
+clause sets the parameter when the function is entered and restores its prior value
+when the function exits (PostgreSQL Global Development Group, 2025b), so the role
+is =replica= for the call and for nothing else in the transaction. That a =SET=
+clause of a =security definer= function is permitted by the owner's grant is
+observed on this server, not cited.
+
+Two consequences follow. Foreign keys are implemented as triggers, so the replica
+role turns their checks off as well (PostgreSQL Global Development Group, 2025a);
+the function therefore checks every reference itself, at step 4. Constraints that
+are not triggers --- primary keys, unique and partial unique indexes, the exclusion
+constraints on validity ranges, checks and =not null= --- are still enforced, so a
+defect in a generated close fails rather than leaving two current rows.
+
+** Privileges
+
+#+caption: The privileges around a write function: its owner holds the one grant the replica role needs, the writer roles named by the model may call it, and every other write still meets the table's policy and triggers.
+[[proj:doc/knowledge/architecture/set_based_write_privileges.png]]
+
+Source: [[./set_based_write_privileges.puml][=set_based_write_privileges.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/set_based_write_privileges.puml=.
+
+The function is owned by the DDL owner role, as every table, trigger function and
+publish function is. That role is the only one granted =SET= on
+=session_replication_role=, granted when the database is created; =SET= on a
+parameter allows it to be set within the session, and is meaningful only for a
+parameter that would otherwise need a superuser (PostgreSQL Global Development
+Group, 2025c). The owner already owns the triggers and could drop them, so the
+grant gives it no power it lacks.
+
+The guards, and what each prevents:
+
+#+ATTR_HTML: :class hug-leading
+| Guard | Prevents |
+|-------+----------|
+| No other role holds =SET= on =session_replication_role= | A caller turning the triggers off for its own statements |
+| =EXECUTE= revoked from =PUBLIC=, granted to the writer roles the model names | A role that may not write the entity calling its function |
+| The scope check at step 3, rendered from the same knobs as the table's policy | A write outside the caller's tenant or party; the owner bypasses row-level security ([[id:B28747DF-A735-1C84-4E43-11ADFA8B05E3][PostgreSQL Row-Level Security]]), so the function applies the policy's rule itself |
+| =SET search_path = public, pg_temp=, and the call's table created under a name the function refuses to find already present | An object in the session's temporary schema masking one the function uses (PostgreSQL Global Development Group, 2025b) |
+| No dynamic SQL; the set is typed column arrays | A caller choosing the SQL the function runs |
+| The =SET= clause restores the role on exit | The replica role outliving the call |
+| Constraints that are not triggers | A defect in the generated close storing two current rows |
+
+A pgTAP test of each function asserts the first three: a role without =EXECUTE= is
+refused, a row of another tenant or party refuses the set, and a direct =INSERT=
+by the writer role still fires the triggers. Every write function is listed in the
+entity-writes baseline beside the publish functions, as the only SQL that writes an
+entity table.
+
+** Transport and bound
+
+The set reaches the function as one array per written column, each sent in binary
+by =ores.database=, which already encodes one-dimensional arrays of the types it
+has a codec for. That is one round trip with no statement other than the call. The service creates no table, so the write passes the
+transaction pooler as any call does
+([[id:42930B6A-544A-4F7E-ACF4-9ABC60F2B408][The environments share the database through a transaction pooler]]).
+Binary =COPY= is not used, because PostgreSQL refuses =COPY FROM= into a table
+with row-level security and fires the table's triggers on it (PostgreSQL Global
+Development Group, 2025d). Measured with the 44,000 fixings sent as one array of
+rows in text form, 7.5 MB, unnesting and analysing the set took 0.15 seconds; the
+binary column arrays are smaller.
+
+The bound depends on the use case. A request on the bus keeps the protocol's
+1,000 elements
+([[id:104BAAF1-595B-465A-AC9A-4F0D3141653E][Enforce the protocol's 1,000-element bound]]),
+because that bound protects a message, not the store. The function's own bound
+is a knob of the model with a default, and an in-process caller that holds a larger
+set, such as a replay or a population, configures its own and calls once per part
+of that size. A caller still bounds what one transaction holds, because the
+transaction keeps its locks until it commits. A =replace_all= call carries the
+whole set, because the rows it closes are those the set does not hold.
+
+** The notice of a set
+
+The function announces a set in one of two ways, both already defined by the
+protocol. When it wrote at most 20 rows, it sends one notice per row with the row's
+key, action and version, exactly as the notify trigger does, so an edit looks the
+same to every subscriber. When it wrote more, it sends one notice for each tenant
+and party it wrote, with an empty key. The protocol defines an empty key as naming
+no record, and a reader treats it as a change to records it cannot name
+([[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS entity protocol specification]],
+/The record an event names/). The web relay already names at most 20 records and
+names none above that
+([[id:F489BD14-CB2D-445F-9EDC-0CF4AC7F2A42][Change notification]]), so the
+threshold is the relay's. A subscriber that keeps rows reads again what it holds of
+that tenant and party, the way a consumer that has been away catches up from the
+collection rather than from the stream. The notices travel the entity's existing
+channel through the [[id:4A7B2C8E-F391-4D5A-B6E0-1C9D3F7A5B2E][Eventing Pipeline]].
+A set of hundreds of thousands of rows therefore produces a handful of events,
+not one per row
+([[id:9F64D763-6CCD-4FD5-98CD-3897E7940E50][A bulk import sends one notification and one NATS event per row]]).
+
+** Two calls in context
+
+#+caption: An ingest stores its rows through the repository in parts of its configured bound, one call per part, inside its own transaction.
+[[proj:doc/knowledge/architecture/set_based_write_ingest_sequence.png]]
+
+Source: [[./set_based_write_ingest_sequence.puml][=set_based_write_ingest_sequence.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/set_based_write_ingest_sequence.puml=.
+
+An ingest (UC2, UC3) holds its rows and their claims. The repository splits them
+into parts of the configured bound and calls the function once per part, in the
+caller's transaction; the caller commits. A replay of the public fixing history is
+this sequence with a bound in the tens of thousands.
+
+#+caption: A publication reads the staged dataset and passes it to the owning entity's write function in one call, with the dataset's mode and, for replace_all, the scope it closes.
+[[proj:doc/knowledge/architecture/set_based_write_publication_sequence.png]]
+
+Source: [[./set_based_write_publication_sequence.puml][=set_based_write_publication_sequence.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/set_based_write_publication_sequence.puml=.
+
+A publication (UC4) runs where it runs today: the workflow sends the owning service
+a =publish_from_dq_command=, the service's handler calls the publish function, and
+the publish function reads the artefact rows. The only change is the last step: the
+publish function hands the rows to the write function instead of writing them
+itself, so the rules, the versions and the notice are the entity's, and a GLEIF
+party publication no longer floods the listener with a notice per row.
+
+** Limits and open questions
+
+- *Plan cache.* Each call discards the backend's cached plans twice, on entry and
+  on exit. For a set that cost is small. For a stream of single edits on a backend
+  shared through the pooler it is not measured, and the first entity to move must
+  measure it.
+- *Version claims of trades.* The claims are defined, but a trade carries two
+  versions and a reason for every version
+  ([[id:8BC3A226-6DD8-49C8-959A-F1AAC97A3F97][Trade Versioning]]). How the function
+  assigns the internal version and checks the external one is decided when trades
+  move, not here.
+- *The scope of replace_all.* The publish contract lets a function close either the
+  rows its dataset wrote or every row of the tenant or party. The write function
+  takes the scope as a parameter; which publications use which scope stays with
+  each publication.
+- *Hypertable chunks.* The set-based close on the fixing hypertable read all 452
+  chunks in 1.7 seconds for 44,000 keys. Restricting it to the chunks of the set's
+  date range is expected to help and is not measured.
+- *Composite entities.* A trade writes rows in several tables, each through its
+  own write function; the order of the calls in one transaction follows the
+  references. A population of a million trades touches each parent once per set,
+  not once per child row, and the population design's fan-out fixes the set sizes
+  ([[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]]).
+
+* See also
+
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] --- the structure note where the fixing ingest, this function's first user, is read.
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] --- the structure note that orders this cluster.
+- [[id:9026E024-4E21-486A-9908-8715110E61CB][Investigation: The set-based write design record]] --- completes: the measurements and the alternatives set aside.
+- [[id:81AB065B-E6EB-4CC2-BB18-F3FD2652EC47][PostgreSQL: Database Architecture and Conventions]] --- depends on: the trigger contract the function renders as a set.
+- [[id:5724BDE2-7FA4-4667-9129-2D9DD7783AB2][Repository-mediated writes to entity tables]] --- completes: the write function is the repository's store half.
+- [[id:BA159E88-74EB-4401-91CC-1DE7DF5AE50A][Temporal Composite Entity Versioning: Target State]] --- depends on: the parent touch at step 9.
+- [[id:4AAD3581-CFA7-4B44-A2DD-0236784E939F][Time and Timestamps]] --- depends on: the timestamp of a close.
+- [[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS entity protocol specification]] --- depends on: the batch, the bound of a request and the empty key.
+- [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] --- depends on: the publish contract the function adopts.
+- [[id:F05B779F-769B-49D5-B369-D2AAC029B36D][DQ Bundle Publication Pipeline]] --- completes: the publication path whose last step calls the function.
+- [[id:53116563-2667-48CD-941E-8521D3E42CBC][Story: Codegen facet: generate the DQ publish-from-dq pattern]] --- answers: the publish function generated over the write function.
+- [[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]] --- answers: its open question on versioning in a set operation.
+- [[id:DBCB9D0E-2592-4968-95FC-A2EE2C3536AD][Story: Make every generated batch write check its claims]] --- depends on: the claims checked at step 6.
+- [[id:BCD7D253-8B1E-4887-B476-EDD3EDE01BE6][Ticks reach the store through sharded binary COPY in bounded batches]] --- contrasts: the append-only store that needs no close.
+- [[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the information flow]] --- depends on: the scope the function applies.
+- [[id:07177FE0-F0B9-44E8-B67C-CEAA6DCC696A][RLS and permission exceptions register]] --- completes: where an exception to the policy would be recorded; the write function needs none.
+- [[id:4A7B2C8E-F391-4D5A-B6E0-1C9D3F7A5B2E][Eventing Pipeline]] --- depends on: the channel the notices travel.
+- [[id:E11DB09A-328A-476A-A71B-8E303A68D07D][Classification of store errors by retryability]] --- depends on: the refusal a concurrent create of the same key receives.
+
+* Sources
+
+- PostgreSQL Global Development Group (2025a). /PostgreSQL 18 Documentation/, section 19.11.1, "Statement Behavior", =session_replication_role=. https://www.postgresql.org/docs/18/runtime-config-client.html
+- PostgreSQL Global Development Group (2025b). /PostgreSQL 18 Documentation/, "CREATE FUNCTION", the =SET= clause and "Writing SECURITY DEFINER Functions Safely". https://www.postgresql.org/docs/18/sql-createfunction.html
+- PostgreSQL Global Development Group (2025c). /PostgreSQL 18 Documentation/, section 5.8, "Privileges", the =SET= privilege on a parameter. https://www.postgresql.org/docs/18/ddl-priv.html
+- PostgreSQL Global Development Group (2025d). /PostgreSQL 18 Documentation/, "COPY", Notes. https://www.postgresql.org/docs/18/sql-copy.html

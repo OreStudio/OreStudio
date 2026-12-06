@@ -87,6 +87,8 @@ how it carries a spread to an expiry.
 is the acquisition mode applied to a durable value. It is read last of the
 producers because a fixing is at once a producer's output and an input to the
 producers above, so the reader needs both sides of it.
+The ingest stores each batch of fixings through
+[[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]].
 
 ** Running the side
 

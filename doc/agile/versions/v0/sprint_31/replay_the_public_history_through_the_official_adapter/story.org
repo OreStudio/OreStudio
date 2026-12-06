@@ -31,7 +31,7 @@ and rounded.
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | The replay is built and committed. On a rebuilt database the adapter replays the four caches, 675,363 fixings, in 3.7 seconds, but the ingest stores them at about 3,400 rows a second, so they take minutes to land. |
-| Waiting on    | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write temporal entities in bulk through a generated set-based path]], which removes the per-row trigger cost the replay exposed. |
+| Waiting on    | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]], which removes the per-row trigger cost the replay exposed. |
 | Next          | Prove the replay on a rebuilt database once the fixing ingest writes through the bulk path. |
 | Last touched  | 2026-12-06                               |
 

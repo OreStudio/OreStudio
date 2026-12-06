@@ -135,6 +135,17 @@ an inversion of Frankfurter's five significant figures loses digits the store
 keeps; a cache of Frankfurter's answers would put one precision in a series's
 history and another in its new days.
 
+The same rule shaped the read of the US Treasury's par yield curve. The Federal
+Reserve states the curve as eleven series, and a feed that asked for one series a
+request would have left the cache eleven answers over the same days, where a
+replay reads one answer for each range of days. The feed therefore asks for the
+eleven series in one document, and the cache keeps that document. The Fed answers
+a series that states no day of a window with that series' whole history, and its
+one month rate starts in 2001, so a window of one early year cannot be asked for
+alone. The history is for that reason one answer, from 1990 to the horizon, which
+is the window a feed with no history asks for; a live read keeps the days of its
+own window only.
+
 ** The cost of a replay
 
 A replay is a stream of ordinary ticks, so a store that holds nothing pays the
@@ -149,8 +160,9 @@ been measured; the first live run of the design is that measurement.
 The cache is refreshed by a person, on a release, with
 [[id:A2241844-DA93-4D63-954D-4A5AC9BF906F][How do I refresh the public history snapshot?]].
 A download tool asks each publisher the request its live feed asks: Frankfurter's
-providers through =tools/fetch_frankfurter_history.py=, and the Bank of Canada's
-Valet API through =tools/fetch_valet_history.py=. Each keeps one directory per
+providers through =tools/fetch_frankfurter_history.py=, the Bank of Canada's
+Valet API through =tools/fetch_valet_history.py=, and the Federal Reserve's series
+of the US Treasury's par yields through =tools/fetch_fred_history.py=. Each keeps one directory per
 provider with the bodies, a manifest of each request and a report of the range, the
 days and the gaps of each series. =tools/pack_public_history.py= then packs the
 bodies into the snapshot, checking each against its manifest's digest, without

@@ -498,6 +498,8 @@ def report_missing_acceptances(env: dict) -> None:
     child = os.environ.copy()
     child.update(env)
     if not database:
+        print("  accepts not checked: ORES_TEST_DB_DATABASE names no database",
+              file=sys.stderr)
         return
 
     query = ("select code || E'\\t' || terms_url "

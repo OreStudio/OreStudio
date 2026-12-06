@@ -249,9 +249,9 @@ package "marketdata" #E3F2FD {
         * version : integer
         * party_id : uuid <<FK>>
         * provider_code : text
+        * feed_id : uuid <<FK>>
         * oresmd_uri : text
         * interval_from : timestamptz
-        * feed_id : uuid <<FK>>
           interval_to : timestamptz
         * modified_by : text
         * performed_by : text
@@ -1551,8 +1551,8 @@ package "marketdata" #E3F2FD {
         * version : integer
         * party_id : uuid <<FK>>
         * provider_code : text
-        * interval_from : timestamptz
         * feed_id : uuid <<FK>>
+        * interval_from : timestamptz
         * display : boolean
         * non_display : boolean
         * derived : boolean

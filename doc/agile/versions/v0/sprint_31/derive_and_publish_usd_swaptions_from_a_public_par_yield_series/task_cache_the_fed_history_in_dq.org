@@ -8,7 +8,7 @@
 #+filetags: :derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prove-the-usd-swaption-path-on-a-fresh-tenant
-#+pr:
+#+pr: 5460
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-06
@@ -124,7 +124,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5460][#5460]] | [marketdata] Prove the USD swaption path and cache the Fed's history in DQ |
 
 * Review
 

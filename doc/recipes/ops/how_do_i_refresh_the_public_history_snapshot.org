@@ -36,7 +36,10 @@ would receive: the same request, the same pivot, the body as the publisher sent 
    gives the =ustreasury-par-yield= source. That history is one answer, from 1990
    to today, and it is fetched again on every run: the Fed answers a series that
    states no day of a window with its whole history, and the one month rate starts
-   in 2001, so one early year cannot be asked for alone. The raw answers stay under
+   in 2001, so one early year cannot be asked for alone. A request that fails
+   therefore keeps nothing of the Fed's history: the tool reports the failure and
+   leaves the answer already on disk as it was, so run it again. The raw answers
+   stay under
    =build/public_history/<route>/<provider>/=, beside a =manifest.json= that records
    the URL, the fetch time, the size and the sha256 of each answer.
 

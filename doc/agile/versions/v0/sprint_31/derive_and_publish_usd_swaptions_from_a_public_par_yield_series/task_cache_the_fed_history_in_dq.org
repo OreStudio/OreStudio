@@ -136,6 +136,12 @@ via its "Verifies task" field.
 | 4 | A unit that stopped for another reason in the same window is listed as stopped with the service. | =projects/ores.compass/src/compass_services.py= | Decline | The list is advice on what to start again, and such a unit needs a start too. |
 | 5 | =ores.inbox.core.tests= failed once. | not in this branch | Decline | It passed in the next full run and three times alone. It is left for a backlog item if it recurs. |
 | 6 | Check the evidence file for credentials. | =evidence/fresh_tenant_proof.txt= | Accept | Read in full: it holds counts, dates, party codes and one database role name, and no credential or token. |
+| 7 | Second review. One request holds the whole history, so a failed request loses all of it and not one year. | =tools/fetch_fred_history.py= | Accept | The recipe now says so. The tool writes the answer only after it is read whole and checked, so a failure leaves the earlier answer on disk. |
+| 8 | Second review. Does the replay match a cached answer by its request address? | =projects/ores.sql/create/dq/dq_cached_answers_artefact_create.sql= | Decline | It does not. =ores_dq_read_cached_answer_fn= selects by the dataset and the first and last day of the answer, and the address is kept as a record only. |
+| 9 | Second review. The snapshot is 9,685 lines and is rewritten whole on each refresh. | =public_history_ustreasury_answers_populate.sql= | Decline | 603,039 bytes, less than one year of the ECB's answers. A refresh is made on a release. |
+| 10 | Second review. One line of a header comment is too long. | =marketdata_public_history_cache_populate.sql= | Accept | Wrapped. |
+| 11 | Second review. The dataset is registered as of 2026-12-02 and the snapshot ends on 2026-12-03. | =marketdata_public_history_cache_populate.sql= | Decline | The date is the placeholder the four other datasets carry, as the comment above the registration says. The horizon script reads the date from the answers, and the pgTAP test proves the two agree. |
+| 12 | Second review. Run the full gate again before the merge. | all | Accept | Run after these fixes; the result is in the PR. |
 
 * Result
 

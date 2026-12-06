@@ -23,10 +23,11 @@
  *
  * Registers the datasets that carry the public fixings history cached through
  * Frankfurter, the Bank of Canada's Valet API and the Federal Reserve's series
- * of the US Treasury's par yields, one dataset for each publisher, and the bundle they join. No answer is seeded here: each
- * publisher's answers come from the snapshot tools/pack_public_history.py
- * writes, and the official adapter replays them through its own parser and the
- * ingest, so no copy of a cache ever writes a fixing.
+ * of the US Treasury's par yields, one dataset for each publisher, and the
+ * bundle they join. No answer is seeded here: each publisher's answers come
+ * from the snapshot tools/pack_public_history.py writes, and the official
+ * adapter replays them through its own parser and the ingest, so no copy of a
+ * cache ever writes a fixing.
  *
  * The values are cached copies held to spare the publishers' API calls. They
  * are not published onward and they are not redistributed; a bundle that

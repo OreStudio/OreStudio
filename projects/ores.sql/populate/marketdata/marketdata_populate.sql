@@ -56,13 +56,13 @@
 \echo '--- Public History Cache: dataset and bundle registration ---'
 \ir ./marketdata_public_history_cache_populate.sql
 
-\echo '--- Public History Cache: the publishers'' values, one file per publisher ---'
-\ir ./public_history_ecb_artefact_populate.sql
-\ir ./public_history_imf_artefact_populate.sql
-\ir ./public_history_boc_artefact_populate.sql
-\ir ./public_history_tcmb_artefact_populate.sql
+\echo '--- Public History Cache: the publishers'' answers, one file per publisher ---'
+\ir ./public_history_ecb_answers_populate.sql
+\ir ./public_history_imf_answers_populate.sql
+\ir ./public_history_boc_answers_populate.sql
+\ir ./public_history_tcmb_answers_populate.sql
 
-\echo '--- Public History Cache: the horizon each cache states, read from its rows ---'
+\echo '--- Public History Cache: the horizon each cache states, read from its answers ---'
 \ir ./marketdata_public_history_horizon_populate.sql
 
 \echo ''

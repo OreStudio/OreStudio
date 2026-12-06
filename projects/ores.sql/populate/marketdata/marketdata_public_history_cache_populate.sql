@@ -22,14 +22,16 @@
  * Public History Cache Population Script
  *
  * Registers the datasets that carry the public fixings history cached through
- * Frankfurter, one dataset for each publisher, and the bundle they join. No
- * artefact row is seeded here: the values come from the snapshot the transform
- * produces, and a cache is installed on demand rather than at provisioning.
+ * Frankfurter and the Bank of Canada's Valet API, one dataset for each
+ * publisher, and the bundle they join. No answer is seeded here: each
+ * publisher's answers come from the snapshot tools/pack_public_history.py
+ * writes, and the official adapter replays them through its own parser and the
+ * ingest, so no copy of a cache ever writes a fixing.
  *
  * The values are cached copies held to spare the publishers' API calls. They
  * are not published onward and they are not redistributed; a bundle that
- * carries them is installed only where the publishers' terms have been
- * accepted.
+ * carries them is read only where the publishers' terms have been accepted:
+ * the read of a cache's answers is refused until they are.
  *
  * This script is idempotent.
  */
@@ -43,28 +45,28 @@ BEGIN
     PERFORM ores_dq_methodologies_upsert_fn(ores_utility_system_tenant_id_fn(),
         'European Central Bank reference rates via Frankfurter',
         'The European Central Bank''s published daily euro reference rates, as Frankfurter republishes them. The values are the publisher''s own, cached so that an environment reads them once instead of asking for the same years on every run.',
-        'ECB euro reference rates (https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), read through https://api.frankfurter.dev',
+        'ECB euro reference rates (https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), read through https://api.frankfurter.dev/v2/providers/ecb/rates with base EUR',
         'One value per currency and business day, in the order the publisher states them.'
     );
 
     PERFORM ores_dq_methodologies_upsert_fn(ores_utility_system_tenant_id_fn(),
         'International Monetary Fund exchange rates via Frankfurter',
         'The International Monetary Fund''s published exchange rates, as Frankfurter republishes them. The values are the publisher''s own, cached so that an environment reads them once instead of asking for the same years on every run.',
-        'IMF exchange rates, read through https://api.frankfurter.dev',
+        'IMF representative exchange rates (https://www.imf.org/external/np/fin/ert/GUI/Pages/CountryDataBase.aspx), read through https://api.frankfurter.dev/v2/providers/imf/rates with base USD',
         'One value per currency and business day, in the order the publisher states them.'
     );
 
     PERFORM ores_dq_methodologies_upsert_fn(ores_utility_system_tenant_id_fn(),
-        'Bank of Canada exchange rates via Frankfurter',
-        'The Bank of Canada''s published daily exchange rates, as Frankfurter republishes them. The values are the publisher''s own, cached so that an environment reads them once instead of asking for the same years on every run.',
-        'Bank of Canada daily exchange rates, read through https://api.frankfurter.dev',
+        'Bank of Canada exchange rates via Valet',
+        'The Bank of Canada''s published daily exchange rates, as its Valet API states them, each in the pair the Bank names. The answers are the publisher''s own, cached so that an environment reads them once instead of asking for the same years on every run.',
+        'Bank of Canada daily exchange rates (https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/), read through https://www.bankofcanada.ca/valet/observations/<the series of the boc-fx source>/json',
         'One value per currency and business day, in the order the publisher states them.'
     );
 
     PERFORM ores_dq_methodologies_upsert_fn(ores_utility_system_tenant_id_fn(),
         'Central Bank of the Republic of Türkiye exchange rates via Frankfurter',
         'The Central Bank of the Republic of Türkiye''s published exchange rates, as Frankfurter republishes them. The values are the publisher''s own, cached so that an environment reads them once instead of asking for the same years on every run.',
-        'TCMB exchange rates, read through https://api.frankfurter.dev',
+        'TCMB indicative forex rates (https://evds2.tcmb.gov.tr/), read through https://api.frankfurter.dev/v2/providers/tcmb/rates with base TRY',
         'One value per currency and business day, in the order the publisher states them.'
     );
 END $$;
@@ -77,7 +79,7 @@ DO $$
 BEGIN
     PERFORM ores_dq_catalogs_upsert_fn(ores_utility_system_tenant_id_fn(),
         'Public History Cache',
-        'Public fixings history cached from its publishers so that an environment installs it instead of reading the same years on every run.',
+        'Public fixings history cached from its publishers so that an environment replays it instead of reading the same years on every run.',
         'OreStudio Development Team'
     );
 
@@ -112,12 +114,12 @@ BEGIN
         'Raw',
         'European Central Bank reference rates via Frankfurter',
         'Public History: ECB',
-        'The public fixings history of the European Central Bank that Frankfurter republishes, cached so that an environment installs it instead of reading it from the publisher again.',
+        'The public fixings history of the European Central Bank that Frankfurter republishes, kept as the publisher sent its answers, so that an environment replays them instead of reading them from the publisher again.',
         'FRANKFURTER',
-        'Cached values only: they spare the publisher''s API calls and are not published onward. Installing them requires the publisher''s terms to be accepted.',
+        'Cached values only: they spare the publisher''s API calls and are not published onward. Reading them requires the publisher''s terms to be accepted.',
         date '2026-12-02',
         null,
-        'market_fixings'
+        'cached_answers'
     );
 
     PERFORM ores_dq_datasets_upsert_fn(ores_utility_system_tenant_id_fn(),
@@ -131,12 +133,12 @@ BEGIN
         'Raw',
         'International Monetary Fund exchange rates via Frankfurter',
         'Public History: IMF',
-        'The public fixings history of the International Monetary Fund that Frankfurter republishes, cached so that an environment installs it instead of reading it from the publisher again.',
+        'The public fixings history of the International Monetary Fund that Frankfurter republishes, kept as the publisher sent its answers, so that an environment replays them instead of reading them from the publisher again.',
         'FRANKFURTER',
-        'Cached values only: they spare the publisher''s API calls and are not published onward. Installing them requires the publisher''s terms to be accepted.',
+        'Cached values only: they spare the publisher''s API calls and are not published onward. Reading them requires the publisher''s terms to be accepted.',
         date '2026-12-02',
         null,
-        'market_fixings'
+        'cached_answers'
     );
 
     PERFORM ores_dq_datasets_upsert_fn(ores_utility_system_tenant_id_fn(),
@@ -148,14 +150,14 @@ BEGIN
         'Primary',
         'Actual',
         'Raw',
-        'Bank of Canada exchange rates via Frankfurter',
+        'Bank of Canada exchange rates via Valet',
         'Public History: BoC',
-        'The public fixings history of the Bank of Canada that Frankfurter republishes, cached so that an environment installs it instead of reading it from the publisher again.',
-        'FRANKFURTER',
-        'Cached values only: they spare the publisher''s API calls and are not published onward. Installing them requires the publisher''s terms to be accepted.',
+        'The Bank of Canada''s answers from its Valet API, kept as the Bank sent them, so that an environment replays them instead of reading them from the publisher again.',
+        'BOC_VALET',
+        'Cached values only: they spare the publisher''s API calls and are not published onward. Reading them requires the publisher''s terms to be accepted.',
         date '2026-12-02',
         null,
-        'market_fixings'
+        'cached_answers'
     );
 
     PERFORM ores_dq_datasets_upsert_fn(ores_utility_system_tenant_id_fn(),
@@ -169,12 +171,12 @@ BEGIN
         'Raw',
         'Central Bank of the Republic of Türkiye exchange rates via Frankfurter',
         'Public History: TCMB',
-        'The public fixings history of the Central Bank of the Republic of Türkiye that Frankfurter republishes, cached so that an environment installs it instead of reading it from the publisher again.',
+        'The public fixings history of the Central Bank of the Republic of Türkiye that Frankfurter republishes, kept as the publisher sent its answers, so that an environment replays them instead of reading them from the publisher again.',
         'FRANKFURTER',
-        'Cached values only: they spare the publisher''s API calls and are not published onward. Installing them requires the publisher''s terms to be accepted.',
+        'Cached values only: they spare the publisher''s API calls and are not published onward. Reading them requires the publisher''s terms to be accepted.',
         date '2026-12-02',
         null,
-        'market_fixings'
+        'cached_answers'
     );
 END $$;
 
@@ -182,7 +184,7 @@ END $$;
 -- Licence Links
 --
 -- Each dataset names the licence of the publisher whose values it carries. The
--- link is what the install reads; the free-text licence_info below is derived
+-- link is what the read of a cache checks; the free-text licence_info below is derived
 -- from it rather than stated twice, so the two cannot disagree.
 -- =============================================================================
 
@@ -219,9 +221,10 @@ where dl.dataset_code = d.code
 -- =============================================================================
 -- Bundle Registration
 --
--- The bundle carries cached rows only, so no provisioning script names it and a
--- new system installs none of it. A fetch installs the one member it needs,
--- after the publisher's terms have been accepted.
+-- The bundle groups the cached publishers so their licences are credited
+-- together. Its members name no target, so nothing installs it: the official
+-- adapter reads each member's answers, after the publisher's terms have been
+-- accepted.
 -- =============================================================================
 
 DO $$
@@ -230,7 +233,7 @@ BEGIN
         'historical_frankfurter_cached',
         'Historical Frankfurter Cached',
         'tenant',
-        'The public fixings history read through Frankfurter, cached to spare the publishers'' API calls. It is not published onward, and it may be installed only where the terms of every publisher it carries have been accepted.'
+        'The publishers'' answers the official adapter replays instead of asking for the same years again, kept to spare their API calls. They are not published onward, and a member is read only where its publisher''s terms have been accepted.'
     );
 
     PERFORM ores_dq_dataset_bundle_members_upsert_fn(ores_utility_system_tenant_id_fn(),

@@ -19,30 +19,27 @@
  */
 
 /**
- * Public History Cache: the horizon each cache states, read from the rows it
+ * Public History Cache: the horizon each cache states, read from the answers it
  * holds.
  *
- * The horizon is what an adapter trusts when it decides which days it still
- * has to fetch: it asks the publisher only for the days after it. A horizon is
- * therefore a claim that the database can honour the history up to that date,
- * and a claim nothing checks is how an environment came to state a horizon
- * with the staging rows behind it empty. The values below come from the rows
- * themselves, so the two cannot disagree, and a cache with no rows raises
- * rather than states a horizon it cannot honour.
+ * The horizon divides a cache from its publisher: the official adapter replays
+ * the cache's answers for the days up to it and asks the publisher for the days
+ * after it. Where the adapter's history starts comes from the store, never from
+ * the horizon, so a horizon claims only what the answers cover. It is read from
+ * the answers themselves, so the two cannot disagree, and a cache with no answer
+ * raises rather than states a horizon nothing behind it serves.
  *
- * This runs after the publishers' artefact files, so it reads the rows they
- * have just written rather than the state of an earlier load.
+ * This runs after the publishers' answer files, so it reads the rows they have
+ * just written rather than the state of an earlier load.
  */
 
 DO $$
 DECLARE
     v_code text;
-    v_rows bigint;
+    v_answers bigint;
     v_first date;
     v_last date;
 BEGIN
-    -- The cache holds one dataset per publisher, and the horizon of each is
-    -- the last day its own rows reach.
     FOREACH v_code IN ARRAY ARRAY[
         'marketdata.public_history_ecb',
         'marketdata.public_history_imf',
@@ -50,23 +47,17 @@ BEGIN
         'marketdata.public_history_tcmb'
     ]
     LOOP
-        SELECT count(*), min(a.fixing_date), max(a.fixing_date)
-        INTO v_rows, v_first, v_last
-        FROM ores_dq_market_fixings_artefact_tbl a
+        SELECT count(*), min(a.first_date), max(a.last_date)
+        INTO v_answers, v_first, v_last
+        FROM ores_dq_cached_answers_artefact_tbl a
         JOIN ores_dq_datasets_tbl d ON d.id = a.dataset_id
         WHERE d.code = v_code
           AND d.valid_to = ores_utility_infinity_timestamp_fn();
 
-        -- A dataset that names the artefact type but holds no row cannot state
-        -- a horizon: an adapter would read it, shorten its window to the day
-        -- after it, and the store would be short by the whole history the
-        -- cache exists to spare. The load stops here instead, where the cause
-        -- is the file that failed to write its rows.
-        IF coalesce(v_rows, 0) = 0 THEN
+        IF coalesce(v_answers, 0) = 0 THEN
             RAISE EXCEPTION
-                'The cache dataset ''%'' holds no fixings row, so it states no horizon. '
-                'Load its artefact file before this one: a horizon with no rows behind it '
-                'shortens an adapter''s window to the days after it.', v_code;
+                'The cache dataset ''%'' holds no answer, so it states no horizon. '
+                'Load its answer file before this one.', v_code;
         END IF;
 
         UPDATE ores_dq_datasets_tbl
@@ -74,7 +65,7 @@ BEGIN
         WHERE code = v_code
           AND valid_to = ores_utility_infinity_timestamp_fn();
 
-        RAISE NOTICE 'cache horizon: % holds % row(s) from % to %, so it states % as of',
-            v_code, v_rows, v_first, v_last, v_last;
+        RAISE NOTICE 'cache horizon: % holds % answer(s) from % to %, so it states % as of',
+            v_code, v_answers, v_first, v_last, v_last;
     END LOOP;
 END $$;

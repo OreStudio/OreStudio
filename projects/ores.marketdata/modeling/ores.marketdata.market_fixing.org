@@ -2,7 +2,6 @@
 :ID: C3D4E5F6-A7B8-9012-C3D4-E5F6A7B89012
 :ores.cpp.wire-codec.enabled: true
 :ores.cpp.shell-command.enabled: true
-:ores.sql.schema.domain_entity_artefact_create.enabled: true
 :END:
 #+title: ores.marketdata.market_fixing
 #+description: Codegen entity model for the marketdata market_fixings table; historical index fixings (e.g. EUR-EURIBOR-3M on a given date) as a TimescaleDB hypertable.
@@ -104,59 +103,6 @@ std::to_string(faker::number::decimal<double>(0.0, 100.0))
 :END:
 
 Source tag identifying the feed or authority that published this fixing.
-
-* Artefact columns
-:PROPERTIES:
-:key: oresmd_uri
-:END:
-
-The import names a series by its =oresmd_uri=, which a dataset can carry between
-systems where a series uuid cannot, and carries the fixing date, the value and
-the source. Publishing resolves the URI against the catalogue of the tenant and
-party it writes.
-
-The staged address carries no grammar check of its own. A dataset may name a
-series the target party does not hold yet, so the staging table holds the
-address as delivered and the publish refuses one it cannot resolve, with
-=Series not found for the party=. The live table holds a series id rather than
-an address, so it is the resolution, not a grammar check, that guards this
-column; =marketdata_publish_market_fixings_test.sql= proves the refusal.
-
-| expression          |
-|---------------------|
-| "oresmd_uri" <> ''  |
-
-** oresmd_uri
-:PROPERTIES:
-:type: text
-:END:
-
-** fixing_date
-:PROPERTIES:
-:type: date
-:END:
-
-** value
-:PROPERTIES:
-:type: numeric
-:END:
-
-** source
-:PROPERTIES:
-:type: text
-:nullable: true
-:END:
-
-* Artefact indexes
-
-** series_date
-:PROPERTIES:
-:columns: tenant_id, dataset_id, oresmd_uri, fixing_date
-:unique: true
-:END:
-
-One dataset holds one row per series and date, so a repeat seed cannot stage a
-second copy of a fixing the dataset already carries.
 
 * SQL
 

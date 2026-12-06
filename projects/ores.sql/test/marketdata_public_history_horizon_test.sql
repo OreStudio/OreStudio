@@ -19,15 +19,15 @@
  */
 
 /**
- * Each public-history cache states the horizon its rows reach, and holds rows
- * at all.
+ * Each public-history cache states the horizon its answers reach, and holds
+ * answers at all.
  *
- * The horizon is what an adapter trusts when it shortens its window: it asks
- * the publisher only for the days after it. A horizon that no row reaches back
- * to is therefore missing data rather than a performance choice, and this is
- * the check that fails when the two drift apart. It compares the stated horizon
- * with the last fixing date the dataset holds, so it does not depend on which
- * snapshot the database was seeded from.
+ * The horizon divides a cache from its publisher: the official adapter replays
+ * the answers up to it and asks the publisher for the days after it. A horizon
+ * past the last answer would leave those days to neither, and this is the check
+ * that fails when the two drift apart. It compares the stated horizon with the
+ * last day the dataset's answers hold, so it does not depend on which snapshot
+ * the database was seeded from.
  *
  * Run with: pg_prove -d <database> test/marketdata_public_history_horizon_test.sql
  */
@@ -54,46 +54,46 @@ select ok(
     (select count(*)
      from t_cache c
      where exists (
-         select 1 from ores_dq_market_fixings_artefact_tbl a where a.dataset_id = c.id)) = 4,
-    'every cache dataset holds fixings rows, so every horizon has rows behind it');
+         select 1 from ores_dq_cached_answers_artefact_tbl a where a.dataset_id = c.id)) = 4,
+    'every cache dataset holds answers, so every horizon has answers behind it');
 
 select ok(
     (select count(*)
      from t_cache c
      join lateral (
-         select max(a.fixing_date) as last
-         from ores_dq_market_fixings_artefact_tbl a
+         select max(a.last_date) as last
+         from ores_dq_cached_answers_artefact_tbl a
          where a.dataset_id = c.id) l on true
      where c.stated = l.last) = 4,
-    'every cache dataset states the last fixing date it holds as its horizon');
+    'every cache dataset states the last day its answers hold as its horizon');
 
 select ok(
     (select stated from t_cache where code = 'marketdata.public_history_ecb') =
-    (select max(a.fixing_date) from ores_dq_market_fixings_artefact_tbl a
+    (select max(a.last_date) from ores_dq_cached_answers_artefact_tbl a
      join t_cache c on c.id = a.dataset_id
      where c.code = 'marketdata.public_history_ecb'),
-    'the ECB cache states the horizon its own rows reach');
+    'the ECB cache states the horizon its own answers reach');
 
 select ok(
     (select stated from t_cache where code = 'marketdata.public_history_imf') =
-    (select max(a.fixing_date) from ores_dq_market_fixings_artefact_tbl a
+    (select max(a.last_date) from ores_dq_cached_answers_artefact_tbl a
      join t_cache c on c.id = a.dataset_id
      where c.code = 'marketdata.public_history_imf'),
-    'the IMF cache states the horizon its own rows reach');
+    'the IMF cache states the horizon its own answers reach');
 
 select ok(
     (select stated from t_cache where code = 'marketdata.public_history_boc') =
-    (select max(a.fixing_date) from ores_dq_market_fixings_artefact_tbl a
+    (select max(a.last_date) from ores_dq_cached_answers_artefact_tbl a
      join t_cache c on c.id = a.dataset_id
      where c.code = 'marketdata.public_history_boc'),
-    'the Boc cache states the horizon its own rows reach');
+    'the Boc cache states the horizon its own answers reach');
 
 select ok(
     (select stated from t_cache where code = 'marketdata.public_history_tcmb') =
-    (select max(a.fixing_date) from ores_dq_market_fixings_artefact_tbl a
+    (select max(a.last_date) from ores_dq_cached_answers_artefact_tbl a
      join t_cache c on c.id = a.dataset_id
      where c.code = 'marketdata.public_history_tcmb'),
-    'the TCMB cache states the horizon its own rows reach');
+    'the TCMB cache states the horizon its own answers reach');
 
 select ok(
     (select count(*) from t_cache c where c.stated > current_date) = 0,

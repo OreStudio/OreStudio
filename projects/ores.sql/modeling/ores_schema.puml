@@ -333,6 +333,7 @@ entity "dq_staging" as dq_staging {
   ores_dq_business_centres_artefact_tbl
   ores_dq_business_processes_artefact_tbl
   ores_dq_business_units_artefact_tbl
+  ores_dq_cached_answers_artefact_tbl
   ores_dq_calendar_events_artefact_tbl
   ores_dq_calendar_exceptions_artefact_tbl
   ores_dq_calendar_types_artefact_tbl
@@ -450,7 +451,6 @@ entity "dq_staging" as dq_staging {
   ores_dq_lei_relationships_artefact_tbl
   ores_dq_local_jurisdictions_artefact_tbl
   ores_dq_market_data_providers_artefact_tbl
-  ores_dq_market_fixings_artefact_tbl
   ores_dq_market_observations_artefact_tbl
   ores_dq_netting_agreements_artefact_tbl
   ores_dq_netting_set_identifiers_artefact_tbl

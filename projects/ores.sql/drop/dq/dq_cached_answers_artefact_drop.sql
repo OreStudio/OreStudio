@@ -17,4 +17,6 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-drop table if exists "ores_dq_market_fixings_artefact_tbl";
+
+drop function if exists ores_dq_read_cached_answer_fn(text, date, date);
+drop table if exists "ores_dq_cached_answers_artefact_tbl";

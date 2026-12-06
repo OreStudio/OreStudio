@@ -97,7 +97,6 @@
 \ir ./dq_bundle_credits_create.sql
 
 -- Moving a cache's horizon to a release date
-\ir ./dq_move_horizon_create.sql
 
 -- Core artefact tables
 \ir ./dq_calendar_types_artefact_create.sql
@@ -222,7 +221,7 @@
 \ir ./dq_adapters_artefact_create.sql
 \ir ./dq_suppliers_artefact_create.sql
 \ir ./dq_market_observations_artefact_create.sql
-\ir ./dq_market_fixings_artefact_create.sql
+\ir ./dq_cached_answers_artefact_create.sql
 \ir ./dq_crm_topology_configs_artefact_create.sql
 
 -- GLEIF LEI artefact tables

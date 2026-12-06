@@ -130,9 +130,12 @@ private:
     /** Guards the demand the NATS thread hands to the loop, and nothing else. */
     std::mutex mu_;
     /// The term fixing series the store lists, read before the feed asks for a history.
-    std::vector<term_series> series_;
-    /// Whether a currency found no term series, so the next refresh lists the store again.
-    bool terms_missing_ = false;
+    struct term_list final {
+        std::vector<term_series> series;
+        /// Whether a currency found no term series, so the next refresh lists the store again.
+        bool missing = false;
+    };
+    term_list terms_;
     /// Touched by the loop alone, but for its universe, which is set once before ready_.
     feed::derived_ir_vol_feed feed_;
     std::optional<marketdata::messaging::adapter_demand_request> pending_;

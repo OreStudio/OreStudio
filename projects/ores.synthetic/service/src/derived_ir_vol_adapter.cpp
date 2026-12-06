@@ -140,7 +140,7 @@ bool derived_ir_vol_adapter::load_universe() {
         feed_.set_universe(ids);
         ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
                                  << "' serves " << ids.size() << " quote(s), reading "
-                                 << series_.size() << " term fixing series";
+                                 << terms_.series.size() << " term fixing series";
         return feed_.has_universe();
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << "Cannot read the universe of '" << source_name_
@@ -166,8 +166,8 @@ bool derived_ir_vol_adapter::load_term_series(
     for (const auto& [ccy, curve] : selection.waiting)
         ORES_LOG_SEV(lg(), info) << "The derived interest rate source waits for the " << curve
                                  << " fixings of " << ccy << ", which the store does not hold yet";
-    series_ = selection.sources;
-    terms_missing_ = false;
+    terms_.series = selection.sources;
+    terms_.missing = false;
     return true;
 }
 
@@ -218,7 +218,7 @@ std::expected<std::vector<feed::derived_ir_history>, std::string>
 derived_ir_vol_adapter::terms_of(const std::string& ccy) {
     std::vector<feed::derived_ir_history> histories;
     std::vector<std::string> items;
-    for (const auto& series : series_) {
+    for (const auto& series : terms_.series) {
         if (series.ccy != ccy)
             continue;
         // A surface with a hole where a term failed to read would be stated as whole, so a term
@@ -233,7 +233,7 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
         histories.push_back({.term = series.term, .levels = std::move(*levels)});
     }
     if (histories.empty()) {
-        terms_missing_ = true;
+        terms_.missing = true;
         return std::unexpected(std::format("the store holds no term fixing of {}", ccy));
     }
     std::string read;
@@ -514,7 +514,7 @@ void derived_ir_vol_adapter::serve(clock::time_point now) {
         try {
             // A fresh store lists a currency's term series only once its ingest has run, which
             // can be after the universe was read, so a refresh that found none lists them again.
-            if (terms_missing_) {
+            if (terms_.missing) {
                 ores::marketdata::client::market_data_client client(svc_nats_);
                 load_term_series(client);
             }

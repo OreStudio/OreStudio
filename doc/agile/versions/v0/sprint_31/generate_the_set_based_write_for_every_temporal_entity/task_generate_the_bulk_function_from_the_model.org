@@ -5,7 +5,7 @@
 #+description: An archetype renders each temporal entity's write function from its SQL knobs: bound, scope, references, duplicates, claims and versions, unchanged rows, close, insert, parent touch and notice, under the replica role for the call; the entity_writes check admits it for its own table only.
 #+type: task
 #+level: s1
-#+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
+#+filetags: :generate_the_set_based_write_for_every_temporal_entity:sprint_31:v0:
 #+owner: marco
 #+branch: feature/write-every-set-through-one-write-function
 #+pr: 5456
@@ -16,7 +16,7 @@
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:212185CD-EA22-422A-97BD-4CBD355AAF12][Generate the set-based write function for every temporal entity]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -27,7 +27,7 @@ An archetype renders each temporal entity's write function from its SQL knobs: b
 | Field        | Value                                  |
 |--------------+----------------------------------------|
 | State        | STARTED |
-| Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
+| Parent story | [[id:212185CD-EA22-422A-97BD-4CBD355AAF12][Generate the set-based write function for every temporal entity]] |
 | Now          | The archetype renders for a soft-update entity without audit columns; fixings use it. |
 | Waiting on   | Nothing.                               |
 | Next         | Render the claims, versions and parent touch for a versioned entity. |

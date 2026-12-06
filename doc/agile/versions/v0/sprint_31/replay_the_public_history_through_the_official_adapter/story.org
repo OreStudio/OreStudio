@@ -31,8 +31,8 @@ and rounded.
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | The replay is built and committed. On a rebuilt database the adapter replays the four caches, 675,363 fixings, in 3.7 seconds, but the ingest stores them at about 3,400 rows a second, so they take minutes to land. |
-| Waiting on    | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]], which removes the per-row trigger cost the replay exposed. |
-| Next          | Prove the replay on a rebuilt database once the fixing ingest writes through the bulk path. |
+| Waiting on    | Nothing.                               |
+| Next          | Prove the replay on a rebuilt database: a full Acme provisioning, its elapsed time and the fixings each publisher holds. |
 | Last touched  | 2026-12-06                               |
 
 * Acceptance
@@ -69,6 +69,8 @@ and rounded.
 | [[id:D0600EBC-B139-4B54-9E03-4B791D97E8CE][Prove the replay on a rebuilt database]] | BACKLOG | | | A fresh database replays every cache once, stores the same value as the network on the first day after the horizon, and replays nothing on restart. |
 
 * Decisions
+
+- 2026-12-06: The replay no longer waits on general entity batch writing. The fixing ingest already stores each batch through the generated market_fixing write function ([[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]), which [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] delivered: 44,000 replacements in 1.75 s against about 16 s through the row triggers. That path is faster than the per-row ingest the replay was measured on, and it needs no general archetype, so the general work moves to [[id:212185CD-EA22-422A-97BD-4CBD355AAF12][Generate the set-based write function for every temporal entity]], which nothing here waits on.
 
 - This story reverses three decisions of [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]]:
   that the cache is "a regular DQ install" into the owning service, that the history

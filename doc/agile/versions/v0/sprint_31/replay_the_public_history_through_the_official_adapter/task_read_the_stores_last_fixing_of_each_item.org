@@ -2,7 +2,7 @@
 :ID: EA3A0D86-8D45-4420-BF69-575A5490A698
 :END:
 #+title: Task: Read the store's last fixing of each item
-#+description: A market data verb answers, for one feed, the last fixing date the store holds of each item, so a window starts where the store stops.
+#+description: The demand states, for each id, the last fixing date every party that needs it holds, so a window starts where the store stops.
 #+type: task
 #+level: s1
 #+filetags: :replay_the_public_history_through_the_official_adapter:sprint_31:v0:

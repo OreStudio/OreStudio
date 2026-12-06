@@ -22,16 +22,16 @@ title The public history cache: one writer of a fixing
 skinparam componentStyle rectangle
 left to right direction
 
-cloud "Publisher APIs\n(Frankfurter /v2/providers/<key>/rates,\nBank of Canada Valet)" as apis
+cloud "Publisher APIs\n(Frankfurter /v2/providers/<key>/rates,\nBank of Canada /valet/observations)" as apis
 
 package "Refresh, offline (a person, on a release)" {
-    component "fetch tool\none directory per provider:\nprovider.json, rates/<year>.json,\nmanifest.json, report.md" as fetch
-    component "snapshot SQL\nthe answers, byte for byte" as snapshot
+    component "fetch tools\none directory per provider:\nrates/<year>.json,\nmanifest.json, report.md" as fetch
+    component "pack tool, snapshot SQL\nthe answers, byte for byte" as snapshot
 }
 
 package "ores.dq" {
-    database "cache dataset, one per publisher\nraw answers: request, period,\nbody, sha256, fetched_at\nno target table, no target subject" as answers
-    component "read of a cache's answers\nrefused where the terms\nare not accepted" as read
+    database "cache dataset, one per publisher\nanswers: request, first and last day,\nbody, sha256, fetched_at\nno target table, no target subject" as answers
+    component "read of one cached answer\nrefused where the terms\nare not accepted" as read
 }
 
 package "ores.marketdata.official" {
@@ -40,7 +40,7 @@ package "ores.marketdata.official" {
 }
 
 package "ores.marketdata.service" {
-    component "last fixing of each item" as watermark
+    component "adapter supervisor\ndemand: ids, and the last date\nevery party holds of each" as watermark
     component "ingest: translator\nturns a rate to the item's pair,\nrounds, skips what is held" as ingest
     database "ores_marketdata_market_fixings_tbl" as fixings
 }
@@ -49,9 +49,9 @@ apis --> fetch : download
 fetch --> snapshot : pack, no parsing
 snapshot --> answers : loaded with the database
 
-source --> watermark : where does the store stop?
-watermark --> fixings
-source --> read : answers up to the horizon
+watermark --> source : demand, held_through
+watermark --> fixings : where each party stops
+source --> read : one answer at a time, up to the horizon
 read --> answers
 source --> apis : answers after the horizon
 source --> parser : every answer, cached or live

@@ -25,24 +25,24 @@ participant "ores.marketdata.service" as md
 participant "ores.dq" as dq
 participant "publisher API" as api
 
-src -> md : last fixing of each demanded item
-md --> src : item → last stored date (none when empty)
+md -> src : demand: the ids, and for each the last date\nevery party that needs it holds (held_through)
 note right of src
-  The window starts the day after the
-  oldest of those dates, or at the cache's
-  first day when the store holds nothing.
+  An id starts the day after its held date.
+  An id some party holds nothing of starts
+  at the cache's first day.
 end note
 
 alt window starts on or before the horizon
-    src -> dq : answers of the cache dataset\nfrom the window's start to the horizon
     alt terms accepted
-        dq --> src : answer bodies, as the publisher sent them
-        loop each answer
+        loop each answer, oldest first, until the horizon
+            src -> dq : the first answer holding a day\nfrom the cursor to the horizon
+            dq --> src : one answer body, as the publisher sent it
             src -> fet : parse(body)
             fet --> src : fixings
-            src -> md : ticks of the demanded items, oldest first
+            src -> md : ticks of the demanded ids
         end
     else terms not accepted
+        src -> dq : the first answer holding a day of the window
         dq --> src : refused: the licence and its terms page
         note right of src
           The source sends nothing and backs off;

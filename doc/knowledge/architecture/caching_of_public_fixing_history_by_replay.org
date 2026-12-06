@@ -72,17 +72,20 @@ Source: [[./public_history_cache_components.puml][=public_history_cache_componen
 
 A cache dataset belongs to one publisher, so a licence that blocks one publisher
 blocks one dataset, and a tenant reads only the publishers it demands. Each row of
-the dataset is one answer: the request that produced it, the period it covers, the
-body as the publisher sent it, the time it was fetched and the body's sha256. No
-row holds a parsed, rebased, inverted or rounded value.
+the dataset is one answer: the request that produced it, the first and last day it
+holds a value of, the body as the publisher sent it, the time it was fetched and the
+body's sha256. The table refuses a body whose digest is not the recorded one, so an
+edited or re-encoded snapshot fails as it loads. No row holds a parsed, rebased,
+inverted or rounded value.
 
 A cache dataset names no target table and no target subject. Every other DQ dataset
 is published into the service that owns its rows, and
 [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] describes that route; a cache is
-read instead, by the adapter that would otherwise have asked the publisher. The
-read is where the licence is checked: a read of a dataset whose publisher's terms
-have not been accepted is refused, and the refusal names the licence and its terms
-page.
+read instead, by the adapter that would otherwise have asked the publisher, one
+answer at a time, because a year of one publisher's rates nearly fills a message.
+The read is where the licence is checked: a read of a dataset whose publisher's
+terms have not been accepted is refused, and the refusal names the licence and its
+terms page.
 
 The cache's /horizon/ is the last date its answers cover. It is derived from the
 rows when the dataset is loaded, never stated beside them, so a horizon cannot
@@ -92,9 +95,12 @@ describe answers the dataset does not hold.
 
 Two dates govern a source, and they answer different questions. The store's last
 fixing of each demanded item says where the window starts, because the store is the
-only party that knows what it holds. The horizon says which source serves a day:
-a day on or before it is read from the cache, a later day from the publisher. The
-sequence figure below draws one source's start.
+only party that knows what it holds. The market data service states it in the demand
+it already sends: for each id, the oldest of the last dates held by the parties that
+need it, and no date where one of them holds nothing. The demand stays one of the
+four messages of [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][the market data adapter contract]]. The horizon says which
+source serves a day: a day on or before it is read from the cache, a later day from
+the publisher. The sequence figure below draws one source's start.
 
 #+caption: One source's start: the adapter asks the store where its fixings stop, replays the cache's answers up to the horizon through the fetcher's parser, and asks the publisher only for the days after it.
 [[proj:doc/knowledge/architecture/public_history_replay_sequence.png]]
@@ -142,11 +148,14 @@ been measured; the first live run of the design is that measurement.
 
 The cache is refreshed by a person, on a release, with
 [[id:A2241844-DA93-4D63-954D-4A5AC9BF906F][How do I refresh the public history snapshot?]].
-A download tool asks each publisher the request its live feed asks, keeps one
-directory per provider with the bodies, a manifest of each request and a report of
-the range, the days and the gaps of each currency, and the snapshot is packed from
-those bodies without parsing them. Moving the horizon forward adds the answers
-between the old horizon and the new one.
+A download tool asks each publisher the request its live feed asks: Frankfurter's
+providers through =tools/fetch_frankfurter_history.py=, and the Bank of Canada's
+Valet API through =tools/fetch_valet_history.py=. Each keeps one directory per
+provider with the bodies, a manifest of each request and a report of the range, the
+days and the gaps of each series. =tools/pack_public_history.py= then packs the
+bodies into the snapshot, checking each against its manifest's digest, without
+parsing them. The horizon moves forward only by a refresh, because it is read from
+the answers the snapshot holds.
 
 ** Limits
 

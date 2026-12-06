@@ -25,19 +25,23 @@ Refresh when the horizon is old enough that a new machine fetches a long gap, or
 a publisher adds or retires a currency. The cache holds the answers the live feed
 would receive: the same request, the same pivot, the body as the publisher sent it.
 
-1. Download each provider's history. The tool asks the request the live adapter asks,
-   =/v2/providers/<key>/rates= with the provider's own pivot, one calendar year at a
-   time. It keeps the years already on disk and fetches the last one again, and it
-   follows the publisher's =Retry-After= when it is rate limited. The raw answers stay
-   under =build/public_history/frankfurter/<key>/=, beside a =manifest.json= that
-   records the URL, the fetch time, the size and the sha256 of each answer.
+1. Download each publisher's history. Each tool asks the request the live adapter
+   asks, one calendar year at a time, keeps the years already on disk, fetches the
+   last one again, and follows the publisher's =Retry-After= when it is rate
+   limited. The ECB, the IMF and the TCMB are read through Frankfurter's
+   =/v2/providers/<key>/rates= with the provider's own pivot. The Bank of Canada is
+   read from its Valet API, =/valet/observations/<key>/json=, for the series the
+   =boc-fx= source names in the catalogue. The raw answers stay under
+   =build/public_history/<route>/<provider>/=, beside a =manifest.json= that records
+   the URL, the fetch time, the size and the sha256 of each answer.
 
    #+begin_src sh :results verbatim
    ./tools/fetch_frankfurter_history.py
+   ./tools/fetch_valet_history.py
    #+end_src
 
    Add =--refresh= to fetch every year again, for example when a publisher revised
-   its history. Add =--provider imf= to fetch one provider.
+   its history. Add =--provider imf= to fetch one Frankfurter provider.
 
 2. Read the report before you use the data. Check, per provider, that no row is off
    the pivot, that nothing the catalogue reads is missing from the download, and that
@@ -45,20 +49,26 @@ would receive: the same request, the same pivot, the body as the publisher sent 
    publisher stopped quoting.
 
    #+begin_src sh :results verbatim
-   cat build/public_history/frankfurter/report.md
+   cat build/public_history/frankfurter/report.md build/public_history/valet/report.md
    #+end_src
 
-   To write the report again from what is on disk, without a download:
+   To write the reports again from what is on disk, without a download:
 
    #+begin_src sh :results verbatim
    ./tools/fetch_frankfurter_history.py --report-only
+   ./tools/fetch_valet_history.py --report-only
    #+end_src
 
-3. Pack the answers into the snapshot SQL, one dataset per publisher, without parsing
-   them. This step is not runnable yet: the pack tool and the raw answer artefact are
-   the task [[id:AE3F94F7-A76D-421A-A46D-F2EDD399C66B][Hold each publisher's answers in DQ as it sent them]], and the Bank of
-   Canada's download from Valet is the task
-   [[id:861B9266-708B-4932-AB7E-C8533C2F35C0][Cache the Bank of Canada from its Valet answers]].
+3. Pack the answers into the snapshot SQL, one file per publisher, without parsing
+   them. The tool checks each body against the sha256 its manifest recorded, and the
+   table checks it again as the database loads.
+
+   #+begin_src sh :results verbatim
+   ./tools/pack_public_history.py
+   #+end_src
+
+   Each file, =projects/ores.sql/populate/marketdata/public_history_<code>_answers_populate.sql=,
+   states in its header the answers it holds and their range.
 
 4. Prove the replay on a rebuilt database. Run the local check gate, then provision,
    bootstrap, accept the publishers' terms and start the fleet, and read the official
@@ -70,11 +80,19 @@ would receive: the same request, the same pivot, the body as the publisher sent 
 
 * Script
 
-- =tools/fetch_frankfurter_history.py= downloads and writes the report.
+- =tools/fetch_frankfurter_history.py= downloads the Frankfurter providers and writes their report.
+- =tools/fetch_valet_history.py= downloads the Bank of Canada's Valet answers and writes their report.
+- =tools/pack_public_history.py= writes the snapshot SQL from the downloads.
+- =projects/ores.sql/populate/marketdata/marketdata_public_history_horizon_populate.sql=
+  reads each dataset's horizon from its answers.
 
 * Tested by
 
 No test covers the download; it is the one step that reaches the network.
+=projects/ores.sql/test/dq_cached_answer_read_test.sql= proves the digest check, the
+paging and the licence refusal of the read, and
+=projects/ores.sql/test/marketdata_public_history_horizon_test.sql= proves each
+horizon against its answers.
 
 * See also
 

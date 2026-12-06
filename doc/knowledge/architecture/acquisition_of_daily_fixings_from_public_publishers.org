@@ -177,8 +177,8 @@ when their API and format are the same, as the Frankfurter providers are.
   the number it publishes is above one and the five significant figures cut its decimals, is
   read from its own API instead: the Bank of Canada's exchange rates are. The blended
   rate is Frankfurter's own sum and hides which bank the number came from.
-- *Backfill, then daily.* On start the adapter asks the store for the last
-  fixing it holds of each demanded item, and starts the window the day after it.
+- *Backfill, then daily.* The demand states, for each id, the last fixing every
+  party that needs it holds, and the adapter starts the id the day after it.
   Where the store holds nothing, a source whose publisher has a cache starts at
   the cache's first day; any other source starts =backfill_days= before today, 400
   by default. Days up to the cache's horizon are replayed from the cache, later

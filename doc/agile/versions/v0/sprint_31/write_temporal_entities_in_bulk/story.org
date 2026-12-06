@@ -44,7 +44,7 @@ An ingest writes a batch of a temporal entity at tens of thousands of rows a sec
 - On a rebuilt database the fixing ingest stores through the write function, and 44,000 replacements take a tenth of the row triggers' time or less.
 - A model switches the bulk path on in its archetype table, and the generator refuses a model whose knobs have no set-based rendering.
 - The generated bulk function validates the tenant and every reference the model states, leaves unchanged rows, closes changed keys and inserts in set-based statements, with no row trigger fired.
-- The generated repository writes a batch by binary COPY into a session staging table and one call, inside the caller's transaction.
+- The generated repository's existing batch write stores through the bulk path, with its claims checked in one join and a batch bound the use case configures; callers gain no second method.
 - One notice with the action bulk replaces one notice a row, and the eventing pipeline carries it.
 - The fixing ingest writes through the bulk path, and the replay of the four cached publishers, about 675,000 fixings, is stored in under 30 seconds on a rebuilt database.
 
@@ -55,7 +55,7 @@ An ingest writes a batch of a temporal entity at tens of thousands of rows a sec
 | [[id:132BFDD1-1D24-491D-9E4B-3BE823ED1D22][Document the bulk write path]] | BACKLOG | | | A knowledge page states the bulk path, the measurements that justify it and the open questions, with a sequence and a component diagram. |
 | [[id:83CA64B7-4158-43D9-9264-69EF75E159F0][Generate the bulk function from the model]] | BACKLOG | | | A bulk archetype renders the model's SQL knobs as set-based statements: tenant check, reference checks, unchanged rows, close, insert and one notice, under session_replication_role replica. |
 | [[id:FE2F86A1-FFB8-4905-96B0-47E2FC8C473C][Grant the bulk setting and confine its callers]] | BACKLOG | | | The DDL role holds SET on session_replication_role, granted at database creation, and EXECUTE on each bulk function is revoked from PUBLIC and granted to the roles the model names. |
-| [[id:401FE94F-FE4C-4167-A318-4D12A6DB6934][Generate the repository bulk write]] | BACKLOG | | | The generated repository writes a batch by binary COPY into a session staging table and one call of the bulk function, in the caller's transaction. |
+| [[id:401FE94F-FE4C-4167-A318-4D12A6DB6934][Store the repository's batch write through the bulk function]] | BACKLOG | | | For an entity that switches the path on, the generated repository's existing batch write copies the rows and their claims into a staging table that lives for one transaction and calls the bulk function, with a batch bound the use case configures; no new repository method. |
 | [[id:0C05D973-A395-44D7-868B-EF31F5AB96B0][Carry a bulk notice through the eventing pipeline]] | BACKLOG | | | One notice with the action bulk, the tenant and the counts travels the entity's channel, and an event cache reads again what it holds of the tenant on receipt. |
 | [[id:6319E73E-2587-4256-9C6A-3F1CFCE4474F][Write the fixing ingest through the bulk path]] | BACKLOG | | | market_fixing switches the bulk path on and the fixing ingest writes each batch through it, live and replayed alike. |
 | [[id:56CAA099-93C6-48AD-B1ED-6051C61588D9][Prove the bulk path on a rebuilt database]] | BACKLOG | | | On a rebuilt database the replay of the four cached publishers is stored in under 30 seconds, the data of each provider matches its snapshot, and derived-fx-vol publishes. |

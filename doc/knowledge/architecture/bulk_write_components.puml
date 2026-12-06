@@ -21,22 +21,22 @@ title Two write paths generated from one entity model
 
 left to right direction
 
-artifact "entity model\n(* SQL knobs: tenant scope,\nvalidations, temporal axis,\nbulk_write)" as model
+artifact "entity model\n(* SQL knobs: tenant scope,\nvalidations, temporal axis,\nbulk path, batch bound)" as model
 
 package "ores.codegen" {
     component "row archetypes\ninsert trigger, notify trigger" as rowgen
-    component "bulk archetypes\nbulk function, staging shape,\nrepository bulk_write" as bulkgen
+    component "bulk archetypes\nbulk function, staging shape,\nstore of the batch write" as bulkgen
 }
 
 package "PostgreSQL" {
     database "entity table" as tbl
     component "row triggers\nper row: validate, close,\nnotify" as trg
-    component "bulk function\nper batch: validate, close,\ninsert, notify once" as fn
+    component "bulk function\nper batch: validate, check claims,\nclose, insert, notify once" as fn
 }
 
 package "services" {
-    component "repository write\n(an edit, a few rows)" as rowpath
-    component "repository bulk_write\n(an ingest, thousands of rows)" as bulkpath
+    component "repository write of one row\n(an edit; SQL scripts write the same way)" as rowpath
+    component "repository batch write, with its claims\n(an ingest; bound set by the use case)" as bulkpath
 }
 
 model --> rowgen

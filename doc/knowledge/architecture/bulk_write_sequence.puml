@@ -20,18 +20,19 @@
 title One bulk write of a temporal entity
 
 participant "caller\n(an ingest)" as caller
-participant "generated repository\nbulk_write(rows)" as repo
-database "session staging table\n(temporary, no policy)" as stage
+participant "generated repository\nbatch write (rows, claims)" as repo
+database "staging table\n(temporary, one transaction, no policy)" as stage
 participant "generated bulk function\nSECURITY DEFINER\nsession_replication_role = replica" as fn
 database "entity table\n(row triggers, policies)" as tbl
 participant "postgres_event_source\n(listening service)" as es
 
-caller -> repo : a batch of rows, one tenant
+caller -> repo : a batch of rows and their claims,\none tenant, within the bound of the use case
 activate repo
-repo -> stage : binary COPY, every row of the batch
+repo -> stage : binary COPY, every row and its claim
 repo -> fn : one call
 activate fn
 fn -> stage : refuse the batch if a row names another tenant,\nor a key the model's validations reject
+fn -> tbl : one join of staging and the current rows:\nrefuse the batch if a claim does not hold
 fn -> stage : drop the rows the table holds unchanged
 fn -> tbl : one UPDATE ... FROM staging:\nclose the current row of each changed key
 fn -> tbl : one INSERT ... SELECT from staging:\nthe new current rows

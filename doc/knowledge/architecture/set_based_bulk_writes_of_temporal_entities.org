@@ -21,8 +21,12 @@ statements, with no row trigger fired and one notice for the batch. On the fixin
 table the row path stores about 3,400 rows a second and the same insert with no
 row trigger about 100,000, so the work of the triggers, not the table, sets the
 ceiling. The bulk path is a capability a model switches on, as it switches the
-notify trigger off today, so an ingest of fixings, observations or trades uses the
-same mechanism and the rules of the two paths come from one source.
+notify trigger off today. It adds no new interface: the generated repository's
+batch write, which already reads the claims of a batch in one query, stores the
+batch through it. An ingest of fixings, observations or trades therefore uses one
+mechanism, and the rules of the row and the batch come from one source. The page
+answers a question three earlier analyses left open, and replaces the ad hoc
+suppression of triggers they used in the meantime.
 
 * Detail
 
@@ -40,7 +44,26 @@ must move into the batch"
 Ticks took the first branch: they moved to an append-only table with no trigger
 ([[id:BCD7D253-8B1E-4887-B476-EDD3EDE01BE6][Ticks reach the store through sharded binary COPY in bounded batches]]).
 A temporal entity cannot, because closing the row a key replaces is its meaning.
-This page takes the second branch.
+
+The trade tables met the same wall earlier
+([[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]]).
+On the deployed trading schema a load stored about 2,200 rows a second; disabling
+the notify trigger moved that by 1.5%, while a clone that kept the bitemporal
+exclusion constraint and dropped the triggers stored about 56,000. That design
+recommended a population entry point that copies and suppresses the trigger, and
+left open whether a bulk path "can establish the bitemporal versioning in a set
+operation, rather than through the per-row trigger". The bond migration meanwhile
+inserted rows with the insert triggers disabled by hand and the audit and validity
+columns set by hand
+([[id:D7943D7E-2889-4C6B-857A-C382DBF755BA][the bond relational model task]]).
+The reads of a batch were fixed separately: the generated batch write now reads
+the current rows and checks every claim in one query, which took a 1,000-row put
+of observations from 12.5 to 0.51 seconds
+([[id:4E2AD35F-121F-452F-8D01-8B27723022B8][Read a batch of rows in one query]];
+[[id:DBCB9D0E-2592-4968-95FC-A2EE2C3536AD][Make every generated batch write check its claims]]).
+What remains of the cost is the trigger. This page answers the open question with
+a set operation, and gives the suppression the earlier work did by hand a single,
+generated form.
 
 The replay of the public fixing history measured the fixing table
 ([[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]]).
@@ -98,9 +121,15 @@ The bulk path is three generated pieces.
   the current row of every key that changes, in one =UPDATE … FROM= the staging table;
   inserts the new current rows in one =INSERT … SELECT=; and sends one notice. It
   returns the rows written, closed and left unchanged.
-- *A repository method.* =bulk_write(ctx, rows)= on the generated repository, which
-  copies and calls in the caller's transaction. The write therefore stays inside a
-  repository, where the =entity_writes= check expects it.
+- *The repository's batch write.* The generated repository's existing vector
+  write, for an entity that switches the path on, copies the batch into the
+  staging table and calls the function, in the caller's transaction. It keeps its
+  claims: the batch states them as it does today, and the function checks them in
+  one join against the current rows instead of the repository reading them first.
+  A replace claim, such as the one the fixing repository states, closes whatever is
+  current; a version claim must match the current version of its key. The write
+  stays inside a repository, where the =entity_writes= check expects it, and a
+  caller gains no second method to choose between.
 
 The function runs with =session_replication_role= set to =replica= by a =set= clause
 of its own definition, so for the length of the call no row trigger fires, and the
@@ -121,7 +150,11 @@ function is revoked from =PUBLIC= and granted to the roles the model names.
 The setting also stops the triggers that enforce foreign keys. The function
 therefore checks every reference the model states, as a set, before it writes: an
 anti-join of the staging table against each referenced table, which is the
-set-based form of the lookups the row trigger makes.
+set-based form of the lookups the row trigger makes. Constraints that are not
+triggers still hold: the partial unique index on the current row of a fixing, and
+the exclusion constraint on the validity range of a trade, refuse a batch whose
+set-based close is wrong, so a defect in the generated function fails rather than
+writes two current rows.
 
 ** One model, two renderings of each rule
 
@@ -143,6 +176,20 @@ The row path stays for edits. A screen that changes one fixing, or a trade, stil
 goes through the triggers, and an ingest goes through the bulk function. Both write
 the same table under the same rules.
 
+** The bound of a batch
+
+The entity protocol bounds a put-many request to 1,000 elements, and the
+generated service refuses a larger one
+([[id:104BAAF1-595B-465A-AC9A-4F0D3141653E][Enforce the protocol's 1,000-element bound]]).
+That bound protects a request on the bus, not the store, and the tick record
+found that a transaction of fewer than about a thousand rows loses most of the
+gain of batching. The bulk path therefore takes its bound from the use case: the
+model states a default for the entity, and a caller that holds a larger set, such
+as a replay of public history, configures its own. A caller still bounds what one
+transaction holds, because one transaction holds its locks and its staging rows
+until it commits. A put-many over the bus keeps the protocol's bound and splits
+into transactions of that size as today.
+
 ** The notice of a batch
 
 One notice replaces one notice a row. It carries the action =bulk=, the tenant, the
@@ -158,14 +205,17 @@ behaviour; one that does not must gain it before its entity switches the path on
 - *Versioned entities.* An entity with a =version= column checks optimistic
   concurrency in its trigger, and the version =0= sentinel already carries several
   meanings ([[id:CE4752C0-7A3C-46B4-AC97-922C5B940BB1][Optimistic Concurrency Versioning]]).
-  What a batch of trades means by a version --- the next version of each key, with no
-  check --- has to be decided before trades switch the path on. Fixings have no version.
+  The claims of a batch already state what each row expects of the version, so the
+  set-based check is defined; what remains to decide is how the function assigns
+  the next version of each key and how it meets the version =0= sentinel before
+  trades switch the path on. Fixings have no version.
 - *Plan cache.* Setting =session_replication_role= discards the session's cached
   plans (PostgreSQL Global Development Group, 2025b). Once a batch that is a small
   cost; once a row it would not be, which is one reason the path is for batches only.
-- *Batch size.* A transaction of fewer than about a thousand rows loses most of the
-  gain, as the tick record measured; the path is worth taking only for a caller that
-  holds a batch.
+- *Direct SQL writes.* Seeds, migrations and the shell write the tables with SQL
+  and rely on the row triggers. The row triggers therefore stay; whether every
+  generated write should go through the function, leaving the triggers as guards
+  for SQL alone, is not decided here.
 - *Hypertable chunks.* The set-based close is expected to exclude chunks by the date
   range of the batch. This is expected, not measured, and the proof of the first use
   must measure it.
@@ -176,6 +226,10 @@ behaviour; one that does not must gain it before its entity switches the path on
 * See also
 
 - [[id:4E423566-F61B-4D0F-8787-25E4EEB4887C][Investigation: The tick ingest pipeline design record]] --- completes: the write ceiling measured for the observation table, and the conclusion this page acts on.
+- [[id:37E54766-CE97-4981-A3C8-B2A232ED9A04][Design: Trade population generation]] --- answers: its open question on bitemporal versioning in a set operation, with the trade measurements.
+- [[id:4E2AD35F-121F-452F-8D01-8B27723022B8][Story: Read a batch of rows in one query in the generated services]] --- completes: the reads of a batch, before this page removes the trigger cost.
+- [[id:DBCB9D0E-2592-4968-95FC-A2EE2C3536AD][Story: Make every generated batch write check its claims]] --- depends on: the claims the bulk function checks in one join.
+- [[id:104BAAF1-595B-465A-AC9A-4F0D3141653E][Story: Enforce the protocol's 1,000-element bound]] --- contrasts: the bound of a request on the bus, not of a transaction.
 - [[id:BCD7D253-8B1E-4887-B476-EDD3EDE01BE6][Ticks reach the store through sharded binary COPY in bounded batches]] --- contrasts: the same problem answered by a table with no temporal axis.
 - [[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]] --- exemplifies: the first ingest that needs the path.
 - [[id:729E44CA-6AB7-4ADB-BA54-B1AD5A12DD27][Codegen entity meta-model — SQL]] --- depends on: the knobs both renderings read.

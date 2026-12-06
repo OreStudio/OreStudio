@@ -28,6 +28,7 @@
 #include "ores.workflow.api/domain/workflow_plan_step_codec.hpp"
 #include "ores.workflow.api/messaging/workflow_claim_messages.hpp"
 #include "ores.workflow.api/messaging/workflow_protocol.hpp"
+#include "ores.workflow.core/repository/live_tenant_repository.hpp"
 #include "ores.workflow.core/service/workflow_actor.hpp"
 #include "ores.workflow.core/service/workflow_graph.hpp"
 #include <boost/lexical_cast.hpp>
@@ -1200,7 +1201,7 @@ void workflow_engine::on_start_workflow(ores::nats::delivery delivery) {
 
     // A request can outlive its tenant, such as one left queued while the engine was down. No
     // run exists for it and nothing waits on it, so it is dropped rather than failed.
-    if (!tenant_repo_.is_live(ctx_, tenant_id)) {
+    if (!repository::live_tenant_repository{}.is_live(ctx_, tenant_id)) {
         ORES_LOG_SEV(lg(), warn) << "Workflow " << boost::uuids::to_string(instance_id)
                                  << " of type " << req.type << " was not started, and its request "
                                  << "is dropped: its tenant " << boost::uuids::to_string(tenant_id)
@@ -1315,7 +1316,7 @@ void workflow_engine::recover_in_progress() {
         const auto tenant = i.tenant_id.to_uuid();
         auto [found, inserted] = live.try_emplace(tenant, false);
         if (inserted)
-            found->second = tenant_repo_.is_live(ctx_, tenant);
+            found->second = repository::live_tenant_repository{}.is_live(ctx_, tenant);
         if (found->second)
             return false;
         ++gone[tenant];

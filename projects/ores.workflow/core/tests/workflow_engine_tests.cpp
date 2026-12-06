@@ -572,8 +572,7 @@ TEST_CASE("a tenant is live while it is active and not once it is gone", "[engin
     fixture f;
     ores::workflow::repository::live_tenant_repository tenants;
 
-    CHECK(tenants.is_live(f.h.context(),
-                          boost::lexical_cast<boost::uuids::uuid>(f.tenant())));
+    CHECK(tenants.is_live(f.h.context(), boost::lexical_cast<boost::uuids::uuid>(f.tenant())));
     CHECK_FALSE(tenants.is_live(f.h.context(), boost::uuids::random_generator()()));
 }
 

@@ -400,3 +400,29 @@ TEST_CASE("an_id_one_of_its_parties_holds_nothing_of_is_left_out", "[app][demand
 
     CHECK(held_through(served, item_of, held).empty());
 }
+
+TEST_CASE("a_series_whose_id_an_adapter_rejects_is_refused_with_the_reason",
+          "[app][demand_calculator]") {
+    app_demand_calculator_world w;
+    ores::marketdata::messaging::adapter_status sim;
+    sim.adapter_id = "bloomberg-sim";
+    sim.provider_code = "bloomberg";
+    sim.rejected = {{{"bbg_ticker", "GBPUSD Curncy", "PX_LAST"}, "underivable: no publisher"},
+                    {{"bbg_ticker", "EURUSD Curncy", "PX_LAST"}, "not_ready"}};
+
+    const auto refused = ores::marketdata::service::app::refused_series(w.c, {sim}, w.now);
+
+    REQUIRE(refused.size() == 1);
+    CHECK(refused.at({"bloomberg", gbp_usd}) == "underivable: no publisher");
+}
+
+TEST_CASE("an_id_rejected_by_an_adapter_of_another_provider_refuses_nothing_of_this_one",
+          "[app][demand_calculator]") {
+    app_demand_calculator_world w;
+    ores::marketdata::messaging::adapter_status other;
+    other.adapter_id = "lseg-sim";
+    other.provider_code = "lseg";
+    other.rejected = {{{"bbg_ticker", "GBPUSD Curncy", "PX_LAST"}, "unknown"}};
+
+    CHECK(ores::marketdata::service::app::refused_series(w.c, {other}, w.now).empty());
+}

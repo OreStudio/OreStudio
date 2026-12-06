@@ -164,6 +164,12 @@ std::vector<messaging::adapter_status> adapter_supervisor::status() const {
     return adapters;
 }
 
+std::map<std::pair<std::string, std::string>, std::string>
+adapter_supervisor::refused_series() const {
+    return app::refused_series(
+        current()->catalogue, registry_.status(), std::chrono::system_clock::now());
+}
+
 std::uint32_t adapter_supervisor::routes_for(const std::string& adapter_id) const {
     const auto snap = current();
     const auto found = snap->routes_by_source.find(adapter_id);

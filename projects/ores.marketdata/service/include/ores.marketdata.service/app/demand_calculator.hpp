@@ -42,6 +42,7 @@
 #include <set>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace ores::marketdata::service::app {
@@ -177,6 +178,19 @@ struct held_key {
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::set<served_id>
 served_after(std::set<served_id> demanded, const std::vector<messaging::rejected_id>& rejected);
+
+/**
+ * @brief Why each series an adapter will not send is refused, by provider code and oresmd URI.
+ *
+ * An adapter rejects an id it does not serve or cannot produce, and the mappings that hold at
+ * @p now name the item the id fills. An id rejected as @c not_ready is left out, because it comes
+ * once its adapter is ready.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT
+    std::map<std::pair<std::string, std::string>, std::string>
+    refused_series(const demand_catalogue& catalogue,
+                   const std::vector<messaging::adapter_status>& adapters,
+                   std::chrono::system_clock::time_point now);
 
 /**
  * @brief Computes what each route demands, one entry for each route whose source the catalogue

@@ -147,6 +147,9 @@ public:
     /// The state of every adapter, in the order of their ids.
     [[nodiscard]] std::vector<messaging::adapter_status> status() const;
 
+    /// Why each series an adapter will not send is refused, by provider code and oresmd URI.
+    [[nodiscard]] std::map<std::pair<std::string, std::string>, std::string> refused_series() const;
+
     /// Answers an announce. This is what the subscription does with each message.
     messaging::adapter_announce_response
     on_announce(const messaging::adapter_announce_request& request,

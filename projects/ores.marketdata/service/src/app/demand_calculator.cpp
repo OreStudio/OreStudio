@@ -213,4 +213,38 @@ std::set<served_id> served_after(std::set<served_id> demanded,
     return demanded;
 }
 
+std::map<std::pair<std::string, std::string>, std::string>
+refused_series(const demand_catalogue& catalogue,
+               const std::vector<messaging::adapter_status>& adapters,
+               std::chrono::system_clock::time_point now) {
+    using id_key = std::tuple<std::string, std::string, std::string, std::string>;
+    std::map<id_key, std::string> reasons;
+    for (const auto& adapter : adapters)
+        for (const auto& r : adapter.rejected)
+            if (r.reason != "not_ready")
+                reasons.emplace(
+                    id_key{adapter.provider_code, r.id.id_scheme, r.id.external_id, r.id.field},
+                    r.reason);
+
+    std::map<std::pair<std::string, std::string>, std::string> out;
+    if (reasons.empty())
+        return out;
+    std::map<boost::uuids::uuid, const domain::market_data_vendor_instrument*> instruments;
+    for (const auto& i : catalogue.instruments)
+        instruments.emplace(i.id, &i);
+    for (const auto& mapping : catalogue.mappings) {
+        if (!holds(mapping, now))
+            continue;
+        const auto instrument = instruments.find(mapping.vendor_instrument_id);
+        if (instrument == instruments.end())
+            continue;
+        const auto& i = *instrument->second;
+        const auto reason =
+            reasons.find(id_key{i.provider_code, i.id_scheme, i.external_id, i.field});
+        if (reason != reasons.end())
+            out.emplace(std::pair{i.provider_code, mapping.oresmd_uri}, reason->second);
+    }
+    return out;
+}
+
 }

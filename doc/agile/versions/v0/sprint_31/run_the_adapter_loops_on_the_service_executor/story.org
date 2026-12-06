@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: 83E834AC-F021-4BA6-ACC9-B39342E9669A
+:END:
+#+title: Story: Run the adapter loops on the service executor
+#+description: The simulator and official adapters poll on plain threads with sleep slices, while their services run on Asio coroutines; move the loops onto the io_context so timers and backoff use one model.
+#+type: story
+#+level: s2
+#+filetags: :synthetic:marketdata:concurrency:coroutines:sprint_31:v0:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The simulator adapter and the official adapter run their announce, heartbeat and refresh schedules as coroutines on the service's io_context, with steady_timer waits and the exponential_backoff value, so no adapter owns a polling thread and every retry uses one concurrency model.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-06                               |
+
+* Acceptance
+
+- simulator_adapter::loop and official_adapter::loop are coroutines co-spawned on the service executor; no std::thread polls with a sleep slice.
+- Retries use ores::nats::service::retry_with_backoff or exponential_backoff with a steady_timer.
+- Stop cancels the coroutines and the services shut down cleanly; the adapter tests pass with the timing seams kept.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+|      |       |       |     |             |
+
+* Decisions
+
+- The waiting generators of the simulator already retry as a coroutine on the service executor, through =retry_with_backoff= at info level (the replay story, PR 5453). This story moves the adapter loops themselves.
+
+* Out of scope
+
+- The derived adapters and the NATS handler pool.

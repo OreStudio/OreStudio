@@ -484,7 +484,7 @@ def restart_pooler(env: dict) -> None:
 def report_missing_acceptances(env: dict) -> None:
     """Names the publishers whose terms nobody has accepted.
 
-    An install is refused for a dataset that carries a licence nobody accepted,
+    A read of a cache is refused for a dataset that carries a licence nobody accepted,
     and each refusal names one licence, so a deployment that recorded no
     acceptance learns about them one publisher at a time, at the moment a cache
     is wanted. Naming them together, at provisioning, turns a run of refusals
@@ -526,7 +526,7 @@ def report_missing_acceptances(env: dict) -> None:
         code, _, url = line.partition("\t")
         print(f"          {code:<20} {url}", file=sys.stderr)
     print(
-        "          An install of a cache dataset carrying one of these licences is\n"
+        "          A read of a cache dataset carrying one of these licences is\n"
         "          refused until its terms are accepted, and the refusal names the\n"
         "          licence and its page.\n"
         "          A person reads the page first. The acceptance is then recorded\n"
@@ -543,7 +543,7 @@ def report_missing_acceptances(env: dict) -> None:
         "          digest is computed over the terms page, the credit the terms\n"
         "          require and whether they allow the values to be stored, and a\n"
         "          digest written by hand over a part of that matches nothing, so\n"
-        "          the install goes on refusing while the record says accepted.\n"
+        "          the read goes on refusing while the record says accepted.\n"
         "          The operation needs an account holding\n"
         "          marketdata::providers:accept_terms, which the administrator\n"
         "          roles hold and no service role does. A database that has not\n"
@@ -679,6 +679,6 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
     restart_pooler(env)
     # Last, because it is the one step a run cannot do for the deployment: the
     # acceptances are a person's act, and a fleet that holds none refuses every
-    # cache install with a message that names one licence at a time.
+    # read of a cache with a message that names one licence at a time.
     report_missing_acceptances(env)
     return 0

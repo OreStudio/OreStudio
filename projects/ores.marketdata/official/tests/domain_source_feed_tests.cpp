@@ -281,6 +281,30 @@ TEST_CASE("an_id_its_publisher_stopped_stating_does_not_widen_the_next_window",
     CHECK(fetcher.asked.back().first == dec(4));
 }
 
+TEST_CASE("a_fixing_dated_after_today_settles_no_day_that_is_still_open",
+          "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    source_feed feed(ecb_source(), fetcher, 10);
+    REQUIRE(feed.load_universe().has_value());
+    ores::marketdata::messaging::adapter_demand_request request;
+    request.ids.push_back({"currency", "AUD", "fixing"});
+    request.ids.push_back({"currency", "HRK", "fixing"});
+    request.held_through.push_back({{"currency", "AUD", "fixing"}, dec(3)});
+    request.held_through.push_back({{"currency", "HRK", "fixing"}, dec(1)});
+    REQUIRE(feed.demand(request).accepted.size() == 2);
+    feed.set_horizon(std::nullopt);
+    // A publisher that dates a value ahead of the calendar says nothing about the days
+    // between today and that date.
+    fetcher.published = {{dec(9), "AUD", "1.5"}};
+
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}).has_value());
+    REQUIRE(feed.refresh(dec(6), [](const auto&) {}).has_value());
+
+    REQUIRE(fetcher.asked.size() == 2);
+    CHECK(fetcher.asked.back().first == dec(5));
+    CHECK(fetcher.asked.back().second == dec(6));
+}
+
 TEST_CASE("an_uncached_source_asks_its_publisher_for_the_backfill_window",
           "[domain][source_feed]") {
     recording_fetcher fetcher;

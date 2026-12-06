@@ -289,10 +289,13 @@ std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_m
     // Only the publisher says how far it has published: a rate is stated hours or days after
     // its date, and a weekend or a holiday widens that. The last day it states for any id is
     // therefore still open, because another id of that day may follow, and every day before it
-    // is settled. An answer that states nothing settles nothing.
+    // is settled. An answer that states nothing settles nothing, and a value dated after today
+    // settles no day past today, because the days between are still to come.
     std::optional<std::chrono::year_month_day> stated_through;
-    for (const auto& fixing : *fixings)
-        stated_through = stated_through ? std::max(*stated_through, fixing.date) : fixing.date;
+    for (const auto& fixing : *fixings) {
+        const auto stated = std::min(fixing.date, today);
+        stated_through = stated_through ? std::max(*stated_through, stated) : stated;
+    }
     sent += send(std::move(*fixings), today, publish);
     if (stated_through) {
         const auto settled = std::chrono::year_month_day{sys_days{*stated_through} - days{1}};

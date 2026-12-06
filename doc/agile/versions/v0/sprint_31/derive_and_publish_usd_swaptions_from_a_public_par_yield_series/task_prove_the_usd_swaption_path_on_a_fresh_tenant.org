@@ -207,7 +207,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Minor. A read settles every demanded id through the day before the last day any id states. A source whose ids fall behind each other by more than a day would lose the slower id's days. | =projects/ores.marketdata/official/src/domain/source_feed.cpp= | Decline | No source of the catalogue states its ids on different days, and the rule it replaces settled through yesterday for every id, which was wider. A source that does needs a frontier an id, which is a change to make when one exists. |
+| 2 | Minor. =_infra_units= writes the pooler's unit name again, which =render_pooler_unit= already writes, and a wrong name reads as =missing=, which counts as stopped. | =projects/ores.compass/src/compass_services.py= | Decline | The name is right: the run waited for =ores-pooler-solid_dirac= among its 28 units. One function for the name belongs with a change to the unit generator. |
+| 3 | Minor. clang-format moved six lines of three test files. | three test files | Accept | Fixed in 7b028ecf72. |
+| 4 | Misspell check: nothing to replace in the changed files. | all | n/a | =misspell-fixer= over the files of the diff, exit 0. |
 
 * Result
 

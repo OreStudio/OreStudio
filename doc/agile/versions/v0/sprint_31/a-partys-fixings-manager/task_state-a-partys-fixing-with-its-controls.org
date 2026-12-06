@@ -8,7 +8,7 @@
 #+filetags: :fixing:operations:a-partys-fixings-manager:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5461
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-06
@@ -78,7 +78,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5461][#5461]] | [agile] Split the schedule engine out of the fixings manager |
 
 * Review
 

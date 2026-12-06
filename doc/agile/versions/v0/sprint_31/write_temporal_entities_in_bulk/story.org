@@ -3,6 +3,8 @@
 :END:
 #+title: Story: Write every set of a temporal entity through one generated write function
 #+description: Every writer of a temporal entity, from an edit to a DQ publication, an ingest and a trade population, stores a set through one generated write function that does the row triggers' work once for the set under the replica role, keeping every constraint and tenancy rule.
+#+title: Story: Write temporal entities in bulk through a generated set-based path
+#+description: A model switches on a generated bulk path: COPY into a session staging table and one set-based function that validates, closes and inserts a batch with no row trigger and sends one notice, from the same knobs as the row triggers.
 #+type: story
 #+level: s2
 #+filetags: :sprint_31:v0:
@@ -16,6 +18,7 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 * Goal
 
 Every set of a temporal entity is written through one generated write function, so an edit, an ingest, a derived source, a DQ publication, a trade population, an import and a migration share one way into the store. The function does the row triggers' work once for the set, so a replay of the public fixing history is stored in seconds rather than minutes. The target state is [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]]; fixings move first, then the DQ publications.
+An ingest writes a batch of a temporal entity at tens of thousands of rows a second instead of about 3,400, through a path the entity model generates beside its row triggers, so the rules of the two paths come from one source. Fixings are the first entity; trades and observations follow.
 
 * Status
 
@@ -26,6 +29,8 @@ Every set of a temporal entity is written through one generated write function, 
 | Now           | Fixings are written through their generated write function. 44,000 replacements take 1.75 s against 15.7 to 18.3 s through the triggers: the tenth is met against the slower trigger runs and missed by 10% against the fastest. |
 | Waiting on    | Nothing.                               |
 | Next          | Render the write function for versioned entities, then generate the DQ publish functions over it. |
+| Now           | Not yet started.                       |
+| Next          | Break the story into tasks.            |
 | Last touched  | 2026-12-06                               |
 
 * Acceptance
@@ -37,18 +42,23 @@ Every set of a temporal entity is written through one generated write function, 
 - A set of more than 20 rows produces one event per tenant and party with an empty key; an edit produces the same event as today.
 - The DQ publish functions are generated over it.
 - On a rebuilt database the fixing ingest stores through the write function, and 44,000 replacements take a tenth of the row triggers' time or less.
+- A model switches the bulk path on in its archetype table, and the generator refuses a model whose knobs have no set-based rendering.
+- The generated bulk function validates the tenant and every reference the model states, leaves unchanged rows, closes changed keys and inserts in set-based statements, with no row trigger fired.
+- The generated repository writes a batch by binary COPY into a session staging table and one call, inside the caller's transaction.
+- One notice with the action bulk replaces one notice a row, and the eventing pipeline carries it.
+- The fixing ingest writes through the bulk path, and the replay of the four cached publishers, about 675,000 fixings, is stored in under 30 seconds on a rebuilt database.
 
 * Tasks
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:132BFDD1-1D24-491D-9E4B-3BE823ED1D22][Document the set-based write of temporal entities]] | DONE | 2026-12-06 | 2026-12-06 | The bulk writes hub, the set-based write page and its design record state the target state, the seven use cases, the measurements and the alternatives set aside, with UML diagrams and links to every page the design builds on. |
-| [[id:83CA64B7-4158-43D9-9264-69EF75E159F0][Generate the write function from the model]] | STARTED | 2026-12-06 | | An archetype renders each temporal entity's write function from its SQL knobs: bound, scope, references, duplicates, claims and versions, unchanged rows, close, insert, parent touch and notice, under the replica role for the call; the entity_writes check admits it for its own table only. |
-| [[id:FE2F86A1-FFB8-4905-96B0-47E2FC8C473C][Grant the replica setting and confine the callers]] | DONE | 2026-12-06 | 2026-12-06 | The DDL owner role alone holds SET on session_replication_role, granted at database creation, and EXECUTE on each write function is revoked from PUBLIC and granted to the writer roles the model names. |
-| [[id:401FE94F-FE4C-4167-A318-4D12A6DB6934][Store the repository's writes through the write function]] | DONE | 2026-12-06 | 2026-12-06 | The generated repository stores put, put_many and in-process sets through the write function, sending each part as one binary array through ores.database, with a bound the use case configures; no new repository method. |
-| [[id:0C05D973-A395-44D7-868B-EF31F5AB96B0][Announce a set with the protocol's events]] | DONE | 2026-12-06 | 2026-12-06 | A write of at most 20 rows sends one notice per row as the notify trigger does; a larger one sends one notice per tenant and party with an empty key, and a subscriber that keeps rows reads again what it holds of them. |
-| [[id:6319E73E-2587-4256-9C6A-3F1CFCE4474F][Write the fixing ingest through the write function]] | DONE | 2026-12-06 | 2026-12-06 | The fixing ingest stores each batch, live and replayed, through the market_fixing write function with a bound of 50,000; the manual-day guard stays where it is, before the write. |
-| [[id:56CAA099-93C6-48AD-B1ED-6051C61588D9][Prove the write function on a rebuilt database]] | DONE | 2026-12-06 | 2026-12-06 | On a rebuilt database the fixing ingest stores live fixings through the write function, 44,000 replacements through it are timed against the row triggers, and derived-fx-vol publishes. |
+| [[id:132BFDD1-1D24-491D-9E4B-3BE823ED1D22][Document the bulk write path]] | BACKLOG | | | A knowledge page states the bulk path, the measurements that justify it and the open questions, with a sequence and a component diagram. |
+| [[id:83CA64B7-4158-43D9-9264-69EF75E159F0][Generate the bulk function from the model]] | BACKLOG | | | A bulk archetype renders the model's SQL knobs as set-based statements: tenant check, reference checks, unchanged rows, close, insert and one notice, under session_replication_role replica. |
+| [[id:FE2F86A1-FFB8-4905-96B0-47E2FC8C473C][Grant the bulk setting and confine its callers]] | BACKLOG | | | The DDL role holds SET on session_replication_role, granted at database creation, and EXECUTE on each bulk function is revoked from PUBLIC and granted to the roles the model names. |
+| [[id:401FE94F-FE4C-4167-A318-4D12A6DB6934][Generate the repository bulk write]] | BACKLOG | | | The generated repository writes a batch by binary COPY into a session staging table and one call of the bulk function, in the caller's transaction. |
+| [[id:0C05D973-A395-44D7-868B-EF31F5AB96B0][Carry a bulk notice through the eventing pipeline]] | BACKLOG | | | One notice with the action bulk, the tenant and the counts travels the entity's channel, and an event cache reads again what it holds of the tenant on receipt. |
+| [[id:6319E73E-2587-4256-9C6A-3F1CFCE4474F][Write the fixing ingest through the bulk path]] | BACKLOG | | | market_fixing switches the bulk path on and the fixing ingest writes each batch through it, live and replayed alike. |
+| [[id:56CAA099-93C6-48AD-B1ED-6051C61588D9][Prove the bulk path on a rebuilt database]] | BACKLOG | | | On a rebuilt database the replay of the four cached publishers is stored in under 30 seconds, the data of each provider matches its snapshot, and derived-fx-vol publishes. |
 | [[id:93223F59-EE0B-4001-99A0-B599EF1185FC][Generate the DQ publish functions over the write function]] | BACKLOG | | | The homogeneous publish-from-dq functions are generated from the owning entity's model as the artefact read plus one call of its write function, with the dataset's mode and scope; this is the work the capture to generate the publish pattern asks for. |
 
 * Decisions

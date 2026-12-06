@@ -33,7 +33,6 @@
 #include "ores.workflow.api/messaging/workflow_protocol.hpp"
 #include "ores.workflow.api/service/workflow_registry.hpp"
 #include "ores.workflow.core/export.hpp"
-#include "ores.workflow.core/repository/live_tenant_repository.hpp"
 #include "ores.workflow.core/repository/step_claim_repository.hpp"
 #include "ores.workflow.core/repository/workflow_instance_repository.hpp"
 #include "ores.workflow.core/repository/workflow_plan_dependency_repository.hpp"
@@ -505,7 +504,6 @@ private:
     repository::workflow_plan_dependency_repository plan_dependency_repo_;
     repository::workflow_step_repository step_repo_;
     repository::step_claim_repository claim_repo_;
-    repository::live_tenant_repository tenant_repo_;
 
     /**
      * @brief When each service last reported for duty, by canonical name.

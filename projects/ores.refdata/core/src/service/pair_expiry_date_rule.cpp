@@ -104,10 +104,10 @@ read_pair_expiry_date_rule(const ores::database::context& ctx, const std::string
         codes += (codes.empty() ? "" : ",") + link.calendar_code;
         calendars.push_back(calendar_day_service{ctx}.days(link.calendar_code));
         if (calendars.back().empty())
-            return std::unexpected(pair_expiry_date_refusal{
-                .calendar_not_materialised = true,
-                .message = "Calendar " + link.calendar_code + " of " + pair_code +
-                           " has no materialised dates."});
+            return std::unexpected(
+                pair_expiry_date_refusal{.calendar_not_materialised = true,
+                                         .message = "Calendar " + link.calendar_code + " of " +
+                                                    pair_code + " has no materialised dates."});
     }
     if (calendars.empty())
         return std::unexpected(pair_expiry_date_refusal{

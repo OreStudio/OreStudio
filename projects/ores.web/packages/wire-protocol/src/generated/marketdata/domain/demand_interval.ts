@@ -36,9 +36,9 @@ export interface DemandInterval {
     id: string;
     party_id: string;
     provider_code: string;
+    feed_id: string;
     oresmd_uri: string;
     interval_from: string;
-    feed_id: string;
     interval_to: string | null;
     modified_by: string;
     performed_by: string;

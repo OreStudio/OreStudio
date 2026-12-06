@@ -20,11 +20,11 @@
 #ifndef ORES_SYNTHETIC_SERVICE_GENERATOR_RUNNER_HPP
 #define ORES_SYNTHETIC_SERVICE_GENERATOR_RUNNER_HPP
 
+#include "inputs_awaited.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/domain/i_feed.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
 #include "ores.synthetic.api/feeds/node_journal.hpp"
-#include "inputs_awaited.hpp"
 #include "running_set.hpp"
 #include <algorithm>
 #include <atomic>
@@ -267,8 +267,8 @@ public:
                 ++out.started;
             } catch (const inputs_awaited& e) {
                 ORES_LOG_SEV(lg(), ores::logging::info)
-                    << "The generator of " << id.external_id << " waits for its reference data: "
-                    << e.what();
+                    << "The generator of " << id.external_id
+                    << " waits for its reference data: " << e.what();
                 failed.insert(feed);
                 awaiting_feeds_.insert(feed);
                 out.rejected.push_back(rejected_id{id, "generator_failed"});

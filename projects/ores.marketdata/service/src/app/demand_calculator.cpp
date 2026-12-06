@@ -18,8 +18,11 @@
  *
  */
 #include "ores.marketdata.service/app/demand_calculator.hpp"
+#include "ores.marketdata.api/datum/market_datum.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.core/terms/provider_terms.hpp"
 #include <algorithm>
+#include <expected>
 #include <map>
 #include <optional>
 #include <set>
@@ -218,13 +221,18 @@ refused_series(const demand_catalogue& catalogue,
                const std::vector<messaging::adapter_status>& adapters,
                std::chrono::system_clock::time_point now) {
     using id_key = std::tuple<std::string, std::string, std::string, std::string>;
+    const auto key_of = [](const std::string& provider, const messaging::vendor_id& id) {
+        return id_key{provider, id.id_scheme, id.external_id, id.field};
+    };
     std::map<id_key, std::string> reasons;
-    for (const auto& adapter : adapters)
+    std::set<id_key> accepted;
+    for (const auto& adapter : adapters) {
         for (const auto& r : adapter.rejected)
             if (r.reason != "not_ready")
-                reasons.emplace(
-                    id_key{adapter.provider_code, r.id.id_scheme, r.id.external_id, r.id.field},
-                    r.reason);
+                reasons.emplace(key_of(adapter.provider_code, r.id), r.reason);
+        for (const auto& id : adapter.accepted)
+            accepted.insert(key_of(adapter.provider_code, id));
+    }
 
     std::map<std::pair<std::string, std::string>, std::string> out;
     if (reasons.empty())
@@ -232,6 +240,7 @@ refused_series(const demand_catalogue& catalogue,
     std::map<boost::uuids::uuid, const domain::market_data_vendor_instrument*> instruments;
     for (const auto& i : catalogue.instruments)
         instruments.emplace(i.id, &i);
+    std::set<std::pair<std::string, std::string>> served;
     for (const auto& mapping : catalogue.mappings) {
         if (!holds(mapping, now))
             continue;
@@ -239,11 +248,18 @@ refused_series(const demand_catalogue& catalogue,
         if (instrument == instruments.end())
             continue;
         const auto& i = *instrument->second;
-        const auto reason =
-            reasons.find(id_key{i.provider_code, i.id_scheme, i.external_id, i.field});
-        if (reason != reasons.end())
-            out.emplace(std::pair{i.provider_code, mapping.oresmd_uri}, reason->second);
+        const auto id = id_key{i.provider_code, i.id_scheme, i.external_id, i.field};
+        const auto datum = datum::oresmd_uri_codec::read(mapping.oresmd_uri);
+        const auto series = datum ? datum::oresmd_uri_codec::write(datum::series_of(*datum)) :
+                                    std::expected<std::string, std::string>(mapping.oresmd_uri);
+        const auto key = std::pair{i.provider_code, series ? *series : mapping.oresmd_uri};
+        if (accepted.contains(id))
+            served.insert(key);
+        else if (const auto reason = reasons.find(id); reason != reasons.end())
+            out.emplace(key, reason->second);
     }
+    for (const auto& key : served)
+        out.erase(key);
     return out;
 }
 

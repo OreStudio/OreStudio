@@ -1037,9 +1037,9 @@ feed_kind make_fx_vol_surface_kind() {
                     ores::refdata::service::read_pair_expiry_date_rule(ctx, pair_code);
                 if (!expiry_rule)
                     return {.input = std::nullopt,
-                            .skip_reason = "The surface " + pair_code +
-                                           " cannot date its expiries: " +
-                                           expiry_rule.error().message,
+                            .skip_reason =
+                                "The surface " + pair_code +
+                                " cannot date its expiries: " + expiry_rule.error().message,
                             .waiting = expiry_rule.error().calendar_not_materialised};
 
                 /*

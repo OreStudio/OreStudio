@@ -180,11 +180,13 @@ struct held_key {
 served_after(std::set<served_id> demanded, const std::vector<messaging::rejected_id>& rejected);
 
 /**
- * @brief Why each series an adapter will not send is refused, by provider code and oresmd URI.
+ * @brief Why each series no adapter will send is refused, by provider code and the series'
+ * oresmd URI.
  *
  * An adapter rejects an id it does not serve or cannot produce, and the mappings that hold at
- * @p now name the item the id fills. An id rejected as @c not_ready is left out, because it comes
- * once its adapter is ready.
+ * @p now name the quote the id fills, whose series is the key. A series is refused when an id of
+ * it is rejected and no adapter of the provider accepts one. An id rejected as @c not_ready is
+ * left out, because it comes once its adapter is ready.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT
     std::map<std::pair<std::string, std::string>, std::string>

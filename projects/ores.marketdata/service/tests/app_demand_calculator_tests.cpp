@@ -413,7 +413,24 @@ TEST_CASE("a_series_whose_id_an_adapter_rejects_is_refused_with_the_reason",
     const auto refused = ores::marketdata::service::app::refused_series(w.c, {sim}, w.now);
 
     REQUIRE(refused.size() == 1);
-    CHECK(refused.at({"bloomberg", gbp_usd}) == "underivable: no publisher");
+    CHECK(refused.at(
+              {"bloomberg", "oresmd://fx/GBP?type=series&instrument=fx_spot&quote=rate&ccy=USD"}) ==
+          "underivable: no publisher");
+}
+
+TEST_CASE("a_series_one_adapter_of_the_provider_accepts_is_not_refused",
+          "[app][demand_calculator]") {
+    app_demand_calculator_world w;
+    ores::marketdata::messaging::adapter_status sim;
+    sim.adapter_id = "bloomberg-sim";
+    sim.provider_code = "bloomberg";
+    sim.rejected = {{{"bbg_ticker", "GBPUSD Curncy", "PX_LAST"}, "unknown"}};
+    ores::marketdata::messaging::adapter_status live;
+    live.adapter_id = "bloomberg-live";
+    live.provider_code = "bloomberg";
+    live.accepted = {{"bbg_ticker", "GBPUSD Curncy", "PX_LAST"}};
+
+    CHECK(ores::marketdata::service::app::refused_series(w.c, {sim, live}, w.now).empty());
 }
 
 TEST_CASE("an_id_rejected_by_an_adapter_of_another_provider_refuses_nothing_of_this_one",

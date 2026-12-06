@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: E58DC482-D323-4409-9F6D-F3DF017D1BC9
+:END:
+#+title: Story: Provision a fresh Acme tenant without faults
+#+description: A fresh database, the vault, the services and the Acme provisioning end with every step complete, no warning and every report able to run.
+#+type: story
+#+level: s2
+#+filetags: :provisioning:acme:environment:sprint_31:v0:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A fresh database, the vault, the services and the Acme provisioning end with every step complete and no warning, and the reports that provisioning schedules can export their market data.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-06                               |
+
+* Acceptance
+
+- The Acme provisioning on a fresh database ends with no step completed with warnings and no step failed.
+- A report that provisioning runs on demand exports its market data without a key error.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:D37378A3-0693-4EB4-9FF6-FF7CB91CCF7B][Give the vault service an avatar]] | STARTED | 2026-12-06 | | The vault service account names the picture ores_vault_service, which the system avatar dataset does not hold, so attach_photos ends with a warning. |
+
+* Decisions
+
+* Out of scope
+
+-

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: A569F1D3-4EEE-451C-B3CA-C61A0805E151
+:END:
+#+title: Two tenant provisions race for the registration default
+#+description: ores_iam_provision_tenant_fn checks that no tenant is the registration default and then nominates one, so two provisions at once both nominate and one fails on tenants_registration_default_tenant_uniq_idx; parallel test suites hit it.
+#+type: capture
+#+level: cross
+#+filetags: :iam:tenant:defect:tests:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=ores_iam_provision_tenant_fn= (projects/ores.sql/create/iam/iam_tenant_provisioner_create.sql, near line 405) checks that no current tenant is the registration default and, when none is, calls =ores_iam_tenants_nominate_registration_default_fn=. Two provisions in separate transactions both pass the check and both insert, and the second fails with a duplicate key on =tenants_registration_default_tenant_uniq_idx=. On 2026-12-06 the local check gate ran ctest with -j 4 on a fresh database, and =ores.refdata.core.tests= and =ores.shell.application.tests= both failed this way while provisioning their fixture tenants. Each passed when run alone.
+
+* Why
+
+The gate fails at random on a fresh database, which hides real failures behind a flake. The same race can fail a real provisioning that runs beside another. The check came with the registration default (219ad58803, 2026-12-04). The fix is to make the nomination safe under concurrency, for example by a lock or an insert that tolerates the conflict, not to serialise the tests.
+
+* References
+
+-
+
+* See also
+
+-

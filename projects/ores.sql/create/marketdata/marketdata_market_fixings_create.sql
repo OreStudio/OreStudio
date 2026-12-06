@@ -257,7 +257,12 @@ begin
 end;
 $$ language plpgsql security definer
 set search_path = public, pg_temp
-set session_replication_role = replica;
+set session_replication_role = replica
+-- Every join here matches the set on its whole natural key, so a hash join is
+-- the plan. Rows written moments before have no statistics yet, and the planner
+-- then takes a merge join on the leading tenant and party columns alone, which
+-- compares every pair of a set that shares them.
+set enable_mergejoin = off;
 
 revoke execute on function ores_marketdata_market_fixings_write_fn from public;
 do $$

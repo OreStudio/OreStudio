@@ -8,7 +8,7 @@
 #+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
 #+owner: marco
 #+branch: feature/write-every-set-through-one-write-function
-#+pr:
+#+pr: 5456
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-06
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5456][#5456]] | [marketdata] Write fixings through one generated write function |
 
 * Review
 

@@ -24,6 +24,7 @@
 #include "ores.marketdata.api/domain/i_feed.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
 #include "ores.synthetic.api/feeds/node_journal.hpp"
+#include "inputs_awaited.hpp"
 #include "running_set.hpp"
 #include <algorithm>
 #include <atomic>
@@ -98,6 +99,9 @@ struct running_feed_start final {
  * The runner claims each feed's source name in the @c running_set it is given before it launches
  * its generator, so a feed that another run already publishes starts no second generator.
  */
+/** Whether a started generator runs, stopped on a fault, or waits for its reference data. */
+enum class generator_health { running, failed, awaiting_inputs };
+
 class generator_runner final {
 private:
     static auto& lg() {
@@ -117,6 +121,12 @@ public:
      */
     using started_hook = std::function<void(const ores::marketdata::domain::i_feed&)>;
 
+    /**
+     * @brief What the runner calls when a generator begins to wait for reference data still to
+     * come, so its owner can ask for the demand again once the data may be there.
+     */
+    using awaiting_hook = std::function<void()>;
+
     explicit generator_runner(offers_fn offers,
                               running_set* names = nullptr,
                               started_hook started = {})
@@ -132,6 +142,24 @@ public:
                      std::string source) {
         journal_ = std::move(journal);
         source_ = std::move(source);
+    }
+
+    /** Set before the first demand, and read only after it. */
+    void set_awaiting_hook(awaiting_hook hook) {
+        awaiting_ = std::move(hook);
+    }
+
+    /**
+     * @brief Whether a generator of the last demand waits for reference data: one that could
+     * not be built for it, or one whose start found it missing.
+     */
+    [[nodiscard]] bool awaits_inputs() const {
+        std::lock_guard lock(mu_);
+        if (!awaiting_feeds_.empty())
+            return true;
+        return std::ranges::any_of(running_, [](const auto& one) {
+            return one.second.health->load() == generator_health::awaiting_inputs;
+        });
     }
 
     ~generator_runner() {
@@ -171,6 +199,7 @@ public:
         std::set<std::string> wanted_feeds;
         // A feed that cannot be built is not built again for its other ids in this set.
         std::set<std::string> failed;
+        awaiting_feeds_.clear();
         // A feed a manual run already publishes starts no second generator in this set.
         std::set<std::string> served_elsewhere;
         for (const auto& id : demand) {
@@ -185,7 +214,8 @@ public:
             const auto& feed = offer->second;
             wanted_feeds.insert(feed);
             if (const auto found = running_.find(feed);
-                found != running_.end() && found->second.failed->load()) {
+                found != running_.end() &&
+                found->second.health->load() != generator_health::running) {
                 // What it needed may be there now, such as the dates its calendars build at
                 // startup, so a generator whose start threw is built again rather than kept.
                 halt(found->second);
@@ -223,7 +253,7 @@ public:
                 started.feed = std::move(generator);
                 started.source_name = source_name;
                 try {
-                    started.thread = launch(started.feed.get(), started.failed);
+                    started.thread = launch(started.feed.get(), started.health, awaiting_);
                 } catch (...) {
                     release(source_name);
                     throw;
@@ -235,6 +265,13 @@ public:
                 running_.emplace(feed, std::move(started));
                 out.accepted.push_back(id);
                 ++out.started;
+            } catch (const inputs_awaited& e) {
+                ORES_LOG_SEV(lg(), ores::logging::info)
+                    << "The generator of " << id.external_id << " waits for its reference data: "
+                    << e.what();
+                failed.insert(feed);
+                awaiting_feeds_.insert(feed);
+                out.rejected.push_back(rejected_id{id, "generator_failed"});
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), ores::logging::warn)
                     << "The generator of " << id.external_id << " cannot start: " << e.what();
@@ -260,10 +297,13 @@ public:
             << "Demand of " << demand.size() << " id(s): " << out.accepted.size() << " accepted, "
             << out.rejected.size() << " rejected, " << out.started << " started, " << out.stopped
             << " stopped; " << running_.size() << " generator(s) running";
+        const bool awaiting = !awaiting_feeds_.empty();
         // A generator takes up to a tick period to stop. The lock is free while it does.
         lock.unlock();
         for (auto& g : dropped)
             halt(g);
+        if (awaiting && awaiting_)
+            awaiting_();
         return out;
     }
 
@@ -290,7 +330,7 @@ public:
             if (!claim(source_name))
                 return false;
             try {
-                started.thread = launch(started.feed.get(), started.failed);
+                started.thread = launch(started.feed.get(), started.health, awaiting_);
             } catch (...) {
                 release(source_name);
                 throw;
@@ -345,6 +385,7 @@ public:
             for (auto& [_, g] : running_)
                 stopped.push_back(std::move(g));
             running_.clear();
+            awaiting_feeds_.clear();
         }
         for (auto& g : stopped) {
             tell(g.source_name, "Stopped: its source " + source_ + " stops.");
@@ -394,8 +435,9 @@ private:
         std::string source_name;
         /** An operator started it, and no demand has named its group since. */
         bool manual = false;
-        /** Its start threw, so the next demand that names it builds it again. */
-        std::shared_ptr<std::atomic<bool>> failed = std::make_shared<std::atomic<bool>>(false);
+        /** A generator that is not running is built again by the next demand that names it. */
+        std::shared_ptr<std::atomic<generator_health>> health =
+            std::make_shared<std::atomic<generator_health>>(generator_health::running);
         std::thread thread;
     };
 
@@ -445,14 +487,22 @@ private:
     }
 
     static std::thread launch(ores::marketdata::domain::i_feed* raw,
-                              std::shared_ptr<std::atomic<bool>> failed) {
-        return std::thread([raw, failed = std::move(failed)] {
+                              std::shared_ptr<std::atomic<generator_health>> health,
+                              awaiting_hook awaiting) {
+        return std::thread([raw, health = std::move(health), awaiting = std::move(awaiting)] {
             try {
                 raw->start();
+            } catch (const inputs_awaited& e) {
+                ORES_LOG_SEV(lg(), ores::logging::info)
+                    << "The generator of " << raw->source_name()
+                    << " waits for its reference data: " << e.what();
+                health->store(generator_health::awaiting_inputs);
+                if (awaiting)
+                    awaiting();
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), ores::logging::error)
                     << "The generator of " << raw->source_name() << " stopped: " << e.what();
-                failed->store(true);
+                health->store(generator_health::failed);
             }
         });
     }
@@ -500,6 +550,10 @@ private:
     running_set* names_;
     /// What a started generator is told, when a run starts it.
     started_hook started_;
+    /// Who is told that a generator began to wait for its reference data.
+    awaiting_hook awaiting_;
+    /// The feeds the last demand could not build because their reference data is still to come.
+    std::set<std::string> awaiting_feeds_;
     mutable std::mutex mu_;
     /// The running generator of each feed, by the feed's own name.
     std::map<std::string, running_generator> running_;

@@ -1038,7 +1038,9 @@ feed_kind make_fx_vol_surface_kind() {
                 if (!expiry_rule)
                     return {.input = std::nullopt,
                             .skip_reason = "The surface " + pair_code +
-                                           " cannot date its expiries: " + expiry_rule.error()};
+                                           " cannot date its expiries: " +
+                                           expiry_rule.error().message,
+                            .waiting = expiry_rule.error().calendar_not_materialised};
 
                 /*
                  * A quote means what the pair's market means by it, so each expiry is quoted in

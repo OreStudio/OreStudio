@@ -88,12 +88,13 @@ joint_calendar(std::span<const std::vector<domain::calendar_date>> calendars) {
         holidays, 1, {std::bitset<7>{weekend_closed_mask}});
 }
 
-std::expected<pair_expiry_date_rule, std::string>
+std::expected<pair_expiry_date_rule, pair_expiry_date_refusal>
 read_pair_expiry_date_rule(const ores::database::context& ctx, const std::string& pair_code) {
     refdata_repo::currency_pair_convention_repository convention_repo;
     const auto conventions = own_or_shared(ctx, convention_repo.read_latest(ctx, pair_code));
     if (conventions.empty())
-        return std::unexpected("No convention is published for " + pair_code + ".");
+        return std::unexpected(pair_expiry_date_refusal{
+            .message = "No convention is published for " + pair_code + "."});
     const auto& convention = conventions.front();
 
     std::vector<std::vector<domain::calendar_date>> calendars;
@@ -103,11 +104,14 @@ read_pair_expiry_date_rule(const ores::database::context& ctx, const std::string
         codes += (codes.empty() ? "" : ",") + link.calendar_code;
         calendars.push_back(calendar_day_service{ctx}.days(link.calendar_code));
         if (calendars.back().empty())
-            return std::unexpected("Calendar " + link.calendar_code + " of " + pair_code +
-                                   " has no materialised dates.");
+            return std::unexpected(pair_expiry_date_refusal{
+                .calendar_not_materialised = true,
+                .message = "Calendar " + link.calendar_code + " of " + pair_code +
+                           " has no materialised dates."});
     }
     if (calendars.empty())
-        return std::unexpected("The convention of " + pair_code + " names no calendar.");
+        return std::unexpected(pair_expiry_date_refusal{
+            .message = "The convention of " + pair_code + " names no calendar."});
 
     const auto roll = mapping::parse_business_day_convention_code(
         convention.business_day_convention.value_or("ModifiedFollowing"));

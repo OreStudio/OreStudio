@@ -268,7 +268,7 @@ computed_fx_forward_set answer(const context& ctx, const fx_forward_inputs& requ
     const auto expiry_rule =
         ores::refdata::service::read_pair_expiry_date_rule(ctx, request.pair_code);
     if (!expiry_rule)
-        throw refused(expiry_rule.error());
+        throw refused(expiry_rule.error().message);
     computed.calendar_codes = expiry_rule->calendar_codes;
 
     auto base = read_funding_curve(ctx, pair->base, base_config, request.as_of);

@@ -20,6 +20,7 @@
 #ifndef ORES_SYNTHETIC_SERVICE_FEED_KIND_REGISTRY_HPP
 #define ORES_SYNTHETIC_SERVICE_FEED_KIND_REGISTRY_HPP
 
+#include "inputs_awaited.hpp"
 #include "ores.analytics.quant/domain/i_stochastic_process.hpp"
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
@@ -39,6 +40,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -53,7 +55,22 @@ struct feed_build_outcome final {
     std::optional<feed::feed_build_input> input;
     /** The rejection message the on-demand start verb replies with verbatim. */
     std::string skip_reason;
+    /**
+     * Whether the row waits on reference data a tenant's provisioning supplies, such as a
+     * calendar's dates, rather than being refused for a fault of its own.
+     */
+    bool waiting = false;
 };
+
+/**
+ * @brief Throws why @p outcome built nothing: as inputs_awaited where it waits, and as a
+ * fault otherwise.
+ */
+[[noreturn]] inline void throw_build_refusal(const feed_build_outcome& outcome) {
+    if (outcome.waiting)
+        throw inputs_awaited(outcome.skip_reason);
+    throw std::runtime_error(outcome.skip_reason);
+}
 
 /**
  * @brief The block a feed declares in the run's latent market, as its row states it.

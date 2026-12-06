@@ -145,12 +145,58 @@ A new row costs the insert only, so a replay into an empty table is expected nea
 the 0.43 seconds per 44,000 of the first measurement, about 7 seconds for the
 675,363 fixings; that is extrapolated, not measured.
 
+The generated function for fixings was then timed on a rebuilt database, with
+44,000 fixings seeded through the row triggers and replaced in a transaction that
+was rolled back. Each step was timed on its own to find what limits the whole.
+
+#+ATTR_HTML: :class hug-leading
+| Case, 44,000 replacements | Seconds |
+|---------------------------+---------|
+| Row triggers | 18.3 |
+| Write function, statistics taken once, before the classification | 4.62 |
+| Write function, statistics taken again after the classification | 1.75 |
+| Write function, the same set again, every row unchanged | 0.51 |
+
+The first version took 4.62 seconds, and the close alone took 2.81 of them. Its
+plan probed every one of the table's 35 chunks once per row, 1.5 million index
+probes, because an =UPDATE= of a hypertable is planned over a plain append of
+the chunks, with no pruning while it runs. The planner chose that nested loop
+because the statistics of the call's table were taken before the classification
+wrote its =change= column, so they said that no row was replaced. Analysing the
+table on the chunks after the seed did not change the plan, which ruled out the
+chunks' own statistics. Analysing the call's table again after the
+classification did: the planner then chose a merge join, and the close fell to
+0.96 seconds. The generated function therefore analyses its table twice. With
+the arrays built before the call, as the service sends them, the function is
+9.0 to 10.5 times faster than the row triggers; the triggers' own time varied from
+15.7 to 18.3 seconds between runs.
+
+A set of one row costs more through the function than through the trigger, and
+was timed as 200 single-row writes in one session.
+
+#+ATTR_HTML: :class hug-leading
+| Case, one row, mean of 200 | Milliseconds |
+|----------------------------+--------------|
+| Row trigger | 0.6 |
+| Write function, every chunk planned | 9.9 |
+| Write function, the classification and close bounded by the set's dates | 4.0 |
+
+Setting the replica role discards the session's cached plans, so each call plans
+its statements again, and a statement over a hypertable is planned over every
+chunk. Bounding the classification and the close by the first and last partition
+value of the set lets the planner leave out the chunks the set does not reach. The
+remaining 3.4 milliseconds are the call's own table and its two analyses, which
+an edit can afford and a caller that writes row by row in a loop cannot.
+
 * Conclusions
 
 - The cost of a temporal write is the per-row trigger, and inside it the per-row
   close. Batching, transport and the notice are secondary.
 - A set-based close needs a table with statistics. A transition table has none, so
   the set must be materialised and analysed by whoever does the close.
+- The statistics must describe the set as the close sees it. Taken before the
+  rows are classified, they describe no replaced row, and the close falls back to a
+  probe of every chunk per row.
 - The replica role is the one setting that stops row triggers for a bounded scope
   and cannot be taken by an ordinary role, which makes it safe to use inside a
   function and unsafe to replace with a custom signal.

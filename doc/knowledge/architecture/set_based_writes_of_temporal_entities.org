@@ -146,7 +146,10 @@ Source: [[./set_based_write_steps.puml][=set_based_write_steps.puml=]]. Regenera
    =batch_too_large=, before anything is read.
 2. *Materialise.* The column arrays are zipped into rows by one multi-argument
    =unnest=, kept in a table that lives for the call, and analysed, so that the
-   joins that follow are planned on the set's real size.
+   joins that follow are planned on the set's real size. The table is analysed
+   again once its rows are classified, because the close is planned on that
+   classification
+   ([[id:9026E024-4E21-486A-9908-8715110E61CB][Investigation: The set-based write design record]]).
 3. *Scope.* A row whose tenant or party the session may not write refuses the set.
 4. *References, change reason and actor.* Each reference the model states is an
    anti-join against the referenced table's current rows; each validation function
@@ -166,9 +169,11 @@ Source: [[./set_based_write_steps.puml][=set_based_write_steps.puml=]]. Regenera
 7. *Unchanged rows.* A row equal to the current row of its key is dropped and
    counted as skipped.
 8. *Close and insert.* One =UPDATE= closes the current row of every changed key and
-   one =INSERT= writes the new rows. Both use one =clock_timestamp()= taken for the
-   call, so a later call in the same transaction closes what an earlier one wrote,
-   which is why the triggers use =clock_timestamp()= and not =current_timestamp=
+   one =INSERT= writes the new rows. Both use one instant taken for the call, the
+   instant the entity's own insert trigger uses: =clock_timestamp()= for a
+   versioned entity, so a later call in the same transaction closes what an earlier
+   one wrote, and =current_timestamp= for a soft-update entity such as the fixing,
+   whose trigger closes only a row older than the transaction
    ([[id:4AAD3581-CFA7-4B44-A2DD-0236784E939F][Time and Timestamps]]).
    =performed_by= and =acting_agent= are computed once.
 9. *Parent touch.* A child of a composite entity bumps its parent's version in the
@@ -315,9 +320,12 @@ party publication no longer floods the listener with a notice per row.
 ** Limits and open questions
 
 - *Plan cache.* Each call discards the backend's cached plans twice, on entry and
-  on exit. For a set that cost is small. For a stream of single edits on a backend
-  shared through the pooler it is not measured, and the first entity to move must
-  measure it.
+  on exit, and creates and analyses its own table. For a set that cost is small.
+  For one row it was measured on fixings at 4.0 milliseconds against the trigger's
+  0.6, after the statements over the hypertable were bounded by the set's dates
+  ([[id:9026E024-4E21-486A-9908-8715110E61CB][Investigation: The set-based write design record]]).
+  An edit can afford that; a caller that writes one row at a time in a loop should
+  send the rows as one set instead.
 - *Version claims of trades.* The claims are defined, but a trade carries two
   versions and a reason for every version
   ([[id:8BC3A226-6DD8-49C8-959A-F1AAC97A3F97][Trade Versioning]]). How the function

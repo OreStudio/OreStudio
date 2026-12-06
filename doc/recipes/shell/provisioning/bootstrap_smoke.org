@@ -43,7 +43,7 @@ or carry on past the refusal.
 To run it again, reset the system first, which is destructive and
 returns the database to the state this recipe expects:
 
-#+begin_src ores-shell :exports none
+#+begin_src ores-shell :exports none :tangle no
 reset reset-system
 #+end_src
 
@@ -61,9 +61,9 @@ accounts login super_admin Secure-Password-123
 
 tenants add acme "Acme Corp" evaluation "Acme Corporation tenant" acme.com active false system.new_record "Smoke test tenant"
 
-account_operations save-account newuser61@acme.com Secure-Password-123 567 newuser61@acme.com user
+account_operations save-account newuser61@acme.com Secure-Password-123 newuser61@acme.com user
 tenants add example "Example Corp" evaluation "Example Corporation tenant" example.com active false system.new_record "Smoke test tenant"
-account_operations save-account newuser60@example.com Secure-Password-123 567 newuser60@example.com user
+account_operations save-account newuser60@example.com Secure-Password-123 newuser60@example.com user
 
 permissions suggest newuser60 example.com
 permissions suggest newuser61 acme.com

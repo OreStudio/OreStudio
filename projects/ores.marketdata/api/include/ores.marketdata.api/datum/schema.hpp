@@ -248,6 +248,18 @@ ORES_MARKETDATA_API_EXPORT std::optional<field> field_named(std::string_view nam
  */
 ORES_MARKETDATA_API_EXPORT std::span<const std::string_view> codes_of(field f);
 
+/**
+ * @brief Whether ORE's key of type @p t carries field @p f.
+ *
+ * A curve's role, basis, index and index tenor name the series in ORE Studio
+ * alone, so a key written for ORE leaves them out.
+ */
+constexpr bool in_ore_key(instrument_type t, field f) {
+    if (t != instrument_type::zero && t != instrument_type::discount)
+        return true;
+    return f != field::role && f != field::basis && f != field::index && f != field::index_tenor;
+}
+
 struct field_spec {
     field name;
     field_role role;

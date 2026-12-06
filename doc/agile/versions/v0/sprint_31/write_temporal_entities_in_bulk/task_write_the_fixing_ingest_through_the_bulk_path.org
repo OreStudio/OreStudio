@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/write-every-set-through-one-write-function
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The fixing ingest stores each batch, live and replayed, through the market_fixin
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
-| Now          | Not yet started.                       |
+| Now          | The ingest stores each batch through the repository, now the write function, 50,000 at a time. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -83,3 +83,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The batch limit is 50,000, under the function's bound of 100,000. The manual-day guard stays before the write.

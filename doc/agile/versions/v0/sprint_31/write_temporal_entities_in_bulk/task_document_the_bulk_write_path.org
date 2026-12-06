@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/write-every-set-through-one-write-function
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The bulk writes hub, the set-based write page and its design record state the ta
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE |
 | Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
-| Now          | Not yet started.                       |
+| Now          | The hub, the target-state page, the design record and six diagrams are written. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -83,3 +83,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The bulk writes hub, the set-based write page and the design record state the target state, with the measurements of the fixing function added once it ran.

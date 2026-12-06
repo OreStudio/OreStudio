@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/write-every-set-through-one-write-function
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The DDL owner role alone holds SET on session_replication_role, granted at datab
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
-| Now          | Not yet started.                       |
+| Now          | The DDL user holds SET on the replica setting; the fixing function is revoked from PUBLIC and granted to its writers. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -84,3 +84,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+create_database.sql grants SET on session_replication_role to the DDL user. The pgTAP test shows PUBLIC without EXECUTE, a writer role refused the replica role, and a writer's own insert still running the trigger.

@@ -23,9 +23,9 @@ Every set of a temporal entity is written through one generated write function, 
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The target state and its design record are written; no code has changed. |
+| Now           | Fixings are written through their generated write function. 44,000 replacements take 1.75 s against 15.7 to 18.3 s through the triggers: the tenth is met against the slower trigger runs and missed by 10% against the fastest. |
 | Waiting on    | Nothing.                               |
-| Next          | Review the design, then generate the write function for market_fixing. |
+| Next          | Render the write function for versioned entities, then generate the DQ publish functions over it. |
 | Last touched  | 2026-12-06                               |
 
 * Acceptance
@@ -42,13 +42,13 @@ Every set of a temporal entity is written through one generated write function, 
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:132BFDD1-1D24-491D-9E4B-3BE823ED1D22][Document the set-based write of temporal entities]] | BACKLOG | | | The bulk writes hub, the set-based write page and its design record state the target state, the seven use cases, the measurements and the alternatives set aside, with UML diagrams and links to every page the design builds on. |
-| [[id:83CA64B7-4158-43D9-9264-69EF75E159F0][Generate the write function from the model]] | BACKLOG | | | An archetype renders each temporal entity's write function from its SQL knobs: bound, scope, references, duplicates, claims and versions, unchanged rows, close, insert, parent touch and notice, under the replica role for the call; the entity_writes check admits it for its own table only. |
-| [[id:FE2F86A1-FFB8-4905-96B0-47E2FC8C473C][Grant the replica setting and confine the callers]] | BACKLOG | | | The DDL owner role alone holds SET on session_replication_role, granted at database creation, and EXECUTE on each write function is revoked from PUBLIC and granted to the writer roles the model names. |
-| [[id:401FE94F-FE4C-4167-A318-4D12A6DB6934][Store the repository's writes through the write function]] | BACKLOG | | | The generated repository stores put, put_many and in-process sets through the write function, sending each part as one binary array through ores.database, with a bound the use case configures; no new repository method. |
-| [[id:0C05D973-A395-44D7-868B-EF31F5AB96B0][Announce a set with the protocol's events]] | BACKLOG | | | A write of at most 20 rows sends one notice per row as the notify trigger does; a larger one sends one notice per tenant and party with an empty key, and a subscriber that keeps rows reads again what it holds of them. |
-| [[id:6319E73E-2587-4256-9C6A-3F1CFCE4474F][Write the fixing ingest through the write function]] | BACKLOG | | | The fixing ingest stores each batch, live and replayed, through the market_fixing write function with a bound of 50,000; the manual-day guard stays where it is, before the write. |
-| [[id:56CAA099-93C6-48AD-B1ED-6051C61588D9][Prove the write function on a rebuilt database]] | BACKLOG | | | On a rebuilt database the fixing ingest stores live fixings through the write function, 44,000 replacements through it are timed against the row triggers, and derived-fx-vol publishes. |
+| [[id:132BFDD1-1D24-491D-9E4B-3BE823ED1D22][Document the set-based write of temporal entities]] | DONE | 2026-12-06 | 2026-12-06 | The bulk writes hub, the set-based write page and its design record state the target state, the seven use cases, the measurements and the alternatives set aside, with UML diagrams and links to every page the design builds on. |
+| [[id:83CA64B7-4158-43D9-9264-69EF75E159F0][Generate the write function from the model]] | STARTED | 2026-12-06 | | An archetype renders each temporal entity's write function from its SQL knobs: bound, scope, references, duplicates, claims and versions, unchanged rows, close, insert, parent touch and notice, under the replica role for the call; the entity_writes check admits it for its own table only. |
+| [[id:FE2F86A1-FFB8-4905-96B0-47E2FC8C473C][Grant the replica setting and confine the callers]] | DONE | 2026-12-06 | 2026-12-06 | The DDL owner role alone holds SET on session_replication_role, granted at database creation, and EXECUTE on each write function is revoked from PUBLIC and granted to the writer roles the model names. |
+| [[id:401FE94F-FE4C-4167-A318-4D12A6DB6934][Store the repository's writes through the write function]] | DONE | 2026-12-06 | 2026-12-06 | The generated repository stores put, put_many and in-process sets through the write function, sending each part as one binary array through ores.database, with a bound the use case configures; no new repository method. |
+| [[id:0C05D973-A395-44D7-868B-EF31F5AB96B0][Announce a set with the protocol's events]] | DONE | 2026-12-06 | 2026-12-06 | A write of at most 20 rows sends one notice per row as the notify trigger does; a larger one sends one notice per tenant and party with an empty key, and a subscriber that keeps rows reads again what it holds of them. |
+| [[id:6319E73E-2587-4256-9C6A-3F1CFCE4474F][Write the fixing ingest through the write function]] | DONE | 2026-12-06 | 2026-12-06 | The fixing ingest stores each batch, live and replayed, through the market_fixing write function with a bound of 50,000; the manual-day guard stays where it is, before the write. |
+| [[id:56CAA099-93C6-48AD-B1ED-6051C61588D9][Prove the write function on a rebuilt database]] | DONE | 2026-12-06 | 2026-12-06 | On a rebuilt database the fixing ingest stores live fixings through the write function, 44,000 replacements through it are timed against the row triggers, and derived-fx-vol publishes. |
 | [[id:93223F59-EE0B-4001-99A0-B599EF1185FC][Generate the DQ publish functions over the write function]] | BACKLOG | | | The homogeneous publish-from-dq functions are generated from the owning entity's model as the artefact read plus one call of its write function, with the dataset's mode and scope; this is the work the capture to generate the publish pattern asks for. |
 
 * Decisions

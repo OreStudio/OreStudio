@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/write-every-set-through-one-write-function
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ On a rebuilt database the fixing ingest stores live fixings through the write fu
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE |
 | Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
-| Now          | Not yet started.                       |
+| Now          | Proved on a rebuilt database with the services running and Acme provisioned. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -84,3 +84,9 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+- 44,000 replacements: 1.75 s through the write function, 15.7 to 18.3 s through the row triggers; the same set again, all unchanged, 0.51 s.
+- One row: 4.0 ms through the write function, 0.6 ms through the trigger.
+- With the services up and Acme provisioned, the ingest stored about 390,000 fixings from 38 sources through 726 calls of the write function, 19.7 s in all; every stored row is current, so no key was written twice.
+- The marketdata log holds no error from the write; seven errors of the usage recorder, a table this work does not touch, are filed as a capture.
+- Derived-fx-vol is not part of this branch; it belongs to the replay story.

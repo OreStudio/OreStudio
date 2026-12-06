@@ -153,34 +153,34 @@ begin
     select u.*, null::uuid as prior_id, 'created'::text as change
     from unnest(p_id, p_tenant_id, p_party_id, p_series_id, p_fixing_date, p_value, p_source)
         as u(id, tenant_id, party_id, series_id, fixing_date, value, source);
-    analyze ores_marketdata_market_fixings_write_set;
+    analyze pg_temp.ores_marketdata_market_fixings_write_set;
 
     -- The bounds are constants when each statement is planned, so the planner
     -- leaves out every chunk the set does not reach.
     select min(fixing_date), max(fixing_date) into v_first, v_last
-    from ores_marketdata_market_fixings_write_set;
+    from pg_temp.ores_marketdata_market_fixings_write_set;
 
-    update ores_marketdata_market_fixings_write_set s
+    update pg_temp.ores_marketdata_market_fixings_write_set s
     set tenant_id = r.resolved
     from (select d.tenant_id, ores_iam_validate_tenant_fn(d.tenant_id) as resolved
-          from (select distinct tenant_id from ores_marketdata_market_fixings_write_set) d) r
+          from (select distinct tenant_id from pg_temp.ores_marketdata_market_fixings_write_set) d) r
     where s.tenant_id is not distinct from r.tenant_id
       and s.tenant_id is distinct from r.resolved;
 
-    if exists (select 1 from ores_marketdata_market_fixings_write_set
+    if exists (select 1 from pg_temp.ores_marketdata_market_fixings_write_set
                where tenant_id is distinct from ores_iam_current_tenant_id_fn()) then
         raise exception 'new row violates row-level security policy for table "ores_marketdata_market_fixings_tbl"'
             using errcode = '42501';
     end if;
 
-    if exists (select 1 from ores_marketdata_market_fixings_write_set
+    if exists (select 1 from pg_temp.ores_marketdata_market_fixings_write_set
                group by tenant_id, party_id, series_id, fixing_date
                having count(*) > 1) then
         raise exception 'ores_marketdata_market_fixings_write_fn: the set holds a key more than once'
             using errcode = '23505';
     end if;
 
-    update ores_marketdata_market_fixings_write_set s
+    update pg_temp.ores_marketdata_market_fixings_write_set s
     set prior_id = c.id,
         change = case when true
                            and c.value is not distinct from s.value
@@ -194,16 +194,16 @@ begin
       and c.valid_to = ores_utility_infinity_timestamp_fn()
       and c.fixing_date between v_first and v_last;
 
-    delete from ores_marketdata_market_fixings_write_set where change = 'unchanged';
+    delete from pg_temp.ores_marketdata_market_fixings_write_set where change = 'unchanged';
     get diagnostics v_skipped = row_count;
     -- The statistics taken at the start say no row is replaced, so without a
     -- second look the planner sizes the close for none and probes every chunk
     -- once per row.
-    analyze ores_marketdata_market_fixings_write_set;
+    analyze pg_temp.ores_marketdata_market_fixings_write_set;
 
     update "ores_marketdata_market_fixings_tbl" t
     set valid_to = v_now
-    from ores_marketdata_market_fixings_write_set s
+    from pg_temp.ores_marketdata_market_fixings_write_set s
     where s.change = 'updated'
       and t.tenant_id = s.tenant_id
       and t.party_id = s.party_id
@@ -218,7 +218,7 @@ begin
         id, tenant_id, party_id, series_id, fixing_date, value, source, valid_from, valid_to)
     select id, tenant_id, party_id, series_id, fixing_date, value, source, v_now,
            ores_utility_infinity_timestamp_fn()
-    from ores_marketdata_market_fixings_write_set;
+    from pg_temp.ores_marketdata_market_fixings_write_set;
     get diagnostics v_written = row_count;
 
     -- A set of at most 20 rows is announced row by row, as the notify trigger
@@ -238,16 +238,16 @@ begin
     from (
         select jsonb_build_object('id', s.prior_id)::text as key,
                'updated' as change, s.tenant_id, s.party_id
-        from ores_marketdata_market_fixings_write_set s
+        from pg_temp.ores_marketdata_market_fixings_write_set s
         where v_written <= 20 and s.prior_id is not null
         union all
         select jsonb_build_object('id', s.id)::text,
                'created', s.tenant_id, s.party_id
-        from ores_marketdata_market_fixings_write_set s
+        from pg_temp.ores_marketdata_market_fixings_write_set s
         where v_written <= 20
         union all
         select distinct '', 'updated', s.tenant_id, s.party_id
-        from ores_marketdata_market_fixings_write_set s
+        from pg_temp.ores_marketdata_market_fixings_write_set s
         where v_written > 20
     ) n;
 

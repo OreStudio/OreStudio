@@ -84,6 +84,11 @@ via its "Verifies task" field.
 | 1 | Local review: the term list flag needs no lock | derived_ir_vol_adapter.cpp | No change | serve() and persist_history() both run on the loop thread, the only thread that touches terms_. |
 | 2 | Local review: get_image_by_code takes front() of a tenant-or-system read, so its tenant-copy-wins rule depends on row order | image_operations_service.cpp | Declined here | Predates the branch and fails no provisioning step; out of this story's scope. |
 | 3 | Local review: misspell check | all changed files | No change | Clean. |
+| 4 | Claude review 1: a refresh lists the store each cycle while a currency has no series; consider a backoff | derived_ir_vol_adapter.cpp | Declined | A refresh runs on demand, and the list runs only while a currency has none; on the live run that was one refresh, 08:40 to 08:42. |
+| 5 | Claude review 2: the result of load_term_series is ignored in serve | derived_ir_vol_adapter.cpp | Declined | A failed listing logs a warning, and the refresh then reports the currency left out; the comments stay sparse. |
+| 6 | Claude review 3: a client is built on each retry | derived_ir_vol_adapter.cpp | Declined | Matches load_universe, and the retry is rare. |
+| 7 | Claude review 4: the avatar test covers today's system accounts | iam_system_account_pictures_test.sql | No change | The reviewer agrees; a new system account is a system account, so the test covers it. |
+| 8 | Claude review 5: explain the values in the curve key test | datum_ore_key_codec_tests.cpp | Declined | They are the role, basis and index a published curve carries, and the test name states the rule. |
 
 * Result
 

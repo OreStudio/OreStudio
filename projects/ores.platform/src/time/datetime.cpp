@@ -109,31 +109,30 @@ bool has_fixed_width_shape(const std::string& text) {
     for (std::size_t i = 0; i < text.size(); ++i) {
         const char c = text[i];
         switch (i) {
-        case 4:
-        case 7:
-            if (c != '-')
-                return false;
-            break;
-        case 10:
-            if (c != ' ')
-                return false;
-            break;
-        case 13:
-        case 16:
-            if (c != ':')
-                return false;
-            break;
-        default:
-            if (c < '0' || c > '9')
-                return false;
+            case 4:
+            case 7:
+                if (c != '-')
+                    return false;
+                break;
+            case 10:
+                if (c != ' ')
+                    return false;
+                break;
+            case 13:
+            case 16:
+                if (c != ':')
+                    return false;
+                break;
+            default:
+                if (c < '0' || c > '9')
+                    return false;
         }
     }
     return true;
 }
 
-std::chrono::system_clock::time_point parse_utc_timestamp(const std::string& str,
-                                                          const timestamp_text form,
-                                                          const char* const who) {
+std::chrono::system_clock::time_point
+parse_utc_timestamp(const std::string& str, const timestamp_text form, const char* const who) {
     if (str.empty())
         throw std::invalid_argument(std::string(who) + ": empty string");
 

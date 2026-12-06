@@ -37,6 +37,7 @@
 #include <chrono>
 #include <cstddef>
 #include <format>
+#include <map>
 #include <ranges>
 #include <set>
 #include <span>
@@ -1305,6 +1306,25 @@ void workflow_engine::recover_in_progress() {
     instances.insert(instances.end(),
                      std::make_move_iterator(compensating.begin()),
                      std::make_move_iterator(compensating.end()));
+
+    // A run can outlive its tenant, such as one a test run left behind. Its writes would be
+    // refused, and nothing waits on it, so it is left out of the pass with one warning a tenant.
+    std::map<boost::uuids::uuid, std::size_t> gone;
+    std::map<boost::uuids::uuid, bool> live;
+    std::erase_if(instances, [&](const domain::workflow_instance& i) {
+        const auto tenant = i.tenant_id.to_uuid();
+        auto [found, inserted] = live.try_emplace(tenant, false);
+        if (inserted)
+            found->second = tenant_repo_.is_live(ctx_, tenant);
+        if (found->second)
+            return false;
+        ++gone[tenant];
+        return true;
+    });
+    for (const auto& [tenant, count] : gone)
+        ORES_LOG_SEV(lg(), warn) << "Left " << count << " workflow instance(s) of tenant "
+                                 << boost::uuids::to_string(tenant)
+                                 << " out of recovery: the tenant is no longer active.";
 
     ORES_LOG_SEV(lg(), info) << "Found " << instances.size()
                              << " recoverable workflow instance(s).";

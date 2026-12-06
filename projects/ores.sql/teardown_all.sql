@@ -149,7 +149,7 @@ begin
         from pg_parameter_acl p, aclexplode(p.paracl) a
         where a.grantee = (select oid from pg_roles where rolname = 'ores_ddl_user')
     loop
-        execute format('revoke all on parameter %s from ores_ddl_user', v_param);
+        execute format('revoke all on parameter %I from ores_ddl_user', v_param);
     end loop;
 end $$;
 

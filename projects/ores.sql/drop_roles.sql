@@ -129,7 +129,7 @@ begin
                 from pg_parameter_acl p, aclexplode(p.paracl) a
                 where a.grantee = (select oid from pg_roles where rolname = v_role)
             loop
-                execute format('revoke all on parameter %s from %I', v_param, v_role);
+                execute format('revoke all on parameter %I from %I', v_param, v_role);
             end loop;
             execute format('drop role %I', v_role);
             raise notice 'Dropped role: %', v_role;

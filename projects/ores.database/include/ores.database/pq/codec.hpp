@@ -355,6 +355,7 @@ struct codec<std::vector<T>> {
             return out;
         wire::expect_min_size(in, 20, "array");
         const auto count = wire::get_u32(in, 12);
+        wire::expect_min_size(in, 20 + 4 * std::size_t{count}, "array");
         std::size_t at = 20;
         out.reserve(count);
         for (std::uint32_t i = 0; i < count; ++i) {
@@ -408,6 +409,7 @@ struct codec<std::vector<std::optional<T>>> {
             return out;
         wire::expect_min_size(in, 20, "array");
         const auto count = wire::get_u32(in, 12);
+        wire::expect_min_size(in, 20 + 4 * std::size_t{count}, "array");
         std::size_t at = 20;
         out.reserve(count);
         for (std::uint32_t i = 0; i < count; ++i) {

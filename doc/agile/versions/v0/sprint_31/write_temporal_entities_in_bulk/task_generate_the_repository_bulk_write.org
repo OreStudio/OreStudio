@@ -83,6 +83,12 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | Local review: an insert (not replace) of a write-function entity replaces a current row instead of failing on it | projects/ores.database/include/ores.database/query_builder/execute.hpp | Decline | The write function has one meaning, store the set as current; no caller of fixings relies on an insert failing. Stated as a limit on the design page. |
 | 2 | Local review: the close and the insert keep the triggers' rules (instant, valid_from < now, tenant check) | projects/ores.sql/create/marketdata/marketdata_market_fixings_create.sql | Accept | Checked against the insert trigger; no change needed. |
+| 3 | PR review: the array decoder reserves the stated count before checking the buffer | projects/ores.database/include/ores.database/pq/codec.hpp | Accept | Both array decoders now refuse a count the bytes cannot hold; a test corrupts the count. |
+| 4 | PR review: quote the parameter name in the role drops with %I | projects/ores.sql/drop_roles.sql | Accept | Both drops quote it; a recreate ran the revoke. |
+| 5 | PR review: the function checks no party | projects/ores.sql/create/marketdata/marketdata_market_fixings_create.sql | Decline | The table has no party write policy; the function states the tenant policy the table holds. A party policy added later is stated in the function with it. |
+| 6 | PR review: confirm the ingest retries a duplicate key from two writers | projects/ores.marketdata/service/src/app/fixing_ingest.cpp | Decline | The unique index refuses the second writer exactly as it did under the row triggers; the ingest's error handling is unchanged. |
+| 7 | PR review: the created count assumes every update closed a row | projects/ores.codegen/library/templates/ores.sql.schema.domain_entity_create.org | Decline | When a close is skipped the insert fails on the unique index, so no wrong count is returned. |
+| 8 | PR review: name the boolean passed to detail::run | projects/ores.database/include/ores.database/query_builder/execute.hpp | Decline | Every caller of detail::run passes it the same way; renaming it is outside this change. |
 
 * Result
 

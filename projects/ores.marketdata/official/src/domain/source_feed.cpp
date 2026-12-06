@@ -63,19 +63,20 @@ struct cached_source final {
 };
 
 /**
- * @brief The sources the cache holds: the public FX history of four publishers, one dataset
- * each.
+ * @brief The sources the cache holds: the public FX history of four publishers and the US
+ * Treasury's par yield curve, one dataset each.
  *
  * The publisher alone does not name a cache, because two sources share one: the ECB's ESTR
  * series and the Boc's Corra carry the codes of the cached FX sources but are read by their own
  * portals, and they hold no history the cache carries. A source missing from this table has no
  * horizon, so it reads its backfill window rather than skipping years no cache holds.
  */
-constexpr std::array<cached_source, 4> cached_sources{{
+constexpr std::array<cached_source, 5> cached_sources{{
     {"marketdata.public_history_ecb", "frankfurter"},
     {"marketdata.public_history_imf", "frankfurter"},
     {"marketdata.public_history_boc", "boc_valet_fx"},
     {"marketdata.public_history_tcmb", "frankfurter"},
+    {"marketdata.public_history_ustreasury", "fred_cmt"},
 }};
 
 }

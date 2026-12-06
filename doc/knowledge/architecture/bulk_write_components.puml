@@ -1,0 +1,59 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title Two write paths generated from one entity model
+
+left to right direction
+
+artifact "entity model\n(* SQL knobs: tenant scope,\nvalidations, temporal axis,\nbulk_write)" as model
+
+package "ores.codegen" {
+    component "row archetypes\ninsert trigger, notify trigger" as rowgen
+    component "bulk archetypes\nbulk function, staging shape,\nrepository bulk_write" as bulkgen
+}
+
+package "PostgreSQL" {
+    database "entity table" as tbl
+    component "row triggers\nper row: validate, close,\nnotify" as trg
+    component "bulk function\nper batch: validate, close,\ninsert, notify once" as fn
+}
+
+package "services" {
+    component "repository write\n(an edit, a few rows)" as rowpath
+    component "repository bulk_write\n(an ingest, thousands of rows)" as bulkpath
+}
+
+model --> rowgen
+model --> bulkgen
+rowgen --> trg
+bulkgen --> fn
+bulkgen --> bulkpath
+rowpath --> tbl : INSERT, triggers fire
+bulkpath --> fn : COPY to staging, one call
+trg --> tbl
+fn --> tbl : replica role:\nno row trigger
+
+note bottom of model
+  Both renderings of a rule come from the same knob,
+  so the row path and the bulk path cannot disagree.
+  A model whose knobs have no set-based rendering
+  cannot switch the bulk path on.
+end note
+
+@enduml

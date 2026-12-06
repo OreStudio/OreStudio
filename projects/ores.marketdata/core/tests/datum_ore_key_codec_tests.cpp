@@ -875,3 +875,30 @@ TEST_CASE("a_datum_whose_key_reads_as_another_form_has_no_key",
     REQUIRE_FALSE(written);
     CHECK_FALSE(written.error().empty());
 }
+
+TEST_CASE("a_curve_key_leaves_out_the_fields_ore_does_not_carry",
+          "[marketdata][datum][ore_key_codec]") {
+    const std::map<std::string, std::string> keys{
+        {"DISCOUNT/RATE/EUR/EUR-ESTR/10Y", "EUR-ESTR"},
+        {"ZERO/RATE/EUR/EUR-ESTR/A365/10Y", "EUR-ESTR"}};
+    for (const auto& [key, curve] : keys) {
+        const auto read = ore_key_codec::read(key);
+        REQUIRE(read);
+        std::vector<field_value> fields(read->fields().begin(), read->fields().end());
+        for (auto& fv : fields) {
+            if (fv.name == field::role)
+                fv.held = std::string("FUNDING");
+            else if (fv.name == field::basis)
+                fv.held = std::string("OIS");
+            else if (fv.name == field::index)
+                fv.held = curve;
+        }
+        const auto datum = market_datum::make(read->type(), read->quote(), std::move(fields));
+        REQUIRE(datum);
+
+        const auto written = ore_key_codec::write(*datum);
+        INFO(key);
+        REQUIRE(written);
+        CHECK(*written == key);
+    }
+}

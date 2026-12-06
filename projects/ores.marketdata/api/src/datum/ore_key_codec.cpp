@@ -24,6 +24,7 @@
 #include <format>
 #include <optional>
 #include <utility>
+#include <vector>
 
 // GCC and Clang report a missing case in the dispatch switch through -Wall's
 // -Wswitch and -Werror; MSVC's equivalent, C4062, is off by default.
@@ -313,17 +314,22 @@ std::expected<std::string, std::string> ore_key_codec::write(const market_datum&
     std::string key(token_of(datum.type()));
     key += '/';
     key += ore_name(datum.quote());
-    for (const auto& fv : datum.fields()) {
-        if (std::holds_alternative<none_t>(fv.held))
+    const auto specs = schema_of(datum.type()).fields;
+    std::vector<field_value> in_key(datum.fields().begin(), datum.fields().end());
+    for (std::size_t i = 0; i < in_key.size(); ++i) {
+        if (!specs[i].in_ore_key)
+            in_key[i].held = none_t{};
+        if (std::holds_alternative<none_t>(in_key[i].held))
             continue;
         key += '/';
-        key += text_of(fv.held);
+        key += text_of(in_key[i].held);
     }
     // Leaving out a none field can make the key read as another form, such as
     // a CDS with a doc clause and no seniority, so a key that does not read
     // back to the same datum has no ORE spelling.
+    const auto written = market_datum::make(datum.type(), datum.quote(), std::move(in_key));
     const auto back = read(key);
-    if (!back || *back != datum)
+    if (!back || !written || *back != *written)
         return std::unexpected(std::format("'{}' does not read back as the datum written", key));
     return key;
 }

@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 23E3C6A3-3C62-4797-A149-FC402FDD01C6
+:END:
+#+title: Task: Write a curve key without the fields ORE does not carry
+#+description: A discount or zero datum carries role, basis, index and index tenor, which ORE's key does not hold, so the ORE key writer refused every published curve point and each report run failed its market data export.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:ore:codec:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
+#+owner: marco
+#+branch: fix/provision-a-fresh-acme-tenant-without-faults
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The ORE key writer leaves out the fields a schema row marks as outside ORE's key, so a published curve exports to ORE.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- A discount and a zero datum with role, basis and index write the ORE key ORE reads.
+- A report run on a fresh Acme tenant exports its market data without a key error.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -254,6 +254,10 @@ struct field_spec {
     /// Whether a key of this type may leave the field out, in which case the
     /// datum holds none.
     bool may_be_none;
+    /// Whether ORE's key carries the field. A field it does not carry, such as
+    /// a curve's role, names the series in ORE Studio alone, and a key written
+    /// for ORE leaves it out.
+    bool in_ore_key = true;
 };
 
 /**
@@ -309,23 +313,26 @@ constexpr field_spec at(field f) {
 constexpr field_spec at_or_none(field f) {
     return {f, field_role::coordinate, true};
 }
+constexpr field_spec beyond_ore(field f) {
+    return {f, field_role::identity, true, false};
+}
 
 using f = field;
 
 inline constexpr std::array zero{id(f::ccy),
                                  id(f::curve_id),
                                  id(f::day_counter),
-                                 id_or_none(f::role),
-                                 id_or_none(f::basis),
-                                 id_or_none(f::index),
-                                 id_or_none(f::index_tenor),
+                                 beyond_ore(f::role),
+                                 beyond_ore(f::basis),
+                                 beyond_ore(f::index),
+                                 beyond_ore(f::index_tenor),
                                  at(f::term)};
 inline constexpr std::array discount{id(f::ccy),
                                      id(f::curve_id),
-                                     id_or_none(f::role),
-                                     id_or_none(f::basis),
-                                     id_or_none(f::index),
-                                     id_or_none(f::index_tenor),
+                                     beyond_ore(f::role),
+                                     beyond_ore(f::basis),
+                                     beyond_ore(f::index),
+                                     beyond_ore(f::index_tenor),
                                      at(f::term)};
 inline constexpr std::array mm{
     id(f::ccy), id_or_none(f::index_name), id(f::fwd_start), at(f::term)};

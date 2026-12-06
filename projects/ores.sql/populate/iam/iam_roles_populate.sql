@@ -81,7 +81,7 @@ BEGIN
     -- database and reads public publishers, so its role reaches the two
     -- dataset verbs it calls and nothing else: it asks for a cache install and
     -- reads the horizon the next fetch starts after.
-    PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'MarketdataOfficial', 'Marketdata official rates adapter - installs a public-history cache and reads its horizon');
+    PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'MarketdataOfficial', 'Marketdata official rates adapter - reads a public-history cache''s horizon and replays its answers');
 
     -- ReportRun: the run document, the file types it names every file from, and
     -- the owners' configuration documents it reads, the trades and market data
@@ -1041,12 +1041,10 @@ BEGIN
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'DataPublisher', 'dq::dataset_bundles:write');
 
     -- Assign permissions to the MarketdataOfficial role
-    -- The adapter reads the horizon of a cache dataset before it fetches, and
-    -- asks the service to install the cache a new machine holds no history for.
-    -- A dataset the level forbids it to publish is refused by the handler, not
-    -- by this role, so the role states no level of its own.
+    -- The adapter reads the horizon of a cache dataset and replays its answers,
+    -- one at a time. It writes nothing to DQ: the ingest is the one writer of a
+    -- fixing, so the role reads and no more.
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'MarketdataOfficial', 'dq::datasets:read');
-    PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'MarketdataOfficial', 'dq::datasets:write');
 
     -- Assign permissions to the Controller role
     -- The first part of a book change, and the part that answers first, so the

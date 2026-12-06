@@ -1,0 +1,189 @@
+:PROPERTIES:
+:ID: 634BB828-0505-4E17-98A6-48F31203CF69
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.dq.cached_answer
+#+description: Codegen operation model for the dq cached answer verb, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: dq
+#+subcomponent: api
+#+entity_singular: cached_answer
+#+namespace: ores::dq::messaging
+#+brief: Reads one answer a publisher sent, as a cache dataset keeps it, under accepted terms.
+#+filetags: :model:operation:dq:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+The cached answer verb: one request that names a cache dataset and a window of days,
+and one answer of the publisher, exactly as the publisher sent it.
+
+A cache dataset is read rather than published: it names no target table and no target
+subject, and the adapter that would otherwise ask the publisher replays its answers
+through the parser and the ingest a live read uses. The read is where the licence is
+checked, so a dataset whose publisher's terms have not been accepted is refused, and the
+refusal names the licence and its terms page.
+
+One answer at a time is answered because an answer is a year of a publisher's rates, and
+two of them would not fit in one message. The caller moves its window past the answer's
+last date and asks again. The handler that serves it stays hand-written beside this
+model.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#include <string_view>
+#+end_src
+
+* Messages
+
+** cached_answer_request
+:PROPERTIES:
+:subject:  dq.v1.ops.cached_answer
+:response: cached_answer_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for the first answer of a cache dataset that holds a day of a window.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The cache dataset to read.
+ */
+#+end_src
+
+*** from
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:default: {}
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The first day of the window: the answer's last day is on or after it.
+ */
+#+end_src
+
+*** to
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:default: {}
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The last day of the window: the answer's first day is on or before it.
+ */
+#+end_src
+
+** cached_answer_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The first answer that holds a day of the window, or why there is none.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the dataset could be read. A refused licence is a failure.
+ */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the dataset could not be read, naming the licence and its terms page when
+ * the terms were not accepted.
+ */
+#+end_src
+
+*** found
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether an answer holds a day of the window. None does past the last answer.
+ */
+#+end_src
+
+*** request
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The request that produced the answer, as it was sent to the publisher.
+ */
+#+end_src
+
+*** first_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:default: {}
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The first day the answer holds a value of.
+ */
+#+end_src
+
+*** last_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:default: {}
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The last day the answer holds a value of.
+ */
+#+end_src
+
+*** body
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The answer's body, byte for byte as the publisher sent it.
+ */
+#+end_src
+
+*** sha256
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The sha256 of the body, in lower-case hex, as the download recorded it.
+ */
+#+end_src

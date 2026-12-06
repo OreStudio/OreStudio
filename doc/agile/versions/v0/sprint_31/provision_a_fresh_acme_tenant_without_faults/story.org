@@ -40,6 +40,7 @@ A fresh database, the vault, the services and the Acme provisioning end with eve
 | [[id:D37378A3-0693-4EB4-9FF6-FF7CB91CCF7B][Give the vault service an avatar]] | STARTED | 2026-12-06 | | The vault service account names the picture ores_vault_service, which the system avatar dataset does not hold, so attach_photos ends with a warning. |
 | [[id:23E3C6A3-3C62-4797-A149-FC402FDD01C6][Write a curve key without the fields ORE does not carry]] | STARTED | 2026-12-06 | | A discount or zero datum carries role, basis, index and index tenor, which ORE's key does not hold, so the ORE key writer refused every published curve point and each report run failed its market data export. |
 | [[id:76B63B32-5736-4A8C-B798-F3A9D151B3D9][List the term series again when a currency has none]] | STARTED | 2026-12-06 | | The derived interest rate source lists the store's term fixing series once, when it starts, which on a fresh store is before the par yield ingest, so it read no series for the whole run and the USD swaption surface was never published. |
+| [[id:2671F55F-60EE-48D1-92AD-B9EEA54DC67C][Count a followed run's steps against its plan]] | STARTED | 2026-12-06 | | The shell printed each step of a followed run against the number of steps listed so far, so a run with steps in parallel showed [14/13] and [15/13]. |
 
 * Decisions
 

@@ -107,6 +107,159 @@ $$ language plpgsql security definer set search_path = public, pg_temp;
 create or replace trigger ores_marketdata_market_fixings_delete_trg
 before delete on "ores_marketdata_market_fixings_tbl"
 for each row execute function ores_marketdata_market_fixings_delete_fn();
+
+create or replace function ores_marketdata_market_fixings_write_fn(
+    p_id uuid[],
+    p_tenant_id uuid[],
+    p_party_id uuid[],
+    p_series_id uuid[],
+    p_fixing_date date[],
+    p_value text[],
+    p_source text[]
+)
+returns table (action text, row_count bigint) as $$
+#variable_conflict use_column
+declare
+    v_now constant timestamptz := current_timestamp;
+    v_rows constant integer := coalesce(cardinality(p_id), 0);
+    v_skipped bigint;
+    v_updated bigint;
+    v_written bigint;
+    v_first "ores_marketdata_market_fixings_tbl".fixing_date%type;
+    v_last "ores_marketdata_market_fixings_tbl".fixing_date%type;
+begin
+    if v_rows > 100000 then
+        raise exception 'ores_marketdata_market_fixings_write_fn: % rows exceed the bound of 100000', v_rows
+            using errcode = '54000';
+    end if;
+    if coalesce(cardinality(p_tenant_id), 0) <> v_rows
+       or coalesce(cardinality(p_party_id), 0) <> v_rows
+       or coalesce(cardinality(p_series_id), 0) <> v_rows
+       or coalesce(cardinality(p_fixing_date), 0) <> v_rows
+       or coalesce(cardinality(p_value), 0) <> v_rows
+       or coalesce(cardinality(p_source), 0) <> v_rows
+    then
+        raise exception 'ores_marketdata_market_fixings_write_fn: the column arrays differ in length'
+            using errcode = '22023';
+    end if;
+    if v_rows = 0 then
+        return;
+    end if;
+
+    if to_regclass('pg_temp.ores_marketdata_market_fixings_write_set') is not null then
+        drop table pg_temp.ores_marketdata_market_fixings_write_set;
+    end if;
+    create temporary table ores_marketdata_market_fixings_write_set on commit drop as
+    select u.*, null::uuid as prior_id, 'created'::text as change
+    from unnest(p_id, p_tenant_id, p_party_id, p_series_id, p_fixing_date, p_value, p_source)
+        as u(id, tenant_id, party_id, series_id, fixing_date, value, source);
+    analyze pg_temp.ores_marketdata_market_fixings_write_set;
+
+    -- The bounds are constants when each statement is planned, so the planner
+    -- leaves out every chunk the set does not reach.
+    select min(fixing_date), max(fixing_date) into v_first, v_last
+    from pg_temp.ores_marketdata_market_fixings_write_set;
+
+    update pg_temp.ores_marketdata_market_fixings_write_set s
+    set tenant_id = r.resolved
+    from (select d.tenant_id, ores_iam_validate_tenant_fn(d.tenant_id) as resolved
+          from (select distinct tenant_id from pg_temp.ores_marketdata_market_fixings_write_set) d) r
+    where s.tenant_id is not distinct from r.tenant_id
+      and s.tenant_id is distinct from r.resolved;
+
+    if exists (select 1 from pg_temp.ores_marketdata_market_fixings_write_set
+               where tenant_id is distinct from ores_iam_current_tenant_id_fn()) then
+        raise exception 'new row violates row-level security policy for table "ores_marketdata_market_fixings_tbl"'
+            using errcode = '42501';
+    end if;
+
+    if exists (select 1 from pg_temp.ores_marketdata_market_fixings_write_set
+               group by tenant_id, party_id, series_id, fixing_date
+               having count(*) > 1) then
+        raise exception 'ores_marketdata_market_fixings_write_fn: the set holds a key more than once'
+            using errcode = '23505';
+    end if;
+
+    update pg_temp.ores_marketdata_market_fixings_write_set s
+    set prior_id = c.id,
+        change = case when true
+                           and c.value is not distinct from s.value
+                           and c.source is not distinct from s.source
+                      then 'unchanged' else 'updated' end
+    from "ores_marketdata_market_fixings_tbl" c
+    where c.tenant_id = s.tenant_id
+      and c.party_id = s.party_id
+      and c.series_id = s.series_id
+      and c.fixing_date = s.fixing_date
+      and c.valid_to = ores_utility_infinity_timestamp_fn()
+      and c.fixing_date between v_first and v_last;
+
+    delete from pg_temp.ores_marketdata_market_fixings_write_set where change = 'unchanged';
+    get diagnostics v_skipped = row_count;
+    -- The statistics taken at the start say no row is replaced, so without a
+    -- second look the planner sizes the close for none and probes every chunk
+    -- once per row.
+    analyze pg_temp.ores_marketdata_market_fixings_write_set;
+
+    update "ores_marketdata_market_fixings_tbl" t
+    set valid_to = v_now
+    from pg_temp.ores_marketdata_market_fixings_write_set s
+    where s.change = 'updated'
+      and t.tenant_id = s.tenant_id
+      and t.party_id = s.party_id
+      and t.series_id = s.series_id
+      and t.fixing_date = s.fixing_date
+      and t.valid_to = ores_utility_infinity_timestamp_fn()
+      and t.fixing_date between v_first and v_last
+      and t.valid_from < v_now;
+    get diagnostics v_updated = row_count;
+
+    insert into "ores_marketdata_market_fixings_tbl" (
+        id, tenant_id, party_id, series_id, fixing_date, value, source, valid_from, valid_to)
+    select id, tenant_id, party_id, series_id, fixing_date, value, source, v_now,
+           ores_utility_infinity_timestamp_fn()
+    from pg_temp.ores_marketdata_market_fixings_write_set;
+    get diagnostics v_written = row_count;
+
+    -- A set of at most 20 rows is announced row by row, as the notify trigger
+    -- would; a larger one once per tenant and party, with the empty key
+    -- the entity protocol defines for a change to records it does not name.
+    perform pg_notify('ores_marketdata_market_fixings', jsonb_build_object(
+        'event_id', gen_random_uuid()::text,
+        'entity', 'ores.marketdata.market_fixing',
+        'key', n.key,
+        'action', n.change,
+        'version', 0,
+        'occurred_at', ores_utility_iso8601_timestamp_fn(clock_timestamp()),
+        'correlation_id', nullif(current_setting('ores.request.correlation_id', true), ''),
+        'tenant_id', n.tenant_id::text,
+        'party_id', n.party_id::text
+    )::text)
+    from (
+        select jsonb_build_object('id', s.prior_id)::text as key,
+               'updated' as change, s.tenant_id, s.party_id
+        from pg_temp.ores_marketdata_market_fixings_write_set s
+        where v_written <= 20 and s.prior_id is not null
+        union all
+        select jsonb_build_object('id', s.id)::text,
+               'created', s.tenant_id, s.party_id
+        from pg_temp.ores_marketdata_market_fixings_write_set s
+        where v_written <= 20
+        union all
+        select distinct '', 'updated', s.tenant_id, s.party_id
+        from pg_temp.ores_marketdata_market_fixings_write_set s
+        where v_written > 20
+    ) n;
+
+    return query values ('created', v_written - v_updated),
+                        ('updated', v_updated),
+                        ('skipped', v_skipped);
+end;
+$$ language plpgsql security definer
+set search_path = public, pg_temp
+set session_replication_role = replica;
+
+revoke execute on function ores_marketdata_market_fixings_write_fn from public;
 do $$
 declare
     tsdb_installed boolean;

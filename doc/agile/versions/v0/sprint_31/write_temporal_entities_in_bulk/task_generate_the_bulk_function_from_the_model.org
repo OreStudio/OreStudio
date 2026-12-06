@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 83CA64B7-4158-43D9-9264-69EF75E159F0
+:END:
+#+title: Task: Generate the write function from the model
+#+description: An archetype renders each temporal entity's write function from its SQL knobs: bound, scope, references, duplicates, claims and versions, unchanged rows, close, insert, parent touch and notice, under the replica role for the call; the entity_writes check admits it for its own table only.
+#+type: task
+#+level: s1
+#+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
+#+owner: marco
+#+branch: feature/write-every-set-through-one-write-function
+#+pr: 5456
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An archetype renders each temporal entity's write function from its SQL knobs: bound, scope, references, duplicates, claims and versions, unchanged rows, close, insert, parent touch and notice, under the replica role for the call; the entity_writes check admits it for its own table only.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED |
+| Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
+| Now          | The archetype renders for a soft-update entity without audit columns; fixings use it. |
+| Waiting on   | Nothing.                               |
+| Next         | Render the claims, versions and parent touch for a versioned entity. |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- The generated function for market_fixing and for one versioned refdata entity passes a pgTAP test of each step, including the refusals and the structured outcomes.
+- The generator refuses a model whose knobs have no set-based rendering, and entity_writes refuses a write function that writes another entity's table.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5456][#5456]] | [marketdata] Write fixings through one generated write function |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+PR 5456 delivers the archetype for a soft-update entity without audit columns. A model states =:set_write:= and =:set_write_bound:=. The generator then renders =<table>_write_fn=, its revocation from PUBLIC, and the entity's =write_function= constant. Fixings use it, and a 17-test pgTAP suite covers it. The task stays STARTED. Versioned entities, with their version claims and the touch of the parent, are not rendered yet.

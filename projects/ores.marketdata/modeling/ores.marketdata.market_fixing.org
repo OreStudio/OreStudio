@@ -172,6 +172,8 @@ second copy of a fixing the dataset already carries.
 :rls_tenant_isolation:   true
 :rls_own_or_system_tenant_rows: true
 :suppress_nk_index:      true
+:set_write:              true
+:set_write_bound:        100000
 :END:
 
 ** Checks

@@ -71,6 +71,12 @@ grant connect, temp on database :db_name to :rw_role, :ro_role, :service_role;
 -- on party-isolated tables independently of the calling session's party context.
 alter role :ddl_user bypassrls;
 
+-- A write function stores a set of rows under the replica role, so that the row
+-- triggers do not repeat for each row what the function does once for the set.
+-- It is SECURITY DEFINER and owned by the DDL user, and setting the role needs
+-- this privilege; no other role holds it, so no caller can turn triggers off.
+grant set on parameter session_replication_role to :ddl_user;
+
 -- Lets the DDL user, which compass sql connects as, read the text and
 -- statistics of every role's queries in pg_stat_statements, not only its own.
 grant pg_read_all_stats to :ddl_user;

@@ -42,6 +42,9 @@ using db_timestamp = ores::database::repository::db_timestamp;
 struct {{entity_singular}}_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "{{sql.tablename}}";
+{{#sql.set_write}}
+    constexpr static const char* write_function = "{{sql_name_base}}_write_fn";
+{{/sql.set_write}}
 
 {{#primary_key.columns}}
 {{#is_uuid}}

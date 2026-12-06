@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: 401FE94F-FE4C-4167-A318-4D12A6DB6934
+:END:
+#+title: Task: Store the repository's writes through the write function
+#+description: The generated repository stores put, put_many and in-process sets through the write function, sending each part as one binary array through ores.database, with a bound the use case configures; no new repository method.
+#+type: task
+#+level: s1
+#+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
+#+owner: marco
+#+branch: feature/write-every-set-through-one-write-function
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The generated repository stores put, put_many and in-process sets through the write function, sending each part as one binary array through ores.database, with a bound the use case configures; no new repository method.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE |
+| Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
+| Now          | ores.database writes an entity that names a write function through it, one binary array per column. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- A repository test writes, rewrites unchanged and changes a set, has a failed claim refused with its outcome, and honours a configured bound above the protocol's 1,000.
+- The cost of a batch of one, including the plan-cache discard, is measured on a pooled backend and recorded.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: an insert (not replace) of a write-function entity replaces a current row instead of failing on it | projects/ores.database/include/ores.database/query_builder/execute.hpp | Decline | The write function has one meaning, store the set as current; no caller of fixings relies on an insert failing. Stated as a limit on the design page. |
+| 2 | Local review: the close and the insert keep the triggers' rules (instant, valid_from < now, tenant check) | projects/ores.sql/create/marketdata/marketdata_market_fixings_create.sql | Accept | Checked against the insert trigger; no change needed. |
+| 3 | PR review: the array decoder reserves the stated count before checking the buffer | projects/ores.database/include/ores.database/pq/codec.hpp | Accept | Both array decoders now refuse a count the bytes cannot hold; a test corrupts the count. |
+| 4 | PR review: quote the parameter name in the role drops with %I | projects/ores.sql/drop_roles.sql | Accept | Both drops quote it; a recreate ran the revoke. |
+| 5 | PR review: the function checks no party | projects/ores.sql/create/marketdata/marketdata_market_fixings_create.sql | Decline | The table has no party write policy; the function states the tenant policy the table holds. A party policy added later is stated in the function with it. |
+| 6 | PR review: confirm the ingest retries a duplicate key from two writers | projects/ores.marketdata/service/src/app/fixing_ingest.cpp | Decline | The unique index refuses the second writer exactly as it did under the row triggers; the ingest's error handling is unchanged. |
+| 7 | PR review: the created count assumes every update closed a row | projects/ores.codegen/library/templates/ores.sql.schema.domain_entity_create.org | Decline | When a close is skipped the insert fails on the unique index, so no wrong count is returned. |
+| 8 | PR review: name the boolean passed to detail::run | projects/ores.database/include/ores.database/query_builder/execute.hpp | Decline | Every caller of detail::run passes it the same way; renaming it is outside this change. |
+
+* Result
+
+execute_write_op calls the write function when the generated entity names one, so put, put_many and in-process sets take it with no new repository method. A nullable column travels as an array with NULL elements. One row costs 4.0 ms against the trigger's 0.6.

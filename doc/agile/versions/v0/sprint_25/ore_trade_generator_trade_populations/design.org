@@ -529,6 +529,7 @@ required to admit it without change to the block.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes; this design's open question on versioning in a set operation is answered there.
 - [[id:894B369A-CE00-4E6A-B71B-C7BAC8B158BE][Sized, realistic trade populations for provisioned systems]] — the story this design serves.
 - [[id:A1405F36-C32F-46CE-A550-40015616B986][Evaluate the approaches to generating trade populations]] — the task that answers the open questions.
 - [[id:DC252F72-1BB0-4CC8-B558-C191FFA5E826][ores.synthetic.core]] — the service the block joins.

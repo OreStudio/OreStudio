@@ -62,6 +62,7 @@ disagree.
 
 * See also
 
+- [[id:CB392B81-1D33-45FB-BB3B-8B34352B8D2A][Bulk writes]] — the structure note of bulk writes, where this page explains why a write keeps nothing beyond its transaction.
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster.
 - [[id:929A4722-8F06-4DEF-B759-D0800D4AC6D5][Connection pooling for shared database instances]] — which deployments have a pooler at all, and why a developer's does not.
 - [[id:81AB065B-E6EB-4CC2-BB18-F3FD2652EC47][PostgreSQL: Database Architecture and Conventions]] — the instance behind the pooler.

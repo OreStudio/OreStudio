@@ -39,8 +39,9 @@ using namespace ores::logging;
 
 namespace {
 
-/// How many fixings the thread takes from the queue at once.
-constexpr std::size_t batch_limit = 2048;
+/// How many fixings the thread takes from the queue at once. The batch is stored as one set by
+/// the fixing write function, so it stays under that function's bound of 100,000.
+constexpr std::size_t batch_limit = 50000;
 
 /// The first wait before a batch that failed is tried again, and the longest.
 constexpr auto retry_after = std::chrono::seconds(2);

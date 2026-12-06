@@ -197,6 +197,19 @@ TEST_CASE("every codec carries its value through the server unchanged", "[pq]") 
           std::vector<std::string>{"a", "", "c"});
     CHECK(echo(p, ctx, "int8[]", std::vector<std::int64_t>{}).empty());
     CHECK(echo(p, ctx, "text", std::optional<std::string>()) == std::nullopt);
+    using nullable_texts = std::vector<std::optional<std::string>>;
+    CHECK(echo(p, ctx, "text[]", nullable_texts{"a", std::nullopt, ""}) ==
+          nullable_texts{"a", std::nullopt, ""});
+    CHECK(echo(p, ctx, "text[]", nullable_texts{"a", "b"}) == nullable_texts{"a", "b"});
+}
+
+TEST_CASE("an array that states more elements than its bytes hold is refused", "[pq]") {
+    std::string bytes;
+    codec<std::vector<std::optional<std::string>>>::encode({"a"}, bytes);
+    bytes[12] = bytes[13] = bytes[14] = bytes[15] = '\xff';
+    const auto in = std::as_bytes(std::span(bytes));
+    CHECK_THROWS_AS(codec<std::vector<std::optional<std::string>>>::decode(in), store_error);
+    CHECK_THROWS_AS(codec<std::vector<std::string>>::decode(in), store_error);
 }
 
 TEST_CASE("the maximum time point is the store's never", "[pq]") {

@@ -161,6 +161,12 @@ grant execute on function ores_iam_account_exists_fn(uuid)
        :test_dml_user,
        :test_ddl_user;
 
+-- A write function stores a set of an entity's rows under the replica role, so
+-- its row triggers do not run; it states their rules itself. Only the roles
+-- that write the entity may call it; the template revokes it from PUBLIC.
+grant execute on function ores_marketdata_market_fixings_write_fn
+    to :marketdata_service_user, :test_dml_user, :test_ddl_user;
+
 -- Initialize instance-specific feature flags
 \ir ./instance/init_instance.sql
 

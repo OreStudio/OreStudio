@@ -19,7 +19,7 @@
 #
 """Pack the downloaded answers of each cached publisher into its snapshot SQL.
 
-Reads each year a download kept, checks its body against the sha256 the
+Reads each answer a download kept, checks its body against the sha256 the
 manifest recorded, and writes one row per answer into the cache dataset's
 artefact table: the request, the first and last day it holds, the body byte
 for byte, the digest and the fetch time. Nothing is parsed, rebased or
@@ -50,6 +50,7 @@ DATASETS = {
     "imf": DOWNLOADS / "frankfurter" / "imf",
     "tcmb": DOWNLOADS / "frankfurter" / "tcmb",
     "boc": DOWNLOADS / "valet" / "boc",
+    "ustreasury": DOWNLOADS / "fred" / "ustreasury",
 }
 
 TAG = "$answer$"
@@ -89,7 +90,8 @@ def answers(directory: Path) -> list[dict]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     out = []
     for year, facts in sorted(manifest["years"].items()):
-        path = directory / "rates" / f"{year}.json"
+        # A download whose answers are not one JSON document a year names each one's file.
+        path = directory / facts.get("file", f"rates/{year}.json")
         body = path.read_bytes()
         digest = hashlib.sha256(body).hexdigest()
         if digest != facts["sha256"]:

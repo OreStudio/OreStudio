@@ -61,6 +61,7 @@
 \ir ./public_history_imf_answers_populate.sql
 \ir ./public_history_boc_answers_populate.sql
 \ir ./public_history_tcmb_answers_populate.sql
+\ir ./public_history_ustreasury_answers_populate.sql
 
 \echo '--- Public History Cache: the horizon each cache states, read from its answers ---'
 \ir ./marketdata_public_history_horizon_populate.sql

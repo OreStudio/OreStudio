@@ -69,6 +69,13 @@ values
      'https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Bottom+Menu/Other/Disclaimer',
      'Source: Central Bank of the Republic of Türkiye',
      'marketdata', 'tcmb',
+     current_user, current_user, 'system.initial_load', 'Initial population of licences'),
+    (ores_utility_system_tenant_id_fn(), 'ustreasury', 0,
+     'US Treasury par yields from the Federal Reserve',
+     'The daily constant maturity par yields of US Treasury securities, as the Federal Reserve Economic Data service states them.',
+     'https://fred.stlouisfed.org/docs/api/terms_of_use.html',
+     'Source: US Department of the Treasury. Read from the Federal Reserve Economic Data service.',
+     'marketdata', 'ustreasury',
      current_user, current_user, 'system.initial_load', 'Initial population of licences')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()

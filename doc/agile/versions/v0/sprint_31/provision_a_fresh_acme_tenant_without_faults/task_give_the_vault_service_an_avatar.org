@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :provisioning:avatars:sql:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
-#+branch: fix/give-the-vault-service-an-avatar
+#+branch: fix/provision-a-fresh-acme-tenant-without-faults
 #+pr:
 #+blocked_on:
 #+blocked_since:

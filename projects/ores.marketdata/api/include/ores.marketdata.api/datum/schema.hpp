@@ -248,16 +248,24 @@ ORES_MARKETDATA_API_EXPORT std::optional<field> field_named(std::string_view nam
  */
 ORES_MARKETDATA_API_EXPORT std::span<const std::string_view> codes_of(field f);
 
+/**
+ * @brief Whether ORE's key of type @p t carries field @p f.
+ *
+ * A curve's role, basis, index and index tenor name the series in ORE Studio
+ * alone, so a key written for ORE leaves them out.
+ */
+constexpr bool in_ore_key(instrument_type t, field f) {
+    if (t != instrument_type::zero && t != instrument_type::discount)
+        return true;
+    return f != field::role && f != field::basis && f != field::index && f != field::index_tenor;
+}
+
 struct field_spec {
     field name;
     field_role role;
     /// Whether a key of this type may leave the field out, in which case the
     /// datum holds none.
     bool may_be_none;
-    /// Whether ORE's key carries the field. A field it does not carry, such as
-    /// a curve's role, names the series in ORE Studio alone, and a key written
-    /// for ORE leaves it out.
-    bool in_ore_key = true;
 };
 
 /**
@@ -313,26 +321,23 @@ constexpr field_spec at(field f) {
 constexpr field_spec at_or_none(field f) {
     return {f, field_role::coordinate, true};
 }
-constexpr field_spec beyond_ore(field f) {
-    return {f, field_role::identity, true, false};
-}
 
 using f = field;
 
 inline constexpr std::array zero{id(f::ccy),
                                  id(f::curve_id),
                                  id(f::day_counter),
-                                 beyond_ore(f::role),
-                                 beyond_ore(f::basis),
-                                 beyond_ore(f::index),
-                                 beyond_ore(f::index_tenor),
+                                 id_or_none(f::role),
+                                 id_or_none(f::basis),
+                                 id_or_none(f::index),
+                                 id_or_none(f::index_tenor),
                                  at(f::term)};
 inline constexpr std::array discount{id(f::ccy),
                                      id(f::curve_id),
-                                     beyond_ore(f::role),
-                                     beyond_ore(f::basis),
-                                     beyond_ore(f::index),
-                                     beyond_ore(f::index_tenor),
+                                     id_or_none(f::role),
+                                     id_or_none(f::basis),
+                                     id_or_none(f::index),
+                                     id_or_none(f::index_tenor),
                                      at(f::term)};
 inline constexpr std::array mm{
     id(f::ccy), id_or_none(f::index_name), id(f::fwd_start), at(f::term)};

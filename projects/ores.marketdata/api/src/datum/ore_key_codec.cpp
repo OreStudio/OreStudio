@@ -314,15 +314,14 @@ std::expected<std::string, std::string> ore_key_codec::write(const market_datum&
     std::string key(token_of(datum.type()));
     key += '/';
     key += ore_name(datum.quote());
-    const auto specs = schema_of(datum.type()).fields;
     std::vector<field_value> in_key(datum.fields().begin(), datum.fields().end());
-    for (std::size_t i = 0; i < in_key.size(); ++i) {
-        if (!specs[i].in_ore_key)
-            in_key[i].held = none_t{};
-        if (std::holds_alternative<none_t>(in_key[i].held))
+    for (auto& fv : in_key) {
+        if (!in_ore_key(datum.type(), fv.name))
+            fv.held = none_t{};
+        if (std::holds_alternative<none_t>(fv.held))
             continue;
         key += '/';
-        key += text_of(in_key[i].held);
+        key += text_of(fv.held);
     }
     // Leaving out a none field can make the key read as another form, such as
     // a CDS with a doc clause and no seniority, so a key that does not read

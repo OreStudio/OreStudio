@@ -26,11 +26,11 @@ The system avatar dataset holds a picture for every system account, and a test f
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -84,3 +84,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The system avatar dataset holds ores_vault_service, the Fluent UI Vault icon in the fill the other avatars use, and its populate script is regenerated. The pgTAP test iam_system_account_pictures_test fails on a database seeded before the change and passes after it. The fresh Acme provisioning of 2026-12-06 09:02 ended attach_photos with no warning.

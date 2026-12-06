@@ -26,11 +26,11 @@ The shell prints each step of a followed run against the run's planned step coun
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -83,3 +83,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The shell prints each step against the larger of the run's planned step count and the steps it lists. The fresh Acme provisioning printed every step of the tenant run against 17, from [1/17] to [17/17].

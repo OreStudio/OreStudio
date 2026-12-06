@@ -26,11 +26,11 @@ The ORE key writer leaves out the fields a schema row marks as outside ORE's key
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -84,3 +84,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A schema field states whether ORE's key carries it. Role, basis, index and index tenor of the zero and discount rows do not, and the writer leaves them out. The test a_curve_key_leaves_out_the_fields_ore_does_not_carry fails without the writer change and passes with it, with the 13 codec test cases. On a fresh Acme provisioning, 6 of 6 report runs completed and no market data export failed, against 4 export failures before.

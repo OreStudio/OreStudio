@@ -26,11 +26,11 @@ ensure_image answers only an image the tenant itself holds, and copies the syste
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -84,3 +84,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+ensure_image answers only an image of the caller's tenant and copies the system template otherwise. The test ensure_image_copies_a_template_the_system_tenant_holds_as_an_image fails without the change and passes with it, with the 11 assets service test cases. The fresh Acme provisioning attached 73 staff photos, and 74 of 74 Acme accounts hold a picture, against 1 of 74 before.

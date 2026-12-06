@@ -26,11 +26,11 @@ A refresh that finds a currency with no term series lists the store again, so th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -83,3 +83,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A refresh that finds a currency with no term series marks the list stale, and the next refresh lists the store again. On the fresh Acme provisioning the source read no series at start, waited for the US Treasury fixings, then read 11 series and 97,920 points and kept 495 quotes. publish_party_surfaces gave no USD-SWAPTION warning. No adapter has a unit test, because each runs on NATS, so the live run is the proof.

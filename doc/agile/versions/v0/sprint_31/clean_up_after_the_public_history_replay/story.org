@@ -39,7 +39,8 @@ The replay of the public history merged with its long provisioning runs unfinish
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:D30E0D8C-0DEA-474F-8A37-40FED9766852][Scaffold story: Clean up after the public history replay]] | DONE | 2026-12-06 | 2026-12-06 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
-| [[id:5C8F3706-376C-41A0-A103-FE9392CF1EE7][Refuse a surface by its series, not by its quotes]] | STARTED | 2026-12-06 | | Initial task for: Clean up after the public history replay |
+| [[id:5C8F3706-376C-41A0-A103-FE9392CF1EE7][Refuse a surface by its series, not by its quotes]] | DONE | 2026-12-06 | 2026-12-06 | Initial task for: Clean up after the public history replay |
+| [[id:8A3064A8-03E6-43C6-8350-57E5130AA3D9][Run every provisioning script on a rebuilt database]] | BACKLOG | | | Northwind and Smokehouse after a recreate, a restart that replays nothing, and the times of all four scripts. |
 
 * Decisions
 

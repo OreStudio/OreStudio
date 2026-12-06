@@ -26,11 +26,11 @@ The replay of the public history merged with its long provisioning runs unfinish
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -85,3 +85,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+refused_series keys each rejected id by the series of its quote, so the surface
+step sees the refusal the derived source states (52d73e80de). The smoke recipe on
+a rebuilt database ran in 2 min 29 s with no ERROR line; with the fix as merged in
+01ab258223 it took 32 min 9 s, because a quote URI never matched the series URI
+the step looks for.
+
+The check gate over PR 5453 and this branch found three more things, each fixed:
+four TypeScript interval types stale since ef7bfb3806 (e2814c34e2),
+workflow_engine one field over its ceiling (881c35727f), and seven files not
+clang-formatted (46e0137526). The gate then passed on this branch: 18 of 18
+checks, the build, the database rebuild and every test suite included.
+
+Not cleared: 13 commits of PR 5453 carry no Task-ID trailer and are on main.

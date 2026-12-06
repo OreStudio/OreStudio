@@ -878,9 +878,8 @@ TEST_CASE("a_datum_whose_key_reads_as_another_form_has_no_key",
 
 TEST_CASE("a_curve_key_leaves_out_the_fields_ore_does_not_carry",
           "[marketdata][datum][ore_key_codec]") {
-    const std::map<std::string, std::string> keys{
-        {"DISCOUNT/RATE/EUR/EUR-ESTR/10Y", "EUR-ESTR"},
-        {"ZERO/RATE/EUR/EUR-ESTR/A365/10Y", "EUR-ESTR"}};
+    const std::map<std::string, std::string> keys{{"DISCOUNT/RATE/EUR/EUR-ESTR/10Y", "EUR-ESTR"},
+                                                  {"ZERO/RATE/EUR/EUR-ESTR/A365/10Y", "EUR-ESTR"}};
     for (const auto& [key, curve] : keys) {
         const auto read = ore_key_codec::read(key);
         REQUIRE(read);

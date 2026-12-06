@@ -197,6 +197,10 @@ TEST_CASE("every codec carries its value through the server unchanged", "[pq]") 
           std::vector<std::string>{"a", "", "c"});
     CHECK(echo(p, ctx, "int8[]", std::vector<std::int64_t>{}).empty());
     CHECK(echo(p, ctx, "text", std::optional<std::string>()) == std::nullopt);
+    using nullable_texts = std::vector<std::optional<std::string>>;
+    CHECK(echo(p, ctx, "text[]", nullable_texts{"a", std::nullopt, ""}) ==
+          nullable_texts{"a", std::nullopt, ""});
+    CHECK(echo(p, ctx, "text[]", nullable_texts{"a", "b"}) == nullable_texts{"a", "b"});
 }
 
 TEST_CASE("the maximum time point is the store's never", "[pq]") {

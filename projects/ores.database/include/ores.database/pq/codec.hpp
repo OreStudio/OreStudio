@@ -372,6 +372,61 @@ struct codec<std::vector<T>> {
 };
 
 /**
+ * @brief A one-dimensional array whose elements may be NULL, as a nullable
+ * column travels when a whole set of rows is sent column by column.
+ */
+template <typename T>
+struct codec<std::vector<std::optional<T>>> {
+    static constexpr Oid oid = codec<T>::array_oid;
+    static void encode(const std::vector<std::optional<T>>& v, std::string& out) {
+        bool any_null = false;
+        for (const auto& e : v)
+            any_null = any_null || !e;
+        wire::put_u32(out, v.empty() ? 0 : 1);
+        wire::put_u32(out, any_null ? 1 : 0);
+        wire::put_u32(out, codec<T>::oid);
+        if (v.empty())
+            return;
+        wire::put_u32(out, static_cast<std::uint32_t>(v.size()));
+        wire::put_u32(out, 1);
+        for (const auto& e : v) {
+            if (!e) {
+                wire::put_u32(out, static_cast<std::uint32_t>(-1));
+                continue;
+            }
+            std::string element;
+            codec<T>::encode(*e, element);
+            wire::put_u32(out, static_cast<std::uint32_t>(element.size()));
+            out += element;
+        }
+    }
+    static std::vector<std::optional<T>> decode(std::span<const std::byte> in) {
+        wire::expect_min_size(in, 12, "array");
+        const auto dims = wire::get_u32(in, 0);
+        std::vector<std::optional<T>> out;
+        if (dims == 0)
+            return out;
+        wire::expect_min_size(in, 20, "array");
+        const auto count = wire::get_u32(in, 12);
+        std::size_t at = 20;
+        out.reserve(count);
+        for (std::uint32_t i = 0; i < count; ++i) {
+            wire::expect_min_size(in, at + 4, "array");
+            const auto len = static_cast<std::int32_t>(wire::get_u32(in, at));
+            at += 4;
+            if (len < 0) {
+                out.emplace_back(std::nullopt);
+                continue;
+            }
+            wire::expect_min_size(in, at + static_cast<std::size_t>(len), "array");
+            out.emplace_back(codec<T>::decode(in.subspan(at, static_cast<std::size_t>(len))));
+            at += static_cast<std::size_t>(len);
+        }
+        return out;
+    }
+};
+
+/**
  * @brief The OID a parameter of type T is prepared with.
  */
 template <typename T>

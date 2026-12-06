@@ -134,23 +134,8 @@ bool derived_ir_vol_adapter::load_universe() {
             if (v.id_scheme == feed::derived_ir_id_scheme && v.field == feed::derived_ir_field)
                 ids.push_back(v.external_id);
 
-        const auto listed = client.list_series();
-        if (!listed) {
-            ORES_LOG_SEV(lg(), warn) << "Cannot read the store's series for '" << source_name_
-                                     << "': " << listed.error();
+        if (!load_term_series(client))
             return false;
-        }
-        // A currency's terms are the fixing series of its terms' own rates, from one source.
-        std::vector<std::pair<std::string, std::string>> stored;
-        stored.reserve(listed->size());
-        for (const auto& s : *listed)
-            stored.emplace_back(s.oresmd_uri, s.provider_code);
-        const auto selection = feed::derived_ir_term_sources(stored);
-        for (const auto& [ccy, curve] : selection.waiting)
-            ORES_LOG_SEV(lg(), info)
-                << "The derived interest rate source waits for the " << curve << " fixings of "
-                << ccy << ", which the store does not hold yet";
-        series_ = selection.sources;
 
         feed_.set_universe(ids);
         ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
@@ -162,6 +147,28 @@ bool derived_ir_vol_adapter::load_universe() {
                                  << "': " << e.what();
         return false;
     }
+}
+
+bool derived_ir_vol_adapter::load_term_series(
+    ores::marketdata::client::market_data_client& client) {
+    const auto listed = client.list_series();
+    if (!listed) {
+        ORES_LOG_SEV(lg(), warn) << "Cannot read the store's series for '" << source_name_
+                                 << "': " << listed.error();
+        return false;
+    }
+    // A currency's terms are the fixing series of its terms' own rates, from one source.
+    std::vector<std::pair<std::string, std::string>> stored;
+    stored.reserve(listed->size());
+    for (const auto& s : *listed)
+        stored.emplace_back(s.oresmd_uri, s.provider_code);
+    const auto selection = feed::derived_ir_term_sources(stored);
+    for (const auto& [ccy, curve] : selection.waiting)
+        ORES_LOG_SEV(lg(), info) << "The derived interest rate source waits for the " << curve
+                                 << " fixings of " << ccy << ", which the store does not hold yet";
+    series_ = selection.sources;
+    terms_missing_ = false;
+    return true;
 }
 
 std::expected<std::vector<qm::dated_level>, std::string>
@@ -225,8 +232,10 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
         items.push_back(series.uri + " (" + series.provider_code + ")");
         histories.push_back({.term = series.term, .levels = std::move(*levels)});
     }
-    if (histories.empty())
+    if (histories.empty()) {
+        terms_missing_ = true;
         return std::unexpected(std::format("the store holds no term fixing of {}", ccy));
+    }
     std::string read;
     for (const auto& item : items)
         read += (read.empty() ? "" : ", ") + item;
@@ -503,6 +512,12 @@ void derived_ir_vol_adapter::serve(clock::time_point now) {
     // provisioning waits for those series.
     if (now >= next_refresh_) {
         try {
+            // A fresh store lists a currency's term series only once its ingest has run, which
+            // can be after the universe was read, so a refresh that found none lists them again.
+            if (terms_missing_) {
+                ores::marketdata::client::market_data_client client(svc_nats_);
+                load_term_series(client);
+            }
             const auto sent = feed_.refresh(today, [&](const mm::adapter_tick& tick) {
                 nats_.publish(subjects::adapter_ingress_subject(source_name_, tick.external_id),
                               ores::nats::default_wire_codec().encode(tick));

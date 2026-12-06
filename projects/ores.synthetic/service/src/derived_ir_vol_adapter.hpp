@@ -23,6 +23,7 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
+#include "ores.marketdata.client/market_data_client.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
@@ -109,6 +110,8 @@ private:
     std::expected<ores::analytics::quant::math::short_rate_projection, std::string>
     model_of(const std::string& ccy);
     bool load_universe();
+    /// Lists the store's term fixing series of each currency; false when the store cannot list.
+    bool load_term_series(ores::marketdata::client::market_data_client& client);
     bool announce();
     void demand_message(const ores::nats::message& msg);
     void serve(std::chrono::steady_clock::time_point now);
@@ -126,8 +129,10 @@ private:
     derived_ir_vol_timing timing_;
     /** Guards the demand the NATS thread hands to the loop, and nothing else. */
     std::mutex mu_;
-    /// The term fixing series the store lists, read once before the feed asks for a history.
+    /// The term fixing series the store lists, read before the feed asks for a history.
     std::vector<term_series> series_;
+    /// Whether a currency found no term series, so the next refresh lists the store again.
+    bool terms_missing_ = false;
     /// Touched by the loop alone, but for its universe, which is set once before ready_.
     feed::derived_ir_vol_feed feed_;
     std::optional<marketdata::messaging::adapter_demand_request> pending_;

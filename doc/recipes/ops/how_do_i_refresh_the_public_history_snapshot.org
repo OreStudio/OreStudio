@@ -31,13 +31,22 @@ would receive: the same request, the same pivot, the body as the publisher sent 
    limited. The ECB, the IMF and the TCMB are read through Frankfurter's
    =/v2/providers/<key>/rates= with the provider's own pivot. The Bank of Canada is
    read from its Valet API, =/valet/observations/<key>/json=, for the series the
-   =boc-fx= source names in the catalogue. The raw answers stay under
+   =boc-fx= source names in the catalogue. The US Treasury's par yields are read
+   from the Federal Reserve, =/graph/fredgraph.csv=, for the series the catalogue
+   gives the =ustreasury-par-yield= source. That history is one answer, from 1990
+   to today, and it is fetched again on every run: the Fed answers a series that
+   states no day of a window with its whole history, and the one month rate starts
+   in 2001, so one early year cannot be asked for alone. A request that fails
+   therefore keeps nothing of the Fed's history: the tool reports the failure and
+   leaves the answer already on disk as it was, so run it again. The raw answers
+   stay under
    =build/public_history/<route>/<provider>/=, beside a =manifest.json= that records
    the URL, the fetch time, the size and the sha256 of each answer.
 
    #+begin_src sh :results verbatim
    ./tools/fetch_frankfurter_history.py
    ./tools/fetch_valet_history.py
+   ./tools/fetch_fred_history.py
    #+end_src
 
    Add =--refresh= to fetch every year again, for example when a publisher revised
@@ -49,7 +58,8 @@ would receive: the same request, the same pivot, the body as the publisher sent 
    publisher stopped quoting.
 
    #+begin_src sh :results verbatim
-   cat build/public_history/frankfurter/report.md build/public_history/valet/report.md
+   cat build/public_history/frankfurter/report.md build/public_history/valet/report.md \
+       build/public_history/fred/report.md
    #+end_src
 
    To write the reports again from what is on disk, without a download:
@@ -57,6 +67,7 @@ would receive: the same request, the same pivot, the body as the publisher sent 
    #+begin_src sh :results verbatim
    ./tools/fetch_frankfurter_history.py --report-only
    ./tools/fetch_valet_history.py --report-only
+   ./tools/fetch_fred_history.py --report-only
    #+end_src
 
 3. Pack the answers into the snapshot SQL, one file per publisher, without parsing
@@ -82,6 +93,7 @@ would receive: the same request, the same pivot, the body as the publisher sent 
 
 - =tools/fetch_frankfurter_history.py= downloads the Frankfurter providers and writes their report.
 - =tools/fetch_valet_history.py= downloads the Bank of Canada's Valet answers and writes their report.
+- =tools/fetch_fred_history.py= downloads the US Treasury's par yields from the Federal Reserve and writes their report.
 - =tools/pack_public_history.py= writes the snapshot SQL from the downloads.
 - =projects/ores.sql/populate/marketdata/marketdata_public_history_horizon_populate.sql=
   reads each dataset's horizon from its answers.

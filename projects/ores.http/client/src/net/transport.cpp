@@ -82,6 +82,9 @@ failure_kind kind_of(const beast::error_code& ec) {
     return failure_kind::network;
 }
 
+/// How long a server's TLS goodbye is waited for once its answer is read.
+constexpr auto goodbye_wait = std::chrono::seconds{1};
+
 /**
  * @brief Runs one asynchronous step to its end and returns its error.
  *
@@ -184,6 +187,9 @@ std::expected<response, failure> beast_transport::send(bool posting,
     request.set(bhttp::field::host, std::string(u.encoded_host_and_port()));
     request.set(bhttp::field::user_agent, options_.user_agent);
     request.set(bhttp::field::accept, "*/*");
+    // A connection carries one request, so the server is told to close it after the answer
+    // rather than keep it for a second request that never comes.
+    request.set(bhttp::field::connection, "close");
     if (posting) {
         request.set(bhttp::field::content_type, std::string(content_type));
         request.body() = std::move(body);
@@ -257,9 +263,11 @@ std::expected<response, failure> beast_transport::send(bool posting,
         }))
         return std::unexpected(failed(kind_of(shaken), url, shaken.message()));
     auto out = exchange(io, stream, layer, request, limits, deadline, url);
-    // The answer is read; a server that closes without a TLS goodbye, as many do, changes
-    // nothing.
-    layer.expires_at(deadline);
+    // The answer is read whole, so nothing the caller needs can still arrive. The goodbye
+    // is sent and the server's is waited for only briefly: one that never sends it, as a
+    // server that keeps its connections alive does not, must not hold the answer for the
+    // rest of the request's time.
+    layer.expires_at(std::min(deadline, std::chrono::steady_clock::now() + goodbye_wait));
     run(io, [&](auto handler) { stream.async_shutdown(std::move(handler)); });
     return out;
 }

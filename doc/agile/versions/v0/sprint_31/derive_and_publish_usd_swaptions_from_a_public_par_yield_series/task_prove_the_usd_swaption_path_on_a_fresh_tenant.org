@@ -8,7 +8,7 @@
 #+filetags: :marketdata:verification:ir:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prove-the-usd-swaption-path-on-a-fresh-tenant
-#+pr: 5448
+#+pr: 5460
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -26,12 +26,12 @@ The arc before this story closed its interest rate half on a store seeded by han
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
-| Now          | The path is measured and it stops before the derivation: the Fed reads 97,929 fixings, the store holds no point for its feed or the derived one, and the derived source states that the store holds no term fixing of USD. |
-| Waiting on   | The cache decision: the history can be fetched from the publisher, which needs the derived source to wait for a 33 second backfill, or installed from the DQ snapshot, which needs four missing links closed. |
-| Next         | Decide that, then take the derived feed to a stored point and re-run the smoke. |
-| Last touched | 2026-12-05                               |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-06                               |
 
 * Acceptance
 
@@ -101,6 +101,21 @@ task and name that file in the Command column.
 | The cache reads the adapter was refused in one run | 57, every one =unauthorized= | =grep "cache dataset.*refused"= in =ores.marketdata.official.0.log= | dd29bf7878 |
 | What the derived source says on a fresh database | the store holds no term fixing of USD; 0 series, 0 point(s) | =grep "derived-ir-vol"= in =publish/log/ores.synthetic.service.0.log= | dd29bf7878 |
 | What it said on the database built earlier the same day | read 11 series and 97,929 point(s), kept nothing over 1 day(s) already held | the same | dd29bf7878 |
+| The provisioning of Acme on a rebuilt database | 3 of 3 system steps and 17 of 17 tenant steps completed; 30 of 36 surfaces published for each of 4 parties, USD-SWAPTION among them; 24 warnings, all for six FX surfaces | the library script =how_do_i_provision_the_system_with_acme_corporation_holding_group.ores=; =evidence/fresh_tenant_proof.txt=, section 1 | 44a55877e4, and the same at 3ebd9c2bb8 |
+| The USD par yields the store holds | 97,920 fixings over 11 series, 1989-12-05 to 2026-12-03; 20Y from 1993-10-01 and 1M from 2001-07-31 | =evidence/fresh_tenant_proof.sql=, read 1 | 44a55877e4 |
+| The stored history against the Fed's own series | 97,920 of 97,920 present, 0 missing, 0 extra, 0 different values, 0 weekend days, no gap over five days; 121 zeros, which the Fed states too | =evidence/compare_usd_history.py= against the eleven =fredgraph.csv= downloads | 44a55877e4 |
+| The supplier the vendor instruments name | 11 instruments of provider =ustreasury=, id scheme =fred_cmt= | =evidence/fresh_tenant_proof.sql=, read 2 | 44a55877e4 |
+| The ticks of the derived interest rate feed | 180 ticks over 180 coordinates, stated at 2026-12-03 17:00 UTC | =evidence/fresh_tenant_proof.sql=, read 3 | 44a55877e4 |
+| The quotes the derived source states for the system party | 495: 11 terms by 9 expiries by 5 strikes, of which the catalogue names 180 as the surface's cells | =evidence/fresh_tenant_proof.sql=, read 4, and the terms and expiries counted from the quotes' addresses | 44a55877e4 |
+| A party's fitted USD swaption points | 180 for each of ACCOHK, ACCOUK, ACCOUS and ACMCOR, from 0 stated quotes of its own | =evidence/fresh_tenant_proof.sql=, read 4 | 44a55877e4 |
+| The publish record of a party's USD swaption surface | 4 records, one a party, each with 0 cells beyond the tolerance, 0 violations and 0 missing cells | =evidence/fresh_tenant_proof.sql=, read 5 | 44a55877e4 |
+| What the ticks smoke reports | =derived-ir-vol= ticking, 180 items and 180 ticks; nothing not working; passed | =compass smoke ticks --skip-provision --leave-running=; =evidence/fresh_tenant_proof.txt=, section 4 | 44a55877e4 |
+| A term the source cannot state | refused by name: "the term 10Y reaches 2019-06-07, and the surface is stated at 2026-12-03" | =grep "left out USD"= in =publish/log/ores.synthetic.service.0.log= | 3ebd9c2bb8 |
+| The Fed's fetch window on a Sunday, the Fed's last day a Thursday | 2026-12-06 to 2026-12-06 before the fix; 2026-12-04 to 2026-12-06 after | =grep "Reading 'ustreasury-par-yield'"= in =publish/log/ores.marketdata.official.0.log= | 3ebd9c2bb8, then 44a55877e4 |
+| A read of the Riksbank's window | 60.0s, two requests of 30.0002s each, before; 1.6s and 1.4s after | =grep "riksbank-swestr"= in the same log | 3ebd9c2bb8, then 44a55877e4 |
+| A stop of the whole fleet under load | returned in 0.2s with 3 units active and the last stopped about 20s later, before; returned in 2.8s with all 28 stopped, after | =date; compass services stop; date=, then the unit states | 3ebd9c2bb8, then 44a55877e4 |
+| A stop of IAM alone | 43.2s, of which the official adapter took 42.4s, before; 2.5s after, naming the 25 units stopped with it | =date; compass services stop iam; date=, and each service log's shutdown lines | 3ebd9c2bb8, then 44a55877e4 |
+| The suites of the changed components | =ores.marketdata.official.tests= 186 cases, =ores.http.client.tests= 15 cases, =test_compass_services.py= 38 cases, all passed | each binary run from =publish/bin=, and =pytest tests/test_compass_services.py= | 44a55877e4 |
 
 * Notes
 
@@ -121,6 +136,54 @@ derived source has nothing to derive from when it first runs. And it means the i
 shape, history from a DQ snapshot with a horizon and the publisher asked only for the
 gap, is not the shape the code takes.
 
+* What the fresh runs found
+
+On main at =3ebd9c2bb8= the path already reached its end: the derived source waited for
+the par yields, read 11 series and kept 495 quotes, and every party's USD swaption
+surface published. The two symptoms the plan names were both gone. The first, a source
+that read no series, was fixed by the listing of the term series again when a currency
+has none. The second, "the day is already held", is correct: the source keeps a day once
+and says so on every later refresh.
+
+Four defects remained, and none of them showed in a provisioning that ends within
+minutes of a fresh start.
+
+*A rate stated after its date was lost.* A read counted as settling every day through
+yesterday, so the next window started today. The Fed states a par yield one business day
+late. On Sunday 2026-12-06 it stated nothing after Thursday, and the feed asked only for
+Sunday, so Friday's value, which arrives on Monday, would never have been asked for. A
+restart was the only thing that read it. A read now settles the days before the last one
+the publisher's answer states and leaves that day open, and an answer that states
+nothing settles nothing.
+
+*Every read of one publisher took the whole time limit.* The HTTP client kept its
+connection open and waited for the server's TLS goodbye until the request's deadline. The
+Riksbank's server keeps connections alive and sends none, so each request took 30.0002s.
+The client now asks the server to close the connection and waits one second at most for
+the goodbye.
+
+*The official adapter could not stop during a window.* Its loop saw a stop only between
+two sources, so a shutdown waited for the rest of a window's requests, 42s in the
+measured case. The fleet stops in dependency order, so the market data service, the
+vault and IAM waited behind it, which is why a stop of IAM looked hung. The fetchers now
+read through a transport that a shutdown closes.
+
+*A stop said Stopped while the fleet ran.* =compass services stop= returned when
+=systemctl= did, and =systemctl= waits only for the unit it names. A target stops at
+once. The command now waits until every unit runs nothing, fails naming one that does
+not stop, and a stop of one service names the units that stopped with it.
+
+Two things are left, each on a page of its own. The provisioning still ends with 24
+warnings, all for six FX surfaces and none for USD:
+[[id:4B1BDAFA-8BC0-4E93-8199-9ACD8BDF04EA][Six FX surfaces are held back on a fresh Acme provisioning]]
+records the three causes. And the derived source reads the whole history twice on every
+refresh:
+[[id:60159A60-805B-41F5-9150-BCBD15705BFA][The derived interest rate source reads the whole history twice a refresh]].
+
+The cache decision the status waited on was settled wrongly here at first, on the cost of
+the read alone. The Fed's history is cached in DQ by
+[[id:F100FE25-B7ED-4936-967E-A93319761A6C][Cache the Fed's par yield history in DQ]], and the story's decisions state why.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -136,12 +199,32 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5460][#5460]] | [marketdata] Prove the USD swaption path on a fresh tenant |
 | [[https://github.com/OreStudio/OreStudio/pull/5448][#5448]] | [agile] Report why the public history cache is not reused |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Minor. A read settles every demanded id through the day before the last day any id states. A source whose ids fall behind each other by more than a day would lose the slower id's days. | =projects/ores.marketdata/official/src/domain/source_feed.cpp= | Decline | No source of the catalogue states its ids on different days, and the rule it replaces settled through yesterday for every id, which was wider. A source that does needs a frontier an id, which is a change to make when one exists. |
+| 2 | Minor. =_infra_units= writes the pooler's unit name again, which =render_pooler_unit= already writes, and a wrong name reads as =missing=, which counts as stopped. | =projects/ores.compass/src/compass_services.py= | Decline | The name is right: the run waited for =ores-pooler-solid_dirac= among its 28 units. One function for the name belongs with a change to the unit generator. |
+| 3 | Minor. clang-format moved six lines of three test files. | three test files | Accept | Fixed in 7b028ecf72. |
+| 4 | Misspell check: nothing to replace in the changed files. | all | n/a | =misspell-fixer= over the files of the diff, exit 0. |
 
 * Result
+
+A database built from nothing states the path end to end. On a fresh Acme tenant at
+=44a55877e4= the store holds 97,920 USD par yields from 1989-12-05, identical to the Fed's
+own series; the derived interest rate feed sends its 180 quotes and the ticks smoke
+reports it as ticking; and each of the four parties calibrates its USD swaption surface
+from the ticks and publishes it, with a publish record that states no cell beyond the
+tolerance. All three acceptance lines are met.
+
+The runs found four defects that a short provisioning hides, and all four are fixed with
+tests: a rate its publisher states late was never fetched, every read of one publisher
+took the full 30s, the official adapter took 42s to stop, and a stop reported Stopped
+while units still ran.
+
+Not met by this task, because it is not this story's: the provisioning is not free of
+warnings. Six FX surfaces are held back for each party, and the capture linked above
+records why.

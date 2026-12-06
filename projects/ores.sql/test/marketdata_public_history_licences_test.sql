@@ -49,7 +49,8 @@ select results_eq(
     $$values ('marketdata.public_history_boc', 'boc'),
              ('marketdata.public_history_ecb', 'ecb'),
              ('marketdata.public_history_imf', 'imf'),
-             ('marketdata.public_history_tcmb', 'tcmb')$$,
+             ('marketdata.public_history_tcmb', 'tcmb'),
+             ('marketdata.public_history_ustreasury', 'ustreasury')$$,
     'each cache dataset names its publisher''s licence, and only its own');
 
 select is(
@@ -57,7 +58,7 @@ select is(
      where code like 'marketdata.public_history%'
        and valid_to = ores_utility_infinity_timestamp_fn()
        and coalesce(license_info, '') <> ''),
-    4,
+    5,
     'every cache dataset states its licence as text too');
 
 select is(
@@ -66,12 +67,12 @@ select is(
        and valid_to = ores_utility_infinity_timestamp_fn()
        and license_info like '%Terms:%'
        and license_info like '%not published onward%'),
-    4,
+    5,
     'each dataset says where the terms are and that it is not published onward');
 
 select results_eq(
     $$select licence_code from ores_dq_bundle_credits_fn('historical_frankfurter_cached')$$,
-    $$values ('boc'), ('ecb'), ('imf'), ('tcmb')$$,
+    $$values ('boc'), ('ecb'), ('imf'), ('tcmb'), ('ustreasury')$$,
     'the bundle''s credits name every publisher whose values it carries');
 
 select is(

@@ -22,10 +22,10 @@ title The public history cache: one writer of a fixing
 skinparam componentStyle rectangle
 left to right direction
 
-cloud "Publisher APIs\n(Frankfurter /v2/providers/<key>/rates,\nBank of Canada /valet/observations)" as apis
+cloud "Publisher APIs\n(Frankfurter /v2/providers/<key>/rates,\nBank of Canada /valet/observations,\nFederal Reserve /graph/fredgraph.csv)" as apis
 
 package "Refresh, offline (a person, on a release)" {
-    component "fetch tools\none directory per provider:\nrates/<year>.json,\nmanifest.json, report.md" as fetch
+    component "fetch tools\none directory per provider:\nrates/<year>.json or .csv,\nmanifest.json, report.md" as fetch
     component "pack tool, snapshot SQL\nthe answers, byte for byte" as snapshot
 }
 

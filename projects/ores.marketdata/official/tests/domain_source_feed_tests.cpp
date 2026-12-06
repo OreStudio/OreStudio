@@ -47,7 +47,7 @@ public:
         return "fixing";
     }
     std::expected<std::vector<std::string>, std::string> universe(std::string_view) override {
-        return std::vector<std::string>{"AUD"};
+        return std::vector<std::string>{"AUD", "HRK"};
     }
     std::expected<std::vector<published_fixing>, std::string>
     fixings(std::string_view, year_month_day from, year_month_day to) override {
@@ -217,6 +217,91 @@ TEST_CASE("an_uncached_source_starts_the_day_after_the_store_stops", "[domain][s
     REQUIRE(sent.has_value());
     REQUIRE(fetcher.asked.size() == 1);
     CHECK(fetcher.asked.front().first == dec(2));
+}
+
+TEST_CASE("a_fixing_its_publisher_states_days_late_is_still_sent", "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    source_feed feed(ecb_source(), fetcher, 10);
+    demand_aud(feed, dec(3));
+    feed.set_horizon(std::nullopt);
+    std::vector<year_month_day> sent_days;
+    const auto record = [&](const auto& tick) {
+        sent_days.push_back(year_month_day{floor<days>(tick.vendor_time)});
+    };
+
+    REQUIRE(feed.refresh(dec(5), record).has_value());
+    REQUIRE(feed.refresh(dec(6), record).has_value());
+    REQUIRE(feed.refresh(dec(6), record).has_value());
+    REQUIRE(sent_days.empty());
+
+    fetcher.published = {{dec(4), "AUD", "1.5"}};
+    REQUIRE(feed.refresh(dec(7), record).has_value());
+
+    CHECK(sent_days == std::vector<year_month_day>{dec(4)});
+    CHECK(fetcher.asked.back().first == dec(4));
+}
+
+TEST_CASE("a_fixing_already_sent_is_not_sent_by_a_later_read_of_its_day", "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    source_feed feed(ecb_source(), fetcher, 10);
+    demand_aud(feed, dec(3));
+    feed.set_horizon(std::nullopt);
+    fetcher.published = {{dec(4), "AUD", "1.5"}};
+    std::size_t sent = 0;
+    const auto count = [&](const auto&) {
+        ++sent;
+    };
+
+    REQUIRE(feed.refresh(dec(5), count).has_value());
+    REQUIRE(feed.refresh(dec(5), count).has_value());
+    REQUIRE(feed.refresh(dec(6), count).has_value());
+
+    CHECK(sent == 1);
+}
+
+TEST_CASE("an_id_its_publisher_stopped_stating_does_not_widen_the_next_window",
+          "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    source_feed feed(ecb_source(), fetcher, 10);
+    REQUIRE(feed.load_universe().has_value());
+    ores::marketdata::messaging::adapter_demand_request request;
+    request.ids.push_back({"currency", "AUD", "fixing"});
+    request.ids.push_back({"currency", "HRK", "fixing"});
+    request.held_through.push_back({{"currency", "AUD", "fixing"}, dec(3)});
+    request.held_through.push_back({{"currency", "HRK", "fixing"}, dec(1)});
+    REQUIRE(feed.demand(request).accepted.size() == 2);
+    feed.set_horizon(std::nullopt);
+    fetcher.published = {{dec(4), "AUD", "1.5"}};
+
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}).has_value());
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}).has_value());
+
+    REQUIRE(fetcher.asked.size() == 2);
+    CHECK(fetcher.asked.front().first == dec(2));
+    CHECK(fetcher.asked.back().first == dec(4));
+}
+
+TEST_CASE("a_fixing_dated_after_today_settles_no_day_that_is_still_open", "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    source_feed feed(ecb_source(), fetcher, 10);
+    REQUIRE(feed.load_universe().has_value());
+    ores::marketdata::messaging::adapter_demand_request request;
+    request.ids.push_back({"currency", "AUD", "fixing"});
+    request.ids.push_back({"currency", "HRK", "fixing"});
+    request.held_through.push_back({{"currency", "AUD", "fixing"}, dec(3)});
+    request.held_through.push_back({{"currency", "HRK", "fixing"}, dec(1)});
+    REQUIRE(feed.demand(request).accepted.size() == 2);
+    feed.set_horizon(std::nullopt);
+    // A publisher that dates a value ahead of the calendar says nothing about the days
+    // between today and that date.
+    fetcher.published = {{dec(9), "AUD", "1.5"}};
+
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}).has_value());
+    REQUIRE(feed.refresh(dec(6), [](const auto&) {}).has_value());
+
+    REQUIRE(fetcher.asked.size() == 2);
+    CHECK(fetcher.asked.back().first == dec(5));
+    CHECK(fetcher.asked.back().second == dec(6));
 }
 
 TEST_CASE("an_uncached_source_asks_its_publisher_for_the_backfill_window",

@@ -71,3 +71,22 @@ def test_a_body_that_changed_after_its_fetch_is_refused(tmp_path):
 def test_a_download_with_no_manifest_is_refused(tmp_path):
     with pytest.raises(pack.PackError, match="no manifest"):
         pack.answers(tmp_path)
+
+
+def test_an_answer_that_names_its_file_is_read_from_it(tmp_path):
+    body = b"observation_date,DGS10\n1990-01-02,7.94\n"
+    (tmp_path / "rates").mkdir()
+    (tmp_path / "rates" / "1990.csv").write_bytes(body)
+    (tmp_path / "manifest.json").write_text(json.dumps({"years": {"1990": {
+        "url": "https://example.org/curve",
+        "file": "rates/1990.csv",
+        "fetched_at": "2026-12-06T00:00:00+00:00",
+        "sha256": hashlib.sha256(body).hexdigest(),
+        "first_date": "1990-01-02",
+        "last_date": "1990-01-02",
+        "rows": 1,
+    }}}), encoding="utf-8")
+
+    rows = pack.answers(tmp_path)
+
+    assert [row["body"] for row in rows] == [body.decode("utf-8")]

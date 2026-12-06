@@ -202,6 +202,8 @@ private:
     /// The last day the store holds of each demanded id, as the last demand stated it.
     std::map<std::string, std::chrono::year_month_day> held_;
     std::map<std::string, std::chrono::year_month_day> last_sent_;
+    /// The last day of each demanded id that no later read can change: the cache's horizon, or
+    /// the day before the last one the publisher has stated.
     std::map<std::string, std::chrono::year_month_day> read_through_;
     std::uint64_t sequence_ = 0;
 };

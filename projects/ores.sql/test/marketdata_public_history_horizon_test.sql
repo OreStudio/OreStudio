@@ -34,8 +34,8 @@
 
 begin;
 
-select plan(8);
--- The four publishers the cache holds a snapshot of.
+select plan(9);
+-- The five publishers the cache holds a snapshot of.
 create temporary table t_cache on commit drop as
 select d.id, d.code, d.as_of_date::date as stated
 from ores_dq_datasets_tbl d
@@ -43,18 +43,19 @@ where d.code in (
         'marketdata.public_history_ecb',
         'marketdata.public_history_imf',
         'marketdata.public_history_boc',
-        'marketdata.public_history_tcmb')
+        'marketdata.public_history_tcmb',
+        'marketdata.public_history_ustreasury')
   and d.valid_to = ores_utility_infinity_timestamp_fn();
 
 select ok(
-    (select count(*) from t_cache) = 4,
+    (select count(*) from t_cache) = 5,
     'the cache holds one dataset per publisher');
 
 select ok(
     (select count(*)
      from t_cache c
      where exists (
-         select 1 from ores_dq_cached_answers_artefact_tbl a where a.dataset_id = c.id)) = 4,
+         select 1 from ores_dq_cached_answers_artefact_tbl a where a.dataset_id = c.id)) = 5,
     'every cache dataset holds answers, so every horizon has answers behind it');
 
 select ok(
@@ -64,7 +65,7 @@ select ok(
          select max(a.last_date) as last
          from ores_dq_cached_answers_artefact_tbl a
          where a.dataset_id = c.id) l on true
-     where c.stated = l.last) = 4,
+     where c.stated = l.last) = 5,
     'every cache dataset states the last day its answers hold as its horizon');
 
 select ok(
@@ -94,6 +95,13 @@ select ok(
      join t_cache c on c.id = a.dataset_id
      where c.code = 'marketdata.public_history_tcmb'),
     'the TCMB cache states the horizon its own answers reach');
+
+select ok(
+    (select stated from t_cache where code = 'marketdata.public_history_ustreasury') =
+    (select max(a.last_date) from ores_dq_cached_answers_artefact_tbl a
+     join t_cache c on c.id = a.dataset_id
+     where c.code = 'marketdata.public_history_ustreasury'),
+    'the US Treasury cache states the horizon its own answers reach');
 
 select ok(
     (select count(*) from t_cache c where c.stated > current_date) = 0,

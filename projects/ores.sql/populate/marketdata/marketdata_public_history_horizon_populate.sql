@@ -44,7 +44,8 @@ BEGIN
         'marketdata.public_history_ecb',
         'marketdata.public_history_imf',
         'marketdata.public_history_boc',
-        'marketdata.public_history_tcmb'
+        'marketdata.public_history_tcmb',
+        'marketdata.public_history_ustreasury'
     ]
     LOOP
         SELECT count(*), min(a.first_date), max(a.last_date)

@@ -22,11 +22,12 @@
  * Public History Cache Population Script
  *
  * Registers the datasets that carry the public fixings history cached through
- * Frankfurter and the Bank of Canada's Valet API, one dataset for each
- * publisher, and the bundle they join. No answer is seeded here: each
- * publisher's answers come from the snapshot tools/pack_public_history.py
- * writes, and the official adapter replays them through its own parser and the
- * ingest, so no copy of a cache ever writes a fixing.
+ * Frankfurter, the Bank of Canada's Valet API and the Federal Reserve's series
+ * of the US Treasury's par yields, one dataset for each publisher, and the
+ * bundle they join. No answer is seeded here: each publisher's answers come
+ * from the snapshot tools/pack_public_history.py writes, and the official
+ * adapter replays them through its own parser and the ingest, so no copy of a
+ * cache ever writes a fixing.
  *
  * The values are cached copies held to spare the publishers' API calls. They
  * are not published onward and they are not redistributed; a bundle that
@@ -68,6 +69,13 @@ BEGIN
         'The Central Bank of the Republic of Türkiye''s published exchange rates, as Frankfurter republishes them. The values are the publisher''s own, cached so that an environment reads them once instead of asking for the same years on every run.',
         'TCMB indicative forex rates (https://evds2.tcmb.gov.tr/), read through https://api.frankfurter.dev/v2/providers/tcmb/rates with base TRY',
         'One value per currency and business day, in the order the publisher states them.'
+    );
+
+    PERFORM ores_dq_methodologies_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'US Treasury par yields via the Federal Reserve',
+        'The US Treasury''s daily constant maturity par yields, as the Federal Reserve Economic Data service states them, one series a term. The answer is the supplier''s own, cached so that an environment reads it once instead of asking for the same years on every run.',
+        'Daily Treasury par yield curve rates (https://home.treasury.gov/resource-center/data-chart-center/interest-rates), read through https://fred.stlouisfed.org/graph/fredgraph.csv for the series of the ustreasury-par-yield source',
+        'One value per term and business day, in percent, in the order the supplier states them.'
     );
 END $$;
 
@@ -178,6 +186,25 @@ BEGIN
         null,
         'cached_answers'
     );
+
+    PERFORM ores_dq_datasets_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'marketdata.public_history_ustreasury',
+        'Public History Cache',
+        'Public History',
+        'Market Data',
+        'NONE',
+        'Primary',
+        'Actual',
+        'Raw',
+        'US Treasury par yields via the Federal Reserve',
+        'Public History: US Treasury',
+        'The Federal Reserve''s answer for the US Treasury''s par yield curve, kept as the Fed sent it, so that an environment replays it instead of reading it from the supplier again.',
+        'FRED',
+        'Cached values only: they spare the publisher''s API calls and are not published onward. Reading them requires the publisher''s terms to be accepted.',
+        date '2026-12-02',
+        null,
+        'cached_answers'
+    );
 END $$;
 
 -- =============================================================================
@@ -199,6 +226,8 @@ values
     (ores_utility_system_tenant_id_fn(), 'boc', 'marketdata.public_history_boc', 1, 0,
      current_user, current_user, 'system.initial_load', 'Initial population of the cache licence links'),
     (ores_utility_system_tenant_id_fn(), 'tcmb', 'marketdata.public_history_tcmb', 1, 0,
+     current_user, current_user, 'system.initial_load', 'Initial population of the cache licence links'),
+    (ores_utility_system_tenant_id_fn(), 'ustreasury', 'marketdata.public_history_ustreasury', 1, 0,
      current_user, current_user, 'system.initial_load', 'Initial population of the cache licence links')
 on conflict (tenant_id, licence_code, dataset_code)
 where valid_to = ores_utility_infinity_timestamp_fn()
@@ -216,7 +245,8 @@ where dl.dataset_code = d.code
   and d.tenant_id = ores_utility_system_tenant_id_fn()
   and d.valid_to = ores_utility_infinity_timestamp_fn()
   and d.code in ('marketdata.public_history_ecb', 'marketdata.public_history_imf',
-                 'marketdata.public_history_boc', 'marketdata.public_history_tcmb');
+                 'marketdata.public_history_boc', 'marketdata.public_history_tcmb',
+                 'marketdata.public_history_ustreasury');
 
 -- =============================================================================
 -- Bundle Registration
@@ -244,4 +274,6 @@ BEGIN
         'historical_frankfurter_cached', 'marketdata.public_history_boc', 3, false);
     PERFORM ores_dq_dataset_bundle_members_upsert_fn(ores_utility_system_tenant_id_fn(),
         'historical_frankfurter_cached', 'marketdata.public_history_tcmb', 4, false);
+    PERFORM ores_dq_dataset_bundle_members_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'historical_frankfurter_cached', 'marketdata.public_history_ustreasury', 5, false);
 END $$;

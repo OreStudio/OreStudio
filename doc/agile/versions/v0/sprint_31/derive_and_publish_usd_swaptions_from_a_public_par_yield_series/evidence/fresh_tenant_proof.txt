@@ -1,0 +1,151 @@
+The USD swaption path on a freshly provisioned Acme tenant, 2026-12-06, at commit 44a55877e4.
+
+The database was rebuilt from nothing (db recreate), the vault provisioned, the services
+started and the Acme Corporation holding group provisioned from the acme_demo profile with
+the library script how_do_i_provision_the_system_with_acme_corporation_holding_group.ores.
+The same run at 3ebd9c2bb8, the tip of main before this task's fixes, gave the same counts.
+
+1. The provisioning
+-------------------
+
+All 3 system steps and all 17 tenant steps completed. publish_party_surfaces published 30 of
+36 surfaces for each of the four parties, the USD swaption surface among them, and held back
+the same six FX surfaces for each party with a warning (24 lines):
+
+  AUDCHF_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001871
+  AUDJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001492
+  EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W
+  GBPUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001694
+  NZDUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.002318
+  USDMXN_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001550
+
+No line names the USD swaption surface.
+
+2. The reads of fresh_tenant_proof.sql
+--------------------------------------
+
+--- 1. The USD par yields the store holds, a series a term ---
+ term | provider_code | fixings | first_day  |  last_day
+------+---------------+---------+------------+------------
+ 10Y  | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 1Y   | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 2Y   | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 30Y  | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 3M   | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 3Y   | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 5Y   | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 6M   | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 7Y   | ustreasury    |    9254 | 1989-12-05 | 2026-12-03
+ 20Y  | ustreasury    |    8297 | 1993-10-01 | 2026-12-03
+ 1M   | ustreasury    |    6337 | 2001-07-31 | 2026-12-03
+(11 rows)
+
+--- 2. The vendor instruments that name the Fed as the supplier ---
+ provider_code | id_scheme | instruments
+---------------+-----------+-------------
+ ustreasury    | fred_cmt  |          11
+(1 row)
+
+--- 3. The ticks of the derived feeds ---
+      name      | ticks | coordinates |       stated_at
+----------------+-------+-------------+------------------------
+ derived-fx-vol |  2275 |          65 | 2026-12-04 17:00:00+00
+ derived-ir-vol |   180 |         180 | 2026-12-03 17:00:00+00
+(2 rows)
+
+--- 4. The quotes and the fitted points of the USD swaption surface, a party a row ---
+    party     |     name     | stated_quotes | fitted_points
+--------------+--------------+---------------+---------------
+ ACCOHK       | USD-SWAPTION |             0 |           180
+ ACCOUK       | USD-SWAPTION |             0 |           180
+ ACCOUS       | USD-SWAPTION |             0 |           180
+ ACMCOR       | USD-SWAPTION |             0 |           180
+ system_party | USD-SWAPTION |           495 |             0
+(5 rows)
+
+--- 5. The publish record of each party's USD swaption surface ---
+ party  |     name     | cells_beyond_tolerance | violation_count | missing_cell_count |            published_by             |      published_at
+--------+--------------+------------------------+-----------------+--------------------+-------------------------------------+------------------------
+ ACCOHK | USD-SWAPTION |                      0 |               0 |                  0 | ores_solid_dirac_marketdata_service | 2026-12-06 16:55:51+00
+ ACCOUK | USD-SWAPTION |                      0 |               0 |                  0 | ores_solid_dirac_marketdata_service | 2026-12-06 16:53:51+00
+ ACCOUS | USD-SWAPTION |                      0 |               0 |                  0 | ores_solid_dirac_marketdata_service | 2026-12-06 16:54:37+00
+ ACMCOR | USD-SWAPTION |                      0 |               0 |                  0 | ores_solid_dirac_marketdata_service | 2026-12-06 16:53:06+00
+(4 rows)
+
+3. The stored history against the Fed's own series
+--------------------------------------------------
+
+compare_usd_history.py, against the eleven series downloaded from
+https://fred.stlouisfed.org/graph/fredgraph.csv?id=<series>&cosd=1989-12-04&coed=2026-12-06:
+
+window start 1989-12-05 db 97920 fed 97920
+missing in store 0 []
+extra in store 0 []
+value differences 0 []
+non-positive 121 min 0 max 0.0918
+weekend fixings 0
+No term holds a gap longer than five days.
+
+The 121 values that are not positive are all zero: 100 of the one month term between
+2008-12-10 and 2021-06-03, and 21 of the three month term between 2008-12-10 and 2020-03-26.
+The Fed states the same zeros.
+
+4. The ticks smoke check, with --skip-provision --leave-running
+---------------------------------------------------------------
+
+THE TENANT
+  status active · 5 party(ies) · 57 subscription(s) (display 57, non-display 57) · 69 route(s)
+
+  feed                   provider     session           items  routes   ticks  kind       verdict
+  derived-fx-vol         orestudio    derived-local      2275      12    2275  derived    ticking
+  derived-ir-vol         orestudio    derived-local       180      12     180  derived    ticking
+  ustreasury-par-yield   ustreasury   ustreasury-par-y     11       0       0  polled     no point yet, which its schedule allows
+
+THE LAYERS — the path, stage by stage
+  catalogue     ok           47 feed(s): 2 derived, 18 polled, 27 simulated; 0 without a provider
+  entitlement   ok           69 route(s), 57 subscription(s) (57 display, 57 non-display)
+  demand        ok           47 adapter(s) answered, 6024 id(s) demanded
+  adapter       ok           6024 id(s) accepted, 0 rejected of 6024
+  ingest        ok           queue 0, dropped 0 (stale 878, late 739), store unavailable 0
+  delivery      ok           31233 tick(s) over 7 feed(s)
+  store         ok           31127 point(s) in the last batch, 13153 batch(es), 7 feed(s) with a point
+
+WHAT IS NOT WORKING
+  nothing: every feed of the tenant is doing what its kind states
+
+ticks smoke passed
+
+The other 44 feeds of the catalogue read as "not taken by any party" or "no point yet, which
+its schedule allows", and are left out here.
+
+5. The derived source, from ores.synthetic.service.0.log of the run at 3ebd9c2bb8
+-------------------------------------------------------------------------------
+
+16:18:36 waits for the US-TREASURY fixings of USD, which the store does not hold yet
+16:19:03 left out USD: the term 10Y reaches 2019-06-07, and the surface is stated at 2019-06-10
+         (and the same line for 5Y, 3Y, 1Y, 2Y, 7Y, 6M, 30Y and 20Y)
+16:19:06 kept 450 quote(s) in 3.2s, leaving out 1: USD: the term 10Y reaches 2019-06-07, and
+         the surface is stated at 2026-12-03; read 11 series, 96048 point(s)
+16:19:36 Sent 180 derived quote(s) of 'derived-ir-vol'
+16:19:38 kept 495 quote(s) in 1.8s, over 0 day(s) already held; read 11 series, 97920 point(s)
+16:21:56 kept nothing in 1.5s, over 1 day(s) already held; read 11 series, 97920 point(s)
+
+6. The fetch window and the shutdown, before and after the fixes
+----------------------------------------------------------------
+
+The Fed's window, from ores.marketdata.official.0.log:
+  at 3ebd9c2bb8: Reading 'ustreasury-par-yield', key CMT, from 2026-12-06 to 2026-12-06
+  at 44a55877e4: Reading 'ustreasury-par-yield', key CMT, from 2026-12-04 to 2026-12-06
+
+A read of riksbank-swestr over the same window:
+  at 3ebd9c2bb8: Read 0 fixing(s) ... in 60.0006s, two requests of 30.0002s each
+  at 44a55877e4: Read 0 fixing(s) ... in 1.5519s
+
+A stop of the whole fleet, under the load of a provisioned tenant:
+  at 3ebd9c2bb8: the command returned in 0.2s with IAM, the vault and the market data service
+                 still active; the last unit stopped about 20s later
+  at 44a55877e4: the command returned in 2.8s, after all 28 units had stopped
+
+A stop of IAM alone, which stops every unit that requires it:
+  at 3ebd9c2bb8: 43.2s, of which the official adapter took 42.4s
+  at 44a55877e4: 2.5s, and the command names the 25 units stopped with it

@@ -63,19 +63,20 @@ struct cached_source final {
 };
 
 /**
- * @brief The sources the cache holds: the public FX history of four publishers, one dataset
- * each.
+ * @brief The sources the cache holds: the public FX history of four publishers and the US
+ * Treasury's par yield curve, one dataset each.
  *
  * The publisher alone does not name a cache, because two sources share one: the ECB's ESTR
  * series and the Boc's Corra carry the codes of the cached FX sources but are read by their own
  * portals, and they hold no history the cache carries. A source missing from this table has no
  * horizon, so it reads its backfill window rather than skipping years no cache holds.
  */
-constexpr std::array<cached_source, 4> cached_sources{{
+constexpr std::array<cached_source, 5> cached_sources{{
     {"marketdata.public_history_ecb", "frankfurter"},
     {"marketdata.public_history_imf", "frankfurter"},
     {"marketdata.public_history_boc", "boc_valet_fx"},
     {"marketdata.public_history_tcmb", "frankfurter"},
+    {"marketdata.public_history_ustreasury", "fred_cmt"},
 }};
 
 }
@@ -170,8 +171,8 @@ source_feed::start_of(const std::string& id, std::chrono::year_month_day today) 
         start = after(held->second);
     else if (!horizon_)
         start = std::chrono::year_month_day{sys_days{today} - days{backfill_days_}};
-    // An id starts after the later of the last day it sent and the last day it was read
-    // through, so one that publishes nothing costs a read of a day, not of the window.
+    // An id starts after the later of the last day it sent and the last day its publisher has
+    // settled, so one that publishes nothing costs a read of the open days, not of the window.
     for (const auto* seen : {&last_sent_, &read_through_})
         if (const auto found = seen->find(id); found != seen->end())
             start = start ? std::max(*start, after(found->second)) : after(found->second);
@@ -286,11 +287,24 @@ std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_m
     ORES_LOG_SEV(source_feed_lg(), ores::logging::info)
         << "Read " << fixings->size() << " fixing(s) of '" << source_.source_name << "', key "
         << source_.key << ", from " << *from << " to " << today << " in " << seconds() << "s";
+    // Only the publisher says how far it has published: a rate is stated hours or days after
+    // its date, and a weekend or a holiday widens that. The last day it states for any id is
+    // therefore still open, because another id of that day may follow, and every day before it
+    // is settled. An answer that states nothing settles nothing, and a value dated after today
+    // settles no day past today, because the days between are still to come.
+    std::optional<std::chrono::year_month_day> stated_through;
+    for (const auto& fixing : *fixings) {
+        const auto stated = std::min(fixing.date, today);
+        stated_through = stated_through ? std::max(*stated_through, stated) : stated;
+    }
     sent += send(std::move(*fixings), today, publish);
-    // Today's value may not be published yet, so a read counts only through yesterday.
-    const auto yesterday = std::chrono::year_month_day{sys_days{today} - days{1}};
-    for (const auto& id : demanded_)
-        read_through_.insert_or_assign(id, yesterday);
+    if (stated_through) {
+        const auto settled = std::chrono::year_month_day{sys_days{*stated_through} - days{1}};
+        for (const auto& id : demanded_) {
+            auto& through = read_through_.try_emplace(id, settled).first->second;
+            through = std::max(through, settled);
+        }
+    }
     return sent;
 }
 

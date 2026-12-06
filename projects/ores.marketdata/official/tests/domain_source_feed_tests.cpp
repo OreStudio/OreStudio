@@ -281,8 +281,7 @@ TEST_CASE("an_id_its_publisher_stopped_stating_does_not_widen_the_next_window",
     CHECK(fetcher.asked.back().first == dec(4));
 }
 
-TEST_CASE("a_fixing_dated_after_today_settles_no_day_that_is_still_open",
-          "[domain][source_feed]") {
+TEST_CASE("a_fixing_dated_after_today_settles_no_day_that_is_still_open", "[domain][source_feed]") {
     recording_fetcher fetcher;
     source_feed feed(ecb_source(), fetcher, 10);
     REQUIRE(feed.load_universe().has_value());

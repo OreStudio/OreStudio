@@ -216,15 +216,18 @@ TEST_CASE("a_rate_against_another_base_than_the_pivot_is_refused", "[domain][sou
     CHECK(fetcher.misbased() == 1);
 }
 
-TEST_CASE("a_demanded_currency_with_no_rates_reads_only_the_new_day_next_time",
+TEST_CASE("a_demanded_currency_with_no_rates_reads_only_the_open_days_next_time",
           "[domain][source_feed]") {
     stored_transport transport;
     const std::string base = "https://x";
+    const std::string others =
+        R"([{"date":"2026-10-20","base":"EUR","quote":"USD","rate":1.1612},)"
+        R"({"date":"2026-10-21","base":"EUR","quote":"USD","rate":1.1598}])";
     transport.bodies[base + "/v2/providers"] = providers;
     transport.bodies[base + "/v2/providers/ecb/rates?from=2026-10-19&to=2026-10-21&base=EUR"] =
-        "[]";
+        others;
     transport.bodies[base + "/v2/providers/ecb/rates?from=2026-10-21&to=2026-10-22&base=EUR"] =
-        "[]";
+        others;
     frankfurter_fetcher fetcher(transport, base);
     source_feed sut({"ecb-frankfurter", "ecb", "frankfurter", "ECB"}, fetcher, 2);
     REQUIRE(sut.load_universe().has_value());
@@ -316,12 +319,19 @@ TEST_CASE("a_store_held_through_the_horizon_starts_the_window_the_day_after_it",
     CHECK(fetcher.asked.front().first == d(22));
     CHECK(fetcher.asked.front().second == d(24));
 
-    // A read counts only through yesterday, so the next read repeats that last day and starts
-    // no more at the horizon.
+    // An answer that states nothing settles no day, so the next read asks for the same days
+    // again: the publisher may state any of them later.
     REQUIRE(sut.refresh(d(26), none).value() == 0);
     REQUIRE(fetcher.asked.size() == 2);
-    CHECK(fetcher.asked.back().first == d(24));
+    CHECK(fetcher.asked.back().first == d(22));
     CHECK(fetcher.asked.back().second == d(26));
+
+    // Once it states a day, the days before that one are settled and the stated day stays open.
+    fetcher.published = {{d(25), "RATE_ON", "3.62"}};
+    REQUIRE(sut.refresh(d(27), none).value() == 1);
+    REQUIRE(sut.refresh(d(28), none).value() == 0);
+    CHECK(fetcher.asked.back().first == d(26));
+    CHECK(fetcher.asked.back().second == d(28));
 }
 
 TEST_CASE("a_source_with_no_cache_horizon_starts_its_window_at_the_backfill",

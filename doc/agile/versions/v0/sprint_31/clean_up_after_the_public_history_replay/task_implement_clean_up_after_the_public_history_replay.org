@@ -8,7 +8,7 @@
 #+filetags: :clean_up_after_the_public_history_replay:sprint_31:v0:
 #+owner: marco
 #+branch: feature/implement-clean-up-after-the-public-history-replay
-#+pr:
+#+pr: 5459
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-06
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5459][#5459]] | [marketdata] Refuse a surface by its series, and clear the gate after the replay |
 
 * Review
 

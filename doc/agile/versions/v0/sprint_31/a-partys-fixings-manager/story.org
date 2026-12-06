@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :fixing:operations:sprint_31:v0:
 #+created: 2026-12-05
-#+updated: 2026-12-05
+#+updated: 2026-12-06
 #+environment: clever_dijkstra
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -30,8 +30,8 @@ to what the platform observed.
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | The first task is reviewed and its findings addressed: the days a trade fixes on are a query, and the days no series holds are marked. |
 | Waiting on    | The schedule engine for the days a rule implies; the party's own act and its screen do not wait on it. |
-| Next          | The party fixing act and its controls, then the screen. |
-| Last touched  | 2026-12-05                               |
+| Next          | Start the task that states a party's fixing and its controls, then break out the screen. |
+| Last touched  | 2026-12-06                               |
 
 * Acceptance
 
@@ -52,6 +52,7 @@ to what the platform observed.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:098BCAE8-0BE4-44D6-956F-DFCA231FDD92][List the days a party's trades fix on, and the ones no series holds]] | DONE | 2026-12-05 | 2026-12-05 | A floating leg names its item by an oresmd address and states a fixing schedule; nothing joined the two, so no caller could list the days a trade requires or tell which of them no series holds. |
+| [[id:4A017E5E-568E-4872-88EE-64102E1C68BD][State a party's fixing, and authorise it by a second person]] | BACKLOG | | | A party cannot state the fixing a day requires: the platform's observation is read-only, and no record holds the party's own value, its reason and its explanation, or says who authorised it. |
 
 * Decisions
 

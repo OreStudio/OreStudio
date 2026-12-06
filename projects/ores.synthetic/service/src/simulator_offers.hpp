@@ -391,7 +391,7 @@ system_generator_offers(const feed_kind_registry& registry,
                     auto make_surface = [&registry, &build, target, adapter_for_build] {
                         auto outcome = target.row.candidate.build_input(adapter_for_build);
                         if (!outcome.input)
-                            throw std::runtime_error(outcome.skip_reason);
+                            throw_build_refusal(outcome);
                         return std::dynamic_pointer_cast<fx_vol_surface_feed>(
                             registry.factory().make(target.row.kind->kind, build, *outcome.input));
                     };
@@ -428,7 +428,7 @@ system_generator_offers(const feed_kind_registry& registry,
                 .make = [&registry, &build, target, adapter, adapter_for_build] {
                     auto outcome = target.row.candidate.build_input(adapter_for_build);
                     if (!outcome.input)
-                        throw std::runtime_error(outcome.skip_reason);
+                        throw_build_refusal(outcome);
                     std::get<fx_spot_feed_build_input>(*outcome.input).adapter = adapter;
                     return registry.factory().make(target.row.kind->kind, build, *outcome.input);
                 }});
@@ -461,7 +461,7 @@ system_generator_offers(const feed_kind_registry& registry,
         auto make = [&registry, &build, target, pillar_targets, adapter_for_build] {
             auto outcome = target.row.candidate.build_input(adapter_for_build);
             if (!outcome.input)
-                throw std::runtime_error(outcome.skip_reason);
+                throw_build_refusal(outcome);
             std::get<ir_curve_feed_build_input>(*outcome.input).adapter_targets = pillar_targets;
             return registry.factory().make(target.row.kind->kind, build, *outcome.input);
         };

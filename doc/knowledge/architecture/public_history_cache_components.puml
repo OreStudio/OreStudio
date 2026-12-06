@@ -1,0 +1,69 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The public history cache: one writer of a fixing
+
+skinparam componentStyle rectangle
+left to right direction
+
+cloud "Publisher APIs\n(Frankfurter /v2/providers/<key>/rates,\nBank of Canada /valet/observations)" as apis
+
+package "Refresh, offline (a person, on a release)" {
+    component "fetch tools\none directory per provider:\nrates/<year>.json,\nmanifest.json, report.md" as fetch
+    component "pack tool, snapshot SQL\nthe answers, byte for byte" as snapshot
+}
+
+package "ores.dq" {
+    database "cache dataset, one per publisher\nanswers: request, first and last day,\nbody, sha256, fetched_at\nno target table, no target subject" as answers
+    component "read of one cached answer\nrefused where the terms\nare not accepted" as read
+}
+
+package "ores.marketdata.official" {
+    component "source\nwindow: store's last fixing → today\nboundary: the cache's horizon" as source
+    component "fetcher\nparse(answer body) → fixings" as parser
+}
+
+package "ores.marketdata.service" {
+    component "adapter supervisor\ndemand: ids, and the last date\nevery party holds of each" as watermark
+    component "ingest: translator\nturns a rate to the item's pair,\nrounds, skips what is held" as ingest
+    database "ores_marketdata_market_fixings_tbl" as fixings
+}
+
+apis --> fetch : download
+fetch --> snapshot : pack, no parsing
+snapshot --> answers : loaded with the database
+
+watermark --> source : demand, held_through
+watermark --> fixings : where each party stops
+source --> read : one answer at a time, up to the horizon
+read --> answers
+source --> apis : answers after the horizon
+source --> parser : every answer, cached or live
+source --> ingest : ticks, one path
+ingest --> fixings : the one writer
+
+note bottom of ingest
+  A cached answer and a live answer
+  are parsed by the same fetcher and
+  stored by the same ingest, so a date
+  holds the same value whichever
+  source delivered it.
+end note
+
+@enduml

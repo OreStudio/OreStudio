@@ -728,11 +728,10 @@ hold the permission.
 It carries no =psql_var=: it holds no database, and the market data service maps
 and stores what it sends. It carries an =account_var=, an =email= and a
 =password_secret= because it signs in to IAM on an account of its own. Two verbs
-demand that session: the install of a public-history cache, and the read of the
-horizon its next fetch starts after.
+demand that session: the read of a public-history cache's horizon, and the read of
+one of its answers, which the adapter replays through its own parser.
 
-Its role, =MarketdataOfficial=, holds =dq::datasets:read= and
-=dq::datasets:write= and nothing else. The account and the role are seeded by
+Its role, =MarketdataOfficial=, holds =dq::datasets:read= and nothing else. The account and the role are seeded by
 =projects/ores.sql/populate/iam/iam_infrastructure_accounts_populate.sql= and
 =iam_roles_populate.sql=, because the generated account script is built from the
 registry entries that hold a database, and this unit holds none.

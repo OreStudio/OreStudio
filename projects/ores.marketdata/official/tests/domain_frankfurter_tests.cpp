@@ -297,11 +297,15 @@ TEST_CASE("a_source_speaks_the_notation_of_its_fetcher", "[domain][source_feed]"
     CHECK(sent[1].value == "3.62");
 }
 
-TEST_CASE("a_cache_horizon_starts_the_window_the_day_after_it", "[domain][source_feed]") {
+TEST_CASE("a_store_held_through_the_horizon_starts_the_window_the_day_after_it",
+          "[domain][source_feed]") {
     series_fetcher fetcher;
     source_feed sut({"ecb-series", "ecb", "series", "PUB"}, fetcher, 5);
     REQUIRE(sut.load_universe().has_value());
-    sut.demand({{{"series_code", "RATE_ON", "value"}}});
+    ores::marketdata::messaging::adapter_demand_request request;
+    request.ids = {{"series_code", "RATE_ON", "value"}};
+    request.held_through = {{{"series_code", "RATE_ON", "value"}, d(21)}};
+    sut.demand(request);
     const auto none = [](const ores::marketdata::messaging::adapter_tick&) {
     };
 

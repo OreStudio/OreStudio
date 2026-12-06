@@ -26,7 +26,6 @@
  * catalogue does not hold is refused with the nearest code, a request that
  * names both a code and ids is refused, and so is one that names neither.
  */
-#include "ores.database/service/tenant_context.hpp"
 #include "ores.dq.api/messaging/publish_datasets_protocol.hpp"
 #include "ores.dq.core/messaging/publish_handler.hpp"
 #include "ores.dq.core/service/publish_service.hpp"
@@ -73,19 +72,8 @@ struct publish_by_code_fixture {
      */
     ores::dq::messaging::publish_datasets_response
     publish(const ores::dq::messaging::publish_datasets_request& req) {
-        return publish_as(db.tenant_id().to_string(), req);
-    }
-
-    /**
-     * @brief Sends a request as a named tenant holding the write permission.
-     *
-     * A dataset the cache holds publishes into the system tenant, so a case that reaches
-     * past the level gate has to stand in that tenant rather than the test one.
-     */
-    ores::dq::messaging::publish_datasets_response
-    publish_as(const std::string& tenant,
-               const ores::dq::messaging::publish_datasets_request& req) {
-        const auto token = keys.token_without_party(tenant, {"dq::datasets:write"});
+        const auto token =
+            keys.token_without_party(db.tenant_id().to_string(), {"dq::datasets:write"});
         const auto reply =
             ores::testing::request(nats, publish_subject + publish_method, token, req);
         const auto decoded =
@@ -182,20 +170,4 @@ TEST_CASE("a request that names no dataset at all is refused", "[dq][publish]") 
 
     CHECK_FALSE(resp.success);
     CHECK(resp.message.find("No dataset named") != std::string::npos);
-}
-
-TEST_CASE("an install of a dataset whose licences are not accepted is refused", "[dq][publish]") {
-    publish_by_code_fixture f;
-
-    ores::dq::messaging::publish_datasets_request req;
-    req.dataset_code = "marketdata.public_history_ecb";
-
-    const auto resp = f.publish_as(ores::database::service::tenant_context::system_tenant_id, req);
-
-    // The refusal names the licence and the code that accepts it, and it comes
-    // before any run is dispatched, so nothing is installed on a refused attempt.
-    CHECK_FALSE(resp.success);
-    CHECK(resp.message.find("(ecb)") != std::string::npos);
-    CHECK(resp.message.find("accept_terms") != std::string::npos);
-    CHECK(resp.instance_id.empty());
 }

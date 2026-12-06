@@ -1,4 +1,4 @@
-/* -*- sql-product: postgres; tab-width: 4; indent-tabs-mode: nil -*-
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
  *
  * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
  *
@@ -17,4 +17,24 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-drop table if exists "ores_dq_market_fixings_artefact_tbl";
+#ifndef ORES_SYNTHETIC_SERVICE_INPUTS_AWAITED_HPP
+#define ORES_SYNTHETIC_SERVICE_INPUTS_AWAITED_HPP
+
+#include <stdexcept>
+
+namespace ores::synthetic::service {
+
+/**
+ * @brief A generator that cannot be built yet, because reference data it reads is still to
+ * come, such as a calendar's dates before a tenant's provisioning builds them.
+ *
+ * The generator runner builds it again on the next demand, so it is a wait and not a fault.
+ */
+class inputs_awaited final : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
+
+}
+
+#endif

@@ -78,7 +78,7 @@ select is(
     (select description from ores_dq_dataset_bundles_tbl
      where code = 'historical_frankfurter_cached'
        and valid_to = ores_utility_infinity_timestamp_fn())::text,
-    'The public fixings history read through Frankfurter, cached to spare the publishers'' API calls. It is not published onward, and it may be installed only where the terms of every publisher it carries have been accepted.',
+    'The publishers'' answers the official adapter replays instead of asking for the same years again, kept to spare their API calls. They are not published onward, and a member is read only where its publisher''s terms have been accepted.',
     'the bundle says what the values are for and when it may be installed');
 
 select is(

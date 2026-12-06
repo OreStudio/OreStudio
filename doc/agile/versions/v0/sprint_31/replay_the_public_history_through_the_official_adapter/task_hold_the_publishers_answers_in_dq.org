@@ -1,11 +1,11 @@
 :PROPERTIES:
-:ID: 93223F59-EE0B-4001-99A0-B599EF1185FC
+:ID: AE3F94F7-A76D-421A-A46D-F2EDD399C66B
 :END:
-#+title: Task: Generate the DQ publish functions over the write function
-#+description: The homogeneous publish-from-dq functions are generated from the owning entity's model as the artefact read plus one call of its write function, with the dataset's mode and scope; this is the work the capture to generate the publish pattern asks for.
+#+title: Task: Hold each publisher's answers in DQ as it sent them
+#+description: A raw answer artefact type with no target holds each response body, its request, fetch time and sha256, packed from the download.
 #+type: task
 #+level: s1
-#+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
+#+filetags: :replay_the_public_history_through_the_official_adapter:sprint_31:v0:
 #+owner: marco
 #+branch:
 #+pr:
@@ -16,27 +16,26 @@
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9DF37CEC-3427-4E34-BB07-A08FBB18D591][Replay the public history through the official adapter]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-The homogeneous publish-from-dq functions are generated from the owning entity's model as the artefact read plus one call of its write function, with the dataset's mode and scope; this is the work the capture to generate the publish pattern asks for.
+(Describe what user-visible-or-internal change this task produces.)
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
-| Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
-| Now          | Not yet started.                       |
+| State        | DONE                              |
+| Parent story | [[id:9DF37CEC-3427-4E34-BB07-A08FBB18D591][Replay the public history through the official adapter]] |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
 
-- A generated publish function for one refdata entity matches the publish contract: modes, skipped unchanged rows, counts per action, and one event per tenant above 20 rows.
-- The functions it replaces leave the entity-writes ratchet baseline.
+-
 
 * Plan
 
@@ -84,3 +83,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+DQ keeps each publisher's answers as the API sent them (6a2109a5c6): a raw
+answer artefact type with no target holds each response body with its request,
+fetch time and sha256, packed from the download.

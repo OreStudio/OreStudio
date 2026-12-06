@@ -49,11 +49,15 @@ struct party_surface_holdings {
     std::set<boost::uuids::uuid> blueprint_ids;
 };
 
+/// Why each series its source will not send is refused, by provider code and oresmd URI.
+using refused_series = std::map<std::pair<std::string, std::string>, std::string>;
+
 /**
  * @brief The rows that give one party its own copy of the system's surface blueprints.
  *
  * Only rows the party does not hold yet are written, so a second run writes nothing. A blueprint
- * whose quotes have not reached the party waits, with the series it lacks named.
+ * whose quotes have not reached the party waits, with the series it lacks named. A blueprint that
+ * lacks a series its source refuses is refused: waiting would not bring that series.
  */
 struct party_surface_plan {
     std::vector<ores::marketdata::domain::market_series> series_to_write;
@@ -63,6 +67,7 @@ struct party_surface_plan {
     /// The blueprints the party holds once the rows above are written, by name.
     std::vector<std::string> ready;
     std::vector<std::string> waiting;
+    std::vector<std::string> refused;
 };
 
 /**
@@ -74,7 +79,8 @@ struct party_surface_plan {
  * and each blueprint writes its own output series under the party.
  */
 [[nodiscard]] inline party_surface_plan plan_party_surfaces(const surface_blueprints& system,
-                                                            const party_surface_holdings& party) {
+                                                            const party_surface_holdings& party,
+                                                            const refused_series& refused = {}) {
     std::map<boost::uuids::uuid, const ores::marketdata::domain::market_series*> system_series;
     for (const auto& s : system.series)
         system_series.emplace(s.id, &s);
@@ -116,6 +122,7 @@ struct party_surface_plan {
         std::vector<ores::refdata::domain::fx_vol_surface_pillar> pillars;
         std::vector<ores::refdata::domain::fx_vol_surface_pillar_source> sources;
         std::set<std::string> lacking;
+        std::set<std::string> refusals;
         for (const auto* p : pillars_of[blueprint.id]) {
             auto pillar = *p;
             pillar.version = 0;
@@ -131,8 +138,14 @@ struct party_surface_plan {
                 const auto own =
                     own_series.find({quotes->second->oresmd_uri, quotes->second->provider_code});
                 if (own == own_series.end()) {
-                    lacking.insert(quotes->second->provider_code + " " +
-                                   quotes->second->oresmd_uri);
+                    const auto named =
+                        quotes->second->provider_code + " " + quotes->second->oresmd_uri;
+                    const auto why =
+                        refused.find({quotes->second->provider_code, quotes->second->oresmd_uri});
+                    if (why != refused.end())
+                        refusals.insert(named + " (" + why->second + ")");
+                    else
+                        lacking.insert(named);
                     continue;
                 }
                 auto source = *s;
@@ -144,6 +157,13 @@ struct party_surface_plan {
                 sources.push_back(std::move(source));
             }
             pillars.push_back(std::move(pillar));
+        }
+        if (!refusals.empty()) {
+            std::string named;
+            for (const auto& r : refusals)
+                named += (named.empty() ? "" : ", ") + r;
+            plan.refused.push_back(blueprint.name + ": its source refuses " + named);
+            continue;
         }
         if (!lacking.empty()) {
             std::string named;

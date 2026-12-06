@@ -53,8 +53,8 @@ struct subscription_interval_write {
     boost::uuids::uuid id;
     boost::uuids::uuid party_id;
     std::string provider_code;
-    std::chrono::system_clock::time_point interval_from;
     boost::uuids::uuid feed_id;
+    std::chrono::system_clock::time_point interval_from;
     bool display{};
     bool non_display{};
     bool derived{};
@@ -403,8 +403,8 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.subscription_i
         utility::codec::field{"id", &subscription_interval_write::id},
         utility::codec::field{"party_id", &subscription_interval_write::party_id},
         utility::codec::field{"provider_code", &subscription_interval_write::provider_code},
-        utility::codec::field{"interval_from", &subscription_interval_write::interval_from},
         utility::codec::field{"feed_id", &subscription_interval_write::feed_id},
+        utility::codec::field{"interval_from", &subscription_interval_write::interval_from},
         utility::codec::field{"display", &subscription_interval_write::display},
         utility::codec::field{"non_display", &subscription_interval_write::non_display},
         utility::codec::field{"derived", &subscription_interval_write::derived},

@@ -87,6 +87,9 @@ how it carries a spread to an expiry.
 is the acquisition mode applied to a durable value. It is read last of the
 producers because a fixing is at once a producer's output and an input to the
 producers above, so the reader needs both sides of it.
+[[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]]
+follows it, because the cache is that acquisition run again from the publishers'
+own answers, through the same parser and the same ingest.
 The ingest stores each batch of fixings through
 [[id:FFA9B2EB-E0F3-4A58-8A2B-A3C07F25BF58][Set-based writes of temporal entities]].
 

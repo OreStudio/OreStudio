@@ -45,6 +45,7 @@
 #include "ores.refdata.core/repository/tenor_convention_repository.hpp"
 #include "ores.refdata.core/repository/tenor_convention_resolution_repository.hpp"
 #include "ores.refdata.core/repository/tenor_repository.hpp"
+#include "ores.refdata.core/service/pair_expiry_date_rule.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.security/jwt/jwt_claims.hpp"
 #include "ores.synthetic.api/domain/fx_spot_generation_config.hpp"
@@ -748,6 +749,7 @@ TEST_CASE("a_volatility_surface_builds_from_its_rows_and_its_pair_convention",
     CHECK_FALSE(unconventional.input.has_value());
     CHECK(unconventional.skip_reason.find("has no FX option convention 'EUR-USD-FXOPTION'") !=
           std::string::npos);
+    CHECK_FALSE(unconventional.waiting);
 
     seed_fx_option_convention(f.db, test_party, "EUR-USD-FXOPTION");
 
@@ -766,6 +768,35 @@ TEST_CASE("a_volatility_surface_builds_from_its_rows_and_its_pair_convention",
     // The surface reads and correlates with the one spot feed its config names, by its URI and
     // its provider, and not with whichever feed of the pair ticked last.
     CHECK(target.row.candidate.inputs.spot == seeds.fx_enabled_source);
+}
+
+TEST_CASE("a_pair_whose_calendar_holds_no_dates_is_refused_as_waiting_for_them",
+          "[feed_config_handler][integration]") {
+    config_fixture f;
+    // The test tenant lives for the whole run, so this case owns a pair no other case writes.
+    // Its convention names a calendar that no tenant holds the days of, and the range writes
+    // none: the calendar is stated and not yet materialised, as before provisioning builds it.
+    seed_pair_expiry_calendar(f.db,
+                              "AUD/NZD",
+                              "Finland",
+                              std::chrono::year{2027} / std::chrono::January / 1,
+                              std::chrono::year{2026} / std::chrono::January / 1);
+
+    const auto rule = ores::refdata::service::read_pair_expiry_date_rule(f.db.context(), "AUD/NZD");
+
+    REQUIRE_FALSE(rule.has_value());
+    CHECK(rule.error().calendar_not_materialised);
+    CHECK(rule.error().message.find("has no materialised dates") != std::string::npos);
+}
+
+TEST_CASE("a_pair_with_no_convention_is_refused_and_does_not_wait",
+          "[feed_config_handler][integration]") {
+    config_fixture f;
+
+    const auto rule = ores::refdata::service::read_pair_expiry_date_rule(f.db.context(), "XTS/XXX");
+
+    REQUIRE_FALSE(rule.has_value());
+    CHECK_FALSE(rule.error().calendar_not_materialised);
 }
 
 TEST_CASE("a_volatility_surface_naming_no_spot_feed_is_refused_with_the_reason",

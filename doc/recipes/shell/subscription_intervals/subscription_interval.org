@@ -86,14 +86,14 @@ Writes a row. The change states that the row must not exist, so a create that co
 The command is shaped like this:
 
 #+begin_example
-subscription_intervals add <party_id> <provider_code> <interval_from> <feed_id> <display> <non_display> <derived> <interval_to> <reason> <commentary>
+subscription_intervals add <party_id> <provider_code> <feed_id> <interval_from> <display> <non_display> <derived> <interval_to> <reason> <commentary>
 #+end_example
 
 It is addressed at =marketdata.v1.subscription_intervals.put=.
 
 #+name: subscription_intervals-add
 #+begin_src ores-shell :tangle subscription_intervals-add.ores :exports none
-subscription_intervals add 00000000-0000-0000-0000-000000000000 __none__ 1970-01-01T00:00:00Z 00000000-0000-0000-0000-000000000000 false false false - system.new_record generated_script
+subscription_intervals add 00000000-0000-0000-0000-000000000000 __none__ 00000000-0000-0000-0000-000000000000 1970-01-01T00:00:00Z false false false - system.new_record generated_script
 #+end_src
 
 ** =set=
@@ -107,14 +107,14 @@ Writes a row. The change states no precondition, so it replaces whatever row the
 The command is shaped like this:
 
 #+begin_example
-subscription_intervals set <id> <party_id> <provider_code> <interval_from> <feed_id> <display> <non_display> <derived> <interval_to> <reason> <commentary> [--version <n>]
+subscription_intervals set <id> <party_id> <provider_code> <feed_id> <interval_from> <display> <non_display> <derived> <interval_to> <reason> <commentary> [--version <n>]
 #+end_example
 
 It is addressed at =marketdata.v1.subscription_intervals.put=.
 
 #+name: subscription_intervals-set
 #+begin_src ores-shell :tangle subscription_intervals-set.ores :exports none
-subscription_intervals set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ 1970-01-01T00:00:00Z 00000000-0000-0000-0000-000000000000 false false false - system.new_record generated_script
+subscription_intervals set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ 00000000-0000-0000-0000-000000000000 1970-01-01T00:00:00Z false false false - system.new_record generated_script
 #+end_src
 
 ** =put-many=
@@ -128,14 +128,14 @@ Writes several rows in one request. The count states how many field groups follo
 The command is shaped like this:
 
 #+begin_example
-subscription_intervals put-many --count <n> <id> <party_id> <provider_code> <interval_from> <feed_id> <display> <non_display> <derived> <interval_to> <reason> <commentary>
+subscription_intervals put-many --count <n> <id> <party_id> <provider_code> <feed_id> <interval_from> <display> <non_display> <derived> <interval_to> <reason> <commentary>
 #+end_example
 
 It is addressed at =marketdata.v1.subscription_intervals.put_many=.
 
 #+name: subscription_intervals-put-many
 #+begin_src ores-shell :tangle subscription_intervals-put-many.ores :exports none
-subscription_intervals put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ 1970-01-01T00:00:00Z 00000000-0000-0000-0000-000000000000 false false false - system.new_record generated_script
+subscription_intervals put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ 00000000-0000-0000-0000-000000000000 1970-01-01T00:00:00Z false false false - system.new_record generated_script
 #+end_src
 
 ** =delete=

@@ -27,10 +27,13 @@
 #include "ores.nats/service/subscription.hpp"
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -130,10 +133,32 @@ private:
         std::chrono::steady_clock::time_point next_refresh{};
         /// How many reads of the publisher failed one after another, which sets the backoff.
         std::size_t failed_reads = 0;
+        /// The horizon last written to the log, so a change is stated once rather than on
+        /// every poll: a horizon that never moves would otherwise fill the log with the same
+        /// line.
+        std::optional<domain::cache_horizon> stated_horizon;
+        /// Whether a horizon has been written to the log at all, which a source whose store
+        /// states none needs: it has no value to compare against.
+        bool horizon_stated = false;
     };
 
     void on_demand(served& s, const ores::nats::message& msg);
     bool announce(served& s);
+    /// Sends @p body to @p subject, with the session when the deployment placed one and with the
+    /// bare connection otherwise.
+    [[nodiscard]] ores::nats::message ask(std::string_view subject,
+                                          std::span<const std::byte> body);
+    /**
+     * @brief The first answer of the cache @p dataset that holds a day from @p from to @p to,
+     * exactly as the publisher sent it, or nothing when none does.
+     *
+     * The store checks the publisher's licence at this read, so a refusal names the licence and
+     * its terms page, and the source sends nothing past it.
+     */
+    std::expected<std::optional<domain::cached_answer>, std::string>
+    read_cached_answer(const std::string& dataset,
+                       std::chrono::year_month_day from,
+                       std::chrono::year_month_day to);
     /// The horizon of @p dataset, or nothing when the store holds no such dataset, refuses the
     /// read, or does not answer. Nothing leaves the source on its backfill window.
     std::optional<domain::cache_horizon> read_horizon(const std::string& dataset);

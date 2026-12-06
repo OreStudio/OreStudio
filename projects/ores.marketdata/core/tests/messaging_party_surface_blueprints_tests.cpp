@@ -105,6 +105,33 @@ TEST_CASE("a surface whose quotes have not reached the party waits and writes no
     CHECK(plan.waiting.front() == "EURUSD_SSVI: no series of derived " + quotes_uri);
 }
 
+TEST_CASE("a surface whose quotes its source refuses is refused rather than waiting",
+          "[party_surfaces]") {
+    party_surface_holdings acme;
+    acme.party_id = acme_uk;
+    const ores::marketdata::messaging::refused_series refused{
+        {{"derived", quotes_uri}, "underivable: no publisher quotes both sides"}};
+
+    const auto plan = plan_party_surfaces(eurusd(), acme, refused);
+
+    CHECK(plan.blueprints_to_write.empty());
+    CHECK(plan.waiting.empty());
+    REQUIRE(plan.refused.size() == 1);
+    CHECK(plan.refused.front() == "EURUSD_SSVI: its source refuses derived " + quotes_uri +
+                                      " (underivable: no publisher quotes both sides)");
+}
+
+TEST_CASE("a refusal of another provider's series leaves a surface waiting", "[party_surfaces]") {
+    party_surface_holdings acme;
+    acme.party_id = acme_uk;
+    const ores::marketdata::messaging::refused_series refused{{{"lseg", quotes_uri}, "unknown"}};
+
+    const auto plan = plan_party_surfaces(eurusd(), acme, refused);
+
+    CHECK(plan.refused.empty());
+    CHECK(plan.waiting.size() == 1);
+}
+
 TEST_CASE("a party that already holds its surface blueprint is planned no row twice",
           "[party_surfaces]") {
     party_surface_holdings acme;

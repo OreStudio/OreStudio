@@ -133,7 +133,9 @@ public:
      * @brief A pair's daily levels over a window of days, composed from a party's fixings.
      *
      * Sends marketdata.v1.ops.get_pair_levels. A refusal of the service, such as a pair no
-     * source of the party can express, is an error.
+     * source of the party can express, is in the response's result rather than an error, so
+     * the caller can tell a pair that cannot be served from one whose fixings have not
+     * arrived. Only a request that gets no answer is an error.
      */
     [[nodiscard]] std::expected<messaging::get_pair_levels_response, std::string>
     get_pair_levels(const messaging::get_pair_levels_request& request);

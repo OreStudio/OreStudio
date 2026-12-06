@@ -42,6 +42,7 @@
 #include <set>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace ores::marketdata::service::app {
@@ -143,12 +144,53 @@ struct demand_result {
 image_of(const std::set<served_id>& before, const std::set<served_id>& now);
 
 /**
+ * @brief Where a party's history of one item stops: the last date the store holds a value of
+ * @c oresmd_uri for @c party_id in @c tenant_id.
+ */
+struct held_key {
+    std::string tenant_id;
+    boost::uuids::uuid party_id;
+    std::string oresmd_uri;
+
+    friend bool operator<(const held_key& a, const held_key& b) {
+        return std::tie(a.tenant_id, a.party_id, a.oresmd_uri) <
+               std::tie(b.tenant_id, b.party_id, b.oresmd_uri);
+    }
+};
+
+/**
+ * @brief The last date the store holds of each id of @p served, for every party that needs it.
+ *
+ * An id's date is the oldest of its parties' dates, because an adapter that starts after it
+ * leaves no party short. An id that one of its parties holds nothing of is left out, so the
+ * adapter reads that id's history from the start of its window. @p item_of names the item each
+ * id stands for, and an id it does not name is left out too.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::held_id> held_through(
+    const std::set<served_id>& served,
+    const std::map<std::tuple<std::string, std::string, std::string>, std::string>& item_of,
+    const std::map<held_key, std::chrono::year_month_day>& held);
+
+/**
  * @brief What an adapter serves after it answers a demand: @p demanded less the ids it rejected.
  *
  * A rejected id stays out, so the next demand that names it puts it in the image again.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::set<served_id>
 served_after(std::set<served_id> demanded, const std::vector<messaging::rejected_id>& rejected);
+
+/**
+ * @brief Why each series an adapter will not send is refused, by provider code and oresmd URI.
+ *
+ * An adapter rejects an id it does not serve or cannot produce, and the mappings that hold at
+ * @p now name the item the id fills. An id rejected as @c not_ready is left out, because it comes
+ * once its adapter is ready.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT
+    std::map<std::pair<std::string, std::string>, std::string>
+    refused_series(const demand_catalogue& catalogue,
+                   const std::vector<messaging::adapter_status>& adapters,
+                   std::chrono::system_clock::time_point now);
 
 /**
  * @brief Computes what each route demands, one entry for each route whose source the catalogue

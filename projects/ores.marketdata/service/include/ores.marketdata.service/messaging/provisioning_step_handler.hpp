@@ -227,12 +227,17 @@ public:
      * @param service_token  Supplies the service's own token, which the tenant
      *                       session is entered with.
      */
+    /// What the adapters refuse to send, read each time a step asks; see refused_series().
+    using refused_source = std::function<ores::marketdata::messaging::refused_series()>;
+
     provisioning_step_handler(ores::nats::service::client& nats,
                               const ores::database::context& ctx,
-                              ores::nats::service::nats_client::token_provider service_token)
+                              ores::nats::service::nats_client::token_provider service_token,
+                              refused_source refused = {})
         : nats_(nats)
         , ctx_(ctx)
-        , service_token_(std::move(service_token)) {}
+        , service_token_(std::move(service_token))
+        , refused_(std::move(refused)) {}
 
     /**
      * @brief Serves marketdata.v1.ops.provision_tenant_step.
@@ -1468,7 +1473,10 @@ private:
      * source reads the party's own series of the same item from the same
      * provider, which its subscription to the derived source fills. The step
      * waits up to fifteen minutes in all for those series, writes the rows, and
-     * fails naming each blueprint still waiting. A second run writes no row twice.
+     * fails naming each blueprint still waiting. A blueprint whose series its
+     * source refuses, such as a pair no fixing publisher of the source can
+     * express, is not waited for: it is named with the refusal at once. A
+     * second run writes no row twice.
      *
      * The deadline is the step's and not each party's: what every party waits
      * for is the derived source's first send, which follows the public FX
@@ -1526,7 +1534,7 @@ private:
             const auto party_ctx = context_for_party(service_ctx, party->id);
 
             auto plan = ores::marketdata::messaging::plan_party_surfaces(
-                catalogue, read_party_surface_holdings(party_ctx, party->id));
+                catalogue, read_party_surface_holdings(party_ctx, party->id), refused_series());
             std::size_t waits = 0;
             while (!plan.waiting.empty() && std::chrono::steady_clock::now() < deadline) {
                 const auto wait = quote_backoff.after(++waits);
@@ -1545,15 +1553,17 @@ private:
                                     .context = {}});
                 std::this_thread::sleep_for(wait);
                 plan = ores::marketdata::messaging::plan_party_surfaces(
-                    catalogue, read_party_surface_holdings(party_ctx, party->id));
+                    catalogue, read_party_surface_holdings(party_ctx, party->id), refused_series());
             }
             write_party_surface_plan(party_nats, plan, party_name);
             ORES_LOG_SEV(lg(), ores::logging::info)
                 << "give_party_surface_blueprints: " << party_name << ": "
                 << plan.blueprints_to_write.size() << " written, " << plan.ready.size() << " held, "
-                << plan.waiting.size() << " waiting";
+                << plan.waiting.size() << " waiting, " << plan.refused.size() << " refused";
             for (const auto& w : plan.waiting)
                 waiting.push_back(party_name + ": " + w);
+            for (const auto& r : plan.refused)
+                waiting.push_back(party_name + ": " + r);
             result.parties.push_back(party_text);
         }
         if (!waiting.empty()) {
@@ -2374,9 +2384,15 @@ private:
             wf.complete(ores::utility::codec::json::write(result), step_log);
     }
 
+    /// What the adapters refuse to send now; nothing when the handler was given no source.
+    [[nodiscard]] ores::marketdata::messaging::refused_series refused_series() const {
+        return refused_ ? refused_() : ores::marketdata::messaging::refused_series{};
+    }
+
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
     ores::nats::service::nats_client::token_provider service_token_;
+    refused_source refused_;
 };
 
 }

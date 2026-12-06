@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: D3A5A84A-C8AC-4131-9904-22C7571DDE08
+:END:
+#+title: Task: Record the rules QuantLib generates, and the cases that prove them
+#+description: QuantLib states its schedule behaviour as four files and asserts it in one test suite. Nothing records which rule each case proves, so a port has no map to follow and no oracle to fail against.
+#+type: task
+#+level: s1
+#+filetags: :generate-a-trades-schedule:sprint_31:v0:
+#+owner: marco
+#+branch: feature/generate-a-trades-schedule
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every date generation rule and every case that proves it is recorded, with the edge cases a reimplementation gets wrong: end-of-month snapping, forward against backward generation, the contraction of the final dates, and the rule variants this store does not use.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- Every date generation rule is named with what it generates, when it is used, and what it refuses.
+- Every case in QuantLib's schedule test suite is mapped to the rule it proves, in a table the later tasks write their tests from.
+- The edge cases are stated as behaviour rather than as code: EOM snapping, the contraction of the last dates, and the order of adjustment and contraction.
+- The ORE side is cited for the defaults a leg picks: which calendar, which months, which EOM flag.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -84,3 +84,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+PR 5456 delivers the archetype for a soft-update entity without audit columns. A model states =:set_write:= and =:set_write_bound:=. The generator then renders =<table>_write_fn=, its revocation from PUBLIC, and the entity's =write_function= constant. Fixings use it, and a 17-test pgTAP suite covers it. The task stays STARTED. Versioned entities, with their version claims and the touch of the parent, are not rendered yet.

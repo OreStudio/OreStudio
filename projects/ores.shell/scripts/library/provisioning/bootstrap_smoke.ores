@@ -9,10 +9,10 @@ connect $ORES_NATS_URL
 bootstrap create-initial-admin super_admin Secure-Password-123 super_admin@localhost.com
 accounts login super_admin Secure-Password-123
 
-tenants add acme "Acme Corp" evaluation "Acme Corporation tenant" acme.com active false system.new_record "Smoke test tenant"
-
+provision tenant --tenant-code acme --tenant-name "Acme Corp" --tenant-hostname acme.com --tenant-admin-password Secure-Password-123 --profile empty_operational --param counterparty_size=small
 account_operations save-account newuser61@acme.com Secure-Password-123 newuser61@acme.com user
-tenants add example "Example Corp" evaluation "Example Corporation tenant" example.com active false system.new_record "Smoke test tenant"
+
+provision tenant --tenant-code example --tenant-name "Example Corp" --tenant-hostname example.com --tenant-admin-password Secure-Password-123 --profile empty_operational --param counterparty_size=small
 account_operations save-account newuser60@example.com Secure-Password-123 newuser60@example.com user
 
 permissions suggest newuser60 example.com

@@ -7,13 +7,14 @@
 #+level: cross
 #+filetags: :recipe:shell:provisioning:bootstrap:
 #+created: 2026-06-08
-#+updated: 2026-06-08
+#+updated: 2026-12-06
 
-The lightweight smoke that predates the =provision= porcelain: it
-exercises multi-tenant behaviour with raw =tenants add= /
-=account_operations save-account= commands rather than the wizards. The
-=ores-shell= block is tangled into the runnable library as
-=bootstrap_smoke.ores=.
+The lightweight smoke for multi-tenant behaviour: two tenants made with
+=provision tenant= from the empty profile, then one account in each made
+with =account_operations save-account=. =provision tenant= seeds the
+tenant's roles, which an account needs, so a tenant made with a bare
+=tenants add= cannot hold one. The =ores-shell= block is tangled into the
+runnable library as =bootstrap_smoke.ores=.
 
 * Question
 
@@ -23,7 +24,7 @@ smoke test?
 * Answer
 
 Create the initial =super_admin=, two tenants (=acme= and =example=),
-one account in each, and print the role-grant commands each account
+each with its administrator and roles, one account in each, and print the role-grant commands each account
 needs. An error-free run leaves a system two admins can log into.
 
 Expectations: services up, and a database that has not been bootstrapped
@@ -34,7 +35,7 @@ yet. =connect= takes the endpoint from =$ORES_NATS_URL=.
 The recipe is not repeatable, and it cannot be made so from inside a
 recipe. Three of its steps refuse a system that already holds what they
 create: =bootstrap create-initial-admin= refuses a second initial
-administrator, and each =tenants add= and =account_operations
+administrator, and each =provision tenant= and =account_operations
 save-account= refuses a code or a username it already holds. A shell
 recipe has no conditional and no way to tolerate one command's failure,
 so no recipe can ask whether a row is already there before creating it
@@ -59,10 +60,10 @@ connect $ORES_NATS_URL
 bootstrap create-initial-admin super_admin Secure-Password-123 super_admin@localhost.com
 accounts login super_admin Secure-Password-123
 
-tenants add acme "Acme Corp" evaluation "Acme Corporation tenant" acme.com active false system.new_record "Smoke test tenant"
-
+provision tenant --tenant-code acme --tenant-name "Acme Corp" --tenant-hostname acme.com --tenant-admin-password Secure-Password-123 --profile empty_operational --param counterparty_size=small
 account_operations save-account newuser61@acme.com Secure-Password-123 newuser61@acme.com user
-tenants add example "Example Corp" evaluation "Example Corporation tenant" example.com active false system.new_record "Smoke test tenant"
+
+provision tenant --tenant-code example --tenant-name "Example Corp" --tenant-hostname example.com --tenant-admin-password Secure-Password-123 --profile empty_operational --param counterparty_size=small
 account_operations save-account newuser60@example.com Secure-Password-123 newuser60@example.com user
 
 permissions suggest newuser60 example.com

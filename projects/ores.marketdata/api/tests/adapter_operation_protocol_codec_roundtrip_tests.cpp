@@ -35,6 +35,10 @@ TEST_CASE("ores::marketdata::messaging::rejected_id", "[codec][roundtrip][protoc
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::rejected_id>();
 }
 
+TEST_CASE("ores::marketdata::messaging::held_id", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::held_id>();
+}
+
 TEST_CASE("ores::marketdata::messaging::adapter_announce_request", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::adapter_announce_request>();
 }

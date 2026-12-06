@@ -12,7 +12,7 @@
 #+brief: The announce, demand, tick and heartbeat messages of the adapter contract.
 #+filetags: :model:operation:marketdata:
 #+created: 2026-10-23
-#+updated: 2026-10-23
+#+updated: 2026-12-06
 
 An adapter and the market data service meet at four messages: announce, demand, tick and
 heartbeat. This model declares the four, and the vendor id and the rejected id they share.
@@ -92,6 +92,33 @@ The refused id.
 :END:
 
 The reason code.
+
+** held_id
+
+One id, and the last date every party that demands it holds a value of in the store.
+
+#+begin_src cpp :name comment
+/**
+ * @brief An id, and the last date the store holds a value of it for every party that
+ * demands it.
+ */
+#+end_src
+
+*** id
+:PROPERTIES:
+:cpp_type: vendor_id
+:END:
+
+The id the date belongs to.
+
+*** date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:default: {}
+:END:
+
+The oldest, across the parties that demand the id, of the last date each one holds. A
+party that holds no value of the id leaves it out of =held_through= altogether.
 
 ** adapter_announce_request
 
@@ -216,6 +243,17 @@ initial image a vendor sends a new subscriber. An adapter that publishes an id o
 when its value changes, such as a daily source, sends these at once, so a party that
 subscribes after the day's value went out is not left without it until the next day.
 An adapter that publishes continuously can ignore them.
+
+*** held_through
+:PROPERTIES:
+:cpp_type: std::vector<held_id>
+:END:
+
+For the ids of =ids= whose values are durable, such as fixings, the last date the store
+holds for every party that demands them. An adapter that backfills history starts the
+day after it, so a restart asks its publisher for nothing the store already holds. An id
+that is missing holds nothing for at least one party, and its history starts from the
+beginning of the adapter's window.
 
 ** adapter_demand_response
 

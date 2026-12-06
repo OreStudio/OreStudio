@@ -18,7 +18,9 @@
  *
  */
 #include "ores.marketdata.service/app/adapter_supervisor.hpp"
+#include "ores.database/query_builder/execute.hpp"
 #include "ores.database/service/tenant_context.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.marketdata.api/domain/provider.hpp"
 #include "ores.marketdata.core/repository/adapter_repository.hpp"
@@ -26,7 +28,9 @@
 #include "ores.marketdata.service/app/demand_catalogue_reader.hpp"
 #include "ores.marketdata.service/app/feed_health.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
+#include <boost/uuid/string_generator.hpp>
 #include <algorithm>
 #include <tuple>
 
@@ -37,6 +41,25 @@ using namespace ores::logging;
 namespace {
 
 constexpr auto demand_retry_delay = std::chrono::seconds(2);
+
+/// The last fixing date each party holds of each named item of one provider, in one tenant.
+/// The items arrive as one text, a line each, so a URI's own punctuation needs no quoting.
+constexpr auto held_through_sql = R"sql(
+select s.party_id::text, s.oresmd_uri, last_fixing.fixing_date::text
+from ores_marketdata_market_series_tbl s
+cross join lateral (
+    select f.fixing_date
+      from ores_marketdata_market_fixings_tbl f
+     where f.tenant_id = s.tenant_id
+       and f.party_id = s.party_id
+       and f.series_id = s.id
+       and f.valid_to = ores_utility_infinity_timestamp_fn()
+     order by f.fixing_date desc
+     limit 1
+) last_fixing
+where s.valid_to = ores_utility_infinity_timestamp_fn()
+  and s.provider_code = $1
+  and s.oresmd_uri = any(string_to_array($2, E'\n')))sql";
 
 }
 
@@ -240,6 +263,7 @@ bool adapter_supervisor::send_demand(const std::string& adapter_id) {
         std::lock_guard lock(mu_);
         request.image = image_of(served_[adapter_id], served_now);
     }
+    request.held_through = read_held_through(*snap, adapter_id, served_now);
 
     try {
         const auto bytes = ores::nats::default_wire_codec().encode(request);
@@ -284,6 +308,75 @@ bool adapter_supervisor::send_demand(const std::string& adapter_id) {
                                  << "': " << e.what();
         return false;
     }
+}
+
+std::vector<messaging::held_id> adapter_supervisor::read_held_through(
+    const snapshot& snap, const std::string& adapter_id, const std::set<served_id>& served) const {
+    const auto feed = std::ranges::find(snap.catalogue.feeds, adapter_id, &domain::feed::name);
+    if (feed == snap.catalogue.feeds.end() || served.empty())
+        return {};
+    const auto& provider = feed->publisher_code;
+
+    std::map<boost::uuids::uuid, const domain::market_data_vendor_instrument*> instruments;
+    for (const auto& instrument : snap.catalogue.instruments)
+        if (instrument.provider_code == provider)
+            instruments.emplace(instrument.id, &instrument);
+    // Only a durable value has a history the store keeps, so the items are the indices: a
+    // quote has no date an adapter could start after.
+    const auto now = std::chrono::system_clock::now();
+    std::map<std::tuple<std::string, std::string, std::string>, std::string> item_of;
+    for (const auto& mapping : snap.catalogue.mappings) {
+        if (mapping.effective_from > now || (mapping.effective_to && now >= *mapping.effective_to))
+            continue;
+        const auto instrument = instruments.find(mapping.vendor_instrument_id);
+        if (instrument == instruments.end() ||
+            !datum::oresmd_uri_codec::read_index(mapping.oresmd_uri))
+            continue;
+        item_of.insert_or_assign({instrument->second->id_scheme,
+                                  instrument->second->external_id,
+                                  instrument->second->field},
+                                 mapping.oresmd_uri);
+    }
+
+    std::map<std::string, std::set<std::string>> items_by_tenant;
+    for (const auto& s : served)
+        if (const auto item = item_of.find({s.id_scheme, s.external_id, s.field});
+            item != item_of.end())
+            items_by_tenant[s.tenant_id].insert(item->second);
+
+    std::map<held_key, std::chrono::year_month_day> held;
+    for (const auto& [tenant, items] : items_by_tenant) {
+        const auto tenant_id = utility::uuid::tenant_id::from_string(tenant);
+        if (!tenant_id)
+            continue;
+        std::string lines;
+        for (const auto& item : items) {
+            if (!lines.empty())
+                lines += '\n';
+            lines += item;
+        }
+        try {
+            const auto rows = database::query_builder::execute_parameterized_multi_column_query(
+                ctx_.with_tenant(*tenant_id, "ores.marketdata.service"),
+                held_through_sql,
+                {provider, lines},
+                lg(),
+                "Reading where the stored fixings of '" + adapter_id + "' stop");
+            for (const auto& row : rows) {
+                if (row.size() < 3 || !row[0] || !row[1] || !row[2])
+                    continue;
+                held.insert_or_assign(
+                    held_key{tenant, boost::uuids::string_generator{}(*row[0]), *row[1]},
+                    platform::time::datetime::from_iso8601_date(*row[2]));
+            }
+        } catch (const std::exception& e) {
+            // Without the dates the adapter reads its whole window, which the store skips: slow,
+            // and never wrong.
+            ORES_LOG_SEV(lg(), warn) << "Cannot read where the stored fixings of '" << adapter_id
+                                     << "' stop for tenant " << tenant << ": " << e.what();
+        }
+    }
+    return held_through(served, item_of, held);
 }
 
 void adapter_supervisor::check_feeds(std::chrono::system_clock::time_point now) {

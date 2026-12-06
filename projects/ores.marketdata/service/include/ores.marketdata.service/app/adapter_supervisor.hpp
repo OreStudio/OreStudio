@@ -180,6 +180,15 @@ private:
     void monitor_loop();
     std::shared_ptr<const snapshot> current() const;
 
+    /**
+     * @brief The last date the store holds of each durable id of @p served, for every party
+     * that needs it: where the adapter's history of that id can start.
+     */
+    [[nodiscard]] std::vector<messaging::held_id>
+    read_held_through(const snapshot& snap,
+                      const std::string& adapter_id,
+                      const std::set<served_id>& served) const;
+
     /// The routes that name the source of @p adapter_id, across every tenant.
     std::uint32_t routes_for(const std::string& adapter_id) const;
 

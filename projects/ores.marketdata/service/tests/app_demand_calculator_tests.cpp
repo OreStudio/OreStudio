@@ -20,6 +20,7 @@
 #include "ores.marketdata.core/terms/provider_terms.hpp"
 #include "ores.marketdata.service/app/demand_calculator.hpp"
 #include <boost/uuid/random_generator.hpp>
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <string>
@@ -343,4 +344,59 @@ TEST_CASE("an_id_the_adapter_rejected_is_in_the_next_image_again", "[app][demand
     const auto image = image_of(served, demanded);
     REQUIRE(image.size() == 1);
     CHECK(image[0].external_id == first.external_id);
+}
+
+TEST_CASE("an_id_is_held_through_the_oldest_last_date_of_the_parties_that_need_it",
+          "[app][demand_calculator]") {
+    using namespace std::chrono_literals;
+    using ores::marketdata::service::app::held_key;
+    using ores::marketdata::service::app::held_through;
+    using ores::marketdata::service::app::served_id;
+    const boost::uuids::uuid alpha{{1}};
+    const boost::uuids::uuid beta{{2}};
+    const std::string tenant = "t";
+    const std::set<served_id> served{
+        {tenant, alpha, "iso4217", "USD", "rate"},
+        {tenant, beta, "iso4217", "USD", "rate"},
+        {tenant, alpha, "iso4217", "GBP", "rate"},
+    };
+    const std::map<std::tuple<std::string, std::string, std::string>, std::string> item_of{
+        {{"iso4217", "USD", "rate"}, "usd"},
+        {{"iso4217", "GBP", "rate"}, "gbp"},
+    };
+    const std::map<held_key, std::chrono::year_month_day> held{
+        {{tenant, alpha, "usd"}, 2026y / 12 / 4},
+        {{tenant, beta, "usd"}, 2026y / 11 / 30},
+        {{tenant, alpha, "gbp"}, 2026y / 12 / 4},
+    };
+
+    const auto result = held_through(served, item_of, held);
+
+    REQUIRE(result.size() == 2);
+    const auto usd = std::ranges::find(
+        result, std::string("USD"), [](const auto& h) { return h.id.external_id; });
+    REQUIRE(usd != result.end());
+    CHECK(usd->date == 2026y / 11 / 30);
+}
+
+TEST_CASE("an_id_one_of_its_parties_holds_nothing_of_is_left_out", "[app][demand_calculator]") {
+    using namespace std::chrono_literals;
+    using ores::marketdata::service::app::held_key;
+    using ores::marketdata::service::app::held_through;
+    using ores::marketdata::service::app::served_id;
+    const boost::uuids::uuid alpha{{1}};
+    const boost::uuids::uuid beta{{2}};
+    const std::set<served_id> served{
+        {"t", alpha, "iso4217", "USD", "rate"},
+        {"t", beta, "iso4217", "USD", "rate"},
+        {"t", alpha, "iso4217", "JPY", "rate"},
+    };
+    const std::map<std::tuple<std::string, std::string, std::string>, std::string> item_of{
+        {{"iso4217", "USD", "rate"}, "usd"},
+    };
+    const std::map<held_key, std::chrono::year_month_day> held{
+        {{"t", alpha, "usd"}, 2026y / 12 / 4},
+    };
+
+    CHECK(held_through(served, item_of, held).empty());
 }

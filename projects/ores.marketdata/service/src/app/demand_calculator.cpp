@@ -20,6 +20,8 @@
 #include "ores.marketdata.service/app/demand_calculator.hpp"
 #include "ores.marketdata.core/terms/provider_terms.hpp"
 #include <algorithm>
+#include <map>
+#include <optional>
 #include <set>
 #include <tuple>
 
@@ -171,6 +173,32 @@ std::vector<messaging::vendor_id> image_of(const std::set<served_id>& before,
         if (seen.insert({s.id_scheme, s.external_id, s.field}).second)
             out.push_back({s.id_scheme, s.external_id, s.field});
     }
+    return out;
+}
+
+std::vector<messaging::held_id> held_through(
+    const std::set<served_id>& served,
+    const std::map<std::tuple<std::string, std::string, std::string>, std::string>& item_of,
+    const std::map<held_key, std::chrono::year_month_day>& held) {
+    using id_key = std::tuple<std::string, std::string, std::string>;
+    std::map<id_key, std::optional<std::chrono::year_month_day>> oldest;
+    for (const auto& s : served) {
+        const id_key key{s.id_scheme, s.external_id, s.field};
+        const auto item = item_of.find(key);
+        const auto date =
+            item == item_of.end() ? held.end() : held.find({s.tenant_id, s.party_id, item->second});
+        auto [entry, fresh] = oldest.try_emplace(key);
+        if (date == held.end())
+            entry->second = std::nullopt;
+        else if (fresh)
+            entry->second = date->second;
+        else if (entry->second)
+            entry->second = std::min(*entry->second, date->second);
+    }
+    std::vector<messaging::held_id> out;
+    for (const auto& [key, date] : oldest)
+        if (date)
+            out.push_back({{std::get<0>(key), std::get<1>(key), std::get<2>(key)}, *date});
     return out;
 }
 

@@ -69,6 +69,26 @@ wire_traits<ores::marketdata::messaging::rejected_id>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::rejected_id>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::held_id>::write_json(
+    const ores::marketdata::messaging::held_id& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::held_id
+wire_traits<ores::marketdata::messaging::held_id>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::held_id>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::held_id>::write_msgpack(
+    const ores::marketdata::messaging::held_id& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::held_id
+wire_traits<ores::marketdata::messaging::held_id>::read_msgpack(std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::held_id>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::adapter_announce_request>::write_json(
     const ores::marketdata::messaging::adapter_announce_request& v) {
     return object::write_json(v);

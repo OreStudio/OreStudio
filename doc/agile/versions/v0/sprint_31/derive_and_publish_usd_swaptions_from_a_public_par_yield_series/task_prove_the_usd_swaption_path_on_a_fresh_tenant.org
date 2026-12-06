@@ -180,11 +180,9 @@ records the three causes. And the derived source reads the whole history twice o
 refresh:
 [[id:60159A60-805B-41F5-9150-BCBD15705BFA][The derived interest rate source reads the whole history twice a refresh]].
 
-The cache decision the status waited on is settled by the measurement. The Fed's 37
-years are read from the publisher in about 35s on a fresh database, measured at =3ebd9c2bb8=, the derived source
-waits for them by name, and the provisioning does not wait on them at all. So the Fed's
-history stays out of the DQ cache, and the one-source rule and the catalogue are as the
-story states them.
+The cache decision the status waited on was settled wrongly here at first, on the cost of
+the read alone. The Fed's history is cached in DQ by
+[[id:F100FE25-B7ED-4936-967E-A93319761A6C][Cache the Fed's par yield history in DQ]], and the story's decisions state why.
 
 * Test Scenarios
 

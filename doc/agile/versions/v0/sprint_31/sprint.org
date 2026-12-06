@@ -89,6 +89,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:BDFF1FEB-AF28-4D0F-BB7F-0CC72478F033][Publish the discount curve, and build projection curves off it]] | BACKLOG | | | A curve has one canonical oresmd address, and ORE's naming is a mapping onto it. Today the platform builds and publishes index-named curves, configures a <CCY>1D discount curve that no build fills, and bootstraps projection curves as if they discounted themselves. This story gives the parties their discount curve at the one address their trades name, and makes a projection curve discount off it. |
 | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] | BACKLOG | | | Multi-curve target state: families keyed by currency and funding basis, an identity that names the family, one in-memory build pass over the plan graph, and a builder screen per currency. |
 | [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] | STARTED | 2026-12-05 | | One compass on one port answers for every environment, and the documents compass owns travel with its install. |
+| [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] | BACKLOG | | | The findings left when the replay of the public history merged: a surface step that still waits for a refused series, the provisioning runs not yet made on a rebuilt database, and the local check gate. |
 
 * Achievements
 

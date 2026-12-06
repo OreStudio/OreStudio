@@ -8,7 +8,7 @@
 #+filetags: :synthetic:marketdata:surfaces:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
 #+branch: fix/provision-a-fresh-acme-tenant-without-faults
-#+pr:
+#+pr: 5458
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-06
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5458][#5458]] | [iam,marketdata,assets,synthetic,shell] Provision a fresh Acme tenant without faults |
 
 * Review
 

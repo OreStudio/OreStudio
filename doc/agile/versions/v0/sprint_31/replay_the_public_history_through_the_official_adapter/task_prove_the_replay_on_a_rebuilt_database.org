@@ -26,11 +26,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9DF37CEC-3427-4E34-BB07-A08FBB18D591][Replay the public history through the official adapter]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -83,3 +83,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Two ACME holding-group runs on a rebuilt database completed all 17 steps with
+no ERROR line, in 6 min 0 s and 6 min 3 s. Each stored 1,051,851 fixings with
+none pending, failed or dropped; every one of the 38 publishers holds fixings,
+ECB from 1999-01-04. Before 99d3540ebc the run took 16 min 24 s: one fixing
+write of 50,000 rows took 528 s on a merge join, and now takes 569 ms.
+
+Not proved here: that a restart replays nothing. Northwind and Smokehouse ran
+clean on a shared database; their runs on a rebuilt one, and the timing of the
+smoke recipe after 01ab258223, are left to a follow-up.

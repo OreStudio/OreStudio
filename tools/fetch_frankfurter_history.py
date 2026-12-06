@@ -40,7 +40,7 @@ The layout, under --out (default build/public_history/frankfurter):
 
 A year already on disk is kept unless it is the provider's last year or
 --refresh is given, so a failed run resumes where it stopped. The bodies are
-never edited; the transform reads them as they arrived.
+never edited; the snapshot is packed from them as they arrived.
 """
 
 from __future__ import annotations
@@ -60,12 +60,13 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "build" / "public_history" / "frankfurter"
 DEFAULT_URL = "https://api.frankfurter.dev"
 
-# The providers whose history the cache holds, by the key Frankfurter lists them under.
-CACHED_PROVIDERS = ("ecb", "imf", "boc", "tcmb")
+# The providers whose history the cache holds through Frankfurter, by the key Frankfurter lists
+# them under. The Bank of Canada is cached from its own Valet API, as its live feed reads it.
+CACHED_PROVIDERS = ("ecb", "imf", "tcmb")
 
 
 class FetchError(Exception):
-    """A request that did not answer with a body the transform can read."""
+    """A request that did not answer with a body the snapshot can hold."""
 
 
 def read_url(url: str, attempts: int = 6, pause: float = 5.0) -> bytes:

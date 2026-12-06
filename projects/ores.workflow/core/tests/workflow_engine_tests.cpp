@@ -34,6 +34,7 @@
 #include "ores.workflow.api/service/workflow_registry.hpp"
 #include "ores.workflow.core/messaging/workflow_handler.hpp"
 #include "ores.workflow.core/messaging/workflow_query_handler.hpp"
+#include "ores.workflow.core/repository/live_tenant_repository.hpp"
 #include "ores.workflow.core/repository/step_claim_repository.hpp"
 #include "ores.workflow.core/repository/workflow_instance_repository.hpp"
 #include "ores.workflow.core/repository/workflow_step_repository.hpp"
@@ -565,6 +566,30 @@ TEST_CASE("workflow_engine stores the target a start names", "[engine][integrati
     CHECK(untargeted.front().target_kind.empty());
     CHECK(untargeted.front().target_id == boost::uuids::uuid{});
     ORES_LOG_SEV(lg, debug) << "Target stored as named.";
+}
+
+TEST_CASE("a tenant is live while it is active and not once it is gone", "[engine][integration]") {
+    fixture f;
+    ores::workflow::repository::live_tenant_repository tenants;
+
+    CHECK(tenants.is_live(f.h.context(),
+                          boost::lexical_cast<boost::uuids::uuid>(f.tenant())));
+    CHECK_FALSE(tenants.is_live(f.h.context(), boost::uuids::random_generator()()));
+}
+
+TEST_CASE("workflow_engine drops a start whose tenant is no longer active",
+          "[engine][integration]") {
+    fixture f;
+    f.register_steps("test_stale_tenant_workflow", {"one"});
+    const auto instance_id = boost::uuids::to_string(boost::uuids::random_generator()());
+    const auto gone = boost::uuids::to_string(boost::uuids::random_generator()());
+
+    f.engine->on_start_workflow(
+        as_delivery(start_for("test_stale_tenant_workflow", gone, instance_id)));
+
+    const auto system_ctx =
+        ores::database::service::tenant_context::with_system_tenant(f.h.context());
+    CHECK(workflow_instance_repository{}.read_latest(system_ctx, instance_id).empty());
 }
 
 TEST_CASE("workflow_engine refuses a start that names half a target", "[engine][integration]") {

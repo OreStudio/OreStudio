@@ -1197,6 +1197,17 @@ void workflow_engine::on_start_workflow(ores::nats::delivery delivery) {
                                  << e.what();
     }
 
+    // A request can outlive its tenant, such as one left queued while the engine was down. No
+    // run exists for it and nothing waits on it, so it is dropped rather than failed.
+    if (!tenant_repo_.is_live(ctx_, tenant_id)) {
+        ORES_LOG_SEV(lg(), warn) << "Workflow " << boost::uuids::to_string(instance_id)
+                                 << " of type " << req.type << " was not started, and its request "
+                                 << "is dropped: its tenant " << boost::uuids::to_string(tenant_id)
+                                 << " is no longer active.";
+        std::move(delivery).commit();
+        return;
+    }
+
     // Who asked for the run. The publisher forwards the caller's token, so a
     // person-initiated workflow is attributed to the person and the service
     // account is left to the runs that genuinely have no caller.

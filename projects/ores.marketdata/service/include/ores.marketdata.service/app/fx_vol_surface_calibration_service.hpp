@@ -27,6 +27,7 @@
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
 #include <map>
+#include <span>
 #include <vector>
 
 namespace ores::marketdata::service::app {
@@ -82,7 +83,28 @@ public:
                       std::chrono::system_clock::time_point as_of);
 
     /**
-     * @brief Calibrates a recipe the caller has already read.
+     * @brief Calibrates a set of recipes at one instant, as one batch.
+     *
+     * The batch runs in stages over every surface: it reads what each fit needs, fits them all
+     * with no store touched, builds each candidate's rows, and writes the candidates of the set
+     * as one act, each entity as one set of rows. A surface that is refused at any stage is
+     * answered with why and leaves the batch; the others go on. A set the store refuses is
+     * written again one surface at a time, so one refusal does not cost its neighbours.
+     *
+     * @param ctx     The party's context.
+     * @param recipes The recipes to calibrate, each with its pillars, sources and convention.
+     * @param quotes  The party's quote snapshot, as @c read_party_quotes gives it.
+     * @param as_of   The instant every surface of the batch reads its quotes and forwards at.
+     * @return One answer for each recipe, in the order of @p recipes.
+     */
+    [[nodiscard]] static std::vector<ores::marketdata::messaging::calibrate_fx_vol_surface_response>
+    calibrate_batch(const ores::database::context& ctx,
+                    std::span<const surface_calibration_recipe* const> recipes,
+                    const std::map<boost::uuids::uuid, surface_series_quotes>& quotes,
+                    std::chrono::system_clock::time_point as_of);
+
+    /**
+     * @brief Calibrates a recipe the caller has already read, as a batch of one.
      *
      * @param ctx     The party's context.
      * @param recipe  The blueprint's recipe, with its pillars, sources and convention.

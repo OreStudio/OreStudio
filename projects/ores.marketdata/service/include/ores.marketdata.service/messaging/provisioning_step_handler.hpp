@@ -1649,78 +1649,20 @@ private:
         std::vector<surface_outcome> decided;
     };
 
-    /**
-     * @brief Calibrates one surface, where the step already is, without
-     * publishing it.
-     *
-     * The calibration is the service's own work, so it is called rather than
-     * asked for: a request to itself would queue behind the tick ingest and the
-     * sweep. A surface an earlier run published is decided here and never joins
-     * the set, so a rerun raises no request for a set that is already there; a
-     * surface held back for a decider is named and left out, because
-     * provisioning has no decider to weigh it.
-     */
-    static std::optional<surface_member>
-    preview_surface(const ores::database::context& ctx,
-                    const ores::marketdata::service::app::surface_calibration_recipe& recipe,
-                    const std::map<boost::uuids::uuid,
-                                   ores::marketdata::service::app::surface_series_quotes>& quotes,
-                    std::chrono::system_clock::time_point as_of,
-                    surface_outcome& decided) {
-        const auto& blueprint = recipe.blueprint;
-        const auto id = boost::uuids::to_string(blueprint.id);
-
-        // The read answers the newest published surface at or before the as-of,
-        // so a surface an earlier run published is found by a later one, even
-        // when a newer publish has since superseded it: the blueprint has a
-        // surface either way. A candidate is not one of those.
-        ores::marketdata::messaging::get_published_fx_vol_surface_request published_before;
-        published_before.blueprint_id = id;
-        published_before.as_of = as_of;
-        if (ores::marketdata::service::app::fx_vol_surface_published_reader::read_published(
-                ctx, published_before)
-                .success) {
-            decided = {.how = surface_outcome::state::already_published,
-                       .name = blueprint.name,
-                       .detail = {}};
-            return std::nullopt;
-        }
-
-        ores::marketdata::messaging::calibrate_fx_vol_surface_request calibrate;
-        calibrate.blueprint_id = id;
-        calibrate.as_of = as_of;
-        const auto calibrated =
-            ores::marketdata::service::app::fx_vol_surface_calibration_service::calibrate_from(
-                ctx, recipe, quotes, calibrate);
-        if (!calibrated.success) {
-            decided = {.how = surface_outcome::state::not_published,
-                       .name = blueprint.name,
-                       .detail = calibrated.message};
-            return std::nullopt;
-        }
-        if (const auto reason = ores::marketdata::messaging::party_surface_hold_back(calibrated)) {
-            decided = {.how = surface_outcome::state::held_back,
-                       .name = blueprint.name,
-                       .detail = *reason};
-            return std::nullopt;
-        }
-        return surface_member{.blueprint_id = blueprint.id,
-                              .name = blueprint.name,
-                              .as_of = calibrated.as_of,
-                              .forward_publish_id = calibrated.forward_publish_id};
-    }
-
-    /// The same, offered twice more when the store made it wait.
-    static std::optional<surface_member> preview_surface_with_retry(
-        const ores::database::context& ctx,
-        const ores::marketdata::service::app::surface_calibration_recipe& recipe,
-        const std::map<boost::uuids::uuid, ores::marketdata::service::app::surface_series_quotes>&
-            quotes,
-        std::chrono::system_clock::time_point as_of,
-        surface_outcome& decided) {
+    /// Whether an earlier run published the blueprint's surface at or before the as-of, asked
+    /// twice more when the store made the read wait.
+    static bool
+    published_before(const ores::database::context& ctx,
+                     const ores::marketdata::service::app::surface_calibration_recipe& recipe,
+                     std::chrono::system_clock::time_point as_of) {
+        ores::marketdata::messaging::get_published_fx_vol_surface_request request;
+        request.blueprint_id = boost::uuids::to_string(recipe.blueprint.id);
+        request.as_of = as_of;
         for (int attempt = 1;; ++attempt) {
             try {
-                return preview_surface(ctx, recipe, quotes, as_of, decided);
+                return ores::marketdata::service::app::fx_vol_surface_published_reader::
+                    read_published(ctx, request)
+                        .success;
             } catch (const ores::database::pq::store_error& e) {
                 if (!e.retryable() || attempt >= surface_attempts)
                     throw;
@@ -1730,13 +1672,18 @@ private:
     }
 
     /**
-     * @brief Calibrates a party's surfaces at one instant, several at a time.
+     * @brief Calibrates a party's surfaces at one instant, as one batch, without publishing
+     * them.
      *
-     * A surface is the party's own work and no surface reads another, so the
-     * preview runs in lanes: the party costs the slowest lane and not the sum of
-     * them. Each lane reports the progress the engine reads as the step's
-     * heartbeat, and a lane that throws is one surface that did not calibrate,
-     * named with its reason.
+     * The calibration is the service's own work, so it is called rather than asked for: a
+     * request to itself would queue behind the tick ingest and the sweep. A surface an earlier
+     * run published is decided before the batch and never joins it, so a rerun raises no request
+     * for a set that is already there. The read answers the newest published surface at or
+     * before the as-of, so a surface an earlier run published is found by a later one even when
+     * a newer publish has since superseded it. The rest are calibrated together: every fit ends
+     * before the first row is written, and the candidates are written as one set. A surface held
+     * back for a decider is named and left out, because provisioning has no decider to weigh it,
+     * and a surface that could not be calibrated is named with its reason.
      */
     party_surface_preview preview_party_surfaces(
         ores::service::messaging::workflow_step_context& wf,
@@ -1746,45 +1693,52 @@ private:
             quotes,
         std::chrono::system_clock::time_point as_of,
         const std::string& party_name) const {
-        constexpr std::size_t lanes = 4;
-        const auto lane_count = std::min(lanes, recipes.size());
-        const auto total = static_cast<std::int64_t>(recipes.size());
-        std::vector<std::optional<surface_member>> members(recipes.size());
-        std::vector<surface_outcome> decided(recipes.size());
-        std::atomic<std::size_t> next{0};
-        std::atomic<std::int64_t> done{0};
-
-        const auto lane = [&] {
-            for (;;) {
-                const auto i = next.fetch_add(1);
-                if (i >= recipes.size())
-                    return;
-                try {
-                    members[i] =
-                        preview_surface_with_retry(ctx, recipes[i], quotes, as_of, decided[i]);
-                } catch (const std::exception& e) {
-                    decided[i] = {.how = surface_outcome::state::not_published,
-                                  .name = recipes[i].blueprint.name,
-                                  .detail = e.what()};
-                }
-                const auto finished = done.fetch_add(1) + 1;
-                wf.progress(party_name + ": " + recipes[i].blueprint.name, finished, total);
-            }
-        };
-
-        std::vector<std::thread> workers;
-        workers.reserve(lane_count);
-        for (std::size_t l = 0; l < lane_count; ++l)
-            workers.emplace_back(lane);
-        for (auto& worker : workers)
-            worker.join();
-
         party_surface_preview preview;
-        for (std::size_t i = 0; i < recipes.size(); ++i)
-            if (members[i])
-                preview.members.push_back(std::move(*members[i]));
-            else
-                preview.decided.push_back(std::move(decided[i]));
+        const auto total = static_cast<std::int64_t>(recipes.size());
+        std::vector<const ores::marketdata::service::app::surface_calibration_recipe*> batch;
+        batch.reserve(recipes.size());
+        for (const auto& recipe : recipes) {
+            try {
+                if (published_before(ctx, recipe, as_of)) {
+                    preview.decided.push_back({.how = surface_outcome::state::already_published,
+                                               .name = recipe.blueprint.name,
+                                               .detail = {}});
+                    continue;
+                }
+            } catch (const std::exception& e) {
+                preview.decided.push_back({.how = surface_outcome::state::not_published,
+                                           .name = recipe.blueprint.name,
+                                           .detail = e.what()});
+                continue;
+            }
+            batch.push_back(&recipe);
+        }
+        wf.progress(party_name + ": calibrating " + std::to_string(batch.size()) + " surface(s)",
+                    total - static_cast<std::int64_t>(batch.size()),
+                    total);
+
+        const auto calibrated =
+            ores::marketdata::service::app::fx_vol_surface_calibration_service::calibrate_batch(
+                ctx, batch, quotes, as_of);
+        for (std::size_t i = 0; i < batch.size(); ++i) {
+            const auto& blueprint = batch[i]->blueprint;
+            if (!calibrated[i].success) {
+                preview.decided.push_back({.how = surface_outcome::state::not_published,
+                                           .name = blueprint.name,
+                                           .detail = calibrated[i].message});
+            } else if (const auto reason =
+                           ores::marketdata::messaging::party_surface_hold_back(calibrated[i])) {
+                preview.decided.push_back({.how = surface_outcome::state::held_back,
+                                           .name = blueprint.name,
+                                           .detail = *reason});
+            } else {
+                preview.members.push_back({.blueprint_id = blueprint.id,
+                                           .name = blueprint.name,
+                                           .as_of = calibrated[i].as_of,
+                                           .forward_publish_id = calibrated[i].forward_publish_id});
+            }
+        }
+        wf.progress(party_name + ": calibrated", total, total);
         return preview;
     }
 

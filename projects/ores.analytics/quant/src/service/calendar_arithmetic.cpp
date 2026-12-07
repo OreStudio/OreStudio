@@ -18,6 +18,7 @@
  *
  */
 #include "ores.analytics.quant/service/calendar_arithmetic.hpp"
+#include "ores.analytics.quant/service/business_day_adjustment.hpp"
 #include <stdexcept>
 #include <string>
 
@@ -88,62 +89,18 @@ year_month_day calendar_arithmetic::adjust(year_month_day date,
 
     require_known_calendar(calendars, calendar_index);
 
-    const auto is_holiday = [&](year_month_day d) {
-        return !calendars.is_business_day(calendar_index, d);
+    const auto next = [&](sys_days d) {
+        while (!calendars.is_business_day(calendar_index, year_month_day{d}))
+            d += days{1};
+        return d;
     };
-    const auto next_day = [](year_month_day d) {
-        return year_month_day{sys_days{d} + days{1}};
+    const auto previous = [&](sys_days d) {
+        while (!calendars.is_business_day(calendar_index, year_month_day{d}))
+            d -= days{1};
+        return d;
     };
-    const auto previous_day = [](year_month_day d) {
-        return year_month_day{sys_days{d} - days{1}};
-    };
 
-    auto candidate = date;
-    switch (convention) {
-        case business_day_convention::unadjusted:
-            return date;
-
-        case business_day_convention::following:
-        case business_day_convention::modified_following:
-        case business_day_convention::half_month_modified_following: {
-            while (is_holiday(candidate))
-                candidate = next_day(candidate);
-            if (convention == business_day_convention::following)
-                return candidate;
-            // A modified roll that leaves the month turns back from the date
-            // as it was given, not from where the forward walk reached.
-            if (candidate.month() != date.month())
-                return adjust(date, business_day_convention::preceding, calendar_index, calendars);
-            if (convention == business_day_convention::half_month_modified_following &&
-                date.day() <= day{15} && candidate.day() > day{15})
-                return adjust(date, business_day_convention::preceding, calendar_index, calendars);
-            return candidate;
-        }
-
-        case business_day_convention::preceding:
-        case business_day_convention::modified_preceding: {
-            while (is_holiday(candidate))
-                candidate = previous_day(candidate);
-            if (convention == business_day_convention::preceding)
-                return candidate;
-            if (candidate.month() != date.month())
-                return adjust(date, business_day_convention::following, calendar_index, calendars);
-            return candidate;
-        }
-
-        case business_day_convention::nearest: {
-            auto backwards = date;
-            // The two walks move together, so the first side to reach a
-            // business day is the nearer one; on a tie the forward walk, which
-            // is the one tested first, wins.
-            while (is_holiday(candidate) && is_holiday(backwards)) {
-                candidate = next_day(candidate);
-                backwards = previous_day(backwards);
-            }
-            return is_holiday(candidate) ? backwards : candidate;
-        }
-    }
-    throw std::invalid_argument("Unrecognised business day convention");
+    return year_month_day{adjust_day(sys_days{date}, convention, next, previous)};
 }
 
 year_month_day calendar_arithmetic::advance(year_month_day date,

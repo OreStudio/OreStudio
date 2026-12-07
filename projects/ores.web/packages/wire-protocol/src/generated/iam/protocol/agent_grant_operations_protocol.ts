@@ -184,6 +184,18 @@ export interface RotateAgentKeyResponse {
      * @brief The new key, shown once.
      */
     key: string;
+    /**
+     * @brief The session token of the new key, made with it.
+     *
+     * The caller needs both, and a second request for the token could fail after
+     * the key presented was spent. It is empty when the key was made and the token
+     * was not: the caller then exchanges the new key.
+     */
+    token: string;
+    /**
+     * @brief When the token stops working, in seconds since the epoch.
+     */
+    expires_at: number;
 }
 
 /**

@@ -18,12 +18,14 @@
  *
  */
 #include "ores.iam.core/service/agent_grant_operations_service.hpp"
+#include "ores.database/repository/unit_of_work.hpp"
 #include "ores.iam.api/domain/agent_key.hpp"
 #include "ores.iam.api/domain/agent_key_format.hpp"
 #include "ores.iam.api/domain/session.hpp"
 #include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/agent_call_log.hpp"
 #include "ores.iam.core/repository/agent_held_write_store.hpp"
+#include "ores.iam.core/repository/agent_key_repository.hpp"
 #include "ores.iam.core/repository/agent_token_issue_log.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/service/agent_grant_service.hpp"
@@ -763,18 +765,50 @@ messaging::rotate_agent_key_response agent_grant_operations_service::rotate_agen
     if (!agent_grant_is_active(*grant, now))
         return refuse_key("grant_ended");
 
+    /*
+     * The key presented is revoked before the new one is made, and both in one
+     * transaction. The revocation claims the version this request read, and
+     * the store refuses a claim that is not the row's version, so of two
+     * requests that present one key at the same moment only one revokes it,
+     * and the other makes no key. A failure after the revocation
+     * writes neither part.
+     */
     boost::uuids::uuid new_key_id;
     response r;
-    r.key = mint_key(grant_ctx, *grant, new_key_id);
-    key->revoked_at = now;
-    key->change_reason_code = std::string(update);
-    key->change_commentary =
-        std::string(replaced_by_rotation) + boost::uuids::to_string(new_key_id) + ".";
-    agent_key_service(grant_ctx).save_key(*key);
+    try {
+        ores::database::repository::unit_of_work work(grant_ctx);
+        const auto& tx = work.ctx();
+        key->revoked_at = now;
+        key->change_reason_code = std::string(update);
+        key->change_commentary = std::string(replaced_by_rotation) + "that follows it.";
+        ores::service::messaging::stamp(*key, tx);
+        repository::agent_key_repository().write(
+            tx,
+            *key,
+            {.kind = ores::utility::domain::precondition_kind::must_match_version,
+             .version = static_cast<std::uint32_t>(key->version)});
+        r.key = mint_key(tx, *grant, new_key_id);
+        work.commit();
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), warn) << "Agent key " << key_text << " was not replaced: " << e.what();
+        return refuse_key("not_replaced");
+    }
     end_agent_key_session(grant_ctx, key_text, now);
     r.success = true;
     ORES_LOG_SEV(lg(), info) << "Agent key " << key_text << " of grant " << grant->id
                              << " replaced by " << new_key_id;
+
+    // The token is made here, with the key, so the caller never holds a spent
+    // key and no token. A token that cannot be made leaves the new key good.
+    if (signer_) {
+        messaging::exchange_agent_key_request exchange;
+        exchange.key = r.key;
+        exchange.client_address = request.client_address;
+        if (const auto issued = exchange_agent_key(exchange); issued.success) {
+            r.token = issued.token;
+            r.expires_at = issued.expires_at;
+        }
+    }
     return r;
 }
 

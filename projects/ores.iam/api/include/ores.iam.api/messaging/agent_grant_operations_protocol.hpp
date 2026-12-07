@@ -286,6 +286,18 @@ struct rotate_agent_key_response {
      * @brief The new key, shown once.
      */
     std::string key;
+    /**
+     * @brief The session token of the new key, made with it.
+     *
+     * The caller needs both, and a second request for the token could fail after
+     * the key presented was spent. It is empty when the key was made and the token
+     * was not: the caller then exchanges the new key.
+     */
+    std::string token;
+    /**
+     * @brief When the token stops working, in seconds since the epoch.
+     */
+    std::int64_t expires_at = 0;
 
     friend bool operator==(const rotate_agent_key_response&,
                            const rotate_agent_key_response&) = default;
@@ -659,6 +671,8 @@ struct get_agent_held_write_response {
         ::ores::utility::codec::field{"success", &rotate_agent_key_response::success},
         ::ores::utility::codec::field{"message", &rotate_agent_key_response::message},
         ::ores::utility::codec::field{"key", &rotate_agent_key_response::key},
+        ::ores::utility::codec::field{"token", &rotate_agent_key_response::token},
+        ::ores::utility::codec::field{"expires_at", &rotate_agent_key_response::expires_at},
     };
 }
 

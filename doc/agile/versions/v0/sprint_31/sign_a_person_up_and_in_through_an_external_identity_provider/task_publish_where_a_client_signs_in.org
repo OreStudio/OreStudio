@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-where-a-client-signs-in
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -32,11 +32,11 @@ themselves are later tasks of this story.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Built and checked against the running gateway. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Run the check gate and raise the pull request. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -49,9 +49,16 @@ themselves are later tasks of this story.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The documents are two pure functions of one value, the address the request
+arrived at, in a new module =ores.http.api/oauth/metadata=. The rule that reads
+that address moved there from the external sign-in, which now calls it, so the
+gateway states its own address by one rule.
+
+The 401 is the session's as often as the endpoint's: a request with no
+credential never reaches the MCP handler. So the route states that it is the
+protected resource (=oauth_resource()= on the builder), and the session adds the
+challenge to each 401 it writes for such a route. The endpoint's own 401, for a
+token that names no agent, carries the same value.
 
 * Measurements
 
@@ -93,3 +100,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A client that asks =/mcp= with no credential is told where to sign in. The
+gateway serves the protected resource metadata at
+=/.well-known/oauth-protected-resource= and at the same path with =/mcp=
+appended, and the authorization server metadata at
+=/.well-known/oauth-authorization-server=. Every 401 from =/mcp= carries
+=WWW-Authenticate: Bearer resource_metadata="..."=. All addresses follow the
+request's own, the forwarded scheme and host included.
+
+*Not delivered, by design.* The authorize endpoint and the token endpoint the
+metadata names answer 404 until their tasks build them. A client that follows
+the documents today stops there. A client with an agent's key is served as
+before.
+
+*Verified.* Five new cases in =ores.http.api.tests= under =[oauth]=: the address
+rule with and without a proxy, both documents, the challenge, and a server that
+adds the challenge only for the protected route. The MCP case for a token that
+names no agent expects the new value. =ores.http.api=, =ores.http.iam= and
+=ores.http.server= suites pass. Against the running gateway at
+=localhost:20401=, the three documents answered 200 with the addresses of that
+host, and =POST /mcp= with no credential answered 401 with the challenge, also
+with =X-Forwarded-Proto= and =X-Forwarded-Host= set.
+

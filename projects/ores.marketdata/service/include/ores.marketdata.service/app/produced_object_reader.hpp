@@ -37,6 +37,12 @@ namespace ores::marketdata::service::app {
  * a kind whose build states no measure.
  */
 struct produced_object_facts final {
+    /// A produced object of the same party that the object reads.
+    struct input final {
+        derived_kind kind{derived_kind::curve};
+        std::string subject_id;
+    };
+
     derived_kind kind{derived_kind::curve};
     std::string name;
     std::string subject_id;
@@ -51,6 +57,7 @@ struct produced_object_facts final {
     std::string fits;
     std::string violations;
     std::string missing;
+    std::vector<input> inputs;
 };
 
 /**
@@ -74,6 +81,22 @@ ORES_MARKETDATA_SERVICE_EXPORT messaging::produced_object
 produced_object_of(const produced_object_facts& facts);
 
 /**
+ * @brief Every set in use as the wire states it, with what it inherits.
+ *
+ * Each object is graded on its own measures, and then takes the faults of the
+ * produced objects it reads, at any depth, each with the object in which the
+ * fault arose. An input names the subject of the same party, and not the
+ * publish the object was built from, so an object reads the set of its input
+ * that is in use now. An input with no set in use is a red source.
+ *
+ * An input of a kind the caller may not read is left out: the caller is told
+ * nothing of it, and it is not read as an input that was not built.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_object>
+produced_objects_of(std::span<const produced_object_facts> facts,
+                    std::span<const derived_kind> readable_kinds);
+
+/**
  * @brief The page a request asks for, of objects already read and graded.
  *
  * The objects are filtered by asset class, kind, health and name, ordered red
@@ -88,10 +111,11 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
 /**
  * @brief The produced objects in use that a request selects.
  *
- * Only the kinds the caller may read are read. The health is derived here and
- * is not stored, so the filter by health and the order are applied after the
- * read, on every set in use of the tenant. A kind with more sets in use than
- * one read grades is refused by a throw, and never answered in part.
+ * Only the kinds the caller may read are read. Every such kind is read whatever
+ * the request filters, because an object of one kind inherits from an object
+ * of another. The health is derived here and is not stored, so the filters and
+ * the order are applied after the read, on every set in use of the tenant. A kind with more sets in
+ * use than one read grades is refused by a throw, and never answered in part.
  */
 ORES_MARKETDATA_SERVICE_EXPORT messaging::list_produced_objects_response
 list_produced_objects(const ores::database::context& ctx,

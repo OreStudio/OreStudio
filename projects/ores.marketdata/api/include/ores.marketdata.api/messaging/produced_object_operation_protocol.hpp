@@ -70,6 +70,49 @@ struct produced_measure {
 };
 
 /**
+ * @brief The name of another produced object, with what a screen needs to open it.
+ */
+struct produced_object_ref {
+    std::string kind;
+    std::string subject_id;
+    std::string party_id;
+    /**
+     * @brief The name a person knows the object by. The subject where the object has no set
+     * in use.
+     */
+    std::string name;
+    /**
+     * @brief Whether the object has a set in use. An input with none makes its readers red.
+     */
+    bool in_use = false;
+
+    friend bool operator==(const produced_object_ref&, const produced_object_ref&) = default;
+};
+
+/**
+ * @brief A fault an object takes from an object it reads, with where the fault arose.
+ */
+struct produced_inherited_issue {
+    /**
+     * @brief The object in which the fault arose, which is the one to repair.
+     */
+    produced_object_ref source;
+    /**
+     * @brief The measure of the source that is not green, or `not_built`.
+     */
+    std::string measure;
+    std::string grade;
+    /**
+     * @brief The shortest path from the object to the source: it starts at the input the
+     * object reads and ends at the source.
+     */
+    std::vector<produced_object_ref> chain;
+
+    friend bool operator==(const produced_inherited_issue&,
+                           const produced_inherited_issue&) = default;
+};
+
+/**
  * @brief One produced object in use, with the health of its build.
  */
 struct produced_object {
@@ -116,11 +159,25 @@ struct produced_object {
      */
     std::chrono::system_clock::time_point built_at;
     /**
-     * @brief `green`, `amber` or `red`, the worst grade of the measures. `none` when the build
-     * states no measure.
+     * @brief How far a person can trust the object: `green`, `amber` or `red`, the worse of
+     * its own grade and of every issue it inherits. `none` when the build states no measure
+     * and the object inherits nothing.
      */
     std::string health;
+    /**
+     * @brief The grade of the object's own build, from its measures. `none` when the build
+     * states no measure.
+     */
+    std::string own_health;
     std::vector<produced_measure> measures;
+    /**
+     * @brief The produced objects the object reads.
+     */
+    std::vector<produced_object_ref> inputs;
+    /**
+     * @brief The faults the object takes from what it reads, at any depth.
+     */
+    std::vector<produced_inherited_issue> inherited;
 
     friend bool operator==(const produced_object&, const produced_object&) = default;
 };
@@ -206,6 +263,41 @@ struct list_produced_objects_response {
 }
 
 /**
+ * @brief The members of produced_object_ref, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_object_ref>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"kind", &produced_object_ref::kind},
+        ::ores::utility::codec::field{"subject_id", &produced_object_ref::subject_id},
+        ::ores::utility::codec::field{"party_id", &produced_object_ref::party_id},
+        ::ores::utility::codec::field{"name", &produced_object_ref::name},
+        ::ores::utility::codec::field{"in_use", &produced_object_ref::in_use},
+    };
+}
+
+/**
+ * @brief The members of produced_inherited_issue, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_inherited_issue>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"source", &produced_inherited_issue::source},
+        ::ores::utility::codec::field{"measure", &produced_inherited_issue::measure},
+        ::ores::utility::codec::field{"grade", &produced_inherited_issue::grade},
+        ::ores::utility::codec::field{"chain", &produced_inherited_issue::chain},
+    };
+}
+
+/**
  * @brief The members of produced_object, named as the wire names them and in the order
  * the type declares them.
  *
@@ -227,7 +319,10 @@ struct list_produced_objects_response {
         ::ores::utility::codec::field{"as_of", &produced_object::as_of},
         ::ores::utility::codec::field{"built_at", &produced_object::built_at},
         ::ores::utility::codec::field{"health", &produced_object::health},
+        ::ores::utility::codec::field{"own_health", &produced_object::own_health},
         ::ores::utility::codec::field{"measures", &produced_object::measures},
+        ::ores::utility::codec::field{"inputs", &produced_object::inputs},
+        ::ores::utility::codec::field{"inherited", &produced_object::inherited},
     };
 }
 
@@ -279,6 +374,28 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produ
     static ores::marketdata::messaging::produced_measure read_json(std::string_view text);
     static std::string write_msgpack(const ores::marketdata::messaging::produced_measure& v);
     static ores::marketdata::messaging::produced_measure
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_object_ref> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_object_ref& v);
+    static ores::marketdata::messaging::produced_object_ref read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_object_ref& v);
+    static ores::marketdata::messaging::produced_object_ref
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::produced_inherited_issue> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_inherited_issue& v);
+    static ores::marketdata::messaging::produced_inherited_issue read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::produced_inherited_issue& v);
+    static ores::marketdata::messaging::produced_inherited_issue
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

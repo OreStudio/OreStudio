@@ -51,6 +51,44 @@ export interface ProducedMeasure {
 }
 
 /**
+ * @brief The name of another produced object, with what a screen needs to open it.
+ */
+export interface ProducedObjectRef {
+    kind: string;
+    subject_id: string;
+    party_id: string;
+    /**
+     * @brief The name a person knows the object by. The subject where the object has no set
+     * in use.
+     */
+    name: string;
+    /**
+     * @brief Whether the object has a set in use. An input with none makes its readers red.
+     */
+    in_use: boolean;
+}
+
+/**
+ * @brief A fault an object takes from an object it reads, with where the fault arose.
+ */
+export interface ProducedInheritedIssue {
+    /**
+     * @brief The object in which the fault arose, which is the one to repair.
+     */
+    source: ProducedObjectRef;
+    /**
+     * @brief The measure of the source that is not green, or `not_built`.
+     */
+    measure: string;
+    grade: string;
+    /**
+     * @brief The shortest path from the object to the source: it starts at the input the
+     * object reads and ends at the source.
+     */
+    chain: ProducedObjectRef[];
+}
+
+/**
  * @brief One produced object in use, with the health of its build.
  */
 export interface ProducedObject {
@@ -97,11 +135,25 @@ export interface ProducedObject {
      */
     built_at: string;
     /**
-     * @brief `green`, `amber` or `red`, the worst grade of the measures. `none` when the build
-     * states no measure.
+     * @brief How far a person can trust the object: `green`, `amber` or `red`, the worse of
+     * its own grade and of every issue it inherits. `none` when the build states no measure
+     * and the object inherits nothing.
      */
     health: string;
+    /**
+     * @brief The grade of the object's own build, from its measures. `none` when the build
+     * states no measure.
+     */
+    own_health: string;
     measures: ProducedMeasure[];
+    /**
+     * @brief The produced objects the object reads.
+     */
+    inputs: ProducedObjectRef[];
+    /**
+     * @brief The faults the object takes from what it reads, at any depth.
+     */
+    inherited: ProducedInheritedIssue[];
 }
 
 /**

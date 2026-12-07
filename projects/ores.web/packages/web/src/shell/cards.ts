@@ -315,14 +315,6 @@ export const CARDS = {
         permission: 'marketdata::market_observations:read',
         screenTitleKey: 'marketdata.fxMontage.title',
     },
-    curveAnalytics: {
-        titleKey: 'marketdata.curveAnalytics.title',
-        bodyKey: 'marketdata.curveAnalytics.lead',
-        to: PATHS.curveAnalytics,
-        icon: 'chart',
-        permission: 'marketdata::curve_snapshots:read',
-        screenTitleKey: 'marketdata.curveAnalytics.title',
-    },
     publishedCurves: {
         titleKey: 'marketdata.published.title',
         bodyKey: 'marketdata.published.lead',
@@ -609,7 +601,6 @@ const MARKETDATA_GROUPS = [
             'publishedIrSurfaces',
             'publications',
             'curveEvolution',
-            'curveAnalytics',
         ],
     },
     {

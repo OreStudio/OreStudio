@@ -49,7 +49,9 @@ test('a projection curve opens beside its funding curve, with what the pair teac
     await expect(projection).toBeVisible();
     await expect(projection.locator('[data-discounts-off]')).not.toBeEmpty();
     await projection.getByRole('link').click();
-    await expect(page).toHaveURL(/\/market-data\/curve-analytics\?curve=/);
+    await expect(page).toHaveURL(
+        /\/market-data\/(curve-analytics\?curve=|published-curves\/[^?]+\?party=[A-Z]+&tab=shape)/,
+    );
     const teaches = page.getByRole('region', { name: 'What the two curves teach' });
     await expect(teaches).toBeVisible();
     await expect(teaches).toContainText('discounts');

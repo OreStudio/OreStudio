@@ -32,6 +32,7 @@ import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
+import { CurveAnalyticsPanel } from './CurveAnalyticsPage.js';
 import { PublishedCompareTab } from './PublishedCompareTab.js';
 import { PublishedPointsTab } from './PublishedPointsTab.js';
 import {
@@ -246,6 +247,11 @@ export function PublishedCurvePage(): ReactNode {
                 <PublishedPointsTab
                     sets={loaded}
                     publishedCount={sets.data?.publishedCount ?? publishedSetsOf(loaded).length}
+                />
+            )}
+            {tab === SHAPE_TAB && record.derivation.config_id !== '' && (
+                <CurveAnalyticsPanel
+                    fixed={{ id: record.derivation.config_id, name: record.derivation.config_name }}
                 />
             )}
             {tab === 'compare' && <PublishedCompareTab sets={loaded} />}

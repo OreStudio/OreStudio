@@ -5615,6 +5615,9 @@ export const en: SourceCatalogue = {
             },
             object: {
                 notInUse: 'This set is not in use, so it states no health.',
+                noPage: 'This blueprint has no published set, so it has no page. Its analytics are drawn here.',
+                notHeld:
+                    'Your party does not hold the blueprint of this curve, so its analytics are not read here. A person of the party of the curve reads them on this tab.',
                 searchCut:
                     'The search for this object read {shown} of the {total} objects that match its name, and this set is not among them.',
                 effectiveHealth: 'Effective health',

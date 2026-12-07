@@ -84,6 +84,8 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The seven schedule tasks carry an empty =#+environment:=, where the story and the fixings task name =clever_dijkstra=. | the seven task pages of the schedule story | Declined | A BACKLOG task no environment has picked up states none: twenty-one other BACKLOG tasks of the sprint leave it empty, and the field is set when a task starts. |
+| 2 | The seven schedule tasks share =#+branch: feature/generate-a-trades-schedule=, a branch that does not exist, so a task with its own pull request would need its own branch. | the seven task pages of the schedule story | Fixed | The field is empty on all seven, so each task derives its own branch when it starts. |
+| 3 | The fixings story's Now says the first task is reviewed; check it is still true once this lands. | =a-partys-fixings-manager/story.org= | Declined | It is true: the first task merged as #5442 with its review recorded, and Next names the new task. |
 
 * Result

@@ -66,6 +66,11 @@ function GroupCards({ group }: { readonly group: CardGroup }): ReactNode {
     );
 }
 
+/** The cards of an area that has no groups: one run, with no heading. */
+function FlatCards({ ids }: { readonly ids: readonly CardId[] }): ReactNode {
+    return <Tiles tiles={useTiles(ids)} dense />;
+}
+
 /**
  * The cards of one area, as the area page draws them: the ones the person may
  * open, packed close together. An area with groups draws each group under its
@@ -73,10 +78,8 @@ function GroupCards({ group }: { readonly group: CardGroup }): ReactNode {
  * a screen card by its hue and its tag.
  */
 export function AreaCards({ area }: { readonly area: CardArea }): ReactNode {
-    const ids: readonly CardId[] = AREA_CARDS[area];
     const groups = AREA_GROUPS[area];
-    const tiles = useTiles(ids);
-    if (groups === undefined) return <Tiles tiles={tiles} dense />;
+    if (groups === undefined) return <FlatCards ids={AREA_CARDS[area]} />;
     return (
         <div className="space-y-8">
             {groups.map((group) => (

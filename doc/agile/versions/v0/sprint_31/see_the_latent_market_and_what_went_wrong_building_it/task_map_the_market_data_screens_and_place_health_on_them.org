@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: 3032D693-0D25-48F5-B1D3-64C31E628DB4
+:END:
+#+title: Task: Map the market data screens and place health on them
+#+description: The market data area is a flat grid of twenty cards, and the signed-off prototype would add a second list and a second page for objects the area already shows. Draw the map of the area in five groups, and redraw the wireframes of the prototype on the screens that exist, so that no function is lost and none is stated twice.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr: 5472
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reads one map of the market data area that says where each function of the signed-off prototype lives on the screens that exist, and the wireframes show it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- A design note holds the map: five groups, each screen in one group, and each function of the prototype on one screen.
+- The wireframes of the overall dashboard, of a list with its Health column and strip, and of an object page with its Dashboard, Shape, Building it and Made from tabs are redrawn on the screens that exist.
+- The journey See the latent market states the new places.
+- The two web tasks of the story are rewritten from the map.
+- The user signs the map off before a screen is built.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Cards of the market data area | 20 | Count the entries of =marketdata= in =AREA_CARDS=, =projects/ores.web/packages/web/src/shell/cards.ts= | 10b01a2c71 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5472][#5472]] | [agile] Plan the market data screens around what exists |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The group task and the fold task wait on the sign-off of the map and do not say so | the two task files | Accepted | Round 1 of pull request 5472. Both state it under Waiting on. |
+| 2 | The count of twenty cards has no source | this task | Accepted | The Measurements table states the count, its source and its commit. The functions of the curve analytics are listed when the map is drawn. |
+| 3 | The group task adds a rule on who sees a card | the group task | Accepted | The area page already has the rule. The criterion says that the groups keep it. |
+| 4 | The fold task does not say which tab an old address opens | the fold task | Accepted | It opens the Shape tab. |
+| 5 | The columns of the Status table are not aligned | the three task files | Declined | The generator writes the table. |
+| 6 | The trace of a quote is stated as last again | =story.org= | No change | The order of that task did not change. |
+
+* Result

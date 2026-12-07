@@ -8,7 +8,7 @@
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/grade-the-health-of-a-built-curve
-#+pr:
+#+pr: 5471
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -106,7 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5471][#5471]] | [marketdata] Grade the health of a built curve |
 
 * Review
 

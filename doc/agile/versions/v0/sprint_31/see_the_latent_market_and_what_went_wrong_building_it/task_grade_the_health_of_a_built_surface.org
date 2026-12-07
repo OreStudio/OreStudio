@@ -82,7 +82,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | An FX violation of a kind other than butterfly or calendar is dropped, so the surface grades green | =build_health.cpp= | Accepted | Round 1 of pull request 5468. A third measure, =other_arbitrage=, counts every other kind and grades red. A test covers it. |
+| 2 | The worst error and the count within tolerance both carry the list of pillars beyond tolerance | =build_health.cpp= | Declined | The dashboard states both numbers, and each tile names its cells. |
+| 3 | The worst error and the flags of the pillars can disagree | =build_health.hpp= | Accepted | The header states the case, and a test covers it. |
+| 4 | The source uses =std::move= and does not include =<utility>= | =build_health.cpp= | Accepted | Included. |
+| 5 | =at_most= and =at_least= are near-copies; the fallback of =to_string= has no reason stated | =build_health.cpp= | Accepted | One helper holds the rule, and a comment states the fallback. |
 
 * Result
 
@@ -92,9 +96,10 @@ The market data service states the health of a built surface.
   limit, the side of the limit the value must stay on, a unit, a grade, and the
   points of the object the measure names. =build_health= is the measures of one
   build and the worst grade among them. A grade is green, amber or red.
-- *An FX volatility surface* has six measures: whether the search converged,
+- *An FX volatility surface* has seven measures: whether the search converged,
   the worst fit error against the tolerance, the pillars within tolerance, the
-  butterfly arbitrage, the calendar arbitrage, and the pillars quoted.
+  butterfly arbitrage, the calendar arbitrage, an arbitrage of any other kind,
+  and the pillars quoted.
 - *An interest rate volatility surface* has four: the worst fit error, the
   cells within tolerance, the arbitrage, and the cells that lack a strike
   level.
@@ -107,7 +112,7 @@ The two functions are pure and take the facts a calibration states, so they
 read no store. Nothing calls them yet; the read of the produced objects is the
 next task.
 
-Eleven unit tests pass, 61 assertions, under the tag =[build_health]=. They
+Thirteen unit tests pass under the tag =[build_health]=. They
 cover a clean surface, a butterfly arbitrage, a pillar beyond tolerance, a
 missing pillar, a search that did not converge, the worst grade of two, and the
 same four cases of an interest rate surface.

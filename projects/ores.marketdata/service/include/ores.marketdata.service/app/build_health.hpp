@@ -81,8 +81,14 @@ ORES_MARKETDATA_SERVICE_EXPORT std::string_view to_string(health_grade grade);
  * @brief The health of an FX volatility surface, from what its calibration states.
  *
  * A pillar beyond the tolerance, a pillar no contributor quoted and a search
- * that did not converge are doubts, and grade amber. A calendar or a butterfly
- * arbitrage is a fault of the surface, and grades red.
+ * that did not converge are doubts, and grade amber. An arbitrage is a fault of
+ * the surface and grades red: a butterfly and a calendar arbitrage each have a
+ * measure, and a violation of any other kind is counted under a third, so no
+ * violation is read as none.
+ *
+ * The worst error is graded against the tolerance, and the pillars within
+ * tolerance are counted from the flag of each pillar. The caller states both
+ * from one fit; where they disagree, the worst error names no pillar.
  *
  * @param converged Whether the search stopped within its tolerance.
  * @param max_abs_error The largest absolute error of a pillar, in volatility.

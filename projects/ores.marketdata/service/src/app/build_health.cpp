@@ -17,6 +17,7 @@
  */
 #include "ores.marketdata.service/app/build_health.hpp"
 #include <algorithm>
+#include <utility>
 
 namespace ores::marketdata::service::app {
 
@@ -24,20 +25,31 @@ namespace {
 
 constexpr std::string_view volatility_unit = "volatility";
 
+build_measure measured(std::string code,
+                       double value,
+                       double limit,
+                       measure_sense sense,
+                       std::string_view unit,
+                       health_grade breach,
+                       std::vector<std::string> where) {
+    const bool held = sense == measure_sense::at_most ? value <= limit : value >= limit;
+    return {.code = std::move(code),
+            .value = value,
+            .limit = limit,
+            .sense = sense,
+            .unit = std::string(unit),
+            .grade = held ? health_grade::green : breach,
+            .where = held ? std::vector<std::string>{} : std::move(where)};
+}
+
 build_measure at_most(std::string code,
                       double value,
                       double limit,
                       std::string_view unit,
                       health_grade breach,
                       std::vector<std::string> where) {
-    const bool held = value <= limit;
-    return {.code = std::move(code),
-            .value = value,
-            .limit = limit,
-            .sense = measure_sense::at_most,
-            .unit = std::string(unit),
-            .grade = held ? health_grade::green : breach,
-            .where = held ? std::vector<std::string>{} : std::move(where)};
+    return measured(
+        std::move(code), value, limit, measure_sense::at_most, unit, breach, std::move(where));
 }
 
 build_measure at_least(std::string code,
@@ -46,14 +58,8 @@ build_measure at_least(std::string code,
                        std::string_view unit,
                        health_grade breach,
                        std::vector<std::string> where) {
-    const bool held = value >= limit;
-    return {.code = std::move(code),
-            .value = value,
-            .limit = limit,
-            .sense = measure_sense::at_least,
-            .unit = std::string(unit),
-            .grade = held ? health_grade::green : breach,
-            .where = held ? std::vector<std::string>{} : std::move(where)};
+    return measured(
+        std::move(code), value, limit, measure_sense::at_least, unit, breach, std::move(where));
 }
 
 build_health graded(std::vector<build_measure> measures) {
@@ -63,12 +69,28 @@ build_health graded(std::vector<build_measure> measures) {
     return health;
 }
 
+constexpr std::string_view butterfly_kind = "butterfly";
+constexpr std::string_view calendar_kind = "calendar";
+
 std::vector<std::string> expiries_of_kind(std::span<const messaging::fx_vol_violation> violations,
                                           std::string_view kind) {
     std::vector<std::string> expiries;
     for (const auto& violation : violations)
         if (violation.kind == kind)
             expiries.push_back(violation.expiry);
+    return expiries;
+}
+
+/**
+ * The violations of a kind this unit does not name. They are graded as the named
+ * kinds are, so a kind the calibration adds later is never read as no violation.
+ */
+std::vector<std::string>
+expiries_of_other_kinds(std::span<const messaging::fx_vol_violation> violations) {
+    std::vector<std::string> expiries;
+    for (const auto& violation : violations)
+        if (violation.kind != butterfly_kind && violation.kind != calendar_kind)
+            expiries.push_back(violation.kind + " " + violation.expiry);
     return expiries;
 }
 
@@ -87,6 +109,7 @@ std::string_view to_string(health_grade grade) {
         case health_grade::red:
             return "red";
     }
+    // A value outside the enumeration is read as the worst grade, never as a pass.
     return "red";
 }
 
@@ -105,8 +128,9 @@ build_health fx_vol_surface_health(bool converged,
     for (const auto& pillar : missing)
         unquoted.push_back(pillar.point);
 
-    auto butterflies = expiries_of_kind(violations, "butterfly");
-    auto calendars = expiries_of_kind(violations, "calendar");
+    auto butterflies = expiries_of_kind(violations, butterfly_kind);
+    auto calendars = expiries_of_kind(violations, calendar_kind);
+    auto others = expiries_of_other_kinds(violations);
     const auto quoted = static_cast<double>(pillars.size());
     const auto asked = quoted + static_cast<double>(missing.size());
 
@@ -133,6 +157,12 @@ build_health fx_vol_surface_health(bool converged,
                                "violations",
                                health_grade::red,
                                calendars));
+    measures.push_back(at_most("other_arbitrage",
+                               static_cast<double>(others.size()),
+                               0.0,
+                               "violations",
+                               health_grade::red,
+                               others));
     measures.push_back(
         at_least("pillars_quoted", quoted, asked, "pillars", health_grade::amber, unquoted));
     return graded(std::move(measures));

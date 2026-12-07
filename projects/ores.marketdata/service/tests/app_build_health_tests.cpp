@@ -137,6 +137,32 @@ TEST_CASE("a search that did not converge makes an fx surface amber", build_heal
     CHECK(measure_named(health, "search_converged").grade == health_grade::amber);
 }
 
+TEST_CASE("a violation of a kind the unit does not name still makes an fx surface red",
+          build_health_tags) {
+    const auto pillars = fx_pillars();
+    const std::vector<fx_vol_violation> violations{
+        {.kind = "vertical", .expiry = "3M", .description = "a kind added later"}};
+    const auto health = fx_vol_surface_health(true, 0.0003, fx_tolerance, pillars, violations, {});
+
+    CHECK(health.grade == health_grade::red);
+    const auto& other = measure_named(health, "other_arbitrage");
+    CHECK(other.grade == health_grade::red);
+    CHECK(other.where == std::vector<std::string>{"vertical 3M"});
+    CHECK(measure_named(health, "butterfly_arbitrage").grade == health_grade::green);
+}
+
+TEST_CASE("a worst error beyond the tolerance with no pillar flagged is amber and names no pillar",
+          build_health_tags) {
+    const auto pillars = fx_pillars();
+    const auto health = fx_vol_surface_health(true, 0.004, fx_tolerance, pillars, {}, {});
+
+    CHECK(health.grade == health_grade::amber);
+    const auto& worst = measure_named(health, "fit_error_worst");
+    CHECK(worst.grade == health_grade::amber);
+    CHECK(worst.where.empty());
+    CHECK(measure_named(health, "pillars_within_tolerance").grade == health_grade::green);
+}
+
 TEST_CASE("the health of a surface is its worst measure", build_health_tags) {
     const auto pillars = fx_pillars(0.004);
     const std::vector<fx_vol_violation> violations{

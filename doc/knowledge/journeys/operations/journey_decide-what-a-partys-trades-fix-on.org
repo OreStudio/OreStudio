@@ -161,8 +161,13 @@ The three subjects of the market data service are defined by
 - *The days the trades require.* No trade states a fixing schedule the platform
   can read, so the page cannot list the days nobody fixed. A person names the
   day. The list waits on the schedule engine.
-- *A fixing the platform holds no series for.* The dialog offers the series the
-  platform holds. A person who needs another fixing has no way to name it.
+- *A name for a fixing the platform holds no series for.* The dialog offers the
+  series the platform holds and the fixings the party already stated. A person
+  names any other fixing by its address, and the row shows that address,
+  because no series gives it a label. A person who may not read the platform's
+  series sees every fixing by its address.
+- *The trades a fixing affects, and the controls.* The second and third tabs are
+  drawn and not built.
 
 * Related journeys
 

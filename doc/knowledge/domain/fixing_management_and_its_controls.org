@@ -103,10 +103,10 @@ approval: a day stated that way fixes a trade as soon as its writer can write
 one. The two acts answer the same need under different controls, and this page
 records the older one as a gap rather than a design it endorses.
 
-The manager's screen is not yet built. Its first tab, the party's statements and
-the state of each, is argued by the journey
-[[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] and its prototype. The trades a fixing
-affects and the control reports are not designed. The listing of the days a
+The manager's screen is built under Operations with its first tab, the party's
+statements and the state of each, split by asset class. The journey
+[[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] and its prototype argue that tab. The
+trades a fixing affects and the control reports are not designed. The listing of the days a
 party's trades float on exists as a read over a leg's fixing schedule, and it
 lists no day for the trades the store holds, because no leg states a fixing
 schedule yet; an operator names the day.

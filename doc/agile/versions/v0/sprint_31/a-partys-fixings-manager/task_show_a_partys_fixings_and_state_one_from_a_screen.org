@@ -130,6 +130,12 @@ task and name that file in the Command column.
 | The request page read, over HTTP against the running service | =GET /api/requests/:id= of a waiting FX statement answers =fixingSubject= with the party's name, the address, the class, the day, the value, the state, and null for the platform's value and for what the day reads | =curl= with the session cookie | working tree after c5d0bd80f5 |
 | Whether the C++ server joined any kind's subject into one request's read before this task | it did not: only the page read joined the curve publish and the cut subjects, so an opened request of those kinds stated that the component held nothing. The read of one request now joins all three kinds through one helper | reading =request_routes.cpp= against =bff/src/inbox.ts= | c5d0bd80f5 |
 | What a fresh database made of the first list function | refused: a body in SQL is read at creation, before the inbox's tables exist | =compass db recreate= | 71053ba23e |
+| pgTAP cases with the rule that approved a fixing | 30, all passing | =run_tests.sh test/marketdata_party_fixing_test.sql= | 0722946078 |
+| C++ cases after the list carries the approval rule | 19 cases and 193 assertions for the acts, the list and the subject; 6 inbox route cases and 62 assertions; 4 fixing route cases and 104 assertions; 55 codec cases and 196 assertions; all passing | the four suites above | 0722946078 |
+| Web cases of the screen | 15 cases in =fixingsManager.test.tsx=, 8 of them the page's; the whole web suite passes; =tsc --build= clean | =vitest run= | 13fc53de0e |
+| The screen in a browser against the running service, as the tenant administrator in ACME Corporation UK plc | the list shows the party's rows with their states, among them one in force by the tenant's policy; the notice counts what waits per class; the class choice narrows the list; the dialog states an IR fixing named by its address and the row appears as waiting; a row opens its request with the fixing panel; the withdrawal dialog offers its two reasons | a headless Chromium script, removed after the run | 13fc53de0e |
+| What that person may read of the platform's series | nothing: the series read answers 403, so the dialog offers the party's own fixings and an address, and a row shows its address | the same script | 13fc53de0e |
+| Diagnostics the branch adds | 0 | =compass-ng check --ratchet origin/main= | 13fc53de0e |
 
 * Notes
 

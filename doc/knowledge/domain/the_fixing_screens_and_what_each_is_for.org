@@ -136,7 +136,7 @@ that list is where the system states it.
 | Fixing observations (system view) | The operation, the aggregate read, the C++ route, the BFF route and =FixingObservationsPage.tsx= | Journey and prototype signed off 2026-11-26; task STARTED |
 | Fixing series page | =FixingSeriesPage.tsx=, built and routed, opened by a row of the list | Its sprint task records that nothing linked to it until the list was built |
 | Public rates | =PublicRatesPage.tsx= and its record pages | Prototype and journey, both signed off |
-| Fixings manager | The party fixing and its withdrawal, the acts that state and withdraw one, the list with the state of each, and three routes; no screen | The controls page, the process page, the journey [[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] and its prototype |
+| Fixings manager | The party fixing and its withdrawal, the acts that state and withdraw one, the list with the state of each, three routes, and =FixingsManagerPage.tsx= under Operations with its first tab | The controls page, the process page, the journey [[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] and its prototype |
 | Control reports | Nothing | Named in the controls page, not designed |
 
 * Contradictions this note corrects

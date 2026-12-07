@@ -18,11 +18,14 @@
  *
  */
 #include "curve_publish_fixture.hpp"
+#include "ores.marketdata.core/repository/curve_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
+#include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
+#include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
@@ -210,6 +213,94 @@ TEST_CASE("an_apply_writes_the_curve_a_firing_built_instead_of_building_it_again
     const auto holds_planted = std::ranges::any_of(
         written, [](const auto& observation) { return observation.value == "0.5"; });
     CHECK(holds_planted);
+}
+
+namespace {
+
+/// The pillars the publish of the fixture's curve stored, as the read grades them.
+std::vector<ores::marketdata::service::app::curve_pillar>
+stored_pillars(const ores::database::context& ctx, const boost::uuids::uuid& config_id) {
+    ores::marketdata::messaging::curve_publishes_filter by_config;
+    by_config.bootstrap_config_id = config_id;
+    const auto records = ores::marketdata::repository::curve_publish_repository{}.read_latest(
+        ctx, 0, 10, {}, by_config);
+    REQUIRE(records.size() == 1);
+    return ores::utility::codec::json::read<
+        std::vector<ores::marketdata::service::app::curve_pillar>>(records.front().health_pillars);
+}
+
+}
+
+TEST_CASE("a_publish_of_one_curve_stores_the_pillars_of_the_curve_it_built", curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx =
+        f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
+
+    const auto answered = ores::marketdata::service::app::answer_publication(
+        ctx,
+        ores::marketdata::service::app::derived_kind::curve,
+        boost::uuids::to_string(f.config_id),
+        as_of,
+        {},
+        "A curve a person publishes",
+        {},
+        {},
+        "manual");
+    REQUIRE(answered.outcome == ores::marketdata::service::app::publication_outcome::published);
+
+    const auto pillars = stored_pillars(ctx, f.config_id);
+    const auto written =
+        ores::marketdata::repository::market_observation_repository{}.read_latest_for_series(
+            ctx, f.output_series_id);
+    REQUIRE_FALSE(pillars.empty());
+    CHECK(pillars.size() == written.size());
+    for (const auto& pillar : pillars) {
+        CHECK(pillar.discount_factor > 0.0);
+        CHECK(pillar.input_age_hours.has_value());
+    }
+}
+
+TEST_CASE("an_apply_stores_the_pillars_a_firing_stated", curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto configs = configs_of(*f.party, {f.config_id});
+    const auto built = curve_batch_service::build(*f.party, configs, as_of);
+    REQUIRE(built.outcomes.size() == 1);
+    REQUIRE(built.outcomes[0].status == curve_batch_status::solved);
+    REQUIRE_FALSE(built.outcomes[0].health_pillars.empty());
+
+    // A tenor no pillar of the fixture has. The record holds it only if the
+    // apply stores what the firing stated and does not build the curve again.
+    ores::marketdata::service::app::prepared_curve prepared;
+    prepared.config = configs.front();
+    prepared.as_of = as_of;
+    prepared.state = ores::marketdata::service::app::prepared_state::solved;
+    prepared.points = built.outcomes[0].points;
+    prepared.source_series_ids = built.outcomes[0].source_series_ids;
+    prepared.health_pillars = built.outcomes[0].health_pillars;
+    prepared.health_pillars.front().tenor = "planted";
+
+    const auto ctx =
+        f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
+    const auto answered = ores::marketdata::service::app::answer_publication(
+        ctx,
+        ores::marketdata::service::app::derived_kind::curve,
+        boost::uuids::to_string(f.config_id),
+        as_of,
+        {},
+        "A curve a firing built",
+        {},
+        {},
+        "manual",
+        &prepared);
+    REQUIRE(answered.outcome == ores::marketdata::service::app::publication_outcome::published);
+
+    const auto pillars = stored_pillars(ctx, f.config_id);
+    REQUIRE(pillars.size() == prepared.health_pillars.size());
+    CHECK(pillars.front().tenor == "planted");
 }
 
 TEST_CASE("an_apply_refuses_a_built_curve_that_is_not_the_one_it_applies", curve_batch_tags) {

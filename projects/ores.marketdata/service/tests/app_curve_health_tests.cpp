@@ -20,8 +20,10 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <cmath>
 #include <limits>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -367,4 +369,37 @@ TEST_CASE("the analytics of a curve state its pillars, with the age of each inpu
     CHECK_FALSE(has_curve_measure(health, "repricing_error_worst"));
     CHECK_FALSE(has_curve_measure(health, "move_worst"));
     CHECK(has_curve_measure(health, "input_age_oldest"));
+}
+
+TEST_CASE("the pillars of a build state the rates, and the age of each input it knows",
+          curve_health_tags) {
+    using namespace std::chrono;
+    using ores::analytics::quant::service::bootstrapped_point;
+    using ores::analytics::quant::service::day_count_convention_code;
+    const year_month_day start{2026y / 1 / 1};
+    const auto as_of = sys_days{start} + hours{12};
+    const std::vector<bootstrapped_point> points{
+        {.point_id = "1Y", .date = 2027y / 1 / 1, .discount_factor = std::exp(-0.04)},
+        {.point_id = "2Y", .date = 2028y / 1 / 1, .discount_factor = std::exp(-0.10)},
+        {.point_id = "3Y", .date = 2029y / 1 / 1, .discount_factor = 0.0}};
+    const std::unordered_map<std::string, system_clock::time_point> observed{
+        {"1Y", as_of - hours{2}}};
+
+    const auto pillars = ores::marketdata::service::app::curve_pillars_of(
+        points, observed, day_count_convention_code::A365F, start, as_of);
+
+    REQUIRE(pillars.size() == 3);
+    CHECK(pillars[0].tenor == "1Y");
+    CHECK(std::abs(pillars[0].zero_rate - 0.04) < 1.0e-12);
+    CHECK(std::abs(pillars[0].forward_rate - 0.04) < 1.0e-12);
+    REQUIRE(pillars[0].input_age_hours);
+    CHECK(std::abs(*pillars[0].input_age_hours - 2.0) < 1.0e-9);
+
+    CHECK(std::abs(pillars[1].zero_rate - 0.05) < 1.0e-12);
+    CHECK(std::abs(pillars[1].forward_rate - 0.06) < 1.0e-12);
+    CHECK_FALSE(pillars[1].input_age_hours);
+
+    CHECK(pillars[2].discount_factor == 0.0);
+    const auto health = curve_health(pillars);
+    CHECK(curve_measure(health, "discount_factor_positive").grade == health_grade::red);
 }

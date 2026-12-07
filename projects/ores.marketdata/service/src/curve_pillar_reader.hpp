@@ -50,6 +50,8 @@ namespace ores::marketdata::service {
  */
 struct ORES_MARKETDATA_SERVICE_EXPORT pillar_read final {
     std::unordered_map<std::string, double> rates_by_point_id;
+    /// The instant each pillar's quote was observed at, keyed as the rates are.
+    std::unordered_map<std::string, std::chrono::system_clock::time_point> observed_at_by_point_id;
     std::vector<std::string> series_ids;
 };
 

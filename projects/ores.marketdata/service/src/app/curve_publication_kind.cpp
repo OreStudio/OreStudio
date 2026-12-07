@@ -21,6 +21,7 @@
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.marketdata.core/repository/curve_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
+#include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/curve_notices.hpp"
 #include "ores.marketdata.service/app/curve_republish_service.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
@@ -31,6 +32,7 @@
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
+#include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/domain/protocol.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/string_generator.hpp>
@@ -471,11 +473,23 @@ public:
                                                   prepared->source_series_ids,
                                                   set.subject.as_of);
         }
-        return publish(tx, set);
+        return publish_set(tx, set, prepared ? &prepared->health_pillars : nullptr);
     }
 
     publication_facts publish(const ores::database::context& tx,
                               publication_facts set) const override {
+        return publish_set(tx, set, nullptr);
+    }
+
+    /**
+     * @brief Writes the record that publishes a set, with the facts its health is graded from.
+     *
+     * A firing states the facts of the curve it built. A person who publishes
+     * one curve states none, so the facts are built here at the as-of of the set.
+     */
+    publication_facts publish_set(const ores::database::context& tx,
+                                  publication_facts set,
+                                  const std::vector<curve_pillar>* built) const {
         ores::marketdata::repository::curve_publish_repository repo;
         const auto stored = repo.read_latest(tx, boost::uuids::to_string(set.publish_id));
         if (stored.empty())
@@ -487,6 +501,10 @@ public:
         // the version this one replaced and not the one it wrote.
         set.replaced_as_of = live_as_of(tx, record.output_series_id);
 
+        record.health_pillars = ores::utility::codec::json::write(
+            built ? *built :
+                    curve_republish_service::health_pillars(
+                        tx, record.bootstrap_config_id, record.as_of));
         record.published_at = set.published_at;
         record.published_by = set.published_by;
         record.publication_id = set.publication_id;

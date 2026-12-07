@@ -23,6 +23,7 @@
 #include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -113,6 +114,25 @@ public:
     republish(const context& ctx,
               const boost::uuids::uuid& bootstrap_config_id,
               std::chrono::system_clock::time_point as_of);
+
+    /**
+     * @brief The facts the health of a curve is graded from, for a curve no caller built.
+     *
+     * A person who publishes one curve builds it in the apply, which keeps the
+     * points and not the facts. This builds the curve once more at the same
+     * instant and writes nothing. The market is read as of that instant, so the
+     * pillars are those of the published points unless a quote stamped before
+     * the instant arrived between the two builds.
+     *
+     * A curve that waits states no pillar. A fault is not caught: the caller
+     * holds a transaction, and a fault of the store has already ended it, so
+     * the publish must fail on the fault and not on the statement after it.
+     *
+     * @throws std::invalid_argument or std::runtime_error as compute() does.
+     */
+    static std::vector<curve_pillar> health_pillars(const context& ctx,
+                                                    const boost::uuids::uuid& bootstrap_config_id,
+                                                    std::chrono::system_clock::time_point as_of);
 
     /**
      * @brief Writes the points a caller already built, without building them.

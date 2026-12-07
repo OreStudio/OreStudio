@@ -366,6 +366,7 @@ private:
                                                                  prepared_state::deferred;
         out.reason = built.reason;
         out.points = built.points;
+        out.health_pillars = built.health_pillars;
         out.source_series_ids = built.source_series_ids;
         return out;
     }

@@ -18,14 +18,20 @@
 #ifndef ORES_MARKETDATA_SERVICE_APP_BUILD_HEALTH_HPP
 #define ORES_MARKETDATA_SERVICE_APP_BUILD_HEALTH_HPP
 
+#include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
+#include "ores.analytics.quant/service/day_count_calculator.hpp"
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.service/export.hpp"
+#include "ores.utility/codec/wire_fields.hpp"
+#include <chrono>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <unordered_map>
 #include <vector>
 
 namespace ores::marketdata::service::app {
@@ -100,9 +106,9 @@ ORES_MARKETDATA_SERVICE_EXPORT build_health
 fx_vol_surface_health(bool converged,
                       double max_abs_error,
                       double tolerance,
-                      std::span<const messaging::fx_vol_pillar_fit> pillars,
-                      std::span<const messaging::fx_vol_violation> violations,
-                      std::span<const messaging::fx_vol_missing_pillar> missing);
+                      std::span<const ores::marketdata::messaging::fx_vol_pillar_fit> pillars,
+                      std::span<const ores::marketdata::messaging::fx_vol_violation> violations,
+                      std::span<const ores::marketdata::messaging::fx_vol_missing_pillar> missing);
 
 /**
  * @brief The health of an interest rate volatility surface, from what its
@@ -117,9 +123,9 @@ fx_vol_surface_health(bool converged,
 ORES_MARKETDATA_SERVICE_EXPORT build_health
 ir_vol_surface_health(double max_cell_error,
                       double tolerance,
-                      std::span<const messaging::ir_vol_cell_fit> cells,
-                      std::span<const messaging::ir_vol_violation> violations,
-                      std::span<const messaging::ir_vol_missing_cell> missing);
+                      std::span<const ores::marketdata::messaging::ir_vol_cell_fit> cells,
+                      std::span<const ores::marketdata::messaging::ir_vol_violation> violations,
+                      std::span<const ores::marketdata::messaging::ir_vol_missing_cell> missing);
 
 /**
  * @brief What a build states of one pillar of a curve.
@@ -151,6 +157,28 @@ struct curve_pillar final {
     /// turn of a year.
     bool expected_jump = false;
 };
+
+/**
+ * @brief The members of curve_pillar, as the record of a curve publish stores them.
+ *
+ * The names are the stored form of the pillars, so a change of one is a change
+ * of what an older record reads as.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<curve_pillar>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"tenor", &curve_pillar::tenor},
+        ::ores::utility::codec::field{"quoted", &curve_pillar::quoted},
+        ::ores::utility::codec::field{"year_fraction", &curve_pillar::year_fraction},
+        ::ores::utility::codec::field{"discount_factor", &curve_pillar::discount_factor},
+        ::ores::utility::codec::field{"zero_rate", &curve_pillar::zero_rate},
+        ::ores::utility::codec::field{"forward_rate", &curve_pillar::forward_rate},
+        ::ores::utility::codec::field{"repricing_error", &curve_pillar::repricing_error},
+        ::ores::utility::codec::field{"input_age_hours", &curve_pillar::input_age_hours},
+        ::ores::utility::codec::field{"prior_zero_rate", &curve_pillar::prior_zero_rate},
+        ::ores::utility::codec::field{"daily_volatility", &curve_pillar::daily_volatility},
+        ::ores::utility::codec::field{"expected_jump", &curve_pillar::expected_jump},
+    };
+}
 
 /**
  * @brief The limits a curve is graded against.
@@ -201,7 +229,30 @@ ORES_MARKETDATA_SERVICE_EXPORT build_health curve_health(std::span<const curve_p
  * that was asked and has no quote is not known here.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<curve_pillar>
-curve_pillars_of(const messaging::get_curve_analytics_response& analytics);
+curve_pillars_of(const ores::marketdata::messaging::get_curve_analytics_response& analytics);
+
+/**
+ * @brief The pillars of a curve as its build states them.
+ *
+ * The points are the ones the bootstrap solved, in the order of the pillars.
+ * The zero rate is continuously compounded from the start date, and the
+ * forward is the rate of the segment that ends at the pillar. The age of an
+ * input is the time from the instant its quote was observed at to the as-of of
+ * the build, and is left out for a pillar whose instant is not known. A point
+ * whose discount factor is not positive states no rate, and the forward of the
+ * pillar after it is the rate from the last pillar that stated one.
+ *
+ * The build states no repricing error, no volatility of a pillar and no rate
+ * of the set before, so the measures that need them are left out. Every point
+ * the bootstrap solved had a quote, so every pillar is quoted.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::vector<curve_pillar>
+curve_pillars_of(std::span<const ores::analytics::quant::service::bootstrapped_point> points,
+                 const std::unordered_map<std::string, std::chrono::system_clock::time_point>&
+                     observed_at_by_point_id,
+                 ores::analytics::quant::service::day_count_convention_code day_count,
+                 std::chrono::year_month_day start,
+                 std::chrono::system_clock::time_point as_of);
 
 }
 

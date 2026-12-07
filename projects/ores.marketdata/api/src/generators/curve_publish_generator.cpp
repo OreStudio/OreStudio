@@ -59,6 +59,7 @@ generate_synthetic_curve_publish(utility::generation::generation_context& ctx) {
     r.superseded_at = std::nullopt;
     r.superseded_by_request_id = std::nullopt;
     r.superseded_as_of = std::nullopt;
+    r.health_pillars = std::string("[]");
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

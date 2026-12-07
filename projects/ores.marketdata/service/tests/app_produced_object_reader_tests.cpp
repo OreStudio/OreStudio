@@ -17,11 +17,14 @@
  */
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/produced_object_reader.hpp"
 #include "ores.utility/codec/json_codec.hpp"
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <string>
+#include <utility>
 #include <vector>
 
 constexpr const char* produced_object_tags = "[produced_objects]";
@@ -39,7 +42,36 @@ using ores::marketdata::service::app::produced_asset_class;
 using ores::marketdata::service::app::produced_kind_code;
 using ores::marketdata::service::app::produced_object_facts;
 using ores::marketdata::service::app::produced_object_of;
+using ores::marketdata::service::app::curve_pillar;
 using ores::utility::codec::json::write;
+
+/**
+ * The pillars of a curve a market could state. A pillar whose forward is given
+ * breaks the floor of the forward rate.
+ */
+std::vector<curve_pillar> curve_pillars(double last_forward = 0.0451) {
+    const std::vector<std::pair<std::string, double>> shape{
+        {"1M", 0.0410}, {"1Y", 0.0440}, {"5Y", 0.0432}, {"10Y", 0.0451}};
+    const std::vector<double> years{1.0 / 12.0, 1.0, 5.0, 10.0};
+    std::vector<curve_pillar> pillars;
+    for (std::size_t i = 0; i < shape.size(); ++i)
+        pillars.push_back({.tenor = shape[i].first,
+                           .year_fraction = years[i],
+                           .discount_factor = 0.9,
+                           .zero_rate = shape[i].second,
+                           .forward_rate = shape[i].second,
+                           .input_age_hours = 1.0});
+    pillars.back().forward_rate = last_forward;
+    return pillars;
+}
+
+produced_object_facts curve_facts(const std::vector<curve_pillar>& pillars) {
+    return {.kind = derived_kind::curve,
+            .name = "USD-SOFR",
+            .subject_id = "config-usd",
+            .party_id = "party-1",
+            .fits = write(pillars)};
+}
 
 produced_object_facts fx_surface_facts(const std::vector<fx_vol_violation>& violations = {}) {
     const std::vector<fx_vol_pillar_fit> pillars{
@@ -346,4 +378,60 @@ TEST_CASE("two sets of one subject and party are both answered, each with its ow
     CHECK(objects[0].health == "green");
     CHECK(objects[1].own_health == "red");
     CHECK(objects[1].health == "red");
+}
+
+TEST_CASE("a curve is graded from the pillars its publish stored", produced_object_tags) {
+    const auto sound = produced_object_of(curve_facts(curve_pillars()));
+    CHECK(sound.health == "green");
+    CHECK_FALSE(sound.measures.empty());
+
+    const auto faulty = produced_object_of(curve_facts(curve_pillars(-0.5)));
+    CHECK(faulty.health == "red");
+    const auto floor = std::ranges::find(
+        faulty.measures, "forward_floor", &ores::marketdata::messaging::produced_measure::code);
+    REQUIRE(floor != faulty.measures.end());
+    CHECK(floor->grade == "red");
+    CHECK(floor->where == std::vector<std::string>{"10Y"});
+}
+
+TEST_CASE("a curve whose publish stored no pillar has no health, and one not legible is red",
+          produced_object_tags) {
+    CHECK(produced_object_of(curve_facts({})).health == "none");
+
+    auto facts = curve_facts(curve_pillars());
+    facts.fits = "{";
+    const auto illegible = produced_object_of(facts);
+    CHECK(illegible.health == "red");
+    REQUIRE(illegible.measures.size() == 1);
+}
+
+TEST_CASE("a ladder and its surface inherit the fault of a curve, with the curve as the source",
+          produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{
+        derived_kind::curve, derived_kind::fx_forward, derived_kind::fx_vol_surface};
+    produced_object_facts ladder{
+        .kind = derived_kind::fx_forward,
+        .name = "EUR/USD",
+        .subject_id = "EUR/USD",
+        .party_id = "party-1",
+        .inputs = {{.kind = derived_kind::curve, .subject_id = "config-usd"}}};
+    auto surface = fx_surface_facts();
+    surface.subject_id = "blueprint-a";
+    surface.party_id = "party-1";
+    surface.inputs = {{.kind = derived_kind::fx_forward, .subject_id = "EUR/USD"}};
+    const std::vector<produced_object_facts> facts{
+        curve_facts(curve_pillars(-0.5)), ladder, surface};
+    const auto objects = produced_objects_of(facts, kinds);
+
+    REQUIRE(objects.size() == 3);
+    CHECK(objects[1].own_health == "none");
+    CHECK(objects[1].health == "red");
+    CHECK(objects[2].own_health == "green");
+    CHECK(objects[2].health == "red");
+    REQUIRE_FALSE(objects[2].inherited.empty());
+    const auto& issue = objects[2].inherited.front();
+    CHECK(issue.source.name == "USD-SOFR");
+    CHECK(issue.measure == "forward_floor");
+    CHECK(issue.chain.size() == 2);
 }

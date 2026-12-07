@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/store-the-measures-of-a-curve-with-its-build
+#+pr: 5478
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,19 +26,19 @@ A curve of the list states its measures and its grade, read from what its build 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
-- The build of a curve grades it with curve_health from the pillars the bootstrap holds, and stores the measures on the curve publish record.
-- The read of the produced objects reads the stored measures, so a curve no longer answers the health none.
+- The build of a curve states the facts of each pillar from the points the bootstrap holds, and the publish stores them on the curve publish record.
+- The read of the produced objects grades the stored pillars with curve_health, so a curve no longer answers the health none.
 - A forward ladder and an FX volatility surface inherit a fault of a curve, with the curve as the source.
-- A curve built before this change states no measure and answers none, and is not read as green.
+- A curve whose publish stored no pillar states no measure and answers none, and is not read as green.
 - A live read on a provisioned Acme tenant is checked against the store, and the count of curves by health is stated.
 
 * Plan
@@ -83,12 +83,84 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5478][#5478]] | [marketdata] Store the pillars of a curve with its build and grade them |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The rebuild for a publish of one curve catches every fault inside the publish transaction, so a fault of the store fails the next statement and not itself | =curve_republish_service.cpp= | Accepted | Round 1 of pull request 5478. No fault is caught. A curve that waits stores no pillar and logs a warning. |
+| 2 | The publish of one curve has no test and no live evidence | =curve_batch_service_tests.cpp= | Accepted | Two tests: a publish of one curve stores the pillars of the curve it built, and an apply stores the pillars a firing stated. The build stays inside the apply: the lifecycle passes nothing from its prepare to its publish. |
+| 3 | The rebuilt pillars can differ from the published points | =curve_republish_service.hpp= | Accepted | The comment states when. |
+| 4 | An empty array means both no fact and a curve that waits | =curve_republish_service.cpp= | No change | A curve that waits logs a warning. |
+| 5 | The column is not null with no default in the create script | the curve publish model | No change | The domain type defaults it to an empty array, and the recreated database took 190 sets. |
+| 6 | A non-positive discount factor makes the next forward span two segments | =build_health.hpp= | Accepted | The comment states it; the test of the pillars of a build holds such a point. |
+| 7 | An age can be negative | =build_health.cpp= | No change | The measure inputs_after_the_as_of grades it and has its test. |
+| 8 | Long qualified names and two includes in the health header | =build_health.hpp= | Declined | The header is included where a second messaging namespace is in scope, and the build failed without the names. The signature takes an enumeration by value. |
 
 * Result
+
+A curve of the list is now graded, and the objects that read it inherit its
+faults.
+
+- *What is stored.* The curve publish record holds =health_pillars=, a JSON
+  array with one entry for each pillar the bootstrap solved: tenor, year
+  fraction, discount factor, zero rate, forward rate and the age of its input.
+  The pillars are stored and the grade is not: the read grades them, as it
+  grades a surface from its calibration, so a change of a limit changes every
+  answer with no rebuild. The acceptance first said the measures are stored,
+  and was corrected.
+- *Where the facts come from.* The build holds the solved points and the
+  quotes it read. The read of the pillar rates now also keeps the instant of
+  each quote, and =curve_pillars_of= states the pillars from those in memory.
+  A firing carries the pillars of each curve to its publish. A person who
+  publishes one curve has none in hand, so that publish builds the curve once
+  more; a curve that waits or breaks there stores no pillar.
+- *The read.* A curve with stored pillars is graded by =curve_health=. A
+  record with no pillar answers =none=. A record that cannot be read is red.
+
+A first version graded each curve through the analytics read at its publish.
+It was dropped for two reasons found on Acme. The analytics read repeats the
+bootstrap and two reads of the whole market for each curve. It also takes the
+instant of a quote from the observation table alone, and the quotes are in the
+tick store, so every curve stated an input age of 57 years and read amber. The
+fault of the analytics read is filed as a capture.
+
+Proved on a recreated and provisioned Acme tenant, as its tenant
+administrator, through the shell command:
+
+| Read | Answer |
+|------+--------|
+| curve sets in use in the store | 190, each with 7 pillars; none with no pillar |
+| stored input ages | 1330 pillars, every one with an age, from 0 to 0.036 hours |
+| curves of the session's party | 152: green 140, amber 12, red 0, none 0 |
+| the amber curve COP-IBR | =forward_jump_worst= 0.0233 against 0.02, at the pillar 30Y |
+| every object | 452: green 276, amber 36, none 140, red 0 |
+| amber FX surfaces | 8, each green on its own grade |
+| the surface EURTRY_SSVI | inherits =forward_jump_worst= from the curve TRY-TLREF through the ladder EUR/TRY |
+
+The 36 amber objects are the 12 curves, 16 forward ladders and 8 surfaces that
+read them. The 140 objects with no health are forward ladders that read sound
+curves: a ladder states no measure of its own.
+
+The suites pass: the health, curve build and publication suites together, 125
+cases and 873 assertions; every test named for a curve in the service, core
+and api test programs.
+
+The rise of =curve_publish= over its ceiling is recorded in the wide types
+check with its reason. The alternative is a record of its own for the pillars,
+and the choice is the product owner's.
+
+Limits.
+
+- *The cost was not measured.* The Acme step took 667 seconds against 277
+  before this story, with a load average of 25 to 36 on the machine. The first
+  version took 625 seconds under the same load, so the difference from 277 is
+  not shown to come from this change. A firing reads nothing more than before.
+- *No rate of the set before is stored*, so the measure of the unmoved pillars
+  is not stated for a curve. No repricing error and no volatility of a pillar
+  are stated by the build, so those measures are left out as well.
+- *A projection reads its funding curve*, and the list does not name that
+  curve as an input, so a projection inherits nothing from it.
+- *An input with no set in use is still named by its subject.* The note above
+  asked for its name here; it was not done.

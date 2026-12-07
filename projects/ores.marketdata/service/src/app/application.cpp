@@ -68,6 +68,8 @@
 #include "ores.marketdata.service/messaging/observation_lineage_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/pair_levels_handler.hpp"
 #include "ores.marketdata.service/messaging/party_demand_handler.hpp"
+#include "ores.marketdata.service/messaging/party_fixing_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/party_fixing_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/provider_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/provisioning_step_registrar.hpp"
 #include "ores.marketdata.service/messaging/publish_due_curves_handler.hpp"
@@ -257,6 +259,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
         mdsm::register_fx_forward_publish_point_event_mapping(event_source, event_bus, nats);
     auto fx_forward_publish_spot_sub =
         mdsm::register_fx_forward_publish_spot_event_mapping(event_source, event_bus, nats);
+    auto party_fixing_sub =
+        mdsm::register_party_fixing_event_mapping(event_source, event_bus, nats);
 
     // A route, a subscription, a source, a vendor instrument or a mapping changes what the loop
     // maps and to whom it stores, and what each adapter is asked to publish. Each of them
@@ -522,6 +526,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                                  mm::set_withdrawal_handler h(n, c, v);
                                                  h.withdraw(std::move(msg));
                                              }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::state_party_fixing_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.state(std::move(msg));
+                                  }));
             subs.push_back(n.queue_subscribe(std::string(mm::publish_curve_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {

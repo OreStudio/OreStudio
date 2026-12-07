@@ -584,6 +584,12 @@ BEGIN
     -- A day the source never stated is the party's operations that states it, with
     -- the reason and an explanation, and releases it again.
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'Operations', 'marketdata::market_fixings:write');
+    -- *State a party's fixing*: Operations is the maker and Operations is the
+    -- checker, through inbox::approvals:decide_operations, which the role holds
+    -- already. The four eyes are the request's own rule: the person who decides
+    -- is never the person who asked.
+    PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'Operations', 'marketdata::party_fixings:read');
+    PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'Operations', 'marketdata::party_fixings:state');
     -- The currency junctions: a currency's calendars, issuing countries,
     -- currency groups and pair conventions are managed with the currency.
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'Operations', 'refdata::currency_calendars:read');

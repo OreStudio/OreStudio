@@ -47,6 +47,7 @@ set(files
     "market_series_asset_class_commands_tests.cpp"
     "market_series_commands_tests.cpp"
     "observation_lineage_commands_tests.cpp"
+    "party_fixing_commands_tests.cpp"
     "provider_commands_tests.cpp"
     "provider_terms_operations_operations_commands_tests.cpp"
     "rate_card_component_commands_tests.cpp"

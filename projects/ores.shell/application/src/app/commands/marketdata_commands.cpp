@@ -49,6 +49,7 @@
 #include "ores.shell/app/commands/marketdata/market_series_commands.hpp"
 #include "ores.shell/app/commands/marketdata/observation_lineage_commands.hpp"
 #include "ores.shell/app/commands/marketdata/oresmd_index_commands.hpp"
+#include "ores.shell/app/commands/marketdata/party_fixing_commands.hpp"
 #include "ores.shell/app/commands/marketdata/series_classification_rule_commands.hpp"
 #include "ores.shell/app/commands/marketdata/series_identity_shape_commands.hpp"
 #include "ores.shell/app/commands/marketdata/series_identity_shape_entry_commands.hpp"
@@ -229,6 +230,7 @@ void marketdata_commands::register_commands(cli::Menu& root_menu, nats_client& s
     fx_forward_publish_commands::register_commands(root_menu, session);
     fx_forward_publish_point_commands::register_commands(root_menu, session);
     fx_forward_publish_spot_commands::register_commands(root_menu, session);
+    party_fixing_commands::register_commands(root_menu, session);
     fx_vol_surface_calibration_commands::register_commands(root_menu, session);
     fx_vol_surface_publish_commands::register_commands(root_menu, session);
     ir_vol_surface_calibration_commands::register_commands(root_menu, session);

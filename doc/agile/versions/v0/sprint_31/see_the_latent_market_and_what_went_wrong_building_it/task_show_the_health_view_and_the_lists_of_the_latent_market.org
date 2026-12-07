@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/show-the-health-view-and-the-lists-of-the-latent-market
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -28,7 +28,7 @@ map places them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
 | Now          | Not yet started.                       |
 | Waiting on   | The task Read the produced objects of a party with their health. |

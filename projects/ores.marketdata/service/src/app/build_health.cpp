@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <utility>
 
@@ -102,6 +103,14 @@ std::string cell_named(const std::string& expiry, const std::string& term) {
 }
 
 constexpr std::string_view rate_unit = "rate";
+
+/**
+ * The size of a number a build states. A number that is not finite is no
+ * measurement, and is read as beyond every limit.
+ */
+double size_of(double value) {
+    return std::isfinite(value) ? std::abs(value) : std::numeric_limits<double>::infinity();
+}
 constexpr std::string_view pillar_unit = "pillars";
 
 /**
@@ -281,7 +290,7 @@ build_health curve_health(std::span<const curve_pillar> pillars,
         if (!pillar.repricing_error)
             continue;
         any_error = true;
-        const double error = std::abs(*pillar.repricing_error);
+        const double error = size_of(*pillar.repricing_error);
         worst_error = std::max(worst_error, error);
         if (error > limits.repricing_tolerance)
             not_repriced.push_back(pillar.tenor);
@@ -294,55 +303,72 @@ build_health curve_health(std::span<const curve_pillar> pillars,
                                    health_grade::amber,
                                    std::move(not_repriced)));
 
-    std::vector<std::string> impossible;
-    for (const auto& pillar : quoted)
-        if (pillar.forward_rate < limits.forward_floor || !(pillar.discount_factor > 0.0))
-            impossible.push_back(pillar.tenor);
+    std::vector<std::string> below_floor;
+    std::vector<std::string> not_positive;
+    for (const auto& pillar : quoted) {
+        if (!(pillar.forward_rate >= limits.forward_floor) || !std::isfinite(pillar.forward_rate))
+            below_floor.push_back(pillar.tenor);
+        if (!(pillar.discount_factor > 0.0) || !std::isfinite(pillar.discount_factor))
+            not_positive.push_back(pillar.tenor);
+    }
     measures.push_back(at_most("forward_floor",
-                               static_cast<double>(impossible.size()),
+                               static_cast<double>(below_floor.size()),
                                0.0,
                                pillar_unit,
                                health_grade::red,
-                               impossible));
-
-    double worst_jump = 0.0;
-    std::vector<std::string> jumps;
-    for (std::size_t i = 1; i < quoted.size(); ++i) {
-        if (quoted[i].expected_jump)
-            continue;
-        const double jump = std::abs(quoted[i].forward_rate - quoted[i - 1].forward_rate);
-        worst_jump = std::max(worst_jump, jump);
-        if (jump > limits.forward_jump)
-            jumps.push_back(quoted[i].tenor);
-    }
-    measures.push_back(at_most("forward_jump_worst",
-                               worst_jump,
-                               limits.forward_jump,
-                               rate_unit,
-                               health_grade::amber,
-                               std::move(jumps)));
-
-    auto shapes = shapes_without_information(quoted, limits.same_rate);
-    measures.push_back(at_most("shapes_without_information",
-                               static_cast<double>(shapes.size()),
+                               below_floor));
+    measures.push_back(at_most("discount_factor_positive",
+                               static_cast<double>(not_positive.size()),
                                0.0,
-                               "shapes",
-                               health_grade::amber,
-                               shapes));
+                               pillar_unit,
+                               health_grade::red,
+                               not_positive));
+
+    if (quoted.size() >= 2) {
+        double worst_jump = 0.0;
+        std::vector<std::string> jumps;
+        for (std::size_t i = 1; i < quoted.size(); ++i) {
+            if (quoted[i].expected_jump)
+                continue;
+            const double jump = size_of(quoted[i].forward_rate - quoted[i - 1].forward_rate);
+            worst_jump = std::max(worst_jump, jump);
+            if (jump > limits.forward_jump)
+                jumps.push_back(quoted[i].tenor);
+        }
+        measures.push_back(at_most("forward_jump_worst",
+                                   worst_jump,
+                                   limits.forward_jump,
+                                   rate_unit,
+                                   health_grade::amber,
+                                   std::move(jumps)));
+    }
+
+    if (quoted.size() >= 3) {
+        auto shapes = shapes_without_information(quoted, limits.same_rate);
+        measures.push_back(at_most("shapes_without_information",
+                                   static_cast<double>(shapes.size()),
+                                   0.0,
+                                   "shapes",
+                                   health_grade::amber,
+                                   shapes));
+    }
 
     measures.push_back(at_least("pillars_quoted",
                                 static_cast<double>(quoted.size()),
-                                static_cast<double>(pillars.size()),
+                                std::max(1.0, static_cast<double>(pillars.size())),
                                 pillar_unit,
-                                health_grade::amber,
+                                quoted.empty() ? health_grade::red : health_grade::amber,
                                 std::move(unquoted)));
 
     std::optional<double> oldest;
     std::optional<double> newest;
     std::vector<std::string> old_inputs;
+    std::vector<std::string> later_inputs;
     for (const auto& pillar : quoted) {
         if (!pillar.input_age_hours)
             continue;
+        if (*pillar.input_age_hours < 0.0)
+            later_inputs.push_back(pillar.tenor);
         oldest = std::max(oldest.value_or(*pillar.input_age_hours), *pillar.input_age_hours);
         newest = std::min(newest.value_or(*pillar.input_age_hours), *pillar.input_age_hours);
         if (*pillar.input_age_hours > limits.input_age_hours)
@@ -355,6 +381,12 @@ build_health curve_health(std::span<const curve_pillar> pillars,
                                    "hours",
                                    health_grade::amber,
                                    old_inputs));
+        measures.push_back(at_most("inputs_after_the_as_of",
+                                   static_cast<double>(later_inputs.size()),
+                                   0.0,
+                                   pillar_unit,
+                                   health_grade::amber,
+                                   later_inputs));
         measures.push_back(at_most("input_age_newest",
                                    *newest,
                                    limits.input_age_hours,
@@ -372,7 +404,7 @@ build_health curve_health(std::span<const curve_pillar> pillars,
         if (!pillar.prior_zero_rate)
             continue;
         any_prior = true;
-        const double move = std::abs(pillar.zero_rate - *pillar.prior_zero_rate);
+        const double move = size_of(pillar.zero_rate - *pillar.prior_zero_rate);
         if (move <= limits.same_rate)
             unmoved.push_back(pillar.tenor);
         if (!pillar.daily_volatility || !(*pillar.daily_volatility > 0.0))
@@ -417,7 +449,7 @@ curve_pillars_of(const messaging::get_curve_analytics_response& analytics) {
         if (market != analytics.market_pillars.end()) {
             const std::chrono::duration<double, std::ratio<3600>> age =
                 analytics.as_of - market->as_of;
-            pillar.input_age_hours = std::max(0.0, age.count());
+            pillar.input_age_hours = age.count();
         }
         pillars.push_back(std::move(pillar));
     }

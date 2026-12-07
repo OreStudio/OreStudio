@@ -17,8 +17,10 @@
  */
 #include "ores.marketdata.service/app/build_health.hpp"
 #include <algorithm>
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -77,7 +79,7 @@ TEST_CASE("a curve a market could state is green on every measure", curve_health
     const auto health = curve_health(healthy_curve());
 
     CHECK(health.grade == health_grade::green);
-    CHECK(health.measures.size() == 9);
+    CHECK(health.measures.size() == 11);
     for (const auto& measure : health.measures) {
         CHECK(measure.grade == health_grade::green);
         CHECK(measure.where.empty());
@@ -92,7 +94,7 @@ TEST_CASE("an input that does not reprice makes a curve amber and names the pill
 
     CHECK(health.grade == health_grade::amber);
     const auto& measure = curve_measure(health, "repricing_error_worst");
-    CHECK(measure.value == 0.0003);
+    CHECK(measure.value == Catch::Approx(0.0003));
     CHECK(measure.where == where_list{"1Y"});
 }
 
@@ -112,7 +114,8 @@ TEST_CASE("a discount factor that is not positive makes a curve red", curve_heal
     const auto health = curve_health(pillars);
 
     CHECK(health.grade == health_grade::red);
-    CHECK(curve_measure(health, "forward_floor").where == where_list{"10Y"});
+    CHECK(curve_measure(health, "discount_factor_positive").where == where_list{"10Y"});
+    CHECK(curve_measure(health, "forward_floor").grade == health_grade::green);
 }
 
 TEST_CASE("a negative forward above the floor is not a fault", curve_health_tags) {
@@ -188,8 +191,67 @@ TEST_CASE("a curve of two pillars is not tested for its shape", curve_health_tag
     auto pillars = healthy_curve();
     pillars.resize(2);
 
-    CHECK(curve_measure(curve_health(pillars), "shapes_without_information").grade ==
-          health_grade::green);
+    const auto health = curve_health(pillars);
+    CHECK_FALSE(has_curve_measure(health, "shapes_without_information"));
+    CHECK(has_curve_measure(health, "forward_jump_worst"));
+}
+
+TEST_CASE("a curve of one pillar is not tested for a jump of its forward", curve_health_tags) {
+    auto pillars = healthy_curve();
+    pillars.resize(1);
+    const auto health = curve_health(pillars);
+
+    CHECK_FALSE(has_curve_measure(health, "forward_jump_worst"));
+    CHECK(health.grade == health_grade::green);
+}
+
+TEST_CASE("a curve with no pillar is red", curve_health_tags) {
+    const auto health = curve_health({});
+
+    CHECK(health.grade == health_grade::red);
+    CHECK(curve_measure(health, "pillars_quoted").grade == health_grade::red);
+}
+
+TEST_CASE("a curve whose pillars all lack a quote is red", curve_health_tags) {
+    const std::vector<curve_pillar> pillars{{.tenor = "1M", .quoted = false},
+                                            {.tenor = "3M", .quoted = false}};
+    const auto health = curve_health(pillars);
+
+    CHECK(health.grade == health_grade::red);
+    CHECK(curve_measure(health, "pillars_quoted").where == where_list{"1M", "3M"});
+}
+
+TEST_CASE("a number that is not finite is a breach and never green", curve_health_tags) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+
+    auto forward = healthy_curve();
+    forward[1].forward_rate = nan;
+    const auto no_forward = curve_health(forward);
+    CHECK(no_forward.grade == health_grade::red);
+    CHECK(curve_measure(no_forward, "forward_floor").where == where_list{"3M"});
+    CHECK(curve_measure(no_forward, "forward_jump_worst").grade == health_grade::amber);
+
+    auto factor = healthy_curve();
+    factor[1].discount_factor = nan;
+    CHECK(curve_measure(curve_health(factor), "discount_factor_positive").grade ==
+          health_grade::red);
+
+    auto error = healthy_curve();
+    error[1].repricing_error = nan;
+    CHECK(curve_measure(curve_health(error), "repricing_error_worst").grade == health_grade::amber);
+
+    auto zero = healthy_curve();
+    zero[1].zero_rate = nan;
+    CHECK(curve_measure(curve_health(zero), "move_worst").grade == health_grade::amber);
+}
+
+TEST_CASE("an input observed after the as-of is counted and not read as fresh", curve_health_tags) {
+    auto pillars = healthy_curve();
+    pillars[2].input_age_hours = -5.0;
+    const auto health = curve_health(pillars);
+
+    CHECK(health.grade == health_grade::amber);
+    CHECK(curve_measure(health, "inputs_after_the_as_of").where == where_list{"1Y"});
 }
 
 TEST_CASE("a pillar with no quote makes a curve amber and takes no part in the other measures",
@@ -253,7 +315,7 @@ TEST_CASE("a measure whose facts no pillar holds is left out and not read as gre
     }
     const auto health = curve_health(pillars);
 
-    CHECK(health.measures.size() == 4);
+    CHECK(health.measures.size() == 5);
     CHECK_FALSE(has_curve_measure(health, "repricing_error_worst"));
     CHECK_FALSE(has_curve_measure(health, "input_age_oldest"));
     CHECK_FALSE(has_curve_measure(health, "move_worst"));

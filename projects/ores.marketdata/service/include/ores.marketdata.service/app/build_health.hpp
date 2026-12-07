@@ -177,13 +177,15 @@ struct curve_health_limits final {
  * @brief The health of a curve, from what its build states of each pillar.
  *
  * A forward below the floor and a discount factor that is not positive are
- * faults of the curve, and grade red. The other measures are doubts, and grade
- * amber: an input that does not reprice, a forward that jumps, a pillar with
- * no quote, an old input, a wild move, a pillar that did not move, and a curve
- * that is flat or a straight line through its end pillars, which a market
- * never states.
+ * faults of the curve, and grade red. A curve with no quoted pillar is no
+ * curve, and grades red. A number that is not finite is read as a breach. The other measures are
+ * doubts, and grade amber: an input that does not reprice, a forward that jumps, a pillar with no
+ * quote, an old input, a wild move, a pillar that did not move, and a curve that is flat or a
+ * straight line through its end pillars, which a market never states.
  *
- * A measure whose facts no pillar holds is left out, and never read as green.
+ * A measure whose facts no pillar holds is left out, and never read as green:
+ * the forward jump needs two quoted pillars and the shape needs three. An
+ * input observed after the as-of has a negative age and is counted.
  */
 ORES_MARKETDATA_SERVICE_EXPORT build_health curve_health(std::span<const curve_pillar> pillars,
                                                          const curve_health_limits& limits = {});
@@ -194,7 +196,9 @@ ORES_MARKETDATA_SERVICE_EXPORT build_health curve_health(std::span<const curve_p
  * A bootstrapped point and the market pillar of its tenor are one pillar. The
  * age of an input is the time from its observation to the as-of of the read.
  * The analytics state no repricing error and no volatility of a pillar, so the
- * measures that need them are left out of the health of the curve.
+ * measures that need them are left out of the health of the curve. They state
+ * only the pillars that were built, so every pillar is quoted and a pillar
+ * that was asked and has no quote is not known here.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<curve_pillar>
 curve_pillars_of(const messaging::get_curve_analytics_response& analytics);

@@ -656,6 +656,30 @@ BEGIN
         40
     );
 
+    -- Why an authorised fixing leaves force. They apply to the withdrawal and
+    -- not to a statement, so they are the delete of the category.
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.stated_in_error',
+        'The fixing was stated in error',
+        'fixing',
+        false,  -- not for new
+        false,  -- not for amend
+        true,   -- applies to delete
+        true,   -- commentary required
+        50
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'fixing.platform_value_arrived',
+        'The platform now states the day, and the party reads that value',
+        'fixing',
+        false,  -- not for new
+        false,  -- not for amend
+        true,   -- applies to delete
+        true,   -- commentary required
+        60
+    );
+
     -- =============================================================================
     -- Summary
     -- =============================================================================

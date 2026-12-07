@@ -80,8 +80,50 @@ export interface StatePartyFixingResponse {
     message: string;
 }
 
+/**
+ * @brief Asks for an authorised party fixing to be taken out of force.
+ *
+ * The fixing stays in force when this answers: the withdrawal waits on a
+ * decider who is not the caller. A fixing that is not in force, or that a
+ * withdrawal already names, is refused, and the refusal says which it found.
+ */
+export interface WithdrawPartyFixingRequest {
+    /**
+     * @brief The approval request of the fixing to take out of force.
+     */
+    fixing_request_id: string;
+    /**
+     * @brief Why the fixing leaves force: a change reason of the fixing category.
+     */
+    reason_code: string;
+    /**
+     * @brief Why the fixing leaves force, in the person's own words.
+     */
+    explanation: string;
+}
+
+/**
+ * @brief What the withdrawal came to, in the words a screen shows.
+ */
+export interface WithdrawPartyFixingResponse {
+    /**
+     * @brief The approval request the withdrawal raised, when it succeeded.
+     */
+    request_id: string;
+    /**
+     * @brief The state the request was raised in, when it succeeded.
+     */
+    state_code: string;
+    success: boolean;
+    /**
+     * @brief The reason a withdrawal was refused. Empty on success.
+     */
+    message: string;
+}
+
 export const subjects = {
     state_party_fixing_request: 'marketdata.v1.ops.state_party_fixing',
+    withdraw_party_fixing_request: 'marketdata.v1.ops.withdraw_party_fixing',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -90,4 +132,5 @@ export const subjects = {
  */
 export const requiresSession = {
     state_party_fixing_request: true,
+    withdraw_party_fixing_request: true,
 } as const;

@@ -41,6 +41,11 @@
 -- approved request moves the row's instant and must not change which statement
 -- the day reads.
 --
+-- An authorised fixing leaves force through a withdrawal of its own kind. A
+-- fixing an approved withdrawal names is not answered, and the day then reads
+-- what it read before: the party's earlier fixing in force, the platform's
+-- value, or nothing.
+--
 -- The fixings table is tenant-scoped, because the person who authorises a
 -- fixing holds a tenant function and must read the subject. The read is not:
 -- a session that works in parties is answered for those parties alone, so one
@@ -82,6 +87,18 @@ begin
       and pf.oresmd_uri = p_oresmd_uri
       and pf.fixing_date = p_fixing_date
       and pf.valid_to = ores_utility_infinity_timestamp_fn()
+      and not exists (
+          select 1
+          from ores_marketdata_party_fixing_withdrawals_tbl w
+          join ores_inbox_approval_requests_tbl wr
+            on wr.tenant_id = w.tenant_id
+           and wr.id = w.request_id
+           and wr.kind_code = 'marketdata.party_fixing_withdrawal'
+           and wr.state_code = 'approved'
+           and wr.valid_to = ores_utility_infinity_timestamp_fn()
+          where w.tenant_id = pf.tenant_id
+            and w.fixing_request_id = pf.request_id
+            and w.valid_to = ores_utility_infinity_timestamp_fn())
     order by (select max(d.decided_at)
                 from ores_inbox_approval_decisions_tbl d
                where d.tenant_id = r.tenant_id

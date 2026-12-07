@@ -7,13 +7,13 @@
 #+level: cross
 #+filetags: :iam:tenant:defect:tests:
 #+created: 2026-12-06
-#+updated: 2026-12-06
+#+updated: 2026-12-07
 
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
 * What
 
-=ores_iam_provision_tenant_fn= (projects/ores.sql/create/iam/iam_tenant_provisioner_create.sql, near line 405) checks that no current tenant is the registration default and, when none is, calls =ores_iam_tenants_nominate_registration_default_fn=. Two provisions in separate transactions both pass the check and both insert, and the second fails with a duplicate key on =tenants_registration_default_tenant_uniq_idx=. On 2026-12-06 the local check gate ran ctest with -j 4 on a fresh database, and =ores.refdata.core.tests= and =ores.shell.application.tests= both failed this way while provisioning their fixture tenants. Each passed when run alone.
+=ores_iam_provision_tenant_fn= (projects/ores.sql/create/iam/iam_tenant_provisioner_create.sql, near line 405) checks that no current tenant is the registration default and, when none is, calls =ores_iam_tenants_nominate_registration_default_fn=. Two provisions in separate transactions both pass the check and both insert, and the second fails with a duplicate key on =tenants_registration_default_tenant_uniq_idx=. On 2026-12-06 the local check gate ran ctest with -j 4 on a fresh database, and =ores.refdata.core.tests= and =ores.shell.application.tests= both failed this way while provisioning their fixture tenants. Each passed when run alone. On 2026-12-07 four gate runs of the party fixing branches met it again: =ores.refdata.core.tests= in the first, =ores.variability.core.tests= and =ores.assets.api.tests= in the third, and =ores.dq.api.tests= and =ores.shell.vault.tests= in the fourth, a different pair each time. One run of the four was clean.
 
 * Why
 

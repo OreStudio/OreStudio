@@ -28,9 +28,9 @@ to what the platform observed.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The first task is reviewed and its findings addressed: the days a trade fixes on are a query, and the days no series holds are marked. |
-| Waiting on    | The schedule engine for the days a rule implies; the party's own act and its screen do not wait on it. |
-| Next          | Start the task that states a party's fixing and its controls, then break out the screen. |
+| Now           | The party's fixing act is in review as #5462: a fixing is stated, authorised by a second person, undone and overridden, and the day reads the party's value while its request is approved. |
+| Waiting on    | The review of #5462; and the schedule engine for the days a rule implies, which the party's act and the screen do not wait on. |
+| Next          | Take an authorised fixing out of force through a withdrawal kind, then break out the screen and its HTTP route. |
 | Last touched  | 2026-12-06                               |
 
 * Acceptance
@@ -53,8 +53,19 @@ to what the platform observed.
 |------+-------+-------+-----+-------------|
 | [[id:098BCAE8-0BE4-44D6-956F-DFCA231FDD92][List the days a party's trades fix on, and the ones no series holds]] | DONE | 2026-12-05 | 2026-12-05 | A floating leg names its item by an oresmd address and states a fixing schedule; nothing joined the two, so no caller could list the days a trade requires or tell which of them no series holds. |
 | [[id:4A017E5E-568E-4872-88EE-64102E1C68BD][State a party's fixing, and authorise it by a second person]] | STARTED | 2026-12-07 | | A party cannot state the fixing a day requires: the platform's observation is read-only, and no record holds the party's own value, its reason and its explanation, or says who authorised it. |
+| [[id:296B1467-E296-4BFB-854B-52833290811A][Take an authorised party fixing out of force]] | BACKLOG | | | An authorised party fixing cannot be taken out of force: the inbox seeds a reverse decision and performs none, so a value a second person approved fixes the day until another statement overrides it. |
 
 * Decisions
+
+- *The second person is an approval request.* A party's fixing is the detail row
+  of the =marketdata.party_fixing= kind, and it is in force while its request is
+  approved. Nothing is applied, so no second row can fall out of step with the
+  request. Decided on 2026-12-07.
+- *Unauthorise is a withdrawal kind, not an inbox reversal.* The inbox seeds a
+  =reverse= decision and performs none. Market data already takes a published
+  set out of use through a withdrawal kind of its own, so a party's fixing does
+  the same, and the inbox is not changed for one kind's need. Decided on
+  2026-12-07.
 
 * Out of scope
 

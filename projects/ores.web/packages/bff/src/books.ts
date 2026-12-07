@@ -188,6 +188,7 @@ export function registerBookRoutes(
                         z.looseObject({
                             book_id: idSchema,
                             allowed_product_types: z.array(z.string()).nullable(),
+                            inherited_product_types: z.array(z.string()).nullable(),
                         }),
                     )
                     .default([]),
@@ -200,7 +201,10 @@ export function registerBookRoutes(
         if (found === undefined) {
             throw notFound('The book names no approval.');
         }
-        return { allowed_product_types: found.allowed_product_types };
+        return {
+            allowed_product_types: found.allowed_product_types,
+            inherited_product_types: found.inherited_product_types,
+        };
     });
 
     /**

@@ -185,6 +185,39 @@ $$ language sql stable;
 comment on function ores_refdata_book_product_approvals_fn(uuid[]) is
     'The product types each of the books permits, one row per type, and one row naming no type for a book that either permits every type or permits nothing: permits_every_type tells the two apart.';
 
+-- The set each of the books inherits from the level above it, in the rows the
+-- resolution above answers. A screen that narrows a book draws the inherited set
+-- beside the book's own, and the book's own set cannot stand in for it: a type the
+-- book dropped is in the first and not in the second. A book the caller cannot see
+-- inherits nothing, as it permits nothing.
+create or replace function ores_refdata_book_inherited_product_types_fn(
+    p_book_ids uuid[]
+) returns table (
+    book_id uuid,
+    permits_every_type boolean,
+    product_type_code text
+) as $$
+select book.book_id,
+       resolved.permitted is null,
+       type.code
+from unnest(p_book_ids) with ordinality as book(book_id, position)
+left join ores_refdata_books_tbl b
+  on b.id = book.book_id
+ and b.valid_to = ores_utility_infinity_timestamp_fn()
+cross join lateral (
+    select case
+               when b.id is null then '{}'::text[]
+               else ores_refdata_book_parent_allowed_product_types_fn(
+                        b.party_id, b.owner_unit_id)
+           end as permitted
+) resolved
+left join lateral unnest(resolved.permitted) as type(code) on true
+order by book.position, type.code;
+$$ language sql stable;
+
+comment on function ores_refdata_book_inherited_product_types_fn(uuid[]) is
+    'The product types each of the books inherits from its desk where it names one, else its party, one row per type, and one row naming no type for a book that inherits every type or none: permits_every_type tells the two apart.';
+
 -- A book may name a type only when its desk permits it, and its desk only when
 -- its party permits it.
 create or replace function ores_refdata_book_product_types_approval_fn()

@@ -63,7 +63,7 @@ function BookProductTypes({ book }: { readonly book: Book }): ReactNode {
     });
     const permitted = useQuery({
         queryKey: ['books', book.id, 'product-approvals'],
-        queryFn: () => productApprovals.allowedProductTypes(book.id),
+        queryFn: () => productApprovals.inheritedProductTypes(book.id),
     });
 
     // The chain resolves the ceiling from the desk where the book names one, and

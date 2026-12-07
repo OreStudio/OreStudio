@@ -386,7 +386,9 @@ void book_routes::register_routes(std::shared_ptr<ores::http::net::router> route
             .description("The chain resolves the set from the book's desk and its party, so a "
                          "screen reads the answer rather than applying the rule itself. A book no "
                          "level restricts answers null, which is every type; a level that permits "
-                         "nothing answers an empty list. The two are different facts.")
+                         "nothing answers an empty list. The two are different facts. The answer "
+                         "also states the set the book inherits from the level above it, which a "
+                         "book that narrowed its own set may still take from.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<refdata_messaging::get_book_product_approvals_request>([&] {
                     const auto raw = req.get_path_param("id");
@@ -401,7 +403,9 @@ void book_routes::register_routes(std::shared_ptr<ores::http::net::router> route
                     for (const auto& approval : reply.approvals)
                         if (approval.book_id == id)
                             answer = "{\"allowed_product_types\":" +
-                                     json::write(approval.allowed_product_types) + "}";
+                                     json::write(approval.allowed_product_types) +
+                                     ",\"inherited_product_types\":" +
+                                     json::write(approval.inherited_product_types) + "}";
                     if (!answer)
                         rr::refuse(
                             http_status::not_found, "not-found", "The book names no approval.");

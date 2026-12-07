@@ -34,18 +34,23 @@ export interface ProductTypeOption {
  */
 export const productApprovals = {
     /**
-     * The product types one book may carry, as the chain from its party through
-     * its desk resolves them. Null means no level restricts, so the book may
-     * carry every type the catalogue states; an empty list means it may carry
-     * none. The two are different facts and the screen says which.
+     * The set a book inherits from the level above it, its desk where it names
+     * one and its party where it names none, as the chain resolves it. Null
+     * means no level restricts, so every type the catalogue states is in it; an
+     * empty list means none is. The two are different facts and the screen says
+     * which.
+     *
+     * A book that states a set narrows this one, so the types it may still take
+     * are read here and never from the set the book carries: a type the book
+     * dropped is in this set and not in its own.
      */
-    async allowedProductTypes(bookId: string): Promise<readonly string[] | null> {
-        const answer = z.object({ allowed_product_types: z.array(z.string()).nullable() }).parse(
+    async inheritedProductTypes(bookId: string): Promise<readonly string[] | null> {
+        const answer = z.object({ inherited_product_types: z.array(z.string()).nullable() }).parse(
             await request(`/api/books/${encodeURIComponent(bookId)}/product-approvals`, {
                 method: 'GET',
             }),
         );
-        return answer.allowed_product_types;
+        return answer.inherited_product_types;
     },
 
     /** The catalogue, by code and name, as the pickers and the tables draw it. */

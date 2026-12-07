@@ -155,7 +155,13 @@ describe('book structure routes', () => {
         const { server, sessionId, calls } = buildTestServer({
             'refdata.v1.ops.get_book_product_approvals': {
                 result: ok,
-                approvals: [{ book_id: PARTY, allowed_product_types: ['Swap', 'Swaption'] }],
+                approvals: [
+                    {
+                        book_id: PARTY,
+                        allowed_product_types: ['Swap', 'Swaption'],
+                        inherited_product_types: ['CapFloor', 'Swap', 'Swaption'],
+                    },
+                ],
             },
         });
         const response = await send(
@@ -166,6 +172,9 @@ describe('book structure routes', () => {
         );
         expect(response.statusCode).toBe(200);
         expect(response.json().allowed_product_types).toEqual(['Swap', 'Swaption']);
+        // The set above the book is wider than the book's own, and the answer
+        // keeps the two apart: a type the book dropped is still one it may take.
+        expect(response.json().inherited_product_types).toEqual(['CapFloor', 'Swap', 'Swaption']);
         expect(calls.at(-1)?.subject).toBe('refdata.v1.ops.get_book_product_approvals');
         expect(calls.at(-1)?.body).toEqual({ book_ids: [PARTY] });
     });
@@ -174,7 +183,9 @@ describe('book structure routes', () => {
         const { server, sessionId } = buildTestServer({
             'refdata.v1.ops.get_book_product_approvals': {
                 result: ok,
-                approvals: [{ book_id: PARTY, allowed_product_types: null }],
+                approvals: [
+                    { book_id: PARTY, allowed_product_types: null, inherited_product_types: null },
+                ],
             },
         });
         const response = await send(
@@ -185,6 +196,7 @@ describe('book structure routes', () => {
         );
         expect(response.statusCode).toBe(200);
         expect(response.json().allowed_product_types).toBeNull();
+        expect(response.json().inherited_product_types).toBeNull();
     });
 
     it('reads the product type catalogue the approval panels name their codes from', async () => {

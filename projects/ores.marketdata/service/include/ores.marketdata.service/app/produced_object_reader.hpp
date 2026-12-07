@@ -114,6 +114,31 @@ struct last_attempt final {
 ORES_MARKETDATA_SERVICE_EXPORT produced_object_facts never_built_of(const last_attempt& attempt);
 
 /**
+ * @brief Whether an attempt moved no set only because the party is not set up
+ * for the subject.
+ *
+ * Every message of the attempt names a spot that was never observed or a
+ * currency with no funding curve. Such a subject is not a build that broke: a
+ * party does not trade every pair. An attempt with a message that names
+ * neither is a fault.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT bool lacks_setup(const last_attempt& attempt);
+
+/**
+ * @brief The inputs the parties are not set up with, each with the objects it
+ * stops, over the set the asset class, the kind and the search of the request
+ * select.
+ *
+ * The attempts are those lacks_setup holds for. One lack is one input of one
+ * party for one kind of object, and it names every object that was never built
+ * for the lack of it. The search reads the name of an object and the key of
+ * the input.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_lack>
+lacks_of(std::span<const last_attempt> not_set_up,
+         const messaging::list_produced_objects_request& request);
+
+/**
  * @brief The messages of an object's last attempt that are still about it.
  *
  * An attempt before the set in use was followed by a build that published, so

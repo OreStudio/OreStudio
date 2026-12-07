@@ -82,6 +82,7 @@ function answer(objects: readonly ProducedObject[]): ProducedObjects {
             { assetClass: 'rates', kind: 'curve', health: 'amber', count: 12 },
         ],
         measureCounts: [],
+        lacks: [],
     };
 }
 

@@ -6818,6 +6818,31 @@ export const en: SourceCatalogue = {
                 gap: 'The market held no rate for {pillar}, so the curve was built across the gap.',
             },
         },
+        notSetUp: {
+            title: 'Not set up',
+            lead: 'Objects that were never built because the party holds no input for them. They are not faults: a party does not trade every pair. Each line is one missing input and the objects it stops.',
+            none: 'Every object the parties ask for has its inputs.',
+            unread: 'The inputs that are not set up could not be read.',
+            open: 'Open market readiness',
+            notice: {
+                fx_spot: {
+                    one: '{count} object was never built: no spot was observed for it.',
+                    other: '{count} objects were never built: no spot was observed for them.',
+                },
+                funding_curve: {
+                    one: '{count} object was never built: a currency of it has no funding curve.',
+                    other: '{count} objects were never built: a currency of them has no funding curve.',
+                },
+            },
+            kind: {
+                fx_spot: 'No spot',
+                funding_curve: 'No funding curve',
+            },
+            stops: {
+                one: 'Stops {count} object',
+                other: 'Stops {count} objects',
+            },
+        },
         instruments: {
             title: 'Instruments',
             lead: 'Every instrument the party holds, as one list: a curve is one row, a ladder is one row across its tenors, and a surface is one row with two axes.',

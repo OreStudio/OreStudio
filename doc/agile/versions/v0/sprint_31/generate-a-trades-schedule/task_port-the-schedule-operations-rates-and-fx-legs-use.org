@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: F845162E-1C23-4C32-8195-90C683C2CCBD
 :END:
-#+title: Task: Port the credit rules and the schedule operations
-#+description: Ten of QuantLib's 28 schedule cases assert rules and operations the forward, backward and zero rules do not reach: the credit roll dates, a schedule given as a list of dates, and truncation. Nothing generates them, so a credit default swap has no schedule.
+#+title: Task: Port the schedule operations rates and FX legs use
+#+description: Two of QuantLib's schedule cases assert operations the constructor does not reach: a schedule given as a list of dates, and truncation. The rules that place a date on a weekday of the month, which IMM-dated rate legs use, have no oracle in the suite. Nothing builds any of them.
 #+type: task
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-The credit rules, a schedule from a list of dates and truncation give the dates QuantLib's suite asserts, so every one of its 28 cases is ported.
+A schedule from a list of dates, truncation and the weekday rules that rate legs use give the dates QuantLib gives, so every case in scope for interest-rate and FX products is ported.
 
 * Status
 
@@ -35,10 +35,10 @@ The credit rules, a schedule from a list of dates and truncation give the dates 
 
 * Acceptance
 
-- Cases 12 to 19 of the case table pass: the Twentieth, TwentiethIMM, OldCDS, CDS and CDS2015 rules and cdsMaturity, on the batch form the story's Decisions state.
-- Case 20, a schedule from a list of dates, and case 27, truncation, pass.
-- The rules that name a weekday or a business day of the month are generated or refused by name; the suite holds no oracle for them and the task says which.
+- Case 20, a schedule from a list of dates, and case 27, truncation, pass on the batch form the story's Decisions state.
+- The rules that name a weekday of the month are generated with tests derived from the source, or refused by name, and the task says which and why.
 - A Japan calendar exists for the years case 3 uses, or the task records why the weekend calendar stays.
+- The credit rules stay out: the story's Out of scope section owns that decision.
 
 * Plan
 

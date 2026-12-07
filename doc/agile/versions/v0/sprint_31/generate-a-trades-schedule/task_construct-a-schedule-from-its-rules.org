@@ -78,8 +78,8 @@ stated on it.
 | 8 | =testDoubleFirstDateWithEomAdjustment= | =schedule_construction_tests.cpp= | |
 | 9, 10 | =testFirstDate...=, =testNextToLast...= | =schedule_construction_tests.cpp= | |
 | 11 | =testEffectiveDateWithEomAdjustment= | Both test files | |
-| 12 to 19 | The credit rules and =cdsMaturity= | Not ported | [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the credit rules and the schedule operations]] |
-| 20 | =testDateConstructor= | Not ported | As above. |
+| 12 to 19 | The credit rules and =cdsMaturity= | Out of scope | The story generates rates and FX schedules only. |
+| 20 | =testDateConstructor= | Not ported | [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the schedule operations rates and FX legs use]] |
 | 21 | =testFourWeeksTenor= | Both test files | The suite asserts no dates; these are derived. |
 | 22 | =testOnceFrequency= | Both test files | |
 | 23 | =testScheduleAlwaysHasAStartDate= | =unadjusted_dates_tests.cpp= | Unadjusted, so no calendar decides it. |
@@ -163,9 +163,11 @@ suite states for the forward, the backward and the zero rule.
 
 Four limits apply.
 
-- Ten cases are not ported: the credit rules (12 to 19), a schedule from a list
-  of dates (20) and truncation (27). The new task
-  [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the credit rules and the schedule operations]] owns them. The first
+- Ten cases are not ported. Eight assert the credit rules (12 to 19), which
+  the story puts out of scope: it generates the schedules of interest-rate and
+  FX products only. Two assert a schedule from a list of dates (20) and
+  truncation (27), and the task
+  [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the schedule operations rates and FX legs use]] owns them. The first
   acceptance line of this task is met for 18 cases and not for 28.
 - Case 3 runs on a calendar that closes at weekends alone. The tree holds no
   Japan calendar for 2009 to 2012, and the rule kinds cannot state Japan's

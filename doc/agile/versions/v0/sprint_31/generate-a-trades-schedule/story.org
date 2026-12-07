@@ -25,7 +25,7 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | A batch of legs yields its adjusted dates for the forward, backward and zero rules; 18 of 28 QuantLib cases pass. |
 | Waiting on    | Nothing.                               |
-| Next          | Derive the fixing dates a leg requires. The credit rules have a task of their own. |
+| Next          | Derive the fixing dates a leg requires. |
 | Last touched  | 2026-12-07                               |
 
 * Acceptance
@@ -60,7 +60,7 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 | [[id:E0783C8B-5D6A-466E-9FC3-03255A4A1156][Derive the fixing dates a leg requires]] | BACKLOG | | | A fixing date is not a coupon date. A term rate fixes once per period at its start less the index's lag, and an overnight rate compounded in arrears fixes every day of the accrual period. Nothing derives either. |
 | [[id:5944DA10-4FF1-4202-A9B0-8CE59B20EEAE][Store the dates a schedule generates]] | BACKLOG | | | The fixing-days join reads fixing_schedule rows and no layer writes them. A floating leg states its coupon schedule and the fixings follow from it, so the row the manager needs is a derived fact with no home in the store. |
 | [[id:6AF15AC5-4C78-4D7F-BA40-BC86E5019347][Hold the batch cost of a schedule run]] | BACKLOG | | | A bulk engine is only bulk if its cost is held. Nothing states how many legs a second a schedule run must sustain, or that the path stays allocation-free per leg, so a regression would reach a release rather than a test. |
-| [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the credit rules and the schedule operations]] | BACKLOG | | | Ten of QuantLib's 28 schedule cases assert rules and operations the forward, backward and zero rules do not reach: the credit roll dates, a schedule given as a list of dates, and truncation. Nothing generates them, so a credit default swap has no schedule. |
+| [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the schedule operations rates and FX legs use]] | BACKLOG | | | Two of QuantLib's schedule cases assert operations the constructor does not reach: a schedule given as a list of dates, and truncation. The rules that place a date on a weekday of the month, which IMM-dated rate legs use, have no oracle in the suite. Nothing builds any of them. |
 
 * Decisions
 
@@ -113,11 +113,17 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
   the caller owns and sizes with =schedule_date_bound=, because a backward leg
   is generated from its end and turned round in place.
 
-- *The credit rules are a task of their own.* The forward, the backward and the
-  zero rule cover 18 of QuantLib's 28 cases. The other ten have a separate
-  task. Japan has no calendar here, and the case stated on it runs on a
-  weekend calendar.
+- *This story generates the schedules of interest-rate and FX products only.*
+  The forward, the backward and the zero rule cover 18 of QuantLib's 28 cases.
+  Eight more assert the credit rules, which are out of scope. The two that
+  remain, a schedule from a list of dates and truncation, have a task of their
+  own. Japan has no calendar here, and the case stated on it runs on a weekend
+  calendar.
 
 * Out of scope
 
+- Schedules of products outside interest rates and FX. The credit rules
+  (=Twentieth=, =TwentiethIMM=, =OldCDS=, =CDS=, =CDS2015=) and =cdsMaturity=
+  are not generated, and cases 12 to 19 of QuantLib's suite are not ported.
+  Other asset classes come later, as work of their own.
 -

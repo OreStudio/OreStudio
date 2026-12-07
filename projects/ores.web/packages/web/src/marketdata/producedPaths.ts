@@ -1,0 +1,60 @@
+/* -*- mode: typescript; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+ * Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+import type { ProducedObject, ProducedRef } from '../api/client.js';
+import {
+    PATHS,
+    publishedCurvePath,
+    publishedIrSurfacePath,
+    publishedSurfacePath,
+} from '../shell/paths.js';
+
+/**
+ * The page of one produced object. The page of a curve tells the parties of one
+ * curve apart by the short code of the party, which is what its list links, so
+ * the address names the code and not the id.
+ */
+export function producedPath(object: ProducedObject): string {
+    switch (object.kind) {
+        case 'curve':
+            return publishedCurvePath(object.name, object.party);
+        case 'fx_forward':
+            return `${PATHS.fxForwards}?pair=${encodeURIComponent(object.name)}`;
+        case 'fx_vol_surface':
+            return publishedSurfacePath(object.subjectId, object.asOf);
+        case 'ir_vol_surface':
+            return publishedIrSurfacePath(object.subjectId, object.asOf);
+    }
+}
+
+/**
+ * The page of the object a reference names. A reference states no as-of, and the
+ * page of a surface is addressed by one, so a surface has no page from here.
+ *
+ * A reference states the id of its party and not the code, so the code is the
+ * owner's when both are of one party, and the address names no party otherwise.
+ */
+export function producedRefPath(ref: ProducedRef, owner: ProducedObject): string | undefined {
+    if (ref.kind === 'curve') {
+        return publishedCurvePath(ref.name, ref.partyId === owner.partyId ? owner.party : '');
+    }
+    if (ref.kind === 'fx_forward')
+        return `${PATHS.fxForwards}?pair=${encodeURIComponent(ref.name)}`;
+    return undefined;
+}

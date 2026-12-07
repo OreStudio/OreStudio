@@ -18,7 +18,6 @@
  */
 
 import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import {
     api,
@@ -216,54 +215,5 @@ export function HealthStrip({
                 </Link>
             ))}
         </div>
-    );
-}
-
-/**
- * The health of the one set a screen draws, for a screen that has no list. The
- * set is found by its name and told from the sets of other parties by its id.
- * A set that is no longer in use is no produced object, so it states no health.
- *
- * The screen draws nothing while the read is pending or when it fails: the
- * health is beside the object and is not what the screen is for.
- */
-export function NamedObjectHealth({
-    kind,
-    name,
-    publishId,
-}: {
-    readonly kind: ProducedKind;
-    readonly name: string;
-    readonly publishId: string;
-}): ReactNode {
-    const { t } = useTranslation();
-    const read = useQuery({
-        queryKey: ['produced-objects', 'named', kind, name],
-        queryFn: () => api.producedObjects({ kind, search: name, limit: 50 }),
-        enabled: name !== '',
-        retry: false,
-        meta: { quiet: true },
-    });
-    const found = (read.data?.objects ?? []).filter((one) => one.publishId === publishId);
-    if (found.length === 0) return null;
-    return (
-        <ul className="space-y-1 text-sm">
-            {found.map((one) => {
-                const sources = [...new Set(one.inherited.map((issue) => issue.source.name))];
-                return (
-                    <li key={one.publishId} className="flex flex-wrap items-center gap-x-3">
-                        <span className="text-xs uppercase tracking-wide text-ink-faint">
-                            {t(`${FIELD}.col.health`)}
-                        </span>
-                        <HealthMark object={one} />
-                        {sources.length > 0 && (
-                            <span className="text-xs text-ink-muted">
-                                {t(`${FIELD}.from`, { sources: sources.join(', ') })}
-                            </span>
-                        )}
-                    </li>
-                );
-            })}
-        </ul>
     );
 }

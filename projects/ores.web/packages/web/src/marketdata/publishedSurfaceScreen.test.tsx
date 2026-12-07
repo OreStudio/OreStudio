@@ -58,7 +58,7 @@ const surface: PublishedSurfaceGrid = {
     },
 };
 
-function draw(set: PublishedSurfaceGrid = surface): string {
+function draw(set: PublishedSurfaceGrid = surface, tab = 'shape'): string {
     const client = new QueryClient();
     // The router decodes the address, so the page sees the instant, not its escape.
     client.setQueryData(['published-surface', blueprint, asOf], set);
@@ -67,7 +67,7 @@ function draw(set: PublishedSurfaceGrid = surface): string {
             <TranslationProvider>
                 <MemoryRouter
                     initialEntries={[
-                        `/market-data/published-surfaces/${blueprint}/${encodeURIComponent(asOf)}`,
+                        `/market-data/published-surfaces/${blueprint}/${encodeURIComponent(asOf)}?tab=${tab}`,
                     ]}
                 >
                     <Routes>
@@ -92,23 +92,38 @@ describe('the published surface page', () => {
         expect(page).toContain('7.5500%');
     });
 
+    it('opens on the Dashboard, with the tabs of a produced object in the order of the map', () => {
+        const page = draw(surface, 'dashboard');
+        const order = ['Dashboard', 'Shape', 'Building it', 'Made from', 'Details'].map((title) =>
+            page.indexOf(`>${title}</button>`),
+        );
+        expect(order.every((at) => at >= 0)).toBe(true);
+        expect([...order].sort((a, b) => a - b)).toEqual(order);
+        expect(page).toMatch(/aria-selected="true"[^>]*>Dashboard</);
+        expect(page).not.toContain('8.1200%');
+        expect(page).not.toContain('Take this set out of use');
+    });
+
     it('offers the act that takes a set in use out of use', () => {
-        const page = draw();
+        const page = draw(surface, 'details');
         expect(page).toContain('Take this set out of use');
         expect(page).toContain('Why it leaves use');
         expect(page).toContain('Say why the set leaves use before you take it out of use.');
     });
 
     it('offers no act for a set that already left use, and states when and by whom', () => {
-        const page = draw({
-            ...surface,
-            state: {
-                ...surface.state,
-                state_code: 'withdrawn',
-                ended_at: '2026-11-09T18:00:00Z',
-                ended_by: 'a.silva',
+        const page = draw(
+            {
+                ...surface,
+                state: {
+                    ...surface.state,
+                    state_code: 'withdrawn',
+                    ended_at: '2026-11-09T18:00:00Z',
+                    ended_by: 'a.silva',
+                },
             },
-        });
+            'details',
+        );
         expect(page).not.toContain('Take this set out of use');
         expect(page).toContain('Out of use');
         expect(page).toContain('Left use');

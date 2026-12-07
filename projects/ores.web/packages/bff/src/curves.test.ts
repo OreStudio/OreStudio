@@ -596,6 +596,9 @@ describe('the published curve routes', () => {
             search: 'USD-SOFR',
             include_candidates: true,
             include_ended: false,
+            published_from: null,
+            published_to: null,
+            publication_id: '',
             limit: 25,
         });
         expect(response.statusCode).toBe(200);
@@ -607,6 +610,9 @@ describe('the published curve routes', () => {
             include_ended: false,
             request_id_one_of: [],
             publish_id_one_of: [],
+            published_from: null,
+            published_to: null,
+            publication_id: '',
             offset: 0,
             limit: 25,
         });

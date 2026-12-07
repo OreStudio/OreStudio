@@ -43,6 +43,7 @@ import {
     cx,
 } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
+import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
 import {
     LADDER_MEASURES,
@@ -56,7 +57,17 @@ import {
     type LadderRow,
     type LadderStart,
 } from './fxForwardLadder.js';
-import { NamedObjectHealth } from './listHealth.js';
+import {
+    BUILDING_TAB,
+    BuildingTab,
+    DASHBOARD_TAB,
+    DashboardTab,
+    MADE_FROM_TAB,
+    MadeFromTab,
+    SHAPE_TAB,
+    objectTabTitle,
+    useProducedObject,
+} from './objectTabs.js';
 import { asOfInstant, todayIso } from './readScreen.js';
 import { LineChart, SERIES_COLOURS, type ChartSeries } from './LineChart.js';
 
@@ -484,7 +495,7 @@ function ForwardForward({
 }
 
 export function FxForwardLadderPage(): ReactNode {
-    const { t } = useTranslation();
+    const { t, has } = useTranslation();
     const [search, setSearch] = useSearchParams();
     const set = (values: Readonly<Record<string, string>>): void => {
         const next = new URLSearchParams(search);
@@ -518,6 +529,19 @@ export function FxForwardLadderPage(): ReactNode {
         retry: false,
     });
     const rows = ladder.data === undefined ? [] : rowsFromStart(ladder.data, start);
+    // The pair, the as-of and the choices of the ladder are the screen's and not a
+    // tab's, so a tab change keeps them.
+    const { tab, bar } = useTabs({
+        label: t('marketdata.health.tabs'),
+        tabs: [DASHBOARD_TAB, SHAPE_TAB, BUILDING_TAB, MADE_FROM_TAB],
+        titleOf: (candidate) => objectTabTitle(t, has, candidate) ?? candidate,
+        keep: Object.fromEntries([...search].filter(([name]) => name !== 'tab')),
+    });
+    const object = useProducedObject(
+        'fx_forward',
+        pair,
+        (one) => one.publishId === ladder.data?.publish_id,
+    );
 
     return (
         <div className="space-y-4">
@@ -529,13 +553,6 @@ export function FxForwardLadderPage(): ReactNode {
                 />
                 <RefreshQueries keys={[key]} />
             </div>
-            {ladder.data !== undefined && (
-                <NamedObjectHealth
-                    kind="fx_forward"
-                    name={pair}
-                    publishId={ladder.data.publish_id}
-                />
-            )}
             <section className="flex flex-wrap items-end gap-4 rounded-md border border-line p-4">
                 <Field label={t('marketdata.fxForwards.pair')}>
                     <Select
@@ -581,7 +598,11 @@ export function FxForwardLadderPage(): ReactNode {
             {pairs.isSuccess && options.length === 0 && (
                 <Notice tone="info">{t('marketdata.fxForwards.noPairs')}</Notice>
             )}
-            {ladder.data !== undefined && (
+            {ladder.data !== undefined && bar}
+            {ladder.data !== undefined && tab === DASHBOARD_TAB && <DashboardTab found={object} />}
+            {ladder.data !== undefined && tab === BUILDING_TAB && <BuildingTab found={object} />}
+            {ladder.data !== undefined && tab === MADE_FROM_TAB && <MadeFromTab found={object} />}
+            {ladder.data !== undefined && tab === SHAPE_TAB && (
                 <>
                     <Inputs ladder={ladder.data} />
                     <Approval ladder={ladder.data} />

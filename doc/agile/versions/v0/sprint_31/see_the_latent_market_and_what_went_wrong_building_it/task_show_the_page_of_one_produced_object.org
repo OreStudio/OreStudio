@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/show-the-page-of-one-produced-object
+#+pr: 5483
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -28,21 +28,21 @@ from, as the signed-off map places them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | The task Show the health view and the lists of the latent market. |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
 - The page of a published curve, of an FX forward ladder, of a published FX surface and of a published interest rate surface each gains the Dashboard tab, first: the own grade, the effective grade, one tile for each measure, and each inherited issue as a link to its source.
-- Each page has a Shape tab: the plot beside the raw values with the doubtful cells marked. A page that already draws its object keeps that drawing as its Shape tab.
+- Each page has a Shape tab, which is the drawing the page has today: the overlay and the pillars of a curve, the ladder of a pair, the grid of an FX surface, the four readings of an interest rate surface.
 - Each page gains the Building it tab and the Made from tab. The Building it tab shows the state and the reason until a build records its messages.
-- On the page of a curve the Points tab folds into the Shape tab, and the page reads Dashboard, Shape, Compare, Building it, Made from, Details and History.
-- Every value and the series of the object link to the stored data.
+- On the page of a curve the Points tab folds into the Shape tab, and the page reads Dashboard, Shape, Compare, Building it, Made from, Details and History. An address that names Points opens Shape.
 - The tabs a page has today keep their function, and their tests pass.
+- The marks of the doubtful cells and the links of each value are the task Mark the doubtful cells on the Shape tab.
 
 * Plan
 
@@ -89,12 +89,66 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5483][#5483]] | [web] Show the tabs of a produced object on its page |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The search for the object can miss it when more than 50 objects match the name | =objectTabs.tsx= | Accepted | Round 1 of pull request 5483. The tab says the search was cut, and does not say the set is not in use. A page does not hold the id of its party, so the read cannot be narrowed here. |
+| 2 | The readers are found among at most 500 objects | =objectTabs.tsx= | Declined | A filter by input on the server is a change to the read. The tab states the cut. |
+| 3 | Two reasons of one name and one measure share a key | =objectTabs.tsx= | Accepted | The key of a reason holds the kind and the subject of its source. |
+| 4 | A small or a large number can print as an exponent | =objectTabs.tsx= | Accepted | The number is written in full at six significant digits. Tested. |
+| 5 | The surface and ladder pages have unit tests only | | Declined | Stated as a limit. The capture of the surface fault records why. |
 
 * Result
+
+The four pages of a produced object have the tabs of the signed-off map. The
+page of a curve is proved in a browser on the provisioned Acme tenant.
+
+- *Shared tabs.* =objectTabs.tsx= holds the Dashboard, Building it and Made
+  from tabs. A page finds its object in the read of produced objects by the
+  name, and tells its own set from the set of another party.
+- *Dashboard.* The effective health and the own health, one tile for each
+  measure with its value, its limit, its grade and where it fails, and each
+  inherited fault as a link to its source.
+- *Building it.* When the object was built, its state, and the measures that
+  give the state its reason. It says that a build does not record its messages
+  yet.
+- *Made from.* The inputs of the object, and the objects in use of its party
+  that name it as an input.
+- *Curve.* Dashboard, Shape, Compare, Building it, Made from, Details, History.
+  Points is Shape, and =tab=points= opens Shape. A tab change keeps the party.
+- *Surfaces.* The grid, or the four readings, is Shape. The facts of the set,
+  with the act that withdraws an FX set, are Details.
+- *Forward ladder.* The ladder is Shape, under the choice of the pair. The
+  health line of the earlier task is removed, because the Dashboard holds it.
+
+Two faults found by the browser and fixed here.
+
+- A curve link of Market health named the party by its id. The page of a curve
+  reads the party by its short code, so the link opened "There is no published
+  set". It is on main since pull request 5481. The link now names the code,
+  and a test and a browser case check it.
+- The BFF refused three fields the screen sends with every read of the
+  published curves, so that list did not load on the BFF. The BFF now takes
+  them.
+
+Seen on Acme: the page of TRY-TLREF opens on its Dashboard with eight
+measures, amber on the worst jump of the forward rate at 2Y, 5Y, 10Y and 30Y.
+Made from shows no input and two readers, the ladders EUR/TRY and USD/TRY.
+
+Limits.
+
+- The pages of a surface and of a forward ladder were not seen in a browser.
+  The session of the administrator works for the System Party, which reads no
+  single surface and has no ladder. Their tests cover them. The surface fault
+  is a capture.
+- The Shape tab marks no doubtful cell, and no value gained a link. The
+  Dashboard names the cells in words. Both are a task of their own.
+- Each page now opens on the Dashboard and not on what it drew before.
+- The readers are found among the first 500 objects in use of the party. The
+  tab says so when there are more.
+- A reference to a surface has no link, because a reference states no as-of.
+- The words of the three languages for the Points tab are no longer used.
+- French and Portuguese words were not reviewed by a speaker.

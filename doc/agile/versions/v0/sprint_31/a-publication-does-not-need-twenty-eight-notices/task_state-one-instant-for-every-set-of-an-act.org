@@ -1,0 +1,137 @@
+:PROPERTIES:
+:ID: 3A18A409-66B1-49B5-B0BF-33BC69C750A8
+:END:
+#+title: Task: State one instant for every set an act moves
+#+description: Task for: A publication does not need twenty-eight notices
+#+type: task
+#+level: s1
+#+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
+#+owner: marco
+#+branch: feature/stop-the-provisioning-race
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The act states one instant and every set it moves carries that instant. A set that joins an act already open takes the act instant rather than reading the clock again, so a sweep that crosses a second boundary publishes no set whose record disagrees with its own act.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- A set that joins an open act carries the act published_at, not a fresh reading of the clock.
+- A failure of that assertion prints both instants, not {?}.
+
+* Plan
+
+*The defect.* =apply_publication_in= stamped =facts.published_at= from the clock
+on every call, before deciding whether the set joins an act already open. The
+act is written only by the apply that begins it, so a later set of the same
+sweep carried a second reading of the clock while its act kept the first. A
+sweep that crosses a second boundary therefore publishes sets whose records
+disagree with their own act about when it happened, which is the invariant
+=ores.marketdata.api.domain.publication= states in prose: "stamped once for the
+act, by the first apply that moves a set, so every set of one act carries the
+same instant in its own row."
+
+*What changes.* The clock is read only in the branch that writes the act. A set
+that joins an open act reads the instant from the act row, which is the record
+of it, so the instant has one authority rather than one per set.
+
+*Why not pass the instant in.* The caller could carry ={id, published_at}= and
+hand both to the apply, but the act row is the record a reader sees, and reading
+it back keeps one source of truth for a cost of one indexed select per set.
+
+*The test.* The assertion compared the act's =time_point= against the set's
+=std::optional=, so Catch2 printed the expectation as ={?}= and the CI log could
+not show what it wanted. The test now asserts the optional holds a value and
+compares the values, and it checks both sets of the sweep rather than the first
+one, because "one instant for every set" is the claim.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Clocks read per set of one act, before | 1 (one per set) | =grep -n published_at publication_lifecycle.cpp= | bfd9b7e129 |
+| Clocks read per set of one act, after | 1, at the act | same | bfd9b7e129 |
+| =publication_lifecycle.cpp= | compiles | =-fsyntax-only= with the flags the release tree records for its target | bfd9b7e129 |
+| =messaging_publish_due_curves_tests.cpp= | compiles | same | bfd9b7e129 |
+
+*Not measured.* The suite was not run. The local release tree predates these
+files by three days and about 243 commits, so running the marketdata tests needs
+a full rebuild of the tree. The behaviour this task fixes is a boundary crossing,
+which a single run would not show even if it ran: the assertion added for the
+second set is what a later run reads.
+
+* Notes
+
+*How it was found.* CDash for 2026-12-07 showed one failure that was not the
+tenant race: =ores.marketdata.service.tests.one_firing_publishes_every_set_it_moves_under_one_act=
+on =linux-clang-release-ninja=, failing at =messaging_publish_due_curves_tests.cpp:153=
+with =CHECK( act.front().published_at == live[0].published_at )= and the expansion
+=2026-12-07T08:16:07Z == {?}=.
+
+*Why it failed rarely.* The two sets of a sweep are stamped milliseconds apart, so
+they disagree only when the sweep crosses a second boundary. That is why the test
+passed on four of the five builds and on both previous nights.
+
+*The {?}.* The right-hand side is =std::optional<std::chrono::system_clock::time_point>=
+and Catch2 has no string maker for it, so the expectation printed as ={?}= and the
+log could not say what the act claimed. A failure that cannot state its own
+expectation is half a test.
+
+* Result
+
+The apply reads the clock only when it writes the act, and a set that joins an
+open act takes the instant the act states. The test asserts the optional holds a
+value, compares the values, and checks both sets of the sweep. Compilation was
+verified; the suite was not run, for the reason recorded under Measurements.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

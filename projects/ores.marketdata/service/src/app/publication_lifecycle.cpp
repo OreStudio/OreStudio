@@ -249,7 +249,6 @@ publication_result apply_publication_in(const ores::database::context& tx,
     }
 
     auto facts = *verdict.facts;
-    facts.published_at = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
     facts.published_by =
         publisher.empty() ? ores::service::messaging::delegated_actor(tx) : publisher;
     facts.publication_id = publication_id;
@@ -258,6 +257,10 @@ publication_result apply_publication_in(const ores::database::context& tx,
     // publication that moved nothing is never recorded, and a sweep that
     // publishes reuses the act its first set began.
     if (facts.publication_id.is_nil()) {
+        // The act states one instant for every set it moves, and this is the
+        // apply that begins it, so the clock is read here and nowhere else.
+        facts.published_at =
+            std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
         domain::publication act;
         act.id = boost::uuids::random_generator{}();
         act.party_id = facts.subject.party_id;
@@ -271,6 +274,19 @@ publication_result apply_publication_in(const ores::database::context& tx,
         act.change_commentary = "The sets this publication moved.";
         ores::marketdata::repository::publication_repository{}.write(tx, act);
         facts.publication_id = act.id;
+    } else {
+        // A set that joins an act already open takes the instant the act states.
+        // Reading the clock again would let a sweep that crossed a second
+        // boundary publish sets whose records disagree about when the act
+        // happened, which is what the act exists to state once.
+        const auto open = ores::marketdata::repository::publication_repository{}.read_latest(
+            tx, boost::uuids::to_string(facts.publication_id));
+        if (open.empty())
+            throw std::runtime_error("The publication " +
+                                     boost::uuids::to_string(facts.publication_id) +
+                                     " is not in the store, so the set that joins it states no "
+                                     "instant.");
+        facts.published_at = open.front().published_at;
     }
     // A kind that was handed what a firing built writes its values here, in this
     // transaction, so a candidate and the record that publishes it are one act: a

@@ -149,8 +149,14 @@ TEST_CASE("one_firing_publishes_every_set_it_moves_under_one_act", curve_republi
     CHECK(act.front().party_id == f.party_id);
     CHECK(act.front().origin_code == "scheduled");
     CHECK(act.front().published_by == maker.account.username);
-    // The act states one instant and one as-of for every set it moved.
-    CHECK(act.front().published_at == live[0].published_at);
+    // The act states one instant and one as-of for every set it moved. The set
+    // states its instant as an optional, so the value is asserted present first:
+    // comparing against the optional prints the expectation as {?} and leaves a
+    // failure unreadable.
+    REQUIRE(live[0].published_at.has_value());
+    REQUIRE(live[1].published_at.has_value());
+    CHECK(act.front().published_at == *live[0].published_at);
+    CHECK(*live[1].published_at == *live[0].published_at);
     CHECK(act.front().as_of == live[0].as_of);
 }
 

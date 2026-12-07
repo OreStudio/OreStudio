@@ -310,6 +310,8 @@ describe('the routes of the application', () => {
         path === '*' ||
         path === '/login' ||
         path === '/signup' ||
+        // Opened by the authorization endpoint, which sends a browser to it.
+        path === '/consent' ||
         path === '/' ||
         path === '/classifications' ||
         // The fixing series page, which needs the item its address names.

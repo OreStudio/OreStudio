@@ -821,6 +821,29 @@ const fr: SourceCatalogue = {
         readFailed: 'Vos autorisations d’agent n’ont pas pu être lues.',
         actFailed: 'La modification a été refusée.',
     },
+    consent: {
+        title: 'Un client demande un accès',
+        asks: '{client} demande à agir pour vous dans ORE Studio.',
+        clientPage: 'Sa page',
+        clientDocument: 'Son document',
+        codeGoesTo: 'L’accès est remis à',
+        agentName: 'Nom de l’agent',
+        notStated: 'Non indiquée',
+        warning:
+            'N’approuvez qu’un client que vous avez lancé vous-même. Une approbation crée une autorisation d’agent : le client agit pour vous sous le rôle choisi, jusqu’à l’expiration de l’autorisation ou sa révocation.',
+        approve: 'Approuver',
+        refuse: 'Refuser',
+        reading: 'Lecture de la demande.',
+        gone: 'Cette demande a déjà reçu une décision, ou elle a attendu trop longtemps. Recommencez depuis le client.',
+        decideFailed: 'La décision a été refusée.',
+        refusedTitle: 'La demande a été refusée',
+        refused: {
+            'unknown-client': 'ORE Studio n’a pas pu lire qui est le client.',
+            'redirect-not-stated':
+                'Le client a demandé que l’accès soit remis à une adresse que son document n’indique pas.',
+            'invalid-request': 'La demande n’a pas pu être lue.',
+        },
+    },
     auditSignIns: {
         title: 'Connexions',
         description: 'Qui est connecté, ce que chacun fait, et qui échoue à se connecter.',

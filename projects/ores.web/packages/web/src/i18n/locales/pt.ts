@@ -821,6 +821,29 @@ const pt: SourceCatalogue = {
         readFailed: 'Não foi possível ler as suas autorizações de agente.',
         actFailed: 'A alteração foi recusada.',
     },
+    consent: {
+        title: 'Um cliente pede acesso',
+        asks: '{client} pede para agir por si no ORE Studio.',
+        clientPage: 'A sua página',
+        clientDocument: 'O seu documento',
+        codeGoesTo: 'O acesso é entregue a',
+        agentName: 'Nome do agente',
+        notStated: 'Não indicada',
+        warning:
+            'Aprove apenas um cliente que iniciou. Uma aprovação cria uma autorização de agente: o cliente age por si com o papel que escolher, até a autorização expirar ou ser revogada.',
+        approve: 'Aprovar',
+        refuse: 'Recusar',
+        reading: 'A ler o pedido.',
+        gone: 'Este pedido já foi decidido, ou esperou demasiado tempo. Recomece a partir do cliente.',
+        decideFailed: 'A decisão foi recusada.',
+        refusedTitle: 'O pedido foi recusado',
+        refused: {
+            'unknown-client': 'O ORE Studio não conseguiu ler quem é o cliente.',
+            'redirect-not-stated':
+                'O cliente pediu que o acesso fosse entregue a um endereço que o seu documento não indica.',
+            'invalid-request': 'Não foi possível ler o pedido.',
+        },
+    },
     auditSignIns: {
         title: 'Inícios de sessão',
         description: 'Quem tem sessão iniciada, o que cada um faz, e quem falha ao entrar.',

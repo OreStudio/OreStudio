@@ -825,6 +825,29 @@ export const en: SourceCatalogue = {
         readFailed: 'Your agent grants could not be read.',
         actFailed: 'The change was refused.',
     },
+    consent: {
+        title: 'A client asks for access',
+        asks: '{client} asks to act for you in ORE Studio.',
+        clientPage: 'Its page',
+        clientDocument: 'Its document',
+        codeGoesTo: 'Access goes to',
+        agentName: 'Agent name',
+        notStated: 'Not stated',
+        warning:
+            'Approve only a client you started yourself. An approval makes an agent grant: the client acts for you under the role you choose, until the grant expires or you revoke it.',
+        approve: 'Approve',
+        refuse: 'Refuse',
+        reading: 'Reading the request.',
+        gone: 'This request was decided already, or it waited too long. Start again from the client.',
+        decideFailed: 'The decision was refused.',
+        refusedTitle: 'The request was refused',
+        refused: {
+            'unknown-client': 'ORE Studio could not read who the client is.',
+            'redirect-not-stated':
+                'The client asked for access to go to an address its document does not state.',
+            'invalid-request': 'The request could not be read.',
+        },
+    },
     auditSignIns: {
         title: 'Sign-ins',
         description: 'Who is signed in, what they are doing, and who is failing to get in.',

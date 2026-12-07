@@ -112,6 +112,13 @@ id_token_of(std::string_view token_response_json);
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT std::string form_encode(std::string_view value);
 
+/**
+ * @brief A value nobody can guess: 32 random bytes, base64url encoded.
+ *
+ * Empty when the random source fails, which a caller must treat as a refusal.
+ */
+[[nodiscard]] ORES_HTTP_API_EXPORT std::string random_token();
+
 }
 
 #endif

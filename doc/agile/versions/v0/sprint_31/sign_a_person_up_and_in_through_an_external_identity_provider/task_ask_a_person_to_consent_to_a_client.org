@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/ask-a-person-to-consent-to-a-client
+#+pr: 5486
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -20,28 +20,73 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A client sends a person's browser to =/oauth/authorize=. The gateway checks the
+request against the client's own document, keeps it, and sends the browser to
+ORE's consent page, where a person who is signed in approves or refuses. An
+approval creates the agent grant a key creates and sends the browser back to
+the client with a one-use code; a refusal sends it back with the reason. This
+task builds the gateway's half: the endpoint, the request it keeps, and the two
+operations a consent page calls, with a minimal page that calls them. The
+finished page is [[id:55F16CAC-7529-4E35-89F9-475D392ADB51][Approve a client on a consent screen]], in the screens story.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Done: the endpoint, the two operations and a minimal page. |
+| Waiting on   | Nothing. |
+| Next         | Exchange a code for a token. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
--
+- =GET /oauth/authorize= refuses, on a page and without a redirect, a request whose client is not known or whose redirect address the client's document does not state.
+- Any other fault is answered at the client's redirect address with an OAuth error: a response type other than =code=, no =S256= challenge, or a =resource= that is not this gateway's MCP endpoint.
+- A sound request is kept under an identifier, for a few minutes, and the browser is sent to the consent page with that identifier.
+- A person who is signed in reads what the request asks: the client's name, its own page, and the host the code will go to.
+- An approval creates an agent grant for that person, named for the client, under the role the person chose, and answers the address to send the browser to, with a one-use code and the client's =state=.
+- A refusal answers the client's redirect address with =access_denied= and the =state=, and creates nothing.
+- A kept request is decided once: a second decision, and a decision after it expired, are refused.
+- The authorize route carries a rate policy, because a caller chooses the address the gateway reads.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Written on 2026-12-07, when the task started.
+
+*What exists.* =create_agent_grant= takes a name, a role and a number of days
+from a person's session, and answers the grant and its first key.
+=exchange_agent_key= turns a key into a session token. =oauth_client_registry=
+says who a client is and =allows_redirect= says where a code may go. The
+gateway keeps a browser's unfinished sign-in in memory (=pending_sign_in=), and
+the same shape serves here.
+
+*The shape.* One record, in the gateway's memory, with two states:
+
+- /asked/: the client, the redirect address, the =state=, the PKCE challenge and
+  the resource, under an identifier the consent page carries;
+- /approved/: the same, under a one-use code, with the key of the grant the
+  approval created. The token task reads it.
+
+Nothing new is stored in IAM: the grant is the existing agent grant, and the
+key is its first key.
+
+*The routes.*
+
+1. =GET /oauth/authorize=, no credential: checks the request, keeps it, redirects
+   to the consent page.
+2. =GET /api/oauth/requests/{id}=, a person's session: what the consent page
+   shows.
+3. =POST /api/oauth/requests/{id}/decision=, a person's session: approve with a
+   role and a number of days, or refuse. Answers the address to go to.
+
+*Settled with the product owner on 2026-12-07.*
+
+- This task builds a minimal consent page in the web client, at =/consent=, so
+  a person can complete the flow by hand. The screens story restyles it.
+- The person chooses the role on the page, as the agent grant screen does, and
+  IAM's own rule decides whether that person may grant it.
 
 * Measurements
 
@@ -82,12 +127,62 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5486][#5486]] | [http] Ask a person to consent to a client |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review. A session that has chosen no party made the decision route drop the connection: the forwarding refuses in its own type, which the handler did not catch. Found by the proof against the running gateway. | oauth_authorization_routes.cpp | Accept | The refusal is answered and the request is given back. =a_session_that_cannot_act_yet_is_refused_and_the_request_waits= proves it. |
+| 2 | Local review. The route check could not read the authentication position of routes built through a helper. | oauth_authorization_routes.cpp | Accept | Each route is built under its own name, as the other route files do. |
+| 3 | Local review. A session that has chosen no party can read a kept request. | oauth_authorization_routes.cpp | No change | The read shows what the client's own public document states and the host the code goes to. A decision needs a party. |
+| 4 | Local review. A person cannot approve a client a second time while its first grant is active: IAM refuses a second grant of the same agent name. | oauth_authorization_routes.cpp | Not changed here | The page states IAM's sentence. What a second approval should do is a decision for the proof task, where a real client asks twice. |
+| 5 | PR round 1. =validDays= is cast to an int with no range check, so a large number wraps. | oauth_authorization_routes.cpp | Accept | The route refuses anything outside 1 to 90, IAM's own limit, before the cast. =a_grant_serves_a_number_of_days_iam_allows= proves it. |
+| 6 | PR round 1. A request is not bound to a person: any session that learns the identifier can read or decide it. | oauth_authorizations.cpp | Accept | The first person to read a request is the only one who reads or decides it. The redirect host was already the emphasised line of the page. |
+| 7 | PR round 1. Send =Referrer-Policy: no-referrer= on the consent page. | ConsentPage.tsx | Decline | The page links to nothing and loads nothing from another origin, and the request is spent before the browser leaves for the client. A policy for the whole web bundle is a change to every page, not to this one. |
+| 8 | PR round 1. The agent name comes from the client's own name, so two clients of one name collide and a client can take an existing agent's name. | authorization_request.cpp | Accept | The name ends in eight characters derived from the client's identifier. |
+| 9 | PR round 1. A caller without a session can fill the store. | oauth_authorizations.cpp | No change | The route runs under the credential policy, which counts by client address, and the store refuses past 1024 kept requests. A caller with many addresses can still hold the door for ten minutes; that is the rate policy's limit to set. |
+| 10 | PR round 1. =redirect_with= answers an empty address when the redirect does not parse. | oauth_authorization_routes.cpp | Accept | Unreachable after the redirect check; the browser now goes to the refusal page if it ever happens. |
+| 11 | PR round 1. The key sits in memory until the code is exchanged. | oauth_authorizations.cpp | No change | Sixty seconds, never logged, and =redeem= erases it. The token task keeps it so. |
+| 12 | PR round 1. =resource= is mandatory, where RFC 8707 makes it optional. | authorization_request.hpp | Accept | Intended: the MCP specification requires it. The header says so. |
+| 13 | PR round 1. Open the page in a browser in the three languages before the merge. | ConsentPage.tsx | Not done | No person opened it. The page's text is covered by tests in English only; the result states the limit. |
 
 * Result
+
+A client can now ask a person for access, and the person can decide.
+=GET /oauth/authorize= checks the request against the client's own document and
+keeps it in the gateway's memory for ten minutes. The browser goes to =/consent=
+in the web client. A person who is signed in reads who asks and where the code
+goes, and approves under a role or refuses. An approval creates the agent grant
+a key creates and sends the browser back to the client with a code that lasts
+sixty seconds. A refusal sends it back with =access_denied=.
+
+*Decisions the code takes.* A request whose client or redirect address is not
+trusted is never answered at the address it names: the browser goes to
+=/consent?refused=<code>= and the page states the reason. Every other fault is an
+OAuth error at the client's redirect address. The request must state the
+=resource=, and it must be this gateway's MCP endpoint. The agent is named from
+the client's name, with every character an agent name cannot hold turned into a
+hyphen, and the name ends in eight characters derived from the client's
+identifier, so two clients of one name are two agents. The first person to read
+a request is the only one who reads or decides it. The authorize route runs under the =credential= rate policy. A visitor
+signs in at =/consent= itself, and the request is kept for the tab so a sign-in
+through a provider comes back to it.
+
+*Not delivered.* Nothing exchanges the code yet: the token endpoint is the next
+task, and it reads the approval with =oauth_authorizations::redeem=. The kept
+requests and codes live in one gateway process. A second approval of the same
+client is refused while its first grant is active. The role is a text field, as
+on the agent grant screen. The page was not opened in a browser by a person.
+
+*Verified.* Eight cases in =ores.http.api.tests= and nineteen in
+=ores.http.iam.tests= under =[oauth][authorize]=, after the review round; both suites pass whole. Five
+cases for the page and three for its route in the web suite, which passes whole
+(3019 tests). Against the running gateway, with the Acme tenant administrator:
+a request that names the public client document of Claude Code was read and
+kept; an unknown client and an address the document does not state went to the
+refusal page; a plain challenge was answered at the client; an unknown role
+was refused in IAM's words and the request stayed open; an approval answered a
+code and the grant =Claude-Code-Vp6nHsU7= appeared among the person's grants; a second
+decision was refused; a refusal answered =access_denied=. The grant the proof
+made was revoked.

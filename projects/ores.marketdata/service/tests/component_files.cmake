@@ -27,6 +27,7 @@ set(files
     "app_composite_engine_tests.cpp"
     "app_crm_ingest_bridge_tests.cpp"
     "app_curve_analytics_tests.cpp"
+    "app_curve_health_tests.cpp"
     "app_curve_notices_tests.cpp"
     "app_curve_publication_tests.cpp"
     "app_delivery_meter_tests.cpp"

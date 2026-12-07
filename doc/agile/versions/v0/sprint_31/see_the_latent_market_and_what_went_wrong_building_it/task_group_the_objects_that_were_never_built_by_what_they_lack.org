@@ -8,7 +8,7 @@
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/group-the-objects-that-were-never-built-by-what-they-lack
-#+pr:
+#+pr: 5500
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5500][#5500]] | [marketdata] Group the objects that were never built by what they lack |
 
 * Review
 

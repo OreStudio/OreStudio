@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/know-a-client-by-its-metadata-document
-#+pr:
+#+pr: 5477
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5477][#5477]] | [http] Know a client by its metadata document |
 
 * Review
 

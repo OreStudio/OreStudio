@@ -19,7 +19,7 @@
  *
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QueryClient } from '@tanstack/react-query';
 import { Route } from 'react-router';
 import type { RecordRow } from '../api/client.js';
@@ -29,6 +29,17 @@ import { PartiesPage, PartyPage, TabPane } from './parties.js';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FIRST_PAGE, pageKey } from './RecordList.js';
 import { accessOf, renderRecords, resourceView } from './testSupport.js';
+
+const acting = vi.hoisted(() => ({ party: undefined as string | undefined }));
+
+vi.mock('../session/SessionProvider.js', async (original) => ({
+    ...(await original<typeof import('../session/SessionProvider.js')>()),
+    useActingPartyId: () => acting.party,
+}));
+
+afterEach(() => {
+    acting.party = undefined;
+});
 
 /**
  * The party screens, rendered from a seeded query cache. They read what a
@@ -649,5 +660,30 @@ describe('the market approvals tab', () => {
 
         expect(words).not.toContain('Change');
         expect(words).toContain('Read only');
+    });
+
+    it('[RS-PAGE-07] draws the set of the party the session acts in', () => {
+        acting.party = ID;
+        const words = textOf(tab({ restricts: true, set: ['Swap'] }));
+
+        expect(words).toContain('This party permits only the product types listed here.');
+        expect(words).toContain('Interest rate swap');
+    });
+
+    it('[RS-PAGE-07] says a set of another party cannot be read here, not that it permits nothing', () => {
+        // The session reads no row of a party it does not act in, so the set
+        // arrives empty whatever the party states.
+        acting.party = PARENT;
+        const words = textOf(
+            tab({
+                restricts: true,
+                codes: ['refdata::parties:write', 'refdata::party_product_types:write'],
+            }),
+        );
+
+        expect(words).toContain('Market approvals');
+        expect(words).toContain('this session does not act in Acme UK Limited');
+        expect(words).not.toContain('This party permits nothing.');
+        expect(words).not.toContain('Change');
     });
 });

@@ -5091,6 +5091,20 @@ export const en: SourceCatalogue = {
                 choose: 'Choose a product type',
                 state: 'The set it states',
                 cannotSave: 'The set was not saved.',
+                refusal: {
+                    deskPermits:
+                        'A desk of this party permits {type}, so the party cannot drop it. Take it out of the desk first.',
+                    bookCarries:
+                        'A book of this party carries {type}, so the party cannot drop it. Take it out of the book first.',
+                    deskOutside:
+                        'A desk of this party permits {type}, which this set does not hold. Add it, or take it out of the desk first.',
+                    bookOutside:
+                        'A book of this party carries {type}, which this set does not hold. Add it, or take it out of the book first.',
+                    outsideInherited:
+                        'This book cannot carry {type}. The set it inherits permits only: {set}.',
+                    inheritsNothing:
+                        'This book cannot carry {type}. The set it inherits permits nothing.',
+                },
                 showing: '{first}–{last} of {total}',
             },
             tabs: {
@@ -5577,6 +5591,8 @@ export const en: SourceCatalogue = {
                 set: 'This party permits only the product types listed here.',
                 empty: 'This party permits nothing. A party with no rows and the set stated allows no trade.',
                 hint: 'A change that would drop a type a desk or a book carries is refused, and the panel names the level that carries it.',
+                otherParty:
+                    'A session reads the approvals of the party it acts in, and this session does not act in {name}. Switch to {name} to read or change this set.',
             },
             unitsLead:
                 'The business units of this party, and the business centre each one works from.',

@@ -27,6 +27,7 @@ import { Pager, usePaging } from '../ui/Pager.js';
 import { Button, Field, Input, Notice, Select, Tag } from '../ui/Primitives.js';
 import { Link } from 'react-router';
 import { RecordPicker, type Choice } from './RecordPicker.js';
+import { refusalWords } from './approvalRefusal.js';
 import { NEW_RECORD_REASON, show, type WriteIntent } from './records.js';
 import type { RecordStore } from './store.js';
 
@@ -357,7 +358,7 @@ function SetEditor({
             )}
             {staged.refusal !== null && (
                 <Notice tone="error">
-                    {t('refdata.records.productSet.cannotSave')} {staged.refusal}
+                    {t('refdata.records.productSet.cannotSave')} {refusalWords(staged.refusal, t)}
                 </Notice>
             )}
             <div className="flex justify-end gap-2">

@@ -5153,6 +5153,20 @@ const fr: SourceCatalogue = {
                 choose: 'Choisir un type de produit',
                 state: "L'ensemble qu'il déclare",
                 cannotSave: "L'ensemble n'a pas été enregistré.",
+                refusal: {
+                    deskPermits:
+                        "Un bureau de cette partie autorise {type}, donc la partie ne peut pas le retirer. Retirez-le d'abord du bureau.",
+                    bookCarries:
+                        "Un livre de cette partie porte {type}, donc la partie ne peut pas le retirer. Retirez-le d'abord du livre.",
+                    deskOutside:
+                        "Un bureau de cette partie autorise {type}, que cet ensemble ne contient pas. Ajoutez-le, ou retirez-le d'abord du bureau.",
+                    bookOutside:
+                        "Un livre de cette partie porte {type}, que cet ensemble ne contient pas. Ajoutez-le, ou retirez-le d'abord du livre.",
+                    outsideInherited:
+                        "Ce livre ne peut pas porter {type}. L'ensemble dont il hérite n'autorise que : {set}.",
+                    inheritsNothing:
+                        "Ce livre ne peut pas porter {type}. L'ensemble dont il hérite n'autorise rien.",
+                },
                 showing: '{first}–{last} sur {total}',
             },
             tabs: {
@@ -5645,6 +5659,8 @@ const fr: SourceCatalogue = {
                 set: 'Cette partie autorise uniquement les types de produit listés ici.',
                 empty: "Cette partie n'autorise rien. Une partie sans ligne et avec l'ensemble déclaré n'autorise aucun échange.",
                 hint: 'Une modification qui retirerait un type porté par un bureau ou par un livre est refusée, et le panneau nomme le niveau qui le porte.',
+                otherParty:
+                    "Une session lit les approbations de la partie pour laquelle elle agit, et cette session n'agit pas pour {name}. Passez à {name} pour lire ou modifier cet ensemble.",
             },
             unitsLead:
                 'Les unités d’affaires de cette partie, et le centre d’affaires dont dépend chacune.',

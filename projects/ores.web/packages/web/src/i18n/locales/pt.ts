@@ -5119,6 +5119,20 @@ const pt: SourceCatalogue = {
                 choose: 'Escolher um tipo de produto',
                 state: 'O conjunto que declara',
                 cannotSave: 'O conjunto não foi guardado.',
+                refusal: {
+                    deskPermits:
+                        'Uma mesa desta parte permite {type}, por isso a parte não o pode retirar. Retire-o primeiro da mesa.',
+                    bookCarries:
+                        'Um livro desta parte detém {type}, por isso a parte não o pode retirar. Retire-o primeiro do livro.',
+                    deskOutside:
+                        'Uma mesa desta parte permite {type}, que este conjunto não contém. Adicione-o, ou retire-o primeiro da mesa.',
+                    bookOutside:
+                        'Um livro desta parte detém {type}, que este conjunto não contém. Adicione-o, ou retire-o primeiro do livro.',
+                    outsideInherited:
+                        'Este livro não pode deter {type}. O conjunto que herda só permite: {set}.',
+                    inheritsNothing:
+                        'Este livro não pode deter {type}. O conjunto que herda não permite nada.',
+                },
                 showing: '{first}–{last} de {total}',
             },
             tabs: {
@@ -5609,6 +5623,8 @@ const pt: SourceCatalogue = {
                 set: 'Esta parte permite apenas os tipos de produto listados aqui.',
                 empty: 'Esta parte não permite nada. Uma parte sem linhas e com o conjunto declarado não permite qualquer negócio.',
                 hint: 'Uma alteração que retirasse um tipo detido por uma mesa ou por um livro é recusada, e o painel nomeia o nível que o detém.',
+                otherParty:
+                    'Uma sessão lê as aprovações da parte em que atua, e esta sessão não atua em {name}. Mude para {name} para ler ou alterar este conjunto.',
             },
             unitsLead: 'As unidades de negócio desta parte, e o centro de negócios de cada uma.',
             countries: 'Países em que opera',

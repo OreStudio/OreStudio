@@ -40,6 +40,7 @@ import { useEntityChanges } from '../events/useEntityChanges.js';
 import { useLoadState } from '../events/useLoadState.js';
 import { RefreshButton } from '../ui/RefreshButton.js';
 import { useChangedRows } from './changedRows.js';
+import { useActingPartyId } from '../session/SessionProvider.js';
 import { Button, Notice } from '../ui/Primitives.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Flag, FlaggedCode } from '../images/flags.js';
@@ -683,6 +684,28 @@ function ApprovalsTab({
         queryFn: productApprovals.productTypes,
     });
     const restricts = show(row['restricts_product_types']) === 'true';
+    const acting = useActingPartyId();
+
+    // A session reads the set of the party it acts in and no other, so the rows
+    // of another party are absent and not empty: the panel says so and does not
+    // draw a party that states a set as one that permits nothing.
+    if (acting !== undefined && acting !== partyId) {
+        return (
+            <section className="rounded-md border border-line">
+                <header className="border-b border-line px-4 py-2">
+                    <h3 className="text-sm font-medium">{t('refdata.parties.approvals.title')}</h3>
+                </header>
+                <div className="space-y-3 px-4 py-3">
+                    <p className="text-sm text-ink-muted">{t('refdata.parties.approvals.lead')}</p>
+                    <Notice>
+                        {t('refdata.parties.approvals.otherParty', {
+                            name: show(row['full_name']),
+                        })}
+                    </Notice>
+                </div>
+            </section>
+        );
+    }
 
     if (catalogue.isPending) {
         return (

@@ -93,6 +93,7 @@ read from the provisioning output of their runs.
 | The same, with the clip at 8 and the decay at 0.85 | 35 of 35; the surface step took 49 s at a load average of 28; for each party the fits 3.2 to 5.4 s and the write 3.2 to 3.5 s | the cycle; =evidence/fx_surfaces_clip_decay_run.txt= | =dfc18abcce= and the tree |
 | Blueprints given at a load average of 14, before the step asked a refusing source again | none of 140: the step read the source's refusals 20 s after the source had stopped refusing | the cycle; =evidence/fx_blueprints_refused_before_the_fixings_arrived.txt= | =005149f3a6= and the tree |
 | Surfaces published for each party at the tip, at a load average of 8 | 36 of 36, both steps with no warning; the surface step took 25 s; for each party the fits 1.2 to 1.3 s and the write 2.3 to 3.0 s | the cycle; =evidence/fx_surfaces_run_at_the_tip.txt= | =005149f3a6= and the tree |
+| Blueprints given when the first party met 35 refusals | 140 of 140: the step asked again for about three minutes, the refusals cleared, and each party published 36 of 36 with no warning | the cycle; =evidence/fx_blueprints_given_after_a_refusal.txt= | =c37cecd115= and the tree |
 | Processor time of the 140 fits of a provisioning | about 140 s with thirteen starts; 6.6 s with three starts and the Newton strike; median fit 44 ms | a replay of the captured requests through =calibrate_ssvi= | =dfc18abcce= and the tree |
 | Largest difference in rho, eta, gamma or the largest pillar error between thirteen starts and three | 0.000011 over 137 fits | the same replay | =dfc18abcce= and the tree |
 | Largest pillar error over 34 surfaces by decay exponent, clip at 8 | 1.00: 0.00115; 0.90: 0.00094; 0.85: 0.00081; 0.80: 0.00093; 0.75: 0.00104; 0.50: 0.00324 | the captured returns derived and fitted offline for each exponent | =dfc18abcce= and the tree |
@@ -158,6 +159,15 @@ Review of pull request 5463 by =claude[bot]=, 2026-12-07. No blocking defect.
 | 6 | No test covers a strike search that leaves Newton's method for the bracketed search. | =fx_delta_tests.cpp= | Accept | A test asks for call deltas up to 0.999 of the largest a strike reaches, and put deltas beyond one, at three volatilities. |
 | 7 | Run the provisioning again at the tip before merge. | | Accept | The run found that the blueprint step read a stale refusal as final and gave no blueprint. The step now asks a refusing source again for three minutes, and a second run at the tip is clean. |
 
+Second review of pull request 5463 by =claude[bot]=, 2026-12-07, of the commits since the first.
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The time a refusal is asked again is set once for the step, so a party after a long wait has none left. | =provisioning_step_handler.hpp= | Accept | The time runs from the instant each party first meets a refusal. |
+| 2 | The backoff can end past the refusal window; harmless, but say so. | =provisioning_step_handler.hpp= | Accept | A comment says one more plan follows the wait. |
+| 3 | The unit test proves the rule and not that the loop reads the source again. | | Accept | No fake source was built. A fresh provisioning met 35 refusals and gave all 140 blueprints, which is the loop at work. |
+| 4 | The comment states the announce interval as a minute, which the code does not read. | =provisioning_step_handler.hpp= | Accept | The comment says the source sets the interval and the three minutes are not read from it. |
+
 * Result
 
 A fresh Acme provisioning publishes all 35 FX surfaces of each of the four parties, where it
@@ -179,8 +189,9 @@ Two faults showed on the way and neither is closed by a run that happened to mis
 - The run before it gave no blueprint at all. The derived source refuses every pair while the
   system party holds one publisher's fixings only, and the service learns that the source no
   longer refuses at the source's next announce, up to a minute later. The step read a refusal as
-  final. It now asks a refusing source again for three minutes. The last run did not meet a
-  refusal, so the rule is proved by its unit test and not by that run.
+  final. It now asks a refusing source again for three minutes from the instant a party first
+  meets a refusal. A later run met 35 refusals at the first party, asked again, and gave all 140
+  blueprints (=evidence/fx_blueprints_given_after_a_refusal.txt=).
 - The first run of the day left the USD swaption surface unpublished, because the stored par
   yield history ended on two different days. This task changes no code on that path, and the
   capture

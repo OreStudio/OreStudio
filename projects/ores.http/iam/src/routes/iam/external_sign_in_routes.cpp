@@ -19,6 +19,7 @@
  */
 #include "ores.http/routes/iam/external_sign_in_routes.hpp"
 #include "ores.http.api/net/record_routes.hpp"
+#include "ores.http.api/oauth/metadata.hpp"
 #include "ores.http.api/oidc/id_token.hpp"
 #include "ores.http.api/oidc/jwks.hpp"
 #include "ores.http.nats/forwarding.hpp"
@@ -105,14 +106,6 @@ std::string host_of(const http_request& req) {
         return host;
     host.erase(host.starts_with('[') ? port_from + 1 : port_from);
     return host;
-}
-
-/// The scheme and authority a redirect comes back to.
-std::string base_url(const http_request& req) {
-    auto scheme = req.get_header("x-forwarded-proto");
-    if (scheme.empty())
-        scheme = "http";
-    return scheme + "://" + authority_of(req);
 }
 
 /// @p text in lower case, because a domain's case is not its meaning.
@@ -394,7 +387,7 @@ http_response external_sign_in_routes::begin_at_provider(const http_request& req
                            "provider-unreachable",
                            "The provider could not be reached to begin a sign-in.");
 
-    const auto redirect_uri = base_url(req) + callback_path(code);
+    const auto redirect_uri = ores::http::oauth::base_address(req) + callback_path(code);
     auto request =
         oidc::begin_authorization(*metadata, found->client_id, redirect_uri, found->scopes);
     if (request.url.empty())

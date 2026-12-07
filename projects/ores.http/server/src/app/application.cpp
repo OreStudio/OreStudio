@@ -26,6 +26,7 @@
 #include "ores.http.api/mcp/catalogue_tools.hpp"
 #include "ores.http.api/mcp/endpoint.hpp"
 #include "ores.http.api/net/http_server.hpp"
+#include "ores.http.api/oauth/metadata.hpp"
 #include "ores.http.client/net/transport.hpp"
 #include "ores.http.core/routes/change_reason_routes.hpp"
 #include "ores.http.core/routes/change_routes.hpp"
@@ -405,6 +406,9 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
                                       "list_areas, then call it with call_operation."}),
         router,
         registry);
+
+    // A client that MCP refuses finds ORE's own sign-in from what these publish.
+    oauth::register_routes(router, registry);
 
     // Every route states its place in the catalogue an LLM agent walks, so the
     // catalogue is complete by construction: a server with one that does not

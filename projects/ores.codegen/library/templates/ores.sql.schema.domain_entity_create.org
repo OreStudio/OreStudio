@@ -408,6 +408,197 @@ $$ language plpgsql security definer set search_path = public, pg_temp;
 create or replace trigger {{domain_entity.sql_name_base}}_delete_trg
 before delete on "{{domain_entity.sql_name_base}}_tbl"
 for each row execute function {{domain_entity.sql_name_base}}_delete_fn();
+{{#domain_entity.sql.set_write}}
+{{^domain_entity.has_audit_columns}}
+
+{{! The write function does for a whole set what the insert trigger above does
+    for one row, so it states the same rules: the tenant, the close of the
+    current row at current_timestamp, and the notice. It runs under the replica
+    role so that the row triggers do not repeat the work row by row; the role
+    is set for the call alone. Its owner skips row-level security, so the
+    function states the policy's tenant check itself. }}
+create or replace function {{domain_entity.sql_name_base}}_write_fn(
+{{#domain_entity.primary_key.columns}}
+    p_{{column}} {{type}}[],
+{{/domain_entity.primary_key.columns}}
+    p_tenant_id uuid[],
+{{#domain_entity.natural_keys}}
+    p_{{column}} {{type}}[],
+{{/domain_entity.natural_keys}}
+{{#domain_entity.columns}}
+{{^is_image_id}}
+    p_{{name}} {{type}}[]{{^last}},{{/last}}
+{{/is_image_id}}
+{{/domain_entity.columns}}
+)
+returns table (action text, row_count bigint) as $$
+#variable_conflict use_column
+declare
+    v_now constant timestamptz := current_timestamp;
+    v_rows constant integer := coalesce(cardinality(p_{{domain_entity.primary_key.column}}), 0);
+    v_skipped bigint;
+    v_updated bigint;
+    v_written bigint;
+{{#domain_entity.sql.hypertable}}
+    v_first "{{domain_entity.sql_name_base}}_tbl".{{domain_entity.sql.hypertable_partition_column}}%type;
+    v_last "{{domain_entity.sql_name_base}}_tbl".{{domain_entity.sql.hypertable_partition_column}}%type;
+{{/domain_entity.sql.hypertable}}
+begin
+    if v_rows > {{domain_entity.sql.set_write_bound}} then
+        raise exception '{{domain_entity.sql_name_base}}_write_fn: % rows exceed the bound of {{domain_entity.sql.set_write_bound}}', v_rows
+            using errcode = '54000';
+    end if;
+    if coalesce(cardinality(p_tenant_id), 0) <> v_rows
+{{#domain_entity.natural_keys}}
+       or coalesce(cardinality(p_{{column}}), 0) <> v_rows
+{{/domain_entity.natural_keys}}
+{{#domain_entity.columns}}
+{{^is_image_id}}
+       or coalesce(cardinality(p_{{name}}), 0) <> v_rows
+{{/is_image_id}}
+{{/domain_entity.columns}}
+    then
+        raise exception '{{domain_entity.sql_name_base}}_write_fn: the column arrays differ in length'
+            using errcode = '22023';
+    end if;
+    if v_rows = 0 then
+        return;
+    end if;
+
+    if to_regclass('pg_temp.{{domain_entity.sql_name_base}}_write_set') is not null then
+        drop table pg_temp.{{domain_entity.sql_name_base}}_write_set;
+    end if;
+    create temporary table {{domain_entity.sql_name_base}}_write_set on commit drop as
+    select u.*, null::uuid as prior_id, 'created'::text as change
+    from unnest(p_{{domain_entity.primary_key.column}}, p_tenant_id{{#domain_entity.natural_keys}}, p_{{column}}{{/domain_entity.natural_keys}}{{#domain_entity.columns}}{{^is_image_id}}, p_{{name}}{{/is_image_id}}{{/domain_entity.columns}})
+        as u({{domain_entity.primary_key.column}}, tenant_id{{#domain_entity.natural_keys}}, {{column}}{{/domain_entity.natural_keys}}{{#domain_entity.columns}}{{^is_image_id}}, {{name}}{{/is_image_id}}{{/domain_entity.columns}});
+    analyze pg_temp.{{domain_entity.sql_name_base}}_write_set;
+{{#domain_entity.sql.hypertable}}
+
+    -- The bounds are constants when each statement is planned, so the planner
+    -- leaves out every chunk the set does not reach.
+    select min({{domain_entity.sql.hypertable_partition_column}}), max({{domain_entity.sql.hypertable_partition_column}}) into v_first, v_last
+    from pg_temp.{{domain_entity.sql_name_base}}_write_set;
+{{/domain_entity.sql.hypertable}}
+
+    update pg_temp.{{domain_entity.sql_name_base}}_write_set s
+    set tenant_id = r.resolved
+    from (select d.tenant_id, ores_iam_validate_tenant_fn(d.tenant_id) as resolved
+          from (select distinct tenant_id from pg_temp.{{domain_entity.sql_name_base}}_write_set) d) r
+    where s.tenant_id is not distinct from r.tenant_id
+      and s.tenant_id is distinct from r.resolved;
+{{#domain_entity.sql.rls_tenant_isolation}}
+
+    if exists (select 1 from pg_temp.{{domain_entity.sql_name_base}}_write_set
+               where tenant_id is distinct from ores_iam_current_tenant_id_fn()) then
+        raise exception 'new row violates row-level security policy for table "{{domain_entity.sql_name_base}}_tbl"'
+            using errcode = '42501';
+    end if;
+{{/domain_entity.sql.rls_tenant_isolation}}
+
+    if exists (select 1 from pg_temp.{{domain_entity.sql_name_base}}_write_set
+               group by tenant_id{{#domain_entity.sql.bitemporal_natural_keys}}, {{column}}{{/domain_entity.sql.bitemporal_natural_keys}}
+               having count(*) > 1) then
+        raise exception '{{domain_entity.sql_name_base}}_write_fn: the set holds a key more than once'
+            using errcode = '23505';
+    end if;
+
+    update pg_temp.{{domain_entity.sql_name_base}}_write_set s
+    set prior_id = c.{{domain_entity.primary_key.column}},
+        change = case when true{{#domain_entity.columns}}{{^is_image_id}}
+                           and c.{{name}} is not distinct from s.{{name}}{{/is_image_id}}{{/domain_entity.columns}}
+                      then 'unchanged' else 'updated' end
+    from "{{domain_entity.sql_name_base}}_tbl" c
+    where c.tenant_id = s.tenant_id
+{{#domain_entity.sql.bitemporal_natural_keys}}
+{{#is_nullable}}
+      and coalesce(c.{{column}}, '') = coalesce(s.{{column}}, '')
+{{/is_nullable}}
+{{^is_nullable}}
+      and c.{{column}} = s.{{column}}
+{{/is_nullable}}
+{{/domain_entity.sql.bitemporal_natural_keys}}
+      and c.valid_to = ores_utility_infinity_timestamp_fn(){{#domain_entity.sql.hypertable}}
+      and c.{{domain_entity.sql.hypertable_partition_column}} between v_first and v_last{{/domain_entity.sql.hypertable}};
+
+    delete from pg_temp.{{domain_entity.sql_name_base}}_write_set where change = 'unchanged';
+    get diagnostics v_skipped = row_count;
+    -- The statistics taken at the start say no row is replaced, so without a
+    -- second look the planner sizes the close for none and probes every chunk
+    -- once per row.
+    analyze pg_temp.{{domain_entity.sql_name_base}}_write_set;
+
+    update "{{domain_entity.sql_name_base}}_tbl" t
+    set valid_to = v_now
+    from pg_temp.{{domain_entity.sql_name_base}}_write_set s
+    where s.change = 'updated'
+      and t.tenant_id = s.tenant_id
+{{#domain_entity.sql.bitemporal_natural_keys}}
+{{#is_nullable}}
+      and coalesce(t.{{column}}, '') = coalesce(s.{{column}}, '')
+{{/is_nullable}}
+{{^is_nullable}}
+      and t.{{column}} = s.{{column}}
+{{/is_nullable}}
+{{/domain_entity.sql.bitemporal_natural_keys}}
+      and t.valid_to = ores_utility_infinity_timestamp_fn(){{#domain_entity.sql.hypertable}}
+      and t.{{domain_entity.sql.hypertable_partition_column}} between v_first and v_last{{/domain_entity.sql.hypertable}}
+      and t.valid_from < v_now;
+    get diagnostics v_updated = row_count;
+
+    insert into "{{domain_entity.sql_name_base}}_tbl" (
+        {{domain_entity.primary_key.column}}, tenant_id{{#domain_entity.natural_keys}}, {{column}}{{/domain_entity.natural_keys}}{{#domain_entity.columns}}{{^is_image_id}}, {{name}}{{/is_image_id}}{{/domain_entity.columns}},{{^domain_entity.sql.store_stamps_valid_from}} valid_from,{{/domain_entity.sql.store_stamps_valid_from}} valid_to)
+    select {{domain_entity.primary_key.column}}, tenant_id{{#domain_entity.natural_keys}}, {{column}}{{/domain_entity.natural_keys}}{{#domain_entity.columns}}{{^is_image_id}}, {{name}}{{/is_image_id}}{{/domain_entity.columns}},{{^domain_entity.sql.store_stamps_valid_from}} v_now,{{/domain_entity.sql.store_stamps_valid_from}}
+           ores_utility_infinity_timestamp_fn()
+    from pg_temp.{{domain_entity.sql_name_base}}_write_set;
+    get diagnostics v_written = row_count;
+
+    -- A set of at most 20 rows is announced row by row, as the notify trigger
+    -- would; a larger one once per tenant{{#domain_entity.has_party_column}} and party{{/domain_entity.has_party_column}}, with the empty key
+    -- the entity protocol defines for a change to records it does not name.
+    perform pg_notify('{{domain_entity.sql_name_base}}', jsonb_build_object(
+        'event_id', gen_random_uuid()::text,
+        'entity', '{{domain_entity.product}}.{{domain_entity.component}}.{{domain_entity.entity_singular}}',
+        'key', n.key,
+        'action', n.change,
+        'version', 0,
+        'occurred_at', ores_utility_iso8601_timestamp_fn(clock_timestamp()),
+        'correlation_id', nullif(current_setting('ores.request.correlation_id', true), ''),
+        'tenant_id', n.tenant_id::text{{#domain_entity.has_party_column}},
+        'party_id', n.party_id::text{{/domain_entity.has_party_column}}
+    )::text)
+    from (
+        select jsonb_build_object('{{domain_entity.primary_key.column}}', s.prior_id)::text as key,
+               'updated' as change, s.tenant_id{{#domain_entity.has_party_column}}, s.party_id{{/domain_entity.has_party_column}}
+        from pg_temp.{{domain_entity.sql_name_base}}_write_set s
+        where v_written <= 20 and s.prior_id is not null
+        union all
+        select jsonb_build_object('{{domain_entity.primary_key.column}}', s.{{domain_entity.primary_key.column}})::text,
+               'created', s.tenant_id{{#domain_entity.has_party_column}}, s.party_id{{/domain_entity.has_party_column}}
+        from pg_temp.{{domain_entity.sql_name_base}}_write_set s
+        where v_written <= 20
+        union all
+        select distinct '', 'updated', s.tenant_id{{#domain_entity.has_party_column}}, s.party_id{{/domain_entity.has_party_column}}
+        from pg_temp.{{domain_entity.sql_name_base}}_write_set s
+        where v_written > 20
+    ) n;
+
+    return query values ('created', v_written - v_updated),
+                        ('updated', v_updated),
+                        ('skipped', v_skipped);
+end;
+$$ language plpgsql security definer
+set search_path = public, pg_temp
+set session_replication_role = replica
+-- Every join here matches the set on its whole natural key, so a hash join is
+-- the plan. Rows written moments before have no statistics yet, and the planner
+-- then takes a merge join on the leading tenant and party columns alone, which
+-- compares every pair of a set that shares them.
+set enable_mergejoin = off;
+
+revoke execute on function {{domain_entity.sql_name_base}}_write_fn from public;
+{{/domain_entity.has_audit_columns}}
+{{/domain_entity.sql.set_write}}
 {{/domain_entity.sql.bitemporal_soft_update}}
 {{^domain_entity.sql.bitemporal_soft_update}}
 {{! A keyless table is append-only: a correction is a new row, and a reader

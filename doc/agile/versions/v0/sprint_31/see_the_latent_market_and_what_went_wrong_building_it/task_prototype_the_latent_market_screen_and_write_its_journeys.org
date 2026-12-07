@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: B34861B1-1157-4475-B224-B285C1E474DF
+:END:
+#+title: Task: Prototype the latent market screen and write its journeys
+#+description: No prototype and no journey states the screen. Write the gap analysis of what the market board and the synthetic feed screens show today, the user journeys of the new screen, and a prototype of it on mock data, for sign-off before any screen is built.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch: feature/prototype-the-latent-market-screen
+#+pr: 5467
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The screen is argued on paper before it is built: what a super admin reads on it, in which order, and from which data the platform already holds.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- A gap analysis names the screens that exist, the market board and the synthetic feed screens, and what each shows and does not show of the latent and derived objects, their build faults and their settings.
+- User journeys state what the person does: read a latent object, read why an object did not build, follow a quote back to its inputs, and change a setting with a preview.
+- A prototype in doc/prototypes/market_data draws the screen on mock data, with each kind of object in its own shape, and is offered for sign-off.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5467][#5467]] | [doc] Prototype the latent market screen and write its journey |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The page builds its DOM with =innerHTML=; check that a value of the address is not echoed unescaped | =index.html= | No change needed | Round 1 of pull request 5467. The object is looked up in the mock set, and the search value and every name pass through =esc=. |
+| 2 | The bar at the foot is one long template string | =index.html= | Declined | The bar is a tool of the prototype and is not carried into the product. |
+| 3 | The surface quad out of paint order and the untested drag should be stated as limits of the mock | =see-the-latent-market.org= | Accepted | The section What is fake states both. |
+| 4 | The tasks all say they wait on nothing | the five task files | Accepted | Each task after the first names the task it waits on. |
+| 5 | The journey and the design note had no academic review | =journey_see-the-latent-market.org= | Accepted | Both were read layer by layer: claim, spine, paragraph, sentence, term, evidence and honesty. No finding beyond the limits now stated. |
+| 6 | Check that the PNGs are rendered from the final wireframe sources | the three wireframes | No change needed | All three were rendered after the last edit of their sources and viewed. |
+
+* Result
+
+The journey [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]] and the prototype
+[[id:5D012E5D-E2CA-4B14-8922-A6968AC8BF54][See the latent market prototype]] are written, and the product owner signed
+the design off on 2026-12-07.
+
+- *Gap analysis.* The journey's sections /Operations and messages/ and /What
+  is missing/ state what the feed graph, the published surface reads and the
+  published curve reads answer today, and name nine things no read answers.
+- *Journey.* Twelve steps: read the health of every asset class, read a class
+  as a list, open an object on its dashboard, read its shape and its values,
+  read the faults of building it, follow it to what made it, repair a fault
+  with a setting, and open the stored data behind any value.
+- *Prototype.* One page of HTML on mock data. A health view across the asset
+  classes; a list for each class with the plot, the health and the state of
+  each object; a page for one object with the tabs Dashboard, Shape, Building
+  it and Made from. An FX surface is drawn as a surface or as smiles, a
+  swaption surface as its cube or a grid. The settings of the derivation stand
+  under the plot with a preview.
+- *Left out.* Keying a missing input by hand is a capture and not part of the
+  design.
+
+Sixteen addresses of the prototype load with no script error, and a slider
+moved in a headless page draws the dashed preview and enables the save.

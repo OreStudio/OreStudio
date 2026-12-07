@@ -41,12 +41,12 @@ calibrates and publishes its USD surface with no hand work.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Read the USD par yield curve from the Fed, then give a party the quotes its surface fits. |
-| Last touched  | 2026-12-03                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-06                               |
 
 * Acceptance
 
@@ -61,7 +61,8 @@ calibrates and publishes its USD surface with no hand work.
 |------+-------+-------+-----+-------------|
 | [[id:60B96F8A-3157-4687-82B6-A9D1C4FB8CB3][Read the USD par yield curve from the Federal Reserve]] | DONE | 2026-12-03 | 2026-12-03 | Nothing supplies a USD term fixing: the Treasury retired its CSV export and its new archive keeps three years. Read the Fed's daily constant-maturity series, map them onto the item addresses the catalogue already states, and backfill to 1990. |
 | [[id:1E2EC51E-2A22-43F0-B6E1-3C540B79782A][Give a party the quotes its surface calibrates from]] | DONE | 2026-12-04 | 2026-12-04 | A party's series of the derived quotes holds ticks while the calibration reads observations, so a fresh party fits nothing for either kind. Decide the shape, implement it, and prove a party's USD surface calibrates and publishes without hand work. |
-| [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]] | BACKLOG | | | The 180 quotes and a party's published surface are this story's evidence. Prove them end to end on a database built from nothing, with the smoke check naming the feed as ticking. |
+| [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]] | DONE | 2026-12-05 | 2026-12-06 | The 180 quotes and a party's published surface are this story's evidence. Prove them end to end on a database built from nothing, with the smoke check naming the feed as ticking. |
+| [[id:F100FE25-B7ED-4936-967E-A93319761A6C][Cache the Fed's par yield history in DQ]] | DONE | 2026-12-06 | 2026-12-06 | The Fed's 37 years of par yields are read from the publisher by every fresh environment. Give them a cache dataset as the four FX publishers have, replay it, and ask the Fed only for the days after its horizon. |
 
 * Decisions
 
@@ -94,8 +95,61 @@ calibrates and publishes its USD surface with no hand work.
   2 surfaces. Stating a subscription's quotes as observations was the alternative,
   and it would have contradicted the store's rule for no gain.
 
+- *The Fed's history is cached in DQ, as the four FX publishers' histories are.*
+  The provider =ustreasury= records the Fed's terms and allows storage, and the
+  store already keeps the values, so the cache holds nothing the store may not.
+  The dataset =marketdata.public_history_ustreasury= names a licence whose
+  acceptance is the provider's, and its read is refused until the terms are
+  accepted. An earlier text of this decision kept the history out because the
+  read took about 35s and nothing waited for it. That was a cost argument for an
+  exclusion the inventory had made on terms nobody had read, and it left the
+  largest single download out of the one cache built to spare downloads.
+
+- *The Fed's curve is one request and one answer.* The cache holds one answer
+  for each range of days, and the feed asked for one series a request, eleven
+  over the same days. The feed now asks for the eleven series in one document,
+  with one first and one last day for each series, and the cache keeps that
+  document. The Fed answers a series that states no day of a window with its
+  whole history, and the one month rate starts in 2001, so one early year cannot
+  be asked for alone. The history is therefore one answer from 1990 to the
+  horizon, and a live read keeps the days of its own window only. Measured
+  2026-12-06: a request that states one pair of days for the eleven series
+  returns 975,317 bytes from 1962, and one that states eleven pairs returns the
+  window.
+
+- *A read settles the days before the last one its publisher states.* The Fed
+  states a par yield one business day late. A feed that takes every day through
+  yesterday as settled asks only for today, and never asks for a rate stated
+  after its date. So the next window starts at the last day the answer states,
+  and an answer that states nothing settles nothing. Measured 2026-12-06, a
+  Sunday, with the Fed's last day a Thursday: the window went from 2026-12-06
+  alone to 2026-12-04 through 2026-12-06.
+
 * Out of scope
 
 - A licensed swaption dataset. The surface is derived from per-term fixings.
 - Any second source for USD's terms while the government curve can be read. A
   fallback is a new decision about the one-source rule, not part of this work.
+
+* Result
+
+All four acceptance lines are met on a database built from nothing, at
+=c7fce5702e=. The store holds 97,758 USD par yields over eleven terms from
+1990-01-02, identical to the Fed's own series. The derived source sends its
+180 quotes and the ticks smoke reports the feed as ticking. Each of the four
+Acme parties publishes its USD swaption surface with no cell beyond the
+tolerance. A term whose history stops short is refused by name.
+
+The fixings of the curve now follow the one pattern the other public
+histories follow. The history is a DQ cache dataset, replayed in 0.42s, and
+the Fed is asked only for the days after its horizon, by the request and the
+parser the cache was made with.
+[[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]]
+and
+[[id:F100FE25-B7ED-4936-967E-A93319761A6C][Cache the Fed's par yield history in DQ]]
+hold each number with its command.
+
+The proof also found and fixed four defects outside the path itself: a rate
+its publisher states late was never fetched, every read of one publisher took
+its full time limit, the official adapter could not stop during a window, and
+a stop of the fleet returned while units still ran.

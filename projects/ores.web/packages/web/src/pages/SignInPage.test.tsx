@@ -151,14 +151,17 @@ describe('the doors the deployment offers beside the password', () => {
 });
 
 describe('the way back from a provider', () => {
-    it('states the wait in place of the form, for an account that registered', () => {
+    it('keeps the form for every code a door can return', () => {
+        /*
+         * A person whose account waits is not sent here: their sign-in
+         * succeeds and the shell states the wait on a screen of its own, so no
+         * arrival code means "you are waiting". Every code is a door that did
+         * not finish, and the form is where a second try begins.
+         */
         const html = signIn(undefined, '/login?auth=account_pending');
 
-        expect(html).toContain('Account waiting for approval');
-        expect(html).toContain(
-            'Your sign-up waits for an administrator to approve it. Sign in again once it is approved.',
-        );
-        expect(html).not.toContain('type="password"');
+        expect(html).toContain('That sign-in did not finish. Try again, or ask an administrator.');
+        expect(html).toContain('type="password"');
     });
 
     it('keeps the form and says so, for a door that did not answer', () => {

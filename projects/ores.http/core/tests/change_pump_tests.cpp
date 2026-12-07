@@ -19,6 +19,7 @@
  */
 #include "ores.http.core/stream/change_pump.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "test_suite.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -141,8 +142,29 @@ TEST_CASE("two_windows_for_one_collection_leave_one_pending_frame", "[change_pum
     REQUIRE(pending->find("\"component\":\"iam\",\"entity\":\"book\"") != std::string::npos);
 }
 
-TEST_CASE("an_instant_reads_as_the_browser_clock_writes_it", "[change_pump]") {
-    using namespace std::chrono;
-    const auto at = sys_days{year{2026} / 11 / 11} + hours{4} + minutes{30} + milliseconds{123};
-    REQUIRE(instant_text(at) == "2026-11-11T04:30:00.123Z");
+TEST_CASE("a_pumped_frame_stamps_the_instant_as_the_platform_writer_states_it", "[change_pump]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing that the stamp the pump writes is the writer's shape";
+
+    change_coalescer coalescer;
+    change_hub hub(pump_system_tenant);
+    auto stream = hub.subscribe({.tenant = "acme", .party = "ops"});
+    change_pump pump(coalescer, hub);
+
+    coalescer.record({.tenant = "acme", .party = "ops", .component = "iam", .entity = "book"});
+    REQUIRE(pump.pump() == 1);
+
+    // The frame states the instant the peer will read, so its spelling must be a
+    // fixed point of the platform writer. A module that formats the instant itself
+    // states fewer than six digits, and the round trip below is not the identity.
+    const auto pending = stream->try_pop();
+    REQUIRE(pending);
+    const std::string key = "\"at\":\"";
+    const auto opening = pending->find(key);
+    REQUIRE(opening != std::string::npos);
+    const auto closing = pending->find('"', opening + key.size());
+    REQUIRE(closing != std::string::npos);
+    const auto stamp = pending->substr(opening + key.size(), closing - opening - key.size());
+    REQUIRE(ores::platform::time::datetime::to_iso8601_utc(
+                ores::platform::time::datetime::from_iso8601_utc(stamp)) == stamp);
 }

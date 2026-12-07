@@ -59,12 +59,13 @@
 -- The rows are guarded rather than upserted: the insert trigger refuses a
 -- second write at version zero before ON CONFLICT could resolve it.
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
-select v.id, v.tenant_id, v.version, v.party_id, v.series_subclass, v.oresmd_uri,
-       v.provider_code, v.derivation_kind, v.derivation_config_id, v.derivation_config_version,
+select v.id, v.tenant_id, v.version, v.party_id, v.series_subclass, v.probability_measure,
+       v.oresmd_uri, v.provider_code, v.derivation_kind, v.derivation_config_id,
+       v.derivation_config_version,
        v.modified_by, v.performed_by, v.change_reason_code, v.change_commentary
 from (values
     (
@@ -72,7 +73,7 @@ from (values
         '510343ba-e902-49a9-86de-6d9c1b3ebab4'::uuid,
         0,
         '0462cff9-f09f-4d6e-b1e1-431de783217b'::uuid,
-        'yield', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-ACME',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-ACME',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         'ores_eager_maxwell_ddl_user', 'ores_eager_maxwell_ddl_user', 'system.initial_load',
         'Acme USD SOFR curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -82,7 +83,7 @@ from (values
         '510343ba-e902-49a9-86de-6d9c1b3ebab4'::uuid,
         0,
         '0462cff9-f09f-4d6e-b1e1-431de783217b'::uuid,
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         'ores_eager_maxwell_ddl_user', 'ores_eager_maxwell_ddl_user', 'system.initial_load',
         'Acme USD SOFR curve: the spot-starting pillar''s series'
@@ -92,7 +93,7 @@ from (values
         '510343ba-e902-49a9-86de-6d9c1b3ebab4'::uuid,
         0,
         '0462cff9-f09f-4d6e-b1e1-431de783217b'::uuid,
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=12M&tenor=1D',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=12M&tenor=1D',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         'ores_eager_maxwell_ddl_user', 'ores_eager_maxwell_ddl_user', 'system.initial_load',
         'Acme USD SOFR curve: the 12M-starting pillar''s series'
@@ -102,13 +103,13 @@ from (values
         '510343ba-e902-49a9-86de-6d9c1b3ebab4'::uuid,
         0,
         '0462cff9-f09f-4d6e-b1e1-431de783217b'::uuid,
-        'yield', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-ADD',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-ADD',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         'ores_eager_maxwell_ddl_user', 'ores_eager_maxwell_ddl_user', 'system.initial_load',
         'A second curve''s output series, so a blueprint can be added by hand in the walkthrough'
     )
-) as v(id, tenant_id, version, party_id, series_subclass, oresmd_uri, provider_code,
-       derivation_kind, derivation_config_id, derivation_config_version,
+) as v(id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
+       provider_code, derivation_kind, derivation_config_id, derivation_config_version,
        modified_by, performed_by, change_reason_code, change_commentary)
 where not exists (
     select 1 from ores_marketdata_market_series_tbl s

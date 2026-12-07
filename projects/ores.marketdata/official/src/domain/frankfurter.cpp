@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/frankfurter.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 #include <algorithm>
@@ -135,7 +136,23 @@ std::expected<std::vector<published_fixing>, std::string> frankfurter_fetcher::f
     const auto pivot = pivots_.find(key);
     if (pivot == pivots_.end())
         return std::unexpected("the universe of '" + std::string(key) + "' is not read");
-    auto read_rates = rates(key, pivot->second, from, to);
+    auto body = read(std::format("{}/v2/providers/{}/rates?from={}&to={}&base={}",
+                                 base_url_,
+                                 lower(key),
+                                 ores::platform::time::datetime::to_iso8601_date(from),
+                                 ores::platform::time::datetime::to_iso8601_date(to),
+                                 pivot->second));
+    if (!body)
+        return std::unexpected(body.error());
+    return parse(key, *body);
+}
+
+std::expected<std::vector<published_fixing>, std::string>
+frankfurter_fetcher::parse(std::string_view key, std::string_view body) {
+    const auto pivot = pivots_.find(key);
+    if (pivot == pivots_.end())
+        return std::unexpected("the universe of '" + std::string(key) + "' is not read");
+    auto read_rates = parse_rates(body);
     if (!read_rates)
         return std::unexpected(read_rates.error());
     std::vector<published_fixing> out;
@@ -165,8 +182,8 @@ frankfurter_fetcher::rates(std::string_view key,
     auto body = read(std::format("{}/v2/providers/{}/rates?from={}&to={}&base={}",
                                  base_url_,
                                  lower(key),
-                                 iso(from),
-                                 iso(to),
+                                 ores::platform::time::datetime::to_iso8601_date(from),
+                                 ores::platform::time::datetime::to_iso8601_date(to),
                                  pivot));
     if (!body)
         return std::unexpected(body.error());

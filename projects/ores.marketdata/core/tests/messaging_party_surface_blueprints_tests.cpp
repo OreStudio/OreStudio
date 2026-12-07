@@ -105,6 +105,54 @@ TEST_CASE("a surface whose quotes have not reached the party waits and writes no
     CHECK(plan.waiting.front() == "EURUSD_SSVI: no series of derived " + quotes_uri);
 }
 
+TEST_CASE("a surface whose quotes its source refuses is refused rather than waiting",
+          "[party_surfaces]") {
+    party_surface_holdings acme;
+    acme.party_id = acme_uk;
+    const ores::marketdata::messaging::refused_series refused{
+        {{"derived", quotes_uri}, "underivable: no publisher quotes both sides"}};
+
+    const auto plan = plan_party_surfaces(eurusd(), acme, refused);
+
+    CHECK(plan.blueprints_to_write.empty());
+    CHECK(plan.waiting.empty());
+    REQUIRE(plan.refused.size() == 1);
+    CHECK(plan.refused.front() == "EURUSD_SSVI: its source refuses derived " + quotes_uri +
+                                      " (underivable: no publisher quotes both sides)");
+}
+
+TEST_CASE("a refused surface is asked again until the refusal has stood, and a waiting one until "
+          "the deadline",
+          "[party_surfaces]") {
+    using ores::marketdata::messaging::party_surface_plan;
+    using ores::marketdata::messaging::worth_planning_again;
+    const int refusal_deadline = 3;
+    const int deadline = 15;
+    party_surface_plan refused;
+    refused.refused.push_back("EURUSD_SSVI");
+    party_surface_plan waiting;
+    waiting.waiting.push_back("EURUSD_SSVI");
+    party_surface_plan ready;
+    ready.ready.push_back("EURUSD_SSVI");
+
+    CHECK(worth_planning_again(refused, 2, refusal_deadline, deadline));
+    CHECK_FALSE(worth_planning_again(refused, 3, refusal_deadline, deadline));
+    CHECK(worth_planning_again(waiting, 14, refusal_deadline, deadline));
+    CHECK_FALSE(worth_planning_again(waiting, 15, refusal_deadline, deadline));
+    CHECK_FALSE(worth_planning_again(ready, 0, refusal_deadline, deadline));
+}
+
+TEST_CASE("a refusal of another provider's series leaves a surface waiting", "[party_surfaces]") {
+    party_surface_holdings acme;
+    acme.party_id = acme_uk;
+    const ores::marketdata::messaging::refused_series refused{{{"lseg", quotes_uri}, "unknown"}};
+
+    const auto plan = plan_party_surfaces(eurusd(), acme, refused);
+
+    CHECK(plan.refused.empty());
+    CHECK(plan.waiting.size() == 1);
+}
+
 TEST_CASE("a party that already holds its surface blueprint is planned no row twice",
           "[party_surfaces]") {
     party_surface_holdings acme;

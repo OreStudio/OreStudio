@@ -135,7 +135,10 @@ const fr: SourceCatalogue = {
         },
         lets: {
             everything: 'Permet de tout faire',
-            count: 'Permet {count} actions',
+            count: {
+                one: 'Permet {count} action',
+                other: 'Permet {count} actions',
+            },
         },
         mine: {
             title: 'Mes accès',
@@ -154,6 +157,7 @@ const fr: SourceCatalogue = {
             title: 'Personnel',
             lead: 'Qui peut se connecter à ce locataire, et les rôles de chacun.',
             leadNoRoles: 'Qui peut se connecter à ce locataire.',
+            waiting: 'Comptes en attente d’une décision : {count}.',
             leadParties:
                 'Les personnes qui travaillent dans les parties où vous travaillez, et toutes celles qui relèvent de vous.',
             findStaff: 'Chercher par nom, identifiant ou intitulé de poste',
@@ -161,6 +165,54 @@ const fr: SourceCatalogue = {
             person: 'Personne',
             roles: 'Rôles',
             noRole: 'Aucun rôle',
+        },
+        awaiting: {
+            title: 'Votre compte attend une approbation',
+            lead:
+                'Nous avons accept\u00e9 votre identit\u00e9. Une personne de {tenant} doit ' +
+                "d\u00e9cider de ce que vous pouvez faire dans ORE. Tant qu'elle n'a pas " +
+                'd\u00e9cid\u00e9, votre compte ne d\u00e9tient rien et cette page est tout ce ' +
+                "qu'il peut vous montrer.",
+            since: 'Demande faite le',
+            until: 'La demande expire le',
+            untilNever: "Elle attend une d\u00e9cision et n'expire pas.",
+            next:
+                "Vous pourrez vous connecter et travailler dans ORE d\u00e8s que quelqu'un " +
+                "aura d\u00e9cid\u00e9. D'ici l\u00e0, chaque autre page r\u00e9pond que vous " +
+                "n'avez aucun acc\u00e8s, ce qui est la r\u00e9ponse honn\u00eate et non une panne.",
+            lapse:
+                'Si personne ne r\u00e9pond \u00e0 cette date, la demande expire. Reconnectez-vous ' +
+                'pour en faire une nouvelle.',
+            unreadable:
+                "Nous n'avons pas pu lire votre demande, donc les dates manquent. " +
+                'R\u00e9essayez dans un instant.',
+            decidedTitle: 'Votre compte a \u00e9t\u00e9 d\u00e9cid\u00e9',
+            decidedLead:
+                "Quelqu'un a termin\u00e9 la d\u00e9cision sur votre compte. Reconnectez-vous " +
+                'pour utiliser ORE.',
+            signInAgain: 'Se reconnecter',
+        },
+        signOff: {
+            title: 'Valider une inscription',
+            heading: 'Valider {name}',
+            noLongerWaits: 'Ce compte n’attend plus de décision.',
+            person: 'Qui est la personne',
+            personHint: 'Ce que le fournisseur a prouvé en la nommant, et quand.',
+            stepPerson: 'La personne',
+            stepAccess: 'L’accès',
+            stepRecord: 'Le dossier',
+            stepReview: 'La relecture',
+            access: 'Ce avec quoi le compte démarre',
+            record: 'Ce que le dossier garde',
+            recordHint: 'Le motif et la note survivent au compte dont ils parlent.',
+            review: 'Ce qu’approuver écrit',
+            reviewHint: 'Relisez votre propre réponse avant de l’envoyer.',
+            noPartiesHere:
+                'Ce locataire n’a aucune entité où placer une personne, donc il ne peut pas décider ce compte ici.',
+            searchRoles: 'Chercher les rôles',
+            roleGrants: 'ce qu’il accorde',
+            back: 'Retour',
+            next: 'Continuer',
         },
         person: {
             tabs: {
@@ -188,6 +240,47 @@ const fr: SourceCatalogue = {
             takeTitle: 'Retirer {role} à {name} ?',
             takeKept:
                 'L’attribution est close, pas supprimée : qui avait le rôle et quand reste consigné.',
+            waiting: {
+                badge: 'En attente',
+                banner: '{name} ne peut pas se connecter tant que vous n’avez pas décidé de cette inscription.',
+                review: 'Examiner',
+                dialogTitle: 'Valider {name}',
+                evidence: 'Comment la personne s\u2019est inscrite',
+                provider: 'Fournisseur',
+                address: 'Adresse de connexion',
+                verified: 'vérifiée',
+                unverified: 'non vérifiée',
+                linked: 'Lié',
+                access: 'Ce avec quoi le compte démarre',
+                accessHint:
+                    'Une entité est le lieu de travail de la personne. Un rôle est ce qu\u2019elle peut faire. Le compte a besoin d\u2019au moins une entité.',
+                parties: 'Entités',
+                chosen: '{count} choisie(s)',
+                searchParties: 'Chercher les entités',
+                noParty: 'Aucune entité ne correspond à cette recherche.',
+                roles: 'Rôles',
+                rolesHint:
+                    'Les rôles que la personne détient dès le premier jour. Aucun est une réponse valable.',
+                noRole: 'Aucun rôle n\u2019est disponible.',
+                record: 'Ce que le dossier garde',
+                reason: 'Motif',
+                note: 'Note',
+                noteHint: 'Le dossier la garde.',
+                partyRequired: 'Choisissez au moins une entité avant d\u2019approuver.',
+                reasonRequired: 'Choisissez le motif de cette décision.',
+                noteRequired:
+                    'Ajoutez une note avant de décider. Le dossier la garde après la suppression du compte.',
+                whatWrites: 'Ce qu\u2019approuver écrit',
+                writeAccount: 'Compte',
+                writeAccountValue: 'Devient actif. La personne peut se connecter.',
+                summaryParties: 'Entités',
+                summaryRoles: 'Rôles',
+                summaryNone: 'Aucun',
+                approve: 'Approuver',
+                approving: 'Approbation…',
+                refuse: 'Refuser',
+                refusing: 'Refus…',
+            },
         },
         roles: {
             search: 'Chercher un rôle',
@@ -505,6 +598,11 @@ const fr: SourceCatalogue = {
             raise: 'Soumettre la demande',
             write: 'Enregistrer',
         },
+        signUp: {
+            title: 'Qui concerne cette demande',
+            lead: 'La décision se prend sur sa page, où les entités et les rôles se choisissent.',
+            open: 'Ouvrir {username}',
+        },
         request: {
             about: 'À propos de',
             atVersion: ' à la version {version}',
@@ -525,6 +623,8 @@ const fr: SourceCatalogue = {
             give: 'Accorder {role}',
             refuse: 'Refuser',
             hold: 'Mettre en attente',
+            decidedElsewhere:
+                "Les deux décisions se prennent sur la page de la personne, où se trouvent le compte et ses entités. Cette file achemine la demande et n'écrit ni l'une ni l'autre.",
             holdReason: 'Motif de la mise en attente',
             holdReasonHint:
                 'Choisi dans la liste de référence, afin que le rapport des demandes en attente soit groupé par motif. Requis pour mettre en attente.',
@@ -932,10 +1032,6 @@ const fr: SourceCatalogue = {
         passwordInstead: 'ou avec vos identifiants',
         providersUnreadable:
             'Ce déploiement n’a pas pu indiquer les fournisseurs qu’il propose. Connectez-vous avec un mot de passe ou rechargez la page.',
-        awaitingTitle: 'Compte en attente d’approbation',
-        awaitingLead:
-            'Votre inscription attend qu’un administrateur l’approuve. Reconnectez-vous une fois qu’elle est approuvée.',
-        awaitingBack: 'Retour à la connexion',
         providerRefused:
             'Cette connexion n’a pas abouti. Réessayez ou demandez à un administrateur.',
         server: 'Serveur',
@@ -5585,6 +5681,89 @@ const fr: SourceCatalogue = {
     },
 
     marketdata: {
+        health: {
+            title: 'Santé du marché',
+            lead: 'Si les courbes, les échelles et les surfaces que la plateforme construit sont fiables.',
+            refresh: 'Actualiser',
+            empty: 'Aucune courbe, échelle ou surface n’est en usage.',
+            all: 'Toutes les classes d’actifs',
+            assetClass: { fx: 'Change', rates: 'Taux d’intérêt' },
+            kinds: {
+                curve: 'Courbes',
+                fx_forward: 'Échelles de change à terme',
+                fx_vol_surface: 'Surfaces de volatilité de change',
+                ir_vol_surface: 'Surfaces de volatilité de taux',
+            },
+            kind: {
+                curve: 'Courbe',
+                fx_forward: 'Échelle de change à terme',
+                fx_vol_surface: 'Surface de volatilité de change',
+                ir_vol_surface: 'Surface de volatilité de taux',
+            },
+            grade: { green: 'Vert', amber: 'Orange', red: 'Rouge', none: 'Sans santé' },
+            count: {
+                green: '{count} verts',
+                amber: '{count} orange',
+                red: '{count} rouges',
+                none: '{count} sans santé',
+            },
+            objectCount: { one: '1 objet', other: '{count} objets' },
+            noneInUse: 'Aucun en usage',
+            ringLabel: '{name} : {green} verts, {amber} orange, {red} rouges, {none} sans santé',
+            countsHint: 'Un nombre ouvre la liste de son genre avec le filtre de santé.',
+            measuresTitle: 'Quelle mesure échoue, et où',
+            measuresNone: 'Chaque mesure est verte dans chaque classe d’actifs.',
+            measuresGreen: {
+                one: '1 autre mesure est verte dans chaque classe d’actifs et n’est pas listée.',
+                other: '{count} autres mesures sont vertes dans chaque classe d’actifs et ne sont pas listées.',
+            },
+            notGreenOf: '{notGreen} sur {stated} non verts',
+            objectsTitle: 'Objets à ouvrir',
+            objectsNone: 'Aucun objet n’est rouge ou orange.',
+            objectsNoneOf: 'Aucun objet n’a cette santé.',
+            objectsMore: {
+                one: '1 autre n’est pas listé.',
+                other: '{count} autres ne sont pas listés.',
+            },
+            showing: 'Affichés : {health}',
+            clear: 'Afficher rouge et orange',
+            inherited: 'hérité',
+            thisObject: 'cet objet',
+            col: {
+                measure: 'Mesure',
+                object: 'Objet',
+                assetClass: 'Classe d’actifs',
+                kind: 'Genre',
+                health: 'Santé',
+                party: 'Partie',
+                notGreenOn: 'Non vert sur',
+                source: 'Source du défaut',
+            },
+            measure: {
+                not_built: 'Construit',
+                calibration_record_legible: 'Enregistrement de calibration lisible',
+                arbitrage: 'Arbitrage',
+                butterfly_arbitrage: 'Arbitrage papillon',
+                calendar_arbitrage: 'Arbitrage calendaire',
+                other_arbitrage: 'Autre arbitrage',
+                cells_incomplete: 'Cellules incomplètes',
+                cells_within_tolerance: 'Cellules dans la tolérance',
+                discount_factor_positive: 'Facteurs d’actualisation positifs',
+                fit_error_worst: 'Pire erreur d’ajustement',
+                forward_floor: 'Taux à terme au-dessus du plancher',
+                forward_jump_worst: 'Pire saut du taux à terme',
+                input_age_newest: 'Âge de l’entrée la plus récente',
+                input_age_oldest: 'Âge de l’entrée la plus ancienne',
+                inputs_after_the_as_of: 'Entrées après la date de valeur',
+                move_worst: 'Pire mouvement depuis la construction précédente',
+                pillars_quoted: 'Piliers avec une cotation',
+                pillars_unmoved: 'Piliers qui n’ont pas bougé',
+                pillars_within_tolerance: 'Piliers dans la tolérance',
+                repricing_error_worst: 'Pire erreur de réévaluation',
+                search_converged: 'Recherche convergée',
+                shapes_without_information: 'Formes sans information',
+            },
+        },
         readiness: {
             title: 'Disponibilité des données de marché',
             lead: 'Ce que le marché fait des transactions de cette partie à la date du jour : combien il en couvre entièrement, combien il en laisse de côté, et ce qui réglerait le reste.',
@@ -7245,6 +7424,13 @@ const fr: SourceCatalogue = {
         area: {
             title: 'Données de marché',
             lead: 'Les prix et les courbes que la plateforme reçoit ou génère.',
+            groups: {
+                overview: 'Vue d’ensemble',
+                produced: 'Ce que nous construisons',
+                arrivals: 'Ce qui arrive',
+                method: 'Comment nous construisons',
+                sources: 'D’où cela vient',
+            },
             screens: {
                 subscriptions: 'Souscriptions',
                 subscriptionsBody:
@@ -10022,6 +10208,10 @@ const fr: SourceCatalogue = {
         sensitivityTemplatesRead: 'voir les modèles de sensibilité',
         sensitivityTemplatesWrite: 'modifier les modèles de sensibilité',
         sensitivityTemplatesDelete: 'supprimer les modèles de sensibilité',
+        curvePublishesRead: 'Lire les courbes publiées',
+        fxForwardPublishesRead: 'Lire les changes à terme publiés',
+        fxVolSurfacePublishesRead: 'Lire les surfaces de volatilité de change publiées',
+        irVolSurfacePublishesRead: 'Lire les surfaces de volatilité de taux publiées',
         marketReadinessRead:
             'voir ce que le marché couvre des transactions de vos parties et ce qui réglerait le reste',
         cutsRead: 'voir les coupures de vos parties, et la coupure qu’un run a prise pour base',

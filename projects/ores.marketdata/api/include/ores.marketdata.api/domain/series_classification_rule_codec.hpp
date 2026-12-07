@@ -57,6 +57,8 @@ namespace ores::marketdata::domain {
         utility::codec::field{"asset_class_code", &series_classification_rule::asset_class_code},
         utility::codec::field{"series_subclass_code",
                               &series_classification_rule::series_subclass_code},
+        utility::codec::field{"probability_measure_code",
+                              &series_classification_rule::probability_measure_code},
         utility::codec::field{"description", &series_classification_rule::description},
         utility::codec::field{"modified_by", &series_classification_rule::modified_by},
         utility::codec::field{"performed_by", &series_classification_rule::performed_by},

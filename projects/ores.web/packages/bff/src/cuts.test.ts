@@ -209,14 +209,14 @@ function cutRow(over: Record<string, unknown> = {}): Record<string, unknown> {
         state: 'authorised',
         kind_code: 'EOD',
         kind_name: 'End of day',
-        timepoint: '2026-10-06 16:00:00.000000Z',
+        timepoint: '2026-10-06T16:00:00.000000Z',
         timepoint_timezone: 'Europe/London',
         scope_code: 'ACME-LONDON',
         business_centre_code: 'LONDON',
         taken_by: 'a.reyes',
-        taken_at: '2026-10-06 16:02:00.000000Z',
+        taken_at: '2026-10-06T16:02:00.000000Z',
         approved_by: 'm.silva',
-        approved_at: '2026-10-06 16:20:00.000000Z',
+        approved_at: '2026-10-06T16:20:00.000000Z',
         refused_at: '',
         requires_authorisation: true,
         output_is_indicative: false,
@@ -249,7 +249,7 @@ const THE_CUT = {
     kind_code: 'EOD',
     scope_code: 'ACME-LONDON',
     business_centre_code: 'LONDON',
-    timepoint: '2026-10-06 16:00:00.000000Z',
+    timepoint: '2026-10-06T16:00:00.000000Z',
     take_ordinal: 1,
     timepoint_timezone: 'Europe/London',
     cut_time_code: 'LONDON-CLOSE',
@@ -259,11 +259,11 @@ const THE_CUT = {
     engine_version: 'ORE 1.8.15',
     code_version: 'a1b2c3d',
     taken_by: 'a.reyes',
-    taken_at: '2026-10-06 16:02:00.000000Z',
+    taken_at: '2026-10-06T16:02:00.000000Z',
     requires_authorisation: true,
     approval_request_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3',
     approved_by: 'm.silva',
-    approved_at: '2026-10-06 16:20:00.000000Z',
+    approved_at: '2026-10-06T16:20:00.000000Z',
     refused_at: null,
     refusal_comment: '',
     retention_months: 25,
@@ -274,7 +274,7 @@ const THE_CUT = {
     performed_by: 'ores_reporting_service',
     change_reason_code: 'common.creation',
     change_commentary: '',
-    recorded_at: '2026-10-06 16:02:00.000000Z',
+    recorded_at: '2026-10-06T16:02:00.000000Z',
 };
 
 const CENTRES = [
@@ -680,17 +680,17 @@ describe('GET /api/reporting/cuts/:id/runs', () => {
                 id: '99999999-9999-4999-8999-999999999991',
                 name: 'Board Risk Dashboard',
                 cut_id: '11111111-1111-4111-8111-111111111111',
-                started_at: '2026-10-06 17:22:00.000000Z',
-                completed_at: '2026-10-06 17:31:00.000000Z',
-                priced_at: '2026-10-06 17:30:00.000000Z',
+                started_at: '2026-10-06T17:22:00.000000Z',
+                completed_at: '2026-10-06T17:31:00.000000Z',
+                priced_at: '2026-10-06T17:30:00.000000Z',
             },
             {
                 id: '99999999-9999-4999-8999-999999999992',
                 name: 'NPV',
                 cut_id: '11111111-1111-4111-8111-111111111111',
-                started_at: '2026-10-06 18:05:00.000000Z',
-                completed_at: '2026-10-06 18:09:00.000000Z',
-                priced_at: '2026-10-06 18:08:00.000000Z',
+                started_at: '2026-10-06T18:05:00.000000Z',
+                completed_at: '2026-10-06T18:09:00.000000Z',
+                priced_at: '2026-10-06T18:08:00.000000Z',
             },
         ],
         total: 2,
@@ -738,7 +738,7 @@ describe('GET /api/reporting/cuts/:id/runs', () => {
         expect(body.runs.map((run) => run.name)).toEqual(['NPV', 'Board Risk Dashboard']);
         expect(body.runs[0]?.health).toBe('completed with errors');
         expect(body.runs[0]?.stateName).toBe('completed');
-        expect(body.runs[1]?.startedAt).toBe('2026-10-06 17:22:00.000000Z');
+        expect(body.runs[1]?.startedAt).toBe('2026-10-06T17:22:00.000000Z');
 
         // The filter is the read's own: a run names the cut it resolved to, so
         // the tab reads the runs by that column and nothing else.

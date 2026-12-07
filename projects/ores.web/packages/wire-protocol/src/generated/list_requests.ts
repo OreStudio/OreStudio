@@ -1802,7 +1802,13 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'marketdata.v1.market_series.list': {
         asOf: true,
-        filter: ['provider_code', 'id_one_of', 'provider_code_one_of'],
+        filter: [
+            'provider_code',
+            'probability_measure',
+            'id_one_of',
+            'provider_code_one_of',
+            'probability_measure_one_of',
+        ],
         rows: ['market_series'],
     },
     'marketdata.v1.market_series_asset_classes.list': {
@@ -1845,6 +1851,11 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['instruments'],
     },
+    'marketdata.v1.ops.list_produced_objects': {
+        asOf: false,
+        filter: [],
+        rows: ['objects', 'health_counts', 'measure_counts'],
+    },
     'marketdata.v1.ops.list_published_curves': {
         asOf: false,
         filter: [],
@@ -1869,6 +1880,72 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         asOf: false,
         filter: [],
         rows: ['feeds'],
+    },
+    'marketdata.v1.party_fixing_withdrawals.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'fixing_request_id',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'fixing_request_id_one_of',
+            'reason_code_one_of',
+        ],
+        rows: ['party_fixing_withdrawals'],
+    },
+    'marketdata.v1.party_fixing_withdrawals.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'fixing_request_id',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'fixing_request_id_one_of',
+            'reason_code_one_of',
+        ],
+        rows: [],
+    },
+    'marketdata.v1.party_fixing_withdrawals_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'marketdata.v1.party_fixings.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'party_id',
+            'oresmd_uri',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'party_id_one_of',
+            'oresmd_uri_one_of',
+            'reason_code_one_of',
+        ],
+        rows: ['party_fixings'],
+    },
+    'marketdata.v1.party_fixings.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'party_id',
+            'oresmd_uri',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'party_id_one_of',
+            'oresmd_uri_one_of',
+            'reason_code_one_of',
+        ],
+        rows: [],
+    },
+    'marketdata.v1.party_fixings_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
     },
     'marketdata.v1.providers.list': {
         asOf: true,
@@ -4369,6 +4446,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['portfolios'],
     },
     'refdata.v1.portfolios_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.probability_measure_codes.list': {
+        asOf: true,
+        filter: ['code_one_of'],
+        rows: ['probability_measures'],
+    },
+    'refdata.v1.probability_measure_codes_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],

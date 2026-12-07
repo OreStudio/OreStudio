@@ -30,6 +30,9 @@ namespace {
 /// How far below zero rounding may leave a minimum that is zero, as at the region's edge.
 constexpr double density_tolerance = 1e-12;
 
+/// The ratio of a normal sample's standard deviation to its median absolute deviation.
+constexpr double normal_consistency = 1.4826;
+
 /// The steps of the bisection that scales a skewness back into the region.
 constexpr int scaling_steps = 60;
 
@@ -90,9 +93,70 @@ return_shape shrink(const return_moments& sample, const shape_prior& prior) noex
                 w * sample.excess_kurtosis + (1.0 - w) * prior.shape.excess_kurtosis};
 }
 
-return_shape over_days(const return_shape& daily, double days) noexcept {
-    return {.skewness = daily.skewness / std::sqrt(days),
-            .excess_kurtosis = daily.excess_kurtosis / days};
+return_shape over_days(const return_shape& daily, double days, double decay) noexcept {
+    const double fall = std::pow(days, decay);
+    return {.skewness = daily.skewness / std::sqrt(fall),
+            .excess_kurtosis = daily.excess_kurtosis / fall};
+}
+
+std::array<double, 4> power_sums_of(std::span<const double> returns) noexcept {
+    std::array<double, 4> sums{0.0, 0.0, 0.0, 0.0};
+    for (const double x : returns) {
+        const double x2 = x * x;
+        sums[0] += x;
+        sums[1] += x2;
+        sums[2] += x2 * x;
+        sums[3] += x2 * x2;
+    }
+    return sums;
+}
+
+std::optional<clip_limits> robust_limits(std::span<const double> sorted, double deviations) {
+    if (sorted.empty())
+        return std::nullopt;
+    const std::size_t middle = sorted.size() / 2;
+    const double median = sorted[middle];
+    // The returns nearest the median are neighbours in the sorted sample, so the median distance
+    // is the reach of the narrowest run of middle + 1 neighbours. A run that starts further right
+    // reaches less far below the median and further above it, so the narrowest is where the two
+    // reaches cross.
+    const auto reach = [&](std::size_t first) {
+        return std::max(median - sorted[first], sorted[first + middle] - median);
+    };
+    std::size_t low = 0;
+    std::size_t high = sorted.size() - 1 - middle;
+    while (low < high) {
+        const std::size_t mid = low + (high - low) / 2;
+        if (sorted[mid + middle] - median >= median - sorted[mid])
+            high = mid;
+        else
+            low = mid + 1;
+    }
+    const double distance = low > 0 ? std::min(reach(low), reach(low - 1)) : reach(low);
+    const double scale = normal_consistency * distance;
+    if (!(scale > 0.0) || !std::isfinite(scale))
+        return std::nullopt;
+    return clip_limits{.low = median - deviations * scale, .high = median + deviations * scale};
+}
+
+std::array<double, 4> winsorised_power_sums(std::span<const double> sorted,
+                                            const std::array<double, 4>& sums,
+                                            const clip_limits& limits) {
+    auto out = sums;
+    const auto move = [&](double from, double to) {
+        double was = 1.0;
+        double is = 1.0;
+        for (auto& sum : out) {
+            was *= from;
+            is *= to;
+            sum += is - was;
+        }
+    };
+    for (std::size_t i = 0; i < sorted.size() && sorted[i] < limits.low; ++i)
+        move(sorted[i], limits.low);
+    for (std::size_t i = sorted.size(); i > 0 && sorted[i - 1] > limits.high; --i)
+        move(sorted[i - 1], limits.high);
+    return out;
 }
 
 bool is_gram_charlier_density(const return_shape& shape) noexcept {

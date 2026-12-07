@@ -53,6 +53,8 @@ struct batch_state final {
     const curve_refdata_snapshot& refdata;
     const curve_market_snapshot& market;
     std::chrono::year_month_day horizon;
+    /// The instant the batch reads its market at.
+    std::chrono::system_clock::time_point as_of;
     const std::map<boost::uuids::uuid, const ir_curve_bootstrap_config*>& catalogue;
     /// The points of each curve solved before this one, by the config that solved them.
     const std::map<boost::uuids::uuid, std::vector<bootstrapped_point>>& solved;
@@ -176,6 +178,11 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
                                                      interpolation_method,
                                                      is_projection ? &discount_curve : nullptr);
         out.status = curve_batch_status::solved;
+        out.health_pillars = curve_pillars_of(out.points,
+                                              raw.observed_at_by_point_id,
+                                              day_count_convention,
+                                              batch.horizon,
+                                              batch.as_of);
 
         // A pillar read from the grid names the same series as its neighbours, and a
         // provenance list that repeats one id says less than one that names it once.
@@ -249,6 +256,7 @@ curve_batch_result curve_batch_service::build(const ores::database::context& ctx
                       .refdata = refdata,
                       .market = market,
                       .horizon = horizon,
+                      .as_of = as_of,
                       .catalogue = catalogue,
                       .solved = solved};
 

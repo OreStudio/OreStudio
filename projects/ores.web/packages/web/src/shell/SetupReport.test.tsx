@@ -454,20 +454,20 @@ describe('the report states the run above the steps it took', () => {
             run([
                 {
                     ...step(0, 'completed', [], 'Publish the reference data'),
-                    created_at: '2026-11-29 12:40:00.000000Z',
-                    started_at: '2026-11-29 12:40:00.000000Z',
-                    completed_at: '2026-11-29 12:40:30.000000Z',
+                    created_at: '2026-11-29T12:40:00.000000Z',
+                    started_at: '2026-11-29T12:40:00.000000Z',
+                    completed_at: '2026-11-29T12:40:30.000000Z',
                 },
                 {
                     ...step(1, 'completed_with_warnings', [], 'Attach the photographs'),
-                    created_at: '2026-11-29 12:40:30.000000Z',
-                    started_at: '2026-11-29 12:40:30.000000Z',
-                    completed_at: '2026-11-29 12:41:30.000000Z',
+                    created_at: '2026-11-29T12:40:30.000000Z',
+                    started_at: '2026-11-29T12:40:30.000000Z',
+                    completed_at: '2026-11-29T12:41:30.000000Z',
                 },
                 {
                     ...step(2, 'failed', [], 'Write the trades'),
-                    created_at: '2026-11-29 12:41:30.000000Z',
-                    started_at: '2026-11-29 12:41:30.000000Z',
+                    created_at: '2026-11-29T12:41:30.000000Z',
+                    started_at: '2026-11-29T12:41:30.000000Z',
                 },
             ]),
         );
@@ -475,7 +475,7 @@ describe('the report states the run above the steps it took', () => {
         expect(outcome.took).toBe('1m 30s');
         expect([outcome.done, outcome.warned, outcome.failed]).toEqual([1, 1, 1]);
         // The wire's own timestamp, so the masthead formats it as every screen does.
-        expect(outcome.finishedAt).toBe('2026-11-29 12:41:30.000000Z');
+        expect(outcome.finishedAt).toBe('2026-11-29T12:41:30.000000Z');
 
         const html = renderToStaticMarkup(
             <TranslationProvider>
@@ -494,14 +494,14 @@ describe('the report states the run above the steps it took', () => {
             ...run([
                 {
                     ...step(0, 'completed', [], 'Publish the reference data'),
-                    created_at: '2026-11-29 12:40:00.000000Z',
-                    started_at: '2026-11-29 12:40:00.000000Z',
-                    completed_at: '2026-11-29 12:40:30.000000Z',
+                    created_at: '2026-11-29T12:40:00.000000Z',
+                    started_at: '2026-11-29T12:40:00.000000Z',
+                    completed_at: '2026-11-29T12:40:30.000000Z',
                 },
                 {
                     ...step(1, 'in_progress', [], 'Import the legal entities'),
-                    created_at: '2026-11-29 12:40:30.000000Z',
-                    started_at: '2026-11-29 12:40:30.000000Z',
+                    created_at: '2026-11-29T12:40:30.000000Z',
+                    started_at: '2026-11-29T12:40:30.000000Z',
                 },
             ]),
             status: 'in_progress',

@@ -21,9 +21,11 @@
 #define ORES_MARKETDATA_SERVICE_MESSAGING_PROVISIONING_STEP_REGISTRAR_HPP
 
 #include "ores.database/domain/context_fwd.hpp"
+#include "ores.marketdata.core/messaging/party_surface_blueprints.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.nats/service/subscription.hpp"
+#include <functional>
 #include <vector>
 
 namespace ores::marketdata::service::messaging {
@@ -41,11 +43,14 @@ public:
      * @param ctx The service's own database context. A step that copies the
      *            installation's blueprints reads them through it, in the tenant
      *            they live in, and writes nothing with it.
+     * @param refused What the adapters refuse to send, so a step that waits for
+     *            a series does not wait for one that will not come.
      */
     static std::vector<ores::nats::service::subscription>
     register_handlers(ores::nats::service::client& nats,
                       const ores::database::context& ctx,
-                      ores::nats::service::nats_client::token_provider service_token);
+                      ores::nats::service::nats_client::token_provider service_token,
+                      std::function<ores::marketdata::messaging::refused_series()> refused = {});
 };
 
 }

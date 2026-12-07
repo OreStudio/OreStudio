@@ -1,0 +1,135 @@
+:PROPERTIES:
+:ID: E4470484-9821-4EB8-A3A3-64D14CC479BB
+:END:
+#+title: Task: Publish where a client signs in
+#+description: The gateway publishes the protected resource metadata and the authorization server metadata, and the 401 on /mcp names the resource metadata, so a client finds ORE's own sign-in without being told.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: feature/publish-where-a-client-signs-in
+#+pr: 5476
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A client that asks =/mcp= with no credential learns from the answer where to
+sign in. The 401 names the protected resource metadata (RFC 9728). That document
+names ORE as its own authorization server. The authorization server metadata
+(RFC 8414) names the authorize endpoint and the token endpoint, and states what
+they will accept: the code flow, PKCE S256, public clients, and a client
+identifier that is the address of a metadata document. The two endpoints
+themselves are later tasks of this story.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- =GET /.well-known/oauth-protected-resource= and the same path with =/mcp= appended answer the resource, which is the address of =/mcp=, and name the gateway as the one authorization server.
+- =GET /.well-known/oauth-authorization-server= answers the issuer, the authorize endpoint, the token endpoint, =code= as the one response type, =S256= as the one challenge method, =none= as the one client authentication method, and that a client identifier may be a metadata document.
+- The 401 on =/mcp= carries =WWW-Authenticate: Bearer resource_metadata="..."= with the address of the first document.
+- Every address in the three answers is built from the address the request arrived at, by the rule the external sign-in already uses, so a deployment behind a proxy states its public address.
+- The three answers need no credential, and a request with an agent's key is served as before.
+
+* Plan
+
+The documents are two pure functions of one value, the address the request
+arrived at, in a new module =ores.http.api/oauth/metadata=. The rule that reads
+that address moved there from the external sign-in, which now calls it, so the
+gateway states its own address by one rule.
+
+The 401 is the session's as often as the endpoint's: a request with no
+credential never reaches the MCP handler. So the route states that it is the
+protected resource (=oauth_resource()= on the builder), and the session adds the
+challenge to each 401 it writes for such a route. The endpoint's own 401, for a
+token that names no agent, carries the same value.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5476][#5476]] | [http] Publish where a client signs in |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review. Minor. The documents and the challenge state the address the request named, so a caller who sends its own =Host= or =X-Forwarded-Host= reads its own value back. | oauth/metadata.cpp | Decline | Only the caller's own answer carries it, and the external sign-in has built its redirect by the same rule since it shipped. A deployment that wants one fixed public address needs a setting, which the token task must settle because the issuer goes into tokens there. |
+| 2 | Local review. Minor. The metadata names an authorize and a token endpoint that answer 404. | oauth/metadata.cpp | Decline | Stated in the result. The slices land in order, and a client with a key is unaffected. |
+| 3 | Local review. Minor. The server-level test covers the 401 for a missing credential, and not the two for a refused or invalid one. | oauth_metadata_tests.cpp | Decline | The three sites call one helper; the test server holds no verifier to reach the other two. |
+| 4 | PR round 1. The documents repeat the request's address and carried no cache rule, so a shared cache could serve one caller's answer to another. | oauth/metadata.cpp | Accept | The three answers carry =Cache-Control: no-store=. Confirmed on the running gateway that they had none. |
+| 5 | PR round 1. A request with no =Host= made the base address =http://=. | oauth/metadata.cpp | Accept | =base_address= answers nothing for a missing authority; the documents answer 400 and the sign-in start refuses. |
+| 6 | PR round 1. A quote in =X-Forwarded-Host= broke the quoted challenge. | oauth/metadata.cpp | Accept | An authority holds only what a host and a port are written with, and the scheme is http or https. Otherwise the 401 carries a bare =Bearer=. Confirmed the fault and the fix on the running gateway. |
+| 7 | PR round 1. The refused and invalid credential 401s have no test of their own. | oauth_metadata_tests.cpp | Decline | Same as finding 3. |
+| 8 | PR round 1. The metadata names endpoints that answer 404. | oauth/metadata.cpp | Decline | Same as finding 2. |
+| 9 | PR round 1. Name the draft that defines =client_id_metadata_document_supported=. | oauth/metadata.cpp | Accept | A comment names it. |
+
+* Result
+
+A client that asks =/mcp= with no credential is told where to sign in. The
+gateway serves the protected resource metadata at
+=/.well-known/oauth-protected-resource= and at the same path with =/mcp=
+appended, and the authorization server metadata at
+=/.well-known/oauth-authorization-server=. Every 401 from =/mcp= carries
+=WWW-Authenticate: Bearer resource_metadata="..."=. All addresses follow the
+request's own, the forwarded scheme and host included.
+
+*Not delivered, by design.* The authorize endpoint and the token endpoint the
+metadata names answer 404 until their tasks build them. A client that follows
+the documents today stops there. A client with an agent's key is served as
+before.
+
+*Verified.* Five new cases in =ores.http.api.tests= under =[oauth]=: the address
+rule with and without a proxy, both documents, the challenge, and a server that
+adds the challenge only for the protected route. The review round added two:
+an address the gateway will not repeat, and a served document that is not
+cached. The MCP case for a token that
+names no agent expects the new value. =ores.http.api=, =ores.http.iam= and
+=ores.http.server= suites pass. Against the running gateway at
+=localhost:20401=, the three documents answered 200 with the addresses of that
+host, and =POST /mcp= with no credential answered 401 with the challenge, also
+with =X-Forwarded-Proto= and =X-Forwarded-Host= set.
+

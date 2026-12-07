@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: E58DC482-D323-4409-9F6D-F3DF017D1BC9
+:END:
+#+title: Story: Provision a fresh Acme tenant without faults
+#+description: A fresh database, the vault, the services and the Acme provisioning end with every step complete, no warning and every report able to run.
+#+type: story
+#+level: s2
+#+filetags: :provisioning:acme:environment:sprint_31:v0:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A fresh database, the vault, the services and the Acme provisioning end with every step complete and no warning, and the reports that provisioning schedules can export their market data.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Five faults are fixed: on a fresh Acme provisioning, 15 of 17 steps complete with no warning, every account holds a picture and every report run exports. The FX surface steps still warn. |
+| Waiting on    | PR 5453, whose history snapshot gives the derived FX vol source the days it needs. |
+| Next          | Once PR 5453 merges, provision a fresh Acme tenant and close the FX surface task. |
+| Last touched  | 2026-12-06                               |
+
+* Acceptance
+
+- The Acme provisioning on a fresh database ends with no step completed with warnings and no step failed.
+- A report that provisioning runs on demand exports its market data without a key error.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:D37378A3-0693-4EB4-9FF6-FF7CB91CCF7B][Give the vault service an avatar]] | DONE | 2026-12-06 | 2026-12-06 | The vault service account names the picture ores_vault_service, which the system avatar dataset does not hold, so attach_photos ends with a warning. |
+| [[id:23E3C6A3-3C62-4797-A149-FC402FDD01C6][Write a curve key without the fields ORE does not carry]] | DONE | 2026-12-06 | 2026-12-06 | A discount or zero datum carries role, basis, index and index tenor, which ORE's key does not hold, so the ORE key writer refused every published curve point and each report run failed its market data export. |
+| [[id:76B63B32-5736-4A8C-B798-F3A9D151B3D9][List the term series again when a currency has none]] | DONE | 2026-12-06 | 2026-12-06 | The derived interest rate source lists the store's term fixing series once, when it starts, which on a fresh store is before the par yield ingest, so it read no series for the whole run and the USD swaption surface was never published. |
+| [[id:2671F55F-60EE-48D1-92AD-B9EEA54DC67C][Count a followed run's steps against its plan]] | DONE | 2026-12-06 | 2026-12-06 | The shell printed each step of a followed run against the number of steps listed so far, so a run with steps in parallel showed [14/13] and [15/13]. |
+| [[id:2CC9A815-8FDB-4650-AC2A-9C72EFF8210C][Copy a staff photo into the tenant]] | DONE | 2026-12-06 | 2026-12-06 | ensure_image read the tenant's and the system tenant's images by code, took the system template for the tenant's own copy and answered its id, so the first Acme staff account refused it and attach_photos left 73 of 74 staff without a picture. |
+| [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] | DONE | 2026-12-06 | 2026-12-07 | give_party_surface_blueprints gives none of the 140 FX blueprints, because the derived FX vol source leaves out every pair: a fresh store holds three or four days of the highest-ranked publisher's fixings and the derivation needs at least four returns. The history snapshot of PR 5453 supplies the days. |
+
+* Decisions
+
+* Out of scope
+
+-

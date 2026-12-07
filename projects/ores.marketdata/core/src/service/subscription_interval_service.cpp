@@ -143,8 +143,8 @@ subscription_interval_to_domain(const messaging::subscription_interval_write& wr
     v.id = write.id;
     v.party_id = write.party_id;
     v.provider_code = write.provider_code;
-    v.interval_from = write.interval_from;
     v.feed_id = write.feed_id;
+    v.interval_from = write.interval_from;
     v.display = write.display;
     v.non_display = write.non_display;
     v.derived = write.derived;

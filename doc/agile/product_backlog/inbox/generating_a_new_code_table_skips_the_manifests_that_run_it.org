@@ -1,0 +1,61 @@
+:PROPERTIES:
+:ID: 04CEA607-14D3-4B52-962A-87016D64BF87
+:END:
+#+title: Generating a new code table skips the manifests that run it
+#+description: A new code table's create and populate scripts are generated but never registered, so four hand edits go unreported.
+#+type: capture
+#+level: cross
+#+filetags: :capture:codegen:sql:
+#+created: 2026-12-04
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Generating a new refdata code table writes its create SQL and its populate
+script, and registers neither of them in the manifests that run them. Four hand
+edits follow, and the generator reports none of them:
+
+- the two =\ir= lines in
+  =projects/ores.sql/create/refdata/refdata_create.sql=;
+- the =\ir= line in
+  =projects/ores.sql/populate/foundation/foundation_populate.sql=;
+- the IAM permission rows in =populate/iam/iam_permissions_populate.sql=;
+- the Member grant in =populate/iam/iam_roles_populate.sql=.
+
+Missing the first is the expensive one, and it surfaces late. The create phase
+passes, because PL/pgSQL does not resolve a function call until it runs, so the
+first populate script that inserts a row into a table whose trigger validates
+against the new one fails with
+
+#+begin_example
+function ores_refdata_validate_<table>_fn(uuid, text) does not exist
+#+end_example
+
+Missing the populate include is quieter still: the table stays empty, and the
+validation function's bootstrap pass-through hides that until the first real
+ingest, at which point every value is accepted because there is nothing to check
+against.
+
+* Why
+
+A generated file that is not wired in is worse than a file that is not generated,
+because its existence reads as completeness. The generator already knows the
+table exists, its validate function and its seed script, so the manifest lines
+are a join it could write. Failing that, a check that a modelled table has its
+include would turn a late and obscure failure into an immediate one.
+
+* References
+
+- =projects/ores.sql/create/refdata/refdata_create.sql=, the create manifest.
+- =projects/ores.sql/populate/foundation/foundation_populate.sql=, the populate
+  manifest.
+- =projects/ores.refdata/modeling/ores.refdata.probability_measure_code.org=,
+  the table whose generation found this.
+
+* See also
+
+- [[id:9E1B7C44-2F6A-4C8E-B7D1-5A3F8E2C9D60][Design: The environment check owns
+  its facts]] — the same branch, where the bootstrap pass-through above becomes
+  a defect rather than a convenience.

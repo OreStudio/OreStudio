@@ -26,6 +26,7 @@
 #include "ores.inbox.api/messaging/approval_operations_protocol.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/codec/text_form.hpp"
@@ -52,6 +53,7 @@ namespace marketdata_messaging = ores::marketdata::messaging;
 namespace reporting_messaging = ores::reporting::messaging;
 
 using ores::http::domain::http_request;
+using ores::platform::time::datetime;
 using ores::http::domain::http_response;
 using ores::nats::service::nats_client;
 
@@ -88,11 +90,6 @@ bool is_publish_kind(const std::string& kind) {
 /// Whether a kind keeps a subject in the reporting component.
 bool is_cut_kind(const std::string& kind) {
     return kind == eod_cut_kind || kind == ipv_cut_kind;
-}
-
-/// The instant as the wire states it.
-std::string instant_text(const std::chrono::system_clock::time_point& at) {
-    return ores::utility::codec::text_form<std::chrono::system_clock::time_point>::to_text(at);
 }
 
 /// What a subject join found, and why one is absent.
@@ -271,11 +268,12 @@ inbox_view_routes::published_subject_json(const marketdata_messaging::published_
          "\"party\":" + json::write(set.party),
          "\"party_id\":" + json::write(set.party_id),
          "\"series_id\":" + json::write(set.series_id),
-         "\"as_of\":" + json::write(instant_text(set.as_of)),
+         "\"as_of\":" + json::write(datetime::to_iso8601_utc(set.as_of)),
          "\"point_count\":" + std::to_string(set.point_count),
          "\"state_code\":" + json::write(set.state_code),
-         "\"published_at\":" + (set.published_at ? json::write(instant_text(*set.published_at)) :
-                                                   std::string("null"))});
+         "\"published_at\":" + (set.published_at ?
+                                    json::write(datetime::to_iso8601_utc(*set.published_at)) :
+                                    std::string("null"))});
 }
 
 std::string

@@ -75,14 +75,14 @@ join ores_dq_ir_curve_generation_configs_artefact_tbl a
 
 -- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script seeds the system tenant's series for the computed index, and the DQ publish writes a tenant's own series when it publishes a collection: the two write different tenants' rows
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
 select md5('computed-fixing|' || s.provider_code || '|' || s.oresmd_uri)::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'index_fixing', s.oresmd_uri, s.provider_code,
+       'index_fixing', 'physical', s.oresmd_uri, s.provider_code,
        'IR_TERM_FIXING', s.derivation_config_id, s.derivation_config_version,
        current_user, current_user, 'system.initial_load',
        'The series the platform states the term index of ' || s.provider_code ||

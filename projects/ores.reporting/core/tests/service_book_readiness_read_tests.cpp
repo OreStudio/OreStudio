@@ -80,10 +80,11 @@ TEST_CASE("a_run_states_what_each_book_booked_valued_and_lost_with_the_cause",
         {a_trade_in_book_read("trade-1", "book-a"),
          a_trade_in_book_read("trade-2", "book-a"),
          a_trade_in_book_read("trade-3", "book-b")},
-        {a_trade_needing_read("trade-1", {"EUR-ESTR-6M"}),
-         a_trade_needing_read("trade-2", {"USD-SOFR-3M"}),
-         a_trade_needing_read("trade-3", {"EUR-ESTR-6M"})},
-        {an_answer_read_for("EUR-ESTR-6M"), an_absent_series_read_for("USD-SOFR-3M")});
+        {a_trade_needing_read("trade-1", {"oresmd://ir/EUR?type=fixing&index=estr&tenor=6M"}),
+         a_trade_needing_read("trade-2", {"oresmd://ir/USD?type=fixing&index=sofr&tenor=3M"}),
+         a_trade_needing_read("trade-3", {"oresmd://ir/EUR?type=fixing&index=estr&tenor=6M"})},
+        {an_answer_read_for("oresmd://ir/EUR?type=fixing&index=estr&tenor=6M"),
+         an_absent_series_read_for("oresmd://ir/USD?type=fixing&index=sofr&tenor=3M")});
     REQUIRE(readiness.excluded == 1);
 
     const auto instance_id = boost::uuids::random_generator()();
@@ -111,7 +112,8 @@ TEST_CASE("a_run_states_what_each_book_booked_valued_and_lost_with_the_cause",
     REQUIRE(books.at(0).unvalued.size() == 1);
     CHECK(books.at(0).unvalued.at(0).trade_id == "trade-2");
     REQUIRE(books.at(0).unvalued.at(0).addresses.size() == 1);
-    CHECK(books.at(0).unvalued.at(0).addresses.at(0).oresmd_uri == "USD-SOFR-3M");
+    CHECK(books.at(0).unvalued.at(0).addresses.at(0).oresmd_uri ==
+          "oresmd://ir/USD?type=fixing&index=sofr&tenor=3M");
     CHECK(books.at(0).unvalued.at(0).addresses.at(0).gap_cause == "no_series");
 
     // The book that lost nothing keeps its counts and names no trade, and the

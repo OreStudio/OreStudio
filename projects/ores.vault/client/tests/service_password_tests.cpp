@@ -71,8 +71,7 @@ TEST_CASE("a_unit_that_holds_no_database_still_learns_the_consumer_it_runs_as", 
     // for it is the same exchange its password would be, so the name alone is
     // what such a unit states.
     CHECK(consumer_from_environment() == std::optional<std::string>("marketdata_official"));
-    REQUIRE_THROWS_WITH(placed_credential_from_environment(),
-                        ContainsSubstring("ORES_VAULT_PASSWORD_SECRET"));
+    CHECK_FALSE(placed_credential_from_environment().has_value());
 }
 
 TEST_CASE("a_unit_named_no_consumer_asks_the_vault_for_nothing", "[client]") {
@@ -93,20 +92,10 @@ TEST_CASE("a_secret_is_unresolved_where_the_platform_placed_no_key", "[client]")
         resolve_placed_secret(nats, "marketdata_official", "publishers/fred_api_key").has_value());
 }
 
-TEST_CASE("half_a_named_unit_is_refused_naming_the_missing_half", "[client]") {
-    {
-        const ores::testing::scoped_environment_override environment(
-            {{named_consumer(), "iam_service@system.ores"}}, {named_secret()});
+TEST_CASE("a_password_secret_with_no_consumer_is_refused", "[client]") {
+    const ores::testing::scoped_environment_override environment(
+        {{named_secret(), "db.iam_service.password"}}, {named_consumer()});
 
-        REQUIRE_THROWS_WITH(placed_credential_from_environment(),
-                            ContainsSubstring("ORES_VAULT_PASSWORD_SECRET"));
-    }
-
-    {
-        const ores::testing::scoped_environment_override environment(
-            {{named_secret(), "db.iam_service.password"}}, {named_consumer()});
-
-        REQUIRE_THROWS_WITH(placed_credential_from_environment(),
-                            ContainsSubstring("ORES_VAULT_CONSUMER"));
-    }
+    REQUIRE_THROWS_WITH(placed_credential_from_environment(),
+                        ContainsSubstring("ORES_VAULT_CONSUMER"));
 }

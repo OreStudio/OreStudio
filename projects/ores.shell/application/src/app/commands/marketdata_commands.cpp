@@ -49,6 +49,8 @@
 #include "ores.shell/app/commands/marketdata/market_series_commands.hpp"
 #include "ores.shell/app/commands/marketdata/observation_lineage_commands.hpp"
 #include "ores.shell/app/commands/marketdata/oresmd_index_commands.hpp"
+#include "ores.shell/app/commands/marketdata/party_fixing_commands.hpp"
+#include "ores.shell/app/commands/marketdata/party_fixing_withdrawal_commands.hpp"
 #include "ores.shell/app/commands/marketdata/series_classification_rule_commands.hpp"
 #include "ores.shell/app/commands/marketdata/series_identity_shape_commands.hpp"
 #include "ores.shell/app/commands/marketdata/series_identity_shape_entry_commands.hpp"
@@ -229,6 +231,8 @@ void marketdata_commands::register_commands(cli::Menu& root_menu, nats_client& s
     fx_forward_publish_commands::register_commands(root_menu, session);
     fx_forward_publish_point_commands::register_commands(root_menu, session);
     fx_forward_publish_spot_commands::register_commands(root_menu, session);
+    party_fixing_commands::register_commands(root_menu, session);
+    party_fixing_withdrawal_commands::register_commands(root_menu, session);
     fx_vol_surface_calibration_commands::register_commands(root_menu, session);
     fx_vol_surface_publish_commands::register_commands(root_menu, session);
     ir_vol_surface_calibration_commands::register_commands(root_menu, session);
@@ -589,12 +593,12 @@ marketdata_commands::parse_span_bound(std::string_view text) {
     std::string wire(text);
     // A date is ten characters, and it means midnight UTC.
     if (wire.size() == 10)
-        wire += " 00:00:00Z";
+        wire += "T00:00:00Z";
     try {
         return ores::platform::time::datetime::from_iso8601_utc(wire);
     } catch (const std::exception&) {
         return std::unexpected(std::format("'{}' is neither a date (YYYY-MM-DD) nor an instant "
-                                           "(YYYY-MM-DD HH:MM:SS[.ffffff]Z).",
+                                           "(YYYY-MM-DDTHH:MM:SS[.ffffff]Z).",
                                            text));
     }
 }

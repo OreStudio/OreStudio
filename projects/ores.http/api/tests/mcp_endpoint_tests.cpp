@@ -142,10 +142,13 @@ TEST_CASE("initialize_answers_the_latest_version_for_one_it_does_not_serve", "[m
 
 TEST_CASE("a_token_that_names_no_agent_is_refused", "[mcp]") {
     const auto served = make_endpoint();
-    const auto person =
-        posted(served, request_by("", R"({"jsonrpc":"2.0","id":1,"method":"initialize"})"));
+    auto by_a_person = request_by("", R"({"jsonrpc":"2.0","id":1,"method":"initialize"})");
+    by_a_person.headers["host"] = "ores.example:8080";
+    const auto person = posted(served, by_a_person);
     CHECK(person.status == http_status::unauthorized);
-    CHECK(person.headers.at("WWW-Authenticate") == "Bearer");
+    CHECK(person.headers.at("WWW-Authenticate") ==
+          "Bearer resource_metadata="
+          "\"http://ores.example:8080/.well-known/oauth-protected-resource/mcp\"");
     const auto service = posted(
         served, request_by("step:runner", R"({"jsonrpc":"2.0","id":1,"method":"initialize"})"));
     CHECK(service.status == http_status::unauthorized);

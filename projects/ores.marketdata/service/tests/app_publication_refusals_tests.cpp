@@ -97,19 +97,19 @@ TEST_CASE("each_check_states_its_words_once_so_the_page_can_quote_them",
     // is a change to the page, which is the point of holding them in one place.
     const auto candidate =
         publication_refusals::candidate_named("calibration", "EUR-SURFACE", refused_at);
-    CHECK(candidate == "calibration of EUR-SURFACE as of 2026-11-30 00:53:20.000000Z");
+    CHECK(candidate == "calibration of EUR-SURFACE as of 2026-11-30T00:53:20.000000Z");
     CHECK(publication_refusals::another_party(candidate) ==
-          "The calibration of EUR-SURFACE as of 2026-11-30 00:53:20.000000Z belongs to another "
+          "The calibration of EUR-SURFACE as of 2026-11-30T00:53:20.000000Z belongs to another "
           "party, "
           "and only a person acting for that party publishes it.");
     CHECK(publication_refusals::no_candidate(candidate) ==
           "There is no candidate to decide: the calibration of EUR-SURFACE as of "
-          "2026-11-30 00:53:20.000000Z does not exist. Compute it first.");
+          "2026-11-30T00:53:20.000000Z does not exist. Compute it first.");
     CHECK(publication_refusals::blocking_check(candidate, "It breaks 2 arbitrage conditions.") ==
-          "The calibration of EUR-SURFACE as of 2026-11-30 00:53:20.000000Z failed a blocking "
+          "The calibration of EUR-SURFACE as of 2026-11-30T00:53:20.000000Z failed a blocking "
           "check, so "
           "no rule may publish it: It breaks 2 arbitrage conditions.");
     CHECK(publication_refusals::second_open_request(candidate, "3F1B", "waiting") ==
           "Request 3F1B already asks to publish the calibration of EUR-SURFACE as of "
-          "2026-11-30 00:53:20.000000Z, and it is waiting.");
+          "2026-11-30T00:53:20.000000Z, and it is waiting.");
 }

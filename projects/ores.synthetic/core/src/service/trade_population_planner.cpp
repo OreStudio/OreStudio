@@ -24,6 +24,7 @@
 #include "ores.marketdata.api/datum/ore_key_codec.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/projection/ore_projection.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.synthetic.core/service/scripted_twins.hpp"
 #include "ores.trading.api/builders/barrier_product_builders.hpp"
 #include "ores.trading.api/builders/basket_option_builders.hpp"
@@ -2822,8 +2823,14 @@ build_scripted_trade(const domain::trade_generation_scope& scope,
             tb::scripted_trade_builder(
                 {.script_name = std::string("AsianBasketOption"),
                  .inputs = std::move(inputs),
-                 .variables = {{"Expiry", "Event", std::format("{:%Y-%m-%d}", end)},
-                               {"Settlement", "Event", std::format("{:%Y-%m-%d}", settlement)},
+                 .variables = {{"Expiry",
+                                "Event",
+                                ores::platform::time::datetime::to_iso8601_date(
+                                    std::chrono::year_month_day{end})},
+                               {"Settlement",
+                                "Event",
+                                ores::platform::time::datetime::to_iso8601_date(
+                                    std::chrono::year_month_day{settlement})},
                                {"ObservationDates",
                                 "Event",
                                 tb::scripted_schedule{scope.as_of_date, end, "1M"}},

@@ -50,7 +50,7 @@ function calibration(over: Partial<StoredCalibration> = {}): StoredCalibration {
         long_run_variance: 2.5e-5,
         starting_variance_ratio: 0.4629,
         returns_used: 253,
-        recorded_at: '2026-11-03 17:50:00.000000Z',
+        recorded_at: '2026-11-03T17:50:00.000000Z',
         ...over,
     };
 }
@@ -165,17 +165,17 @@ describe('the order of a pair\u2019s calibrations', () => {
                 calibration({
                     id: 'older-fit',
                     input_id: 'a',
-                    recorded_at: '2026-11-03 18:13:00Z',
+                    recorded_at: '2026-11-03T18:13:00Z',
                 }),
                 calibration({
                     id: 'newer-fit',
                     input_id: 'b',
-                    recorded_at: '2026-11-03 18:10:00Z',
+                    recorded_at: '2026-11-03T18:10:00Z',
                 }),
                 calibration({
                     id: 'authored',
                     input_id: null,
-                    recorded_at: '2026-11-03 18:10:00Z',
+                    recorded_at: '2026-11-03T18:10:00Z',
                 }),
             ],
             new Map([

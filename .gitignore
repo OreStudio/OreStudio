@@ -21,6 +21,9 @@ build/docker-stage
 build/pgbouncer
 # scratch downloads and comparisons from the compute end-to-end runbook
 build/e2e
+# the publishers' raw answers, one directory per provider; only the snapshot
+# packed from them is committed
+build/public_history
 
 # Playwright's browser builds, downloaded by the UI tests on first use
 build/playwright
@@ -162,6 +165,10 @@ tools/.fed_h10_cache/
 
 # Emacs lock files
 .\#*
+
+# LibreOffice lock files. A document that somebody has open writes one beside
+# itself, and it says who holds it and where, so it is never source.
+.~lock.*#
 
 # Scratch output from a web build or test run, never source.
 projects/ores.web/tmp/

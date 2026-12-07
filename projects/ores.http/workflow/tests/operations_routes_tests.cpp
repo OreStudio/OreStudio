@@ -201,7 +201,7 @@ TEST_CASE("the_bus_names_the_members_the_screen_reads", "[workflow_operations]")
     stream.consumer_count = 2;
 
     const auto body = operations_routes::bus_json(servers, {stream});
-    CHECK(operations_holds(body, "\"sampled_at\":\"1970-01-01 00:00:07.000000Z\""));
+    CHECK(operations_holds(body, "\"sampled_at\":\"1970-01-01T00:00:07.000000Z\""));
     CHECK(operations_holds(body, "\"in_msgs\":7"));
     CHECK(operations_holds(body, "\"out_msgs\":8"));
     CHECK(operations_holds(body, "\"in_bytes\":1007"));

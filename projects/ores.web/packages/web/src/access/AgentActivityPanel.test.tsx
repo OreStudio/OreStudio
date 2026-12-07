@@ -37,7 +37,7 @@ function render(path: string): string {
     const all = [
         {
             id: 'c1',
-            called_at: '2026-11-23 10:00:00Z',
+            called_at: '2026-11-23T10:00:00Z',
             grant_id: READER,
             method: 'GET',
             route: '/api/v1/reference-data/currencies',
@@ -46,7 +46,7 @@ function render(path: string): string {
         },
         {
             id: 'c2',
-            called_at: '2026-11-23 10:01:00Z',
+            called_at: '2026-11-23T10:01:00Z',
             grant_id: TRADER,
             method: 'DELETE',
             route: '/api/v1/reference-data/currencies/{iso_code}',

@@ -38,6 +38,7 @@
  * assemble and no press for a person who may not.
  */
 
+import { toWireDate, wireInstantOf } from '@ores/wire-protocol/browser';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -67,7 +68,7 @@ function instantOf(date: string, time: string): string {
     if (date === '' || time === '') {
         return '';
     }
-    return `${date}T${time}:00.000000Z`;
+    return wireInstantOf(date, `${time}:00`);
 }
 
 /** The scope a body fixes. It is a fact of the books and not a choice of the take. */
@@ -331,7 +332,7 @@ function TakeCutFlow(): ReactNode {
 
     const [step, setStep] = useState<Step>('kind');
     const [kindCode, setKindCode] = useState(() => asked.get('kind') ?? '');
-    const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+    const [date, setDate] = useState<string>(() => toWireDate(new Date()));
     const [time, setTime] = useState('17:00');
     const [timezone, setTimezone] = useState('Europe/London');
     const [scopeCode, setScopeCode] = useState(() => asked.get('scope') ?? '');

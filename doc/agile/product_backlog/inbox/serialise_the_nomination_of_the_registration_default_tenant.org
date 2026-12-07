@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 9799B8F8-C93F-4E5A-9F20-A62F97F42FDB
+:END:
+#+title: Two tenants provisioned at the same time on a fresh database…
+#+description: Two tenants provisioned at the same time on a fresh database both try to take the registration default mark, and one fails. ores_iam_provision_tenant_fn (projects/ores.sql/create/iam/iam_tenant_provisioner_create.sql) tests that no tenant holds the mark and then calls ores_iam_tenants_nominate_registration_default_fn. The test and the write are not one step, so two concurrent calls both pass the test and the second insert breaks tenants_registration_default_tenant_uniq_idx. Seen on 2026-12-07 in the local gate for PR 5464: ctest ran with -j 4 straight after db recreate and ores.compute.api.tests failed while it provisioned its test tenant; the suite passed on a second run. The defect is on main and not in that PR's diff. Fix: take a lock before the test (an advisory lock, or a lock on the platform tenant's row), or treat the unique violation as 'another tenant holds the mark'. Until then the first ctest run after a database recreate can fail in whichever suite loses the race.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

@@ -82,6 +82,9 @@ failure_kind kind_of(const beast::error_code& ec) {
     return failure_kind::network;
 }
 
+/// How long a server's TLS goodbye is waited for once its answer is read.
+constexpr auto goodbye_wait = std::chrono::seconds{1};
+
 /**
  * @brief Runs one asynchronous step to its end and returns its error.
  *
@@ -184,6 +187,9 @@ std::expected<response, failure> beast_transport::send(bool posting,
     request.set(bhttp::field::host, std::string(u.encoded_host_and_port()));
     request.set(bhttp::field::user_agent, options_.user_agent);
     request.set(bhttp::field::accept, "*/*");
+    // A connection carries one request, so the server is told to close it after the answer
+    // rather than keep it for a second request that never comes.
+    request.set(bhttp::field::connection, "close");
     if (posting) {
         request.set(bhttp::field::content_type, std::string(content_type));
         request.body() = std::move(body);
@@ -218,6 +224,13 @@ std::expected<response, failure> beast_transport::send(bool posting,
         return std::unexpected(failed(failure_kind::timeout, url, "the host name took too long"));
     if (resolved)
         return std::unexpected(failed(failure_kind::network, url, resolved.message()));
+    // The addresses judged are the ones connected to, so a name that resolves inside the
+    // deployment is refused whatever the name itself looks like.
+    if (limits.public_hosts_only && !std::ranges::all_of(endpoints, [](const auto& entry) {
+            return is_public_address(entry.endpoint().address().to_string());
+        }))
+        return std::unexpected(
+            failed(failure_kind::bad_url, url, "the host is not one on the public internet"));
 
     if (!secure) {
         beast::tcp_stream stream(io);
@@ -257,11 +270,37 @@ std::expected<response, failure> beast_transport::send(bool posting,
         }))
         return std::unexpected(failed(kind_of(shaken), url, shaken.message()));
     auto out = exchange(io, stream, layer, request, limits, deadline, url);
-    // The answer is read; a server that closes without a TLS goodbye, as many do, changes
-    // nothing.
-    layer.expires_at(deadline);
+    // The answer is read whole, so nothing the caller needs can still arrive. The goodbye
+    // is sent and the server's is waited for only briefly: one that never sends it, as a
+    // server that keeps its connections alive does not, must not hold the answer for the
+    // rest of the request's time.
+    layer.expires_at(std::min(deadline, std::chrono::steady_clock::now() + goodbye_wait));
     run(io, [&](auto handler) { stream.async_shutdown(std::move(handler)); });
     return out;
+}
+
+bool is_public_address(std::string_view address) {
+    beast::error_code ec;
+    auto parsed = asio::ip::make_address(std::string(address), ec);
+    if (ec)
+        return false;
+    if (parsed.is_v6() && parsed.to_v6().is_v4_mapped())
+        parsed = asio::ip::make_address_v4(asio::ip::v4_mapped, parsed.to_v6());
+    if (parsed.is_unspecified() || parsed.is_loopback() || parsed.is_multicast())
+        return false;
+    if (parsed.is_v6()) {
+        const auto six = parsed.to_v6();
+        const bool unique_local = (six.to_bytes()[0] & 0xfe) == 0xfc;
+        return !six.is_link_local() && !six.is_site_local() && !unique_local;
+    }
+    const auto four = parsed.to_v4().to_bytes();
+    const bool this_network = four[0] == 0;
+    const bool private_use = four[0] == 10 || (four[0] == 172 && (four[1] & 0xf0) == 16) ||
+                             (four[0] == 192 && four[1] == 168);
+    const bool shared = four[0] == 100 && (four[1] & 0xc0) == 64;
+    const bool link_local = four[0] == 169 && four[1] == 254;
+    const bool reserved = four[0] >= 240;
+    return !this_network && !private_use && !shared && !link_local && !reserved;
 }
 
 std::string redacted(std::string_view url) {

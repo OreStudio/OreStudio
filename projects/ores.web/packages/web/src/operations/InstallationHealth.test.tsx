@@ -49,7 +49,7 @@ function row(overrides: Partial<ServiceRosterRow> = {}): ServiceRosterRow {
         instance_id: '91b0f33d-4b32-4f65-8809-2d3e4f506172',
         host_id: null,
         version: '0.0.27',
-        sampled_at: '2026-10-10 11:00:00Z',
+        sampled_at: '2026-10-10T11:00:00Z',
         age_seconds: 6,
         ...overrides,
     };

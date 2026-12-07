@@ -56,7 +56,7 @@ function account(overrides: Partial<Account> = {}): Account {
         changeReasonCode: 'new',
         changeCommentary: '',
         performedBy: 'admin',
-        recordedAt: '2026-09-30 12:00:00Z',
+        recordedAt: '2026-09-30T12:00:00Z',
         ...overrides,
     };
 }
@@ -69,7 +69,7 @@ function loginInfo(overrides: Partial<LoginInfo> = {}): LoginInfo {
         lastAttemptIp: '203.0.113.44',
         failedLogins: 7,
         locked: true,
-        lastLogin: '2026-09-29 21:03:00Z',
+        lastLogin: '2026-09-29T21:03:00Z',
         online: true,
         passwordResetRequired: false,
         ...overrides,

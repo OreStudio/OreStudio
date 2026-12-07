@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: marketdata
-Tables: 41
+Tables: 43
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -167,6 +167,7 @@ package "marketdata" #E3F2FD {
           superseded_at : timestamptz
           superseded_by_request_id : uuid <<FK>>
           superseded_as_of : timestamptz
+        * health_pillars : jsonb
         * modified_by : text
         * performed_by : text
         * acting_agent : text
@@ -249,9 +250,9 @@ package "marketdata" #E3F2FD {
         * version : integer
         * party_id : uuid <<FK>>
         * provider_code : text
+        * feed_id : uuid <<FK>>
         * oresmd_uri : text
         * interval_from : timestamptz
-        * feed_id : uuid <<FK>>
           interval_to : timestamptz
         * modified_by : text
         * performed_by : text
@@ -1055,6 +1056,7 @@ package "marketdata" #E3F2FD {
         * oresmd_uri : text
         * provider_code : text
         * series_subclass : text
+        * probability_measure : text
         * derivation_kind : text
         * derivation_config_id : uuid <<FK>>
         * derivation_config_version : integer
@@ -1156,6 +1158,84 @@ package "marketdata" #E3F2FD {
     convention every other bitemporal entity in this codebase already
     gets, mirroring (not literally reusing) how market_observations
     itself handles a rerun.
+    end note
+
+    entity ores_marketdata_party_fixing_withdrawals_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * request_id : uuid <<FK>>
+        * fixing_request_id : uuid <<FK>>
+        * reason_code : text
+        * explanation : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_party_fixing_withdrawals_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Party Fixing Withdrawal Table
+    The detail row of one marketdata.party_fixing_withdrawal approval request: the
+    party fixing a party's operations ask to take out of force, the reason and the
+    explanation they give.
+    Nothing is applied, as nothing is applied for the fixing itself. The withdrawal
+    is in effect while its request is approved, and from that instant the read no
+    longer answers the fixing it names. A withdrawal that waits, or was refused or
+    withdrawn, changes nothing. The fixing's row and its request are never written,
+    so both stay readable with who withdrew the fixing, when and why.
+    The withdrawal names the fixing by the request that states it, because that
+    request is the fixing's natural key. request_id is this row's own natural key,
+    so one request withdraws one fixing.
+    end note
+
+    entity ores_marketdata_party_fixings_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * request_id : uuid <<FK>>
+        * party_id : uuid <<FK>>
+        * oresmd_uri : text
+        * fixing_date : date
+        * value : text
+        * reason_code : text
+        * explanation : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_party_fixings_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Party Fixing Table
+    The detail row of one marketdata.party_fixing approval request: the value a
+    party states for one fixing on one day, the reason it states it and the
+    explanation it gives.
+    The row is the party's own act and never the platform's observation. What a
+    publisher stated stays in market_fixing, which this entity does not write. The
+    subject is the party, the fixing's oresmd address and the day. The address is
+    kept as the trade's leg states it, so a day no series holds can still be stated,
+    and the series that answers the address is resolved when the fixing is read.
+    Nothing is applied. The row is in force while its request is approved: a
+    request that waits, or was withdrawn or refused, fixes nothing, and reversing an
+    approval takes the row out of force in the same act. request_id is the natural
+    key, so a request authorises one fixing. A later request for the same party,
+    address and day overrides an earlier one, and the read answers the one approved
+    last.
     end note
 
     entity ores_marketdata_providers_tbl <<temporal>> #C6F0D8 {
@@ -1373,6 +1453,7 @@ package "marketdata" #E3F2FD {
         * asset_class_source : text
           asset_class_code : text
         * series_subclass_code : text
+        * probability_measure_code : text
         * description : text
         * modified_by : text
         * performed_by : text
@@ -1549,8 +1630,8 @@ package "marketdata" #E3F2FD {
         * version : integer
         * party_id : uuid <<FK>>
         * provider_code : text
-        * interval_from : timestamptz
         * feed_id : uuid <<FK>>
+        * interval_from : timestamptz
         * display : boolean
         * non_display : boolean
         * derived : boolean

@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/norges_bank.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <algorithm>
 #include <format>
 #include <utility>
@@ -89,11 +90,12 @@ std::expected<std::vector<published_fixing>, std::string> norges_bank_fetcher::f
     const auto dot = key.find('.');
     const auto series =
         std::format("{}/api/data/{}/{}", base_url_, key.substr(0, dot), key.substr(dot + 1));
-    auto body = read_window(
-        transport_,
-        std::format(
-            "{}?format=csv&startPeriod={}&endPeriod={}&locale=en", series, iso(from), iso(to)),
-        std::format("{}?format=csv&lastNObservations=1&locale=en", series));
+    auto body = read_window(transport_,
+                            std::format("{}?format=csv&startPeriod={}&endPeriod={}&locale=en",
+                                        series,
+                                        ores::platform::time::datetime::to_iso8601_date(from),
+                                        ores::platform::time::datetime::to_iso8601_date(to)),
+                            std::format("{}?format=csv&lastNObservations=1&locale=en", series));
     if (!body)
         return std::unexpected(body.error());
     if (!*body)

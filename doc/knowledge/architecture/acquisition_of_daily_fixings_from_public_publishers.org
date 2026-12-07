@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :marketdata:adapter:fixing:
 #+created: 2026-10-23
-#+updated: 2026-11-09
+#+updated: 2026-12-06
 
 * Summary
 
@@ -162,7 +162,10 @@ when their API and format are the same, as the Frankfurter providers are.
 - *Fetchers.* Frankfurter is the first. SOFR from the New York Fed, €STR from
   the ECB Data Portal, SONIA from the Bank of England and CORRA from the Bank of
   Canada follow, for the overnight rates. A fetcher takes its transport as an
-  interface, so its tests run on stored responses with no network.
+  interface, so its tests run on stored responses with no network. A fetcher
+  states, for one answer body, the fixings it holds, apart from the request that
+  fetched the body: the live read and the replay of a cached answer call the same
+  statement, as [[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]] sets out.
 - *One publisher a request.* The Frankfurter fetcher asks for one provider at a
   time, =/v2/providers/<key>/rates=, and never for the blended rate. Frankfurter
   rebases every provider's rates to the euro unless the request names a base, so
@@ -174,12 +177,24 @@ when their API and format are the same, as the Frankfurter providers are.
   the number it publishes is above one and the five significant figures cut its decimals, is
   read from its own API instead: the Bank of Canada's exchange rates are. The blended
   rate is Frankfurter's own sum and hides which bank the number came from.
-- *Backfill, then daily.* On start the adapter fetches a configured window of
-  history, =backfill_days=, 400 days by default, for each demanded item, oldest
-  first. After that it polls
-  each publisher once a day, after its publication time, from the last day it
-  sent. It does not remember what it sent across a restart; the store does, and
-  skips what it already holds.
+- *Backfill, then daily.* The demand states, for each id, the last fixing every
+  party that needs it holds, and the adapter starts the id the day after it.
+  Where the store holds nothing, a source whose publisher has a cache starts at
+  the cache's first day; any other source starts =backfill_days= before today, 400
+  by default. Days up to the cache's horizon are replayed from the cache, later
+  days are fetched from the publisher, oldest first, and after that the adapter
+  polls each publisher once a day, after its publication time. It does not
+  remember what it sent across a restart; the store does, and skips what it
+  already holds.
+- *The store decides what was delivered.* A fixing the adapter sent is not a
+  fixing the store took: a tick is sent without an acknowledgement, and the
+  ingest gives up a batch the database refused five times. The adapter therefore
+  reads the demand as the store's account of each id. An id is taken as lost when
+  the store stops short of the last day sent, has not moved since the demand
+  before, and a minute has passed since the adapter last sent anything. The
+  adapter then sends that id again from the day after the store stops. It does
+  so three times at most until the store takes a day of the id, because a
+  fixing the store rejects is rejected every time.
 - *HTTPS.* The only outbound HTTP client today, in =ores.storage=, takes
   =http://= alone. The adapter gets an HTTPS GET built on the Boost.Beast and
   OpenSSL that the build already links.
@@ -269,3 +284,4 @@ The steps for a key:
 - [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]] — the publishers and their terms.
 - [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline]] — the durable tier the fixings use.
 - [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] — how a tenant reads a source's ticks.
+- [[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]] — extends: the history a new environment replays instead of fetching.

@@ -219,6 +219,29 @@ Authorization: Bearer {{token}}
 HTTP 200
 #+end_src
 
+** =POST /api/v1/iam/ops/sign_up_account=
+:PROPERTIES:
+:ID: 923DB8AC-3E2E-5496-B9CC-BB99C6BD97AD
+:END:
+
+Sign up account. It needs a session.
+
+It forwards to =iam.v1.ops.sign_up_account=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/iam/ops/sign_up_account
+#+end_example
+
+#+name: account_operations-sign-up-account
+#+begin_src hurl :tangle account_operations-sign-up-account.hurl :exports none
+POST {{base_url}}/api/v1/iam/ops/sign_up_account
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
 ** =POST /api/v1/iam/ops/decide_sign_up=
 :PROPERTIES:
 :ID: E500B4B9-1C96-5AF7-9277-18110CE3CDB9
@@ -237,6 +260,29 @@ POST /api/v1/iam/ops/decide_sign_up
 #+name: account_operations-decide-sign-up
 #+begin_src hurl :tangle account_operations-decide-sign-up.hurl :exports none
 POST {{base_url}}/api/v1/iam/ops/decide_sign_up
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/iam/ops/my_sign_up=
+:PROPERTIES:
+:ID: 1C190D71-15D2-512B-9D80-96E94A41BD80
+:END:
+
+My sign up. It needs a session.
+
+It forwards to =iam.v1.ops.my_sign_up=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/iam/ops/my_sign_up
+#+end_example
+
+#+name: account_operations-my-sign-up
+#+begin_src hurl :tangle account_operations-my-sign-up.hurl :exports none
+POST {{base_url}}/api/v1/iam/ops/my_sign_up
 Accept: application/json
 Authorization: Bearer {{token}}
 HTTP 200

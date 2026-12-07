@@ -20,6 +20,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { nullableWireTimestampSchema, toWireTimestamp, wireMicros } from '@ores/wire-protocol';
 import { subjects } from '@ores/wire-protocol/generated/marketdata/protocol/operations_protocol';
 import { subjects as fitSubjects } from '@ores/wire-protocol/generated/marketdata/protocol/fx_vol_quote_fit_operation_protocol';
 import { HttpFailure } from './errors.js';
@@ -323,7 +324,7 @@ const fitReplySchema = z.looseObject({
 const ticksReplySchema = z.looseObject({
     result: resultSchema,
     coordinates: z.array(z.string()),
-    first_instant: z.string().nullable().optional(),
+    first_instant: nullableWireTimestampSchema.optional(),
     gaps_us: z.array(z.number()),
     coordinate_indexes: z.array(z.number()),
     values: z.array(z.number()),
@@ -348,19 +349,6 @@ async function watchable(
     );
     if (answer.result.outcome !== 'ok') throw refused(answer.result);
     return answer.feeds;
-}
-
-/** An instant as the wire writes it, with a space between the date and the time. */
-function wireInstant(text: string): string {
-    return text.replace('T', ' ');
-}
-
-/** The instant a server writes as text, as the microseconds since the epoch. */
-function microsOf(text: string): number {
-    const iso = text.replace(' ', 'T');
-    const fraction = /\.(\d+)Z$/.exec(iso)?.[1] ?? '';
-    const millis = Date.parse(iso.replace(/\.\d+Z$/, 'Z'));
-    return millis * 1000 + Number((fraction + '000000').slice(0, 6));
 }
 
 export function registerQuoteRoutes(
@@ -467,7 +455,7 @@ export function registerQuoteRoutes(
             fitSubjects.fit_fx_vol_quotes_request,
             {
                 pair_code: body.data.pair_code,
-                as_of: wireInstant(new Date().toISOString()),
+                as_of: toWireTimestamp(new Date()),
                 sources: body.data.sources,
             },
             fitReplySchema,
@@ -497,8 +485,8 @@ export function registerQuoteRoutes(
             {
                 provider_code: provider,
                 series_uri: series,
-                from_instant: wireInstant(from),
-                to_instant: to === undefined ? null : wireInstant(to),
+                from_instant: from,
+                to_instant: to === undefined ? null : to,
                 coordinates: point === undefined || point === '' ? [] : [point],
                 for_display: true,
             },
@@ -513,12 +501,12 @@ export function registerQuoteRoutes(
                 code: 'upstream-unavailable',
                 message: "The history reply's arrays differ in length.",
             });
-        let at = answer.first_instant ? microsOf(answer.first_instant) : 0;
+        let at = answer.first_instant ? wireMicros(answer.first_instant) : 0;
         return {
             ticks: answer.values.map((value, i) => {
                 at += answer.gaps_us[i] ?? 0;
                 return {
-                    at: new Date(Math.floor(at / 1000)).toISOString(),
+                    at: toWireTimestamp(new Date(Math.floor(at / 1000))),
                     uri: answer.coordinates[answer.coordinate_indexes[i] ?? 0] ?? '',
                     value,
                 };

@@ -27,10 +27,12 @@ where t.code = 'acme_corporation'
 
 insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, oresmd_uri, provider_code, series_subclass,
+    probability_measure,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary,
     valid_from, valid_to)
 select :series, :'tenant_id', 0, :'party_id', s.oresmd_uri, s.provider_code, s.series_subclass,
+       s.probability_measure,
        s.derivation_kind, ores_utility_nil_uuid_fn(), 0,
        'tenant_admin', 'tenant_admin', 'system.initial_load',
        'Walk-through seed for the curve blueprint screens',
@@ -48,12 +50,13 @@ where s.id = 'f2d3e4a5-6c7d-4e8f-8a9b-1c2d3e4f5061'
 -- what the Add dialog's picker offers and the write takes.
 insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, oresmd_uri, provider_code, series_subclass,
+    probability_measure,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary,
     valid_from, valid_to)
 select 'a2a2a2a2-0000-4000-8000-000000000002', :'tenant_id', 0, :'party_id',
        'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-6M',
-       'ore', 'yield', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+       'ore', 'yield', 'physical', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
        'tenant_admin', 'tenant_admin', 'system.new_record',
        'A curve series the desk holds for the EUR curve',
        current_timestamp, ores_utility_infinity_timestamp_fn()

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 68A2E30B-51CD-41C4-AE47-064C079716BE
+:END:
+#+title: The engine fails the scheduled report runs after a fresh provisioning
+#+description: After Acme, Northwind and Smokehouse are provisioned on a rebuilt database, the compute wrappers log 19 failed engine runs. ORE cannot build the market: conventions such as NZD-USD-FX and ZAR-ZARONIA-OIS are not found, and the fallback of an IBOR index does not find its risk-free index, such as CHF-SARON and GBP-SONIA.
+#+type: capture
+#+level: cross
+#+filetags: :ore:reporting:compute:provisioning:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

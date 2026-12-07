@@ -28,6 +28,7 @@ set(files
     "main.cpp"
     "market_reads_routes_tests.cpp"
     "oresmd_routes_tests.cpp"
+    "produced_object_routes_tests.cpp"
     "public_rate_routes_tests.cpp"
     "public_rates_views_tests.cpp"
     "quote_routes_tests.cpp"

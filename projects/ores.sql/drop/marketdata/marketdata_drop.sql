@@ -57,6 +57,10 @@
 \ir ./marketdata_suppliers_drop.sql
 \ir ./marketdata_adapters_notify_trigger_drop.sql
 \ir ./marketdata_adapters_drop.sql
+\ir ./marketdata_party_fixing_withdrawals_notify_trigger_drop.sql
+\ir ./marketdata_party_fixing_withdrawals_drop.sql
+\ir ./marketdata_party_fixings_notify_trigger_drop.sql
+\ir ./marketdata_party_fixings_drop.sql
 \ir ./marketdata_market_fixings_notify_trigger_drop.sql
 \ir ./marketdata_market_fixings_drop.sql
 \ir ./marketdata_fx_vol_surface_publishes_notify_trigger_drop.sql

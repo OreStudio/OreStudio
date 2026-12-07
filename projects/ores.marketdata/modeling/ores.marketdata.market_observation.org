@@ -112,6 +112,15 @@ codec's own writer; a row here cannot carry an address the writer did not
 produce. The other eight market data columns are checked, and
 =marketdata_oresmd_uri_grammar_test.sql= proves both halves.
 
+The generator states an address rather than a bare name, because the writer this
+column is an output of composes one: a value the codec cannot read teaches every
+suite that reads these rows the wrong shape. The counter the profile appends to
+a natural key ends the maturity, so each row still carries an address of its own.
+
+#+begin_src cpp :name generator
+std::string("oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&maturity=spot")
+#+end_src
+
 ** value
 :PROPERTIES:
 :type:     text
@@ -225,6 +234,8 @@ exception is stated at its =oresmd_uri= column.
 :no_audit_columns:       true
 :suppress_nk_index:      true
 :rls_tenant_isolation:   true
+:set_write:              true
+:set_write_bound:        100000
 :END:
 
 ** Checks

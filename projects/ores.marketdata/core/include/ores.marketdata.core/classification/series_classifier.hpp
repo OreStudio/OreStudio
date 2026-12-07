@@ -112,6 +112,15 @@ struct series_classification {
      * @brief Code from refdata.series_subclass_code.
      */
     std::string series_subclass;
+
+    /**
+     * @brief Code from refdata.probability_measure_code.
+     *
+     * The measure every series with this identity is in. It follows the
+     * identity and not the feed, so two providers that ingest the same family
+     * cannot disagree about it.
+     */
+    std::string probability_measure;
 };
 
 /**

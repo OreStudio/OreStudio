@@ -49,14 +49,14 @@
 -- failing, so the guard is a select and not an ON CONFLICT clause.
 -- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's series and the DQ publish writes a tenant's own: the two write different tenants' rows
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
 select '6862f2bb-fa64-473a-a895-cb17b4104c86'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
+       'volatility', 'risk_neutral', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
        'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 2,
        current_user, current_user, 'system.initial_load',
        'The USD swaption quotes the derived source states'
@@ -70,14 +70,14 @@ where not exists (
       and s.provider_code = 'orestudio');
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
 select 'b0c42819-d8da-4486-be9a-6051771394ce'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility',
+       'volatility', 'risk_neutral',
        'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD',
        'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
        'b2540879-be66-4c54-abb4-431132ced848'::uuid, 1,

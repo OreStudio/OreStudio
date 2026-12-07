@@ -28,6 +28,7 @@
 #include "ores.workflow.api/domain/workflow_plan_step_codec.hpp"
 #include "ores.workflow.api/messaging/workflow_claim_messages.hpp"
 #include "ores.workflow.api/messaging/workflow_protocol.hpp"
+#include "ores.workflow.core/repository/live_tenant_repository.hpp"
 #include "ores.workflow.core/service/workflow_actor.hpp"
 #include "ores.workflow.core/service/workflow_graph.hpp"
 #include <boost/lexical_cast.hpp>
@@ -37,6 +38,7 @@
 #include <chrono>
 #include <cstddef>
 #include <format>
+#include <map>
 #include <ranges>
 #include <set>
 #include <span>
@@ -1197,6 +1199,17 @@ void workflow_engine::on_start_workflow(ores::nats::delivery delivery) {
                                  << e.what();
     }
 
+    // A request can outlive its tenant, such as one left queued while the engine was down. No
+    // run exists for it and nothing waits on it, so it is dropped rather than failed.
+    if (!repository::live_tenant_repository{}.is_live(ctx_, tenant_id)) {
+        ORES_LOG_SEV(lg(), warn) << "Workflow " << boost::uuids::to_string(instance_id)
+                                 << " of type " << req.type << " was not started, and its request "
+                                 << "is dropped: its tenant " << boost::uuids::to_string(tenant_id)
+                                 << " is no longer active.";
+        std::move(delivery).commit();
+        return;
+    }
+
     // Who asked for the run. The publisher forwards the caller's token, so a
     // person-initiated workflow is attributed to the person and the service
     // account is left to the runs that genuinely have no caller.
@@ -1294,6 +1307,25 @@ void workflow_engine::recover_in_progress() {
     instances.insert(instances.end(),
                      std::make_move_iterator(compensating.begin()),
                      std::make_move_iterator(compensating.end()));
+
+    // A run can outlive its tenant, such as one a test run left behind. Its writes would be
+    // refused, and nothing waits on it, so it is left out of the pass with one warning a tenant.
+    std::map<boost::uuids::uuid, std::size_t> gone;
+    std::map<boost::uuids::uuid, bool> live;
+    std::erase_if(instances, [&](const domain::workflow_instance& i) {
+        const auto tenant = i.tenant_id.to_uuid();
+        auto [found, inserted] = live.try_emplace(tenant, false);
+        if (inserted)
+            found->second = repository::live_tenant_repository{}.is_live(ctx_, tenant);
+        if (found->second)
+            return false;
+        ++gone[tenant];
+        return true;
+    });
+    for (const auto& [tenant, count] : gone)
+        ORES_LOG_SEV(lg(), warn) << "Left " << count << " workflow instance(s) of tenant "
+                                 << boost::uuids::to_string(tenant)
+                                 << " out of recovery: the tenant is no longer active.";
 
     ORES_LOG_SEV(lg(), info) << "Found " << instances.size()
                              << " recoverable workflow instance(s).";

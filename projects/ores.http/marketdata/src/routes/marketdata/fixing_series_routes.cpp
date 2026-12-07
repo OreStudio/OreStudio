@@ -33,6 +33,7 @@
 #include "ores.marketdata.api/messaging/provider_protocol.hpp"
 #include "ores.marketdata.api/messaging/session_protocol.hpp"
 #include "ores.marketdata.api/messaging/supplier_protocol.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/codec/text_form.hpp"
 #include <boost/asio/awaitable.hpp>
@@ -73,14 +74,10 @@ auto& fixing_series_lg() {
     return instance;
 }
 
-/// A date as the wire writes it.
-std::string date_text(const std::chrono::year_month_day& date) {
-    return ores::utility::codec::text_form<std::chrono::year_month_day>::to_text(date);
-}
-
 /// One fixing as the screen reads it: its date, its value and the source that stated it.
 std::string fixing_json(const marketdata_domain::market_fixing& fixing) {
-    return "{\"date\":" + json::write(date_text(fixing.fixing_date)) +
+    return "{\"date\":" +
+           json::write(ores::platform::time::datetime::to_iso8601_date(fixing.fixing_date)) +
            ",\"value\":" + json::write(fixing.value) + ",\"source\":" + json::write(fixing.source) +
            "}";
 }
@@ -301,10 +298,14 @@ void fixing_series_routes::register_routes(
                     values.reserve(fixings.size());
                     for (const auto& fixing : fixings)
                         values.push_back(fixing_json(fixing));
-                    const auto first =
-                        fixings.empty() ? std::string{} : date_text(fixings.front().fixing_date);
-                    const auto last =
-                        fixings.empty() ? std::string{} : date_text(fixings.back().fixing_date);
+                    const auto first = fixings.empty() ?
+                                           std::string{} :
+                                           ores::platform::time::datetime::to_iso8601_date(
+                                               fixings.front().fixing_date);
+                    const auto last = fixings.empty() ?
+                                          std::string{} :
+                                          ores::platform::time::datetime::to_iso8601_date(
+                                              fixings.back().fixing_date);
 
                     ORES_LOG_SEV(fixing_series_lg(), ores::logging::debug)
                         << "The item's series " << series_key << " holds " << values.size()
@@ -373,7 +374,10 @@ void fixing_series_routes::register_routes(
                             ",\"provider_code\":" + json::write(one.provider_code) +
                             ",\"latest_value\":" + json::write(one.latest_value) +
                             ",\"latest_date\":" +
-                            (one.latest_date ? json::write(date_text(*one.latest_date)) : "null") +
+                            (one.latest_date ?
+                                 json::write(ores::platform::time::datetime::to_iso8601_date(
+                                     *one.latest_date)) :
+                                 "null") +
                             ",\"days\":" + std::to_string(one.days) +
                             ",\"derivation_kind\":" + json::write(one.derivation_kind) + "}");
                     }
@@ -423,7 +427,8 @@ void fixing_series_routes::register_routes(
                     if (!reply.success)
                         rr::refuse(
                             http_status::unprocessable_content, "invalid-request", reply.message);
-                    return stated_answer(date_text(msg.fixing_date), "stated");
+                    return stated_answer(
+                        ores::platform::time::datetime::to_iso8601_date(msg.fixing_date), "stated");
                 });
             })
             .build();
@@ -456,7 +461,9 @@ void fixing_series_routes::register_routes(
                     if (!reply.success)
                         rr::refuse(
                             http_status::unprocessable_content, "invalid-request", reply.message);
-                    return stated_answer(date_text(msg.fixing_date), "released");
+                    return stated_answer(
+                        ores::platform::time::datetime::to_iso8601_date(msg.fixing_date),
+                        "released");
                 });
             })
             .build();

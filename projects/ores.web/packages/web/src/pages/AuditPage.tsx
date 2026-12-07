@@ -22,7 +22,7 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
-import { isWireTimestamp } from '@ores/wire-protocol/browser';
+import { isWireTimestamp, wireMillis } from '@ores/wire-protocol/browser';
 import type {
     AuthEvent,
     LoginInfo,
@@ -131,7 +131,7 @@ export function withinPeriod(startTime: string, period: AuditPeriod): boolean {
     if (!isWireTimestamp(startTime)) {
         return true;
     }
-    const at = Date.parse(startTime.replace(' ', 'T'));
+    const at = wireMillis(startTime);
     if (Number.isNaN(at)) {
         return true;
     }

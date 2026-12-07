@@ -20,6 +20,7 @@
 #include "ores.marketdata.official/domain/fred.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <array>
 #include <format>
 #include <utility>
@@ -65,8 +66,8 @@ std::span<const std::string_view> fred_cmt_series() {
     return fred_cmt_ids;
 }
 
-std::expected<std::vector<published_fixing>, std::string> parse_fred_cmt(std::string_view text,
-                                                                         std::string_view series) {
+std::expected<std::vector<published_fixing>, std::string>
+parse_fred_cmt(std::string_view text, std::span<const std::string_view> series) {
     const auto lines = lines_of(text);
     if (lines.empty())
         return std::vector<published_fixing>{};
@@ -79,9 +80,15 @@ std::expected<std::vector<published_fixing>, std::string> parse_fred_cmt(std::st
             "the answer is not a series of the Fed's constant maturity rates: it names no {} "
             "column",
             fred_date_column));
-    const auto value_at = column_of(header, series);
-    if (!value_at)
-        return std::unexpected(std::format("the answer names no '{}' column", std::string(series)));
+    std::vector<std::size_t> value_at;
+    value_at.reserve(series.size());
+    for (const auto one : series) {
+        const auto at = column_of(header, one);
+        if (!at)
+            return std::unexpected(
+                std::format("the answer names no '{}' column", std::string(one)));
+        value_at.push_back(*at);
+    }
 
     std::vector<published_fixing> out;
     for (std::size_t i = 1; i < lines.size(); ++i) {
@@ -92,13 +99,16 @@ std::expected<std::vector<published_fixing>, std::string> parse_fred_cmt(std::st
         auto date = date_of(cells[*date_at]);
         if (!date)
             return std::unexpected(date.error());
-        // A day the series does not state, such as a market holiday, holds no fixing.
-        if (fred_holds_no_value(cells[*value_at]))
-            continue;
-        auto value = decimal_of_percent(cells[*value_at]);
-        if (!value)
-            return std::unexpected(value.error());
-        out.push_back({*date, std::string(series), std::move(*value)});
+        for (std::size_t s = 0; s < series.size(); ++s) {
+            const auto cell = cells[value_at[s]];
+            // A day the series does not state, such as a market holiday, holds no fixing.
+            if (fred_holds_no_value(cell))
+                continue;
+            auto value = decimal_of_percent(cell);
+            if (!value)
+                return std::unexpected(value.error());
+            out.push_back({*date, std::string(series[s]), std::move(*value)});
+        }
     }
     return out;
 }
@@ -127,32 +137,48 @@ std::expected<std::vector<published_fixing>, std::string> fred_cmt_fetcher::fixi
         return std::unexpected(known.error());
     if (to < from)
         return std::vector<published_fixing>{};
-    // A series that cannot be read fails the whole window rather than leaving a hole in it. The
-    // source sends each id only past the last day it sent, so the next poll reads the window
-    // again and loses nothing.
-    std::vector<published_fixing> out;
+    // The Fed answers a list of series in one document when each states its own first and
+    // last day. A request that states one pair for the list is answered with the whole
+    // history of every series, so the pair is repeated, once a series.
+    const auto first = ores::platform::time::datetime::to_iso8601_date(from);
+    const auto last = ores::platform::time::datetime::to_iso8601_date(to);
+    std::string ids;
+    std::string starts;
+    std::string ends;
     for (const auto series : fred_cmt_series()) {
-        const auto url = std::format(
-            "{}/graph/fredgraph.csv?id={}&cosd={}&coed={}", base_url_, series, iso(from), iso(to));
-        auto body = read_body_or_absent(transport_, url);
-        if (!body)
-            return std::unexpected(body.error());
-        // Every series the universe states is one the Fed publishes, so an absence is the
-        // series having moved or stopped, and not a window the Fed holds nothing for.
-        if (!body->has_value())
-            return std::unexpected(std::format(
-                "the Fed holds no series '{}', which its own list of the curve states", series));
-        auto read = parse_fred_cmt(**body, series);
-        if (!read)
-            return std::unexpected(
-                std::format("the series '{}' cannot be read: {}", series, read.error()));
-        ORES_LOG_SEV(fred_lg(), ores::logging::debug)
-            << "The series '" << series << "' held " << read->size() << " fixing(s)";
-        for (auto& f : *read)
-            if (f.date >= from && f.date <= to)
-                out.push_back(std::move(f));
+        const std::string_view comma = ids.empty() ? "" : ",";
+        ids.append(comma).append(series);
+        starts.append(comma).append(first);
+        ends.append(comma).append(last);
     }
-    return out;
+    auto body = read_body_or_absent(
+        transport_,
+        std::format("{}/graph/fredgraph.csv?id={}&cosd={}&coed={}", base_url_, ids, starts, ends));
+    if (!body)
+        return std::unexpected(body.error());
+    // Every series the universe states is one the Fed publishes, so an absence is the curve
+    // having moved or stopped, and not a window the Fed holds nothing for.
+    if (!body->has_value())
+        return std::unexpected("the Fed holds no curve of the series its own list states");
+    auto read = parse(key, **body);
+    if (!read)
+        return std::unexpected(read.error());
+    // A series that holds no day of the window is answered with its whole history, so the
+    // answer is cut to the window.
+    std::erase_if(*read, [&](const published_fixing& f) { return f.date < from || f.date > to; });
+    ORES_LOG_SEV(fred_lg(), ores::logging::debug)
+        << "The curve held " << read->size() << " fixing(s) from " << first << " to " << last;
+    return read;
+}
+
+std::expected<std::vector<published_fixing>, std::string>
+fred_cmt_fetcher::parse(std::string_view key, std::string_view body) {
+    if (auto known = universe(key); !known)
+        return std::unexpected(known.error());
+    auto read = parse_fred_cmt(body, fred_cmt_series());
+    if (!read)
+        return std::unexpected("the curve cannot be read: " + read.error());
+    return read;
 }
 
 }

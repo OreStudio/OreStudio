@@ -22,22 +22,23 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
-    readBatches,
-    reportBookReadinessViewSchema,
-    reportHealthWordSchema,
-    reportRunErrorViewSchema,
-    reportRunRowViewSchema,
-    reportRunDetailViewSchema,
-    marketReadinessViewSchema,
-    marketReadinessBreakViewSchema,
     marketReadinessBookViewSchema,
+    marketReadinessBreakViewSchema,
     marketReadinessGapViewSchema,
     marketReadinessTradeViewSchema,
-    type ReportBookReadinessView,
-    type ReportRunErrorView,
-    type ReportRunRowView,
-    type ReportRunDetailView,
     type MarketReadinessView,
+    marketReadinessViewSchema,
+    readBatches,
+    type ReportBookReadinessView,
+    reportBookReadinessViewSchema,
+    reportHealthWordSchema,
+    type ReportRunDetailView,
+    reportRunDetailViewSchema,
+    type ReportRunErrorView,
+    reportRunErrorViewSchema,
+    type ReportRunRowView,
+    reportRunRowViewSchema,
+    wireMillis,
 } from '@ores/wire-protocol';
 import { subjects as definitionSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_definition_protocol';
 import { subjects as instanceSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_instance_protocol';
@@ -350,7 +351,7 @@ function durationMs(started: string | null, completed: string | null): number | 
     if (started === null || completed === null) {
         return null;
     }
-    const elapsed = Date.parse(completed) - Date.parse(started);
+    const elapsed = wireMillis(completed) - wireMillis(started);
     return Number.isNaN(elapsed) || elapsed < 0 ? null : elapsed;
 }
 

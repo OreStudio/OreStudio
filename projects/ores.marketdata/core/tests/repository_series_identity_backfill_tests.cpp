@@ -42,6 +42,15 @@ using ores::marketdata::repository::market_series_identity_repository;
 using ores::marketdata::repository::market_series_repository;
 using ores::testing::database_helper;
 
+/// The measure a subclass is in, as the seed rules state it: a quoted
+/// volatility or correlation is a price in the risk-neutral measure, and a
+/// published level is a physical observation.
+std::string measure_of(const std::string& subclass) {
+    return subclass == "volatility" || subclass == "capfloor" || subclass == "correlation" ?
+               "risk_neutral" :
+               "physical";
+}
+
 /// Inserts a series the way the data quality publish does: in SQL, which cannot run the
 /// codec, so the series has no identity row. Returns its id.
 std::string insert_without_identity(const ores::database::context& ctx,
@@ -54,14 +63,20 @@ std::string insert_without_identity(const ores::database::context& ctx,
         ctx,
         "insert into ores_marketdata_market_series_tbl ("
         "    tenant_id, id, version, party_id, oresmd_uri, series_subclass,"
+        "    probability_measure,"
         "    provider_code, derivation_kind, derivation_config_id, derivation_config_version,"
         "    modified_by, performed_by, change_reason_code, change_commentary)"
-        " values ($1::uuid, $2::uuid, 0, $3::uuid, $4, $5,"
+        " values ($1::uuid, $2::uuid, 0, $3::uuid, $4, $5, $6,"
         "    'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,"
         "    current_user, current_user, 'system.external_data_import',"
         "    'inserted in SQL by a backfill test')"
         " returning id::text",
-        {ctx.tenant_id().to_string(), id, boost::uuids::to_string(party), uri, subclass},
+        {ctx.tenant_id().to_string(),
+         id,
+         boost::uuids::to_string(party),
+         uri,
+         subclass,
+         measure_of(subclass)},
         lg,
         "Inserting a series without its identity row");
     return id;
@@ -126,6 +141,7 @@ TEST_CASE("projecting_missing_identities_leaves_a_projected_series_alone",
     written.party_id = party;
     written.oresmd_uri = zero_uri(fresh_curve_id());
     written.series_subclass = "yield";
+    written.probability_measure = "physical";
     written.provider_code = "ore";
     written.derivation_kind = "OBSERVED";
     written.derivation_config_id = boost::uuids::nil_uuid();

@@ -1,0 +1,77 @@
+:PROPERTIES:
+:ID: 9D590A92-6C97-4188-8FEC-0D8F4FA12A23
+:END:
+#+title: Story: Give a party a fixings manager
+#+description: A party lists the days its live trades float on, marks the ones no series holds, and states the value, the reason and the explanation for each, with the authorisation the party's own operations give.
+#+type: story
+#+level: s2
+#+filetags: :fixing:operations:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-06
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A party's operations open one screen and see every day its live trades fix on,
+marked with the days no series holds, and enter the fixing those days need with
+the reason for it and an explanation. The entry carries the party's own
+authorisation, so a fixing one person typed does not settle a trade until a
+second person authorises it, and it is the party's decision rather than a change
+to what the platform observed.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The party's fixing is stated, authorised, overridden, undone and withdrawn. The statement is merged as #5462, and the withdrawal is in review. |
+| Waiting on    | The review of the withdrawal; and the schedule engine for the days a rule implies, which the screen does not wait on. |
+| Next          | Break out the screen and the HTTP routes that state and withdraw a fixing. |
+| Last touched  | 2026-12-06                               |
+
+* Acceptance
+
+- A party's operations read the days its live trades fix on, and which of those
+  days no series holds, without naming the days themselves.
+- A schedule stated as a rule is listed as its days; until an expander exists,
+  the day it cannot be listed is reported as unexpanded and never as a trade
+  that fixes on nothing.
+- The party enters a fixing for a day it requires, with a reason code and an
+  explanation, and the entry is recorded against the party.
+- An entry a second person has not authorised does not fix the trade, and
+  override, unauthorise and undo are the same controls over the same row.
+- No screen in this story writes the platform's observation: what a publisher
+  stated stays read-only, and the party's fixing is a separate act.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:098BCAE8-0BE4-44D6-956F-DFCA231FDD92][List the days a party's trades fix on, and the ones no series holds]] | DONE | 2026-12-05 | 2026-12-05 | A floating leg names its item by an oresmd address and states a fixing schedule; nothing joined the two, so no caller could list the days a trade requires or tell which of them no series holds. |
+| [[id:4A017E5E-568E-4872-88EE-64102E1C68BD][State a party's fixing, and authorise it by a second person]] | DONE | 2026-12-07 | 2026-12-07 | A party cannot state the fixing a day requires: the platform's observation is read-only, and no record holds the party's own value, its reason and its explanation, or says who authorised it. |
+| [[id:296B1467-E296-4BFB-854B-52833290811A][Take an authorised party fixing out of force]] | DONE | 2026-12-07 | 2026-12-07 | An authorised party fixing cannot be taken out of force: the inbox seeds a reverse decision and performs none, so a value a second person approved fixes the day until another statement overrides it. |
+
+* Decisions
+
+- *The second person is an approval request.* A party's fixing is the detail row
+  of the =marketdata.party_fixing= kind, and it is in force while its request is
+  approved. Nothing is applied, so no second row can fall out of step with the
+  request. Decided on 2026-12-07.
+- *Unauthorise is a withdrawal kind, not an inbox reversal.* The inbox seeds a
+  =reverse= decision and performs none. Market data already takes a published
+  set out of use through a withdrawal kind of its own, so a party's fixing does
+  the same, and the inbox is not changed for one kind's need. Decided on
+  2026-12-07.
+
+* Out of scope
+
+- Turning a trade's rules into the dates it fixes and pays on. That is a general
+  capability every instrument family needs, it is a bulk algorithm rather than a
+  screen, and its oracle is QuantLib's own test suite: it is
+  [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]].
+  This story reads the days that engine stores, and is not blocked by it for the
+  party's own act and the screen.

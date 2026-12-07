@@ -193,9 +193,20 @@ TEST_CASE("a tick costs O(log n) in the number of series", "[tick_scheduler]") {
     // A hundred times the series would cost a hundred times as much in O(n). In O(log n) the
     // comparisons grow by two thirds, and cache misses on a heap that no longer fits in cache
     // add a few times more, so the bound sits well between the two.
-    const double small = cost_per_step(1000);
-    const double large = cost_per_step(100000);
-    INFO("seconds per step: " << small << " at 1,000 series, " << large << " at 100,000");
+    //
+    // One sample judges the host, not the algorithm. On a shared machine a measurement is
+    // starved for the whole of its run, and a starved sample is only ever slower than the work
+    // it measures, so the least of several is the estimate the machine contaminates least. The
+    // two sides are sampled in turn so that both meet the same machine.
+    constexpr int samples = 5;
+    double small = cost_per_step(1000);
+    double large = cost_per_step(100000);
+    for (int sample = 1; sample < samples; ++sample) {
+        small = std::min(small, cost_per_step(1000));
+        large = std::min(large, cost_per_step(100000));
+    }
+    INFO("seconds per step: " << small << " at 1,000 series, " << large << " at 100,000, least of "
+                              << samples);
     CHECK(large < 20.0 * small);
 }
 

@@ -56,6 +56,20 @@ struct pair_expiry_date_rule final {
 joint_calendar(std::span<const std::vector<ores::refdata::domain::calendar_date>> calendars);
 
 /**
+ * @brief Why a pair's rule cannot be built.
+ *
+ * A calendar with no materialised dates is a prerequisite still to come, which the
+ * provisioning of the tenant supplies; the other refusals are faults of the pair's
+ * reference data. A caller that waits for the first and reports the second tells them
+ * apart here, not by reading the message.
+ */
+struct pair_expiry_date_refusal final {
+    /// Whether a calendar of the pair holds no materialised dates yet.
+    bool calendar_not_materialised = false;
+    std::string message;
+};
+
+/**
  * @brief Reads the pair's rule, or says why it cannot be built.
  *
  * Refuses a pair with no convention, one that names no calendar, and a calendar with no
@@ -64,8 +78,9 @@ joint_calendar(std::span<const std::vector<ores::refdata::domain::calendar_date>
  * @param ctx The database the convention and its calendars are read from.
  * @param pair_code The pair, as =EUR/USD=.
  */
-[[nodiscard]] ORES_REFDATA_CORE_EXPORT std::expected<pair_expiry_date_rule, std::string>
-read_pair_expiry_date_rule(const ores::database::context& ctx, const std::string& pair_code);
+[[nodiscard]] ORES_REFDATA_CORE_EXPORT
+    std::expected<pair_expiry_date_rule, pair_expiry_date_refusal>
+    read_pair_expiry_date_rule(const ores::database::context& ctx, const std::string& pair_code);
 
 }
 

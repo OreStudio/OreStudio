@@ -166,6 +166,9 @@ def fetch_service_definitions(services):
             "psql_var": svc.get("psql_var", ""),
             "email": svc.get("email", ""),
             "vault_consumer": svc.get("vault_consumer", ""),
+            # A unit without a database has no role to name a secret from, so the
+            # registry states the secret holding its own password.
+            "password_secret": svc.get("password_secret", ""),
         })
     return defs
 

@@ -901,13 +901,16 @@ approval_lifecycle::stalled_applies(std::chrono::system_clock::time_point as_of)
                                      << " columns instead of 7, so it was skipped.";
             continue;
         }
-        stalled.push_back(stalled_apply{.request_id = row[0].value_or(""),
-                                        .tenant_id = row[1].value_or(""),
-                                        .kind_code = row[2].value_or(""),
-                                        .requested_by = row[3].value_or(""),
-                                        .apply_workflow_type = row[4].value_or(""),
-                                        .approved_at = row[5].value_or(""),
-                                        .over_window = row[6].value_or("") == "true"});
+        stalled.push_back(stalled_apply{
+            .request_id = row[0].value_or(""),
+            .tenant_id = row[1].value_or(""),
+            .kind_code = row[2].value_or(""),
+            .requested_by = row[3].value_or(""),
+            .apply_workflow_type = row[4].value_or(""),
+            .approved_at = row[5] ? ores::platform::time::datetime::to_iso8601_utc(
+                                        ores::platform::time::datetime::from_db_string(*row[5])) :
+                                    std::string(),
+            .over_window = row[6].value_or("") == "true"});
     }
     return stalled;
 }
@@ -934,11 +937,14 @@ std::vector<expiring_request> approval_lifecycle::remind_expiring(std::chrono::s
     for (const auto& row : rows) {
         if (row.size() != 5)
             continue;
-        expiring_request e{.request_id = row[0].value_or(""),
-                           .tenant_id = row[1].value_or(""),
-                           .kind_code = row[2].value_or(""),
-                           .requested_by = row[3].value_or(""),
-                           .expires_at = row[4].value_or("")};
+        expiring_request e{
+            .request_id = row[0].value_or(""),
+            .tenant_id = row[1].value_or(""),
+            .kind_code = row[2].value_or(""),
+            .requested_by = row[3].value_or(""),
+            .expires_at = row[4] ? ores::platform::time::datetime::to_iso8601_utc(
+                                       ores::platform::time::datetime::from_db_string(*row[4])) :
+                                   std::string()};
         ORES_LOG_SEV(lg(), info) << "Request " << e.request_id << " (" << e.kind_code
                                  << ") is close to its deadline at " << e.expires_at << ".";
         tell_expiring(e);

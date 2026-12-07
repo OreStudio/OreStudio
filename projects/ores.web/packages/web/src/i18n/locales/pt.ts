@@ -139,7 +139,10 @@ const pt: SourceCatalogue = {
         },
         lets: {
             everything: 'Permite fazer tudo',
-            count: 'Permite {count} ações',
+            count: {
+                one: 'Permite {count} ação',
+                other: 'Permite {count} ações',
+            },
         },
         mine: {
             title: 'O meu acesso',
@@ -158,6 +161,7 @@ const pt: SourceCatalogue = {
             title: 'Pessoal',
             lead: 'Quem pode iniciar sessão neste inquilino, e os papéis de cada um.',
             leadNoRoles: 'Quem pode iniciar sessão neste inquilino.',
+            waiting: 'Contas à espera de uma decisão: {count}.',
             leadParties:
                 'As pessoas que trabalham nas partes em que trabalha e todas as que reportam a si.',
             findStaff: 'Pesquisar por nome, utilizador ou cargo',
@@ -165,6 +169,53 @@ const pt: SourceCatalogue = {
             person: 'Pessoa',
             roles: 'Papéis',
             noRole: 'Sem papel',
+        },
+        awaiting: {
+            title: 'A sua conta aguarda aprova\u00e7\u00e3o',
+            lead:
+                'Aceit\u00e1mos a sua identidade. Uma pessoa de {tenant} tem de decidir o que ' +
+                'pode fazer no ORE. Enquanto n\u00e3o decidir, a sua conta n\u00e3o det\u00e9m ' +
+                'nada e esta p\u00e1gina \u00e9 tudo o que lhe pode mostrar.',
+            since: 'Pedido feito em',
+            until: 'O pedido expira em',
+            untilNever: 'Aguarda uma decis\u00e3o e n\u00e3o expira.',
+            next:
+                'Pode entrar e trabalhar no ORE assim que algu\u00e9m decidir. At\u00e9 l\u00e1, ' +
+                'todas as outras p\u00e1ginas respondem que n\u00e3o tem acesso, o que \u00e9 a ' +
+                'resposta honesta e n\u00e3o uma avaria.',
+            lapse:
+                'Se ningu\u00e9m responder at\u00e9 essa data, o pedido expira. Entre novamente ' +
+                'para pedir outra vez.',
+            unreadable:
+                'N\u00e3o conseguimos ler o seu pedido, por isso faltam as datas. Tente ' +
+                'novamente daqui a pouco.',
+            decidedTitle: 'A sua conta foi decidida',
+            decidedLead:
+                'Algu\u00e9m concluiu a decis\u00e3o sobre a sua conta. Entre novamente para ' +
+                'usar o ORE.',
+            signInAgain: 'Entrar novamente',
+        },
+        signOff: {
+            title: 'Validar uma inscrição',
+            heading: 'Validar {name}',
+            noLongerWaits: 'Esta conta já não aguarda uma decisão.',
+            person: 'Quem é a pessoa',
+            personHint: 'O que o fornecedor provou ao nomeá-la, e quando.',
+            stepPerson: 'A pessoa',
+            stepAccess: 'O acesso',
+            stepRecord: 'O registo',
+            stepReview: 'A revisão',
+            access: 'Com o que a conta começa',
+            record: 'O que o registo guarda',
+            recordHint: 'O motivo e a nota sobrevivem à conta de que falam.',
+            review: 'O que aprovar escreve',
+            reviewHint: 'Releia a sua própria resposta antes de a enviar.',
+            noPartiesHere:
+                'Este locatário não tem entidade onde colocar uma pessoa, pelo que não pode decidir esta conta aqui.',
+            searchRoles: 'Procurar as funções',
+            roleGrants: 'o que concede',
+            back: 'Voltar',
+            next: 'Continuar',
         },
         person: {
             tabs: {
@@ -192,6 +243,47 @@ const pt: SourceCatalogue = {
             takeTitle: 'Retirar {role} a {name}?',
             takeKept:
                 'A atribuição é fechada, não apagada, por isso fica registado quem teve o papel e quando.',
+            waiting: {
+                badge: 'Pendente',
+                banner: '{name} não pode entrar até decidir esta inscrição.',
+                review: 'Rever',
+                dialogTitle: 'Validar {name}',
+                evidence: 'Como se inscreveu',
+                provider: 'Fornecedor',
+                address: 'Endereço de entrada',
+                verified: 'verificado',
+                unverified: 'não verificado',
+                linked: 'Ligado',
+                access: 'Com o que a conta começa',
+                accessHint:
+                    'Uma entidade é onde a pessoa trabalha. Uma função é o que pode fazer. A conta precisa de pelo menos uma entidade.',
+                parties: 'Entidades',
+                chosen: '{count} escolhida(s)',
+                searchParties: 'Procurar as entidades',
+                noParty: 'Nenhuma entidade corresponde a esta procura.',
+                roles: 'Funções',
+                rolesHint:
+                    'As funções que a pessoa tem desde o primeiro dia. Nenhuma é uma resposta válida.',
+                noRole: 'Não há funções disponíveis.',
+                record: 'O que o registo guarda',
+                reason: 'Motivo',
+                note: 'Nota',
+                noteHint: 'O registo guarda-a.',
+                partyRequired: 'Escolha pelo menos uma entidade antes de aprovar.',
+                reasonRequired: 'Escolha o motivo desta decisão.',
+                noteRequired:
+                    'Dê uma nota antes de decidir. O registo guarda-a depois de a conta desaparecer.',
+                whatWrites: 'O que aprovar escreve',
+                writeAccount: 'Conta',
+                writeAccountValue: 'Fica ativa. A pessoa pode entrar.',
+                summaryParties: 'Entidades',
+                summaryRoles: 'Funções',
+                summaryNone: 'Nenhum',
+                approve: 'Aprovar',
+                approving: 'A aprovar…',
+                refuse: 'Recusar',
+                refusing: 'A recusar…',
+            },
         },
         roles: {
             search: 'Procurar uma função',
@@ -506,6 +598,11 @@ const pt: SourceCatalogue = {
             raise: 'Submeter o pedido',
             write: 'Guardar',
         },
+        signUp: {
+            title: 'Sobre quem é este pedido',
+            lead: 'A decisão é tomada na página da pessoa, onde as entidades e as funções se escolhem.',
+            open: 'Abrir {username}',
+        },
         request: {
             about: 'Sobre',
             atVersion: ' na versão {version}',
@@ -525,6 +622,8 @@ const pt: SourceCatalogue = {
             give: 'Conceder {role}',
             refuse: 'Recusar',
             hold: 'Suspender',
+            decidedElsewhere:
+                'As duas decisões são tomadas na página da pessoa, onde estão a conta e as suas entidades. Esta fila encaminha o pedido e não escreve nenhuma delas.',
             holdReason: 'Motivo da suspensão',
             holdReasonHint:
                 'Escolhido na lista de referência, para que o relatório de pedidos suspensos seja agrupado por motivo. Necessário para suspender.',
@@ -933,10 +1032,6 @@ const pt: SourceCatalogue = {
         passwordInstead: 'ou com credenciais',
         providersUnreadable:
             'Esta instalação não conseguiu indicar os fornecedores que oferece. Inicie sessão com uma palavra-passe ou recarregue a página.',
-        awaitingTitle: 'Conta à espera de aprovação',
-        awaitingLead:
-            'O seu registo aguarda a aprovação de um administrador. Inicie sessão novamente depois de estar aprovado.',
-        awaitingBack: 'Voltar à entrada',
         providerRefused:
             'Essa entrada não foi concluída. Tente novamente ou fale com um administrador.',
         server: 'Servidor',
@@ -5549,6 +5644,86 @@ const pt: SourceCatalogue = {
     },
 
     marketdata: {
+        health: {
+            title: 'Saúde do mercado',
+            lead: 'Se as curvas, as escadas e as superfícies que a plataforma constrói são de confiança.',
+            refresh: 'Atualizar',
+            empty: 'Nenhuma curva, escada ou superfície está em uso.',
+            all: 'Todas as classes de ativos',
+            assetClass: { fx: 'Câmbio', rates: 'Taxas de juro' },
+            kinds: {
+                curve: 'Curvas',
+                fx_forward: 'Escadas de câmbio a prazo',
+                fx_vol_surface: 'Superfícies de volatilidade de câmbio',
+                ir_vol_surface: 'Superfícies de volatilidade de taxas',
+            },
+            kind: {
+                curve: 'Curva',
+                fx_forward: 'Escada de câmbio a prazo',
+                fx_vol_surface: 'Superfície de volatilidade de câmbio',
+                ir_vol_surface: 'Superfície de volatilidade de taxas',
+            },
+            grade: { green: 'Verde', amber: 'Âmbar', red: 'Vermelho', none: 'Sem saúde' },
+            count: {
+                green: '{count} verdes',
+                amber: '{count} âmbar',
+                red: '{count} vermelhos',
+                none: '{count} sem saúde',
+            },
+            objectCount: { one: '1 objeto', other: '{count} objetos' },
+            noneInUse: 'Nenhum em uso',
+            ringLabel: '{name}: {green} verdes, {amber} âmbar, {red} vermelhos, {none} sem saúde',
+            countsHint: 'Uma contagem abre a lista do seu género com o filtro de saúde.',
+            measuresTitle: 'Que medida falha, e onde',
+            measuresNone: 'Todas as medidas estão verdes em todas as classes de ativos.',
+            measuresGreen: {
+                one: 'Mais 1 medida está verde em todas as classes de ativos e não é listada.',
+                other: 'Mais {count} medidas estão verdes em todas as classes de ativos e não são listadas.',
+            },
+            notGreenOf: '{notGreen} de {stated} não verdes',
+            objectsTitle: 'Objetos a abrir',
+            objectsNone: 'Nenhum objeto está vermelho ou âmbar.',
+            objectsNoneOf: 'Nenhum objeto tem esta saúde.',
+            objectsMore: { one: 'Mais 1 não é listado.', other: 'Mais {count} não são listados.' },
+            showing: 'A mostrar: {health}',
+            clear: 'Mostrar vermelho e âmbar',
+            inherited: 'herdado',
+            thisObject: 'este objeto',
+            col: {
+                measure: 'Medida',
+                object: 'Objeto',
+                assetClass: 'Classe de ativos',
+                kind: 'Género',
+                health: 'Saúde',
+                party: 'Parte',
+                notGreenOn: 'Não verde em',
+                source: 'Origem da falha',
+            },
+            measure: {
+                not_built: 'Construído',
+                calibration_record_legible: 'Registo de calibração legível',
+                arbitrage: 'Arbitragem',
+                butterfly_arbitrage: 'Arbitragem de borboleta',
+                calendar_arbitrage: 'Arbitragem de calendário',
+                other_arbitrage: 'Outra arbitragem',
+                cells_incomplete: 'Células incompletas',
+                cells_within_tolerance: 'Células dentro da tolerância',
+                discount_factor_positive: 'Fatores de desconto positivos',
+                fit_error_worst: 'Pior erro de ajuste',
+                forward_floor: 'Taxas a prazo acima do mínimo',
+                forward_jump_worst: 'Pior salto da taxa a prazo',
+                input_age_newest: 'Idade da entrada mais recente',
+                input_age_oldest: 'Idade da entrada mais antiga',
+                inputs_after_the_as_of: 'Entradas depois da data de referência',
+                move_worst: 'Pior movimento desde a construção anterior',
+                pillars_quoted: 'Pilares com cotação',
+                pillars_unmoved: 'Pilares que não se moveram',
+                pillars_within_tolerance: 'Pilares dentro da tolerância',
+                repricing_error_worst: 'Pior erro de reavaliação',
+                search_converged: 'Pesquisa convergiu',
+                shapes_without_information: 'Formas sem informação',
+            },
+        },
         readiness: {
             title: 'Prontidão dos dados de mercado',
             lead: 'O que o mercado faz das transações desta parte na data de hoje: quantas cobre por inteiro, quantas deixa de fora, e o que resolveria o resto.',
@@ -7201,6 +7376,13 @@ const pt: SourceCatalogue = {
         area: {
             title: 'Dados de mercado',
             lead: 'Os preços e as curvas que a plataforma recebe ou gera.',
+            groups: {
+                overview: 'Visão geral',
+                produced: 'O que construímos',
+                arrivals: 'O que chega',
+                method: 'Como construímos',
+                sources: 'De onde vem',
+            },
             screens: {
                 subscriptions: 'Subscrições',
                 subscriptionsBody:
@@ -9948,6 +10130,10 @@ const pt: SourceCatalogue = {
         sensitivityTemplatesRead: 'ver os modelos de sensibilidade',
         sensitivityTemplatesWrite: 'alterar os modelos de sensibilidade',
         sensitivityTemplatesDelete: 'remover os modelos de sensibilidade',
+        curvePublishesRead: 'Ler as curvas publicadas',
+        fxForwardPublishesRead: 'Ler os câmbios a prazo publicados',
+        fxVolSurfacePublishesRead: 'Ler as superfícies de volatilidade de câmbio publicadas',
+        irVolSurfacePublishesRead: 'Ler as superfícies de volatilidade de taxas publicadas',
         marketReadinessRead:
             'ver o que o mercado cobre das transações das suas partes e o que resolveria o resto',
         cutsRead: 'ver os cortes das suas partes, e o corte sobre o qual um run calculou',

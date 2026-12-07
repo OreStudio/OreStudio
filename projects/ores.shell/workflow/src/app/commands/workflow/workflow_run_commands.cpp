@@ -453,12 +453,15 @@ bool workflow_run_commands::wait_for_instance(std::ostream& out,
                 // Anything else is still running: keep polling.
             }
 
-            // Print transitions since the previous poll.
+            // Print transitions since the previous poll. A run lists a step once it starts, so
+            // the count of the steps listed is short of the run's plan until its last step.
+            const auto total =
+                std::max(steps_expected(*result, expected_steps), result->steps.size());
             for (const auto& step : result->steps) {
                 auto& last = last_status[step.step_index];
                 if (last != step.status) {
                     last = step.status;
-                    print_step(out, step, result->steps.size());
+                    print_step(out, step, total);
                 }
                 // A running step's progress, each time it moves.
                 const auto progress = progress_line(step);

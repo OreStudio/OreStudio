@@ -75,6 +75,10 @@
 #include "ores.marketdata.core/messaging/ore_export_handler.hpp"
 #include "ores.marketdata.core/messaging/oresmd_schema_handler.hpp"
 #include "ores.marketdata.core/messaging/oresmd_uri_handler.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_history_provider_registrar.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_registrar.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_withdrawal_history_provider_registrar.hpp"
+#include "ores.marketdata.core/messaging/party_fixing_withdrawal_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_terms_handler.hpp"
@@ -174,6 +178,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
     fold(register_fx_forward_publish_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_point_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_spot_handlers(nats, ctx, verifier));
+    fold(register_party_fixing_handlers(nats, ctx, verifier));
+    fold(register_party_fixing_withdrawal_handlers(nats, ctx, verifier));
     fold(register_fx_vol_surface_calibration_handlers(nats, ctx, verifier));
     fold(register_fx_vol_surface_publish_handlers(nats, ctx, verifier));
     fold(register_ir_vol_surface_calibration_handlers(nats, ctx, verifier));
@@ -422,8 +428,6 @@ registrar::register_handlers(ores::nats::service::client& nats,
         ores::service::messaging::step_routes routes;
         routes.on(publish_market_data_observations_from_dq_request::nats_subject,
                   [pdq](ores::nats::delivery delivery) { pdq->handle(std::move(delivery)); });
-        routes.on(publish_market_fixings_from_dq_request::nats_subject,
-                  [pdq](ores::nats::delivery delivery) { pdq->handle(std::move(delivery)); });
         routes.on(publish_adapters_from_dq_request::nats_subject,
                   [pdq](ores::nats::delivery delivery) { pdq->handle(std::move(delivery)); });
         routes.on(publish_suppliers_from_dq_request::nats_subject,
@@ -448,6 +452,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_fx_forward_publish_history_provider(hist_registry);
         register_fx_forward_publish_point_history_provider(hist_registry);
         register_fx_forward_publish_spot_history_provider(hist_registry);
+        register_party_fixing_history_provider(hist_registry);
+        register_party_fixing_withdrawal_history_provider(hist_registry);
         register_fx_vol_surface_calibration_history_provider(hist_registry);
         register_fx_vol_surface_publish_history_provider(hist_registry);
         register_ir_vol_surface_calibration_history_provider(hist_registry);

@@ -61,6 +61,8 @@ set(files
     "messaging_tick_read_party_tests.cpp"
     "observation_lineage_eventing_integration_tests.cpp"
     "oresmd_pillar_quote_tests.cpp"
+    "party_fixing_eventing_integration_tests.cpp"
+    "party_fixing_withdrawal_eventing_integration_tests.cpp"
     "provider_eventing_integration_tests.cpp"
     "rate_card_component_eventing_integration_tests.cpp"
     "repository_as_of_rows_tests.cpp"

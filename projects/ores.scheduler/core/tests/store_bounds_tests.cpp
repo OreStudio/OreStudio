@@ -53,12 +53,12 @@ row_type bounded_row() {
             "sweep",
             "t",
             "applied",
-            "2026-11-27 03:00:00.000000Z",
+            "2026-11-27T03:00:00.000000Z",
             "2",
             "",
             "32768",
             "27",
-            "2026-11-27 03:15:00.000000Z"};
+            "2026-11-27T03:15:00.000000Z"};
 }
 
 row_type unmeasured_row() {
@@ -81,7 +81,7 @@ row_type unmeasured_row() {
             "storage_lifecycle",
             "f",
             "skipped",
-            "2026-11-27 03:00:00.000000Z",
+            "2026-11-27T03:00:00.000000Z",
             "0",
             "the storage lifecycle expires an object prefix",
             std::nullopt,
@@ -123,7 +123,7 @@ TEST_CASE("a bounds row states the store, its bound and its size", "[repository]
     CHECK(bound.size.size_bytes == 32768);
     CHECK(bound.size.measure_count == 27);
     REQUIRE(bound.size.sampled_at.has_value());
-    CHECK(*bound.size.sampled_at == "2026-11-27 03:15:00.000000Z");
+    CHECK(*bound.size.sampled_at == "2026-11-27T03:15:00.000000Z");
 }
 
 TEST_CASE("a store nothing has measured reports no size rather than zero", "[repository][bounds]") {
@@ -168,7 +168,7 @@ TEST_CASE("a store with no policy reports an absent action and period", "[reposi
                  std::nullopt,
                  "57344",
                  "486540",
-                 "2026-11-27 03:15:00.000000Z"};
+                 "2026-11-27T03:15:00.000000Z"};
 
     const auto bound = store_bound_from_row(row);
 

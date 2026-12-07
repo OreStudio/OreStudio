@@ -47,17 +47,16 @@ import { formatDateTime } from '../ui/Time.js';
 import {
     LADDER_MEASURES,
     LADDER_STARTS,
-    asOfInstant,
     daysBetween,
     forwardForwardPoints,
     forwardForwardTenors,
     rowsFromStart,
-    todayIso,
     sortedPairs,
     type LadderMeasure,
     type LadderRow,
     type LadderStart,
 } from './fxForwardLadder.js';
+import { asOfInstant, todayIso } from './readScreen.js';
 import { LineChart, SERIES_COLOURS, type ChartSeries } from './LineChart.js';
 
 /**

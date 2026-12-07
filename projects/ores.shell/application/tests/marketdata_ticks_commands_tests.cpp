@@ -140,7 +140,7 @@ TEST_CASE("a_date_is_midnight_utc_and_an_instant_keeps_its_microseconds",
 
     const auto midnight = std::chrono::sys_days{std::chrono::year{2026} / 10 / 23};
     const auto date = marketdata_commands::parse_span_bound("2026-10-23");
-    const auto instant = marketdata_commands::parse_span_bound("2026-10-23 14:30:00.250000Z");
+    const auto instant = marketdata_commands::parse_span_bound("2026-10-23T14:30:00.250000Z");
 
     REQUIRE(date.has_value());
     CHECK(*date == midnight);
@@ -165,7 +165,7 @@ TEST_CASE("a_history_tick_renders_its_time_coordinate_and_value", "[commands][ma
     REQUIRE(ticks.has_value());
 
     CHECK(marketdata_commands::history_tick_line((*ticks)[0]) ==
-          "2026-10-23 14:30:00.000000Z  " + spot_uri + "  1.0845");
+          "2026-10-23T14:30:00.000000Z  " + spot_uri + "  1.0845");
 }
 
 TEST_CASE("a_history_tick_row_escapes_a_coordinate_with_a_comma", "[commands][marketdata][ticks]") {
@@ -175,7 +175,7 @@ TEST_CASE("a_history_tick_row_escapes_a_coordinate_with_a_comma", "[commands][ma
         std::chrono::sys_days{std::chrono::year{2026} / 10 / 23}, "oresmd://x/a,b", 2.5};
 
     CHECK(marketdata_commands::history_tick_row(tick) ==
-          "2026-10-23 00:00:00.000000Z,\"oresmd://x/a,b\",2.5");
+          "2026-10-23T00:00:00.000000Z,\"oresmd://x/a,b\",2.5");
 }
 
 TEST_CASE("the_ticks_command_states_its_usage_when_it_has_no_identity",

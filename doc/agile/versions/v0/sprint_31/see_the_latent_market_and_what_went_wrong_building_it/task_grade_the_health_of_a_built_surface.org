@@ -1,0 +1,122 @@
+:PROPERTIES:
+:ID: 8D7E0CE8-FE37-4F2D-BBA2-570E41E07A4E
+:END:
+#+title: Task: Grade the health of a built surface
+#+description: A calibration record states its fit error, its arbitrage violations and its missing pillars, and nothing turns them into a grade. State the measures of a build as a type, and derive the measures and the health of an FX and of an interest rate volatility surface from its stored calibration.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch: feature/grade-the-health-of-a-built-surface
+#+pr: 5468
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A build has a list of measures, each with a value, a threshold and a grade of green, amber or red, and a health that is the worst grade. The measures of an FX volatility surface and of an interest rate volatility surface are derived from the calibration record the service already stores.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- A type states one measure: its code, its value, its threshold and its grade.
+- A pure function derives the measures of an FX volatility surface calibration and of an interest rate volatility surface calibration, and the health is the worst grade.
+- Unit tests cover a clean surface, a surface with a butterfly violation, a surface with a pillar beyond tolerance and a surface with a missing pillar or cell.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5468][#5468]] | [marketdata] Grade the health of a built surface |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | An FX violation of a kind other than butterfly or calendar is dropped, so the surface grades green | =build_health.cpp= | Accepted | Round 1 of pull request 5468. A third measure, =other_arbitrage=, counts every other kind and grades red. A test covers it. |
+| 2 | The worst error and the count within tolerance both carry the list of pillars beyond tolerance | =build_health.cpp= | Declined | The dashboard states both numbers, and each tile names its cells. |
+| 3 | The worst error and the flags of the pillars can disagree | =build_health.hpp= | Accepted | The header states the case, and a test covers it. |
+| 4 | The source uses =std::move= and does not include =<utility>= | =build_health.cpp= | Accepted | Included. |
+| 5 | =at_most= and =at_least= are near-copies; the fallback of =to_string= has no reason stated | =build_health.cpp= | Accepted | One helper holds the rule, and a comment states the fallback. |
+
+* Result
+
+The market data service states the health of a built surface.
+
+- *The type.* =build_measure= is one measure of a build: a code, a value, a
+  limit, the side of the limit the value must stay on, a unit, a grade, and the
+  points of the object the measure names. =build_health= is the measures of one
+  build and the worst grade among them. A grade is green, amber or red.
+- *An FX volatility surface* has seven measures: whether the search converged,
+  the worst fit error against the tolerance, the pillars within tolerance, the
+  butterfly arbitrage, the calendar arbitrage, an arbitrage of any other kind,
+  and the pillars quoted.
+- *An interest rate volatility surface* has four: the worst fit error, the
+  cells within tolerance, the arbitrage, and the cells that lack a strike
+  level.
+- *The grading rule.* An arbitrage is a fault of the surface and grades red. A
+  fit beyond its tolerance, a pillar or a cell that is missing, and a search
+  that did not converge are doubts and grade amber. The rule is a judgement of
+  this task and is stated in the header.
+
+The two functions are pure and take the facts a calibration states, so they
+read no store. Nothing calls them yet; the read of the produced objects is the
+next task.
+
+Thirteen unit tests pass under the tag =[build_health]=. They
+cover a clean surface, a butterfly arbitrage, a pillar beyond tolerance, a
+missing pillar, a search that did not converge, the worst grade of two, and the
+same four cases of an interest rate surface.
+
+One existing file, =fx_vol_surface_publication_kind.cpp=, now includes the
+header of a repository it uses. It had compiled only because another file of
+its unity group included that header.

@@ -76,7 +76,7 @@ const audit = {
     performed_by: 'compute_service',
     change_reason_code: 'new',
     change_commentary: '',
-    recorded_at: '2026-10-23 08:43:09.000000Z',
+    recorded_at: '2026-10-23T08:43:09.000000Z',
 };
 
 const wireVersion = {
@@ -98,7 +98,7 @@ const wireOlder = {
     engine_version: '1.8.16.0',
     min_ram_mb: 512,
     release_note: '',
-    recorded_at: '2026-10-22 08:00:00.000000Z',
+    recorded_at: '2026-10-22T08:00:00.000000Z',
 };
 
 const platform = (id: string, code: string, active: boolean) => ({

@@ -402,7 +402,10 @@ its fields exist, a spot check.
 
 Route 2 reaches the dynamics in two steps.  First, the distribution at each
 expiry comes from the spot model, not from independent days.  Today the excess
-kurtosis is scaled to an $n$-day expiry as $\gamma_2/n$; under GARCH the kurtosis
+kurtosis is scaled to an $n$-day expiry as $\gamma_2/n^{0.85}$, a decay between
+that of independent days and the one the history shows
+([[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]);
+under GARCH the kurtosis
 of an aggregated return decays much more slowly (Drost and Nijman, 1993), so the
 expiry's law is read from the spot model's mixture and GJR-GARCH variance, by
 simulation or by a density surrogate of the kind

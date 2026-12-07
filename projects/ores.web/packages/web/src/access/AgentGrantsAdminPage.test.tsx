@@ -30,7 +30,7 @@ const PERSON = '11111111-1111-1111-1111-111111111111';
 const ROLE = '22222222-2222-2222-2222-222222222222';
 const GRANT = '33333333-3333-3333-3333-333333333333';
 const KEY = '44444444-4444-4444-4444-444444444444';
-const NEVER = '1970-01-01 00:00:00Z';
+const NEVER = '1970-01-01T00:00:00Z';
 
 function render(permissionCodes: readonly string[]): string {
     const client = new QueryClient({
@@ -46,7 +46,7 @@ function render(permissionCodes: readonly string[]): string {
                 grantor_account_id: PERSON,
                 agent_name: 'research-bot',
                 role_id: ROLE,
-                not_after: '2999-01-01 00:00:00Z',
+                not_after: '2999-01-01T00:00:00Z',
                 revoked_at: NEVER,
             },
         ],
@@ -55,7 +55,7 @@ function render(permissionCodes: readonly string[]): string {
                 id: KEY,
                 grant_id: GRANT,
                 revoked_at: NEVER,
-                recorded_at: '2026-11-22 10:00:00Z',
+                recorded_at: '2026-11-22T10:00:00Z',
                 secret_hash: '',
             },
         ],

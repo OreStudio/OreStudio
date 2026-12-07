@@ -4,8 +4,8 @@ System avatars
 Source: Fluent UI System Icons, Microsoft (MIT licence, see LICENSE).
 Each picture is the icon's 24px regular SVG, copied unchanged from
 assets/<Icon Name>/SVG/ic_fluent_<icon_name>_24_regular.svg in the upstream
-repository. The fill is the upstream #212121, so every picture is a single
-dark shape on a clear background.
+repository, with the upstream fill #212121 replaced by #e3e3e6, so every
+picture is a single light shape on a clear background.
 
 The file name without its extension is the image code. The provisioning
 handler attaches the two administrator pictures by their codes, and the
@@ -35,6 +35,7 @@ ores_analytics_service    Data Histogram
 ores_http_server          Globe
 ores_storage_service      Storage
 ores_inbox_service        Mail Inbox
+ores_vault_service        Vault
 ores_compute_wrapper      Developer Board
 ores_ddl                  Database Arrow Right
 ores_shell                Code

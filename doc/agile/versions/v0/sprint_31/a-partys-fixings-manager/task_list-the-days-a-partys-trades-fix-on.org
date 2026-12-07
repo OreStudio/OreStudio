@@ -1,0 +1,154 @@
+:PROPERTIES:
+:ID: 098BCAE8-0BE4-44D6-956F-DFCA231FDD92
+:END:
+#+title: Task: List the days a party's trades fix on, and the ones no series holds
+#+description: A floating leg names its item by an oresmd address and states a fixing schedule; nothing joined the two, so no caller could list the days a trade requires or tell which of them no series holds.
+#+type: task
+#+level: s1
+#+filetags: :fixing:operations:a_partys_fixings_manager:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr: 5442
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A caller can ask which days a set of a party's trades fix on, and which of those
+days no series holds, without naming the days itself. The answer is the input a
+fixings manager needs: the days to fill, and the report of what is missing.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- A floating leg's fixing schedule yields its days, joined to the series its
+  address names, with each day marked held or missing.
+- A schedule whose arm states a tenor rather than dates is reported as
+  unexpanded, so no caller reads it as a trade that fixes on nothing.
+- The join matches the series the party owns, on the address as stored, so a
+  day is never marked held from another party's series.
+
+
+** What provisioning the tenant proved
+
+The join was measured against fixtures alone until a tenant was provisioned with
+its trades and fixings, and the data contradicted two assumptions the fixtures
+could not test:
+
+- The series is not the trade's own. Acme's trades belong to ACCOUK, ACCOUS and
+  ACCOHK, which own no fixing series; the market the trades name is the
+  platform's, so the join finds the series by its address and lets row-level
+  security decide what a session sees. A same-party join matched nothing.
+- The corpus states no fixing schedule. Every floating leg states the general
+  =schedule= role in the rule arm; no leg states =fixing_schedule= in any form,
+  so the days a manager would list do not exist in the data even before the
+  expander is written. That is a gap in the population, not in the join.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Trades, schedule rows and fixings the seeded store holds | 0, 0 and 0, against 187 series | =count(*)= on the three tables | 3a54210c5c |
+| Fixing series the store holds | 3: COP IBR 3M, PLN WIBOR 6M and USD SOFR 1M, all the system party's | =select count(*) ... where oresmd_uri like '%type=fixing%'= | 3a54210c5c |
+| Convention rows that carry a fixing address | 412: 106 IBOR, 54 overnight, 243 swap index, 9 zero inflation, with no id repeated across the four | =union all= over the four families | 3a54210c5c |
+| pgTAP cases the join adds | 5: three days listed, two held, the third named, the rule arm's row, and its kind | =run_tests.sh test/trading_fixing_days_test.sql= | 3a54210c5c |
+| Seeded trades the join can be exercised against | none, which is why the test books its own | the measurement above | 3a54210c5c |
+| After provisioning Acme Corporation | 5,179 trades, 831 legs, 1,007 schedules, 99 schedule dates and 655,617 fixings | =count(*)= on the five tables | 19df2ed787 |
+| Schedule roles the corpus states | =schedule= 840 (rules), =exercise_dates= 99 (dates), =observation_schedule= 68 (rules); no =fixing_schedule= at all | =group by= on the schedule table | 19df2ed787 |
+| Fixing series per tenant | Acme's own tenant: 0 fixing series and 1,405 curve series; the system tenant: 254 fixing and 260 curve | =count(*) filter= on the address kind | 19df2ed787 |
+| Where the fixings live | all 655,617 in the system tenant | =group by tenant_id= | 19df2ed787 |
+| Legs whose address finds a series across tenants | 462, all from the system tenant | the join without the tenant and party filters | 19df2ed787 |
+| Days the function reports for 100 real Acme trades | 0, because the corpus states no fixing schedule | =ores_trading_fixing_days_fn= | 19df2ed787 |
+| pgTAP cases the join carries after the review | 8, two of them guards for the rules the review added | =run_tests.sh test/trading_fixing_days_test.sql= | 851caca9f3 |
+| Whether those guards bite | the rule reverted one at a time: =has_fixing= false fails case 6 alone, and grouping by series fails case 8 alone | the same suite against a function altered for the probe | 851caca9f3 |
+| The whole SQL suite | 136 files, 1,288 tests, all passing, on a database rebuilt from this branch | the pgtap gate | 851caca9f3 |
+| The C++ suites the review touched | marketdata core 518 cases and 45,576 assertions; marketdata service 414 cases and 3,767 assertions; reporting core 306 cases and 1,827 assertions, all passing | the three suites run one after another, apart from the ratchet | dd4dbd82c9 |
+| The ratchet after the model fix | 0 findings that fail it; the two that remain are warnings, and a commit this pull request carries names the snag story the work answers | =compass-ng check --ratchet= | dd4dbd82c9 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5442][#5442]] | [trading] List the days a trade fixes on, and the ones no series holds |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The generators emitted ="-<n>"= and ="\<noun\>-<n>"= as addresses, which no grammar accepts, and seven fixtures were patched around them rather than the source fixed. Any other consumer of those generators still produced rows the validator refuses. | =market_observation_generator.cpp=, =observation_lineage_generator.cpp= | Fixed | Both emit an =oresmd://ir/USD?type=quote...= address; the two overrides that only repaired the address are gone. |
+| 2 | =has_fixing= was false on a rule-arm row, so a caller counting =not has_fixing= counted a day nobody had worked out as a missing day, which is what the task's own acceptance forbids. | =trading_fixing_days_functions_create.sql= | Fixed | It is null when there is no date; case 6 fails if it is not. |
+| 3 | Two parties of one tenant may each hold a series under one address, so a day was answered twice, once held and once missing. | =trading_fixing_days_functions_create.sql= | Fixed | One answer per day: held when any visible series holds it, and the series named is the installation's first. Case 8 fails if a second series duplicates the day. |
+| 4 | The name promised every trade, but the body reads the swap legs only. A bond's floating leg or a cap's is not read, and the comment did not say so. | =trading_fixing_days_functions_create.sql= | Fixed | Renamed to =ores_trading_swap_fixing_days_fn=, and the comment names the families it does not read yet. |
+| 5 | The validator said a key "is not a field the codec writes" while checking only its shape, so an invented key such as =coord= was admitted and the message claimed a whitelist nobody wrote. | =marketdata_validate_oresmd_uri_fn_create.sql= | Fixed | The message states the shape rule it enforces; the field set stays the codec's, as the comment above it already argued. |
+| 6 | The suite borrowed the seeded SOFR series, the installation party and the seeded provider, so it asserted against whatever the database happened to hold. | =trading_fixing_days_test.sql= | Fixed | It creates its own publisher, two parties, the series and the fixings, over an address and days the corpus does not hold. |
+| 7 | =coord= is not a key the codec writes, and =quote=ir_swap= stated an instrument as its own quote. | three marketdata test files | Fixed | Real keys only; =quote=rate=. |
+| 8 | The PR body said five cases and 1,284 tests where the branch has six and 1,286, and said the join reads the series the party owns, which the design deliberately does not. | PR #5442 | Fixed | Body states the platform's series and the counts measured on the rebuilt database. |
+| 9 | The gate found two reporting suites failing, and they fail on the base rather than on this branch: =reporting_report_address_market_readinesses_tbl= and =reporting_report_trade_market_gaps_tbl= validate their address, and both suites still passed bare index names such as =EUR-ESTR-6M=. Same defect the branch already fixes, in the two tables the wiring reached last. | =service_market_readiness_recorder_tests.cpp=, =service_book_readiness_read_tests.cpp= | Fixed | Both suites state real addresses, and the reporting suite is 1,827 assertions in 306 cases, all passing. =market_readiness_tests.cpp= keeps bare names because it decides readiness without reaching the store. |
+| 10 | Finding 1 was repaired in the wrong file. Both generators are generated from their org models, so the edit was drift the moment it was made: the next =compass generate= would have put the bare name back, and the ratchet named the two files as edited after compass wrote them. | =market_observation.org=, =observation_lineage.org= | Fixed | The address is stated in each model's generator block and the files are regenerated, so the value survives a generate. The counter the profile appends to a text natural key ends the maturity, which keeps each row's address its own. |
+
+* Result
+
+The days are listable and their coverage is answerable. =ores_trading_swap_fixing_days_fn=
+reads a floating leg's fixing schedule, matches the leg's oresmd address to the
+series that answers it, and joins the series and the day to the fixing, so one
+call answers which days a trade requires and which of them the store holds.
+
+Three things shape what it can promise.
+
+A schedule states its days either as a list or as a tenor a calendar expands, and
+nothing in the tree expands the tenor, so a rule-arm schedule yields one row with
+no date, its kind, and no answer about coverage at all: =has_fixing= is null,
+because a day nobody worked out is not a day the store failed to hold. A caller
+reads it as unexpanded rather than as a trade that fixes on nothing.
+
+The series is the market's, not the trade's own. A party's trade names a market
+fixing, the platform answers the address, and row-level security decides which
+series the session sees, so the function states no tenant or party filter of its
+own. Where two parties of one tenant both hold a series under the address, the
+day is still answered once, and it counts as held when either series holds it.
+
+The address is matched as stored, because the leg holds an address and the
+name-to-address conversion lives in the codec, not in SQL, so a leg left holding
+a bare ORE name is no requirement this function can state.
+
+It reads the swap legs. The other families that state a fixing schedule, a bond's
+floating leg and a cap's among them, hold their legs in their own tables and are
+not read yet, and the function's name says so.
+
+The capture named this task as the manager's first step and it is: what a
+manager lists is now a query, and the missing days are what it marks.

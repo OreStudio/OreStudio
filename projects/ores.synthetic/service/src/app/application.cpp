@@ -25,6 +25,7 @@
 #include "../fixing_inputs.hpp"
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
+#include "../inputs_awaited.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
 #include "../simulator_adapter.hpp"
@@ -42,6 +43,7 @@
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.nats/service/retry.hpp"
 #include "ores.platform/concurrency/stoppable_thread.hpp"
 #include "ores.service/service/domain_service_runner.hpp"
 #include "ores.service/service/heartbeat_publisher.hpp"
@@ -55,11 +57,14 @@
 #include "ores.synthetic.service/messaging/event_registrar.hpp"
 #include "ores.telemetry.core/messaging/logs_protocol.hpp"
 #include "ores.utility/version/version.hpp"
+#include <boost/asio/any_io_executor.hpp>
+#include <boost/asio/awaitable.hpp>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <format>
 #include <functional>
@@ -91,6 +96,77 @@ constexpr std::string_view derived_session_code = "derived-local";
 // is what gcc refuses under -Wsubobject-linkage.
 namespace detail {
 
+/**
+ * @brief Asks a runner's last demand again, with backoff, while one of its generators waits for
+ * reference data that a later provisioning step writes, such as the dates of a calendar.
+ *
+ * The runner says when a generator begins to wait, and the retry runs on the service's executor.
+ * A retry that finds nothing waiting ends, so a source an operator stops is not started again.
+ */
+class input_wait final : public std::enable_shared_from_this<input_wait> {
+public:
+    input_wait(boost::asio::any_io_executor executor, generator_runner& runner, std::string source)
+        : executor_(std::move(executor))
+        , runner_(&runner)
+        , operation_("The start of the generators of " + source +
+                     " that wait for their reference data") {}
+
+    /** Starts the retry, unless one runs already. Safe from any thread. */
+    void begin() {
+        if (retrying_.exchange(true))
+            return;
+        boost::asio::co_spawn(
+            executor_,
+            [self = shared_from_this()] { return self->retry(); },
+            boost::asio::detached);
+    }
+
+    /** Called before the runner goes, so a pending retry finds nothing to ask. */
+    void end() {
+        const std::lock_guard lock(mu_);
+        runner_ = nullptr;
+    }
+
+private:
+    boost::asio::awaitable<void> retry() {
+        using namespace std::chrono_literals;
+        co_await ores::nats::service::retry_with_backoff(
+            [this]() -> boost::asio::awaitable<void> {
+                attempt();
+                co_return;
+            },
+            operation_,
+            2s,
+            60s,
+            -1,
+            ores::logging::info);
+        retrying_.store(false);
+        // A wait that began while the last attempt ended would otherwise go unseen.
+        if (waiting())
+            begin();
+    }
+
+    void attempt() {
+        const std::lock_guard lock(mu_);
+        if (runner_ == nullptr || !runner_->awaits_inputs())
+            return;
+        runner_->reapply();
+        if (runner_->awaits_inputs())
+            throw inputs_awaited("a generator still waits for its reference data");
+    }
+
+    bool waiting() {
+        const std::lock_guard lock(mu_);
+        return runner_ != nullptr && runner_->awaits_inputs();
+    }
+
+    boost::asio::any_io_executor executor_;
+    std::mutex mu_;
+    generator_runner* runner_;
+    std::string operation_;
+    std::atomic<bool> retrying_{false};
+};
+
 // An adapter serves one source of the catalogue. Its id is the name of the source, and the provider
 // of the source is the one whose notation its ticks use.
 struct simulated_adapter final {
@@ -98,6 +174,7 @@ struct simulated_adapter final {
     std::string provider_code;
     std::unique_ptr<generator_runner> runner;
     std::unique_ptr<simulator_adapter> adapter;
+    std::shared_ptr<input_wait> wait;
     /// An operator stopped it, so it is built but not running.
     bool stopped = false;
 };
@@ -184,7 +261,8 @@ public:
                   const feed_kind_registry& registry,
                   const ores::synthetic::feed::feed_build_context& build,
                   std::shared_ptr<ores::synthetic::feed::fault_state> faults,
-                  std::shared_ptr<feed_node_journal> journal)
+                  std::shared_ptr<feed_node_journal> journal,
+                  boost::asio::any_io_executor executor)
         : nats_(nats)
         , svc_nats_(svc_nats)
         , db_ctx_(db_ctx)
@@ -193,6 +271,7 @@ public:
         , build_(build)
         , faults_(std::move(faults))
         , journal_(std::move(journal))
+        , executor_(std::move(executor))
         , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {}
 
     ~adapter_fleet() override {
@@ -204,6 +283,7 @@ public:
         for (auto& one : derived_.fx)
             one->stop();
         for (auto& one : adapters_) {
+            one.wait->end();
             generators_.detach(*one.runner);
             one.adapter->stop();
             one.runner->stop_all();
@@ -460,6 +540,8 @@ private:
             faults_,
             [this](const std::string& name) { return node_halted(name); },
             &fixing_inputs_);
+        for (auto& one : built)
+            watch_inputs(one);
         const auto stopped = stopped_rows(true);
         std::size_t attempted = 0;
         try {
@@ -483,6 +565,8 @@ private:
                     ORES_LOG_SEV(lg(), warn) << "An adapter did not stop cleanly: " << e.what();
                 }
             }
+            for (auto& one : built)
+                one.wait->end();
             throw;
         }
         {
@@ -602,6 +686,7 @@ private:
             for (auto& one : built) {
                 if (find(one.name) != nullptr)
                     continue;
+                watch_inputs(one);
                 one.stopped = stopped.contains(one.name);
                 try {
                     if (!one.stopped)
@@ -609,6 +694,7 @@ private:
                 } catch (const std::exception& e) {
                     ORES_LOG_SEV(lg(), warn)
                         << "A simulated source that appeared did not start: " << e.what();
+                    one.wait->end();
                     continue;
                 }
                 ORES_LOG_SEV(lg(), info) << "Simulated source " << one.name
@@ -624,6 +710,14 @@ private:
         }
         if (!added.empty())
             halt_what_the_stops_starve();
+    }
+
+    void watch_inputs(simulated_adapter& one) {
+        one.wait = std::make_shared<input_wait>(executor_, *one.runner, one.name);
+        one.runner->set_awaiting_hook([wait = std::weak_ptr(one.wait)] {
+            if (const auto w = wait.lock())
+                w->begin();
+        });
     }
 
     void run(ores::platform::concurrency::stop_token stop) {
@@ -682,6 +776,8 @@ private:
     const ores::synthetic::feed::feed_build_context& build_;
     std::shared_ptr<ores::synthetic::feed::fault_state> faults_;
     std::shared_ptr<feed_node_journal> journal_;
+    /// Where a generator that waits for its reference data is asked for again.
+    boost::asio::any_io_executor executor_;
     /// What the simulated fixing publisher's offers read: each pair's cut and the held days.
     fixing_offer_inputs fixing_inputs_;
     // Guards the adapters against an operator's stop or start while the worker builds them.
@@ -909,8 +1005,15 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // Every runner of the service claims its feeds here, so one set answers what runs now and
     // one stop reaches a feed whichever run holds it. It outlives the fleet that owns the runners.
     generator_fleet generators;
-    detail::adapter_fleet fleet(
-        nats, svc_nats, db_ctx, generators, registry, adapter_build, faults, journal);
+    detail::adapter_fleet fleet(nats,
+                                svc_nats,
+                                db_ctx,
+                                generators,
+                                registry,
+                                adapter_build,
+                                faults,
+                                journal,
+                                io_ctx.get_executor());
 
     // Bound before the await, so no lambda of the call lives in this frame; see run().
     auto service_run = ores::service::service::run(

@@ -80,8 +80,8 @@ TEST_CASE("a month is a range the caller's clock decides", "[cut_read_service]")
     const auto window = service::cut_window_of("2026-10");
     REQUIRE(window.has_value());
 
-    REQUIRE(datetime::to_iso8601_utc(window->first) == "2026-10-01 00:00:00.000000Z");
-    REQUIRE(datetime::to_iso8601_utc(window->second) == "2026-11-01 00:00:00.000000Z");
+    REQUIRE(datetime::to_iso8601_utc(window->first) == "2026-10-01T00:00:00.000000Z");
+    REQUIRE(datetime::to_iso8601_utc(window->second) == "2026-11-01T00:00:00.000000Z");
 }
 
 TEST_CASE("a month that ends a year reads into the next one", "[cut_read_service]") {
@@ -90,8 +90,8 @@ TEST_CASE("a month that ends a year reads into the next one", "[cut_read_service
     const auto window = service::cut_window_of("2026-12");
     REQUIRE(window.has_value());
 
-    REQUIRE(datetime::to_iso8601_utc(window->first) == "2026-12-01 00:00:00.000000Z");
-    REQUIRE(datetime::to_iso8601_utc(window->second) == "2027-01-01 00:00:00.000000Z");
+    REQUIRE(datetime::to_iso8601_utc(window->first) == "2026-12-01T00:00:00.000000Z");
+    REQUIRE(datetime::to_iso8601_utc(window->second) == "2027-01-01T00:00:00.000000Z");
 }
 
 TEST_CASE("a month a person stated wrongly is a refusal, and not an exception",
@@ -114,7 +114,7 @@ TEST_CASE("an empty month reads everything the store holds", "[cut_read_service]
     const auto window = service::cut_window_of("");
     REQUIRE(window.has_value());
 
-    REQUIRE(datetime::to_iso8601_utc(window->first) == "1970-01-01 00:00:00.000000Z");
+    REQUIRE(datetime::to_iso8601_utc(window->first) == "1970-01-01T00:00:00.000000Z");
     REQUIRE(window->second > system_clock::now());
 }
 

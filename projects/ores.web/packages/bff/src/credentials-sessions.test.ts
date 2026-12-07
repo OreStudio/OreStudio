@@ -77,7 +77,7 @@ const wireSession = {
     tenant_id: TENANT_ID,
     id: SESSION_ID,
     account_id: ACCOUNT_ID,
-    start_time: '2026-09-30 08:12:00Z',
+    start_time: '2026-09-30T08:12:00Z',
     end_time: null,
     client_ip: '203.0.113.44',
     client_identifier: 'ores.web',
@@ -176,7 +176,7 @@ describe('GET /api/sessions', () => {
                     tenantId: TENANT_ID,
                     id: SESSION_ID,
                     accountId: ACCOUNT_ID,
-                    startTime: '2026-09-30 08:12:00Z',
+                    startTime: '2026-09-30T08:12:00Z',
                     endTime: null,
                     clientIp: '203.0.113.44',
                     clientIdentifier: 'ores.web',
@@ -209,7 +209,7 @@ describe('GET /api/sessions', () => {
     it('refuses a session whose end time is not the wire shape, rather than accepting it', async () => {
         const { server, sessionId } = buildTestServer({
             'iam.v1.sessions.list': {
-                sessions: [{ ...wireSession, end_time: '2026-10-05T10:00:00Z' }],
+                sessions: [{ ...wireSession, end_time: '2026-10-05 10:00:00' }],
                 total: 1,
             },
         });

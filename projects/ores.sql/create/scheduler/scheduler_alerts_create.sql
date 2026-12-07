@@ -319,7 +319,7 @@ begin
 
     v_at := case when v_last_sweep is null then ''
                  else to_char(v_last_sweep at time zone 'UTC',
-                              'YYYY-MM-DD HH24:MI:SS.US') || 'Z' end;
+                              'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') end;
 
     select n."id" into v_notice
     from "ores_inbox_notifications_tbl" n

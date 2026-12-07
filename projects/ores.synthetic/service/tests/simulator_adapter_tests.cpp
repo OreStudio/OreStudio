@@ -563,11 +563,56 @@ TEST_CASE("the runner rejects an id whose generator cannot be built",
     CHECK(runner.running_count() == 1);
 }
 
+TEST_CASE("a generator that waits for its reference data is started once the data is there",
+          "[simulator_adapter][runner]") {
+    auto counters = std::make_shared<generator_counters>();
+    auto calendar_built = std::make_shared<std::atomic<bool>>(false);
+    int told = 0;
+    generator_runner runner([&] {
+        auto ready = idle_offer("EUR/USD", counters);
+        return std::vector{generator_offer{
+            .id = bbg_id("EUR/USD"), .make = [calendar_built, make = ready.make] {
+                if (!calendar_built->load())
+                    throw ores::synthetic::service::inputs_awaited("the calendar has no dates");
+                return make();
+            }}};
+    });
+    runner.set_awaiting_hook([&] { ++told; });
+
+    const auto waiting = runner.apply({bbg_id("EUR/USD")});
+
+    REQUIRE(waiting.rejected.size() == 1);
+    CHECK(runner.awaits_inputs());
+    CHECK(told == 1);
+
+    calendar_built->store(true);
+    const auto started = runner.reapply();
+
+    CHECK(started.accepted.size() == 1);
+    CHECK_FALSE(runner.awaits_inputs());
+    CHECK(runner.running_count() == 1);
+    CHECK(told == 1);
+}
+
+TEST_CASE("a source that stops no longer waits for reference data", "[simulator_adapter][runner]") {
+    generator_runner runner([] {
+        return std::vector{generator_offer{
+            .id = bbg_id("EUR/USD"), .make = []() -> std::shared_ptr<domain::i_feed> {
+                throw ores::synthetic::service::inputs_awaited("the calendar has no dates");
+            }}};
+    });
+    runner.apply({bbg_id("EUR/USD")});
+    REQUIRE(runner.awaits_inputs());
+
+    runner.stop_all();
+
+    CHECK_FALSE(runner.awaits_inputs());
+}
+
 TEST_CASE("the runner survives a generator whose start throws", "[simulator_adapter][runner]") {
     generator_runner runner([] {
-        return std::vector{generator_offer{.id = bbg_id("EUR/USD"), .make = [] {
-                                               return std::make_shared<failing_generator>();
-                                           }}};
+        return std::vector{generator_offer{
+            .id = bbg_id("EUR/USD"), .make = [] { return std::make_shared<failing_generator>(); }}};
     });
 
     const auto out = runner.apply({bbg_id("EUR/USD")});
@@ -800,10 +845,7 @@ TEST_CASE("the offers are the startable system configs of the provider that have
             [](const auto&, const auto&) {
                 return std::optional<ores::synthetic::domain::market_data_generation_config>{};
             },
-        .containers =
-            [containers](const auto&) {
-                return containers();
-            }});
+        .containers = [containers](const auto&) { return containers(); }});
 
     svc::feed_kind kind;
     kind.kind = std::string(ores::synthetic::feed::fx_spot_feed_kind);

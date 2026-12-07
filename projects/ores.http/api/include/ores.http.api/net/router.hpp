@@ -148,6 +148,12 @@ public:
     route_builder& transport();
 
     /**
+     * @brief States that the route is the resource ORE's authorization server
+     * protects, so a 401 from it names the protected resource metadata.
+     */
+    route_builder& oauth_resource();
+
+    /**
      * @brief Takes a place in the catalogue, keeping the route's documentation.
      */
     route_builder& place(domain::route_catalogue placed);
@@ -250,6 +256,7 @@ private:
     domain::request_handler handler_;
     bool requires_auth_ = false;
     bool auth_declared_ = false;
+    bool oauth_resource_ = false;
     std::vector<std::string> required_roles_;
     domain::route_catalogue catalogue_;
     std::vector<domain::query_param> query_params_;

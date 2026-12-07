@@ -62,14 +62,14 @@ function store(overrides: Partial<StoreBound> = {}): StoreBound {
         },
         last_run: {
             outcome: 'applied',
-            ran_at: '2026-11-27 03:00:00.000000Z',
+            ran_at: '2026-11-27T03:00:00.000000Z',
             removed: 2,
             detail: '',
         },
         size: {
             size_bytes: 32768,
             measure_count: 27,
-            sampled_at: '2026-11-27 03:15:00.000000Z',
+            sampled_at: '2026-11-27T03:15:00.000000Z',
         },
         ...overrides,
     };
@@ -101,7 +101,7 @@ const calendarDates = store({
     size: {
         size_bytes: 293601280,
         measure_count: 486540,
-        sampled_at: '2026-11-27 03:15:00.000000Z',
+        sampled_at: '2026-11-27T03:15:00.000000Z',
     },
 });
 
@@ -127,7 +127,7 @@ const jobInputs = store({
     },
     last_run: {
         outcome: 'applied',
-        ran_at: '2026-11-27 03:00:00.000000Z',
+        ran_at: '2026-11-27T03:00:00.000000Z',
         removed: 4,
         detail: 'the cutoff held 4 object(s) of 2048 byte(s); removed 4 of 2048 byte(s)',
     },
@@ -158,14 +158,14 @@ const nodeScratch = store({
     },
     last_run: {
         outcome: 'skipped',
-        ran_at: '2026-11-27 03:00:00.000000Z',
+        ran_at: '2026-11-27T03:00:00.000000Z',
         removed: 0,
         detail: "a node releases a job's folder when it uploads the output",
     },
     size: {
         size_bytes: 4096,
         measure_count: 12,
-        sampled_at: '2026-11-27 03:15:00.000000Z',
+        sampled_at: '2026-11-27T03:15:00.000000Z',
     },
 });
 
@@ -175,18 +175,18 @@ const STORES: readonly StoreBound[] = [store(), calendarDates, jobInputs, nodeSc
 const SAMPLES = {
     store_code: 'marketdata.delivery_counts',
     samples: [
-        { sampled_at: '2026-11-27 01:15:00.000000Z', size_bytes: 30000, measure_count: 20 },
-        { sampled_at: '2026-11-27 02:15:00.000000Z', size_bytes: 31000, measure_count: 24 },
-        { sampled_at: '2026-11-27 03:15:00.000000Z', size_bytes: 32768, measure_count: 27 },
+        { sampled_at: '2026-11-27T01:15:00.000000Z', size_bytes: 30000, measure_count: 20 },
+        { sampled_at: '2026-11-27T02:15:00.000000Z', size_bytes: 31000, measure_count: 24 },
+        { sampled_at: '2026-11-27T03:15:00.000000Z', size_bytes: 32768, measure_count: 27 },
     ],
-    from_at: '2026-11-27 00:00:00.000000Z',
-    to_at: '2026-11-27 04:00:00.000000Z',
+    from_at: '2026-11-27T00:00:00.000000Z',
+    to_at: '2026-11-27T04:00:00.000000Z',
 };
 
 function withProviders(element: React.ReactNode, path: string): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(HOUSEKEEPING_STORES_QUERY_KEY, {
-        read_at: '2026-11-27 03:20:00.000000Z',
+        read_at: '2026-11-27T03:20:00.000000Z',
         rows: STORES,
     });
     client.setQueryData(
@@ -329,8 +329,8 @@ describe('the sizes a store states', () => {
 
     it('reads a trend from the first and the last measurement', () => {
         const trend = trendOf([
-            { sampled_at: '2026-11-20 00:00:00.000000Z', size_bytes: 1000, measure_count: 1 },
-            { sampled_at: '2026-11-27 00:00:00.000000Z', size_bytes: 8000, measure_count: 2 },
+            { sampled_at: '2026-11-20T00:00:00.000000Z', size_bytes: 1000, measure_count: 1 },
+            { sampled_at: '2026-11-27T00:00:00.000000Z', size_bytes: 8000, measure_count: 2 },
         ] as readonly StoreSample[]);
         expect(trend).not.toBeNull();
         expect(trend?.delta).toBe(7000);
@@ -341,7 +341,7 @@ describe('the sizes a store states', () => {
     it('states no trend for a store with one measurement', () => {
         expect(
             trendOf([
-                { sampled_at: '2026-11-27 00:00:00.000000Z', size_bytes: 10, measure_count: 1 },
+                { sampled_at: '2026-11-27T00:00:00.000000Z', size_bytes: 10, measure_count: 1 },
             ] as readonly StoreSample[]),
         ).toBeNull();
     });

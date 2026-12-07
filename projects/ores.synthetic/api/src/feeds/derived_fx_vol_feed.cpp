@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iterator>
+#include <mutex>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -88,11 +89,18 @@ mm::adapter_announce_request derived_fx_vol_feed::announcement() const {
 mm::adapter_demand_response
 derived_fx_vol_feed::answer(const mm::adapter_demand_request& request) const {
     mm::adapter_demand_response response;
+    std::lock_guard lock(refused_mu_);
     for (const auto& id : request.ids) {
-        if (in_notation(id) && universe_.contains(id.external_id))
-            response.accepted.push_back(id);
-        else
+        if (!in_notation(id) || !universe_.contains(id.external_id)) {
             response.rejected.push_back({id, "unknown"});
+            continue;
+        }
+        const auto quote = parse_derived_fx_external_id(id.external_id);
+        const auto refused = quote ? refused_.find(key_of(quote->pair)) : refused_.end();
+        if (refused != refused_.end())
+            response.rejected.push_back({id, "underivable: " + refused->second});
+        else
+            response.accepted.push_back(id);
     }
     return response;
 }
@@ -100,8 +108,9 @@ derived_fx_vol_feed::answer(const mm::adapter_demand_request& request) const {
 mm::adapter_demand_response derived_fx_vol_feed::demand(const mm::adapter_demand_request& request) {
     auto response = answer(request);
     demanded_.clear();
-    for (const auto& id : response.accepted)
-        demanded_.insert(id.external_id);
+    for (const auto& id : request.ids)
+        if (in_notation(id) && universe_.contains(id.external_id))
+            demanded_.insert(id.external_id);
     // An id a party needs for the first time is sent again with the day it already went out,
     // as a vendor sends a new subscriber its last value.
     for (const auto& id : request.image)
@@ -109,15 +118,16 @@ mm::adapter_demand_response derived_fx_vol_feed::demand(const mm::adapter_demand
     return response;
 }
 
-std::expected<std::vector<mm::adapter_tick>, std::string>
+std::expected<std::vector<mm::adapter_tick>, levels_failure>
 derived_fx_vol_feed::ticks_of(const derived_fx_pair& pair,
                               const std::set<std::string>& ids,
                               std::chrono::year_month_day today,
                               std::chrono::year_month_day& day) {
     const auto levels = readers_.levels(pair, today);
     if (!levels)
-        return std::unexpected("the levels of " + pair.base + "/" + pair.quote + ": " +
-                               levels.error());
+        return std::unexpected(levels_failure("the levels of " + pair.base + "/" + pair.quote +
+                                                  ": " + levels.error().message,
+                                              levels.error().refused));
     const auto returns = pair_log_returns(*levels);
     if (!returns.last)
         return std::unexpected("the pair has no level");
@@ -219,7 +229,7 @@ std::size_t derived_fx_vol_feed::persist(std::chrono::year_month_day today,
         auto started = std::chrono::steady_clock::now();
         const auto levels = readers_.levels(pair, today);
         if (!levels) {
-            fail(key, "the levels: " + levels.error());
+            fail(key, "the levels: " + levels.error().message);
             continue;
         }
         const auto returns = pair_log_returns(*levels);
@@ -306,8 +316,15 @@ std::size_t derived_fx_vol_feed::refresh(std::chrono::year_month_day today,
     for (const auto& [key, entry] : pairs) {
         std::chrono::year_month_day day{};
         const auto ticks = ticks_of(entry.first, entry.second, today, day);
+        {
+            std::lock_guard lock(refused_mu_);
+            if (ticks || !ticks.error().refused)
+                refused_.erase(key);
+            else
+                refused_.insert_or_assign(key, ticks.error().message);
+        }
         if (!ticks) {
-            failures_.push_back(key + ": " + ticks.error());
+            failures_.push_back(key + ": " + ticks.error().message);
             continue;
         }
         for (const auto& tick : *ticks) {

@@ -1,0 +1,177 @@
+:PROPERTIES:
+:ID: 4D87926B-025D-4D6A-8B88-A7CA83848E35
+:END:
+#+title: Task: State a date and a time of day through one writer
+#+description: Task for: State every instant through one writer on each side
+#+type: task
+#+level: s1
+#+filetags: :normalise_every_timestamp_through_one_writer:sprint_31:v0:
+#+owner: marco
+#+branch: feature/state-every-instant-through-one-writer
+#+pr: 5455
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: festive_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one writer on each side]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every date and every time of day the C++ side states goes through one writer in the platform time module, and the private ISO date renderings are deleted.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one writer on each side]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- datetime::to_iso8601_date is the only writer of an ISO date, and no translation unit formats one with std::format.
+- time_of_day has one writer in the platform time module, and canonical_form calls it instead of formatting the clock itself.
+- A test names the writer, so a module that invents a second date spelling fails a suite.
+
+* Plan
+
+Sweep in two scripted passes, then gate. The first pass replaces each
+format string with the platform writer at its site; where the argument is a
+=sys_days= it states the conversion to =year_month_day=, which is a copy for an
+argument that already is one. The second pass deletes the local names that
+wrapped a date shape and points their callers at the writer, by the same rule
+the instant sweep used: a local name is where a copy drifts.
+
+The time of day needed no new writer: =to_iso8601_time= had landed on trunk
+since the survey, so =canonical_form= calls it.
+
+The digest bytes are the one thing that must not move. The platform writer
+states the same bytes as the hand-padded form for every four-digit year, so the
+stored digests hold; a new suite pins them.
+
+Then a local check, =time-writers=, searches every C++ source outside the
+platform time module for the format strings, so a new copy fails the gate
+rather than a review.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Private date and time spellings in C++, outside the platform time module and the suites | 35 | =git grep -c -E= with the pattern of =build/scripts/check_time_writers.py= on =origin/main= | origin/main at the rebase |
+| The same after the sweep | 0 | =python3 build/scripts/check_time_writers.py= | this branch |
+| Local date names deleted | 7 | =iso= (exported, nine publishers), =iso= in the bond builders, =iso_date= twice, =date_text= three times, =today_text= | this branch |
+
+* Notes
+
+The survey, taken at 168b9a4c0c with
+=git grep -n '"\{:%F\}"\|"\{:%Y-%m-%d\}"' -- projects/=. Every site
+renders the same =YYYY-MM-DD= that =datetime::to_iso8601_date= already writes, so
+each is a private copy of a shape the platform module owns.
+
+Field tables (a document's field, which is the criterion's own subject):
+
+- =ores.synthetic/core/presentation/variance_calibration_input_point_history_field_mapper.cpp:45=
+- =ores.synthetic/core/presentation/variance_calibration_input_history_field_mapper.cpp:45=
+- =ores.refdata/core/presentation/calendar_exception_history_field_mapper.cpp:45=
+- =ores.refdata/core/presentation/calendar_event_history_field_mapper.cpp:44=
+- =ores.marketdata/core/presentation/market_fixing_history_field_mapper.cpp:42=
+
+Documents and report text:
+
+- =ores.reporting/core/service/run_document_service.cpp:353=, =run_document_generator.cpp:111=
+- =ores.reporting/core/messaging/report_execution_handler.cpp:281= and =:510= and =:1222=
+- =ores.synthetic/core/service/trade_population_planner.cpp:2825= and =:2826=
+- =ores.synthetic/api/src/feeds/fx_spot_feed.cpp:169=
+- =ores.marketdata/official/src/domain/published_text.cpp:229=
+- =ores.trading/api/src/builders/scripted_twins.cpp:64= and =:399=
+- =ores.trading/api/src/builders/bond_builders.cpp:87=
+- =ores.http/trading/src/routes/trading/trading_view_routes.cpp:99=
+- =ores.marketdata/core/oresmd/pillar_quote.cpp:80= (a refusal that names two dates)
+
+Configuration text:
+
+- =ores.synthetic/service/src/feed_config_handler.hpp:763=, =:873=, =:1063=
+- =ores.marketdata/api/include/ores.marketdata.api/domain/market_clock.hpp:54=
+
+The codec's date text form:
+
+- =ores.utility/src/codec/text_form.cpp:73= — the =year_month_day= specialisation.
+  It belongs with the =time_point= one: the codec delegates, it does not format.
+
+The time of day:
+
+- =ores.utility/include/ores.utility/digest/canonical_form.hpp:86= formats
+  =ores::platform::time::time_of_day= as ={:%H:%M:%S}= by hand, and formats
+  =year_month_day= by hand two branches above. =time_of_day= is a platform type
+  with a =.hms()=, and it has no writer.
+
+Two things are worth deciding before the sweep, and neither is mechanical. The
+argument types differ (=sys_days= in about half the sites, =year_month_day= in
+the rest), and =to_iso8601_date= takes only the latter, so each site states the
+conversion. And the digest canonicaliser may want its bytes to stay put: a
+canonical form is a hash input, so moving it changes stored digests unless the
+new writer writes the same bytes — which for a date it does.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5455][#5455]] | [time] State every date, time and instant through one writer on each side |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | =parse_as_of= accepts text the deleted grammar refused: trailing characters, single-digit fields, fractions past six digits | =valid_at.hpp= | Accept | The shared parser now checks the fixed-width shape and a 1-6 digit fraction, so every wire reader refuses them; tests in =time_datetime_tests= and =query_builder_tests=. |
+| 2 | =to_db_string= relies on a UTC session without saying so | =datetime.hpp= | Accept | Stated as a precondition, naming where the transaction and the listener set it. |
+| 3 | Two adjacent =bool= parameters on =parse_utc_timestamp= | =datetime.cpp= | Accept | One =timestamp_text= enum, =wire= or =column=; the space before an offset is now column-only. |
+| 4 | =time-writers= does not read strftime or put_time formats, nor a T rendering's precision | =check_time_writers.py= | Accept | Limits stated in the docstring. The only such formats outside the time module are a log layout and a reader. |
+| 5 | Magic =27= in the change pump test | =change_pump_tests.cpp= | Accept | The stamp is read up to its closing quote, so the test no longer assumes a length. |
+
+* Result
+
+Every date the C++ side writes now goes through =datetime::to_iso8601_date=,
+and the time of day in the digest canonicaliser goes through
+=datetime::to_iso8601_time=. The survey named twenty-three sites; the gate,
+run on the rebased tree, found thirty-five, because trunk had moved and the
+survey's pattern missed the hand-padded ={:04}-{:02}-{:02}= form and three
+sites in the feed configuration handler, two of which seed a name-based UUID.
+Those two keep their bytes, because the writer states the same bytes.
+
+Seven local names are gone, including =published_text::iso=, which every
+official publisher called to state a query date. =market_clock::today_text= had
+no caller outside its own test and is deleted with its two checks.
+
+One date writer is left on purpose: =pillar_quote.cpp= writes ORE's basic form,
+=YYYYMMDD=, which ORE's quote key requires. It is a different shape, and the
+gate does not search for it.
+
+The C++ side also reads dates privately — the ORE index codec, the datum
+validator, the fixing read repository and the cut read service each split the
+text themselves. That is the reader half of this task's subject and is outside
+the story's acceptance; it is filed as a capture.

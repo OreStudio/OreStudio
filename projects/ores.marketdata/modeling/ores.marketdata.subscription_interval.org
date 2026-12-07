@@ -78,6 +78,7 @@ std::string("bloomberg")
 :PROPERTIES:
 :type:        uuid
 :cpp_type:    boost::uuids::uuid
+:natural_key: true
 :filterable: true
 :nullable: false
 :END:

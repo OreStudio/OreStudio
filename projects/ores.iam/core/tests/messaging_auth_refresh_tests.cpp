@@ -17,8 +17,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.iam.api/generators/account_generator.hpp"
 #include "ores.iam.api/generators/tenant_generator.hpp"
 #include "ores.iam.core/messaging/auth_handler.hpp"
+#include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/tenant_repository.hpp"
 #include "ores.testing/make_generation_context.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -29,10 +31,33 @@
 
 namespace {
 
+using ores::iam::messaging::auth_awaiting_refresh;
 using ores::iam::messaging::auth_refresh_refusal;
 using ores::iam::messaging::auth_refreshed_permissions;
 using ores::iam::messaging::auth_tenant_refusal;
 using ores::security::jwt::jwt_claims;
+
+/**
+ * @brief An account of the test's tenant in the state a registration leaves it.
+ *
+ * A waiting account is one row, so the state under test is written rather than
+ * reached through a registration: what refresh does with such an account is the
+ * subject here, and how it came to wait is the registration's.
+ */
+jwt_claims waiting_account(ores::testing::scoped_database_helper& h, const std::string& status) {
+    auto ctx = ores::testing::make_generation_context(h);
+    auto account = ores::iam::generators::generate_synthetic_account(ctx);
+    account.tenant_id = h.tenant_id();
+    account.account_status = status;
+    ores::iam::repository::account_repository().write(h.context(), account);
+
+    jwt_claims claims;
+    claims.subject = boost::uuids::to_string(account.id);
+    claims.username = account.username;
+    claims.tenant_id = h.tenant_id().to_string();
+    claims.awaiting_authorisation = true;
+    return claims;
+}
 
 jwt_claims person() {
     jwt_claims claims;
@@ -130,4 +155,31 @@ TEST_CASE("refresh_refuses_a_token_of_a_removed_tenant", "[refresh]") {
     auto nameless = person();
     nameless.tenant_id.reset();
     CHECK(auth_tenant_refusal(h.context(), nameless) == "The token names no tenant.");
+}
+
+/*
+ * A session that waits for a decision is renewed as what it is while the
+ * decision is outstanding, and ends once the account is no longer waiting: a
+ * session of the ordinary kind names a party, and a refresh cannot choose one.
+ */
+
+TEST_CASE("refresh_renews_the_session_of_an_account_that_still_waits", "[refresh]") {
+    ores::testing::scoped_database_helper h;
+    CHECK(auth_awaiting_refresh(h.context(), waiting_account(h, "pending")) ==
+          ores::iam::messaging::awaiting_refresh::still_waiting);
+}
+
+TEST_CASE("refresh_ends_the_session_of_an_account_that_no_longer_waits", "[refresh]") {
+    ores::testing::scoped_database_helper h;
+    CHECK(auth_awaiting_refresh(h.context(), waiting_account(h, "active")) ==
+          ores::iam::messaging::awaiting_refresh::ended);
+}
+
+TEST_CASE("refresh_reads_no_account_for_a_session_that_does_not_wait", "[refresh]") {
+    // An ordinary session is not this rule's to judge, whatever its account is.
+    ores::testing::scoped_database_helper h;
+    auto claims = person();
+    claims.awaiting_authorisation = false;
+    CHECK(auth_awaiting_refresh(h.context(), claims) ==
+          ores::iam::messaging::awaiting_refresh::not_awaiting);
 }

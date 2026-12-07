@@ -1,0 +1,54 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title Privileges around a write function
+
+class "DDL owner role" as ddl {
+  owns the tables, triggers and functions
+  BYPASSRLS
+  SET on session_replication_role
+}
+class "write function" as fn {
+  SECURITY DEFINER
+  SET search_path = public, pg_temp
+  SET session_replication_role = replica
+  checks tenant and party as the policy would
+}
+class "writer role\n(named by the model)" as writer {
+  EXECUTE on the write function
+  INSERT under the table's policy
+}
+class "any other role" as other {
+  no EXECUTE on the write function
+  cannot set session_replication_role
+}
+class "entity table" as tbl {
+  row-level security
+  row triggers
+  unique and exclusion constraints
+}
+
+ddl "1" -- "*" fn : owns >
+ddl -- tbl : owns >
+writer --> fn : calls
+fn --> tbl : writes as the owner,\ntriggers off for the call
+writer ..> tbl : a direct INSERT:\npolicy and triggers apply
+other ..> tbl : policy and triggers apply
+
+@enduml

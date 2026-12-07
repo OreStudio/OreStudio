@@ -90,7 +90,7 @@ function wireTenant(id: string, code: string, name: string, status: string): unk
         performed_by: 'system',
         change_reason_code: 'new',
         change_commentary: '',
-        recorded_at: '2026-10-01 09:00:00Z',
+        recorded_at: '2026-10-01T09:00:00Z',
     };
 }
 
@@ -106,9 +106,9 @@ function wireRun(id: string, target: string, status: string, error = ''): unknow
         step_count: 7,
         correlation_id: '',
         created_by: 'super_admin',
-        created_at: '2026-10-01 09:00:00.000000Z',
+        created_at: '2026-10-01T09:00:00.000000Z',
         completed_at: null,
-        last_event_at: '2026-10-01 09:00:00.000000Z',
+        last_event_at: '2026-10-01T09:00:00.000000Z',
         error,
         target_kind: 'tenant',
         target_id: target,

@@ -39,7 +39,7 @@
 
 -- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's row and the publish writes a tenant's own: the seeds write the system tenant's bootstrapped series, and the market data publish writes a series for the tenant that asked for it
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -49,7 +49,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-LIBOR-1M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-LIBOR-1M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped USD-LIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -59,7 +59,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The USD-LIBOR-1M quotes that start at 0D: the ladder the USD-LIBOR-1M blueprint pillars name'
@@ -69,7 +69,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The USD-LIBOR-1M quotes that start at 3M: the ladder the USD-LIBOR-1M blueprint pillars name'
@@ -79,7 +79,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The USD-LIBOR-1M quotes that start at 6M: the ladder the USD-LIBOR-1M blueprint pillars name'
@@ -89,7 +89,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-LIBOR-6M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-LIBOR-6M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped USD-LIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -99,7 +99,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The USD-LIBOR-6M quotes that start at 0D: the ladder the USD-LIBOR-6M blueprint pillars name'
@@ -109,7 +109,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The USD-LIBOR-6M quotes that start at 3M: the ladder the USD-LIBOR-6M blueprint pillars name'
@@ -119,7 +119,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The USD-LIBOR-6M quotes that start at 6M: the ladder the USD-LIBOR-6M blueprint pillars name'
@@ -129,7 +129,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-1M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-1M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -139,7 +139,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-1M quotes that start at 0D: the ladder the GBP-LIBOR-1M blueprint pillars name'
@@ -149,7 +149,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-1M quotes that start at 3M: the ladder the GBP-LIBOR-1M blueprint pillars name'
@@ -159,7 +159,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-1M quotes that start at 6M: the ladder the GBP-LIBOR-1M blueprint pillars name'
@@ -169,7 +169,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-3M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-3M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -179,7 +179,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-3M quotes that start at 0D: the ladder the GBP-LIBOR-3M blueprint pillars name'
@@ -189,7 +189,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-3M quotes that start at 3M: the ladder the GBP-LIBOR-3M blueprint pillars name'
@@ -199,7 +199,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-3M quotes that start at 6M: the ladder the GBP-LIBOR-3M blueprint pillars name'
@@ -209,7 +209,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-6M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-6M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -219,7 +219,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-6M quotes that start at 0D: the ladder the GBP-LIBOR-6M blueprint pillars name'
@@ -229,7 +229,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-6M quotes that start at 3M: the ladder the GBP-LIBOR-6M blueprint pillars name'
@@ -239,7 +239,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-6M quotes that start at 6M: the ladder the GBP-LIBOR-6M blueprint pillars name'
@@ -249,7 +249,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-12M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-12M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-12M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -259,7 +259,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=12M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=12M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-12M quotes that start at 0D: the ladder the GBP-LIBOR-12M blueprint pillars name'
@@ -269,7 +269,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=12M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=12M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-12M quotes that start at 3M: the ladder the GBP-LIBOR-12M blueprint pillars name'
@@ -279,7 +279,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=12M',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=12M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-12M quotes that start at 6M: the ladder the GBP-LIBOR-12M blueprint pillars name'
@@ -289,7 +289,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-1W&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-1W&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-1W projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -299,7 +299,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1W',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1W',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-1W quotes that start at 0D: the ladder the GBP-LIBOR-1W blueprint pillars name'
@@ -309,7 +309,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1W',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1W',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-1W quotes that start at 3M: the ladder the GBP-LIBOR-1W blueprint pillars name'
@@ -319,7 +319,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1W',
+        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1W',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The GBP-LIBOR-1W quotes that start at 6M: the ladder the GBP-LIBOR-1W blueprint pillars name'
@@ -329,7 +329,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve_id=JPY-LIBOR-1M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve_id=JPY-LIBOR-1M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped JPY-LIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -339,7 +339,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The JPY-LIBOR-1M quotes that start at 0D: the ladder the JPY-LIBOR-1M blueprint pillars name'
@@ -349,7 +349,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The JPY-LIBOR-1M quotes that start at 3M: the ladder the JPY-LIBOR-1M blueprint pillars name'
@@ -359,7 +359,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The JPY-LIBOR-1M quotes that start at 6M: the ladder the JPY-LIBOR-1M blueprint pillars name'
@@ -369,7 +369,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve_id=JPY-LIBOR-3M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve_id=JPY-LIBOR-3M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped JPY-LIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -379,7 +379,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The JPY-LIBOR-3M quotes that start at 0D: the ladder the JPY-LIBOR-3M blueprint pillars name'
@@ -389,7 +389,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The JPY-LIBOR-3M quotes that start at 3M: the ladder the JPY-LIBOR-3M blueprint pillars name'
@@ -399,7 +399,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The JPY-LIBOR-3M quotes that start at 6M: the ladder the JPY-LIBOR-3M blueprint pillars name'
@@ -409,7 +409,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=discount&quote=rate&curve_id=CHF-LIBOR-3M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=discount&quote=rate&curve_id=CHF-LIBOR-3M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped CHF-LIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -419,7 +419,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The CHF-LIBOR-3M quotes that start at 0D: the ladder the CHF-LIBOR-3M blueprint pillars name'
@@ -429,7 +429,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The CHF-LIBOR-3M quotes that start at 3M: the ladder the CHF-LIBOR-3M blueprint pillars name'
@@ -439,7 +439,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
         'ice', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The CHF-LIBOR-3M quotes that start at 6M: the ladder the CHF-LIBOR-3M blueprint pillars name'
@@ -449,7 +449,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=discount&quote=rate&curve_id=CHF-LIBOR-6M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=discount&quote=rate&curve_id=CHF-LIBOR-6M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped CHF-LIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -459,7 +459,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The CHF-LIBOR-6M quotes that start at 0D: the ladder the CHF-LIBOR-6M blueprint pillars name'
@@ -469,7 +469,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The CHF-LIBOR-6M quotes that start at 3M: the ladder the CHF-LIBOR-6M blueprint pillars name'
@@ -479,7 +479,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The CHF-LIBOR-6M quotes that start at 6M: the ladder the CHF-LIBOR-6M blueprint pillars name'
@@ -489,7 +489,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-1M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-1M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -499,7 +499,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-1M quotes that start at 0D: the ladder the EUR-EURIBOR-1M blueprint pillars name'
@@ -509,7 +509,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-1M quotes that start at 3M: the ladder the EUR-EURIBOR-1M blueprint pillars name'
@@ -519,7 +519,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-1M quotes that start at 6M: the ladder the EUR-EURIBOR-1M blueprint pillars name'
@@ -529,7 +529,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-6M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-6M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -539,7 +539,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-6M quotes that start at 0D: the ladder the EUR-EURIBOR-6M blueprint pillars name'
@@ -549,7 +549,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=6M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-6M quotes that start at 3M: the ladder the EUR-EURIBOR-6M blueprint pillars name'
@@ -559,7 +559,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=6M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-6M quotes that start at 6M: the ladder the EUR-EURIBOR-6M blueprint pillars name'
@@ -569,7 +569,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-12M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-12M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-12M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -579,7 +579,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=12M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=12M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-12M quotes that start at 0D: the ladder the EUR-EURIBOR-12M blueprint pillars name'
@@ -589,7 +589,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=12M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=12M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-12M quotes that start at 3M: the ladder the EUR-EURIBOR-12M blueprint pillars name'
@@ -599,7 +599,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=12M',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=12M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-12M quotes that start at 6M: the ladder the EUR-EURIBOR-12M blueprint pillars name'
@@ -609,7 +609,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-1W&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-1W&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-1W projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -619,7 +619,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1W',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1W',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-1W quotes that start at 0D: the ladder the EUR-EURIBOR-1W blueprint pillars name'
@@ -629,7 +629,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1W',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1W',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-1W quotes that start at 3M: the ladder the EUR-EURIBOR-1W blueprint pillars name'
@@ -639,7 +639,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1W',
+        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1W',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The EUR-EURIBOR-1W quotes that start at 6M: the ladder the EUR-EURIBOR-1W blueprint pillars name'
@@ -649,7 +649,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-2W&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-2W&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped HKD-HIBOR-2W projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -659,7 +659,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=2W',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=2W',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-2W quotes that start at 0D: the ladder the HKD-HIBOR-2W blueprint pillars name'
@@ -669,7 +669,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=2W',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=2W',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-2W quotes that start at 3M: the ladder the HKD-HIBOR-2W blueprint pillars name'
@@ -679,7 +679,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=2W',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=2W',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-2W quotes that start at 6M: the ladder the HKD-HIBOR-2W blueprint pillars name'
@@ -689,7 +689,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-1M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-1M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped HKD-HIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -699,7 +699,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-1M quotes that start at 0D: the ladder the HKD-HIBOR-1M blueprint pillars name'
@@ -709,7 +709,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-1M quotes that start at 3M: the ladder the HKD-HIBOR-1M blueprint pillars name'
@@ -719,7 +719,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=1M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-1M quotes that start at 6M: the ladder the HKD-HIBOR-1M blueprint pillars name'
@@ -729,7 +729,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-3M&role=PROJECTION&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-3M&role=PROJECTION&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped HKD-HIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -739,7 +739,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=3M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-3M quotes that start at 0D: the ladder the HKD-HIBOR-3M blueprint pillars name'
@@ -749,7 +749,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=3M&tenor=3M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-3M quotes that start at 3M: the ladder the HKD-HIBOR-3M blueprint pillars name'
@@ -759,7 +759,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
+        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=ir_swap&quote=rate&fwd_start=6M&tenor=3M',
         'tradeweb', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'The HKD-HIBOR-3M quotes that start at 6M: the ladder the HKD-HIBOR-3M blueprint pillars name'

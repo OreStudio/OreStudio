@@ -119,11 +119,28 @@ export const sessionViewSchema = z.object({
     version: z.string(),
     /** The database the login answer carried, beside the build it states. */
     database: databaseInfoSchema,
-    party: partySummarySchema,
+    /**
+     * The party the session works in, or nothing when it has none yet.
+     *
+     * It is null in two different situations, and the two owe the person
+     * different screens: a login that has still to choose a party, and an
+     * account that waits for a decision and holds no party on purpose. The
+     * `awaitingAuthorisation` flag tells them apart.
+     */
+    party: partySummarySchema.nullable(),
     availableParties: z.array(partySummarySchema),
     /** Seconds the token remains valid for, so the browser can renew early. */
     accessLifetimeSeconds: z.int().positive(),
     passwordResetRequired: z.boolean(),
+    /**
+     * Whether the account waits for a decision and holds nothing.
+     *
+     * The person is authenticated and unauthorised, which is a state a screen
+     * can describe: their identity was accepted and their access is a decision
+     * somebody at the tenant has yet to take. Every read that consults a
+     * permission is refused, because an account with no role holds none.
+     */
+    awaitingAuthorisation: z.boolean(),
 });
 export type SessionView = z.infer<typeof sessionViewSchema>;
 
@@ -163,9 +180,24 @@ export const loginSuccessSchema = z.object({
 });
 export type LoginSuccess = z.infer<typeof loginSuccessSchema>;
 
+/**
+ * A sign-in that established an identity somebody has still to authorise.
+ *
+ * It is a success and not a refusal: the account exists, the person holds a
+ * session, and the session reaches only their own state. The client states
+ * their situation rather than sending them back to the form, which is the whole
+ * difference between a person who is waiting and one who cannot get in.
+ */
+export const loginAwaitingSchema = z.object({
+    outcome: z.literal('awaiting'),
+    session: sessionViewSchema,
+});
+export type LoginAwaiting = z.infer<typeof loginAwaitingSchema>;
+
 /** The union a login attempt resolves to. */
 export const loginResultSchema = z.discriminatedUnion('outcome', [
     loginSuccessSchema,
+    loginAwaitingSchema,
     partyChoiceSchema,
 ]);
 export type LoginResult = z.infer<typeof loginResultSchema>;

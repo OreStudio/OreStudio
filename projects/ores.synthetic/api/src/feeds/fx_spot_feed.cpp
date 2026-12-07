@@ -26,6 +26,7 @@
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.client/market_data_client.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_feed.hpp"
@@ -166,7 +167,8 @@ resolve_fx_start_from(ores::nats::service::nats_client& auth_nats,
         // none.
         const bool exact = item.policy != "latest_on_or_before_clock";
         if (!latest->fixing_date || (exact && *latest->fixing_date != *date)) {
-            skip("no fixing on or before " + std::format("{:%F}", std::chrono::sys_days(*date)));
+            skip("no fixing on or before " + ores::platform::time::datetime::to_iso8601_date(
+                                                 std::chrono::year_month_day{*date}));
             continue;
         }
         const auto value = number_of(latest->value);

@@ -76,6 +76,7 @@ render_curve_publish_fields(const domain::curve_publish& v) {
                       .value = v.superseded_as_of ? ores::platform::time::datetime::to_iso8601_utc(
                                                         *v.superseded_as_of) :
                                                     std::string{}});
+    fields.push_back({.name = "Health Pillars", .value = v.health_pillars});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

@@ -76,6 +76,7 @@ export const PATHS = {
     fxMontage: '/market-data/fx-montage',
     quotes: '/market-data/quotes',
     marketReadiness: '/market-data/readiness',
+    marketHealth: '/market-data/health',
     curveAnalytics: '/market-data/curve-analytics',
     publicRates: '/market-data/public-rates',
     calibration: '/market-data/calibration',
@@ -250,6 +251,11 @@ export function publishedCurveComparisonPath(curve: string, party: string, asOf:
 /** The address of one person's page. */
 export function personPath(username: string): string {
     return `${PATHS.people}/${encodeURIComponent(username)}`;
+}
+
+/** The page a waiting sign-up is decided on, which belongs to the person. */
+export function signOffPath(username: string): string {
+    return `${personPath(username)}/sign-off`;
 }
 
 /** The address of one role's page. */

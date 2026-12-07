@@ -1,0 +1,99 @@
+:PROPERTIES:
+:ID: 4B1BDAFA-8BC0-4E93-8199-9ACD8BDF04EA
+:END:
+#+title: Six FX surfaces are held back on a fresh Acme provisioning
+#+description: A fresh Acme provisioning holds back six FX surfaces for each party, from three different causes: the derived quotes of EURTRY are not arbitrage-free, the SSVI search ends in a flat smile for GBPUSD and NZDUSD, and the derived smile decays with maturity at the edge of what the power-law SSVI can state for AUDCHF, AUDJPY and USDMXN.
+#+type: capture
+#+level: cross
+#+filetags: :capture:marketdata:fx:volatility:provisioning:
+#+created: 2026-12-06
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A fresh Acme provisioning publishes every FX surface of every party with no
+warning. Today =publish_party_surfaces= publishes 30 of 36 surfaces for each of
+the four parties and holds back the same six with a warning, 24 lines in all.
+The six have three different causes, and each needs its own decision.
+
+* Why
+
+Measured 2026-12-06 on two rebuilt databases, at =3ebd9c2bb8= and at
+=44a55877e4=, and independently by =merry_newton= on two more: the same six
+surfaces and the same errors every time. The pillar tolerance is 0.001 in
+volatility, =fx_vol_surface_calibration_service::pillar_tolerance=. The 29
+surfaces that publish fit with a largest error of 0.00087 or less.
+
+| Surface | rho | eta | gamma | What is beyond the tolerance |
+|---------+-----+-----+-------+------------------------------|
+| EURTRY_SSVI | -0.127 | 0.264 | 0.693 | 34 pillars, the largest error 0.0264 at 3M/10RR, and a butterfly violation at 1W |
+| NZDUSD_SSVI | -0.001 | 0.097 | 0.00006 | 1W/10BF: quoted 0.00232, fitted 0.00000 |
+| GBPUSD_SSVI | 1.000 | 0.0001 | 0.961 | 1W/10BF: quoted 0.00169, fitted 0.00000 |
+| AUDCHF_SSVI | -0.161 | 0.010 | 1.000 | 1W/10RR by 0.00187, and 3M, 6M and 9M 10RR by 0.0010 to 0.0011 |
+| USDMXN_SSVI | 0.149 | 0.010 | 1.000 | 1W/10RR: quoted 0.01552, fitted 0.01397 |
+| AUDJPY_SSVI | -0.178 | 0.009 | 1.000 | 1W/10RR: quoted -0.01629, fitted -0.01479 |
+
+*The quotes of EURTRY are not a smile.* The derived source states a 10 delta
+butterfly of 0.0229 at 1W, the same 0.0229 at 1M and 0.0234 at 2M, then
+-0.0011 at 7Y and -0.0014 at 10Y, and a 10 delta risk reversal of -0.0351 at
+3M against -0.0002 at 1W. The SSVI surface states no negative butterfly, so
+it cannot fit them; whether the quotes are themselves an arbitrage was not shown. The derivation turns the moments of
+the pair's returns into a Gram-Charlier smile (=derive_fx_quotes= in
+=fx_vol_derivation.cpp=) and holds the shape in the region where that density
+is valid, which the repeated 0.0229 shows at work. The question is whether the
+source states a smile it can see is not convex, or refuses the pair by name as
+it now refuses a pair whose levels it cannot read. That the TRY history is the
+cause is a guess: nobody read the returns.
+
+*The search ends in a flat smile for GBPUSD and NZDUSD.* Both fits state no
+curvature at all, one with gamma at 0.00006 and one with rho at 1.000 and eta
+at 0.0001, and each misses only the 1W 10 delta butterfly. =calibrate_ssvi=
+runs one Nelder-Mead search from rho 0, eta 0.5 and gamma 0.5. USDHKD quotes a
+1W 10 delta butterfly of 0.00214, between the two, and fits within 0.00077, so
+a smile of this size can be fitted. That a second starting point finds the
+better fit is inferred from this and not tried.
+
+*The derived smile sits at the edge of the model for the other three.* 23 of
+the 35 fits end with gamma at 1.000, the bound. The derivation scales the
+skewness of a day's returns by the square root of the days to an expiry and
+the kurtosis by the days, as independent returns scale. A smile that decays so
+fast is a power-law SSVI with gamma equal to 1, which the model admits only as
+a limit. The three pairs with the highest 1W ATM, 11.2% to 12.1%, then miss
+the 1W 10 delta risk reversal by 0.0005 to 0.0009 over the tolerance. The
+decision is on the derivation side or the model side: a decay of the shape
+that a market shows, which is slower than independent returns give, or a
+surface model whose term structure can state the decay the source derives.
+
+A wider tolerance would publish five of the six and would hide all three
+causes, so it is not one of the options.
+
+The task that owns the acceptance is
+[[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]],
+which is BLOCKED with no owner at work on it: =merry_newton= confirmed on
+2026-12-06 that it records the hold-backs and does not plan to fix them.
+
+*Outcome, 2026-12-07.* [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] removed the three causes, and a fresh provisioning
+publishes all 35 FX surfaces of each party
+(=doc/agile/versions/v0/sprint_31/provision_a_fresh_acme_tenant_without_faults/evidence/fx_surfaces_clip_decay_run.txt=).
+- EURTRY: the shape is read from the returns held to the median plus or minus eight robust
+  standard deviations. The returns were read: a few days of crisis carried the fourth moment.
+- GBPUSD and NZDUSD: the fit is one least-squares problem solved by the Levenberg-Marquardt
+  method. A second start was not what they needed; the first start reaches the lowest sum of
+  squares on all 140 fits.
+- AUDCHF, AUDJPY and USDMXN: the shape fades with a decay exponent of 0.85. The exponent is a
+  compromise, which [[id:7694E663-8402-4DBE-9E9B-23BC804407F4][The derived FX shape fades faster than the history does]] records.
+
+* References
+
+- =projects/ores.analytics/quant/src/math/fx_vol_derivation.cpp=
+- =projects/ores.analytics/quant/src/service/ssvi_calibration_engine.cpp=
+- =projects/ores.marketdata/service/include/ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp=
+- =projects/ores.marketdata/core/include/ores.marketdata.core/messaging/party_surface_hold_back.hpp=
+- The fits: =select b.name, c.rho, c.eta, c.gamma, c.max_abs_error, c.pillar_fits from ores_marketdata_fx_vol_surface_calibrations_tbl c join ores_refdata_fx_vol_surface_blueprints_tbl b on b.id = c.blueprint_id=
+
+* See also
+
+- [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]]
+- [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]], whose runs measured this.

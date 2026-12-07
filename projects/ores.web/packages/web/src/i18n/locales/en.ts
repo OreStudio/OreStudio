@@ -139,7 +139,10 @@ export const en: SourceCatalogue = {
         },
         lets: {
             everything: 'Lets people do everything',
-            count: 'Lets people do {count} things',
+            count: {
+                one: 'Lets people do {count} thing',
+                other: 'Lets people do {count} things',
+            },
         },
         mine: {
             title: 'My access',
@@ -158,6 +161,7 @@ export const en: SourceCatalogue = {
             title: 'Staff',
             lead: 'Who can sign in to this tenant, and the roles each one holds.',
             leadNoRoles: 'Who can sign in to this tenant.',
+            waiting: 'Accounts waiting for a decision: {count}.',
             leadParties:
                 'The people who work in the parties you work in, and everyone who reports to you.',
             findStaff: 'Search by name, username or job title',
@@ -165,6 +169,52 @@ export const en: SourceCatalogue = {
             person: 'Person',
             roles: 'Roles',
             noRole: 'No role',
+        },
+        awaiting: {
+            title: 'Your account is waiting for approval',
+            lead:
+                'We accepted your identity. A person at {tenant} must decide what you may do ' +
+                'in ORE. Until they decide, your account holds nothing and this page is all ' +
+                'it can show you.',
+            since: 'We asked on',
+            until: 'The request lapses on',
+            untilNever: 'It waits for a decision and does not lapse.',
+            next:
+                'You can sign in and work in ORE as soon as somebody decides. Until then ' +
+                'every other page answers that you hold no access, which is the honest ' +
+                'answer rather than a fault.',
+            lapse:
+                'If nobody answers by that date, the request lapses. Sign in again to ask ' +
+                'once more.',
+            unreadable:
+                'We could not read your request just now, so the dates are missing. Try ' +
+                'again in a moment.',
+            decidedTitle: 'Your account was decided',
+            decidedLead:
+                'Somebody finished the decision on your account. Sign in again to use ORE.',
+            signInAgain: 'Sign in again',
+        },
+        signOff: {
+            title: 'Sign off a sign-up',
+            heading: 'Sign off {name}',
+            noLongerWaits: 'This account is not waiting for a decision.',
+            person: 'Who the person is',
+            personHint: 'What the provider proved when it named them, and when.',
+            stepPerson: 'The person',
+            stepAccess: 'The access',
+            stepRecord: 'The record',
+            stepReview: 'The review',
+            access: 'What the account starts with',
+            record: 'What the record keeps',
+            recordHint: 'The reason and the note outlive the account they are about.',
+            review: 'What approving writes',
+            reviewHint: 'Read your own answer before sending it.',
+            noPartiesHere:
+                'This tenant has no party to place a person in, so it cannot decide this account here.',
+            searchRoles: 'Search the roles',
+            roleGrants: 'what it grants',
+            back: 'Back',
+            next: 'Continue',
         },
         person: {
             tabs: {
@@ -192,6 +242,46 @@ export const en: SourceCatalogue = {
             takeTitle: 'Take {role} away from {name}?',
             takeKept:
                 'The grant is closed, not deleted, so who held the role and when stays on record.',
+            waiting: {
+                badge: 'Pending',
+                banner: '{name} cannot sign in until you decide this sign-up.',
+                review: 'Review',
+                dialogTitle: 'Sign off {name}',
+                evidence: 'How they registered',
+                provider: 'Provider',
+                address: 'Sign-in address',
+                verified: 'verified',
+                unverified: 'not verified',
+                linked: 'Linked',
+                access: 'What the account starts with',
+                accessHint:
+                    'A party is where the person works. A role is what they may do. The account needs at least one party.',
+                parties: 'Parties',
+                chosen: '{count} chosen',
+                searchParties: 'Search the parties',
+                noParty: 'No party matches that search.',
+                roles: 'Roles',
+                rolesHint: 'The roles the person holds from the first day. None is a valid answer.',
+                noRole: 'No role is available.',
+                record: 'What the record keeps',
+                reason: 'Why',
+                note: 'Note',
+                noteHint: 'The record keeps this.',
+                partyRequired: 'Choose at least one party before approving.',
+                reasonRequired: 'Choose the reason this decision is taken for.',
+                noteRequired:
+                    'Give a note before deciding. The record keeps it after the account is gone.',
+                whatWrites: 'What approving writes',
+                writeAccount: 'Account',
+                writeAccountValue: 'Becomes active. The person can sign in.',
+                summaryParties: 'Parties',
+                summaryRoles: 'Roles',
+                summaryNone: 'None',
+                approve: 'Approve',
+                approving: 'Approving…',
+                refuse: 'Refuse',
+                refusing: 'Refusing…',
+            },
         },
         roles: {
             search: 'Find a role',
@@ -506,6 +596,11 @@ export const en: SourceCatalogue = {
             raise: 'Raise the request',
             write: 'Save',
         },
+        signUp: {
+            title: 'Who this request is about',
+            lead: 'The decision is taken on their page, where the parties and the roles are chosen.',
+            open: 'Open {username}',
+        },
         request: {
             title: 'Asks for {role}',
             about: 'About',
@@ -524,6 +619,8 @@ export const en: SourceCatalogue = {
             give: 'Give {role}',
             refuse: 'Refuse',
             hold: 'Hold',
+            decidedElsewhere:
+                "Both decisions are taken on the person's page, where the account and its parties are. This queue routes the request and writes neither.",
             holdReason: 'Why it is held',
             holdReasonHint:
                 'Chosen from the lookup, so the held-over report groups by the reason. Needed to hold.',
@@ -930,10 +1027,6 @@ export const en: SourceCatalogue = {
         passwordInstead: 'or with credentials',
         providersUnreadable:
             'This deployment could not say which providers it offers. Sign in with a password, or reload the page.',
-        awaitingTitle: 'Account waiting for approval',
-        awaitingLead:
-            'Your sign-up waits for an administrator to approve it. Sign in again once it is approved.',
-        awaitingBack: 'Back to sign in',
         providerRefused: 'That sign-in did not finish. Try again, or ask an administrator.',
         server: 'Server',
         serverCpp: 'C++ server',
@@ -5520,6 +5613,86 @@ export const en: SourceCatalogue = {
     },
 
     marketdata: {
+        health: {
+            title: 'Market health',
+            lead: 'Whether the curves, the ladders and the surfaces the platform builds can be trusted.',
+            refresh: 'Refresh',
+            empty: 'No curve, ladder or surface is in use.',
+            all: 'All asset classes',
+            assetClass: { fx: 'FX', rates: 'Interest rates' },
+            kinds: {
+                curve: 'Curves',
+                fx_forward: 'Forward ladders',
+                fx_vol_surface: 'FX volatility surfaces',
+                ir_vol_surface: 'Interest rate volatility surfaces',
+            },
+            kind: {
+                curve: 'Curve',
+                fx_forward: 'Forward ladder',
+                fx_vol_surface: 'FX volatility surface',
+                ir_vol_surface: 'Interest rate volatility surface',
+            },
+            grade: { green: 'Green', amber: 'Amber', red: 'Red', none: 'No health' },
+            count: {
+                green: '{count} green',
+                amber: '{count} amber',
+                red: '{count} red',
+                none: '{count} with no health',
+            },
+            objectCount: { one: '1 object', other: '{count} objects' },
+            noneInUse: 'None in use',
+            ringLabel: '{name}: {green} green, {amber} amber, {red} red, {none} with no health',
+            countsHint: 'A count opens the list of its kind with the health filter set.',
+            measuresTitle: 'Which measure fails, and where',
+            measuresNone: 'Every measure is green in every asset class.',
+            measuresGreen: {
+                one: '1 more measure is green in every asset class and is not listed.',
+                other: '{count} more measures are green in every asset class and are not listed.',
+            },
+            notGreenOf: '{notGreen} of {stated} not green',
+            objectsTitle: 'Objects to open',
+            objectsNone: 'No object is red or amber.',
+            objectsNoneOf: 'No object has this health.',
+            objectsMore: { one: '1 more is not listed.', other: '{count} more are not listed.' },
+            showing: 'Showing: {health}',
+            clear: 'Show red and amber',
+            inherited: 'inherited',
+            thisObject: 'this object',
+            col: {
+                measure: 'Measure',
+                object: 'Object',
+                assetClass: 'Asset class',
+                kind: 'Kind',
+                health: 'Health',
+                party: 'Party',
+                notGreenOn: 'Not green on',
+                source: 'Source of the fault',
+            },
+            measure: {
+                not_built: 'Built',
+                calibration_record_legible: 'Calibration record legible',
+                arbitrage: 'Arbitrage',
+                butterfly_arbitrage: 'Butterfly arbitrage',
+                calendar_arbitrage: 'Calendar arbitrage',
+                other_arbitrage: 'Other arbitrage',
+                cells_incomplete: 'Incomplete cells',
+                cells_within_tolerance: 'Cells within tolerance',
+                discount_factor_positive: 'Discount factors positive',
+                fit_error_worst: 'Worst fit error',
+                forward_floor: 'Forward rates above the floor',
+                forward_jump_worst: 'Worst jump of the forward rate',
+                input_age_newest: 'Age of the newest input',
+                input_age_oldest: 'Age of the oldest input',
+                inputs_after_the_as_of: 'Inputs after the as-of',
+                move_worst: 'Worst move since the prior build',
+                pillars_quoted: 'Pillars with a quote',
+                pillars_unmoved: 'Pillars that did not move',
+                pillars_within_tolerance: 'Pillars within tolerance',
+                repricing_error_worst: 'Worst repricing error',
+                search_converged: 'Search converged',
+                shapes_without_information: 'Shapes without information',
+            },
+        },
         readiness: {
             title: 'Market data readiness',
             lead: "What the market makes of this party's trades at today's date: how many it answers in full, how many it leaves out, and what would settle the rest.",
@@ -7163,6 +7336,13 @@ export const en: SourceCatalogue = {
         area: {
             title: 'Market data',
             lead: 'The prices and curves the platform receives or generates.',
+            groups: {
+                overview: 'Overview',
+                produced: 'What we build',
+                arrivals: 'What arrives',
+                method: 'How we build',
+                sources: 'Where it comes from',
+            },
             screens: {
                 subscriptions: 'Subscriptions',
                 subscriptionsBody:
@@ -9886,6 +10066,10 @@ export const en: SourceCatalogue = {
         sensitivityTemplatesRead: 'see the sensitivity templates',
         sensitivityTemplatesWrite: 'change the sensitivity templates',
         sensitivityTemplatesDelete: 'remove the sensitivity templates',
+        curvePublishesRead: 'Read the published curves',
+        fxForwardPublishesRead: 'Read the published FX forwards',
+        fxVolSurfacePublishesRead: 'Read the published FX volatility surfaces',
+        irVolSurfacePublishesRead: 'Read the published interest rate volatility surfaces',
         marketReadinessRead:
             'see what the market answers of your parties and what would settle the rest',
         cutsRead: 'see the cuts of your parties, and the cut a run priced from',

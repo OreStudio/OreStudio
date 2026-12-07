@@ -1,0 +1,69 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The steps of one call of a write function
+
+start
+:receive the set as one array,
+the mode and the change intent;
+if (more rows than the bound?) then (yes)
+  :refuse: batch_too_large;
+  stop
+endif
+:materialise the set in a table
+that lives for the call, and analyse it;
+partition "Validation, in the order of the trigger contract" {
+  if (a row outside the caller's tenant or party?) then (yes)
+    :refuse the set;
+    stop
+  endif
+  if (a reference, a change reason or an actor\nthe model's rules reject?) then (yes)
+    :refuse the set;
+    stop
+  endif
+  if (a key twice in the set?) then (yes)
+    :refuse the set;
+    stop
+  endif
+}
+partition "Claims and versions" {
+  :lock the current rows of the set's keys, in key order;
+  if (a claim the current rows do not meet?) then (yes)
+    :refuse: already_exists or version_conflict;
+    stop
+  endif
+  :assign each key its next version;
+}
+:drop the rows the table already holds unchanged;
+:close the current row of each changed key,
+in one UPDATE;
+:insert the new current rows, in one INSERT;
+if (a child of a composite entity?) then (yes)
+  :touch each distinct parent once,\nthrough the parent's write function;
+endif
+if (rows written <= 20?) then (yes)
+  :one notice per row, naming its key;
+else (no)
+  :one notice per tenant and party,
+  naming no key;
+endif
+:return the count of each action;
+stop
+
+@enduml

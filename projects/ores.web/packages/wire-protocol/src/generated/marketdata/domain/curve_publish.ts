@@ -49,6 +49,7 @@ export interface CurvePublish {
     superseded_at: string | null;
     superseded_by_request_id: string | null;
     superseded_as_of: string | null;
+    health_pillars: string;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

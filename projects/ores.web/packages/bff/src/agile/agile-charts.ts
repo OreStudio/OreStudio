@@ -19,6 +19,7 @@
  *
  */
 
+import { toWireDate } from '@ores/wire-protocol';
 import { findSection, parseOrg } from '@ores/org';
 import { parseSprint, parseTask, type AgileState, type StoryFiles } from './agile-model.js';
 
@@ -109,7 +110,7 @@ export function doneDates(storyText: string): string[] {
 }
 
 function addDays(date: string, days: number): string {
-    return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+    return toWireDate(new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS));
 }
 
 export interface ChartsInput {

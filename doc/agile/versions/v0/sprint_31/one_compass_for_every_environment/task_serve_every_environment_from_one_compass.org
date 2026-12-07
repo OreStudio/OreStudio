@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: B0E5C08A-4155-49A4-9B41-FBAAC152EC63
+:END:
+#+title: Task: Serve every environment from one compass
+#+description: Every environment takes its own port range, so compass is expected to take a port of its own in each; one compass answers for all of them at once instead.
+#+type: task
+#+level: s1
+#+filetags: :one_compass_for_every_environment:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Run one compass service on one port for the machine, and point every environment at it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] |
+| Now          | The port arithmetic is worked out and recorded; nothing is configured or started. |
+| Waiting on   | The fleet to agree where the port sits: above the environment band, below it, or a reserved base. |
+| Next         | Agree the port, add it to the format as a version, then run and start the service. |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- One port is reserved for compass, outside an environment's offset range, and every environment reads it.
+- The environment file states that port once, and two environments on one machine do not both start a compass.
+- A search from any environment answers with the documents of the environment that asked.
+
+* Plan
+
+The port arithmetic first, because it decides whether there is a port to take at
+all. An environment's ports are offsets from =ORES_BASE_PORT=, and the format
+states seven of them, the widest being =ORES_TEST_OIDC_PORT= at 120. Slots are
+200 wide from =BASE_PORT_START = 20000=, and the machine's ten checkouts sit at
+20000 through 21800, so an environment spends 0 to 120 of its slot and leaves 79
+ports inside somebody else's slot spare. A compass port placed in that spare gap
+would be one environment's slot taken by a machine-wide service, which is how a
+second environment ends up binding it, so the port has to sit outside the whole
+band of 64 slots that 20000 plus 200-wide steps yields: 20000 to 32799.
+
+Three ways to place it, none chosen yet, and the story asks the fleet to agree:
+above the band, below it, or a reserved base claimed at provisioning so that
+provisioning skips it. Above is simplest to reason about and leaves the
+provisioner untouched; below risks a collision with a system port, and a reserved
+base keeps one number for everything but makes the environment band smaller.
+
+The rest follows the port. The environment file gains one variable for it, which
+is a format version with its own =compass-ng env version new= record, and every
+environment regenerates. Then the service: nothing yet starts a compass on this
+machine, so the task needs a decision on whether the fleet runs it as a unit like
+the other services or the person starts it, and either way two environments must
+not both start one — the second start has to notice the first and leave it alone.
+
+Not started: nothing has been configured or started. =compass-ng db status=
+answers that no database is configured, so =sync= has never run here and =serve=
+has never answered; the acceptance about a search from any environment cannot be
+exercised until it has.
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

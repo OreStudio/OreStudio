@@ -25,9 +25,9 @@ import { curvesCsv, curvesOf, pillarsOf, slopeOf, type PillarTick } from './irTi
 import { curveStyle } from './IrTicksPanel.js';
 
 /** The instants of a feed's batches, which the server writes in the one wire spelling. */
-const T0 = wireTimestamp('2026-10-11 08:59:00Z');
-const T1 = wireTimestamp('2026-10-11 09:00:00Z');
-const T2 = wireTimestamp('2026-10-11 09:01:00Z');
+const T0 = wireTimestamp('2026-10-11T08:59:00Z');
+const T1 = wireTimestamp('2026-10-11T09:00:00Z');
+const T2 = wireTimestamp('2026-10-11T09:01:00Z');
 
 const tick = (at: WireTimestamp, value: number): PillarTick => ({ at, value, uri: '' });
 
@@ -83,7 +83,7 @@ describe('the CSV of the curves', () => {
             ],
             [{ at: T1, rates: [0.01, 0.02] }],
         );
-        expect(csv).toBe('source,time,SPOT-3M,SPOT-5Y\nusd.sofr,2026-10-11 09:00:00Z,0.01,0.02\n');
+        expect(csv).toBe('source,time,SPOT-3M,SPOT-5Y\nusd.sofr,2026-10-11T09:00:00Z,0.01,0.02\n');
     });
 });
 

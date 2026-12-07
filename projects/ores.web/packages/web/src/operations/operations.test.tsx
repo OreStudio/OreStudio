@@ -151,9 +151,9 @@ const READY: BootstrapState = {
 function gridSeriesView(overrides: Partial<GridSeriesView['grid']> = {}): GridSeriesView {
     const none = [0, 0, 0, 0];
     return {
-        read_at: '2026-10-04 14:31:02Z',
+        read_at: '2026-10-04T14:31:02Z',
         range: '1h',
-        start_time: '2026-10-04 14:00:00Z',
+        start_time: '2026-10-04T14:00:00Z',
         bucket_seconds: 60,
         bucket_count: 4,
         grid: {
@@ -213,7 +213,7 @@ function withProviders(
                           description: '',
                           permissionCodes: [...permissionCodes],
                           givenBy: 'system',
-                          givenAt: '2026-10-05 09:30:00Z',
+                          givenAt: '2026-10-05T09:30:00Z',
                           reasonCode: 'access.initial',
                           commentary: '',
                       },
@@ -297,7 +297,7 @@ function rosterRow(overrides: Partial<ServiceRosterRow> = {}): ServiceRosterRow 
         instance_id: '91b0f33d-4b32-4f65-8809-2d3e4f506172',
         host_id: null,
         version: 'v0.0.25',
-        sampled_at: '2026-10-04 14:32:00Z',
+        sampled_at: '2026-10-04T14:32:00Z',
         age_seconds: 6,
         ...overrides,
     };
@@ -329,7 +329,7 @@ function gridNode(overrides: Partial<GridNodeRow> = {}): GridNodeRow {
 /** The grid view as the BFF answers it. */
 function gridView(overrides: Partial<GridView> = {}): GridView {
     return {
-        sampled_at: '2026-10-04 14:31:02Z',
+        sampled_at: '2026-10-04T14:31:02Z',
         total_hosts: 6,
         online_hosts: 5,
         idle_hosts: 2,
@@ -349,7 +349,7 @@ function busSample(
     overrides: Partial<BusView['samples'][number]> = {},
 ): BusView['samples'][number] {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         in_msgs: 1_240_512,
         out_msgs: 3_410_882,
         in_bytes: 220_200_960,
@@ -366,7 +366,7 @@ function busStream(
     overrides: Partial<BusView['streams'][number]> = {},
 ): BusView['streams'][number] {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         stream_name: 'ORES_TRADES',
         messages: 12_004,
         bytes: 88_080_384,
@@ -378,11 +378,11 @@ function busStream(
 /** The message bus view as the BFF answers it, newest sample first. */
 function busView(overrides: Partial<BusView> = {}): BusView {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         samples: [
             busSample(),
             busSample({
-                sampled_at: '2026-10-04 14:11:00Z',
+                sampled_at: '2026-10-04T14:11:00Z',
                 in_msgs: 1_234_002,
                 out_msgs: 3_398_144,
                 in_bytes: 209_715_200,
@@ -391,7 +391,7 @@ function busView(overrides: Partial<BusView> = {}): BusView {
                 mem_bytes: 85_983_232,
             }),
             busSample({
-                sampled_at: '2026-10-04 14:01:00Z',
+                sampled_at: '2026-10-04T14:01:00Z',
                 in_msgs: 1_228_110,
                 out_msgs: 3_392_011,
                 in_bytes: 208_666_624,
@@ -411,7 +411,7 @@ function logEntry(
 ): LogsView['entries'][number] {
     return {
         id: '11111111-1111-4111-8111-111111111111',
-        timestamp: '2026-10-04 14:31:02Z',
+        timestamp: '2026-10-04T14:31:02Z',
         source: 'server',
         source_name: 'ores.compute.service',
         session_id: null,
@@ -420,7 +420,7 @@ function logEntry(
         component: 'ores.compute.poller',
         message: 'fetch failed, retrying',
         tag: 'compute.fetch',
-        recorded_at: '2026-10-04 14:31:03Z',
+        recorded_at: '2026-10-04T14:31:03Z',
         ...overrides,
     };
 }
@@ -428,18 +428,18 @@ function logEntry(
 /** The logs view as the BFF answers it: a page, and the total it matches. */
 function logsView(overrides: Partial<LogsView> = {}): LogsView {
     return {
-        read_at: '2026-10-04 14:32:12Z',
+        read_at: '2026-10-04T14:32:12Z',
         entries: [
             logEntry(),
             logEntry({
                 id: '22222222-2222-4222-8222-222222222222',
-                timestamp: '2026-10-04 14:30:58Z',
+                timestamp: '2026-10-04T14:30:58Z',
                 level: 'warn',
                 message: 'retrying fetch after timeout',
             }),
             logEntry({
                 id: '33333333-3333-4333-8333-333333333333',
-                timestamp: '2026-10-04 14:30:44Z',
+                timestamp: '2026-10-04T14:30:44Z',
                 level: 'info',
                 source_name: 'ores.iam.service',
                 component: 'ores.iam.auth',
@@ -1216,7 +1216,7 @@ describe('the message bus screen', () => {
     });
 
     it('states a sample time labelled UTC, and measures memory and bytes in MB', () => {
-        expect(busSampleTime('2026-10-04 14:31:45Z')).toBe('14:31:45 UTC');
+        expect(busSampleTime('2026-10-04T14:31:45Z')).toBe('14:31:45 UTC');
         expect(busSampleTime(null)).toBeUndefined();
         expect(busSampleTime('')).toBeUndefined();
         expect(busSampleTime('not a time')).toBeUndefined();
@@ -1368,7 +1368,7 @@ describe('the telemetry logs screen', () => {
     });
 
     it('states entry times in UTC, and paints the levels the store holds', () => {
-        expect(logTime('2026-10-04 14:31:02Z')).toBe('14:31:02 UTC');
+        expect(logTime('2026-10-04T14:31:02Z')).toBe('14:31:02 UTC');
         expect(logTime(null)).toBeUndefined();
         expect(logTime('')).toBeUndefined();
         expect(logTime('not a time')).toBeUndefined();
@@ -1847,7 +1847,7 @@ function usageGroup(overrides: Partial<GridUsageView['groups'][number]> = {}) {
 
 function usageView(overrides: Partial<GridUsageView> = {}): GridUsageView {
     return {
-        read_at: '2026-10-12 10:00:00Z',
+        read_at: '2026-10-12T10:00:00Z',
         group_kind: 'tenant',
         groups: [usageGroup()],
         ...overrides,

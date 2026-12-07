@@ -35,7 +35,7 @@ TEST_CASE("make_timepoint_places_the_parts_in_utc", "[faker]") {
 
     ORES_LOG_SEV(lg, info) << "Time point: " << ores::platform::time::datetime::to_iso8601_utc(tp);
 
-    CHECK(ores::platform::time::datetime::to_iso8601_utc(tp) == "2024-03-15 13:45:30.000000Z");
+    CHECK(ores::platform::time::datetime::to_iso8601_utc(tp) == "2024-03-15T13:45:30.000000Z");
 }
 
 TEST_CASE("make_timepoint_defaults_the_time_of_day_to_midnight", "[faker]") {
@@ -43,7 +43,7 @@ TEST_CASE("make_timepoint_defaults_the_time_of_day_to_midnight", "[faker]") {
 
     const auto tp = datetime::make_timepoint(2024, 3, 15);
 
-    CHECK(ores::platform::time::datetime::to_iso8601_utc(tp) == "2024-03-15 00:00:00.000000Z");
+    CHECK(ores::platform::time::datetime::to_iso8601_utc(tp) == "2024-03-15T00:00:00.000000Z");
 }
 
 TEST_CASE("past_timepoint_stays_inside_the_declared_window", "[faker]") {
@@ -64,7 +64,7 @@ TEST_CASE("past_string_is_a_database_timestamp_between_1970_and_2038", "[faker]"
 
     // to_db_string keeps the six-digit fraction, because the database column
     // keeps it too.
-    const std::regex shape(R"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6})");
+    const std::regex shape(R"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6})");
 
     for (int i = 0; i < 20; ++i) {
         const auto s = datetime::past_string();

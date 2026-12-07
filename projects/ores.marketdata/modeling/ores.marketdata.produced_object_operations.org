@@ -1,0 +1,609 @@
+:PROPERTIES:
+:ID: C80E7AC7-5C88-40E9-80C2-82127256D9CE
+:ores.cpp.wire-codec.enabled: true
+:ores.cpp.shell-command.enabled: true
+:END:
+#+title: ores.marketdata.produced_object_operations
+#+description: Codegen operation model for the read of what a party's market is made of: every curve, forward ladder and volatility surface in use, each with the health of its build.
+#+type: ores.codegen.operation
+#+component: marketdata
+#+subcomponent: api
+#+entity_singular: produced_object_operation
+#+namespace: ores::marketdata::messaging
+#+brief: The read of a party's produced objects with their health.
+#+filetags: :model:operation:marketdata:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+The read behind the Latent market screen. A produced object is a set the
+publication lifecycle put in use: a curve, an FX forward ladder, an FX
+volatility surface or an interest rate volatility surface. One request answers
+them together, because the screen asks one question of all four kinds: what the
+market is made of, and how far each part can be trusted.
+
+Each object carries the health of its build. The health is derived when the
+object is read, from what the build stored, and is not stored itself: a change
+of the grading rule then changes every answer at once. A kind whose build
+states no measure yet answers the health =none=.
+
+An object is no healthier than the produced objects it reads. It states two
+grades: its own, from its measures, and the grade a person can trust it by,
+which is the worse of its own and of every fault it inherits. Each inherited
+issue names the object in which the fault arose.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <cstdint>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** produced_measure
+
+#+begin_src cpp :name comment
+/**
+ * @brief One thing a build measures of itself: a value against a limit, with a grade.
+ */
+#+end_src
+
+*** code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The stable name of the measure, such as fit_error_worst.
+ */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+*** limit
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+*** sense
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Which side of its limit the value must stay on: `at_most` or `at_least`.
+ */
+#+end_src
+
+*** unit
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the value counts or is measured in, such as volatility or pillars.
+ */
+#+end_src
+
+*** grade
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `green`, `amber` or `red`.
+ */
+#+end_src
+
+*** where
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The points of the object the measure names. Empty for a green measure.
+ */
+#+end_src
+
+** produced_series
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series a set was written to. Both fields are empty for a kind that writes none.
+ */
+#+end_src
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address of the series.
+ */
+#+end_src
+
+** produced_object_ref
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name of another produced object, with what a screen needs to open it.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** subject_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name a person knows the object by. The subject where the object has no set
+ * in use.
+ */
+#+end_src
+
+*** in_use
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the object has a set in use. An input with none makes its readers red.
+ */
+#+end_src
+
+** produced_inherited_issue
+
+#+begin_src cpp :name comment
+/**
+ * @brief A fault an object takes from an object it reads, with where the fault arose.
+ */
+#+end_src
+
+*** source
+:PROPERTIES:
+:cpp_type: produced_object_ref
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The object in which the fault arose, which is the one to repair.
+ */
+#+end_src
+
+*** measure
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The measure of the source that is not green, or `not_built`.
+ */
+#+end_src
+
+*** grade
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** chain
+:PROPERTIES:
+:cpp_type: std::vector<produced_object_ref>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shortest path from the object to the source: it starts at the input the
+ * object reads and ends at the source.
+ */
+#+end_src
+
+** produced_object
+
+#+begin_src cpp :name comment
+/**
+ * @brief One produced object in use, with the health of its build.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+ */
+#+end_src
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `fx` or `rates`.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name a person knows the object by: the curve's or the blueprint's name, or the
+ * pair of a forward ladder.
+ */
+#+end_src
+
+*** subject_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the object is a set of: a bootstrap configuration, a blueprint or a pair.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The publish record that put the set in use.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** party
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party's short code, for a row a person reads.
+ */
+#+end_src
+
+*** series
+:PROPERTIES:
+:cpp_type: produced_series
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series the set was written to, so a screen links the stored data.
+ */
+#+end_src
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant the build read its inputs at.
+ */
+#+end_src
+
+*** built_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant the set was put in use.
+ */
+#+end_src
+
+*** health
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How far a person can trust the object: `green`, `amber` or `red`, the worse of
+ * its own grade and of every issue it inherits. `none` when the build states no measure
+ * and the object inherits nothing.
+ */
+#+end_src
+
+*** own_health
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The grade of the object's own build, from its measures. `none` when the build
+ * states no measure.
+ */
+#+end_src
+
+*** measures
+:PROPERTIES:
+:cpp_type: std::vector<produced_measure>
+:END:
+
+*** inputs
+:PROPERTIES:
+:cpp_type: std::vector<produced_object_ref>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The produced objects the object reads.
+ */
+#+end_src
+
+*** inherited
+:PROPERTIES:
+:cpp_type: std::vector<produced_inherited_issue>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The faults the object takes from what it reads, at any depth.
+ */
+#+end_src
+
+** produced_health_count
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many objects of one asset class and kind have one health.
+ */
+#+end_src
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** health
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** count
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+** produced_measure_count
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many objects of one asset class state a measure, and how many are not green
+ * on it.
+ */
+#+end_src
+
+*** code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** stated
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** not_green
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+** list_produced_objects_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.list_produced_objects
+:response: list_produced_objects_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The produced objects in use that the filters select, the least healthy first.
+ *
+ * The total is the size of the whole filtered set and not of the page, so a
+ * screen can page without a second read.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party whose objects are wanted. Empty asks across the parties the caller can
+ * see.
+ */
+#+end_src
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `fx` or `rates`. Empty asks for both.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One kind of object. Empty asks for every kind.
+ */
+#+end_src
+
+*** health
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One health. Empty asks for every health.
+ */
+#+end_src
+
+*** search
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Text the name must hold, matched without case. Empty matches every object.
+ */
+#+end_src
+
+*** offset
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** limit
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 50
+:END:
+
+** list_produced_objects_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief A page of produced objects, red first, then amber, then by name.
+ */
+#+end_src
+
+*** objects
+:PROPERTIES:
+:cpp_type: std::vector<produced_object>
+:END:
+
+*** total
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** health_counts
+:PROPERTIES:
+:cpp_type: std::vector<produced_health_count>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The objects by asset class, kind and health. The counts are of the set every
+ * filter but the health selects, so a screen states each health beside the one it shows.
+ */
+#+end_src
+
+*** measure_counts
+:PROPERTIES:
+:cpp_type: std::vector<produced_measure_count>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Each measure by asset class, over the same set as the health counts: the objects
+ * that state it and the ones not green on it.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason a read was refused. Empty on success.
+ */
+#+end_src

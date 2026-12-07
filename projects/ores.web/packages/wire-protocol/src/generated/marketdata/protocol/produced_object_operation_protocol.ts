@@ -1,0 +1,252 @@
+/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+/**
+ * AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * Template: ts_protocol.ts.mustache
+ * To modify, update the template and regenerate.
+ */
+/**
+ * @brief One thing a build measures of itself: a value against a limit, with a grade.
+ */
+export interface ProducedMeasure {
+    /**
+     * @brief The stable name of the measure, such as fit_error_worst.
+     */
+    code: string;
+    value: number;
+    limit: number;
+    /**
+     * @brief Which side of its limit the value must stay on: `at_most` or `at_least`.
+     */
+    sense: string;
+    /**
+     * @brief What the value counts or is measured in, such as volatility or pillars.
+     */
+    unit: string;
+    /**
+     * @brief `green`, `amber` or `red`.
+     */
+    grade: string;
+    /**
+     * @brief The points of the object the measure names. Empty for a green measure.
+     */
+    where: string[];
+}
+
+/**
+ * @brief The series a set was written to. Both fields are empty for a kind that writes none.
+ */
+export interface ProducedSeries {
+    id: string;
+    /**
+     * @brief The address of the series.
+     */
+    uri: string;
+}
+
+/**
+ * @brief The name of another produced object, with what a screen needs to open it.
+ */
+export interface ProducedObjectRef {
+    kind: string;
+    subject_id: string;
+    party_id: string;
+    /**
+     * @brief The name a person knows the object by. The subject where the object has no set
+     * in use.
+     */
+    name: string;
+    /**
+     * @brief Whether the object has a set in use. An input with none makes its readers red.
+     */
+    in_use: boolean;
+}
+
+/**
+ * @brief A fault an object takes from an object it reads, with where the fault arose.
+ */
+export interface ProducedInheritedIssue {
+    /**
+     * @brief The object in which the fault arose, which is the one to repair.
+     */
+    source: ProducedObjectRef;
+    /**
+     * @brief The measure of the source that is not green, or `not_built`.
+     */
+    measure: string;
+    grade: string;
+    /**
+     * @brief The shortest path from the object to the source: it starts at the input the
+     * object reads and ends at the source.
+     */
+    chain: ProducedObjectRef[];
+}
+
+/**
+ * @brief One produced object in use, with the health of its build.
+ */
+export interface ProducedObject {
+    /**
+     * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+     */
+    kind: string;
+    /**
+     * @brief `fx` or `rates`.
+     */
+    asset_class: string;
+    /**
+     * @brief The name a person knows the object by: the curve's or the blueprint's name, or the
+     * pair of a forward ladder.
+     */
+    name: string;
+    /**
+     * @brief What the object is a set of: a bootstrap configuration, a blueprint or a pair.
+     */
+    subject_id: string;
+    /**
+     * @brief The publish record that put the set in use.
+     */
+    publish_id: string;
+    party_id: string;
+    /**
+     * @brief The party's short code, for a row a person reads.
+     */
+    party: string;
+    /**
+     * @brief The series the set was written to, so a screen links the stored data.
+     */
+    series: ProducedSeries;
+    /**
+     * @brief The instant the build read its inputs at.
+     */
+    as_of: string;
+    /**
+     * @brief The instant the set was put in use.
+     */
+    built_at: string;
+    /**
+     * @brief How far a person can trust the object: `green`, `amber` or `red`, the worse of
+     * its own grade and of every issue it inherits. `none` when the build states no measure
+     * and the object inherits nothing.
+     */
+    health: string;
+    /**
+     * @brief The grade of the object's own build, from its measures. `none` when the build
+     * states no measure.
+     */
+    own_health: string;
+    measures: ProducedMeasure[];
+    /**
+     * @brief The produced objects the object reads.
+     */
+    inputs: ProducedObjectRef[];
+    /**
+     * @brief The faults the object takes from what it reads, at any depth.
+     */
+    inherited: ProducedInheritedIssue[];
+}
+
+/**
+ * @brief How many objects of one asset class and kind have one health.
+ */
+export interface ProducedHealthCount {
+    asset_class: string;
+    kind: string;
+    health: string;
+    count: number;
+}
+
+/**
+ * @brief How many objects of one asset class state a measure, and how many are not green
+ * on it.
+ */
+export interface ProducedMeasureCount {
+    code: string;
+    asset_class: string;
+    stated: number;
+    not_green: number;
+}
+
+/**
+ * @brief The produced objects in use that the filters select, the least healthy first.
+ *
+ * The total is the size of the whole filtered set and not of the page, so a
+ * screen can page without a second read.
+ */
+export interface ListProducedObjectsRequest {
+    /**
+     * @brief The party whose objects are wanted. Empty asks across the parties the caller can
+     * see.
+     */
+    party_id: string;
+    /**
+     * @brief `fx` or `rates`. Empty asks for both.
+     */
+    asset_class: string;
+    /**
+     * @brief One kind of object. Empty asks for every kind.
+     */
+    kind: string;
+    /**
+     * @brief One health. Empty asks for every health.
+     */
+    health: string;
+    /**
+     * @brief Text the name must hold, matched without case. Empty matches every object.
+     */
+    search: string;
+    offset: number;
+    limit: number;
+}
+
+/**
+ * @brief A page of produced objects, red first, then amber, then by name.
+ */
+export interface ListProducedObjectsResponse {
+    objects: ProducedObject[];
+    total: number;
+    /**
+     * @brief The objects by asset class, kind and health. The counts are of the set every
+     * filter but the health selects, so a screen states each health beside the one it shows.
+     */
+    health_counts: ProducedHealthCount[];
+    /**
+     * @brief Each measure by asset class, over the same set as the health counts: the objects
+     * that state it and the ones not green on it.
+     */
+    measure_counts: ProducedMeasureCount[];
+    success: boolean;
+    /**
+     * @brief The reason a read was refused. Empty on success.
+     */
+    message: string;
+}
+
+export const subjects = {
+    list_produced_objects_request: 'marketdata.v1.ops.list_produced_objects',
+} as const;
+/**
+ * Whether a message needs an established session first. An operation that
+ * produces the session cannot present one, so a client reads this rather than
+ * assuming every call carries a token.
+ */
+export const requiresSession = {
+    list_produced_objects_request: true,
+} as const;

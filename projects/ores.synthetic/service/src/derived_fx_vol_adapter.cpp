@@ -57,6 +57,13 @@ constexpr int stored_chunk_days = 120;
 /// well under the broker's megabyte.
 constexpr std::size_t write_batch = ores::utility::domain::max_batch_size;
 
+/**
+ * The refusals of a pair's levels that reading again cannot change: the party's publishers
+ * cannot express the pair. A pair whose fixings have stopped or not yet arrived may still come.
+ */
+const std::set<std::string> underivable_codes{
+    "pair_invalid", "pair_unserved", "fixing_sources_invalid", "fixing_item_missing"};
+
 /// An id read from text, or nothing for text that is not one.
 std::optional<boost::uuids::uuid> uuid_of(const std::string& text) {
     try {
@@ -92,7 +99,7 @@ derived_fx_vol_adapter::~derived_fx_vol_adapter() {
 
 feed::derived_fx_readers derived_fx_vol_adapter::make_readers() {
     return {.levels = [this](const feed::derived_fx_pair& pair, std::chrono::year_month_day to)
-                -> std::expected<feed::dated_series, std::string> {
+                -> std::expected<feed::dated_series, feed::levels_failure> {
                 const auto party = system_party();
                 if (!party)
                     return std::unexpected(party.error());
@@ -105,6 +112,9 @@ feed::derived_fx_readers derived_fx_vol_adapter::make_readers() {
                                                   .days = window_days});
                 if (!levels)
                     return std::unexpected(levels.error());
+                if (const auto& r = levels->result; r.outcome != ores::utility::domain::outcome::ok)
+                    return std::unexpected(feed::levels_failure(
+                        r.code + ": " + r.message, underivable_codes.contains(r.code)));
                 ORES_LOG_SEV(lg(), debug)
                     << "Read " << levels->levels.size() << " level(s) of " << pair.base << "/"
                     << pair.quote << " from " << levels->provider_code << " through "
@@ -164,6 +174,7 @@ feed::derived_fx_store derived_fx_vol_adapter::make_store() {
                  .oresmd_uri = uri,
                  .provider_code = provider_code_,
                  .series_subclass = "volatility",
+                 .probability_measure = std::string(feed::fx_vol_derivation().probability_measure),
                  .derivation_kind = std::string(feed::fx_vol_derivation().code),
                  .derivation_config_id = feed::derived_fx_method_id(),
                  .derivation_config_version = feed::fx_vol_derivation().version},

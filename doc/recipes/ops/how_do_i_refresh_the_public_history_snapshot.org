@@ -1,0 +1,112 @@
+:PROPERTIES:
+:ID: A2241844-DA93-4D63-954D-4A5AC9BF906F
+:END:
+#+title: How do I refresh the public history snapshot?
+#+description: Download the cached publishers' history by provider, read the report, pack the snapshot, and prove the replay on a rebuilt database.
+#+type: recipe
+#+level: cross
+#+filetags: :ops:marketdata:dq:recipe:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+The snapshot is the publishers' answers that the official adapter replays instead of
+asking each publisher again on every new machine. The design is
+[[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]], and the story that builds it is
+[[id:9DF37CEC-3427-4E34-BB07-A08FBB18D591][Replay the public history through the official adapter]].
+
+* Question
+
+How do I refresh the public history snapshot, so that a new environment replays a
+current and correct copy of each cached publisher's answers?
+
+* Answer
+
+Refresh when the horizon is old enough that a new machine fetches a long gap, or when
+a publisher adds or retires a currency. The cache holds the answers the live feed
+would receive: the same request, the same pivot, the body as the publisher sent it.
+
+1. Download each publisher's history. Each tool asks the request the live adapter
+   asks, one calendar year at a time, keeps the years already on disk, fetches the
+   last one again, and follows the publisher's =Retry-After= when it is rate
+   limited. The ECB, the IMF and the TCMB are read through Frankfurter's
+   =/v2/providers/<key>/rates= with the provider's own pivot. The Bank of Canada is
+   read from its Valet API, =/valet/observations/<key>/json=, for the series the
+   =boc-fx= source names in the catalogue. The US Treasury's par yields are read
+   from the Federal Reserve, =/graph/fredgraph.csv=, for the series the catalogue
+   gives the =ustreasury-par-yield= source. That history is one answer, from 1990
+   to today, and it is fetched again on every run: the Fed answers a series that
+   states no day of a window with its whole history, and the one month rate starts
+   in 2001, so one early year cannot be asked for alone. A request that fails
+   therefore keeps nothing of the Fed's history: the tool reports the failure and
+   leaves the answer already on disk as it was, so run it again. The raw answers
+   stay under
+   =build/public_history/<route>/<provider>/=, beside a =manifest.json= that records
+   the URL, the fetch time, the size and the sha256 of each answer.
+
+   #+begin_src sh :results verbatim
+   ./tools/fetch_frankfurter_history.py
+   ./tools/fetch_valet_history.py
+   ./tools/fetch_fred_history.py
+   #+end_src
+
+   Add =--refresh= to fetch every year again, for example when a publisher revised
+   its history. Add =--provider imf= to fetch one Frankfurter provider.
+
+2. Read the report before you use the data. Check, per provider, that no row is off
+   the pivot, that nothing the catalogue reads is missing from the download, and that
+   every currency marked =!= has a gap you can explain, such as a currency the
+   publisher stopped quoting.
+
+   #+begin_src sh :results verbatim
+   cat build/public_history/frankfurter/report.md build/public_history/valet/report.md \
+       build/public_history/fred/report.md
+   #+end_src
+
+   To write the reports again from what is on disk, without a download:
+
+   #+begin_src sh :results verbatim
+   ./tools/fetch_frankfurter_history.py --report-only
+   ./tools/fetch_valet_history.py --report-only
+   ./tools/fetch_fred_history.py --report-only
+   #+end_src
+
+3. Pack the answers into the snapshot SQL, one file per publisher, without parsing
+   them. The tool checks each body against the sha256 its manifest recorded, and the
+   table checks it again as the database loads.
+
+   #+begin_src sh :results verbatim
+   ./tools/pack_public_history.py
+   #+end_src
+
+   Each file, =projects/ores.sql/populate/marketdata/public_history_<code>_answers_populate.sql=,
+   states in its header the answers it holds and their range.
+
+4. Prove the replay on a rebuilt database. Run the local check gate, then provision,
+   bootstrap, accept the publishers' terms and start the fleet, and read the official
+   adapter's log. Each cached source states where the store's fixings stop, how many
+   answers it replayed up to the horizon, and that it reads only the days after the
+   horizon from the publisher.
+
+5. Commit the regenerated SQL with the date of the horizon in the message.
+
+* Script
+
+- =tools/fetch_frankfurter_history.py= downloads the Frankfurter providers and writes their report.
+- =tools/fetch_valet_history.py= downloads the Bank of Canada's Valet answers and writes their report.
+- =tools/fetch_fred_history.py= downloads the US Treasury's par yields from the Federal Reserve and writes their report.
+- =tools/pack_public_history.py= writes the snapshot SQL from the downloads.
+- =projects/ores.sql/populate/marketdata/marketdata_public_history_horizon_populate.sql=
+  reads each dataset's horizon from its answers.
+
+* Tested by
+
+No test covers the download; it is the one step that reaches the network.
+=projects/ores.sql/test/dq_cached_answer_read_test.sql= proves the digest check, the
+paging and the licence refusal of the read, and
+=projects/ores.sql/test/marketdata_public_history_horizon_test.sql= proves each
+horizon against its answers.
+
+* See also
+
+- [[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]] — the design this recipe refreshes.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — why a publisher's own pivot and direction matter.

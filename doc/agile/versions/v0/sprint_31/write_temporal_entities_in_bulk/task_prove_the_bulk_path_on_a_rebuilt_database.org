@@ -1,0 +1,92 @@
+:PROPERTIES:
+:ID: 56CAA099-93C6-48AD-B1ED-6051C61588D9
+:END:
+#+title: Task: Prove the write function on a rebuilt database
+#+description: On a rebuilt database the fixing ingest stores live fixings through the write function, 44,000 replacements through it are timed against the row triggers, and derived-fx-vol publishes.
+#+type: task
+#+level: s1
+#+filetags: :write_temporal_entities_in_bulk:sprint_31:v0:
+#+owner: marco
+#+branch: feature/write-every-set-through-one-write-function
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+On a rebuilt database the fixing ingest stores live fixings through the write function, 44,000 replacements through it are timed against the row triggers, and derived-fx-vol publishes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE |
+| Parent story | [[id:828B84C1-BE59-43D8-BA59-66A32F41AE0B][Write every set of a temporal entity through one generated write function]] |
+| Now          | Proved on a rebuilt database with the services running and Acme provisioned. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-06                               |
+
+* Acceptance
+
+- The measured times, the fixings stored per provider after a live fetch, and the derived-fx-vol run are recorded on the task.
+- The replay of the cached history is proved on its own story, once that branch rebases on this one.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+- 44,000 replacements: 1.75 s through the write function, 15.7 to 18.3 s through the row triggers; the same set again, all unchanged, 0.51 s.
+- One row: 4.0 ms through the write function, 0.6 ms through the trigger.
+- With the services up and Acme provisioned, the ingest stored about 390,000 fixings from 38 sources through 726 calls of the write function, 19.7 s in all; every stored row is current, so no key was written twice.
+- The marketdata log holds no error from the write; seven errors of the usage recorder, a table this work does not touch, are filed as a capture.
+- Derived-fx-vol is not part of this branch; it belongs to the replay story.

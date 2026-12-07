@@ -55,13 +55,6 @@ using ores::service::messaging::has_permission;
 using ores::service::messaging::reply;
 using namespace ores::logging;
 
-/** @brief An instant as the wire states it, or empty where the cut holds none. */
-inline std::string instant_of(const std::optional<std::chrono::system_clock::time_point>& at) {
-    if (!at)
-        return {};
-    return ores::platform::time::datetime::to_iso8601_utc(*at);
-}
-
 /** @brief One row of the list, as the wire states it. */
 inline cut_row row_of(const service::cut_row_view& view) {
     cut_row row;
@@ -75,10 +68,16 @@ inline cut_row row_of(const service::cut_row_view& view) {
     row.scope_code = view.cut.scope_code;
     row.business_centre_code = view.cut.business_centre_code;
     row.taken_by = view.cut.taken_by;
-    row.taken_at = instant_of(view.cut.taken_at);
+    row.taken_at = view.cut.taken_at ?
+                       ores::platform::time::datetime::to_iso8601_utc(*view.cut.taken_at) :
+                       std::string{};
     row.approved_by = view.cut.approved_by;
-    row.approved_at = instant_of(view.cut.approved_at);
-    row.refused_at = instant_of(view.cut.refused_at);
+    row.approved_at = view.cut.approved_at ?
+                          ores::platform::time::datetime::to_iso8601_utc(*view.cut.approved_at) :
+                          std::string{};
+    row.refused_at = view.cut.refused_at ?
+                         ores::platform::time::datetime::to_iso8601_utc(*view.cut.refused_at) :
+                         std::string{};
     row.requires_authorisation = view.cut.requires_authorisation;
     row.output_is_indicative = view.cut.output_is_indicative;
     row.take_ordinal = view.cut.take_ordinal;

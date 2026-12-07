@@ -36,10 +36,6 @@ std::chrono::year_month_day date_of(const std::chrono::system_clock::time_point&
     return std::chrono::year_month_day(std::chrono::floor<std::chrono::days>(tp));
 }
 
-std::string date_text(const std::chrono::system_clock::time_point& tp) {
-    return ores::platform::time::datetime::to_iso8601_date(date_of(tp));
-}
-
 std::string instant_text(const std::chrono::system_clock::time_point& tp) {
     auto text = ores::platform::time::datetime::to_iso8601_utc(tp);
     if (text.size() > 19)
@@ -124,7 +120,7 @@ cut_resolution settle(const std::vector<candidate>& matches,
 
     return refuse("No " + looked_for + " is held for scope " + ctx.scope_code +
                   " at rates centre " + ctx.business_centre_code + " on " +
-                  date_text(ctx.covered_date) + ".");
+                  ores::platform::time::datetime::to_iso8601_date(date_of(ctx.covered_date)) + ".");
 }
 
 /// The candidates whose kind names @p rule and whose instant falls on @p date.

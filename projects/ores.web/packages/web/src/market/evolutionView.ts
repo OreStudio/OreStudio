@@ -26,7 +26,7 @@ import type {
     ListedSeries,
     PointProvenance,
 } from '@ores/contracts';
-import { fromWireTimestamp, type WireTimestamp } from '@ores/wire-protocol/browser';
+import { fromWireTimestamp, wireInstantOf, type WireTimestamp } from '@ores/wire-protocol/browser';
 import { tenorRank } from '../marketdata/curveBlueprintCheck.js';
 
 /** What the person types to name an object. */
@@ -93,12 +93,12 @@ export function identityOf(form: IdentityForm): IdentityResult {
 
 /** A day the person picked, as the first second it holds on the wire. */
 export function startOfDay(day: string): string {
-    return `${day} 00:00:00Z`;
+    return wireInstantOf(day, '00:00:00');
 }
 
 /** A day the person picked, as the last second it holds on the wire. */
 export function endOfDay(day: string): string {
-    return `${day} 23:59:59Z`;
+    return wireInstantOf(day, '23:59:59');
 }
 
 /** The range the two days state, or why they state none. */

@@ -21,10 +21,11 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isWireTimestamp } from '@ores/wire-protocol';
+import { isWireTimestamp, toWireTimestamp } from '@ores/wire-protocol';
 import { subjects } from '@ores/wire-protocol/generated/marketdata/protocol/operations_protocol';
 import { subjects as publishedCurves } from '@ores/wire-protocol/generated/marketdata/protocol/published_curves_operations_protocol';
 import { subjects as fxForwards } from '@ores/wire-protocol/generated/marketdata/protocol/fx_forward_operation_protocol';
+import { subjects as producedObjects } from '@ores/wire-protocol/generated/marketdata/protocol/produced_object_operation_protocol';
 import { subjects as marketSeriesSubjects } from '@ores/wire-protocol/generated/marketdata/protocol/market_series_protocol';
 import { HttpFailure } from './errors.js';
 import { NO_ORDER, input, resultSchema } from './refdata-calls.js';
@@ -54,7 +55,7 @@ import type { LiveSession } from './sessions.js';
  * replaces the range. So this value reaches the server only where the server
  * ignores it. The evolution tests pin that.
  */
-const NO_INSTANT = '1970-01-01 00:00:00Z';
+const NO_INSTANT = toWireTimestamp(new Date(0));
 
 /** The most instants a caller may state, so a request cannot ask for an unbounded matrix. */
 export const MAX_STATED_INSTANTS = 500;
@@ -246,6 +247,24 @@ async function call(
     );
 }
 
+/**
+ * The produced objects in use, with the health of each. Every filter is
+ * optional, and an empty one asks for all. The server caps the page at the
+ * same five hundred.
+ *
+ * The asset classes, the kinds and the healths are the server's own words. A
+ * word the server adds is refused here until it is added to these lists.
+ */
+const producedObjectsBody = z.strictObject({
+    party_id: z.union([z.uuid(), z.literal('')]).default(''),
+    asset_class: z.enum(['', 'fx', 'rates']).default(''),
+    kind: z.enum(['', 'curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface']).default(''),
+    health: z.enum(['', 'green', 'amber', 'red', 'none']).default(''),
+    search: z.string().trim().max(200).default(''),
+    offset: z.int().min(0).default(0),
+    limit: z.int().min(1).max(500).default(50),
+});
+
 const fxForwardLadderBody = z.strictObject({
     pair_code: word,
     as_of: instant,
@@ -281,6 +300,8 @@ export function registerCurveRoutes(
                         id_one_of: stated ? body.ids : null,
                         provider_code: null,
                         provider_code_one_of: null,
+                        probability_measure: null,
+                        probability_measure_one_of: null,
                     },
                     as_of: null,
                 },
@@ -411,6 +432,15 @@ export function registerCurveRoutes(
         const session = requireSession(request);
         const body = input(fxForwardLadderBody, request.body);
         return call(session, fxForwards.get_published_fx_forward_request, body);
+    });
+
+    // The curves, the ladders and the surfaces in use, each with its health and
+    // what it inherits, and the counts of the whole set. The server reads only
+    // the kinds the session may read.
+    server.post('/api/marketdata/produced-objects', async (request) => {
+        const session = requireSession(request);
+        const body = input(producedObjectsBody, request.body ?? {});
+        return call(session, producedObjects.list_produced_objects_request, body);
     });
 
     // Takes a published set out of use. The server decides who may, so the route

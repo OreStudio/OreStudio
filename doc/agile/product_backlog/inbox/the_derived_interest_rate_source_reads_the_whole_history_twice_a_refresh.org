@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: 60159A60-805B-41F5-9150-BCBD15705BFA
+:END:
+#+title: The derived interest rate source reads the whole history twice a refresh
+#+description: The derived interest rate source reads all 97,920 USD term fixings twice on every refresh, once to send and once to keep, and takes 1.4s to 4.0s each time to conclude that the day is already held.
+#+type: capture
+#+level: cross
+#+filetags: :capture:marketdata:ir:synthetic:performance:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The derived interest rate source asks the store whether the day is already
+held before it reads the term fixings, and reads them once for a refresh that
+both sends and keeps. Today =derived_ir_vol_feed::refresh= and
+=derived_ir_vol_feed::persist= each call =derive=, which reads every term
+series of the currency from its first day.
+
+* Why
+
+Measured 2026-12-06 on a fresh Acme tenant at =3ebd9c2bb8=, in
+=ores.synthetic.service.0.log=: after the first surface was kept, every
+refresh logged "reads USD from" twice and then "kept nothing in 1.5s, over 1
+day(s) already held; read 11 series, 97920 point(s) in 1.4s". Twelve refreshes
+in nine minutes took between 1.4s and 4.0s each, and none wrote a row.
+
+The cost grows with every currency that gains a government curve and with
+every day of history, and it is paid for an answer that is known before the
+read: the day the store's term series reach, and whether the surface of that
+day is held. The volatility of a pillar is read from a window of returns, so
+the derivation needs the window and not thirty-seven years.
+
+Nothing is wrong with the values. The same runs show the source refusing a
+term whose history stops short by name, and replacing a surface of ten terms
+with one of eleven once the eleventh arrived.
+
+* References
+
+- =projects/ores.synthetic/api/src/feeds/derived_ir_vol_feed.cpp=
+- =projects/ores.synthetic/service/src/derived_ir_vol_adapter.cpp=
+
+* See also
+
+- [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]], whose runs measured this.

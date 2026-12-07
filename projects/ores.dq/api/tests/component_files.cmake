@@ -31,6 +31,7 @@ set(files
     "badge_severity_protocol_codec_roundtrip_tests.cpp"
     "bundle_publish_plan_protocol_codec_roundtrip_tests.cpp"
     "bundle_roster_protocol_codec_roundtrip_tests.cpp"
+    "cached_answer_protocol_codec_roundtrip_tests.cpp"
     "catalog_codec_roundtrip_tests.cpp"
     "catalog_protocol_codec_roundtrip_tests.cpp"
     "change_reason_category_codec_roundtrip_tests.cpp"

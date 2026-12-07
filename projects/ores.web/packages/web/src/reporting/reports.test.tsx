@@ -78,8 +78,8 @@ const DAILY_ROW = {
     stateName: 'completed',
     latestRun: {
         id: RUN,
-        startedAt: wireTimestamp('2026-10-17 08:00:00.000000Z'),
-        completedAt: wireTimestamp('2026-10-17 08:00:12.500000Z'),
+        startedAt: wireTimestamp('2026-10-17T08:00:00.000000Z'),
+        completedAt: wireTimestamp('2026-10-17T08:00:12.500000Z'),
         errors: 3,
         warnings: 2,
         errorsByPhase: [
@@ -87,7 +87,7 @@ const DAILY_ROW = {
             { phase: 'preprocess' as const, errors: 1, warnings: 0 },
         ],
     },
-    nextFireAt: wireTimestamp('2026-10-18 09:00:00.000000Z'),
+    nextFireAt: wireTimestamp('2026-10-18T09:00:00.000000Z'),
 };
 
 const AUDIT_ROW = {
@@ -160,7 +160,7 @@ const DETAIL: ReportDetail = {
         performed_by: 'priya',
         change_reason_code: 'common.non_material_update',
         change_commentary: '',
-        recorded_at: '2026-10-17 08:00:00.000000Z',
+        recorded_at: '2026-10-17T08:00:00.000000Z',
     },
 };
 
@@ -732,7 +732,7 @@ const CONFIGURATION: ConfigurationDetail = {
         performed_by: 'priya',
         change_reason_code: 'common.new_record',
         change_commentary: 'Seed',
-        recorded_at: '2026-10-17 08:00:00.000000Z',
+        recorded_at: '2026-10-17T08:00:00.000000Z',
     },
     analytics: [
         { code: 'npv', name: 'Net present value', active: true },

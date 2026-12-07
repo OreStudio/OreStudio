@@ -1,0 +1,139 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+ * Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ */
+#ifndef ORES_MARKETDATA_SERVICE_APP_PRODUCED_OBJECT_READER_HPP
+#define ORES_MARKETDATA_SERVICE_APP_PRODUCED_OBJECT_READER_HPP
+
+#include "ores.database/domain/context_fwd.hpp"
+#include "ores.marketdata.api/messaging/produced_object_operation_protocol.hpp"
+#include "ores.marketdata.service/app/derived_market_object_kind.hpp"
+#include "ores.marketdata.service/export.hpp"
+#include <chrono>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace ores::marketdata::service::app {
+
+/**
+ * @brief What the store states of one set in use, before it is graded.
+ *
+ * The four kinds answer through one shape, so the grading and the paging are
+ * written once. The fit facts are the calibration's own JSON for a surface and
+ * the stored pillars for a curve, and are empty for a kind whose build states
+ * no measure.
+ */
+struct produced_object_facts final {
+    /// A produced object of the same party that the object reads.
+    struct input final {
+        derived_kind kind{derived_kind::curve};
+        std::string subject_id;
+    };
+
+    derived_kind kind{derived_kind::curve};
+    std::string name;
+    std::string subject_id;
+    std::string publish_id;
+    std::string party_id;
+    std::string output_series_id;
+    std::string series_uri;
+    std::chrono::system_clock::time_point as_of;
+    std::chrono::system_clock::time_point built_at;
+    bool converged = false;
+    double max_error{};
+    std::string fits;
+    std::string violations;
+    std::string missing;
+    std::vector<input> inputs;
+};
+
+/**
+ * @brief The word a kind is named by on the wire.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::string_view produced_kind_code(derived_kind kind);
+
+/**
+ * @brief The asset class a kind belongs to: fx or rates.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::string_view produced_asset_class(derived_kind kind);
+
+/**
+ * @brief One set in use as the wire states it, with the health of its build.
+ *
+ * A surface is graded from its calibration, and a curve from the pillars its
+ * publish stored. A forward ladder states no measure, and so does a curve
+ * whose publish stored no pillar: both answer the health none. Facts that
+ * cannot be read make the object red: a build whose record is not legible is
+ * not one to trust.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT messaging::produced_object
+produced_object_of(const produced_object_facts& facts);
+
+/**
+ * @brief Every set in use as the wire states it, with what it inherits.
+ *
+ * Each object is graded on its own measures, and then takes the faults of the
+ * produced objects it reads, at any depth, each with the object in which the
+ * fault arose. An input names the subject of the same party, and not the
+ * publish the object was built from, so an object reads the set of its input
+ * that is in use now. An input with no set in use is a red source.
+ *
+ * An input of a kind the caller may not read is left out: the caller is told
+ * nothing of it, and it is not read as an input that was not built.
+ *
+ * Where two sets in use state one subject and party, both are answered. Each
+ * keeps the grade of its own measures. The first states the inputs of both,
+ * and is the one an object that reads the subject inherits from.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_object>
+produced_objects_of(std::span<const produced_object_facts> facts,
+                    std::span<const derived_kind> readable_kinds);
+
+/**
+ * @brief The page a request asks for, of objects already read and graded.
+ *
+ * The answer also counts the objects by asset class, kind and health, and each
+ * measure by asset class. The counts are of the set every filter but the
+ * health selects.
+ *
+ * The objects are filtered by asset class, kind, health and name, ordered red
+ * first, then amber, then none, then green, and by name, party and publish
+ * within a health, so two reads page alike. The total is the size of the
+ * filtered set. A page holds at most 500 objects.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT messaging::list_produced_objects_response
+page_of_produced_objects(std::vector<messaging::produced_object> objects,
+                         const messaging::list_produced_objects_request& request);
+
+/**
+ * @brief The produced objects in use that a request selects.
+ *
+ * Only the kinds the caller may read are read. Every such kind is read whatever
+ * the request filters, because an object of one kind inherits from an object
+ * of another. The health is derived here and is not stored, so the filters and
+ * the order are applied after the read, on every set in use of the tenant. A
+ * kind with more sets in use than one read grades is refused by a throw, and
+ * never answered in part.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT messaging::list_produced_objects_response
+list_produced_objects(const ores::database::context& ctx,
+                      const messaging::list_produced_objects_request& request,
+                      std::span<const derived_kind> readable_kinds);
+
+}
+
+#endif

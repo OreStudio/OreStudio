@@ -351,7 +351,7 @@ TEST_CASE("an error about a trade carries the version the run read and the date 
     // The date says when the version the engine was handed was current, which
     // is the run's own pricing date, not the day the error was written.
     CHECK(ores::platform::time::datetime::to_db_string(*trade.subject_as_of) ==
-          "2026-05-05 00:00:00.000000");
+          "2026-05-05T00:00:00.000000");
 }
 
 TEST_CASE("an error about a trade the manifest does not name is recorded with no version",

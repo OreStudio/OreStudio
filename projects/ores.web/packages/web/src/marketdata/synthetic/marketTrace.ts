@@ -18,6 +18,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { MarketState, TraceEvent, TraceFeed } from '../../api/client.js';
 import type { StateBand } from './marketRaster.js';
 
@@ -40,7 +41,7 @@ export interface PaceChart {
 
 /** An event's place in the window: 0 at the oldest edge and 100 at now, or nothing outside it. */
 function placed(event: TraceEvent, seconds: number, now: number): number | undefined {
-    const at = Date.parse(event.at);
+    const at = wireMillis(event.at);
     const span = seconds * 1000;
     if (!Number.isFinite(at) || span <= 0 || now - at > span || at > now) {
         return undefined;

@@ -51,7 +51,7 @@ function version(n: number, manager: string): TimelineEvent {
         entityType: 'ores.iam.account',
         entityId: 'a',
         kind: n === 1 ? 'raised' : 'changed',
-        at: `2026-10-0${String(n)} 09:00:00Z`,
+        at: `2026-10-0${String(n)}T09:00:00Z`,
         actor: 'grace',
         version: n,
         reasonCode: '',
@@ -64,9 +64,9 @@ function render(): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['accounts'], {
         accounts: [
-            account('a1', 'ada', 3, '2026-10-03 09:00:00Z'),
-            account('a2', 'alan', 2, '2026-10-05 09:00:00Z'),
-            account('a3', 'new', 1, '2026-10-06 09:00:00Z'),
+            account('a1', 'ada', 3, '2026-10-03T09:00:00Z'),
+            account('a2', 'alan', 2, '2026-10-05T09:00:00Z'),
+            account('a3', 'new', 1, '2026-10-06T09:00:00Z'),
         ],
         totalCount: 3,
     });

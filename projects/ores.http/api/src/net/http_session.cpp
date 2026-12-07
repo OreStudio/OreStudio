@@ -19,6 +19,7 @@
  */
 #include "ores.http.api/net/http_session.hpp"
 #include "ores.http.api/net/cors.hpp"
+#include "ores.http.api/oauth/metadata.hpp"
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/beast/http/read.hpp>
 #include <boost/beast/http/write.hpp>
@@ -37,6 +38,15 @@ namespace ores::http::net {
 using namespace ores::logging;
 
 namespace {
+
+/// Names the protected resource metadata on a 401 from the resource ORE's
+/// authorization server protects, so a client learns where a person signs in.
+void state_where_to_sign_in(domain::http_response& refused,
+                            const domain::route& matched,
+                            const domain::http_request& req) {
+    if (matched.oauth_resource)
+        refused.set_header("WWW-Authenticate", oauth::bearer_challenge_for(req));
+}
 
 /**
  * @brief What an API answer says when it states no cache rule of its own.
@@ -418,8 +428,16 @@ asio::awaitable<void> http_session::run() {
             }
         }
     } catch (const boost::system::system_error& e) {
+        /*
+         * A client that closes a kept-alive connection leaves the read of its next
+         * request with no bytes to read, which the parser reports as end of stream.
+         * That is a session ending and not a failure: the requests it made were
+         * answered, and the connection outlived them by design. Logged as a
+         * warning it reads as a fault that never happened, once per connection a
+         * browser opens and closes.
+         */
         if (e.code() != beast::errc::not_connected && e.code() != asio::error::eof &&
-            e.code() != asio::error::operation_aborted) {
+            e.code() != asio::error::operation_aborted && e.code() != http::error::end_of_stream) {
             ORES_LOG_SEV(lg(), warn) << "Session error for " << remote_address_ << ": " << e.what();
         } else {
             ORES_LOG_SEV(lg(), debug)
@@ -739,6 +757,7 @@ asio::awaitable<void> http_session::handle_request(domain::http_request domain_r
                             domain::http_response::api_error(domain::http_status::unauthorized,
                                                              "invalid-credentials",
                                                              "The credential was not accepted.");
+                        state_where_to_sign_in(unauthorized, *matched, domain_req);
                         co_await write_response(unauthorized, version, keep_alive, true);
                         co_return;
                     }
@@ -759,6 +778,7 @@ asio::awaitable<void> http_session::handle_request(domain::http_request domain_r
                     domain::http_status::unauthorized,
                     "invalid-credentials",
                     ores::security::jwt::to_string(claims_result.error()));
+                state_where_to_sign_in(unauthorized, *matched, domain_req);
                 co_await write_response(unauthorized, version, keep_alive, true);
                 co_return;
             }
@@ -802,6 +822,7 @@ asio::awaitable<void> http_session::handle_request(domain::http_request domain_r
                         "A bearer token or a session cookie is required");
             if (clear_the_cookie)
                 unauthorized.set_header("Set-Cookie", domain::session_cookie::clear(cookie_));
+            state_where_to_sign_in(unauthorized, *matched, domain_req);
             co_await write_response(unauthorized, version, keep_alive, true);
             co_return;
         }

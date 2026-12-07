@@ -1,0 +1,175 @@
+:PROPERTIES:
+:ID: D02CAEC2-A1F5-44A7-85FB-79751792B017
+:END:
+#+title: Investigation: Who sets the decay of the derived smile
+#+description: The settings of the derived volatility sources are constants in the code. This investigation states which of them a person has a reason to change, where the value would be stored, what a change does to published surfaces, and what limits the decay exponent.
+#+type: investigation
+#+level: s1
+#+filetags: :clear_the_volatility_surface_snags:sprint_31:v0:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into who sets the decay exponent of the derived FX smile, and the settings beside it.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The derived FX source reads a smile for each expiry from a pair's daily returns. The shape of a
+day, its skewness and excess kurtosis, fades over an expiry of n days: the skewness is divided by
+n^(alpha/2) and the excess kurtosis by n^alpha. The decay exponent alpha is 0.85, a default of
+=fx_derivation_settings= in =projects/ores.analytics/quant/include/ores.analytics.quant/math/fx_vol_derivation.hpp=.
+
+The value is a compromise and not an estimate
+([[id:7694E663-8402-4DBE-9E9B-23BC804407F4][The derived FX shape fades faster than the history does]]).
+The history asks for 0.3 to 0.4. The power-law SSVI surface holds every pair only between 0.775
+and 0.90. A constant that is a judgement, and that somebody may want to move, reads like a setting
+a person controls from a screen. This investigation tests that reading.
+
+* Methodology
+
+The settings were read from the code at =b1596664dc=, with the path each takes from its default to
+the arithmetic. The range of the decay exponent is the measurement of
+[[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]], on the 2,554 returns the live feed reads
+for each of 35 pairs. The existing stored settings of the synthetic service, and their screens, were
+read as the precedent. Nothing was built and nothing was measured again.
+
+* Paths taken
+
+** Every setting, and where it is stated
+
+The FX source and the interest rate source share one measurement, so they share most settings.
+
+| Setting | Default | What it does | Stated in |
+|---------+---------+--------------+-----------|
+| =shape_decay= | 0.85 | How fast a day's skewness and excess kurtosis fade over an expiry. FX only. | =fx_derivation_settings= |
+| =shape_clip= | 8 for FX, none for interest rates | How many robust standard deviations from the median a return may lie before the shape reads it at that distance. | =fx_derivation_settings=, =measurement_settings= |
+| =prior= | no skewness, excess kurtosis 1, weight 500 | The shape a short history is shrunk towards, and how many returns the prior is worth. | both |
+| =level_multiplier= | 1.0 | Scales the realised level, for the volatility risk premium that no free source publishes. | both |
+| =minimum_window= | 21 returns | The shortest window a level is read over. | both |
+| =trading_days_per_year= | 252 | The annualisation, and the length of a pillar in returns. | both |
+
+No setting has a second statement. The synthetic service builds the FX feed with an empty settings
+value (=derived_fx_vol_adapter.cpp=, the constructor), so the defaults of the struct are the
+settings of every environment. No table, no message and no screen carries any of them.
+
+A pillar tolerance of 0.001 decides whether a fitted surface is published. It is a constant of the
+calibration service and not a derivation setting. The task that set the decay ruled out a wider
+tolerance, and this investigation leaves the tolerance where it is.
+
+** Which settings a person has a reason to change
+
+Three of the six are judgements about the market, and a person who owns the synthetic market has a
+reason to move each:
+
+- =shape_decay= states how much smile a long expiry keeps. At one year the excess kurtosis is
+  multiplied by 252^-0.85 = 0.009 at the default, and by 252^-0.4 = 0.11 at the rate the history
+  shows: twelve times more wing. At one week the factors are 0.25 and 0.53. This arithmetic follows
+  from the formula; no surface was fitted at 0.4 for every pair.
+- =level_multiplier= is the volatility risk premium. The source page says no free source publishes
+  it, so 1.0 is a placeholder for a number a desk would state.
+- =prior.weight= states how much a short or quiet history is trusted.
+
+Three are not. =trading_days_per_year= and =minimum_window= are conventions of the measurement, and
+a change of either moves every level at once. =shape_clip= guards the shape against one bad return;
+its value was set by a measurement of the history, and a person would move it only to repair a
+data fault.
+
+** What limits the decay exponent
+
+The decay exponent is not free. A surface that the SSVI fit cannot hold within the pillar tolerance
+is held back, and its party sees no surface for that pair.
+
+| Decay exponent | Largest pillar error over 34 surfaces | Surfaces beyond 0.001 |
+|----------------+---------------------------------------+-----------------------|
+| 1.00 | 0.00115 | 3 |
+| 0.90 | 0.00094 | 0 |
+| 0.85 | 0.00081 | 0 |
+| 0.80 | 0.00093 | 0 |
+| 0.75 | 0.00104 | at least 1 |
+| 0.50 | 0.00324 | 8 |
+
+The window that publishes every pair is 0.775 to 0.90, about one eighth of the range from 0 to 1.
+The window is a property of the history: the returns move every day, and the margin at the default
+is 0.00081 against 0.001. A fixed minimum and maximum on the setting would therefore be wrong in
+both directions. It would refuse a value that a later history can hold, and admit a value that a
+later history cannot.
+
+What the system does with a value outside the window is already safe. The surface is not published,
+=publish_party_surfaces= states a warning that names it, and the earlier surface stays the party's
+current one. Nothing wrong is published.
+
+** The precedent for a stored setting
+
+The synthetic service already holds settings of this kind as data. A yield curve process has
+parameter definitions (=ores_synthetic_process_parameter_definitions_tbl=) that carry a display
+name, a symbol, a description, a data type, a default, a minimum and a maximum, and a generation
+configuration holds a value for each. The service reloads on the notify trigger of those tables.
+The web has a generic control for a described parameter (=packages/web/src/parameters=) and screens
+for the synthetic feeds (=packages/web/src/marketdata/synthetic=).
+
+Lineage also has the hook. An observation's lineage row carries =derivation_config_id=, "the
+derivation config that produced this observation". Today every derived FX quote states the one
+fixed method identifier of its kind, because there is no configuration to name.
+
+** Whose setting it is
+
+The derived source runs once for the installation, under the system party, and each party receives
+the quotes through its routes. The settings are therefore the installation's, not a party's. A
+setting for each party would need a derivation for each party, which multiplies the work of the
+source by the number of parties and gives two parties of one tenant different "market" quotes from
+one history. No requirement asks for that.
+
+* Conclusions
+
+1. The decay exponent is a setting a person should control, with the level multiplier and the prior
+   weight. All three are judgements, and none can be changed today without a release.
+2. The setting belongs to the installation, and to the derivation kind. It is not a party's.
+3. A screen that only edits the number is not enough. The useful range is narrow, it moves with the
+   history, and a value outside it silently costs parties their surfaces at the next publish. The
+   person needs to see, before saving, how many surfaces the value holds.
+4. The machinery for that preview exists. =preview_party_surfaces= fits a party's surfaces as one
+   batch without writing, in about 1.3 s for 35 surfaces, and reports the largest pillar error of
+   each.
+5. A stored setting closes a gap in lineage. A published quote can then name the settings that
+   made it, where today a change of a constant changes old and new quotes alike with no record.
+6. The interest rate source has the same three judgements, less the decay, and should read them
+   from the same place.
+
+* Recommendations
+
+Store the settings of a derivation kind as described parameters, on the pattern of the process
+parameter definitions: a definition for each setting with its description, default and hard bounds
+(the decay exponent from 0 to 1, the multiplier above 0), and one current value set for each kind,
+versioned as every temporal entity is. The synthetic service reads the value set when it builds a
+derived feed and reloads on its notice. A derived observation's =derivation_config_id= names the
+version of the value set that made it.
+
+Give the super admin the settings on the screen of
+[[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]], where the fault a setting repairs is
+shown, through the generic parameter control. Saving goes through a preview: the screen asks for the fit
+of every pair at the proposed values and shows how many surfaces hold within the tolerance and the
+largest pillar error, against the same figures at the current values. A value that loses a surface
+can still be saved, with the count stated in the confirmation, because the loss is visible and
+reversible.
+
+Do not move the decay exponent itself until the surface can hold a slower one. The capture
+[[id:41A9EA3A-75C6-43DE-8C18-528187AE80C8][Derive FX smiles whose term structure the SSVI surface can hold]] owns that work. The setting
+makes the trade-off visible; it does not remove it.
+
+The work is three tasks, in this order, and is filed as the capture
+[[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]]:
+
+1. The definitions and the value set, the read in the synthetic service, and the lineage reference.
+2. A preview operation that fits every pair at proposed settings and writes nothing.
+3. The screen, with the preview before the save.
+
+Not known: how long a preview of all 35 pairs takes when it must also derive the quotes at the
+proposed settings. The 1.3 s measured is the fit alone, on quotes already derived.
+
+* See also
+
+- [[id:7694E663-8402-4DBE-9E9B-23BC804407F4][The derived FX shape fades faster than the history does]]
+- [[id:41A9EA3A-75C6-43DE-8C18-528187AE80C8][Derive FX smiles whose term structure the SSVI surface can hold]]
+- [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]]
+- [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]

@@ -46,7 +46,7 @@ const ROW = {
     performedBy: 'ores_analytics_service',
     reasonCode: 'system.new_record',
     commentary: '',
-    recordedAt: '2026-10-04 09:05:00.000000Z',
+    recordedAt: '2026-10-04T09:05:00.000000Z',
 };
 
 afterEach(() => {

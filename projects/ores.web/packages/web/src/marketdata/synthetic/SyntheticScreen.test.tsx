@@ -119,7 +119,7 @@ function adapter(provider: string, state: string, demanded: number): AdapterStat
         adapter_id: `${provider}-sim`,
         provider_code: provider,
         state,
-        last_heartbeat_at: '2026-10-25 15:00:00Z',
+        last_heartbeat_at: '2026-10-25T15:00:00Z',
         heartbeat_counter: 42,
         served_count: 26,
         unknown_count: 0,

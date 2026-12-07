@@ -390,7 +390,7 @@ describe('OresClient authenticated calls', () => {
                                 slot: 1,
                                 instance_id: '91b0f33d-4b32-4f65-8809-2d3e4f506172',
                                 version: 'v0.0.25',
-                                sampled_at: '2026-10-04 14:32:00Z',
+                                sampled_at: '2026-10-04T14:32:00Z',
                             },
                         ],
                     },
@@ -417,7 +417,7 @@ describe('OresClient authenticated calls', () => {
                 instance_id: '91b0f33d-4b32-4f65-8809-2d3e4f506172',
                 host_id: null,
                 version: 'v0.0.25',
-                sampled_at: '2026-10-04 14:32:00Z',
+                sampled_at: '2026-10-04T14:32:00Z',
             },
         ]);
     });
@@ -452,7 +452,7 @@ describe('OresClient authenticated calls', () => {
                         outcomes_success: 4,
                         outcomes_client_error: 1,
                         outcomes_no_reply: 0,
-                        sampled_at: '2026-10-04 14:31:02Z',
+                        sampled_at: '2026-10-04T14:31:02Z',
                         node_summaries: [
                             {
                                 host_id: '9e0f33aa-0000-4000-8000-000000000001',
@@ -479,7 +479,7 @@ describe('OresClient authenticated calls', () => {
         expect(transport.decodeCall(1)).toEqual({});
         // A counter the reply left out states zero rather than a made-up count.
         expect(stats.results_done).toBe(0);
-        expect(stats.sampled_at).toBe('2026-10-04 14:31:02Z');
+        expect(stats.sampled_at).toBe('2026-10-04T14:31:02Z');
         // The failures and the slowest task travel on the node summary now.
         expect(stats.node_summaries[0]?.tasks_failed).toBe(2);
         expect(stats.node_summaries[0]?.max_task_duration_ms).toBe(51_000);
@@ -493,7 +493,7 @@ describe('OresClient authenticated calls', () => {
                     body: {
                         success: false,
                         message: 'denied',
-                        sampled_at: '1970-01-01 00:00:00.000000Z',
+                        sampled_at: '1970-01-01T00:00:00.000000Z',
                     },
                 },
             ],
@@ -512,7 +512,7 @@ describe('OresClient authenticated calls', () => {
                     body: {
                         success: true,
                         message: '',
-                        start_time: '2026-10-04 13:00:00Z',
+                        start_time: '2026-10-04T13:00:00Z',
                         bucket_seconds: 60,
                         bucket_count: 3,
                         samples: [2, 0, 1],
@@ -525,15 +525,15 @@ describe('OresClient authenticated calls', () => {
         await client.login({ principal: 'probe', password: 'secret' });
 
         const series = await client.gridSeries({
-            startTime: wireTimestamp('2026-10-04 13:00:00Z'),
-            endTime: wireTimestamp('2026-10-04 13:03:00Z'),
+            startTime: wireTimestamp('2026-10-04T13:00:00Z'),
+            endTime: wireTimestamp('2026-10-04T13:03:00Z'),
             bucketSeconds: 60,
         });
 
         expect(transport.calls[1]?.subject).toBe('compute.v1.ops.get_grid_series');
         expect(transport.decodeCall(1)).toEqual({
-            start_time: '2026-10-04 13:00:00Z',
-            end_time: '2026-10-04 13:03:00Z',
+            start_time: '2026-10-04T13:00:00Z',
+            end_time: '2026-10-04T13:03:00Z',
             bucket_seconds: 60,
         });
         expect(series.samples).toEqual([2, 0, 1]);
@@ -550,7 +550,7 @@ describe('OresClient authenticated calls', () => {
                     body: {
                         success: true,
                         message: '',
-                        start_time: '2026-10-04 13:00:00Z',
+                        start_time: '2026-10-04T13:00:00Z',
                         bucket_seconds: 60,
                         bucket_count: 2,
                         nodes: [{ host_id: 'a', machine: 'alpha' }, { host_id: 'b' }],
@@ -564,8 +564,8 @@ describe('OresClient authenticated calls', () => {
         await client.login({ principal: 'probe', password: 'secret' });
 
         const series = await client.nodeSeries({
-            startTime: wireTimestamp('2026-10-04 13:00:00Z'),
-            endTime: wireTimestamp('2026-10-04 13:02:00Z'),
+            startTime: wireTimestamp('2026-10-04T13:00:00Z'),
+            endTime: wireTimestamp('2026-10-04T13:02:00Z'),
             bucketSeconds: 60,
         });
 
@@ -586,7 +586,7 @@ describe('OresClient authenticated calls', () => {
                     body: {
                         success: false,
                         message: 'The range needs 9000 buckets.',
-                        start_time: '1970-01-01 00:00:00.000000Z',
+                        start_time: '1970-01-01T00:00:00.000000Z',
                     },
                 },
             ],
@@ -595,7 +595,7 @@ describe('OresClient authenticated calls', () => {
                     body: {
                         success: false,
                         message: 'The range needs 9000 buckets.',
-                        start_time: '1970-01-01 00:00:00.000000Z',
+                        start_time: '1970-01-01T00:00:00.000000Z',
                     },
                 },
             ],
@@ -603,8 +603,8 @@ describe('OresClient authenticated calls', () => {
         const client = new OresClient({ transport });
         await client.login({ principal: 'probe', password: 'secret' });
         const input = {
-            startTime: wireTimestamp('2026-10-04 13:00:00Z'),
-            endTime: wireTimestamp('2026-10-14 13:00:00Z'),
+            startTime: wireTimestamp('2026-10-04T13:00:00Z'),
+            endTime: wireTimestamp('2026-10-14T13:00:00Z'),
             bucketSeconds: 60,
         };
 
@@ -635,7 +635,7 @@ describe('OresClient authenticated calls', () => {
                                 performed_by: 'probe',
                                 change_reason_code: 'new',
                                 change_commentary: '',
-                                recorded_at: '2026-10-04 14:31:02Z',
+                                recorded_at: '2026-10-04T14:31:02Z',
                             },
                         ],
                         total: 1,
@@ -693,7 +693,7 @@ describe('OresClient authenticated calls', () => {
                         message: '',
                         samples: [
                             {
-                                sampled_at: '2026-10-04 14:31:45Z',
+                                sampled_at: '2026-10-04T14:31:45Z',
                                 in_msgs: 1_240_512,
                                 out_msgs: 3_410_882,
                                 in_bytes: 220_200_960,
@@ -711,15 +711,15 @@ describe('OresClient authenticated calls', () => {
         await client.login({ principal: 'probe', password: 'secret' });
 
         const samples = await client.natsServerSamples({
-            startTime: '2026-10-04 13:31:45Z',
-            endTime: '2026-10-04 14:31:45Z',
+            startTime: '2026-10-04T13:31:45Z',
+            endTime: '2026-10-04T14:31:45Z',
         });
 
         expect(transport.calls[1]?.subject).toBe('telemetry.v1.nats_server_samples.list');
         expect(transport.decodeCall(1)).toEqual({
             query: {
-                start_time: '2026-10-04 13:31:45Z',
-                end_time: '2026-10-04 14:31:45Z',
+                start_time: '2026-10-04T13:31:45Z',
+                end_time: '2026-10-04T14:31:45Z',
                 limit: 1000,
             },
         });
@@ -740,8 +740,8 @@ describe('OresClient authenticated calls', () => {
 
         await expect(
             client.natsServerSamples({
-                startTime: '2026-10-04 13:31:45Z',
-                endTime: '2026-10-04 14:31:45Z',
+                startTime: '2026-10-04T13:31:45Z',
+                endTime: '2026-10-04T14:31:45Z',
             }),
         ).rejects.toBeInstanceOf(OperationFailedError);
     });
@@ -756,7 +756,7 @@ describe('OresClient authenticated calls', () => {
                         message: '',
                         samples: [
                             {
-                                sampled_at: '2026-10-04 14:31:45Z',
+                                sampled_at: '2026-10-04T14:31:45Z',
                                 stream_name: 'ores_dev_test_workflow',
                                 messages: 12_004,
                                 bytes: 88_080_384,
@@ -772,8 +772,8 @@ describe('OresClient authenticated calls', () => {
 
         const samples = await client.natsStreamSamples({
             streamName: 'ores_dev_test_workflow',
-            startTime: '2026-10-04 13:31:45Z',
-            endTime: '2026-10-04 14:31:45Z',
+            startTime: '2026-10-04T13:31:45Z',
+            endTime: '2026-10-04T14:31:45Z',
             limit: 100,
         });
 
@@ -781,8 +781,8 @@ describe('OresClient authenticated calls', () => {
         expect(transport.decodeCall(1)).toEqual({
             query: {
                 stream_name: 'ores_dev_test_workflow',
-                start_time: '2026-10-04 13:31:45Z',
-                end_time: '2026-10-04 14:31:45Z',
+                start_time: '2026-10-04T13:31:45Z',
+                end_time: '2026-10-04T14:31:45Z',
                 limit: 100,
             },
         });
@@ -803,8 +803,8 @@ describe('OresClient authenticated calls', () => {
         await expect(
             client.natsStreamSamples({
                 streamName: 'ores_dev_test_workflow',
-                startTime: '2026-10-04 13:31:45Z',
-                endTime: '2026-10-04 14:31:45Z',
+                startTime: '2026-10-04T13:31:45Z',
+                endTime: '2026-10-04T14:31:45Z',
             }),
         ).rejects.toBeInstanceOf(OperationFailedError);
     });
@@ -812,7 +812,7 @@ describe('OresClient authenticated calls', () => {
     /** One log entry as the read answers it. */
     const logEntry = {
         id: '11111111-1111-4111-8111-111111111111',
-        timestamp: '2026-10-04 14:31:02Z',
+        timestamp: '2026-10-04T14:31:02Z',
         source: 'server',
         source_name: 'ores.compute.service',
         session_id: null,
@@ -821,7 +821,7 @@ describe('OresClient authenticated calls', () => {
         component: 'ores.compute.poller',
         message: 'fetch failed, retrying',
         tag: 'compute.fetch',
-        recorded_at: '2026-10-04 14:31:03Z',
+        recorded_at: '2026-10-04T14:31:03Z',
     };
 
     it('reads the log entries a filter selects, and sends every query field', async () => {
@@ -835,8 +835,8 @@ describe('OresClient authenticated calls', () => {
         await client.login({ principal: 'probe', password: 'secret' });
 
         const page = await client.listLogs({
-            startTime: '2026-10-04 13:31:02Z',
-            endTime: '2026-10-04 14:31:02Z',
+            startTime: '2026-10-04T13:31:02Z',
+            endTime: '2026-10-04T14:31:02Z',
             source: 'server',
             level: 'error',
             component: 'ores.compute.poller',
@@ -851,8 +851,8 @@ describe('OresClient authenticated calls', () => {
         // is written: the server applies no defaults to a field left out.
         expect(transport.decodeCall(1)).toEqual({
             query: {
-                start_time: '2026-10-04 13:31:02Z',
-                end_time: '2026-10-04 14:31:02Z',
+                start_time: '2026-10-04T13:31:02Z',
+                end_time: '2026-10-04T14:31:02Z',
                 source: 'server',
                 source_name: null,
                 session_id: null,
@@ -882,14 +882,14 @@ describe('OresClient authenticated calls', () => {
         await client.login({ principal: 'probe', password: 'secret' });
 
         await client.listLogs({
-            startTime: '2026-10-04 14:16:02Z',
-            endTime: '2026-10-04 14:31:02Z',
+            startTime: '2026-10-04T14:16:02Z',
+            endTime: '2026-10-04T14:31:02Z',
         });
 
         expect(transport.decodeCall(1)).toEqual({
             query: {
-                start_time: '2026-10-04 14:16:02Z',
-                end_time: '2026-10-04 14:31:02Z',
+                start_time: '2026-10-04T14:16:02Z',
+                end_time: '2026-10-04T14:31:02Z',
                 source: null,
                 source_name: null,
                 session_id: null,
@@ -917,8 +917,8 @@ describe('OresClient authenticated calls', () => {
 
         await expect(
             client.listLogs({
-                startTime: '2026-10-04 14:16:02Z',
-                endTime: '2026-10-04 14:31:02Z',
+                startTime: '2026-10-04T14:16:02Z',
+                endTime: '2026-10-04T14:31:02Z',
             }),
         ).rejects.toBeInstanceOf(OperationFailedError);
     });
@@ -1193,14 +1193,14 @@ describe('listening to published events', () => {
         const payload = new WireCodec('msgpack').encode({
             event_id: '44444444-4444-4444-4444-444444444444',
             action: 'updated',
-            occurred_at: '2026-10-10 12:00:03Z',
+            occurred_at: '2026-10-10T12:00:03Z',
         });
         deliver?.(payload, { tenantId: 't1', partyId: 'p1' });
         deliver?.(payload, { tenantId: undefined, partyId: undefined });
 
         expect(heard).toEqual([
-            { at: '2026-10-10 12:00:03Z', tenantId: 't1', partyId: 'p1', key: {} },
-            { at: '2026-10-10 12:00:03Z', tenantId: undefined, partyId: undefined, key: {} },
+            { at: '2026-10-10T12:00:03Z', tenantId: 't1', partyId: 'p1', key: {} },
+            { at: '2026-10-10T12:00:03Z', tenantId: undefined, partyId: undefined, key: {} },
         ]);
     });
 
@@ -1226,13 +1226,13 @@ describe('listening to published events', () => {
             () => undefined,
         );
         const payload = new WireCodec('msgpack').encode({
-            occurred_at: '2026-10-10T12:00:03Z',
+            occurred_at: '2026-10-10 12:00:03',
             key: {},
         });
         const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         try {
             expect(() => deliver?.(payload, { tenantId: 't1', partyId: undefined })).toThrow(
-                'Not a wire timestamp: "2026-10-10T12:00:03Z"',
+                'Not a wire timestamp: "2026-10-10 12:00:03"',
             );
             expect(logged).toHaveBeenCalledWith(
                 'ores.wire-protocol: a change event did not parse',
@@ -1241,6 +1241,41 @@ describe('listening to published events', () => {
         } finally {
             logged.mockRestore();
         }
+    });
+
+    it('delivers a change whose instant states the ISO separator', () => {
+        // A stream that states the shape as ISO 8601 is the ordinary case, and an
+        // event it sends must reach the screen rather than break it.
+        let deliver: ((payload: Uint8Array, envelope: MessageEnvelope) => void) | undefined;
+        const heard: unknown[] = [];
+        const transport = {
+            async request(): Promise<Reply> {
+                throw new Error('not used');
+            },
+            async close(): Promise<void> {
+                return undefined;
+            },
+            subscribe(
+                _relative: string,
+                onMessage: (payload: Uint8Array, envelope: MessageEnvelope) => void,
+            ) {
+                deliver = onMessage;
+                return () => undefined;
+            },
+        } as unknown as Transport;
+        new OresClient({ transport }).subscribeToEvents('iam.v1.accounts_events.>', (change) => {
+            heard.push(change);
+        });
+        const payload = new WireCodec('msgpack').encode({
+            occurred_at: '2026-10-10T12:00:03Z',
+            key: {},
+        });
+
+        deliver?.(payload, { tenantId: 't1', partyId: undefined });
+
+        expect(heard).toEqual([
+            { at: '2026-10-10T12:00:03Z', tenantId: 't1', partyId: undefined, key: {} },
+        ]);
     });
 
     it('hands over the key of the record an event is about, as text', () => {
@@ -1265,7 +1300,7 @@ describe('listening to published events', () => {
             heard.push(change.key),
         );
         const encode = (key: unknown): Uint8Array =>
-            new WireCodec('msgpack').encode({ occurred_at: '2026-10-10 12:00:03Z', key });
+            new WireCodec('msgpack').encode({ occurred_at: '2026-10-10T12:00:03Z', key });
         const envelope = { tenantId: 't1', partyId: undefined };
         deliver?.(encode({ username: 'diane.kay', version: 4, nested: { a: 1 } }), envelope);
         deliver?.(encode(undefined), envelope);

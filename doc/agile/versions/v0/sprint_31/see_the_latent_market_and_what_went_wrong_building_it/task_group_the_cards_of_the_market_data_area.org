@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: E04E5D2E-3EEA-4F96-BB81-AFA8D893CA7A
+:END:
+#+title: Task: Group the cards of the market data area
+#+description: The market data area page draws twenty cards in one flat grid, so a person cannot tell the screens that watch the market from the screens that show what was built. Draw the cards in the five groups of the map: Overview, What we build, What arrives, How we build, Where it comes from.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch: feature/group-the-cards-of-the-market-data-area
+#+pr: 5479
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person opens Market data and reads its cards in five named groups.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing. The product owner signed the map off on 2026-12-07. |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The area page draws the five groups of the map, each with its name and its cards.
+- Every card that exists stays reachable. The area page already draws a card only for a person who holds the read of its screen, and the groups keep that rule.
+- Screen tests cover the groups.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5479][#5479]] | [web] Draw the cards of the Market data area in five named groups |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A grouped area filters the whole list of its cards and does not use the result | =AreaCards.tsx= | Accepted | Round 1 of pull request 5479. The run with no heading is a component of its own, so a grouped area filters each group once. |
+| 2 | The key of a group is its name key, and no test holds the keys unique | =cards.test.ts= | No change | The test that each card is in one group would fail on a repeated group. |
+| 3 | Nothing checks that the cards of a group belong to its area | =cards.ts= | No change | The list of the area is made from its groups. A second area with groups is made the same way. |
+| 4 | The page was not opened in a browser | the area page | No change | Stated in the pull request. |
+
+* Result
+
+The Market data page draws its cards in the five groups of the map.
+
+| Group | Cards |
+|-------+-------|
+| Overview | Market data readiness |
+| What we build | Published curves, FX forward ladder, Published FX surfaces, Published IR surfaces, Publications, Curve evolution, Curve analytics |
+| What arrives | Quotes, FX montage, Rate ladder, Fixing observations, Public rates, Find an instrument |
+| How we build | Curve blueprints, Calibration, Identity shapes |
+| Where it comes from | Simulated market, Subscriptions, Connectivity |
+
+- *One statement of the groups.* =cards.ts= declares the groups, and the flat
+  list of the area's cards is made from them, so a card cannot be in the area
+  and in no group. A test holds that each card is in one group only.
+- *The rule of the reads is kept.* A group draws the cards a person may open,
+  and a group with none is not drawn.
+- *The other areas are not changed.* An area with no groups draws one run of
+  cards with no heading, as before.
+- *The names* are in English, French and Portuguese.
+
+Two cards of the map are not here. Market health does not exist yet; the task
+Show the health view and the lists adds it to Overview. Curve analytics still
+has its card, under What we build, until the task Fold the curve analytics
+into the page of a curve removes it.
+
+Gates: the type check is clean; the web suite passes, 238 files and 2984
+tests, with three new screen tests of the groups and two of the card table.
+The page was not opened in a browser: the screen tests read the markup the
+component renders.

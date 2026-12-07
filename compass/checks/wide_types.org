@@ -29,6 +29,21 @@ projection holds one column per identity field. =ir_curve_bootstrap_config= and
 its entity rose to twenty and twenty-one, by the funding basis, the second half
 of the family key the record is read by. All four rose on 2026-12-02.
 
+Two more rose on 2026-12-07, by =awaiting_authorisation=. =jwt_claims= rose to
+nineteen: the claim is in the token's payload, so a service that verifies the
+token reads whether the session waits for a decision without a read of the
+account. =login_response= rose to twenty-four: the wire answer states the same
+fact to the client that opens the session. Neither field has a group to join,
+because each is one fact about the session and stands beside no other.
+
+=curve_publish= and its entity rose to twenty-four and twenty-five on
+2026-12-07. One member of that rise was on main with no change of the row.
+The other is =health_pillars=: the facts the health of a curve is graded from,
+which the publish writes in the same act as the record, so a set in use and its
+facts cannot disagree. The surfaces hold the same facts in a calibration record
+of their own; a curve has no such record, and a record of its own for one
+column is the alternative this rise declines.
+
 * Why
 
 A type with many fields usually holds several concepts at once. Grouping the
@@ -211,9 +226,9 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.trading/core/include/ores.trading.core/repository/equity_generic_barrier_option_instrument_entity.hpp | equity_generic_barrier_option_instrument_entity | 24 |
 | projects/ores.trading/core/include/ores.trading.core/repository/scripted_parameter_entity.hpp | scripted_parameter_entity | 24 |
 | projects/ores.workflow/api/include/ores.workflow.api/domain/workflow_step.hpp | workflow_step | 24 |
-| projects/ores.iam/api/include/ores.iam.api/messaging/login_protocol.hpp | login_response | 23 |
+| projects/ores.iam/api/include/ores.iam.api/messaging/login_protocol.hpp | login_response | 24 |
 | projects/ores.iam/core/include/ores.iam.core/repository/seed_profile_entity.hpp | seed_profile_entity | 23 |
-| projects/ores.marketdata/core/include/ores.marketdata.core/repository/curve_publish_entity.hpp | curve_publish_entity | 23 |
+| projects/ores.marketdata/core/include/ores.marketdata.core/repository/curve_publish_entity.hpp | curve_publish_entity | 25 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | commodity_average_price_option_data | 23 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | commodity_digital_average_price_option_data | 23 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | corridor_variance_dispersion_swap_data | 23 |
@@ -242,7 +257,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.trading/core/include/ores.trading.core/repository/fx_variance_swap_instrument_entity.hpp | fx_variance_swap_instrument_entity | 23 |
 | projects/ores.utility/tests/codec_sample_tests.cpp | sample_probe_every_member | 23 |
 | projects/ores.iam/api/include/ores.iam.api/domain/seed_profile.hpp | seed_profile | 22 |
-| projects/ores.marketdata/api/include/ores.marketdata.api/domain/curve_publish.hpp | curve_publish | 22 |
+| projects/ores.marketdata/api/include/ores.marketdata.api/domain/curve_publish.hpp | curve_publish | 24 |
 | projects/ores.marketdata/core/include/ores.marketdata.core/repository/fx_forward_publish_entity.hpp | fx_forward_publish_entity | 22 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | base_correlation | 22 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | equity_volatility | 22 |
@@ -460,7 +475,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.reporting/api/include/ores.reporting.api/messaging/report_instance_protocol.hpp | report_instance_write | 18 |
 | projects/ores.ore/core/include/ores.ore.core/repository/ore_parameter_value_set_entity.hpp | ore_parameter_value_set_entity | 18 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/report_text_value_entity.hpp | report_text_value_entity | 18 |
-| projects/ores.security/include/ores.security/jwt/jwt_claims.hpp | jwt_claims | 18 |
+| projects/ores.security/include/ores.security/jwt/jwt_claims.hpp | jwt_claims | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/variance_calibration_protocol.hpp | variance_calibration_write | 18 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_leg_amortization.hpp | bond_leg_amortization | 18 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_leg_data.hpp | bond_leg_data | 18 |

@@ -23,11 +23,11 @@ import { describe, expect, it } from 'vitest';
 import { curveInstantSchema, curveSnapshotSchema } from './curves.js';
 
 const snapshot = (overrides: Record<string, unknown> = {}) => ({
-    as_of: '2026-10-10 09:00:00Z',
+    as_of: '2026-10-10T09:00:00Z',
     coordinate_fields: ['tenor'],
     nodes: [],
     values: [],
-    recorded_at: ['2026-10-10 09:00:00.652076Z'],
+    recorded_at: ['2026-10-10T09:00:00.652076Z'],
     provenance: [],
     oldest_age_seconds: 0,
     spread_seconds: 0,
@@ -38,25 +38,28 @@ const snapshot = (overrides: Record<string, unknown> = {}) => ({
 describe('a curve instant', () => {
     it('reads the wire shape the server writes', () => {
         const parsed = curveInstantSchema.parse({
-            as_of: '2026-10-10 09:00:00.652076Z',
+            as_of: '2026-10-10T09:00:00.652076Z',
             values: ['1.25'],
         });
-        expect(parsed.as_of).toBe('2026-10-10 09:00:00.652076Z');
+        expect(parsed.as_of).toBe('2026-10-10T09:00:00.652076Z');
     });
 
-    it('refuses the T separator and any other spelling', () => {
+    it('reads the ISO separator, and refuses any other spelling', () => {
         expect(
             curveInstantSchema.safeParse({ as_of: '2026-10-10T09:00:00Z', values: [] }).success,
-        ).toBe(false);
+        ).toBe(true);
         expect(
             curveInstantSchema.safeParse({ as_of: '2026-10-10 09:00:00+00', values: [] }).success,
+        ).toBe(false);
+        expect(
+            curveInstantSchema.safeParse({ as_of: '2026-10-10 09:00:00', values: [] }).success,
         ).toBe(false);
         expect(curveInstantSchema.safeParse({ as_of: '', values: [] }).success).toBe(false);
     });
 
     it('refuses an impossible calendar day rather than shifting it', () => {
         expect(
-            curveInstantSchema.safeParse({ as_of: '2026-02-30 09:00:00Z', values: [] }).success,
+            curveInstantSchema.safeParse({ as_of: '2026-02-30T09:00:00Z', values: [] }).success,
         ).toBe(false);
     });
 });
@@ -64,8 +67,8 @@ describe('a curve instant', () => {
 describe('a curve snapshot', () => {
     it('reads every instant the snapshot carries, the list included', () => {
         const parsed = curveSnapshotSchema.parse(snapshot());
-        expect(parsed.as_of).toBe('2026-10-10 09:00:00Z');
-        expect(parsed.recorded_at).toEqual(['2026-10-10 09:00:00.652076Z']);
+        expect(parsed.as_of).toBe('2026-10-10T09:00:00Z');
+        expect(parsed.recorded_at).toEqual(['2026-10-10T09:00:00.652076Z']);
     });
 
     it('refuses a record time that is not the wire shape', () => {

@@ -197,6 +197,19 @@ TEST_CASE("every codec carries its value through the server unchanged", "[pq]") 
           std::vector<std::string>{"a", "", "c"});
     CHECK(echo(p, ctx, "int8[]", std::vector<std::int64_t>{}).empty());
     CHECK(echo(p, ctx, "text", std::optional<std::string>()) == std::nullopt);
+    using nullable_texts = std::vector<std::optional<std::string>>;
+    CHECK(echo(p, ctx, "text[]", nullable_texts{"a", std::nullopt, ""}) ==
+          nullable_texts{"a", std::nullopt, ""});
+    CHECK(echo(p, ctx, "text[]", nullable_texts{"a", "b"}) == nullable_texts{"a", "b"});
+}
+
+TEST_CASE("an array that states more elements than its bytes hold is refused", "[pq]") {
+    std::string bytes;
+    codec<std::vector<std::optional<std::string>>>::encode({"a"}, bytes);
+    bytes[12] = bytes[13] = bytes[14] = bytes[15] = '\xff';
+    const auto in = std::as_bytes(std::span(bytes));
+    CHECK_THROWS_AS(codec<std::vector<std::optional<std::string>>>::decode(in), store_error);
+    CHECK_THROWS_AS(codec<std::vector<std::string>>::decode(in), store_error);
 }
 
 TEST_CASE("the maximum time point is the store's never", "[pq]") {
@@ -259,11 +272,11 @@ TEST_CASE("the text form and the codec keep the same microsecond", "[pq]") {
         CAPTURE(below);
         CHECK(round_trip(instant) == base);
         CHECK(ores::platform::time::datetime::to_iso8601_utc(instant) ==
-              "2025-10-28 12:00:00.123456Z");
+              "2025-10-28T12:00:00.123456Z");
     }
     // Before the epoch the same instant falls in the microsecond below it.
     const auto before = system_clock::time_point(tick(std::chrono::nanoseconds(-500)));
-    CHECK(ores::platform::time::datetime::to_iso8601_utc(before) == "1969-12-31 23:59:59.999999Z");
+    CHECK(ores::platform::time::datetime::to_iso8601_utc(before) == "1969-12-31T23:59:59.999999Z");
     CHECK(round_trip(before) == system_clock::time_point(std::chrono::microseconds(-1)));
 }
 
@@ -277,8 +290,8 @@ TEST_CASE("the never sentinel is the last second of 9999 alone", "[pq]") {
           system_clock::time_point::max());
     CHECK(to_text(system_clock::time_point::max()).bytes ==
           ores::database::repository::MAX_TIMESTAMP);
-    CHECK(parse_timestamp_text("9999-01-01 00:00:00.000000") != system_clock::time_point::max());
-    CHECK(parse_timestamp_text("9999-12-31 23:59:58.000000") != system_clock::time_point::max());
+    CHECK(parse_timestamp_text("9999-01-01T00:00:00.000000") != system_clock::time_point::max());
+    CHECK(parse_timestamp_text("9999-12-31T23:59:58.000000") != system_clock::time_point::max());
 }
 
 TEST_CASE("an unsigned value the column cannot hold is refused", "[pq]") {
@@ -656,7 +669,7 @@ TEST_CASE("a text statement fills an entity's text fields", "[pq]") {
     const fixed_statement read{"pq_text_read",
                                "select id, n, big, flag, at, note from pq_text where n = $1"};
     const std::string id = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
-    const auto at = ores::platform::time::datetime::from_iso8601_utc("2026-10-27 18:30:00+00");
+    const auto at = ores::platform::time::datetime::from_iso8601_utc("2026-10-27T18:30:00+00");
     const auto rows = transact(p, ctx, [&](transaction& tx) {
         tx.run(create, {});
         const std::vector<param> values{to_text(id),

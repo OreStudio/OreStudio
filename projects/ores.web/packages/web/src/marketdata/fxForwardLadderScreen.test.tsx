@@ -32,7 +32,7 @@ const source = (currency: string, name: string) => ({
     curve_name: name,
     output_series_id: '',
     publish_id: '',
-    as_of: '2026-11-09 16:00:00Z',
+    as_of: '2026-11-09T16:00:00Z',
     published_by: 'a.silva',
     state_code: 'published',
 });
@@ -50,9 +50,9 @@ const row = (tenor: string, near: string, value: string, rate: number, swap: num
 
 const ladder: FxForwardLadder = {
     pair_code: 'EUR/USD',
-    as_of: '2026-11-09 23:59:59Z',
+    as_of: '2026-11-09T23:59:59Z',
     spot: 1.085,
-    spot_observed_at: '2026-11-09 16:00:02Z',
+    spot_observed_at: '2026-11-09T16:00:02Z',
     spot_date: '2026-11-11',
     spot_days: 2,
     pip_factor: 0.0001,
@@ -61,7 +61,7 @@ const ladder: FxForwardLadder = {
     request_id: '01a1c2f9-0929-7792-83b2-668856c67b19',
     spot_rate: 1.085,
     published_by: 'henry.jones',
-    published_at: '2026-11-09 16:01:38Z',
+    published_at: '2026-11-09T16:01:38Z',
     convention_version: 1,
     calendar_codes: 'TARGET,UnitedStates.Settlement',
     method_code: 'covered_interest_parity',
@@ -75,7 +75,7 @@ const ladder: FxForwardLadder = {
             leg_code: 'direct',
             pair_code: 'EUR/USD',
             series_id: 'ab2c2d4a-90ca-4a20-bdbb-cf0092917815',
-            observed_at: '2026-11-09 16:00:02Z',
+            observed_at: '2026-11-09T16:00:02Z',
             value: 1.085,
         },
     ],

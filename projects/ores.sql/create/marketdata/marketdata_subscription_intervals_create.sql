@@ -39,8 +39,8 @@ create table if not exists "ores_marketdata_subscription_intervals_tbl" (
     "version" integer not null,
     "party_id" uuid not null,
     "provider_code" text not null,
-    "interval_from" timestamp with time zone not null,
     "feed_id" uuid not null,
+    "interval_from" timestamp with time zone not null,
     "display" boolean not null,
     "non_display" boolean not null,
     "derived" boolean not null,
@@ -66,8 +66,8 @@ create table if not exists "ores_marketdata_subscription_intervals_tbl" (
 );
 
 -- Composite natural key: unique combination for active records
-create unique index if not exists subscription_intervals_party_id_provider_code_interval_from_uniq_idx
-on "ores_marketdata_subscription_intervals_tbl" (tenant_id, party_id, provider_code, interval_from)
+create unique index if not exists subscription_intervals_party_id_provider_code_feed_id_interval_from_uniq_idx
+on "ores_marketdata_subscription_intervals_tbl" (tenant_id, party_id, provider_code, feed_id, interval_from)
 where valid_to = ores_utility_infinity_timestamp_fn();
 
 -- Version uniqueness for optimistic concurrency

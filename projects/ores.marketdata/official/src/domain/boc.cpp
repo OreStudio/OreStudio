@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/boc.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 #include <algorithm>
@@ -194,8 +195,8 @@ std::expected<std::vector<published_fixing>, std::string> boc_fetcher::fixings(
                           std::format("{}/valet/observations/{}/json?start_date={}&end_date={}",
                                       base_url_,
                                       key,
-                                      iso(from),
-                                      iso(to)));
+                                      ores::platform::time::datetime::to_iso8601_date(from),
+                                      ores::platform::time::datetime::to_iso8601_date(to)));
     if (!body)
         return std::unexpected(body.error());
     auto read = parse_valet_observations(*body, key);
@@ -251,18 +252,29 @@ std::expected<std::vector<published_fixing>, std::string> boc_fx_fetcher::fixing
     std::string_view key, std::chrono::year_month_day from, std::chrono::year_month_day to) {
     // The Bank answers a list of series in one document, so a source reads all of its series
     // at one request and not one request a series. The key is the list it names.
-    auto series = series_of_key(key);
-    if (!series)
+    if (auto series = series_of_key(key); !series)
         return std::unexpected(series.error());
     auto body = read_body(transport_,
                           std::format("{}/valet/observations/{}/json?start_date={}&end_date={}",
                                       base_url_,
                                       key,
-                                      iso(from),
-                                      iso(to)));
+                                      ores::platform::time::datetime::to_iso8601_date(from),
+                                      ores::platform::time::datetime::to_iso8601_date(to)));
     if (!body)
         return std::unexpected(body.error());
-    auto read = parse_valet_series_text(*body, *series);
+    auto read = parse(key, *body);
+    if (!read)
+        return std::unexpected(read.error());
+    std::erase_if(*read, [&](const published_fixing& f) { return f.date < from || f.date > to; });
+    return read;
+}
+
+std::expected<std::vector<published_fixing>, std::string>
+boc_fx_fetcher::parse(std::string_view key, std::string_view body) {
+    auto series = series_of_key(key);
+    if (!series)
+        return std::unexpected(series.error());
+    auto read = parse_valet_series_text(body, *series);
     if (!read)
         return std::unexpected(read.error());
     std::vector<published_fixing> out;
@@ -270,8 +282,6 @@ std::expected<std::vector<published_fixing>, std::string> boc_fx_fetcher::fixing
         // The series states its pair, so every value of it is that pair's, whichever series
         // cell the answer happened to name.
         for (auto& fixing : (*read)[one]) {
-            if (fixing.date < from || fixing.date > to)
-                continue;
             fixing.external_id = *pair_of_valet_series(one);
             out.push_back(std::move(fixing));
         }

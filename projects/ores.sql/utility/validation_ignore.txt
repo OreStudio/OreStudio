@@ -492,6 +492,16 @@ RLS_002 ores_marketdata_fx_forward_publishes_tbl
 RLS_002 ores_marketdata_fx_forward_publish_points_tbl
 RLS_002 ores_marketdata_fx_forward_publish_spots_tbl
 
+# Party fixings -- the same rule as the publishes: the person who authorises a
+# party's fixing holds a tenant function, Operations of the tenant, so a party
+# policy would hide the request's subject from the person who decides it. The
+# subject names its party instead; see the model ores.marketdata.party_fixing.
+RLS_002 ores_marketdata_party_fixings_tbl
+
+# Party fixing withdrawals -- the same rule as the fixing a withdrawal names:
+# a tenant function decides it and must read its subject.
+RLS_002 ores_marketdata_party_fixing_withdrawals_tbl
+
 # FX volatility surface publishes -- the same rule as curve publishes: the decider
 # is a tenant function, and the subject names its party. See the model
 # ores.marketdata.fx_vol_surface_publish.

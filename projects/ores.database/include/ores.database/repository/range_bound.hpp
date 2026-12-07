@@ -78,7 +78,7 @@ range_bound(const std::string& text, range_end end, bool timestamp_column) {
             return std::nullopt;
         if (!timestamp_column)
             return text;
-        return end == range_end::from ? text + " 00:00:00+00" : text + " 23:59:59.999999+00";
+        return end == range_end::from ? text + "T00:00:00+00" : text + "T23:59:59.999999+00";
     }
     if (!timestamp_column)
         return std::nullopt;

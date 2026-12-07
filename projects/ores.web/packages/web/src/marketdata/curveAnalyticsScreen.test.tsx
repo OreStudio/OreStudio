@@ -33,7 +33,7 @@ const PROJECTION_ID = 'c0000000-0000-0000-0000-000000000002';
 const analytics: CurveAnalytics = {
     instrument_id: CONFIG_ID,
     name: 'USD-SOFR',
-    as_of: '2026-11-13 23:59:59Z',
+    as_of: '2026-11-13T23:59:59Z',
     compare_at: null,
     stale: false,
     conventions: {
@@ -53,7 +53,7 @@ const analytics: CurveAnalytics = {
             rate: 0.0432,
             provider_code: 'ore',
             series_id: 's-1',
-            as_of: '2026-11-13 10:00:00Z',
+            as_of: '2026-11-13T10:00:00Z',
         },
         {
             tenor: '3M',
@@ -62,7 +62,7 @@ const analytics: CurveAnalytics = {
             rate: 0.0418,
             provider_code: 'ore',
             series_id: 's-1',
-            as_of: '2026-11-13 10:00:00Z',
+            as_of: '2026-11-13T10:00:00Z',
         },
     ],
     bootstrapped: [
@@ -95,7 +95,7 @@ const analytics: CurveAnalytics = {
 const libor: CurveAnalytics = {
     instrument_id: PROJECTION_ID,
     name: 'USD-LIBOR-1M',
-    as_of: '2026-11-13 23:59:59Z',
+    as_of: '2026-11-13T23:59:59Z',
     stale: false,
     compare_at: null,
     conventions: {
@@ -115,7 +115,7 @@ const libor: CurveAnalytics = {
             rate: 0.0462,
             provider_code: 'ice',
             series_id: 's-2',
-            as_of: '2026-11-13 10:00:00Z',
+            as_of: '2026-11-13T10:00:00Z',
         },
         {
             tenor: '3M',
@@ -124,7 +124,7 @@ const libor: CurveAnalytics = {
             rate: 0.0448,
             provider_code: 'ice',
             series_id: 's-2',
-            as_of: '2026-11-13 10:00:00Z',
+            as_of: '2026-11-13T10:00:00Z',
         },
     ],
     bootstrapped: [
@@ -372,7 +372,7 @@ describe('the curve analytics page', () => {
             `/market-data/curve-analytics?curve=${CONFIG_ID}&asof=2026-11-13&compare=2026-11-12`,
             {
                 ...analytics,
-                compare_at: '2026-11-12 23:59:59Z',
+                compare_at: '2026-11-12T23:59:59Z',
                 bootstrapped: analytics.bootstrapped.map((point, index) => ({
                     ...point,
                     prior_zero_rate: index === 0 ? 0.0439 : 0.0421,
@@ -382,7 +382,7 @@ describe('the curve analytics page', () => {
         );
         expect(page).toContain('Prior zero (%)');
         expect(page).toContain('Change (bp)');
-        expect(page).toContain('Measured from the published set as of 2026-11-12 23:59:59Z.');
+        expect(page).toContain('Measured from the published set as of 2026-11-12T23:59:59Z.');
         expect(page).toContain('4.3900');
         expect(page).toContain('-0.7');
     });

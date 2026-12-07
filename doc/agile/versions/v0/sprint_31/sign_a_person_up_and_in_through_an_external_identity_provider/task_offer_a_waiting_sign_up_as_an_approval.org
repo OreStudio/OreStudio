@@ -32,9 +32,9 @@ finishes the account as it does today.
 |--------------+----------------------------------------|
 | State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Complete: the raise, the close and the conjunction are built, the suite passes on a database rebuilt from this tree, and the owner exercises the flow by hand. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Review, then merge. |
+| Next         | Nothing. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance

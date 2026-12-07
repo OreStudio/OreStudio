@@ -22,6 +22,7 @@
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.core/repository/pg_array.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <stdexcept>
@@ -97,7 +98,8 @@ published_set_read_repository::latest_publishes(const ores::database::context& c
             throw std::runtime_error("A published set came back without its series or instant");
         published_set_coverage one;
         one.series_id = gen(*row[0]);
-        one.as_of = *row[1];
+        one.as_of = ores::platform::time::datetime::to_iso8601_utc(
+            ores::platform::time::datetime::from_db_string(*row[1]));
         one.state_code = *row[2];
         out.push_back(std::move(one));
     }

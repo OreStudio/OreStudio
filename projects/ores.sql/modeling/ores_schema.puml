@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-856 tables in 23 groups.
+859 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -272,6 +272,7 @@ entity "refdata" as refdata {
   ores_refdata_person_roles_tbl
   ores_refdata_portfolio_rights_tbl
   ores_refdata_portfolios_tbl
+  ores_refdata_probability_measure_codes_tbl
   ores_refdata_producer_kinds_tbl
   ores_refdata_product_family_codes_tbl
   ores_refdata_purpose_types_tbl
@@ -309,7 +310,7 @@ entity "refdata" as refdata {
 }
 note bottom of refdata
 Reference Data
-225 tables — ores_schema.refdata.puml
+226 tables — ores_schema.refdata.puml
 end note
 
 entity "dq_staging" as dq_staging {
@@ -332,6 +333,7 @@ entity "dq_staging" as dq_staging {
   ores_dq_business_centres_artefact_tbl
   ores_dq_business_processes_artefact_tbl
   ores_dq_business_units_artefact_tbl
+  ores_dq_cached_answers_artefact_tbl
   ores_dq_calendar_events_artefact_tbl
   ores_dq_calendar_exceptions_artefact_tbl
   ores_dq_calendar_types_artefact_tbl
@@ -449,7 +451,6 @@ entity "dq_staging" as dq_staging {
   ores_dq_lei_relationships_artefact_tbl
   ores_dq_local_jurisdictions_artefact_tbl
   ores_dq_market_data_providers_artefact_tbl
-  ores_dq_market_fixings_artefact_tbl
   ores_dq_market_observations_artefact_tbl
   ores_dq_netting_agreements_artefact_tbl
   ores_dq_netting_set_identifiers_artefact_tbl
@@ -905,6 +906,8 @@ entity "marketdata" as marketdata {
   ores_marketdata_market_series_identity_tbl
   ores_marketdata_market_series_tbl
   ores_marketdata_observation_lineages_tbl
+  ores_marketdata_party_fixing_withdrawals_tbl
+  ores_marketdata_party_fixings_tbl
   ores_marketdata_providers_tbl
   ores_marketdata_publications_tbl
   ores_marketdata_rate_card_components_tbl
@@ -923,7 +926,7 @@ entity "marketdata" as marketdata {
 }
 note bottom of marketdata
 Market Data (Quotes, Fixings, Series)
-41 tables — ores_schema.marketdata.puml
+43 tables — ores_schema.marketdata.puml
 end note
 
 entity "ore" as ore {

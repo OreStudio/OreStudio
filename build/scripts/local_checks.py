@@ -339,6 +339,14 @@ CATALOGUE: tuple[Check, ...] = (
             " call at the one that exists.",
     ),
     Check(
+        id="time-writers",
+        title="No C++ outside the platform time module formats a date, a time or an instant",
+        argv=("python3", "build/scripts/check_time_writers.py"),
+        classes=("cpp",),
+        fix="Call ores::platform::time::datetime::to_iso8601_utc, to_iso8601_date"
+            " or to_iso8601_time instead of a format string.",
+    ),
+    Check(
         id="audience",
         title="Every page's audience declaration is well formed",
         argv=("python3", "build/scripts/check_audience.py"),
@@ -770,6 +778,11 @@ COMPASS_CODECS: dict[str, tuple[str, ...]] = {
 COMPASS_CHECK = Check(
     id="compass-ng",
     title="compass-ng finds nothing new since the base in the gates it ports",
+    # Blame runs on every gate: it names the commit, pull request and environment
+    # behind each finding already on main, which is what tells a reader whose
+    # change to look at. It is provenance and not a verdict -- the exit status is
+    # the split, computed before blame runs -- and compass 0.0.17 answers it inside
+    # this check's budget.
     argv=("compass-ng", "check", "--ratchet", "{base}"),
     classes=CLASSES,
     fix="Fix each finding the log names, or excuse it with a compass:except comment"

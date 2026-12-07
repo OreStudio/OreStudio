@@ -418,6 +418,8 @@ set(files
     "portfolio_protocol_codec_roundtrip_tests.cpp"
     "portfolio_right_codec_roundtrip_tests.cpp"
     "portfolio_right_protocol_codec_roundtrip_tests.cpp"
+    "probability_measure_code_codec_roundtrip_tests.cpp"
+    "probability_measure_code_protocol_codec_roundtrip_tests.cpp"
     "producer_kind_codec_roundtrip_tests.cpp"
     "producer_kind_protocol_codec_roundtrip_tests.cpp"
     "product_approval_operations_protocol_codec_roundtrip_tests.cpp"

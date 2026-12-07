@@ -78,12 +78,14 @@ begin
             p_party_id, md5('orestudio|' || v_quotes_uri)::uuid);
         insert into ores_marketdata_market_series_tbl (
             id, tenant_id, version, party_id, oresmd_uri, series_subclass,
+            probability_measure,
             provider_code, derivation_kind, derivation_config_id,
             derivation_config_version, modified_by, performed_by,
             change_reason_code, change_commentary
         )
         values (
             quotes_series_id, p_tenant_id, 0, p_party_id, v_quotes_uri, 'volatility',
+            'risk_neutral',
             'orestudio', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9'::uuid, 1,
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import',
@@ -104,12 +106,14 @@ begin
         surface_series_id := ores_dq_party_uuid_fn(p_party_id, md5('ore|' || v_surface_uri)::uuid);
         insert into ores_marketdata_market_series_tbl (
             id, tenant_id, version, party_id, oresmd_uri, series_subclass,
+            probability_measure,
             provider_code, derivation_kind, derivation_config_id,
             derivation_config_version, modified_by, performed_by,
             change_reason_code, change_commentary
         )
         values (
             surface_series_id, p_tenant_id, 0, p_party_id, v_surface_uri, 'volatility',
+            'risk_neutral',
             'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import',

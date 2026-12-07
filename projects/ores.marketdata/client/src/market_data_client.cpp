@@ -144,6 +144,7 @@ market_data_client::save_series(const std::vector<domain::market_series>& series
         req.change.write.party_id = s.party_id;
         req.change.write.oresmd_uri = s.oresmd_uri;
         req.change.write.series_subclass = s.series_subclass;
+        req.change.write.probability_measure = s.probability_measure;
         req.change.write.derivation_kind = s.derivation_kind;
         req.change.write.derivation_config_id = s.derivation_config_id;
         req.change.write.derivation_config_version = s.derivation_config_version;
@@ -202,12 +203,7 @@ market_data_client::get_fixing_window(const messaging::get_fixing_window_request
 
 std::expected<messaging::get_pair_levels_response, std::string>
 market_data_client::get_pair_levels(const messaging::get_pair_levels_request& request) {
-    auto resp = send(nats_, request);
-    if (!resp)
-        return std::unexpected(resp.error());
-    if (resp->result.outcome != ores::utility::domain::outcome::ok)
-        return std::unexpected(describe(resp->result));
-    return std::move(*resp);
+    return send(nats_, request);
 }
 
 std::expected<messaging::get_observation_window_response, std::string>

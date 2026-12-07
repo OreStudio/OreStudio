@@ -20,7 +20,9 @@
 #define ORES_ANALYTICS_QUANT_MATH_RETURN_MOMENTS_HPP
 
 #include "ores.analytics.quant/export.hpp"
+#include <array>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -56,6 +58,47 @@ moments_of(std::span<const double> returns);
 ORES_ANALYTICS_QUANT_EXPORT std::expected<return_moments, std::string> moments_from_power_sums(
     int count, double sum, double sum_of_squares, double sum_of_cubes, double sum_of_fourth_powers);
 
+/// The sums of the first four powers of a sample, taken in the sample's order.
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::array<double, 4>
+power_sums_of(std::span<const double> returns) noexcept;
+
+/// The band a sample's returns are held to before its shape is read.
+struct clip_limits final {
+    double low;
+    double high;
+};
+
+/**
+ * @brief The band of @p deviations robust standard deviations about the median of a sample.
+ *
+ * The centre is the median and the scale is the median absolute deviation times 1.4826, which is
+ * the standard deviation of a normal sample (Hampel, 1974, Journal of the American Statistical
+ * Association 69(346)). Neither moves when a handful of returns are extreme, which the mean and
+ * the standard deviation both do. The median of an even sample is the upper of its two middle
+ * values.
+ *
+ * @param sorted The sample in ascending order.
+ * @return The band, or nothing for an empty sample or one whose median absolute deviation is
+ * zero, where more than half of the returns are one value and no scale can be read.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::optional<clip_limits>
+robust_limits(std::span<const double> sorted, double deviations);
+
+/**
+ * @brief The sums of the first four powers of a sample, with each return outside a band moved
+ * to the band's nearer edge.
+ *
+ * A return moved to the edge stays in the sample as a large return, so the tails keep their
+ * weight and lose only their reach (Dixon, 1960, Annals of Mathematical Statistics 31(2)). The
+ * sums are corrected from those of the whole sample, one tail return at a time, so a caller that
+ * holds the sums of a growing sample pays for the returns outside the band and no others.
+ *
+ * @param sorted The sample in ascending order.
+ * @param sums The sums of the sample's first four powers, before any return is moved.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::array<double, 4> winsorised_power_sums(
+    std::span<const double> sorted, const std::array<double, 4>& sums, const clip_limits& limits);
+
 /// The skewness and excess kurtosis of a return.
 struct return_shape final {
     double skewness;
@@ -83,11 +126,16 @@ ORES_ANALYTICS_QUANT_EXPORT return_shape shrink(const return_moments& sample,
                                                 const shape_prior& prior) noexcept;
 
 /**
- * @brief The shape of an n-day return of independent days with a daily shape.
+ * @brief The shape of an n-day return with a daily shape.
  *
- * The skewness falls as one over sqrt(n) and the excess kurtosis as one over n.
+ * Over independent days the skewness falls as one over sqrt(n) and the excess kurtosis as one
+ * over n. Days whose variance clusters keep their shape for longer, and @p decay states how
+ * much: the skewness falls as n to the power -decay / 2 and the excess kurtosis as n to the
+ * power -decay. A decay of one is the independent case.
  */
-ORES_ANALYTICS_QUANT_EXPORT return_shape over_days(const return_shape& daily, double days) noexcept;
+ORES_ANALYTICS_QUANT_EXPORT return_shape over_days(const return_shape& daily,
+                                                   double days,
+                                                   double decay = 1.0) noexcept;
 
 /**
  * @brief Whether the Gram-Charlier expansion with this shape is a density.

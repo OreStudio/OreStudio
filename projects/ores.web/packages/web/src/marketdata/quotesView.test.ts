@@ -42,8 +42,8 @@ import {
 } from './quotesView.js';
 
 const NOW = Date.parse('2026-11-19T12:00:30.000Z');
-const AT = '2026-11-19 12:00:00.000000Z';
-const OLD = '2026-11-19 10:00:00.000000Z';
+const AT = '2026-11-19T12:00:00.000000Z';
+const OLD = '2026-11-19T10:00:00.000000Z';
 
 const feed = (provider: string, precedence: number): QuoteFeed => ({
     provider,

@@ -47,8 +47,8 @@ generate_synthetic_subscription_interval(utility::generation::generation_context
     r.id = ctx.generate_uuid();
     r.party_id = ctx.generate_uuid();
     r.provider_code = std::string("bloomberg");
-    r.interval_from = std::chrono::system_clock::now();
     r.feed_id = ctx.generate_uuid();
+    r.interval_from = std::chrono::system_clock::now();
     r.display = true;
     r.non_display = false;
     r.derived = false;

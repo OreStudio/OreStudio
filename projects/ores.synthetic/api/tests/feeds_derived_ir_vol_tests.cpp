@@ -143,6 +143,11 @@ TEST_CASE("a_derived_series_states_the_method_the_kind_table_declares", "[derive
     CHECK(ir_vol_derivation().transform ==
           ores::analytics::quant::math::volatility_transform::difference);
 
+    // The derivation measures a level and projects it and stops there, so its values are a
+    // physical forecast. Stating a risk-neutral measure while nothing applies a premium would
+    // be a claim no reader could verify from the data.
+    CHECK(ir_vol_derivation().probability_measure == "physical");
+
     // The identifier a stored series carries must not move, or the series it wrote become
     // unreadable as a statement of how they were made.
     CHECK(boost::uuids::to_string(derived_ir_method_id()) ==

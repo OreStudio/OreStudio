@@ -47,6 +47,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
  * whose type the layer has no codec for keeps its text, and the mapper converts
  * it.
  */
+// compass:except(wide_types/over_ceiling) expires=2027-05-18 approver=marco reason=the series is one item of one provider held by one party and the row carries the identity URI beside the taxonomy it was classified into and the measure its values are in and the derivation stamp that says how it was made and the audit tail the tenant holds
 struct market_series_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_marketdata_market_series_tbl";
@@ -63,6 +64,7 @@ struct market_series_entity {
     std::string provider_code;
 
     std::string series_subclass;
+    std::string probability_measure;
     std::string derivation_kind = "OBSERVED";
     boost::uuids::uuid derivation_config_id;
     int derivation_config_version = 0;
@@ -86,6 +88,7 @@ struct market_series_entity {
                query_builder::bind("oresmd_uri", &e::oresmd_uri) |
                query_builder::bind("provider_code", &e::provider_code) |
                query_builder::bind("series_subclass", &e::series_subclass) |
+               query_builder::bind("probability_measure", &e::probability_measure) |
                query_builder::bind("derivation_kind", &e::derivation_kind) |
                query_builder::bind("derivation_config_id", &e::derivation_config_id) |
                query_builder::bind("derivation_config_version", &e::derivation_config_version) |

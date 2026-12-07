@@ -1,0 +1,125 @@
+:PROPERTIES:
+:ID: 2B36D5C2-880D-465A-BDCB-72E5263424D7
+:END:
+#+title: Story: See the latent market and what went wrong building it
+#+description: A companion to the market board for the produced side of the market: a super admin sees what each latent and derived object looks like, the FX volatility surfaces, the interest rate volatility surfaces, the interest rate curves and the rest, reads every error and warning of building them, follows a quote back to the inputs that made it, and has the settings that repair a fault within reach.
+#+type: story
+#+level: s2
+#+filetags: :web:marketdata:synthetic:lineage:sprint_31:v0:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A super admin opens one screen beside the market board and sees the produced side of the market. Each latent and derived object is drawn as what it is: an FX volatility surface, an interest rate volatility surface, an interest rate curve. Every error and warning of building an object is stated on it. A quote leads back through its production graph to the inputs that made it. The settings that address a fault, such as the decay of the derived smile, are on the same screen.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-07                               |
+
+* Acceptance
+
+- A prototype and the user journeys of the screen are written and signed off before any screen is built.
+- Every kind of latent and derived object the platform produces is drawn in its own shape, or the analysis names why it is not.
+- The errors and warnings of building each object are stated where the object is shown.
+- A produced quote leads back to its inputs, and a node that failed, was held back or is starved says so where it sits in the graph.
+- The settings of a derivation are changed from the screen, with a preview of what the change does.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:B34861B1-1157-4475-B224-B285C1E474DF][Prototype the latent market screen and write its journeys]] | DONE | 2026-12-07 | 2026-12-07 | No prototype and no journey states the screen. Write the gap analysis of what the market board and the synthetic feed screens show today, the user journeys of the new screen, and a prototype of it on mock data, for sign-off before any screen is built. |
+| [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | BACKLOG | | | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
+| [[id:8D7E0CE8-FE37-4F2D-BBA2-570E41E07A4E][Grade the health of a built surface]] | DONE | 2026-12-07 | 2026-12-07 | A calibration record states its fit error, its arbitrage violations and its missing pillars, and nothing turns them into a grade. State the measures of a build as a type, and derive the measures and the health of an FX and of an interest rate volatility surface from its stored calibration. |
+| [[id:6C88AF84-B18E-47A3-9CE2-E783E778276C][Read the produced objects of a party with their health]] | DONE | 2026-12-07 | 2026-12-07 | No operation lists what a party's market is made of. Add a read that answers every curve, forward ladder and volatility surface of the party, each with its kind, its asset class, the state and the instant of its last build, its health and its measures, and serve it to the web. |
+| [[id:390EE6DF-640D-4CA3-801C-2BDBB88178CB][Show the health view and the lists of the latent market]] | DONE | 2026-12-07 | 2026-12-07 | The web has no screen for the produced side of the market. Build the Latent market screen of the signed-off prototype: the Health tab across the asset classes, and one list for each asset class with the plot, the health and the state of each object. |
+| [[id:9A0C64E2-786B-43B5-A926-DF8F76C22820][Show the page of one produced object]] | BACKLOG | | | A line of the latent market list opens nothing. Build the page of one object of the signed-off prototype: the Dashboard of its measures, and the Shape tab with the plot beside the raw values and the doubtful cells marked, each value a link to its series. |
+| [[id:D84A81A2-6635-4B60-AA0D-9477D4EB950E][Record the messages of a build and show them]] | BACKLOG | | | An error or a warning of a build is a log line and is stored against neither the object nor the build. Record the messages of a build with a severity, a step and a code, and show them on the Building it tab of the object. |
+| [[id:10092333-F651-406F-A435-EFE5C1287DC4][Grade the health of a built curve]] | DONE | 2026-12-07 | 2026-12-07 | A built interest rate curve has no measure of its quality, so a curve that is a straight line, that is flat or that did not move reads as healthy. Derive a first set of seven measures of a curve from the curve, its inputs and its earlier builds, and grade each one. |
+| [[id:B63A90D4-1D0C-4ECC-82D1-A79A7111A607][Propagate the health of an input to what reads it]] | DONE | 2026-12-07 | 2026-12-07 | Each produced object is graded on its own measures, so a forward ladder on a curve that is amber, or a surface that reads one, still reads green. Propagate the health of each produced input to the objects that read it, and state the source of each inherited issue. |
+| [[id:3032D693-0D25-48F5-B1D3-64C31E628DB4][Map the market data screens and place health on them]] | DONE | 2026-12-07 | 2026-12-07 | The market data area is a flat grid of twenty cards, and the signed-off prototype would add a second list and a second page for objects the area already shows. Draw the map of the area in five groups, and redraw the wireframes of the prototype on the screens that exist, so that no function is lost and none is stated twice. |
+| [[id:E04E5D2E-3EEA-4F96-BB81-AFA8D893CA7A][Group the cards of the market data area]] | DONE | 2026-12-07 | 2026-12-07 | The market data area page draws twenty cards in one flat grid, so a person cannot tell the screens that watch the market from the screens that show what was built. Draw the cards in the five groups of the map: Overview, What we build, What arrives, How we build, Where it comes from. |
+| [[id:3301DB68-54AC-41DB-A7BC-EBC2358B133B][Fold the curve analytics into the page of a curve]] | BACKLOG | | | Curve analytics and the page of a published curve both show the pillars of one curve, on two screens. Move the analytics onto the Shape tab of the curve page and remove the separate card, so that the function is kept and is stated once. |
+| [[id:6150BFCF-2E14-489D-87DA-61736FF8E1E6][Store the health of a build and read it]] | DONE | 2026-12-07 | 2026-12-07 | The health of a surface is derived each time the produced objects are read, the health of a curve is not derived at all because its analytics cost too many statements, and the propagation rule has no caller. Store the grade and the measures of a build when the build is written, read them in the list of the produced objects, and run the propagation over the stored grades. |
+| [[id:E6A4236E-3220-42FD-8D77-CCBE17A1061B][Store the measures of a curve with its build]] | DONE | 2026-12-07 | 2026-12-07 | A curve of the list states no measure, because the facts the grading needs are held only when the curve is built, and the analytics of one curve cost too many statements to run for each line. Grade the curve when the bootstrap builds it, store the measures on its publish record, and read them in the list of the produced objects. |
+| [[id:48BB62EA-DA7A-4A68-8995-FAF9176320CA][Show the Market health screen]] | DONE | 2026-12-07 | 2026-12-07 | The web has the read of the produced objects with the counts of the whole set, and no screen draws it. Build Market health as the signed-off map places it: a screen of the Overview group that states the health of every asset class, the measures that fail, and the objects to open. |
+| [[id:E5F43854-611C-42A2-80B4-80C3FBA24054][Show the health of each line on the four lists]] | BACKLOG | | | The published curves, the FX forwards, the published FX surfaces and the published interest rate surfaces list their sets with no health. Give each list the Health column and the health strip of the signed-off map, read from the produced objects, and keep the columns each list has. |
+
+* Decisions
+
+- *The design is the signed-off prototype.* The journey [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]]
+  and its prototype were signed off on 2026-12-07. A screen follows them.
+- *Health is derived from what a build already stores, first.* The calibration
+  of an FX and of an interest rate volatility surface stores its fit error, its
+  violations and its missing pillars or cells. The first measures are derived
+  from those records, so the screen shows real grades before any build records
+  a new fact. The measures no build states yet, the age of the inputs, the
+  depth of the history, the clipped returns and the change since the last
+  build, come after.
+- *The first objects are a party's builds.* The four kinds the publication
+  lifecycle serves, the curve, the FX forward, the FX volatility surface and the
+  interest rate volatility surface, are stored for a party and have a read
+  model. The objects of a derived source before any party publishes have no
+  store, and they follow once the list and the page exist.
+- *A produced object is no healthier than its inputs.* Each object is graded
+  on its own measures first. A forward ladder on an amber curve, or a surface
+  that reads one, then takes the worse of its own grade and the grade of each
+  produced input. Each issue that is propagated carries its source: the object
+  in which the fault arose, its measure, and the chain the fault followed. The
+  task Propagate the health of an input to what reads it builds the rule.
+- *Health is a property of the screens that exist, not a second screen.*
+  Decided on 2026-12-07, after the prototype. The market data area already
+  lists a party's curves and surfaces and already has a page for each object,
+  so a Latent market screen would be a second list and a second page for the
+  same objects. The market board stays about the generator: its feeds, its
+  processes, its decisions and its settings. The published lists gain the
+  Health column and the health strip. The page of an object gains the tabs of
+  the prototype. One view is new: the overall dashboard across the asset
+  classes, whose counts open the lists.
+- *Nothing of the prototype is lost.* The function that was signed off is
+  kept in full and only its place changes. The overall dashboard keeps its
+  ring for all classes, its ring for each class, the measures that are not
+  green, and the objects to open. The page of one object keeps its dashboard
+  of one tile for each measure, its Shape tab with the plot beside the raw
+  values and the settings under the plot, its Building it tab of messages, and
+  its Made from tab that links the object to its inputs and its readers. The
+  tabs an object page has today stay beside them.
+- *The market data area has five groups.* Decided on 2026-12-07. The area
+  page draws its cards in groups, each for one question. /Overview/: is my
+  market healthy. /What we build/: what did we produce, and can I trust it.
+  /What arrives/: what does the market quote now. /How we build/: what are the
+  rules of a build. /Where it comes from/: who sends data, and how does the
+  generator behave.
+- *No function is stated on two screens.* Decided on 2026-12-07. Where two
+  screens show the same thing, the function is kept and one screen goes. The
+  first case is the curve analytics: they become the Shape tab of the page of
+  a curve, and their separate card goes.
+- *Market readiness and the overall dashboard are both kept.* Decided on
+  2026-12-07. Readiness asks whether a party can value its trades, and the
+  dashboard asks whether the objects are sound. They stand side by side in the
+  Overview group, and each links to the other.
+- *The order of the tasks.* Done: the health of a built surface, the read of
+  the produced objects, and the health of a built curve. Next, on the server:
+  store the health with the build and propagate it with its source, then the
+  messages of a build. For the screens: the map of the market data area, which
+  the user signs off, then the groups of the area page, the overall dashboard
+  and the lists, the page of one object, and the curve analytics folded into
+  the page of a curve. The trace of a quote is last. The settings of a
+  derivation stay with the capture
+  [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].
+
+* Out of scope
+
+-

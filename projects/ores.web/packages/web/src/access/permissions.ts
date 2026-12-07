@@ -89,6 +89,11 @@ export const PERMISSION = {
     cutsRead: 'reporting::cuts:read',
     /** What a run left out, and what the market would make of a book set now. */
     marketReadinessRead: 'reporting::report_trade_market_readinesses:read',
+    /** The published sets of each produced kind, which the read of produced objects asks for. */
+    curvePublishesRead: 'marketdata::curve_publishes:read',
+    fxForwardPublishesRead: 'marketdata::fx_forward_publishes:read',
+    fxVolSurfacePublishesRead: 'marketdata::fx_vol_surface_publishes:read',
+    irVolSurfacePublishesRead: 'marketdata::ir_vol_surface_publishes:read',
     /**
      * Assembling and taking a cut by hand, which raises its authorisation where
      * the kind requires one. The take is the write a cut has.
@@ -119,6 +124,17 @@ export const PERMISSION = {
 } as const;
 
 export type Permission = (typeof PERMISSION)[keyof typeof PERMISSION];
+
+/**
+ * The reads the list of produced objects answers for. A person who holds any
+ * of them reads the kinds they hold, so a screen of that list asks for any.
+ */
+export const PRODUCED_OBJECT_READS: readonly Permission[] = [
+    PERMISSION.curvePublishesRead,
+    PERMISSION.fxForwardPublishesRead,
+    PERMISSION.fxVolSurfacePublishesRead,
+    PERMISSION.irVolSurfacePublishesRead,
+];
 
 /**
  * What a screen or a form needs before it can work.

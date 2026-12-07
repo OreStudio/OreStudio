@@ -185,7 +185,7 @@ auth_event_log::read_events(const context& ctx,
      */
     static const std::string sql =
         "select id, "
-        "to_char(event_time at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || 'Z', "
+        "to_char(event_time at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
         "tenant_id, account_id, event_type, username, "
         "session_id, party_id, error_detail "
         "from ores_iam_auth_events_tbl "

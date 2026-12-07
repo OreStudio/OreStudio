@@ -78,6 +78,7 @@ create table if not exists "ores_marketdata_series_classification_rules_tbl" (
     "asset_class_source" text not null default 'literal',
     "asset_class_code" text null,
     "series_subclass_code" text not null,
+    "probability_measure_code" text not null,
     "description" text not null,
     "modified_by" text not null,
     "performed_by" text not null,
@@ -130,6 +131,9 @@ begin
 
     -- Validate series_subclass_code
     NEW.series_subclass_code := ores_refdata_validate_series_subclass_code_fn(NEW.tenant_id, NEW.series_subclass_code);
+
+    -- Validate probability_measure_code
+    NEW.probability_measure_code := ores_refdata_validate_probability_measure_code_fn(NEW.tenant_id, NEW.probability_measure_code);
 
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);

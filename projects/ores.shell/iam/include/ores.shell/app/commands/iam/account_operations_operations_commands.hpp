@@ -224,12 +224,26 @@ public:
                                          const std::vector<std::string>& args);
 
     /**
+     * @brief sign-up-account <request_id>
+     */
+    static void process_sign_up_account(std::ostream& out,
+                                        ores::nats::service::nats_client& session,
+                                        const std::vector<std::string>& args);
+
+    /**
      * @brief decide-sign-up <account_id> <decision> <party_ids> <role_ids> <change_reason_code>
      * <change_commentary>
      */
     static void process_decide_sign_up(std::ostream& out,
                                        ores::nats::service::nats_client& session,
                                        const std::vector<std::string>& args);
+
+    /**
+     * @brief my-sign-up
+     */
+    static void process_my_sign_up(std::ostream& out,
+                                   ores::nats::service::nats_client& session,
+                                   const std::vector<std::string>& args);
 };
 
 }

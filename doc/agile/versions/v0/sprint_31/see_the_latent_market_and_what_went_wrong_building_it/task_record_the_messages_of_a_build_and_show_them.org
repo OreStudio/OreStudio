@@ -104,7 +104,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A message the store refuses inside the apply aborts the transaction of the build | build_message_recorder.cpp | Accepted | The write runs under a savepoint when the context is in a transaction. A database test writes a refused row and a good row in one unit of work and commits. |
+| 2 | =measures.back()= assumes the last measure is =last_build= | produced_object_reader.cpp | Accepted | The measure is found by its code. |
+| 3 | The message query shares the limit of the objects and has no order | produced_object_reader.cpp | Accepted | The newest rows come first, so the limit drops rows no object would show. |
+| 4 | The last attempt is one row for a subject | produced_object_reader.cpp | Accepted | The comment of the query states that an attempt writes one row for a subject. |
+| 5 | The recorded subject must equal the subject the reader answers, for each kind | build_message_recorder.cpp | Accepted | A subject named by an id is recorded in the form the store prints, and a unit test states it. A pair is its own form; the database test of a refused ladder covers it. |
+| 6a | The severity is parsed from the stored code | produced_object_reader.cpp | Declined | A check constraint of the table admits only the three codes, so no other shape reaches the parse. |
+| 6b | A dropped attempt leaves no log line | build_message_recorder.cpp | Accepted | A debug line states it. |
+| 6c | Run the browser cases again after the rebase | harness | Accepted | 13 cases pass on the rebased build. One wait was too short for the analytics read and is longer. |
 
 * Result
 

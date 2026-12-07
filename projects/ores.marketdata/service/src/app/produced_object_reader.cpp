@@ -169,8 +169,10 @@ constexpr const char* ir_vol_surface_sql =
 /**
  * @brief The messages of the last attempt to build each subject.
  *
- * An attempt writes its rows at one instant, so the last attempt of a subject is
- * the rows that carry its latest instant.
+ * An attempt writes one row for a subject, so the last attempt of a subject is
+ * the row that carries its latest instant. The newest rows come first: only a
+ * row newer than the set in use is shown, so the limit drops the rows that no
+ * object would show.
  */
 constexpr const char* build_message_sql =
     "select m.kind_code, m.party_id::text, m.subject_key, m.valid_from::text, m.code, m.message,"
@@ -183,6 +185,7 @@ constexpr const char* build_message_sql =
     "     where l.tenant_id = m.tenant_id and l.party_id = m.party_id"
     "       and l.kind_code = m.kind_code and l.subject_key = m.subject_key"
     "       and l.valid_to = ores_utility_infinity_timestamp_fn())"
+    " order by m.valid_from desc"
     " limit $3::bigint";
 
 constexpr std::size_t msg_kind = 0;
@@ -511,8 +514,11 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
     object.health = object.own_health;
     if (health)
         object.measures = produced_objects::measures_of(*health);
-    if (!facts.messages.empty())
-        object.measures.back().messages = facts.messages;
+    const auto graded = std::ranges::find_if(object.measures, [](const auto& measure) {
+        return measure.code == last_build_measure;
+    });
+    if (graded != object.measures.end())
+        graded->messages = facts.messages;
     return object;
 }
 

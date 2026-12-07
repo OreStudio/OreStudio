@@ -73,6 +73,15 @@ ORES_MARKETDATA_SERVICE_EXPORT std::optional<domain::build_message>
 build_message_of(const build_attempt& attempt, const std::string& account);
 
 /**
+ * @brief Writes one message, and says whether the store took it.
+ *
+ * Inside a transaction the write runs under a savepoint, so a row the store
+ * refuses leaves the transaction usable. It never throws.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT bool record_build_message(const ores::database::context& ctx,
+                                                         const domain::build_message& row);
+
+/**
  * @brief Records an attempt that moved no set.
  *
  * It writes in the context it is given, so a caller inside a transaction keeps

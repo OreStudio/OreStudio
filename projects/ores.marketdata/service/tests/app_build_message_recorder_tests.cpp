@@ -17,11 +17,14 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.database/repository/unit_of_work.hpp"
 #include "ores.marketdata.core/repository/build_message_repository.hpp"
 #include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
 #include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
+#include <boost/algorithm/string/case_conv.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -66,6 +69,18 @@ TEST_CASE("an attempt that names no party or no subject is not a row", build_mes
     CHECK_FALSE(build_message_of(refused_ladder(party, ""), "the.account"));
 }
 
+TEST_CASE("a subject named by an id is recorded as the read of produced objects answers it",
+          build_message_tags) {
+    const auto party = boost::uuids::random_generator{}();
+    const auto id = boost::uuids::to_string(boost::uuids::random_generator{}());
+
+    const auto row =
+        build_message_of(refused_ladder(party, boost::algorithm::to_upper_copy(id)), "the.account");
+
+    REQUIRE(row);
+    CHECK(row->subject_key == id);
+}
+
 TEST_CASE("each outcome is stored as the step and what the step did", build_message_tags) {
     CHECK(to_code(build_outcome::raise_refused) == "raise_refused");
     CHECK(to_code(build_outcome::apply_refused) == "apply_refused");
@@ -84,4 +99,33 @@ TEST_CASE("a recorded attempt is read back from the store", build_message_tags) 
         return row.party_id == party && row.subject_key == "EUR/TRY" && row.code == "raise_refused";
     });
     CHECK(mine == 1);
+}
+
+TEST_CASE("a message the store refuses does not stop the act it was written in",
+          build_message_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    auto refused = build_message_of(refused_ladder(party, "EUR/TRY"), "the.account");
+    auto taken = build_message_of(refused_ladder(party, "USD/TRY"), "the.account");
+    REQUIRE(refused);
+    REQUIRE(taken);
+    refused->code = "a code the store does not take";
+    refused->performed_by = ctx.service_account();
+    taken->performed_by = ctx.service_account();
+
+    {
+        ores::database::repository::unit_of_work uow(ctx);
+        CHECK_FALSE(record_build_message(uow.ctx(), *refused));
+        CHECK(record_build_message(uow.ctx(), *taken));
+        uow.commit();
+    }
+
+    const auto rows = ores::marketdata::repository::build_message_repository{}.read_latest(ctx);
+    const auto of = [&](const std::string& pair) {
+        return std::ranges::count_if(
+            rows, [&](const auto& row) { return row.party_id == party && row.subject_key == pair; });
+    };
+    CHECK(of("EUR/TRY") == 0);
+    CHECK(of("USD/TRY") == 1);
 }

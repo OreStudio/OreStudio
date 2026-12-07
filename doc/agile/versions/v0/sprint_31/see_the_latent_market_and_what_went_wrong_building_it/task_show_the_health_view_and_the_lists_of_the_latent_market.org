@@ -74,6 +74,15 @@ title. The task Store the health of a build and read it comes first: until
 it lands, a curve and a forward ladder state no health and no inherited
 issue.
 
+The task is delivered in three pull requests, because it is too much for one
+review.
+
+1. The counts of the whole set in the answer of the list, the web route and
+   the client call. Proved on Acme with the health filter set to red: no
+   object in the page, and counts that add to the 452 objects of the party.
+2. The Market health screen and its card.
+3. The Health column, the small plot and the health strip on the four lists.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

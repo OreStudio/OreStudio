@@ -18,7 +18,6 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -30,7 +29,7 @@ import {
 } from '../api/client.js';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { FIRST_PAGE, type ListPage, type PageRequest } from '../refdata/RecordList.js';
-import { HealthMark, HealthStrip, NamedObjectHealth, readWithHealth } from './listHealth.js';
+import { HealthMark, HealthStrip, readWithHealth } from './listHealth.js';
 
 interface Row {
     readonly publish_id: string;
@@ -216,64 +215,5 @@ describe('HealthMark', () => {
         expect(html(<HealthMark object={object('a', 'amber', 'green')} />)).toContain('inherited');
         expect(html(<HealthMark object={object('a', 'green')} />)).not.toContain('inherited');
         expect(html(<HealthMark object={undefined} />)).toContain('—');
-    });
-});
-
-describe('NamedObjectHealth', () => {
-    function render(objects: readonly ProducedObject[] | Error): string {
-        const client = new QueryClient({
-            defaultOptions: { queries: { retry: false, retryOnMount: false } },
-        });
-        const key = ['produced-objects', 'named', 'fx_forward', 'EUR/TRY'];
-        if (objects instanceof Error) {
-            client
-                .getQueryCache()
-                .build(client, { queryKey: key })
-                .setState({ status: 'error', error: objects, fetchStatus: 'idle' });
-        } else {
-            client.setQueryData(key, answer(objects));
-        }
-        return html(
-            <QueryClientProvider client={client}>
-                <NamedObjectHealth kind="fx_forward" name="EUR/TRY" publishId="mine" />
-            </QueryClientProvider>,
-        );
-    }
-
-    const ladder: ProducedObject = {
-        ...object('mine', 'amber', 'none'),
-        inherited: [
-            {
-                source: {
-                    kind: 'curve',
-                    subjectId: 's',
-                    partyId: 'party',
-                    name: 'TRY-TLREF',
-                    inUse: true,
-                },
-                measure: 'forward_jump_worst',
-                grade: 'amber',
-                chain: [],
-            },
-        ],
-    };
-
-    it('states the health of the set drawn and the object the fault comes from', () => {
-        const line = render([ladder]);
-
-        expect(line).toContain('Amber');
-        expect(line).toContain('from TRY-TLREF');
-    });
-
-    it('states the set drawn and not the set of another party', () => {
-        const line = render([object('another', 'red'), ladder]);
-
-        expect(line).toContain('Amber');
-        expect(line).not.toContain('Red');
-    });
-
-    it('draws nothing when the set is not in use or the read fails', () => {
-        expect(render([object('another', 'red')])).toBe('');
-        expect(render(new Error('forbidden'))).toBe('');
     });
 });

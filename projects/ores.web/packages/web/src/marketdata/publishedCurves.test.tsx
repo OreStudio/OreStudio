@@ -418,10 +418,39 @@ describe('the published curve record', () => {
         expect(byUri).toContain(PARTY);
     });
 
-    it('states the subject and the act on the details tab', () => {
+    it('opens on the Dashboard, with its tabs in the order of the map', () => {
         const html = render(
             <PublishedCurvePage />,
             `/market-data/published-curves/${CURVE}?party=${PARTY}`,
+            (client) => seedRecord(client, [set()]),
+        );
+        const order = [
+            'Dashboard',
+            'Shape',
+            'Compare as of',
+            'Building it',
+            'Made from',
+            'Details',
+            'History',
+        ].map((title) => html.indexOf(`>${title}</button>`));
+        expect(order.every((at) => at >= 0)).toBe(true);
+        expect([...order].sort((a, b) => a - b)).toEqual(order);
+        expect(html).toMatch(/aria-selected="true"[^>]*>Dashboard</);
+    });
+
+    it('opens the Shape tab from an address that names the Points tab it folded into', () => {
+        const html = render(
+            <PublishedCurvePage />,
+            `/market-data/published-curves/${CURVE}?party=${PARTY}&tab=points`,
+            (client) => seedRecord(client, [set()]),
+        );
+        expect(html).toMatch(/aria-selected="true"[^>]*>Shape</);
+    });
+
+    it('states the subject and the act on the details tab', () => {
+        const html = render(
+            <PublishedCurvePage />,
+            `/market-data/published-curves/${CURVE}?party=${PARTY}&tab=details`,
             (client) => seedRecord(client, [set()]),
         );
 
@@ -435,7 +464,7 @@ describe('the published curve record', () => {
     it('says how the curve was made, by the blueprint that built it', () => {
         const html = render(
             <PublishedCurvePage />,
-            `/market-data/published-curves/${CURVE}?party=${PARTY}`,
+            `/market-data/published-curves/${CURVE}?party=${PARTY}&tab=details`,
             (client) => seedRecord(client, [set()]),
         );
 
@@ -449,7 +478,7 @@ describe('the published curve record', () => {
         });
         const html = render(
             <PublishedCurvePage />,
-            `/market-data/published-curves/${CURVE}?party=${PARTY}`,
+            `/market-data/published-curves/${CURVE}?party=${PARTY}&tab=details`,
             (client) => seedRecord(client, [observed]),
         );
 
@@ -466,7 +495,7 @@ describe('the published curve record', () => {
         });
         const html = render(
             <PublishedCurvePage />,
-            `/market-data/published-curves/${CURVE}?party=${PARTY}`,
+            `/market-data/published-curves/${CURVE}?party=${PARTY}&tab=details`,
             (client) => seedRecord(client, [ended]),
         );
 

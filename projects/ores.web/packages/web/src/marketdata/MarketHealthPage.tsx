@@ -39,6 +39,7 @@ import {
     healthOf,
     type HealthCounts,
 } from './listHealth.js';
+import { producedPath, producedRefPath } from './producedPaths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import {
     PATHS,
@@ -90,31 +91,6 @@ function worstOf(counts: HealthCounts): ProducedHealth {
  */
 function listOfHealth(kind: ProducedKind, health: ProducedHealth): string {
     return kind === 'fx_forward' ? LIST_OF[kind] : `${LIST_OF[kind]}?f.health=${health}`;
-}
-
-/** The page of one produced object. */
-function pathOf(object: ProducedObject): string {
-    switch (object.kind) {
-        case 'curve':
-            return publishedCurvePath(object.name, object.partyId);
-        case 'fx_forward':
-            return `${PATHS.fxForwards}?pair=${encodeURIComponent(object.name)}`;
-        case 'fx_vol_surface':
-            return publishedSurfacePath(object.subjectId, object.asOf);
-        case 'ir_vol_surface':
-            return publishedIrSurfacePath(object.subjectId, object.asOf);
-    }
-}
-
-/**
- * The page of an object another names, when the name is enough to open it. A
- * surface is addressed by its as-of, which a name does not hold.
- */
-function pathOfRef(ref: ProducedRef): string | undefined {
-    if (ref.kind === 'curve') return publishedCurvePath(ref.name, ref.partyId);
-    if (ref.kind === 'fx_forward')
-        return `${PATHS.fxForwards}?pair=${encodeURIComponent(ref.name)}`;
-    return undefined;
 }
 
 /**
@@ -495,7 +471,7 @@ function ObjectRow({
     return (
         <tr>
             <td className="py-2 pr-4">
-                <Link to={pathOf(one)} className="text-accent hover:text-accent-bright">
+                <Link to={producedPath(one)} className="text-accent hover:text-accent-bright">
                     {one.name}
                 </Link>
             </td>
@@ -513,7 +489,7 @@ function ObjectRow({
                 <span className="flex flex-wrap gap-x-3">
                     {own.length > 0 && <span>{t(`${FIELD}.thisObject`)}</span>}
                     {sources.map((source) => {
-                        const to = pathOfRef(source);
+                        const to = producedRefPath(source, one);
                         return to === undefined ? (
                             <span key={`${source.kind}/${source.subjectId}`}>{source.name}</span>
                         ) : (

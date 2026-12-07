@@ -146,7 +146,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| pgTAP cases the read carries | 11, all passing | =run_tests.sh test/marketdata_party_fixing_test.sql= | c0dcae1c37 |
+| Whether those cases bite | the read altered to ignore the request's state fails case 3 and case 9, and no other | the suite against a =pg_temp= copy of the function without the state filter | c0dcae1c37 |
+| Files the entity model generates | 64 written: 44 codegen, 7 component file lists, 6 shell recipes, 5 ER diagrams, 1 list request table, 1 recipe inventory | =compass generate --scope= on the model | c0dcae1c37 |
+| The statement service | 7 cases and 55 assertions, all passing, on a database rebuilt from this branch | =ores.marketdata.service.tests "[party_fixing_statement]"= | 2498ca6894 |
+| The market data suites | api 1,300 cases and 5,665 assertions; core 524 and 45,653; service 426 and 3,457; shell 504 and 1,373, all passing | the four suites run one after another | 2498ca6894 |
+| The suites of the components the kind touches | inbox core 88 cases and 467 assertions; IAM core 322 cases and 1,456 assertions, all passing | the two suites run one after another | 2498ca6894 |
+| The agent permission gate before the classification | 1 failure of 322 cases, naming =marketdata::party_fixings:state= | =ores.iam.core.tests= | 155cfeebf7 |
 
 * Notes
 
@@ -174,5 +180,10 @@ via its "Verifies task" field.
 | 1 | The seven schedule tasks carry an empty =#+environment:=, where the story and the fixings task name =clever_dijkstra=. | the seven task pages of the schedule story | Declined | A BACKLOG task no environment has picked up states none: twenty-one other BACKLOG tasks of the sprint leave it empty, and the field is set when a task starts. |
 | 2 | The seven schedule tasks share =#+branch: feature/generate-a-trades-schedule=, a branch that does not exist, so a task with its own pull request would need its own branch. | the seven task pages of the schedule story | Fixed | The field is empty on all seven, so each task derives its own branch when it starts. |
 | 3 | The fixings story's Now says the first task is reviewed; check it is still true once this lands. | =a-partys-fixings-manager/story.org= | Declined | It is true: the first task merged as #5442 with its review recorded, and Next names the new task. |
+| 4 | Local review. Unauthorise is not built: the inbox seeds a =reverse= decision and performs none, so an authorised fixing cannot be taken out of force. The third acceptance criterion is met for override and undo only. | the task | Open | Waits on the form: a withdrawal kind in market data, or a reversal in the inbox. Proposed as a task of its own. |
+| 5 | Local review. The statement is reachable over NATS only. No HTTP route and no shell command states a fixing, so no client drove it against live services. | =party_fixing_operations_handler.hpp= | Deferred | The route belongs with the screen that calls it; the service suite proves the act against the real store. |
+| 6 | Local review. One statement waits per party, fixing and day by a read before the raise, and nothing in the store holds it: two statements raised at the same instant could both wait. | =party_fixing_statement.cpp= | Accepted | The state is the inbox's and the subject is this table's, so no index spans them. A decider who meets two reads both; the read answers the one approved last. |
+| 7 | Local review. The read answers the present only, where the fixing-days function takes an as-of. | =marketdata_party_fixing_functions_create.sql= | Accepted | No caller reads a past day's answer yet; the ORE export's task states what it needs. |
+| 8 | Local review. A session that works in no party may name any party of its tenant. | =party_fixing_statement.cpp= | Accepted | Such a session is a tenant function, as the decider is; a session that works in a party is held to it. |
 
 * Result

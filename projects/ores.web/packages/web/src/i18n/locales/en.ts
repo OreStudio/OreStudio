@@ -5615,6 +5615,8 @@ export const en: SourceCatalogue = {
             },
             object: {
                 notInUse: 'This set is not in use, so it states no health.',
+                searchCut:
+                    'The search for this object read {shown} of the {total} objects that match its name, and this set is not among them.',
                 effectiveHealth: 'Effective health',
                 effectiveHint: 'The health of this object with the faults of what it reads.',
                 ownHealth: 'Own health',

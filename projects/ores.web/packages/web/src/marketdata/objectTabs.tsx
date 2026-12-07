@@ -99,12 +99,27 @@ export function useProducedObject(
     return { read, object: read.data?.objects.find(isMine) };
 }
 
-/** What a tab says in place of its content while the object is not known. */
+/**
+ * What a tab says in place of its content while the object is not known. The
+ * read finds the objects whose name holds the name of the page, so a short name
+ * can match more objects than one read answers. The tab then says the search
+ * was cut, because "not in use" would be a guess.
+ */
 function Unknown({ found }: { readonly found: FoundObject }): ReactNode {
     const { t } = useTranslation();
     if (found.read.isError) return <Notice tone="error">{found.read.error.message}</Notice>;
     if (found.read.isPending)
         return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;
+    if (found.read.data.total > found.read.data.objects.length) {
+        return (
+            <Notice tone="warn">
+                {t(`${FIELD}.object.searchCut`, {
+                    shown: found.read.data.objects.length,
+                    total: found.read.data.total,
+                })}
+            </Notice>
+        );
+    }
     return <Notice tone="info">{t(`${FIELD}.object.notInUse`)}</Notice>;
 }
 
@@ -113,9 +128,15 @@ function useMeasureName(): (code: string) => string {
     return (code) => (has(`${FIELD}.measure.${code}`) ? t(`${FIELD}.measure.${code}`) : code);
 }
 
-/** A number of a measure, at the precision a person reads. */
+/**
+ * A number of a measure, at the precision a person reads: six significant
+ * digits, written in full. A small jump of a rate is never shown as an exponent.
+ */
 export function measureNumber(value: number, unit: string): string {
-    const text = Number(value.toPrecision(6)).toString();
+    const text = value.toLocaleString('en-US', {
+        maximumSignificantDigits: 6,
+        useGrouping: false,
+    });
     return unit === '' ? text : `${text} ${unit}`;
 }
 
@@ -287,11 +308,12 @@ export function BuildingTab({ found }: { readonly found: FoundObject }): ReactNo
     const reasons = [
         ...object.measures
             .filter((measure) => measure.grade !== 'green')
-            .map((measure) => ({ code: measure.code, grade: measure.grade, source: '' })),
+            .map((measure) => ({ code: measure.code, grade: measure.grade, source: '', of: '' })),
         ...object.inherited.map((issue) => ({
             code: issue.measure,
             grade: issue.grade,
             source: issue.source.name,
+            of: `${issue.source.kind}/${issue.source.subjectId}`,
         })),
     ];
     return (
@@ -330,7 +352,7 @@ export function BuildingTab({ found }: { readonly found: FoundObject }): ReactNo
                     <ul className="space-y-1 text-sm">
                         {reasons.map((reason) => (
                             <li
-                                key={`${reason.source}/${reason.code}`}
+                                key={`${reason.of}/${reason.code}`}
                                 className="flex flex-wrap items-center gap-x-3"
                             >
                                 <Tag tone={HEALTH_TONE[reason.grade]}>

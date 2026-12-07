@@ -95,7 +95,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The search for the object can miss it when more than 50 objects match the name | =objectTabs.tsx= | Accepted | Round 1 of pull request 5483. The tab says the search was cut, and does not say the set is not in use. A page does not hold the id of its party, so the read cannot be narrowed here. |
+| 2 | The readers are found among at most 500 objects | =objectTabs.tsx= | Declined | A filter by input on the server is a change to the read. The tab states the cut. |
+| 3 | Two reasons of one name and one measure share a key | =objectTabs.tsx= | Accepted | The key of a reason holds the kind and the subject of its source. |
+| 4 | A small or a large number can print as an exponent | =objectTabs.tsx= | Accepted | The number is written in full at six significant digits. Tested. |
+| 5 | The surface and ladder pages have unit tests only | | Declined | Stated as a limit. The capture of the surface fault records why. |
 
 * Result
 

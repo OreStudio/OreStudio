@@ -124,11 +124,11 @@ function Page({ tab }: { readonly tab: Tab }): ReactNode {
     return <MadeFromTab found={found} />;
 }
 
-function draw(tab: Tab, named: Seed, party: Seed = 'pending'): string {
+function draw(tab: Tab, named: Seed, party: Seed = 'pending', matched?: number): string {
     const queries = new QueryClient({
         defaultOptions: { queries: { retry: false, retryOnMount: false } },
     });
-    const seed = (key: readonly string[], state: Seed): void => {
+    const seed = (key: readonly string[], state: Seed, total?: number): void => {
         if (state === 'pending') return;
         if (state instanceof Error) {
             queries
@@ -136,10 +136,10 @@ function draw(tab: Tab, named: Seed, party: Seed = 'pending'): string {
                 .build(queries, { queryKey: key })
                 .setState({ status: 'error', error: state, fetchStatus: 'idle' });
         } else {
-            queries.setQueryData(key, answer(state));
+            queries.setQueryData(key, { ...answer(state), total: total ?? state.length });
         }
     };
-    seed(namedObjectKey('fx_forward', 'EUR/TRY'), named);
+    seed(namedObjectKey('fx_forward', 'EUR/TRY'), named, matched);
     seed(partyObjectsKey('party'), party);
     return renderToStaticMarkup(
         <QueryClientProvider client={queries}>
@@ -191,6 +191,14 @@ describe('the Dashboard of a produced object', () => {
         const page = draw('dashboard', [other, ladder]);
 
         expect(page).not.toContain('Red');
+    });
+
+    it('says the search was cut when more objects match the name than the read answers', () => {
+        const other = { ...object('EUR/TRY', 'red'), publishId: 'another' };
+        const page = draw('dashboard', [other], 'pending', 80);
+
+        expect(page).toContain('1 of the 80');
+        expect(page).not.toContain('This set is not in use');
     });
 
     it('says the set is not in use, waits, or states the failure of the read', () => {
@@ -277,5 +285,10 @@ describe('measureNumber', () => {
         expect(measureNumber(0.123456789, '')).toBe('0.123457');
         expect(measureNumber(30, 'min')).toBe('30 min');
         expect(measureNumber(0, 'bp')).toBe('0 bp');
+    });
+
+    it('writes a small number in full and not as an exponent', () => {
+        expect(measureNumber(0.00000012345678, 'rate')).toBe('0.000000123457 rate');
+        expect(measureNumber(1234567.89, '')).toBe('1234570');
     });
 });

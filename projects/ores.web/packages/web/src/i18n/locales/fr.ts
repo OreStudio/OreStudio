@@ -5686,6 +5686,8 @@ const fr: SourceCatalogue = {
             },
             object: {
                 notInUse: "Ce jeu n'est pas en usage, il n'indique donc aucune santé.",
+                searchCut:
+                    "La recherche de cet objet a lu {shown} des {total} objets qui correspondent à son nom, et ce jeu n'en fait pas partie.",
                 effectiveHealth: 'Santé effective',
                 effectiveHint: "La santé de cet objet avec les défauts de ce qu'il lit.",
                 ownHealth: 'Santé propre',

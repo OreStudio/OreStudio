@@ -5646,6 +5646,8 @@ const pt: SourceCatalogue = {
             },
             object: {
                 notInUse: 'Este conjunto não está em uso, por isso não indica saúde.',
+                searchCut:
+                    'A pesquisa deste objeto leu {shown} dos {total} objetos que correspondem ao seu nome, e este conjunto não está entre eles.',
                 effectiveHealth: 'Saúde efetiva',
                 effectiveHint: 'A saúde deste objeto com as falhas do que ele lê.',
                 ownHealth: 'Saúde própria',

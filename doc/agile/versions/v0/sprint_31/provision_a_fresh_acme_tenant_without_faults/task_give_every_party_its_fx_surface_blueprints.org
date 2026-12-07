@@ -91,6 +91,8 @@ read from the provisioning output of their runs.
 | The same, joint search from three starts, as a batch | 31 of 35; the surface step took 25 s; for each party the fits 1.5 to 1.6 s and the write 2.1 to 2.4 s | the cycle | =dfc18abcce= and the tree |
 | The same, with the clip at 8 | 32 of 35; AUDCHF 0.001148, AUDJPY 0.001034 and USDMXN 0.001028 held back | the cycle | =dfc18abcce= and the tree |
 | The same, with the clip at 8 and the decay at 0.85 | 35 of 35; the surface step took 49 s at a load average of 28; for each party the fits 3.2 to 5.4 s and the write 3.2 to 3.5 s | the cycle; =evidence/fx_surfaces_clip_decay_run.txt= | =dfc18abcce= and the tree |
+| Blueprints given at a load average of 14, before the step asked a refusing source again | none of 140: the step read the source's refusals 20 s after the source had stopped refusing | the cycle; =evidence/fx_blueprints_refused_before_the_fixings_arrived.txt= | =005149f3a6= and the tree |
+| Surfaces published for each party at the tip, at a load average of 8 | 36 of 36, both steps with no warning; the surface step took 25 s; for each party the fits 1.2 to 1.3 s and the write 2.3 to 3.0 s | the cycle; =evidence/fx_surfaces_run_at_the_tip.txt= | =005149f3a6= and the tree |
 | Processor time of the 140 fits of a provisioning | about 140 s with thirteen starts; 6.6 s with three starts and the Newton strike; median fit 44 ms | a replay of the captured requests through =calibrate_ssvi= | =dfc18abcce= and the tree |
 | Largest difference in rho, eta, gamma or the largest pillar error between thirteen starts and three | 0.000011 over 137 fits | the same replay | =dfc18abcce= and the tree |
 | Largest pillar error over 34 surfaces by decay exponent, clip at 8 | 1.00: 0.00115; 0.90: 0.00094; 0.85: 0.00081; 0.80: 0.00093; 0.75: 0.00104; 0.50: 0.00324 | the captured returns derived and fitted offline for each exponent | =dfc18abcce= and the tree |
@@ -144,6 +146,18 @@ Local review, 2026-12-07, before the pull request.
 | 5 | =calibrate_ssvi_batch= is a loop over =calibrate_ssvi= and shares no work between surfaces. | =ssvi_calibration_engine.cpp= | Decline | It is the seam the service's fit stage calls, with no store in it; the fits are 3 to 5 s of a party's step. |
 | 6 | The new tests log no system under test, which the checklist asks of a test case. | =levenberg_marquardt_tests.cpp= | Decline | The other tests of the quant math facet do not log either; the cases check numbers and hold no object to print. |
 
+Review of pull request 5463 by =claude[bot]=, 2026-12-07. No blocking defect.
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The retry of a refused set, one surface at a time, may write a row twice unless the set write is atomic. | =fx_vol_surface_calibration_service.cpp= | Accept | The write is one unit of work, which rolls back unless it commits. The comment of =store= now says so. |
+| 2 | =calibrate_ssvi_batch= runs in sequence, which its name does not say. | =ssvi_calibration_engine.hpp= | Accept | The header says the fits run one after another on the caller's thread. |
+| 3 | The decay exponent has a thin margin; pin AUDCHF, AUDJPY and USDMXN in a regression test. | =fx_vol_derivation_tests.cpp= | Decline | The three pairs pass on the ECB history the feed reads, 2,554 returns a pair, which is not in the tree as a fixture. The provisioning run is the check, and the capture on the decay exponent owns the margin. |
+| 4 | The median of an even sample is the upper middle value; say so. | =return_moments.hpp= | Decline | The header of =robust_limits= already states it. |
+| 5 | The search reports converged when the damping is exhausted, which also covers a search whose every trial point fails. | =levenberg_marquardt.hpp= | Accept | The comment of =converged= states the limit. |
+| 6 | No test covers a strike search that leaves Newton's method for the bracketed search. | =fx_delta_tests.cpp= | Accept | A test asks for call deltas up to 0.999 of the largest a strike reaches, and put deltas beyond one, at three volatilities. |
+| 7 | Run the provisioning again at the tip before merge. | | Accept | The run found that the blueprint step read a stale refusal as final and gave no blueprint. The step now asks a refusing source again for three minutes, and a second run at the tip is clean. |
+
 * Result
 
 A fresh Acme provisioning publishes all 35 FX surfaces of each of the four parties, where it
@@ -157,12 +171,21 @@ unchanged at 0.001 in volatility.
 - A party's surfaces are calibrated as one batch, in stages, with one write. The surface step
   took 49 s for four parties on a loaded machine.
 
-The acceptance is met for the FX surfaces and not for the step as a whole. In the last run
-=publish_party_surfaces= still ended with a warning for each party, because the USD swaption
-surface was not published: the stored par yield history ended on two different days. This task
-changes no code on that path, and the capture
-[[id:283828E6-AE6F-40AA-B553-7D5CE563A3F0][The USD swaption surface is not published when the par yield history stops mid day]]
-records it. =give_party_surface_blueprints= ended with no warning.
+The acceptance is met in the last run, at the tip: =give_party_surface_blueprints= and
+=publish_party_surfaces= both complete with no warning, and each party publishes 36 of 36
+surfaces (=evidence/fx_surfaces_run_at_the_tip.txt=).
+
+Two faults showed on the way and neither is closed by a run that happened to miss it.
+- The run before it gave no blueprint at all. The derived source refuses every pair while the
+  system party holds one publisher's fixings only, and the service learns that the source no
+  longer refuses at the source's next announce, up to a minute later. The step read a refusal as
+  final. It now asks a refusing source again for three minutes. The last run did not meet a
+  refusal, so the rule is proved by its unit test and not by that run.
+- The first run of the day left the USD swaption surface unpublished, because the stored par
+  yield history ended on two different days. This task changes no code on that path, and the
+  capture
+  [[id:283828E6-AE6F-40AA-B553-7D5CE563A3F0][The USD swaption surface is not published when the par yield history stops mid day]]
+  records it. The last run published it.
 
 Two limits stand. The decay exponent is a compromise with a thin margin, the largest pillar
 error being 0.00081 against 0.001

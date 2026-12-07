@@ -63,6 +63,11 @@ task and name that file in the Command column.
 
 * Notes
 
+An input with no set in use is named by its subject on the wire, which for a
+curve is the identifier of its bootstrap configuration. This task changes the
+read of the curves, so it also reads the name of a bootstrap configuration
+that has no set in use, and states it as the name of the input.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

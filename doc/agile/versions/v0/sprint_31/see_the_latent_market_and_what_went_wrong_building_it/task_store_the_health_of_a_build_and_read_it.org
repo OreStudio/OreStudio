@@ -90,7 +90,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Two sets of one subject and party take the health of the first and the name of the last | =produced_object_reader.cpp= | Accepted | Round 1 of pull request 5475. The test with a sound set and a faulty set showed the faulty set reported green. Each set keeps the grade of its own measures; the first states the inputs and is the one a reader inherits from. |
+| 2 | An object reads the set of its input in use now, so the screen must tell the two grades apart | the web tasks | No change | The web task states both grades on the Dashboard tab. |
+| 3 | An input with no set in use is named by its subject, which for a curve is an identifier | =produced_object_reader.cpp= | Declined here | The read holds no name for a subject with no set in use. The screen labels such an input, and the task that stores the measures of a curve looks the name up, because it changes the same read. |
+| 4 | One comment line is too long | =produced_object_reader.hpp= | Accepted | Wrapped. |
+| 5 | The four statements must answer the same columns and nothing says how many | =produced_object_reader.cpp= | Accepted | The comment states the fifteen columns and what the last two are. |
+| 6 | Every kind is read for every request | =produced_object_reader.cpp= | No change | The read is bounded for each kind. |
+| 7 | No test of an amber object with a red input | =app_health_propagation_tests.cpp= | No change | The test exists: an object keeps its own grade beside the worse grade it inherits. |
 
 * Result
 
@@ -132,7 +138,10 @@ No object is red, so every input the store names resolved to a set in use: an
 input that did not resolve would make its reader red. No fault exists on Acme
 to inherit, so an inherited issue is proved by unit tests only.
 
-The unit tests pass: 62 cases and 354 assertions of the four health suites.
+The local gate passed on the change as raised: 21 checks of the classes cpp,
+docs, modeling, services and web.
+
+The unit tests pass: 62 cases and 355 assertions of the four health suites.
 Four of them are the join: a chain of three levels through the read, an input
 of another party, an input of a kind the caller may not read, and two sets of
 one subject.

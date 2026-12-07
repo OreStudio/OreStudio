@@ -39,7 +39,6 @@ end note
 
 note as OtherGroups
 Keys this group states reach into:
-- ores_dq_change_reasons_tbl (dq_metadata)
 - ores_inbox_approval_requests_tbl (inbox)
 - ores_refdata_ir_curve_bootstrap_configs_tbl (refdata)
 - ores_refdata_parties_tbl (refdata)
@@ -1170,7 +1169,7 @@ package "marketdata" #E3F2FD {
         * oresmd_uri : text
         * fixing_date : date
         * value : text
-        * reason_code : text <<FK>>
+        * reason_code : text
         * explanation : text
         * modified_by : text
         * performed_by : text

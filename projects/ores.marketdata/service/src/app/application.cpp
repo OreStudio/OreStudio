@@ -58,6 +58,7 @@
 #include "ores.marketdata.service/messaging/fx_forward_publish_point_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/fx_forward_publish_spot_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/party_fixing_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/party_fixing_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/fx_montage_handler.hpp"
 #include "ores.marketdata.service/messaging/fx_vol_surface_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/instrument_catalogue_handler.hpp"
@@ -525,6 +526,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                                  mm::set_withdrawal_handler h(n, c, v);
                                                  h.withdraw(std::move(msg));
                                              }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::state_party_fixing_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.state(std::move(msg));
+                                  }));
             subs.push_back(n.queue_subscribe(std::string(mm::publish_curve_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {

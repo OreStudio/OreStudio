@@ -1,0 +1,169 @@
+:PROPERTIES:
+:ID: AC4ECA47-A847-4A09-8DEE-527D9A4AFF73
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.party_fixing_operations
+#+description: Codegen operation model for stating a party's fixing: the act that raises a marketdata.party_fixing approval request and writes the fixing it details.
+#+type: ores.codegen.operation
+#+component: marketdata
+#+subcomponent: api
+#+entity_singular: party_fixing_operation
+#+namespace: ores::marketdata::messaging
+#+brief: The statement of a party's fixing, for a second person to authorise.
+#+filetags: :model:operation:marketdata:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+A party's operations state the fixing a day requires. The statement is one act:
+it raises a =marketdata.party_fixing= approval request and writes the
+=party_fixing= row the request details, in one transaction, so no request names
+a fixing the store does not hold and no fixing waits without a request.
+
+The other controls are the inbox's own and need no message here. A second
+person authorises the fixing by approving the request, and the maker takes it
+back by withdrawing the request while it waits. The fixing is read through the
+=party_fixing= entity's own reads.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#+end_src
+
+* Messages
+
+** state_party_fixing_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.state_party_fixing
+:response: state_party_fixing_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief States the value a party fixes a day at, for a second person to authorise.
+ *
+ * The fixing is not in force when this answers: it waits on a decider who is
+ * not the caller. A statement for a party, fixing and day that already has one
+ * waiting is refused, and the refusal names the request that waits.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party the fixing is stated for, or empty for the session's party.
+ */
+#+end_src
+
+*** oresmd_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The fixing the value is for, as the oresmd address a floating leg names.
+ */
+#+end_src
+
+*** fixing_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The day the value fixes.
+ */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The value, as a decimal string.
+ */
+#+end_src
+
+*** reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the party states the value: a change reason of the fixing category.
+ */
+#+end_src
+
+*** explanation
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Where the value came from, in the person's own words.
+ *
+ * An empty explanation is refused: the person who authorises a value the
+ * platform did not observe reads this to decide.
+ */
+#+end_src
+
+** state_party_fixing_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the statement came to, in the words a screen shows.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval request the statement raised, when it succeeded.
+ */
+#+end_src
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The state the request was raised in, when it succeeded.
+ *
+ * It is waiting unless the tenant's approvals mode closed it as it was raised.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason a statement was refused. Empty on success.
+ */
+#+end_src

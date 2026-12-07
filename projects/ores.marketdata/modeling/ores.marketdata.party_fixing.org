@@ -188,6 +188,10 @@ not by the request.
 | column     | validation_function                    |
 |------------+----------------------------------------|
 | oresmd_uri | ores_marketdata_validate_oresmd_uri_fn |
+| reason_code | ores_dq_validate_change_reason_fn      |
+
+The reason is validated as every change reason is, against the system tenant's
+catalogue, and the check above keeps it to the =fixing= category.
 
 * Foreign keys
 
@@ -250,17 +254,6 @@ does not hold is in force for nobody.
 :nullable:       false
 :error_message:  Invalid party_id: %. No active party found with this id.
 :END:
-
-** reason_code
-:PROPERTIES:
-:table:             ores_dq_change_reasons_tbl
-:target_column:     code
-:use_system_tenant: true
-:nullable:          false
-:error_message:     Invalid reason_code: %. No change reason found with this code.
-:END:
-
-The reasons are the system tenant's, as every change reason is.
 
 * C++
 

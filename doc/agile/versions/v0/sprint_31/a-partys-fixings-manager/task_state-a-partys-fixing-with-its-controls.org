@@ -120,11 +120,19 @@ row reads after every case as it did before. The pgTAP suite
 - The decide permission is not new. Operations holds
   =inbox::approvals:decide_operations= already, so the kind names it and one
   permission is added, =marketdata::party_fixings:state=, for the maker.
-- The inbox has no operation that reverses an approval. [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] lists
-  it as open, and the market data kinds that take a published set out of use do
-  so through a withdrawal kind of their own. Unauthorise therefore has no act to
+- The inbox names a reversal and does not perform one. The decision types seed
+  =reverse=, "undo an approval; the owning component undoes what it applied",
+  and no code reads the word: the lifecycle moves a request on approve, refuse,
+  hold, resume and withdraw. [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] lists the form of a reversal as
+  open, and the market data kinds that take a published set out of use do so
+  through a withdrawal kind of their own. Unauthorise therefore has no act to
   call yet. The read is correct for whichever form it takes, because it follows
   the request's state, and the form is a decision this task does not make.
+- Undo needs no message of its own: the maker withdraws the request through
+  the inbox, and a withdrawn request frees the day for another statement.
+- The one message this task adds is =marketdata.v1.ops.state_party_fixing=. It
+  raises the request and writes the fixing in one transaction, and it refuses a
+  day that already has a statement waiting, naming the request that waits.
 
 * Measurements
 

@@ -96,6 +96,7 @@ set(files
     "operations_protocol_codec_roundtrip_tests.cpp"
     "party_demand_operations_protocol_codec_roundtrip_tests.cpp"
     "party_fixing_codec_roundtrip_tests.cpp"
+    "party_fixing_operation_protocol_codec_roundtrip_tests.cpp"
     "party_fixing_protocol_codec_roundtrip_tests.cpp"
     "projection_ore_projection_tests.cpp"
     "provider_codec_roundtrip_tests.cpp"

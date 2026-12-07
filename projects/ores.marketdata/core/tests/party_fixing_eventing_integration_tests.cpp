@@ -23,10 +23,6 @@
  * To modify, update the template and regenerate.
  */
 #include "ores.database/domain/context.hpp"
-// A seeded parent is system-tenant reference data (its soft FK carries
-// :use_system_tenant:), so its row is forced to the system tenant and
-// written under a system-scoped context, and the tenant_id helpers are
-// needed.
 #include "ores.eventing.api/domain/entity_event_traits.hpp"
 #include "ores.eventing.api/service/event_bus.hpp"
 #include "ores.eventing.core/service/entity_event_publisher.hpp"
@@ -43,7 +39,6 @@
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
-#include "ores.utility/uuid/tenant_id.hpp"
 #include "test_suite.hpp"
 // Party seeds (mandatory party_id soft FKs, direct or via a parent's own
 // mandatory party_id FK): the party generator and repository are used
@@ -60,14 +55,10 @@
 #include "ores.inbox.core/repository/approval_kind_repository.hpp"
 #include "ores.inbox.core/repository/approval_request_repository.hpp"
 #include "ores.inbox.core/repository/approval_request_state_repository.hpp"
-#include "ores.utility/uuid/tenant_id.hpp"
-// Soft-FK parent seeding (ores_dq_change_reasons_tbl): the parent may live in another
-// component, so its own component names the headers. A system-tenant parent
-// is read rather than generated, so it needs no generator.
-#include "ores.dq.core/repository/change_reason_repository.hpp"
 #include "ores.testing/make_generation_context.hpp"
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
+#include "ores.utility/uuid/tenant_id.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -179,18 +170,6 @@ TEST_CASE("write_party_fixing_publishes_an_event", "[eventing][integration]") {
     ores::refdata::repository::party_repository party_id_repo;
     party_id_repo.write(party_ctx, party_id_parent);
     v.party_id = party_id_parent.id;
-    // change_reason is system-tenant reference data: reference a
-    // seeded catalogue row instead of creating one, so the shared system
-    // catalogue keeps exactly the rows the populate scripts put there. The
-    // referencing row's insert trigger resolves the parent under the system
-    // tenant.
-    {
-        ores::dq::repository::change_reason_repository reason_code_catalogue_repo;
-        const auto reason_code_catalogue = reason_code_catalogue_repo.read_latest(
-            party_ctx.with_tenant(ores::utility::uuid::tenant_id::system(), h.db_user()));
-        REQUIRE_FALSE(reason_code_catalogue.empty());
-        v.reason_code = reason_code_catalogue.front().code;
-    }
     const auto id_str = boost::uuids::to_string(v.id);
     ORES_LOG_SEV(lg, debug) << "Party Fixing: " << v;
 

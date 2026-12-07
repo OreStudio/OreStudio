@@ -1,0 +1,181 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+/**
+ * AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * Template: cpp_protocol.hpp.mustache
+ * To modify, update the template and regenerate.
+ */
+#ifndef ORES_MARKETDATA_API_MESSAGING_PARTY_FIXING_OPERATION_PROTOCOL_HPP
+#define ORES_MARKETDATA_API_MESSAGING_PARTY_FIXING_OPERATION_PROTOCOL_HPP
+
+#include "ores.marketdata.api/export.hpp"
+#include "ores.utility/codec/wire_fields.hpp"
+#include "ores.utility/codec/wire_traits_fwd.hpp"
+#include <chrono>
+#include <cstddef>
+#include <span>
+#include <string>
+#include <string_view>
+#include <tuple>
+
+namespace ores::marketdata::messaging {
+
+/**
+ * @brief States the value a party fixes a day at, for a second person to authorise.
+ *
+ * The fixing is not in force when this answers: it waits on a decider who is
+ * not the caller. A statement for a party, fixing and day that already has one
+ * waiting is refused, and the refusal names the request that waits.
+ */
+struct state_party_fixing_request {
+    using response_type = struct state_party_fixing_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.state_party_fixing";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The party the fixing is stated for, or empty for the session's party.
+     */
+    std::string party_id = "";
+    /**
+     * @brief The fixing the value is for, as the oresmd address a floating leg names.
+     */
+    std::string oresmd_uri;
+    /**
+     * @brief The day the value fixes.
+     */
+    std::chrono::year_month_day fixing_date;
+    /**
+     * @brief The value, as a decimal string.
+     */
+    std::string value;
+    /**
+     * @brief Why the party states the value: a change reason of the fixing category.
+     */
+    std::string reason_code;
+    /**
+     * @brief Where the value came from, in the person's own words.
+     *
+     * An empty explanation is refused: the person who authorises a value the
+     * platform did not observe reads this to decide.
+     */
+    std::string explanation;
+
+    friend bool operator==(const state_party_fixing_request&,
+                           const state_party_fixing_request&) = default;
+};
+
+/**
+ * @brief What the statement came to, in the words a screen shows.
+ */
+struct state_party_fixing_response {
+    /**
+     * @brief The approval request the statement raised, when it succeeded.
+     */
+    std::string request_id;
+    /**
+     * @brief The state the request was raised in, when it succeeded.
+     *
+     * It is waiting unless the tenant's approvals mode closed it as it was raised.
+     */
+    std::string state_code;
+    bool success = false;
+    /**
+     * @brief The reason a statement was refused. Empty on success.
+     */
+    std::string message;
+
+    friend bool operator==(const state_party_fixing_response&,
+                           const state_party_fixing_response&) = default;
+};
+
+/**
+ * @brief The members of state_party_fixing_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<state_party_fixing_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"party_id", &state_party_fixing_request::party_id},
+        ::ores::utility::codec::field{"oresmd_uri", &state_party_fixing_request::oresmd_uri},
+        ::ores::utility::codec::field{"fixing_date", &state_party_fixing_request::fixing_date},
+        ::ores::utility::codec::field{"value", &state_party_fixing_request::value},
+        ::ores::utility::codec::field{"reason_code", &state_party_fixing_request::reason_code},
+        ::ores::utility::codec::field{"explanation", &state_party_fixing_request::explanation},
+    };
+}
+
+/**
+ * @brief The members of state_party_fixing_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<state_party_fixing_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"request_id", &state_party_fixing_response::request_id},
+        ::ores::utility::codec::field{"state_code", &state_party_fixing_response::state_code},
+        ::ores::utility::codec::field{"success", &state_party_fixing_response::success},
+        ::ores::utility::codec::field{"message", &state_party_fixing_response::message},
+    };
+}
+
+}
+namespace ores::utility::codec {
+
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::state_party_fixing_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::state_party_fixing_request& v);
+    static ores::marketdata::messaging::state_party_fixing_request read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::state_party_fixing_request& v);
+    static ores::marketdata::messaging::state_party_fixing_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::state_party_fixing_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::state_party_fixing_response& v);
+    static ores::marketdata::messaging::state_party_fixing_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::state_party_fixing_response& v);
+    static ores::marketdata::messaging::state_party_fixing_response
+    read_msgpack(std::span<const std::byte> data);
+};
+}
+
+
+#endif

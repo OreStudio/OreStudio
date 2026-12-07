@@ -126,19 +126,11 @@ begin
             using errcode = '23503';
     end if;
 
-    -- Validate reason_code (soft FK to ores_dq_change_reasons_tbl)
-    if not exists (
-        select 1 from ores_dq_change_reasons_tbl
-        where tenant_id = ores_utility_system_tenant_id_fn()
-          and code = NEW.reason_code
-          and valid_to = ores_utility_infinity_timestamp_fn()
-    ) then
-        raise exception 'Invalid reason_code: %. No change reason found with this code.', NEW.reason_code
-            using errcode = '23503';
-    end if;
-
     -- Validate oresmd_uri
     NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);
+
+    -- Validate reason_code
+    NEW.reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.reason_code);
 
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);

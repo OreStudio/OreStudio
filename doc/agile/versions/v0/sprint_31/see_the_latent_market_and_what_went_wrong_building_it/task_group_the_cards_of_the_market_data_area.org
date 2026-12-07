@@ -29,14 +29,14 @@ A person opens Market data and reads its cards in five named groups.
 | State        | BACKLOG                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
+| Waiting on   | The sign-off of the task Map the market data screens and place health on them. |
 | Next         | Begin implementation.                  |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
 - The area page draws the five groups of the map, each with its name and its cards.
-- Every card that exists stays reachable, and a person sees only the cards of the screens they may read.
+- Every card that exists stays reachable. The area page already draws a card only for a person who holds the read of its screen, and the groups keep that rule.
 - Screen tests cover the groups.
 
 * Plan

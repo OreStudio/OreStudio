@@ -29,14 +29,14 @@ A person reads the analytics of a curve on the page of that curve, and no second
 | State        | BACKLOG                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
+| Waiting on   | The sign-off of the task Map the market data screens and place health on them. |
 | Next         | Begin implementation.                  |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
 - The Shape tab of the curve page holds every function of the Curve analytics screen: the market pillars, the bootstrapped points, the conventions and the comparison with an earlier instant.
-- The Curve analytics card and route are removed, and an old address opens the curve page.
+- The Curve analytics card and route are removed, and an old address opens the Shape tab of the curve page.
 - Screen tests cover the tab, and the tests of the removed screen move with its function.
 
 * Plan

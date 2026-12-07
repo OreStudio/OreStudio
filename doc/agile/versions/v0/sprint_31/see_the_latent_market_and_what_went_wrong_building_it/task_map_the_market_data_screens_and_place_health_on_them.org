@@ -59,7 +59,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Cards of the market data area | 20 | Count the entries of =marketdata= in =AREA_CARDS=, =projects/ores.web/packages/web/src/shell/cards.ts= | 10b01a2c71 |
 
 * Notes
 
@@ -84,6 +84,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The group task and the fold task wait on the sign-off of the map and do not say so | the two task files | Accepted | Round 1 of pull request 5472. Both state it under Waiting on. |
+| 2 | The count of twenty cards has no source | this task | Accepted | The Measurements table states the count, its source and its commit. The functions of the curve analytics are listed when the map is drawn. |
+| 3 | The group task adds a rule on who sees a card | the group task | Accepted | The area page already has the rule. The criterion says that the groups keep it. |
+| 4 | The fold task does not say which tab an old address opens | the fold task | Accepted | It opens the Shape tab. |
+| 5 | The columns of the Status table are not aligned | the three task files | Declined | The generator writes the table. |
+| 6 | The trace of a quote is stated as last again | =story.org= | No change | The order of that task did not change. |
 
 * Result

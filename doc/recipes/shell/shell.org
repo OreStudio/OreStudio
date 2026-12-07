@@ -2365,3 +2365,7 @@ tangled into the runnable script library
 * Probability Measure Codes
 
 - [[id:01823F78-5D7D-564F-825F-2CCEEE6A7277][How do I run the probability_measure_codes commands from the shell?]]
+
+* Party Fixings
+
+- [[id:A8B9AA88-E1FD-59DB-A44A-E28E361EEEF9][How do I run the party_fixings commands from the shell?]]

@@ -43,8 +43,6 @@ A party's operations state the fixing a day requires, with a reason code and an 
 
 * Plan
 
-The plan is a proposal until the three questions at its end are answered.
-
 ** The second person is an approval request
 
 The control is not built here. [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] already holds one record for
@@ -66,7 +64,7 @@ story's own words.
 
 ** The entry is the detail row, and nothing is applied
 
-The detail table, =ores_marketdata_party_fixing_requests_tbl=, is keyed by the
+The detail table, =ores_marketdata_party_fixings_tbl=, is keyed by the
 request and holds the party, the fixing it names, the day, the value, the reason code and
 the explanation. An entry is in force while its request is =approved=, so the
 kind names no apply workflow and the component reconciles nothing: reversing the
@@ -92,20 +90,41 @@ value is a second table rather than a second row.
    that waits answers nothing, a reversed entry answers nothing, and the
    platform's row is byte for byte what it was.
 
-** Questions the plan waits on
+** The three questions, as decided on 2026-12-07
 
-1. Whether the entry in force reaches valuation in this task. The story says an
-   unauthorised entry does not fix a trade, which is only observable where a
-   fixing is consumed: the ORE export. This plan stops at the read and leaves the
-   export to a task of its own.
-2. Where the reason codes live. The proposal is a category of the DQ change
-   reasons, =marketdata.party_fixing=, with codes such as a missing publication,
-   a publisher's correction not yet received and a contractual fallback, so no
-   new lookup is added.
-3. Whether the entry names the series or the address. A party's trades name an
-   address the platform's series answers, and a day no series holds may have no
-   series at all. The proposal is the address as stored, with the series resolved
-   at the read, as the first task's join does.
+1. The task stops at the read. The entry in force reaches valuation through the
+   ORE export in a task of its own.
+2. The reason codes are DQ change reasons of a new category, =fixing=, each of
+   which asks for commentary. No lookup is added.
+3. The entry names the oresmd address as the leg stores it, and the read
+   resolves the series.
+
+** The predicate
+
+For a party, an address and a day, =ores_marketdata_party_fixing_fn= answers:
+
+- the party's value, with the request that authorised it, while that request is
+  =approved=;
+- the platform's value, with its series, where the party has none in force;
+- nothing where neither holds the day.
+
+A request that waits answers nothing. A request that leaves =approved= stops
+answering in the same act. One party's entry is never another's. The platform's
+row reads after every case as it did before. The pgTAP suite
+=marketdata_party_fixing_test.sql= states each of these as a case.
+
+** What grounding changed
+
+- The table is =ores_marketdata_party_fixings_tbl=, not the name the plan first
+  gave: the row is the fixing, and the request is the inbox's.
+- The decide permission is not new. Operations holds
+  =inbox::approvals:decide_operations= already, so the kind names it and one
+  permission is added, =marketdata::party_fixings:state=, for the maker.
+- The inbox has no operation that reverses an approval. [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] lists
+  it as open, and the market data kinds that take a published set out of use do
+  so through a withdrawal kind of their own. Unauthorise therefore has no act to
+  call yet. The read is correct for whichever form it takes, because it follows
+  the request's state, and the form is a decision this task does not make.
 
 * Measurements
 

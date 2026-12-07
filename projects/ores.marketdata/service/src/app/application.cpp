@@ -57,6 +57,7 @@
 #include "ores.marketdata.service/messaging/fx_forward_publish_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/fx_forward_publish_point_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/fx_forward_publish_spot_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/party_fixing_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/fx_montage_handler.hpp"
 #include "ores.marketdata.service/messaging/fx_vol_surface_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/instrument_catalogue_handler.hpp"
@@ -257,6 +258,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
         mdsm::register_fx_forward_publish_point_event_mapping(event_source, event_bus, nats);
     auto fx_forward_publish_spot_sub =
         mdsm::register_fx_forward_publish_spot_event_mapping(event_source, event_bus, nats);
+    auto party_fixing_sub =
+        mdsm::register_party_fixing_event_mapping(event_source, event_bus, nats);
 
     // A route, a subscription, a source, a vendor instrument or a mapping changes what the loop
     // maps and to whom it stores, and what each adapter is asked to publish. Each of them

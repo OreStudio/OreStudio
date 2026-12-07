@@ -119,8 +119,7 @@ TEST_CASE("a_provider_picture_is_read_only_from_an_https_address", "[pending_sig
     ORES_LOG_SEV(lg, info) << "Testing which stated picture addresses are read, and at what size";
 
     // Google states a 96 pixel thumbnail, which the upload rule refuses as too small.
-    CHECK(provider_picture_address(
-              "https://lh3.googleusercontent.com/a/abc=s96-c") ==
+    CHECK(provider_picture_address("https://lh3.googleusercontent.com/a/abc=s96-c") ==
           "https://lh3.googleusercontent.com/a/abc=s256-c");
     // An address with no size suffix is read as stated.
     CHECK(provider_picture_address("https://provider.test/people/7.png") ==

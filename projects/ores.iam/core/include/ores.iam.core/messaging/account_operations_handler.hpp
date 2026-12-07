@@ -633,10 +633,9 @@ public:
             ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
             reply(nats_,
                   msg,
-                  my_sign_up_response{
-                      .result = {.outcome = ores::utility::domain::outcome::invalid,
-                                 .code = "invalid_request",
-                                 .message = "The request could not be read."}});
+                  my_sign_up_response{.result = {.outcome = ores::utility::domain::outcome::invalid,
+                                                 .code = "invalid_request",
+                                                 .message = "The request could not be read."}});
             return;
         }
         my_sign_up_response resp;

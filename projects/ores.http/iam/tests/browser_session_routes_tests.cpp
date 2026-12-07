@@ -181,8 +181,7 @@ TEST_CASE("browser_session_routes_sign_a_waiting_account_in", "[browser_session]
     CHECK(view.awaitingAuthorisation);
     CHECK_FALSE(view.party.has_value());
     CHECK(view.availableParties.empty());
-    CHECK(browser_session_routes::login_json(login)
-              .starts_with(R"({"outcome":"awaiting")"));
+    CHECK(browser_session_routes::login_json(login).starts_with(R"({"outcome":"awaiting")"));
 
     /*
      * The session's own read answers, because the person is signed in: it is

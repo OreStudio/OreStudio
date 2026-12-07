@@ -249,7 +249,8 @@ void signup_approval::raise(const context& tenant_ctx,
 }
 
 std::optional<signup_approval::waiting_facts>
-signup_approval::read_waiting_facts(const context& tenant_ctx, const boost::uuids::uuid& account_id) {
+signup_approval::read_waiting_facts(const context& tenant_ctx,
+                                    const boost::uuids::uuid& account_id) {
     repository::account_repository accounts;
     const auto rows = accounts.read_latest(tenant_ctx, boost::uuids::to_string(account_id));
     if (rows.empty())

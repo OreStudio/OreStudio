@@ -148,8 +148,8 @@ void attach_provider_picture(const ores::http::domain::http_request& req,
          * afford: a picture that is larger or slower is one the account goes
          * without.
          */
-        const ores::http::client::net::request_limits limits{
-            .timeout = std::chrono::seconds(5), .max_body_bytes = 2 * 1024 * 1024};
+        const ores::http::client::net::request_limits limits{.timeout = std::chrono::seconds(5),
+                                                             .max_body_bytes = 2 * 1024 * 1024};
         const auto read = transport.get(address, limits);
         if (!read || read->status != 200) {
             ORES_LOG_SEV(lg(), ores::logging::warn)
@@ -164,7 +164,8 @@ void attach_provider_picture(const ores::http::domain::http_request& req,
             session,
             ores::assets::messaging::upload_image_request{
                 media_type, ores::utility::convert::base64_converter::convert(bytes)});
-        if (stored.result.outcome != ores::utility::domain::outcome::ok || stored.image_id.empty()) {
+        if (stored.result.outcome != ores::utility::domain::outcome::ok ||
+            stored.image_id.empty()) {
             ORES_LOG_SEV(lg(), ores::logging::warn)
                 << "The provider's picture was not stored: " << stored.result.message;
             return;
@@ -180,8 +181,7 @@ void attach_provider_picture(const ores::http::domain::http_request& req,
         const auto written = ores::http::forwarding::forward(as_person, session, write);
         if (written.result.outcome != ores::utility::domain::outcome::ok)
             ORES_LOG_SEV(lg(), ores::logging::warn)
-                << "The provider's picture was not set on the account: "
-                << written.result.message;
+                << "The provider's picture was not set on the account: " << written.result.message;
     } catch (const rr::refusal& refusal) {
         ORES_LOG_SEV(lg(), ores::logging::warn)
             << "The provider's picture was refused: " << refusal.message;

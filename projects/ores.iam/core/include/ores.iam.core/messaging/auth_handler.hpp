@@ -162,13 +162,12 @@ inline awaiting_refresh auth_awaiting_refresh(const ores::database::context& ctx
                                               const ores::security::jwt::jwt_claims& claims) {
     if (!claims.awaiting_authorisation)
         return awaiting_refresh::not_awaiting;
-    const auto tenant =
-        ores::utility::uuid::tenant_id::from_string(claims.tenant_id.value_or(""));
+    const auto tenant = ores::utility::uuid::tenant_id::from_string(claims.tenant_id.value_or(""));
     if (!tenant)
         return awaiting_refresh::ended;
     repository::account_repository accounts;
-    const auto rows = accounts.read_latest(
-        ctx.with_tenant(*tenant, claims.username.value_or("")), claims.subject);
+    const auto rows = accounts.read_latest(ctx.with_tenant(*tenant, claims.username.value_or("")),
+                                           claims.subject);
     if (rows.empty() || rows.front().account_status != "pending")
         return awaiting_refresh::ended;
     return awaiting_refresh::still_waiting;
@@ -1409,8 +1408,8 @@ public:
         auto receiving = auth_registration_context(ctx_, hostname);
         if (!receiving) {
             const auto refusal = auth_registration_destination_refusal(false, false);
-            throw service::login_error(
-                ores::utility::serialization::error_code::invalid_request, refusal->second);
+            throw service::login_error(ores::utility::serialization::error_code::invalid_request,
+                                       refusal->second);
         }
         return receiving;
     }
@@ -1541,8 +1540,10 @@ public:
                  * pair ORE has never seen asks the deployment's policy whether it
                  * registers, and in what state.
                  */
-                if (auto receiving = receiving_context_of_unlinked_pair(
-                        login_ctx, principal.hostname, *req->provider_issuer, *req->provider_subject))
+                if (auto receiving = receiving_context_of_unlinked_pair(login_ctx,
+                                                                        principal.hostname,
+                                                                        *req->provider_issuer,
+                                                                        *req->provider_subject))
                     login_ctx = std::move(*receiving);
                 const auto provider = enabled_provider(login_ctx, *req->provider_issuer);
                 const auto email = req->provider_email.value_or(std::string{});

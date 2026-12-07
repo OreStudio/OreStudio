@@ -105,7 +105,8 @@ The owner decides these at the sign-off.
 3. *What the page says in a tenant that does not enforce approvals.* There the
    system approves a request as it is raised, and the request records that the
    tenant's policy did so. A statement is in force at once and no second person
-   reads it. The Acme demonstration tenant runs this way. The prototype does
+   reads it. The Acme demonstration enforces approvals once it is provisioned;
+   its provisioning turns them off while it runs. The prototype does
    not draw the case; the screen should say =In force, by the tenant's policy=
    so that nobody takes it for a second pair of eyes.
 

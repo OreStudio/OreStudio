@@ -140,17 +140,6 @@ party_fixing_withdrawal_result withdraw_party_fixing(const ores::database::conte
     }
 
     ores::inbox::service::approval_lifecycle reader(ctx);
-    const auto stated = reader.request(fixing_request_id);
-    if (!stated || stated->kind_code != party_fixing_kind_code) {
-        result.message = "No party fixing has the request id " + ask.fixing_request_id + ".";
-        return result;
-    }
-    if (stated->state_code != "approved") {
-        result.message = "The fixing's request is " + stated->state_code +
-                         ", so the fixing is not in force and there is nothing to withdraw.";
-        return result;
-    }
-
     const auto kind = reader.kind(std::string(party_fixing_withdrawal_kind_code));
     if (!kind)
         throw std::runtime_error(
@@ -165,6 +154,20 @@ party_fixing_withdrawal_result withdraw_party_fixing(const ores::database::conte
     const auto& tx = uow.ctx();
 
     lock_fixing(tx, fixing_request_id);
+
+    // The fixing's state is read inside the transaction, so the raise acts on
+    // the state it read. The lock orders withdrawals and not the inbox's
+    // decisions, and none of those moves an approved request today.
+    const auto stated = ores::inbox::service::approval_lifecycle(tx).request(fixing_request_id);
+    if (!stated || stated->kind_code != party_fixing_kind_code) {
+        result.message = "No party fixing has the request id " + ask.fixing_request_id + ".";
+        return result;
+    }
+    if (stated->state_code != "approved") {
+        result.message = "The fixing's request is " + stated->state_code +
+                         ", so the fixing is not in force and there is nothing to withdraw.";
+        return result;
+    }
     if (const auto standing = standing_withdrawal_of(tx, fixing_request_id)) {
         result.message =
             standing->state_code == "approved" ?

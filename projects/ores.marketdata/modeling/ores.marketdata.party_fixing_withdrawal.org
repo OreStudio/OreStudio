@@ -129,7 +129,10 @@ the withdrawal holds a tenant function and must read its subject.
 | party_fixing_withdrawals_fixing | tenant_id, fixing_request_id | false  | true         |
 
 The read asks whether a fixing has an approved withdrawal, so the lookup goes by
-the fixing.
+the fixing. The index is not unique: a fixing may have a refused withdrawal and
+a later one. The rule that one withdrawal stands per fixing spans this table and
+the inbox's state, so the act holds it by a lock, and the entity is read-only to
+clients so that the act is the only writer.
 
 * Insert trigger
 ** Validations

@@ -43,6 +43,7 @@ set(files
     "app_fx_vol_surface_calibration_service_tests.cpp"
     "app_fx_vol_surface_grid_tests.cpp"
     "app_fx_vol_surface_publish_check_tests.cpp"
+    "app_health_propagation_tests.cpp"
     "app_instrument_catalogue_read_tests.cpp"
     "app_instrument_catalogue_tests.cpp"
     "app_ir_vol_surface_calibration_fit_tests.cpp"

@@ -8,7 +8,7 @@
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/link-a-build-message-to-the-data-it-is-about
-#+pr:
+#+pr: 5496
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -81,7 +81,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5496][#5496]] | [marketdata] Link a build message to the data it is about |
 
 * Review
 

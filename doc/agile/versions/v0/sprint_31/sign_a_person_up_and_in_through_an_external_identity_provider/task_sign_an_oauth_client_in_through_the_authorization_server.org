@@ -38,9 +38,9 @@ specification is served by the same endpoints.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Grounded and planned; no code yet. |
-| Waiting on   | The product owner, on how a client becomes known and on the split into a task per slice. |
-| Next         | Publish the two metadata documents and name the resource metadata in the 401. |
+| Now          | Split into four tasks; this one keeps the proof. |
+| Waiting on   | The four tasks that build the server. |
+| Next         | Run the conformance checks and connect Claude Desktop once the token endpoint is served. |
 | Last touched | 2026-12-07 |
 
 * Acceptance
@@ -91,13 +91,13 @@ and revoking need no new code.
 5. /The proof./ The MCP conformance runner's authorization checks, and Claude
    Desktop connected by hand.
 
-*Open, and the owner's to settle.* How a client becomes known. The MCP
-specification names three ways: a client identifier that is the address of a
-metadata document, dynamic registration (RFC 7591), and registration by an
-administrator. The record in slice 2 depends on the answer.
-
-*The size.* Five slices are more than one pull request should carry. The task
-is better split into a task per slice, in this story.
+*Settled on 2026-12-07 by the product owner.* A client is known by its metadata
+document first: the client identifier is the address of the document. Dynamic
+registration and registration by an administrator may follow. The slices are
+tasks of their own in this story:
+[[id:E4470484-9821-4EB8-A3A3-64D14CC479BB][Publish where a client signs in]], Know a client by its metadata
+document, Ask a person to consent to a client, and Exchange a code for a token.
+This task keeps the fifth slice, the proof, and closes when the four are done.
 
 * Measurements
 

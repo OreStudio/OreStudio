@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: E4470484-9821-4EB8-A3A3-64D14CC479BB
+:END:
+#+title: Task: Publish where a client signs in
+#+description: The gateway publishes the protected resource metadata and the authorization server metadata, and the 401 on /mcp names the resource metadata, so a client finds ORE's own sign-in without being told.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A client that asks =/mcp= with no credential learns from the answer where to
+sign in. The 401 names the protected resource metadata (RFC 9728). That document
+names ORE as its own authorization server. The authorization server metadata
+(RFC 8414) names the authorize endpoint and the token endpoint, and states what
+they will accept: the code flow, PKCE S256, public clients, and a client
+identifier that is the address of a metadata document. The two endpoints
+themselves are later tasks of this story.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- =GET /.well-known/oauth-protected-resource= and the same path with =/mcp= appended answer the resource, which is the address of =/mcp=, and name the gateway as the one authorization server.
+- =GET /.well-known/oauth-authorization-server= answers the issuer, the authorize endpoint, the token endpoint, =code= as the one response type, =S256= as the one challenge method, =none= as the one client authentication method, and that a client identifier may be a metadata document.
+- The 401 on =/mcp= carries =WWW-Authenticate: Bearer resource_metadata="..."= with the address of the first document.
+- Every address in the three answers is built from the address the request arrived at, by the rule the external sign-in already uses, so a deployment behind a proxy states its public address.
+- The three answers need no credential, and a request with an agent's key is served as before.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

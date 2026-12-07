@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/show-an-object-that-was-never-built
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ An object with no set in use and a refused build is listed red, with the reason.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -40,9 +40,22 @@ An object with no set in use and a refused build is listed red, with the reason.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *The read answers the object.* The query of the build messages also names
+  the subject of each message: a curve by its output series or its
+  configuration, a surface by its blueprint, and a pair by itself. A subject
+  with a last attempt and no set in use becomes an object of the read, of a
+  kind the caller may read.
+- *The object states what it has.* It has no publish and no instant of a build.
+  Its market instant is the one its last attempt asked for. It states one
+  measure, =last_build=, with the messages of that attempt.
+- *It is red.* An object with no set gives its readers nothing, so it is red
+  whether its last attempt was refused or deferred. An object that reads it
+  inherits the fault, and names it as not in use.
+- *The health view lists it.* The line states "Never built" and the reason. The
+  name is not a link, because an object with no set has no page.
+- *A list names it in a note.* A list holds sets, so the object is not a row.
+  A note above the list names it and states the reason. A list names five such
+  objects and counts the rest.
 
 * Measurements
 
@@ -84,3 +97,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The read of produced objects answers an object that has build messages and no
+set in use. The health view lists it red, with the words "Never built" and the
+reason of its last attempt. The three lists of published sets name it in a note
+above the list.
+
+- Server: =never_built_of= makes the facts of the object from its last attempt.
+  =list_produced_objects= adds one for each subject with messages and no set,
+  for the kinds the caller may read.
+- Web: the client answers no instant of a build for an object with no publish.
+  The health view and =readWithHealth= treat an empty publish as never built.
+- Tests: two unit tests of the reader, one database test that a refused ladder
+  is read back as a red object with no publish, three tests of the list read,
+  one test of the health view, and one browser case on the running services.
+- On the provisioned Acme tenant the view now lists 560 forward ladders that
+  were never built, 140 for each of four parties. Each has no spot or no
+  funding curve. A capture is filed: the never built ladders fill the Market
+  health view.
+- Not done: the page of the forward ladder of a pair with no set does not
+  state the reason. No list of forward ladders holds a health strip, so no
+  note is drawn for a ladder. The notes of a list were proven by unit tests
+  only, because the tenant has no curve or surface that was never built.
+

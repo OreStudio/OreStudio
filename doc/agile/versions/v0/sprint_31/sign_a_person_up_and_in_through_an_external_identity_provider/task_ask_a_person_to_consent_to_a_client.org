@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/ask-a-person-to-consent-to-a-client
-#+pr:
+#+pr: 5486
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -127,7 +127,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5486][#5486]] | [http] Ask a person to consent to a client |
 
 * Review
 

@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: B63A90D4-1D0C-4ECC-82D1-A79A7111A607
+:END:
+#+title: Task: Propagate the health of an input to what reads it
+#+description: Each produced object is graded on its own measures, so a forward ladder on a curve that is amber, or a surface that reads one, still reads green. Propagate the health of each produced input to the objects that read it, and state the source of each inherited issue.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A produced object takes the worse of its own grade and the grade of each produced input, through every level of the production chain, and each issue it inherits states its source.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The health of an object states two grades: its own, from its measures, and its effective grade, which is the worse of its own and the effective grade of each produced input.
+- The propagation follows the chain to any depth: a surface that reads a forward ladder that reads a curve takes the grade of the curve.
+- Every inherited issue carries its source: the object in which the fault arose, the measure of that object that is not green, and the chain of objects through which the fault reached this one. The source is a link, so the person opens the object to repair and not an object in between.
+- An input that was not built makes each object that reads it red, with that input as the source.
+- A fault is counted once where it arises: the health view counts an inherited fault under the input, and marks the objects it reaches as inherited.
+- A cycle among the inputs does not loop, and is reported.
+- Unit tests cover a chain of three levels, an object with two faulty inputs, an input that was not built, and a cycle.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The source of an issue is the object in which the fault arises, and not the
+nearest input. A surface that reads a forward ladder that reads a curve states
+the curve as the source, with the ladder in the chain. Without the source a
+person repairs a symptom: every object the fault reaches looks faulty, and
+only one of them can be repaired.
+
+An object can inherit several issues, from one source by two chains or from
+two sources. Each issue is stated once for each source, with its shortest
+chain.
+
+The effective grade is the worse of the object's own grade and the grades it
+inherits. Both are kept, because the question "is this object's own build
+good" has a different answer from "can I trust this object".
+
+The inputs of an object are the produced objects it reads: the two curves and
+the spot of a forward ladder, the forward ladder of an FX volatility surface,
+the curve of an interest rate volatility surface. The stored lineage and the
+identifiers on the publish records, such as the forward publish a calibration
+read, name them.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

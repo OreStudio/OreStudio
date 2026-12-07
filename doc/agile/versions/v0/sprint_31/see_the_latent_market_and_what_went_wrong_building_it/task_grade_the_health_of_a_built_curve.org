@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID: 10092333-F651-406F-A435-EFE5C1287DC4
+:END:
+#+title: Task: Grade the health of a built curve
+#+description: A built interest rate curve has no measure of its quality, so a curve that is a straight line, that is flat or that did not move reads as healthy. Derive a first set of seven measures of a curve from the curve, its inputs and its earlier builds, and grade each one.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A built curve has measures and a health, as a built surface has. The first set catches a failed solve, an impossible curve, a bad quote, made-up data, missing data, stale data and a wild move.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- Repricing error: the worst error of an input instrument priced on the finished curve, against a tolerance.
+- Forward floor: every forward rate is above a floor that allows for negative rates, and every discount factor is positive; a breach grades red.
+- Forward jumps: the largest change of the forward rate across a pillar, against a limit.
+- Information content: the curve is not a straight line through its end pillars, in time or in pillar index, and is not flat; the measure names which.
+- Coverage: the pillars quoted of those asked.
+- Age: the age of the newest and of the oldest input.
+- Change against history: the move of each pillar since the last build in units of its own daily volatility, and a pillar that did not move at all.
+- The task first reads what the curve analytics of the service already compute, and reuses a measure that exists.
+- Unit tests cover a healthy curve and one curve that fails each measure.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The first set is seven measures that need only the curve, its inputs and its
+earlier builds. The measures left for later, and what each needs:
+
+- *Out-of-sample error.* Liquid instruments that were not inputs.
+- *Roughness and the outlier pillar.* A smooth fit through the other pillars.
+- *The copy test.* The other curves of the party.
+- *The source mix of the inputs.* The kind of each input: fixing, quote, manual
+  point or fallback.
+- *The shape of a move.* A history long enough to state level, slope and
+  curvature.
+- *Consistency with related curves.* The overnight curve of the currency, the
+  other tenor curves, and quoted forward points.
+- *Robustness.* A second run of the build with one input moved.
+
+A turn of the year is an expected jump of the overnight forward, and the
+forward jump measure must not grade it.
+
+The information content measure needs no tuned threshold: a market curve is
+never exactly straight, exactly flat or exactly unchanged.
+
+A forward ladder is computed from spot and two curves, so a check of the
+ladder against those curves tests only the arithmetic. Its health is the
+health it inherits from its curves, which the story records as a decision.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

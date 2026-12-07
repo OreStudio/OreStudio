@@ -201,6 +201,13 @@ http_response oauth_authorization_routes::decide(const http_request& req) {
     oauth_grant_answer granted;
     try {
         granted = grant_(req, oauth::agent_name_of(asked->client.name), role, valid_days);
+    } catch (const rr::refusal& refusal) {
+        /*
+         * The forwarding refuses in its own type, for a session that cannot
+         * act yet: one that has chosen no party, or one that has ended.
+         */
+        kept_->release(id);
+        return rr::answer(refusal);
     } catch (const std::exception& e) {
         kept_->release(id);
         ORES_LOG_SEV(lg(), ores::logging::error)

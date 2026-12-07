@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.http.api/net/record_routes.hpp"
 #include "ores.http/routes/iam/oauth_authorization_routes.hpp"
 #include <boost/json.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -221,6 +222,33 @@ TEST_CASE("a_grant_that_iam_refuses_leaves_the_request_to_decide_again", "[oauth
         fixture.routes.decide(consent_signed_in(id, R"({"approve":true,"role":"Viewer"})"));
     CHECK(approved.status == http_status::ok);
     CHECK(fixture.grants.back().valid_days == 30);
+}
+
+TEST_CASE("a_session_that_cannot_act_yet_is_refused_and_the_request_waits", "[oauth][authorize]") {
+    const auto kept = std::make_shared<oauth_authorizations>();
+    bool refuse = true;
+    oauth_authorization_routes routes{
+        [](const std::string& id) -> std::expected<ores::http::oauth::client, std::string> {
+            return ores::http::oauth::client{
+                .id = id, .name = "Example Client", .uri = {}, .redirect_uris = {consent_redirect}};
+        },
+        [&refuse](const http_request&, const std::string&, const std::string&, int) {
+            if (refuse)
+                ores::http::net::record_routes::refuse(
+                    http_status::forbidden, "party-required", "Choose a party first.");
+            return oauth_grant_answer{.success = true, .message = {}, .key = "the-first-key"};
+        },
+        kept};
+    const auto location = consent_location(routes.authorize(consent_authorize_request()));
+    const auto id = location.substr(location.find('=') + 1);
+    const auto body = R"({"approve":true,"role":"Viewer"})";
+
+    const auto refused = routes.decide(consent_signed_in(id, body));
+    CHECK(refused.status == http_status::forbidden);
+    CHECK(refused.body.find("party-required") != std::string::npos);
+
+    refuse = false;
+    CHECK(routes.decide(consent_signed_in(id, body)).status == http_status::ok);
 }
 
 TEST_CASE("a_decision_needs_a_session_and_a_stated_choice", "[oauth][authorize]") {

@@ -57,7 +57,8 @@ using refused_series = std::map<std::pair<std::string, std::string>, std::string
  *
  * Only rows the party does not hold yet are written, so a second run writes nothing. A blueprint
  * whose quotes have not reached the party waits, with the series it lacks named. A blueprint that
- * lacks a series its source refuses is refused: waiting would not bring that series.
+ * lacks a series its source refuses is refused: its source has answered, and only a new answer
+ * of the source would bring that series.
  */
 struct party_surface_plan {
     std::vector<ores::marketdata::domain::market_series> series_to_write;
@@ -69,6 +70,28 @@ struct party_surface_plan {
     std::vector<std::string> waiting;
     std::vector<std::string> refused;
 };
+
+/**
+ * @brief Whether a plan is worth making again after a wait.
+ *
+ * A blueprint that waits for its quotes is worth it until the deadline. A refused one is worth it
+ * for a shorter time: while a fresh store fills, a source refuses a pair whose fixings have not
+ * all arrived, reads the pair again when they have, and the service learns of the new answer
+ * only at the source's next announce. A refusal that stands past that time is the source's
+ * answer, and is named.
+ *
+ * @param refusal_deadline The instant after which a refusal is no longer asked again.
+ * @param deadline The instant after which nothing is asked again.
+ */
+template <class Instant>
+[[nodiscard]] bool worth_planning_again(const party_surface_plan& plan,
+                                        Instant now,
+                                        Instant refusal_deadline,
+                                        Instant deadline) {
+    if (!(now < deadline))
+        return false;
+    return !plan.waiting.empty() || (!plan.refused.empty() && now < refusal_deadline);
+}
 
 /**
  * @brief Plans one party's copy of the system's surface blueprints.

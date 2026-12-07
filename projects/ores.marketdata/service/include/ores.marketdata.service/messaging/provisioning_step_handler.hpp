@@ -1475,8 +1475,11 @@ private:
      * waits up to fifteen minutes in all for those series, writes the rows, and
      * fails naming each blueprint still waiting. A blueprint whose series its
      * source refuses, such as a pair no fixing publisher of the source can
-     * express, is not waited for: it is named with the refusal at once. A
-     * second run writes no row twice.
+     * express, is asked again for three minutes and then named with the
+     * refusal: a source refuses a pair whose fixings have not all arrived,
+     * and the service learns that it no longer does only at the source's
+     * next announce, a minute after the last. A second run writes no row
+     * twice.
      *
      * The deadline is the step's and not each party's: what every party waits
      * for is the derived source's first send, which follows the public FX
@@ -1490,6 +1493,7 @@ private:
         ores::service::messaging::workflow_step_context& wf,
         const ores::iam::workflow::provision_tenant_step_command& command) {
         constexpr auto quote_patience = std::chrono::minutes{15};
+        constexpr auto refusal_patience = std::chrono::minutes{3};
 
         const auto arguments =
             ores::iam::workflow::parse_surface_blueprint_arguments(command.arguments_json);
@@ -1517,7 +1521,9 @@ private:
         result.kind = command.kind;
         std::vector<ores::workflow::messaging::step_log_entry> step_log;
         std::vector<std::string> waiting;
-        const auto deadline = std::chrono::steady_clock::now() + quote_patience;
+        const auto started = std::chrono::steady_clock::now();
+        const auto deadline = started + quote_patience;
+        const auto refusal_deadline = started + refusal_patience;
         for (const auto& party_name : parties) {
             const auto party = read_party_named(service_ctx, party_name);
             if (!party)
@@ -1536,18 +1542,22 @@ private:
             auto plan = ores::marketdata::messaging::plan_party_surfaces(
                 catalogue, read_party_surface_holdings(party_ctx, party->id), refused_series());
             std::size_t waits = 0;
-            while (!plan.waiting.empty() && std::chrono::steady_clock::now() < deadline) {
+            while (ores::marketdata::messaging::worth_planning_again(
+                plan, std::chrono::steady_clock::now(), refusal_deadline, deadline)) {
                 const auto wait = quote_backoff.after(++waits);
                 const auto wait_seconds =
                     std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
-                                  " surface blueprint(s) wait for their quotes, asking again in " +
+                                  " surface blueprint(s) wait for their quotes and " +
+                                  std::to_string(plan.refused.size()) +
+                                  " for a source that refuses, asking again in " +
                                   std::to_string(wait_seconds) + "s";
                 ORES_LOG_SEV(lg(), ores::logging::info)
                     << "give_party_surface_blueprints: " << line;
                 wf.progress(party_name + ": surface blueprints with their quotes",
                             static_cast<std::int64_t>(plan.ready.size()),
-                            static_cast<std::int64_t>(plan.ready.size() + plan.waiting.size()));
+                            static_cast<std::int64_t>(plan.ready.size() + plan.waiting.size() +
+                                                      plan.refused.size()));
                 step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
                                     .message = line,
                                     .context = {}});

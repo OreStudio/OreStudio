@@ -50,6 +50,15 @@ export interface CreateAgentGrantRequest {
      * @brief How many days the grant serves, from one to ninety.
      */
     valid_days: number;
+    /**
+     * @brief Whether a grant the agent already holds is replaced by this one.
+     *
+     * Without it a second grant of an agent's name is refused while the first
+     * serves. With it the first grant's keys are revoked and the grant is made
+     * again under the role and the days stated here: a person who approves a
+     * client a second time states what the client may do from then on.
+     */
+    replace_active: boolean;
 }
 
 /**
@@ -148,6 +157,33 @@ export interface ExchangeAgentKeyResponse {
      * @brief When the token stops working, in seconds since the epoch.
      */
     expires_at: number;
+}
+
+/**
+ * @brief Asks IAM to replace an agent's key with a new one of the same grant.
+ *
+ * Sent by ores.http, with its own token, when an OAuth client presents a key
+ * as its refresh token. The key is spent: it is revoked as the new one is
+ * made. A key that was already revoked is a replay, and it ends the grant.
+ */
+export interface RotateAgentKeyRequest {
+    key: string;
+    /**
+     * @brief The client's address as ores.http saw it, for the rate limit and the log.
+     */
+    client_address: string;
+}
+
+/**
+ * @brief The key that replaces the one presented, or why there is none.
+ */
+export interface RotateAgentKeyResponse {
+    success: boolean;
+    message: string;
+    /**
+     * @brief The new key, shown once.
+     */
+    key: string;
 }
 
 /**
@@ -260,6 +296,7 @@ export const subjects = {
     revoke_agent_grant_request: 'iam.v1.ops.revoke_agent_grant',
     revoke_agent_key_request: 'iam.v1.ops.revoke_agent_key',
     exchange_agent_key_request: 'iam.v1.ops.exchange_agent_key',
+    rotate_agent_key_request: 'iam.v1.ops.rotate_agent_key',
     list_own_agent_grants_request: 'iam.v1.ops.list_own_agent_grants',
     list_every_agent_grant_request: 'iam.v1.ops.list_every_agent_grant',
     list_own_agent_activity_request: 'iam.v1.ops.list_own_agent_activity',
@@ -277,6 +314,7 @@ export const requiresSession = {
     revoke_agent_grant_request: true,
     revoke_agent_key_request: true,
     exchange_agent_key_request: true,
+    rotate_agent_key_request: true,
     list_own_agent_grants_request: true,
     list_every_agent_grant_request: true,
     list_own_agent_activity_request: true,

@@ -74,6 +74,15 @@ struct create_agent_grant_request {
      * @brief How many days the grant serves, from one to ninety.
      */
     int valid_days = 30;
+    /**
+     * @brief Whether a grant the agent already holds is replaced by this one.
+     *
+     * Without it a second grant of an agent's name is refused while the first
+     * serves. With it the first grant's keys are revoked and the grant is made
+     * again under the role and the days stated here: a person who approves a
+     * client a second time states what the client may do from then on.
+     */
+    bool replace_active = false;
 
     friend bool operator==(const create_agent_grant_request&,
                            const create_agent_grant_request&) = default;
@@ -238,6 +247,48 @@ struct exchange_agent_key_response {
 
     friend bool operator==(const exchange_agent_key_response&,
                            const exchange_agent_key_response&) = default;
+};
+
+/**
+ * @brief Asks IAM to replace an agent's key with a new one of the same grant.
+ *
+ * Sent by ores.http, with its own token, when an OAuth client presents a key
+ * as its refresh token. The key is spent: it is revoked as the new one is
+ * made. A key that was already revoked is a replay, and it ends the grant.
+ */
+struct rotate_agent_key_request {
+    using response_type = struct rotate_agent_key_response;
+    static constexpr std::string_view nats_subject = "iam.v1.ops.rotate_agent_key";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string key;
+    /**
+     * @brief The client's address as ores.http saw it, for the rate limit and the log.
+     */
+    std::string client_address;
+
+    friend bool operator==(const rotate_agent_key_request&,
+                           const rotate_agent_key_request&) = default;
+};
+
+/**
+ * @brief The key that replaces the one presented, or why there is none.
+ */
+struct rotate_agent_key_response {
+    bool success = false;
+    std::string message;
+    /**
+     * @brief The new key, shown once.
+     */
+    std::string key;
+
+    friend bool operator==(const rotate_agent_key_response&,
+                           const rotate_agent_key_response&) = default;
 };
 
 /**
@@ -434,6 +485,8 @@ struct get_agent_held_write_response {
         ::ores::utility::codec::field{"agent_name", &create_agent_grant_request::agent_name},
         ::ores::utility::codec::field{"role", &create_agent_grant_request::role},
         ::ores::utility::codec::field{"valid_days", &create_agent_grant_request::valid_days},
+        ::ores::utility::codec::field{"replace_active",
+                                      &create_agent_grant_request::replace_active},
     };
 }
 
@@ -575,6 +628,37 @@ struct get_agent_held_write_response {
         ::ores::utility::codec::field{"message", &exchange_agent_key_response::message},
         ::ores::utility::codec::field{"token", &exchange_agent_key_response::token},
         ::ores::utility::codec::field{"expires_at", &exchange_agent_key_response::expires_at},
+    };
+}
+
+/**
+ * @brief The members of rotate_agent_key_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<rotate_agent_key_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"key", &rotate_agent_key_request::key},
+        ::ores::utility::codec::field{"client_address", &rotate_agent_key_request::client_address},
+    };
+}
+
+/**
+ * @brief The members of rotate_agent_key_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<rotate_agent_key_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &rotate_agent_key_response::success},
+        ::ores::utility::codec::field{"message", &rotate_agent_key_response::message},
+        ::ores::utility::codec::field{"key", &rotate_agent_key_response::key},
     };
 }
 
@@ -831,6 +915,26 @@ struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::exchange_agent_key_
     static ores::iam::messaging::exchange_agent_key_response read_json(std::string_view text);
     static std::string write_msgpack(const ores::iam::messaging::exchange_agent_key_response& v);
     static ores::iam::messaging::exchange_agent_key_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::rotate_agent_key_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::rotate_agent_key_request& v);
+    static ores::iam::messaging::rotate_agent_key_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::rotate_agent_key_request& v);
+    static ores::iam::messaging::rotate_agent_key_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::rotate_agent_key_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::rotate_agent_key_response& v);
+    static ores::iam::messaging::rotate_agent_key_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::rotate_agent_key_response& v);
+    static ores::iam::messaging::rotate_agent_key_response
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

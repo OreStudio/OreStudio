@@ -120,6 +120,32 @@ void end_agent_key_session(const ores::database::context& ctx,
         end_agent_session_row(ctx, last->session_id, now);
 }
 
+/*
+ * How a key's last change reads when a rotation spent it. A key carries no
+ * other mark of why it was revoked, and only this service writes the text.
+ */
+constexpr std::string_view replaced_by_rotation = "Replaced by the key ";
+
+/// Revokes a grant and every key it has, and ends the sessions of those keys.
+void end_agent_grant(const ores::database::context& grant_ctx,
+                     domain::agent_grant grant,
+                     std::chrono::system_clock::time_point now,
+                     const std::string& reason) {
+    agent_key_service keys(grant_ctx);
+    for (auto k : keys.list_keys_by_grant_id(boost::uuids::to_string(grant.id), 0, 1000))
+        if (!is_revoked(k)) {
+            k.revoked_at = now;
+            k.change_reason_code = std::string(update);
+            k.change_commentary = "Revoked with its grant: " + reason;
+            keys.save_key(k);
+            end_agent_key_session(grant_ctx, boost::uuids::to_string(k.id), now);
+        }
+    grant.revoked_at = now;
+    grant.change_reason_code = std::string(update);
+    grant.change_commentary = "Revoked: " + reason;
+    agent_grant_service(grant_ctx).save_grant(grant);
+}
+
 std::vector<std::string> codes_of(const std::vector<domain::permission>& permissions) {
     std::vector<std::string> out;
     out.reserve(permissions.size());
@@ -210,7 +236,7 @@ messaging::create_agent_grant_response agent_grant_operations_service::create_ag
          grants.list_grants_by_grantor_account_id(boost::uuids::to_string(*grantor), 0, 1000))
         if (g.party_id == *party && g.agent_name == request.agent_name)
             existing = g;
-    if (existing && agent_grant_is_active(*existing, now))
+    if (existing && agent_grant_is_active(*existing, now) && !request.replace_active)
         return refuse_agent_request<response>(
             "The agent " + request.agent_name +
             " already has an active grant: make it another key, or revoke it "
@@ -218,8 +244,9 @@ messaging::create_agent_grant_response agent_grant_operations_service::create_ag
 
     domain::agent_grant grant;
     if (existing) {
-        // A grant that ended is made again with the new consent; every key it
-        // had is revoked first, so no old key comes back to life with it.
+        // A grant that ended, or one the person replaces, is made again with
+        // the new consent. Every key it had is revoked first and its sessions
+        // end, so no old key or token outlives the consent it was made under.
         grant = *existing;
         agent_key_service keys(ctx_);
         for (auto k : keys.list_keys_by_grant_id(boost::uuids::to_string(grant.id), 0, 1000))
@@ -228,6 +255,7 @@ messaging::create_agent_grant_response agent_grant_operations_service::create_ag
                 k.change_reason_code = std::string(update);
                 k.change_commentary = "Revoked: the grant was made again.";
                 keys.save_key(k);
+                end_agent_key_session(ctx_, boost::uuids::to_string(k.id), now);
             }
         grant.change_reason_code = std::string(update);
         grant.change_commentary = "Granted again.";
@@ -315,21 +343,8 @@ messaging::revoke_agent_grant_response agent_grant_operations_service::revoke_ag
     // for another party saves through a context narrowed to the grant's party.
     const auto grant_ctx =
         ctx_.with_party(ctx_.tenant_id(), grant->party_id, ctx_.visible_party_ids(), ctx_.actor());
-    const auto now = std::chrono::system_clock::now();
     const auto reason = request.reason.empty() ? std::string("revoked") : request.reason;
-    agent_key_service keys(grant_ctx);
-    for (auto k : keys.list_keys_by_grant_id(boost::uuids::to_string(grant->id), 0, 1000))
-        if (!is_revoked(k)) {
-            k.revoked_at = now;
-            k.change_reason_code = std::string(update);
-            k.change_commentary = "Revoked with its grant: " + reason;
-            keys.save_key(k);
-            end_agent_key_session(grant_ctx, boost::uuids::to_string(k.id), now);
-        }
-    grant->revoked_at = now;
-    grant->change_reason_code = std::string(update);
-    grant->change_commentary = "Revoked: " + reason;
-    agent_grant_service(grant_ctx).save_grant(*grant);
+    end_agent_grant(grant_ctx, *grant, std::chrono::system_clock::now(), reason);
 
     ORES_LOG_SEV(lg(), info) << "Agent grant " << grant->id << " revoked by " << ctx_.actor()
                              << ": " << reason;
@@ -683,6 +698,83 @@ messaging::exchange_agent_key_response agent_grant_operations_service::exchange_
     r.expires_at =
         std::chrono::duration_cast<std::chrono::seconds>(claims.expires_at.time_since_epoch())
             .count();
+    return r;
+}
+
+messaging::rotate_agent_key_response agent_grant_operations_service::rotate_agent_key(
+    const messaging::rotate_agent_key_request& request) {
+    using response = messaging::rotate_agent_key_response;
+
+    if (ctx_.acts_for_agent() || !has_permission(ctx_, exchange_permission))
+        return refuse_agent_request<response>("The caller needs " +
+                                              std::string(exchange_permission) + ".");
+
+    // Every refusal reads the same, so a caller learns nothing about a key
+    // from the way it was refused. The reason goes to the log.
+    const auto refuse_key = [&](std::string_view reason) {
+        ORES_LOG_SEV(lg(), info) << "Refused an agent key rotation from " << request.client_address
+                                 << ": " << reason;
+        return refuse_agent_request<response>(std::string(invalid_key));
+    };
+
+    const auto parts = domain::parse_agent_key(request.key);
+    if (!parts)
+        return refuse_key("malformed");
+    const auto tenant =
+        utility::uuid::tenant_id::from_string(boost::uuids::to_string(parts->tenant_id));
+    if (!tenant)
+        return refuse_key("tenant_unreadable");
+    const auto key_text = boost::uuids::to_string(parts->key_id);
+    const auto tctx = ctx_.with_tenant(*tenant, ctx_.actor());
+
+    auto key = agent_key_service(tctx).find_key(parts->key_id);
+    if (!key)
+        return refuse_key("key_unknown");
+    if (!limiters_->per_key.allow(key_text + "@" + request.client_address).allowed)
+        return refuse_key("rate_limited");
+    if (!agent_key_secret_matches(parts->secret, key->secret_hash))
+        return refuse_key("wrong_secret");
+
+    const auto grant = agent_grant_service(tctx).find_grant(key->grant_id);
+    if (!grant)
+        return refuse_key("grant_unknown");
+    const auto now = std::chrono::system_clock::now();
+    const auto grant_ctx =
+        tctx.with_party(*tenant, grant->party_id, {grant->party_id}, ctx_.actor());
+
+    /*
+     * A key is spent by its rotation, so only its holder and a thief can
+     * present it again, and nothing tells them apart. The grant ends, which
+     * ends every key made from it: the holder asks the person again, and the
+     * thief holds nothing. A key the person revoked, or one a later consent
+     * replaced, is only refused: its holder is not a thief, and the grant
+     * that serves now is not theirs to end.
+     */
+    if (is_revoked(*key)) {
+        if (key->change_commentary.starts_with(replaced_by_rotation) &&
+            agent_grant_is_active(*grant, now)) {
+            end_agent_grant(grant_ctx, *grant, now, "a spent key was presented again");
+            ORES_LOG_SEV(lg(), warn)
+                << "Agent grant " << grant->id << " ended: its spent key " << key_text
+                << " was presented again from " << request.client_address;
+        }
+        return refuse_key("key_replayed");
+    }
+    if (!agent_grant_is_active(*grant, now))
+        return refuse_key("grant_ended");
+
+    boost::uuids::uuid new_key_id;
+    response r;
+    r.key = mint_key(grant_ctx, *grant, new_key_id);
+    key->revoked_at = now;
+    key->change_reason_code = std::string(update);
+    key->change_commentary =
+        std::string(replaced_by_rotation) + boost::uuids::to_string(new_key_id) + ".";
+    agent_key_service(grant_ctx).save_key(*key);
+    end_agent_key_session(grant_ctx, key_text, now);
+    r.success = true;
+    ORES_LOG_SEV(lg(), info) << "Agent key " << key_text << " of grant " << grant->id
+                             << " replaced by " << new_key_id;
     return r;
 }
 

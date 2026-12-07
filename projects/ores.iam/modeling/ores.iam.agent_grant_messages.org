@@ -90,6 +90,23 @@ it. [[id:A7E2942C-66AD-449C-B80B-CA789EBC34FA][Agent grants: delegated consent f
  */
 #+end_src
 
+*** replace_active
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether a grant the agent already holds is replaced by this one.
+ *
+ * Without it a second grant of an agent's name is refused while the first
+ * serves. With it the first grant's keys are revoked and the grant is made
+ * again under the role and the days stated here: a person who approves a
+ * client a second time states what the client may do from then on.
+ */
+#+end_src
+
 ** create_agent_grant_response
 
 #+begin_src cpp :name comment
@@ -332,6 +349,68 @@ it. [[id:A7E2942C-66AD-449C-B80B-CA789EBC34FA][Agent grants: delegated consent f
 #+begin_src cpp :name comment
 /**
  * @brief When the token stops working, in seconds since the epoch.
+ */
+#+end_src
+
+** rotate_agent_key_request
+:PROPERTIES:
+:subject: iam.v1.ops.rotate_agent_key
+:response: rotate_agent_key_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks IAM to replace an agent's key with a new one of the same grant.
+ *
+ * Sent by ores.http, with its own token, when an OAuth client presents a key
+ * as its refresh token. The key is spent: it is revoked as the new one is
+ * made. A key that was already revoked is a replay, and it ends the grant.
+ */
+#+end_src
+
+*** key
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** client_address
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The client's address as ores.http saw it, for the rate limit and the log.
+ */
+#+end_src
+
+** rotate_agent_key_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The key that replaces the one presented, or why there is none.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** key
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The new key, shown once.
  */
 #+end_src
 

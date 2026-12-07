@@ -121,9 +121,100 @@ export interface WithdrawPartyFixingResponse {
     message: string;
 }
 
+/**
+ * @brief One fixing a party stated, with the state it stands in.
+ *
+ * The state is the database's, read where the day's own read decides which
+ * statement is in force, so a list and a day never disagree.
+ */
+export interface PartyFixingState {
+    /**
+     * @brief The approval request that states the fixing, which is its identity.
+     */
+    request_id: string;
+    /**
+     * @brief The party the fixing is stated for.
+     */
+    party_id: string;
+    /**
+     * @brief The fixing the value is for, as its oresmd address.
+     */
+    oresmd_uri: string;
+    /**
+     * @brief The day the value fixes.
+     */
+    fixing_date: string;
+    /**
+     * @brief The value, as a decimal string.
+     */
+    value: string;
+    /**
+     * @brief Why the party stated the value.
+     */
+    reason_code: string;
+    /**
+     * @brief Where the value came from, in the person's own words.
+     */
+    explanation: string;
+    /**
+     * @brief The person who stated the fixing.
+     */
+    stated_by: string;
+    /**
+     * @brief When the fixing was stated.
+     */
+    stated_at: string;
+    /**
+     * @brief The state the fixing stands in.
+     *
+     * It is waiting or held while its request waits; in_force, overridden or
+     * out_of_force once a second person authorised it; and otherwise the state
+     * its request closed in, as the inbox names it.
+     */
+    state: string;
+    /**
+     * @brief When a second person authorised the fixing, if one did.
+     */
+    authorised_at: string | null;
+    /**
+     * @brief The request that asks for the fixing to leave force, or empty.
+     */
+    withdrawal_request_id: string;
+    /**
+     * @brief The state of that request: waiting, held or approved. Empty when none.
+     */
+    withdrawal_state: string;
+}
+
+/**
+ * @brief Asks for every fixing a party stated, with the state of each.
+ */
+export interface ListPartyFixingStatesRequest {
+    /**
+     * @brief The party to list, or empty for the session's party.
+     */
+    party_id: string;
+}
+
+/**
+ * @brief The party's fixings, the latest day first.
+ */
+export interface ListPartyFixingStatesResponse {
+    /**
+     * @brief One row for every fixing the party stated.
+     */
+    fixings: PartyFixingState[];
+    success: boolean;
+    /**
+     * @brief The reason the list was refused. Empty on success.
+     */
+    message: string;
+}
+
 export const subjects = {
     state_party_fixing_request: 'marketdata.v1.ops.state_party_fixing',
     withdraw_party_fixing_request: 'marketdata.v1.ops.withdraw_party_fixing',
+    list_party_fixing_states_request: 'marketdata.v1.ops.list_party_fixing_states',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -133,4 +224,5 @@ export const subjects = {
 export const requiresSession = {
     state_party_fixing_request: true,
     withdraw_party_fixing_request: true,
+    list_party_fixing_states_request: true,
 } as const;

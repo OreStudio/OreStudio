@@ -30,10 +30,12 @@
 #include "ores.utility/codec/wire_traits_fwd.hpp"
 #include <chrono>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <vector>
 
 namespace ores::marketdata::messaging {
 
@@ -167,6 +169,113 @@ struct withdraw_party_fixing_response {
 };
 
 /**
+ * @brief One fixing a party stated, with the state it stands in.
+ *
+ * The state is the database's, read where the day's own read decides which
+ * statement is in force, so a list and a day never disagree.
+ */
+struct party_fixing_state {
+    /**
+     * @brief The approval request that states the fixing, which is its identity.
+     */
+    std::string request_id;
+    /**
+     * @brief The party the fixing is stated for.
+     */
+    std::string party_id;
+    /**
+     * @brief The fixing the value is for, as its oresmd address.
+     */
+    std::string oresmd_uri;
+    /**
+     * @brief The day the value fixes.
+     */
+    std::chrono::year_month_day fixing_date;
+    /**
+     * @brief The value, as a decimal string.
+     */
+    std::string value;
+    /**
+     * @brief Why the party stated the value.
+     */
+    std::string reason_code;
+    /**
+     * @brief Where the value came from, in the person's own words.
+     */
+    std::string explanation;
+    /**
+     * @brief The person who stated the fixing.
+     */
+    std::string stated_by;
+    /**
+     * @brief When the fixing was stated.
+     */
+    std::chrono::system_clock::time_point stated_at;
+    /**
+     * @brief The state the fixing stands in.
+     *
+     * It is waiting or held while its request waits; in_force, overridden or
+     * out_of_force once a second person authorised it; and otherwise the state
+     * its request closed in, as the inbox names it.
+     */
+    std::string state;
+    /**
+     * @brief When a second person authorised the fixing, if one did.
+     */
+    std::optional<std::chrono::system_clock::time_point> authorised_at;
+    /**
+     * @brief The request that asks for the fixing to leave force, or empty.
+     */
+    std::string withdrawal_request_id;
+    /**
+     * @brief The state of that request: waiting, held or approved. Empty when none.
+     */
+    std::string withdrawal_state;
+
+    friend bool operator==(const party_fixing_state&, const party_fixing_state&) = default;
+};
+
+/**
+ * @brief Asks for every fixing a party stated, with the state of each.
+ */
+struct list_party_fixing_states_request {
+    using response_type = struct list_party_fixing_states_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.list_party_fixing_states";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The party to list, or empty for the session's party.
+     */
+    std::string party_id = "";
+
+    friend bool operator==(const list_party_fixing_states_request&,
+                           const list_party_fixing_states_request&) = default;
+};
+
+/**
+ * @brief The party's fixings, the latest day first.
+ */
+struct list_party_fixing_states_response {
+    /**
+     * @brief One row for every fixing the party stated.
+     */
+    std::vector<party_fixing_state> fixings;
+    bool success = false;
+    /**
+     * @brief The reason the list was refused. Empty on success.
+     */
+    std::string message;
+
+    friend bool operator==(const list_party_fixing_states_response&,
+                           const list_party_fixing_states_response&) = default;
+};
+
+/**
  * @brief The members of state_party_fixing_request, named as the wire names them and in the order
  * the type declares them.
  *
@@ -236,6 +345,63 @@ struct withdraw_party_fixing_response {
     };
 }
 
+/**
+ * @brief The members of party_fixing_state, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<party_fixing_state>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"request_id", &party_fixing_state::request_id},
+        ::ores::utility::codec::field{"party_id", &party_fixing_state::party_id},
+        ::ores::utility::codec::field{"oresmd_uri", &party_fixing_state::oresmd_uri},
+        ::ores::utility::codec::field{"fixing_date", &party_fixing_state::fixing_date},
+        ::ores::utility::codec::field{"value", &party_fixing_state::value},
+        ::ores::utility::codec::field{"reason_code", &party_fixing_state::reason_code},
+        ::ores::utility::codec::field{"explanation", &party_fixing_state::explanation},
+        ::ores::utility::codec::field{"stated_by", &party_fixing_state::stated_by},
+        ::ores::utility::codec::field{"stated_at", &party_fixing_state::stated_at},
+        ::ores::utility::codec::field{"state", &party_fixing_state::state},
+        ::ores::utility::codec::field{"authorised_at", &party_fixing_state::authorised_at},
+        ::ores::utility::codec::field{"withdrawal_request_id",
+                                      &party_fixing_state::withdrawal_request_id},
+        ::ores::utility::codec::field{"withdrawal_state", &party_fixing_state::withdrawal_state},
+    };
+}
+
+/**
+ * @brief The members of list_party_fixing_states_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_party_fixing_states_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"party_id", &list_party_fixing_states_request::party_id},
+    };
+}
+
+/**
+ * @brief The members of list_party_fixing_states_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_party_fixing_states_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"fixings", &list_party_fixing_states_response::fixings},
+        ::ores::utility::codec::field{"success", &list_party_fixing_states_response::success},
+        ::ores::utility::codec::field{"message", &list_party_fixing_states_response::message},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -291,6 +457,44 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::withdraw_party_fixing_response& v);
     static ores::marketdata::messaging::withdraw_party_fixing_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::party_fixing_state> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::party_fixing_state& v);
+    static ores::marketdata::messaging::party_fixing_state read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::party_fixing_state& v);
+    static ores::marketdata::messaging::party_fixing_state
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_party_fixing_states_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_party_fixing_states_request& v);
+    static ores::marketdata::messaging::list_party_fixing_states_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_party_fixing_states_request& v);
+    static ores::marketdata::messaging::list_party_fixing_states_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_party_fixing_states_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_party_fixing_states_response& v);
+    static ores::marketdata::messaging::list_party_fixing_states_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_party_fixing_states_response& v);
+    static ores::marketdata::messaging::list_party_fixing_states_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

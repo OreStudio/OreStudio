@@ -23,6 +23,7 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/party_fixing_operation_protocol.hpp"
+#include "ores.marketdata.service/app/party_fixing_list.hpp"
 #include "ores.marketdata.service/app/party_fixing_statement.hpp"
 #include "ores.marketdata.service/app/party_fixing_withdrawal.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
@@ -109,6 +110,44 @@ public:
             ORES_LOG_SEV(party_fixing_operations_handler_lg(), error)
                 << msg.subject << " failed: " << e.what();
             resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief Lists a party's fixings to a caller who may read them.
+     */
+    void list(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(party_fixing_operations_handler_lg(), msg);
+        auto req = decode<list_party_fixing_states_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(party_fixing_operations_handler_lg(), warn)
+                << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+
+        auto req_ctx_expected = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!req_ctx_expected) {
+            error_reply(nats_, msg, req_ctx_expected.error());
+            return;
+        }
+        auto& req_ctx = *req_ctx_expected;
+
+        if (!has_permission(req_ctx, "marketdata::party_fixings:read")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+
+        list_party_fixing_states_response resp;
+        try {
+            resp = service::app::list_party_fixing_states(req_ctx, *req);
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(party_fixing_operations_handler_lg(), error)
+                << msg.subject << " failed: " << e.what();
+            resp = {};
             resp.message = e.what();
         }
         reply(nats_, msg, resp);

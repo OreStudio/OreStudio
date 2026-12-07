@@ -23,6 +23,7 @@
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.core/repository/party_fixing_repository.hpp"
+#include "ores.marketdata.service/app/party_fixing_list.hpp"
 #include "ores.marketdata.service/app/party_fixing_statement.hpp"
 #include "ores.marketdata.service/app/party_fixing_withdrawal.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
@@ -38,6 +39,7 @@
 #include <string>
 
 using ores::inbox::service::approval_lifecycle;
+using ores::marketdata::service::app::list_party_fixing_states;
 using ores::marketdata::service::app::party_fixing_statement;
 using ores::marketdata::service::app::party_fixing_withdrawal_ask;
 using ores::marketdata::service::app::state_party_fixing;
@@ -47,6 +49,7 @@ namespace {
 
 constexpr const char* party_fixing_tags = "[party_fixing_statement]";
 constexpr const char* party_fixing_withdrawal_tags = "[party_fixing_withdrawal]";
+constexpr const char* party_fixing_list_tags = "[party_fixing_list]";
 
 /// A fixing no seeded series answers, so every value the read returns is the party's.
 constexpr const char* fixing_address =
@@ -118,6 +121,18 @@ struct party_fixture {
         if (rows.empty() || !rows.front()[0])
             return "none";
         return *rows.front()[0];
+    }
+
+    /// The state the list gives the fixing a request states, or "absent".
+    [[nodiscard]] std::string listed_as(const std::string& request_id) {
+        const auto listed = list_party_fixing_states(*party, {});
+        REQUIRE(listed.success);
+        for (const auto& fixing : listed.fixings)
+            if (fixing.request_id == request_id)
+                return fixing.withdrawal_state.empty() ?
+                           fixing.state :
+                           fixing.state + "+" + fixing.withdrawal_state;
+        return "absent";
     }
 
     /// A fixing the second person authorised, as the request that states it.
@@ -384,4 +399,86 @@ TEST_CASE("a_withdrawal_without_a_reason_or_an_explanation_is_refused",
     CHECK_FALSE(withdraw_party_fixing(*f.party, no_words).success);
 
     CHECK(f.reads() == "party:0.0431");
+}
+
+TEST_CASE("the_list_follows_a_fixing_through_every_state", party_fixing_list_tags) {
+    party_fixture f;
+
+    const auto first = state_party_fixing(*f.party, f.statement());
+    REQUIRE(first.success);
+    CHECK(f.listed_as(first.request_id) == "waiting");
+
+    REQUIRE(f.decide(first.request_id, "approve", f.decider) == "approved");
+    CHECK(f.listed_as(first.request_id) == "in_force");
+
+    const auto second = state_party_fixing(*f.party, f.statement("0.0433"));
+    REQUIRE(second.success);
+    REQUIRE(f.decide(second.request_id, "approve", f.decider) == "approved");
+    CHECK(f.listed_as(first.request_id) == "overridden");
+    CHECK(f.listed_as(second.request_id) == "in_force");
+
+    const auto asked =
+        withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(second.request_id));
+    REQUIRE(asked.success);
+    CHECK(f.listed_as(second.request_id) == "in_force+waiting");
+
+    REQUIRE(f.decide(asked.request_id, "approve", f.decider) == "approved");
+    CHECK(f.listed_as(second.request_id) == "out_of_force+approved");
+    CHECK(f.listed_as(first.request_id) == "in_force");
+    CHECK(f.reads() == "party:0.0431");
+}
+
+TEST_CASE("a_listed_fixing_states_what_was_stated_and_by_whom", party_fixing_list_tags) {
+    using namespace std::chrono;
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+
+    const auto listed = list_party_fixing_states(*f.party, {});
+    REQUIRE(listed.success);
+    REQUIRE(listed.fixings.size() == 1);
+    const auto& row = listed.fixings.front();
+    CHECK(row.request_id == fixing);
+    CHECK(row.party_id == boost::uuids::to_string(f.party_id));
+    CHECK(row.oresmd_uri == fixing_address);
+    CHECK(row.fixing_date == year{2031} / month{3} / day{5});
+    CHECK(row.value == "0.0431");
+    CHECK(row.reason_code == "fixing.not_published");
+    CHECK(row.explanation == "Taken from the publisher's page by hand.");
+    CHECK_FALSE(row.stated_by.empty());
+    REQUIRE(row.authorised_at.has_value());
+    CHECK(*row.authorised_at >= row.stated_at);
+    CHECK(row.withdrawal_request_id.empty());
+}
+
+TEST_CASE("a_session_of_another_party_is_listed_nothing", party_fixing_list_tags) {
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+
+    const auto elsewhere = boost::uuids::random_generator{}();
+    const auto other = f.h.context().with_party(f.h.tenant_id(), elsewhere, {elsewhere}, "other");
+    ores::marketdata::messaging::list_party_fixing_states_request named;
+    named.party_id = boost::uuids::to_string(f.party_id);
+
+    const auto listed = list_party_fixing_states(other, named);
+    REQUIRE(listed.success);
+    CHECK(listed.fixings.empty());
+}
+
+TEST_CASE("a_list_that_names_no_party_a_person_can_read_is_refused_in_words",
+          party_fixing_list_tags) {
+    party_fixture f;
+
+    SECTION("an id that is not one") {
+        ores::marketdata::messaging::list_party_fixing_states_request named;
+        named.party_id = "not-a-party";
+        const auto listed = list_party_fixing_states(*f.party, named);
+        CHECK_FALSE(listed.success);
+        CHECK(listed.message.find("not-a-party") != std::string::npos);
+    }
+
+    SECTION("a session that works in no party") {
+        const auto listed = list_party_fixing_states(f.h.context(), {});
+        CHECK_FALSE(listed.success);
+        CHECK_FALSE(listed.message.empty());
+    }
 }

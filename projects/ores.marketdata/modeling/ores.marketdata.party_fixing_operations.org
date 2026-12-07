@@ -27,13 +27,16 @@ from the instant that request is approved.
 The other controls are the inbox's own and need no message here. A second
 person authorises a fixing or a withdrawal by approving its request, and the
 maker takes either back by withdrawing the request while it waits. The fixing
-is read through the =party_fixing= entity's own reads.
+is read row by row through the =party_fixing= entity's own reads, and as a
+list with the state of each row through the list message here.
 
 * Includes
 
 #+begin_src cpp :name includes
 #include <chrono>
+#include <optional>
 #include <string>
+#include <vector>
 #+end_src
 
 * Messages
@@ -266,5 +269,223 @@ is read through the =party_fixing= entity's own reads.
 #+begin_src cpp :name comment
 /**
  * @brief The reason a withdrawal was refused. Empty on success.
+ */
+#+end_src
+
+** party_fixing_state
+
+#+begin_src cpp :name comment
+/**
+ * @brief One fixing a party stated, with the state it stands in.
+ *
+ * The state is the database's, read where the day's own read decides which
+ * statement is in force, so a list and a day never disagree.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval request that states the fixing, which is its identity.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party the fixing is stated for.
+ */
+#+end_src
+
+*** oresmd_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The fixing the value is for, as its oresmd address.
+ */
+#+end_src
+
+*** fixing_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The day the value fixes.
+ */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The value, as a decimal string.
+ */
+#+end_src
+
+*** reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the party stated the value.
+ */
+#+end_src
+
+*** explanation
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Where the value came from, in the person's own words.
+ */
+#+end_src
+
+*** stated_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The person who stated the fixing.
+ */
+#+end_src
+
+*** stated_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When the fixing was stated.
+ */
+#+end_src
+
+*** state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The state the fixing stands in.
+ *
+ * It is waiting or held while its request waits; in_force, overridden or
+ * out_of_force once a second person authorised it; and otherwise the state
+ * its request closed in, as the inbox names it.
+ */
+#+end_src
+
+*** authorised_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When a second person authorised the fixing, if one did.
+ */
+#+end_src
+
+*** withdrawal_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The request that asks for the fixing to leave force, or empty.
+ */
+#+end_src
+
+*** withdrawal_state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The state of that request: waiting, held or approved. Empty when none.
+ */
+#+end_src
+
+** list_party_fixing_states_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.list_party_fixing_states
+:response: list_party_fixing_states_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for every fixing a party stated, with the state of each.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party to list, or empty for the session's party.
+ */
+#+end_src
+
+** list_party_fixing_states_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party's fixings, the latest day first.
+ */
+#+end_src
+
+*** fixings
+:PROPERTIES:
+:cpp_type: std::vector<party_fixing_state>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One row for every fixing the party stated.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason the list was refused. Empty on success.
  */
 #+end_src

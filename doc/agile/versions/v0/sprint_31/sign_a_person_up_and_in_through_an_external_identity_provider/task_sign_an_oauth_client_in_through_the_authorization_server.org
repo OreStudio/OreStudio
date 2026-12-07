@@ -38,9 +38,9 @@ specification is served by the same endpoints.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Split into four tasks; this one keeps the proof. |
-| Waiting on   | The four tasks that build the server. |
-| Next         | Run the conformance checks and connect Claude Desktop once the token endpoint is served. |
+| Now          | The SDK proof is recorded; a person must connect a real client. |
+| Waiting on   | A person to run the four steps in the Notes. |
+| Next         | Record the result of the hand check, then close. |
 | Last touched | 2026-12-07 |
 
 * Acceptance
@@ -111,9 +111,56 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The official MCP client SDK, 1.32.2, through the whole flow against the running gateway | 10 of 10 steps: discovery, client by metadata document, PKCE, code, token, =initialize=, =tools/list= (5 tools), refresh with a new refresh token, =tools/list= again | =PROOF_USER=... PROOF_PASSWORD=... node evidence/oauth_client_sdk_proof.mjs=, output in =evidence/oauth_client_sdk_proof.txt= | 43562e8e44 |
+| Authorization scenarios the conformance runner has for a server | 0 | =npx @modelcontextprotocol/conformance@0.1.16 list=: every =auth/= scenario is under "Client scenarios" | 43562e8e44 |
 
 * Notes
+
+** What the proof is, and what it is not
+
+Recorded on 2026-12-07, after the four slices merged (PRs #5486 and #5487 hold
+the last two).
+
+The acceptance asks for the conformance runner's authorization checks. The
+runner has none for a server: at 0.1.16, its newest release, each =auth/=
+scenario tests a client against the runner's own server. The proof therefore
+turns the question round. The official MCP client SDK is the client those
+scenarios are written against, and it ran the whole flow against the gateway
+with no step written for ORE: it read the 401, found the two metadata
+documents, sent the client's metadata address as its identifier, made the PKCE
+pair, exchanged the code, called =/mcp=, and refreshed when its access token was
+refused. The script stands in for one thing only, the person's browser: it
+follows the authorize address with a session and approves on the consent
+request.
+
+The SDK sent no =state=. The server accepts that, because PKCE covers what
+=state= protects in this flow.
+
+** What a person must still do
+
+No client with its own user interface has run the flow. That is the first
+acceptance line, and only a person can do it. With Claude Code, which reaches a
+local address:
+
+1. =claude mcp add --transport http ores http://localhost:20401/mcp=
+2. In Claude Code, run =/mcp=, choose =ores=, and authenticate.
+3. Sign in on the page that opens, approve on the consent page, and return.
+4. Ask for the tools of =ores=.
+
+Claude Desktop and claude.ai connect from outside the machine, so they need the
+gateway at a public HTTPS address. This statement is from memory of how those
+clients work and is not verified here.
+
+Two things to watch for, both recorded on the token task: the access token is
+about 32 000 characters, and two installations of one client share one grant.
+
+** The open points of the plan, decided
+
+- /A second approval of the same client./ It replaces the first grant
+  (=replace_active=, PR #5487).
+- /How a client registers./ By its metadata document only. The SDK chose that
+  way by itself when the server metadata offered it.
+
 
 * What the libraries give, and what they do not
 

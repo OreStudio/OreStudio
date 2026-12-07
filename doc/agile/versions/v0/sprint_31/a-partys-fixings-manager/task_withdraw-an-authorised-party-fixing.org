@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fixing:operations:a-partys-fixings-manager:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/withdraw-an-authorised-party-fixing
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A party's operations take an authorised fixing out of force through a request of
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -43,9 +43,46 @@ A party's operations take an authorised fixing out of force through a request of
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+** The withdrawal is a request with a detail row, and nothing is applied
+
+Decided on 2026-12-07. The published curves and surfaces leave use in two
+steps: a request of a withdrawal kind, then an act that names the approved
+request and writes the set's end. A party's fixing takes the simpler form its
+own statement has. The =party_fixing_withdrawal= row is the detail of one
+=marketdata.party_fixing_withdrawal= request, and it names the fixing by the
+request that states it. The withdrawal is in effect while its request is
+=approved=, so no second act applies it and no row can fall out of step with
+the request.
+
+The fixing's row and request are never written. The read excludes a fixing an
+approved withdrawal names, and the day then reads what it read before: the
+party's earlier fixing in force, the platform's value, or nothing.
+
+** The steps
+
+1. The entity model, its generated stack and the SQL wiring.
+2. The kind, with the maker and decider of the fixing's own kind, and two
+   reasons of the =fixing= category that apply to a withdrawal.
+3. The read excludes a withdrawn fixing, proved in pgTAP.
+4. The act =marketdata.v1.ops.withdraw_party_fixing=, which raises the request
+   and writes the detail in one transaction, proved in the service suite.
+
+** The predicate
+
+For an authorised fixing F of a party on a day: after a withdrawal W of F is
+raised, the read answers F while W is not approved, and does not answer F while
+W is approved. A withdrawal of a fixing that is not in force, that an approved
+withdrawal ended, or that a withdrawal waits on, is refused in words that say
+which.
+
+** What follows from the form
+
+- A withdrawal whose request later leaves =approved= puts the fixing back in
+  force. No act moves an approved request today, so this is a property of the
+  form and not a path a person can take.
+- The withdrawal row holds no foreign key to the fixing's table. The act reads
+  the fixing and its request before it raises, and the generated store test
+  would otherwise need a seeded fixing with its own request.
 
 * Measurements
 
@@ -59,7 +96,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| pgTAP cases the read carries | 17, all passing; 4 are the withdrawal's | =run_tests.sh test/marketdata_party_fixing_test.sql= | this task's feature commit |
+| Whether the withdrawal cases bite | the read altered to ignore the withdrawal's state fails case 13 and no other | the suite against a =pg_temp= copy of the function without the state filter | this task's feature commit |
+| The withdrawal act | 5 cases and 43 assertions, all passing, on a database rebuilt from this branch | =ores.marketdata.service.tests "[party_fixing_withdrawal]"= | this task's feature commit |
+| The suites of the components touched | marketdata service 431 cases, core 526, api 1,324, shell 515; IAM core 322; inbox core 88, all passing | the six suites run one after another | this task's feature commit |
 
 * Notes
 

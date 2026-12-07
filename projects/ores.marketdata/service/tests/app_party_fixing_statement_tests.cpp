@@ -24,6 +24,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.core/repository/party_fixing_repository.hpp"
 #include "ores.marketdata.service/app/party_fixing_statement.hpp"
+#include "ores.marketdata.service/app/party_fixing_withdrawal.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include "ores.testing/make_generation_context.hpp"
@@ -38,11 +39,14 @@
 
 using ores::inbox::service::approval_lifecycle;
 using ores::marketdata::service::app::party_fixing_statement;
+using ores::marketdata::service::app::party_fixing_withdrawal_ask;
 using ores::marketdata::service::app::state_party_fixing;
+using ores::marketdata::service::app::withdraw_party_fixing;
 
 namespace {
 
 constexpr const char* party_fixing_tags = "[party_fixing_statement]";
+constexpr const char* party_fixing_withdrawal_tags = "[party_fixing_withdrawal]";
 
 /// A fixing no seeded series answers, so every value the read returns is the party's.
 constexpr const char* fixing_address =
@@ -114,6 +118,20 @@ struct party_fixture {
         if (rows.empty() || !rows.front()[0])
             return "none";
         return *rows.front()[0];
+    }
+
+    /// A fixing the second person authorised, as the request that states it.
+    [[nodiscard]] std::string authorised_fixing() {
+        const auto stated = state_party_fixing(*party, statement());
+        REQUIRE(stated.success);
+        REQUIRE(decide(stated.request_id, "approve", decider) == "approved");
+        return stated.request_id;
+    }
+
+    [[nodiscard]] static party_fixing_withdrawal_ask withdrawal_of(const std::string& fixing) {
+        return party_fixing_withdrawal_ask{.fixing_request_id = fixing,
+                                           .reason_code = "fixing.stated_in_error",
+                                           .explanation = "The value was mistyped."};
     }
 
     /// The account the statements are made as.
@@ -282,4 +300,88 @@ TEST_CASE("a_statement_the_store_would_refuse_is_refused_in_words", party_fixing
     }
 
     CHECK(f.reads() == "none");
+}
+
+TEST_CASE("an_approved_withdrawal_takes_the_fixing_out_of_force", party_fixing_withdrawal_tags) {
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+    REQUIRE(f.reads() == "party:0.0431");
+
+    const auto asked = withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(fixing));
+    REQUIRE(asked.success);
+    CHECK(asked.state_code == "waiting");
+    CHECK(f.reads() == "party:0.0431");
+
+    REQUIRE(f.decide(asked.request_id, "approve", f.decider) == "approved");
+    CHECK(f.reads() == "none");
+
+    // The fixing's own request is not written: it stays approved, and the
+    // withdrawal's request says who ended it and why.
+    CHECK(f.state_of(fixing) == "approved");
+}
+
+TEST_CASE("the_person_who_asked_for_a_withdrawal_cannot_approve_it", party_fixing_withdrawal_tags) {
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+    const auto asked = withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(fixing));
+    REQUIRE(asked.success);
+
+    try {
+        f.decide(asked.request_id, "approve", f.maker());
+    } catch (const std::exception&) {
+    }
+
+    CHECK(f.state_of(asked.request_id) == "waiting");
+    CHECK(f.reads() == "party:0.0431");
+}
+
+TEST_CASE("a_fixing_that_is_not_in_force_cannot_be_withdrawn", party_fixing_withdrawal_tags) {
+    party_fixture f;
+    const auto stated = state_party_fixing(*f.party, f.statement());
+    REQUIRE(stated.success);
+
+    const auto waiting =
+        withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(stated.request_id));
+    CHECK_FALSE(waiting.success);
+    CHECK(waiting.message.find("waiting") != std::string::npos);
+
+    const auto unknown = withdraw_party_fixing(
+        *f.party, party_fixture::withdrawal_of("00000000-0000-0000-0000-00000000dead"));
+    CHECK_FALSE(unknown.success);
+    CHECK(unknown.message.find("No party fixing") != std::string::npos);
+}
+
+TEST_CASE("a_fixing_is_withdrawn_once", party_fixing_withdrawal_tags) {
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+
+    const auto first = withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(fixing));
+    REQUIRE(first.success);
+
+    const auto while_waiting =
+        withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(fixing));
+    CHECK_FALSE(while_waiting.success);
+    CHECK(while_waiting.message.find(first.request_id) != std::string::npos);
+    CHECK(while_waiting.message.find("waits") != std::string::npos);
+
+    REQUIRE(f.decide(first.request_id, "approve", f.decider) == "approved");
+    const auto after = withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(fixing));
+    CHECK_FALSE(after.success);
+    CHECK(after.message.find("already took") != std::string::npos);
+}
+
+TEST_CASE("a_withdrawal_without_a_reason_or_an_explanation_is_refused",
+          party_fixing_withdrawal_tags) {
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+
+    auto no_reason = party_fixture::withdrawal_of(fixing);
+    no_reason.reason_code = "system.test";
+    CHECK_FALSE(withdraw_party_fixing(*f.party, no_reason).success);
+
+    auto no_words = party_fixture::withdrawal_of(fixing);
+    no_words.explanation.clear();
+    CHECK_FALSE(withdraw_party_fixing(*f.party, no_words).success);
+
+    CHECK(f.reads() == "party:0.0431");
 }

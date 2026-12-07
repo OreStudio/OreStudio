@@ -53,7 +53,7 @@ to what the platform observed.
 |------+-------+-------+-----+-------------|
 | [[id:098BCAE8-0BE4-44D6-956F-DFCA231FDD92][List the days a party's trades fix on, and the ones no series holds]] | DONE | 2026-12-05 | 2026-12-05 | A floating leg names its item by an oresmd address and states a fixing schedule; nothing joined the two, so no caller could list the days a trade requires or tell which of them no series holds. |
 | [[id:4A017E5E-568E-4872-88EE-64102E1C68BD][State a party's fixing, and authorise it by a second person]] | DONE | 2026-12-07 | 2026-12-07 | A party cannot state the fixing a day requires: the platform's observation is read-only, and no record holds the party's own value, its reason and its explanation, or says who authorised it. |
-| [[id:296B1467-E296-4BFB-854B-52833290811A][Take an authorised party fixing out of force]] | BACKLOG | | | An authorised party fixing cannot be taken out of force: the inbox seeds a reverse decision and performs none, so a value a second person approved fixes the day until another statement overrides it. |
+| [[id:296B1467-E296-4BFB-854B-52833290811A][Take an authorised party fixing out of force]] | STARTED | 2026-12-07 | | An authorised party fixing cannot be taken out of force: the inbox seeds a reverse decision and performs none, so a value a second person approved fixes the day until another statement overrides it. |
 
 * Decisions
 

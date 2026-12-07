@@ -39,7 +39,7 @@
 
 begin;
 
-select plan(13);
+select plan(17);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -166,6 +166,27 @@ begin
 end;
 $$ language plpgsql;
 
+-- A withdrawal request in a given state, and the fixing it names.
+create or replace function pg_temp.withdraw_fixing(p_request uuid, p_state text,
+    p_fixing_request uuid) returns void as $$
+begin
+    insert into ores_inbox_approval_requests_tbl (id, tenant_id, version, kind_code,
+        state_code, requested_by, requested_at, reason, modified_by, performed_by,
+        change_reason_code, change_commentary)
+    values (p_request, ores_utility_system_tenant_id_fn(), 0,
+        'marketdata.party_fixing_withdrawal', p_state,
+        '00000000-0000-0000-0000-0000000a5001', now(), 'The value was mistyped',
+        current_user, current_user, 'system.test', 'Party fixing pgTAP fixture');
+
+    insert into ores_marketdata_party_fixing_withdrawals_tbl (id, tenant_id, version,
+        request_id, fixing_request_id, reason_code, explanation, modified_by,
+        performed_by, change_reason_code, change_commentary)
+    values (gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, p_request,
+        p_fixing_request, 'fixing.stated_in_error', 'The value was mistyped.',
+        current_user, current_user, 'system.test', 'Party fixing pgTAP fixture');
+end;
+$$ language plpgsql;
+
 create or replace function pg_temp.reads(p_party uuid, p_day date) returns text as $$
     select coalesce(
         (select source || ':' || value
@@ -264,6 +285,34 @@ select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05
     'a session that works in another party does not read this party''s fixing');
 
 select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0bad,00000000-0000-0000-0000-0000000a0bee,00000000-0000-0000-0000-0000000a0cab}', true);
+
+-- The later statement is withdrawn. The withdrawal waits first.
+select pg_temp.withdraw_fixing('00000000-0000-0000-0000-0000000a8001', 'waiting',
+    '00000000-0000-0000-0000-0000000a7003');
+
+select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
+    'party:0.0433',
+    'a withdrawal no second person approved leaves the fixing in force');
+
+select pg_temp.move_request('00000000-0000-0000-0000-0000000a8001', 'approved');
+
+select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
+    'party:0.0431',
+    'an approved withdrawal ends the fixing, and the day reads the party''s earlier fixing');
+
+select pg_temp.withdraw_fixing('00000000-0000-0000-0000-0000000a8002', 'approved',
+    '00000000-0000-0000-0000-0000000a7001');
+
+select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
+    'none',
+    'with every fixing of the day withdrawn, a day the platform does not hold reads nothing');
+
+select pg_temp.withdraw_fixing('00000000-0000-0000-0000-0000000a8003', 'approved',
+    '00000000-0000-0000-0000-0000000a7002');
+
+select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-01-05'),
+    'platform:0.0425',
+    'a withdrawn override gives the day back to the platform''s value');
 
 select throws_ok(
     $$ select pg_temp.state_fixing('00000000-0000-0000-0000-0000000a7004', 'waiting',

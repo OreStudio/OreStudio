@@ -1,0 +1,238 @@
+:PROPERTIES:
+:ID: 15F02BB5-A173-4045-9F3D-101966666F28
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.party_fixing_withdrawal
+#+description: The request that takes an authorised party fixing out of force, with its reason and explanation: the subject a marketdata.party_fixing_withdrawal approval request names.
+#+type: ores.codegen.entity
+#+component: marketdata
+#+filetags: :model:entity:marketdata:
+#+entity_singular: party_fixing_withdrawal
+#+entity_plural: party_fixing_withdrawals
+#+entity_title: Party Fixing Withdrawal
+#+brief: The withdrawal of an authorised party fixing, in effect while its request is approved.
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+The detail row of one =marketdata.party_fixing_withdrawal= approval request: the
+party fixing a party's operations ask to take out of force, the reason and the
+explanation they give.
+
+Nothing is applied, as nothing is applied for the fixing itself. The withdrawal
+is in effect while its request is =approved=, and from that instant the read no
+longer answers the fixing it names. A withdrawal that waits, or was refused or
+withdrawn, changes nothing. The fixing's row and its request are never written,
+so both stay readable with who withdrew the fixing, when and why.
+
+The withdrawal names the fixing by the request that states it, because that
+request is the fixing's natural key. =request_id= is this row's own natural key,
+so one request withdraws one fixing.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     marketdata
+:profile:       uuid-identified-lookup
+:client_read_only: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID identifying this row.
+
+** request_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:END:
+
+The approval request this withdrawal is the subject of.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** fixing_request_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:filterable: true
+:END:
+
+The approval request of the party fixing this withdrawal takes out of force.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** reason_code
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:filterable: true
+:END:
+
+Why the fixing leaves force: a change reason of the =fixing= category, such as
+=fixing.stated_in_error=.
+
+#+begin_src cpp :name generator
+std::string("fixing.stated_in_error")
+#+end_src
+
+** explanation
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The explanation, in the person's own words, that the second person reads to
+decide.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_marketdata_party_fixing_withdrawals_tbl
+:rls_tenant_isolation: true
+:END:
+
+The record is tenant-scoped, as the fixing it names is: the person who decides
+the withdrawal holds a tenant function and must read its subject.
+
+** Checks
+
+| expression                    |
+|-------------------------------|
+| "reason_code" like 'fixing.%' |
+| "explanation" <> ''           |
+
+** Indexes
+
+| name                            | columns                      | unique | current_only |
+|---------------------------------+------------------------------+--------+--------------|
+| party_fixing_withdrawals_fixing | tenant_id, fixing_request_id | false  | true         |
+
+The read asks whether a fixing has an approved withdrawal, so the lookup goes by
+the fixing.
+
+* Insert trigger
+** Validations
+
+| column      | validation_function               |
+|-------------+-----------------------------------|
+| reason_code | ores_dq_validate_change_reason_fn |
+
+* Foreign keys
+
+** request_id
+:PROPERTIES:
+:table:         ores_inbox_approval_requests_tbl
+:target_column: id
+:nullable:      false
+:list_by:       true
+:error_message: Invalid request_id: %. No approval request found with this id.
+:END:
+
+The request the withdrawal is the subject of.
+
+#+begin_src cpp :name parent_seed_includes
+#include "ores.iam.api/generators/account_generator.hpp"
+#include "ores.iam.core/repository/account_repository.hpp"
+#include "ores.inbox.api/generators/approval_request_generator.hpp"
+#include "ores.inbox.core/repository/approval_kind_repository.hpp"
+#include "ores.inbox.core/repository/approval_request_repository.hpp"
+#include "ores.inbox.core/repository/approval_request_state_repository.hpp"
+#include "ores.utility/uuid/tenant_id.hpp"
+#+end_src
+
+#+begin_src cpp :name parent_seed
+    {
+        auto asker = ores::iam::generators::generate_synthetic_account(ctx);
+        asker.account_type = "service";
+        asker.change_reason_code = "system.test";
+        ores::iam::repository::account_repository asker_repo;
+        asker_repo.write(party_ctx, asker);
+
+        auto request = ores::inbox::generators::generate_synthetic_approval_request(ctx);
+        request.change_reason_code = "system.test";
+        request.requested_by = asker.id;
+
+        const auto system_ctx =
+            party_ctx.with_tenant(ores::utility::uuid::tenant_id::system(), h.db_user());
+        const auto kinds =
+            ores::inbox::repository::approval_kind_repository{}.read_latest(system_ctx);
+        REQUIRE_FALSE(kinds.empty());
+        request.kind_code = kinds.front().code;
+        const auto states =
+            ores::inbox::repository::approval_request_state_repository{}.read_latest(system_ctx);
+        REQUIRE_FALSE(states.empty());
+        request.state_code = states.front().code;
+
+        ores::inbox::repository::approval_request_repository request_repo;
+        request_repo.write(party_ctx, request);
+        v.request_id = request.id;
+    }
+#+end_src
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: party_fixing_withdrawal
+:entity_plural_short:   party_fixing_withdrawals
+:entity_singular_words: party fixing withdrawal
+:entity_plural_words:   party fixing withdrawals
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: pfw
+:END:
+
+** Table display
+
+| column            | header      |
+|-------------------+-------------|
+| fixing_request_id | Fixing      |
+| reason_code       | Reason      |
+| explanation       | Explanation |
+| modified_by       | Modified By |
+
+* See also
+
+- [[id:DCFE789B-3331-4164-B183-95B90F42D7B8][ores.marketdata.party_fixing]] -- the fixing a withdrawal takes out of force.
+- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] -- the record this row details.

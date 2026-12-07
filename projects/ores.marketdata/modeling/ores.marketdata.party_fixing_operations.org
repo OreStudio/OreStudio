@@ -3,7 +3,7 @@
 :ores.cpp.wire-codec.enabled: true
 :END:
 #+title: ores.marketdata.party_fixing_operations
-#+description: Codegen operation model for stating a party's fixing: the act that raises a marketdata.party_fixing approval request and writes the fixing it details.
+#+description: Codegen operation model for a party's fixing: the act that states one and the act that takes an authorised one out of force, each raising an approval request with its detail.
 #+type: ores.codegen.operation
 #+component: marketdata
 #+subcomponent: api
@@ -19,10 +19,15 @@ it raises a =marketdata.party_fixing= approval request and writes the
 =party_fixing= row the request details, in one transaction, so no request names
 a fixing the store does not hold and no fixing waits without a request.
 
+A fixing a second person authorised leaves force by a second act of the same
+form: it raises a =marketdata.party_fixing_withdrawal= request and writes the
+=party_fixing_withdrawal= row the request details. The fixing is out of force
+from the instant that request is approved.
+
 The other controls are the inbox's own and need no message here. A second
-person authorises the fixing by approving the request, and the maker takes it
-back by withdrawing the request while it waits. The fixing is read through the
-=party_fixing= entity's own reads.
+person authorises a fixing or a withdrawal by approving its request, and the
+maker takes either back by withdrawing the request while it waits. The fixing
+is read through the =party_fixing= entity's own reads.
 
 * Includes
 
@@ -165,5 +170,101 @@ back by withdrawing the request while it waits. The fixing is read through the
 #+begin_src cpp :name comment
 /**
  * @brief The reason a statement was refused. Empty on success.
+ */
+#+end_src
+
+** withdraw_party_fixing_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.withdraw_party_fixing
+:response: withdraw_party_fixing_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for an authorised party fixing to be taken out of force.
+ *
+ * The fixing stays in force when this answers: the withdrawal waits on a
+ * decider who is not the caller. A fixing that is not in force, or that a
+ * withdrawal already names, is refused, and the refusal says which it found.
+ */
+#+end_src
+
+*** fixing_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval request of the fixing to take out of force.
+ */
+#+end_src
+
+*** reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the fixing leaves force: a change reason of the fixing category.
+ */
+#+end_src
+
+*** explanation
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the fixing leaves force, in the person's own words.
+ */
+#+end_src
+
+** withdraw_party_fixing_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the withdrawal came to, in the words a screen shows.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval request the withdrawal raised, when it succeeded.
+ */
+#+end_src
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The state the request was raised in, when it succeeded.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason a withdrawal was refused. Empty on success.
  */
 #+end_src

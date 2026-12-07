@@ -2370,6 +2370,10 @@ tangled into the runnable script library
 
 - [[id:A8B9AA88-E1FD-59DB-A44A-E28E361EEEF9][How do I run the party_fixings commands from the shell?]]
 
+* Party Fixing Withdrawals
+
+- [[id:8D8E5756-0B42-53D5-8E16-B6C83713DA87][How do I run the party_fixing_withdrawals commands from the shell?]]
+
 * Produced Object Operation
 
 - [[id:297F6D73-2EB9-5BCC-86A3-74F6586BEE8F][How do I run the produced_object_operation commands from the shell?]]

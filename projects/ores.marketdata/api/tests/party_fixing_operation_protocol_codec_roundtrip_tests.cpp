@@ -36,3 +36,15 @@ TEST_CASE("ores::marketdata::messaging::state_party_fixing_response",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::state_party_fixing_response>();
 }
+
+TEST_CASE("ores::marketdata::messaging::withdraw_party_fixing_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::withdraw_party_fixing_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::withdraw_party_fixing_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::withdraw_party_fixing_response>();
+}

@@ -24,6 +24,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/party_fixing_operation_protocol.hpp"
 #include "ores.marketdata.service/app/party_fixing_statement.hpp"
+#include "ores.marketdata.service/app/party_fixing_withdrawal.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
@@ -33,6 +34,7 @@
 #include <exception>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace ores::marketdata::messaging {
 
@@ -50,10 +52,10 @@ using ores::service::messaging::reply;
 using namespace ores::logging;
 
 /**
- * @brief The act that states a party's fixing.
+ * @brief The acts that state a party's fixing and take an authorised one out of force.
  *
- * The maker's half of the pair is the kind's: the handler asks the permission
- * the marketdata.party_fixing kind names for a raise, as the withdrawal handler
+ * The maker's half of each pair is the kind's: the handler asks the permission
+ * the act's kind names for a raise, as the withdrawal handler
  * does for its kinds, so a change to who may state a fixing is a change to the
  * kind and not to this code. The checker's half is the inbox's.
  */
@@ -84,17 +86,7 @@ public:
         }
         auto& req_ctx = *req_ctx_expected;
 
-        std::string maker_permission;
-        try {
-            maker_permission =
-                service::app::raise_permission_of(req_ctx, service::app::party_fixing_kind_code);
-        } catch (const std::exception& e) {
-            ORES_LOG_SEV(party_fixing_operations_handler_lg(), error)
-                << msg.subject << " refused: " << e.what();
-            error_reply(nats_, msg, ores::service::error_code::forbidden);
-            return;
-        }
-        if (maker_permission.empty() || !has_permission(req_ctx, maker_permission)) {
+        if (!may_raise(req_ctx, service::app::party_fixing_kind_code, msg)) {
             error_reply(nats_, msg, ores::service::error_code::forbidden);
             return;
         }
@@ -122,7 +114,71 @@ public:
         reply(nats_, msg, resp);
     }
 
+    void withdraw(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(party_fixing_operations_handler_lg(), msg);
+        auto req = decode<withdraw_party_fixing_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(party_fixing_operations_handler_lg(), warn)
+                << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+
+        auto req_ctx_expected = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!req_ctx_expected) {
+            error_reply(nats_, msg, req_ctx_expected.error());
+            return;
+        }
+        auto& req_ctx = *req_ctx_expected;
+
+        if (!may_raise(req_ctx, service::app::party_fixing_withdrawal_kind_code, msg)) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+
+        withdraw_party_fixing_response resp;
+        try {
+            const auto result =
+                service::app::withdraw_party_fixing(req_ctx,
+                                                    service::app::party_fixing_withdrawal_ask{
+                                                        .fixing_request_id = req->fixing_request_id,
+                                                        .reason_code = req->reason_code,
+                                                        .explanation = req->explanation});
+            resp.success = result.success;
+            resp.message = result.message;
+            resp.request_id = result.request_id;
+            resp.state_code = result.state_code;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(party_fixing_operations_handler_lg(), error)
+                << msg.subject << " failed: " << e.what();
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
 private:
+    /**
+     * @brief Whether the caller holds the permission the kind names for a raise.
+     *
+     * A kind that names none permits nobody here, so a seed that loses its raise
+     * permission closes the act instead of opening it.
+     */
+    [[nodiscard]] bool may_raise(const ores::database::context& req_ctx,
+                                 std::string_view kind_code,
+                                 const ores::nats::message& msg) {
+        std::string maker_permission;
+        try {
+            maker_permission = service::app::raise_permission_of(req_ctx, kind_code);
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(party_fixing_operations_handler_lg(), error)
+                << msg.subject << " refused: " << e.what();
+            return false;
+        }
+        return !maker_permission.empty() && has_permission(req_ctx, maker_permission);
+    }
+
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
     std::optional<ores::security::jwt::jwt_authenticator> verifier_;

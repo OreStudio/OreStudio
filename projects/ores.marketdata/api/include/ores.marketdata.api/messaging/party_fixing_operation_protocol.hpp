@@ -111,6 +111,62 @@ struct state_party_fixing_response {
 };
 
 /**
+ * @brief Asks for an authorised party fixing to be taken out of force.
+ *
+ * The fixing stays in force when this answers: the withdrawal waits on a
+ * decider who is not the caller. A fixing that is not in force, or that a
+ * withdrawal already names, is refused, and the refusal says which it found.
+ */
+struct withdraw_party_fixing_request {
+    using response_type = struct withdraw_party_fixing_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.withdraw_party_fixing";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The approval request of the fixing to take out of force.
+     */
+    std::string fixing_request_id;
+    /**
+     * @brief Why the fixing leaves force: a change reason of the fixing category.
+     */
+    std::string reason_code;
+    /**
+     * @brief Why the fixing leaves force, in the person's own words.
+     */
+    std::string explanation;
+
+    friend bool operator==(const withdraw_party_fixing_request&,
+                           const withdraw_party_fixing_request&) = default;
+};
+
+/**
+ * @brief What the withdrawal came to, in the words a screen shows.
+ */
+struct withdraw_party_fixing_response {
+    /**
+     * @brief The approval request the withdrawal raised, when it succeeded.
+     */
+    std::string request_id;
+    /**
+     * @brief The state the request was raised in, when it succeeded.
+     */
+    std::string state_code;
+    bool success = false;
+    /**
+     * @brief The reason a withdrawal was refused. Empty on success.
+     */
+    std::string message;
+
+    friend bool operator==(const withdraw_party_fixing_response&,
+                           const withdraw_party_fixing_response&) = default;
+};
+
+/**
  * @brief The members of state_party_fixing_request, named as the wire names them and in the order
  * the type declares them.
  *
@@ -146,6 +202,40 @@ struct state_party_fixing_response {
     };
 }
 
+/**
+ * @brief The members of withdraw_party_fixing_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<withdraw_party_fixing_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"fixing_request_id",
+                                      &withdraw_party_fixing_request::fixing_request_id},
+        ::ores::utility::codec::field{"reason_code", &withdraw_party_fixing_request::reason_code},
+        ::ores::utility::codec::field{"explanation", &withdraw_party_fixing_request::explanation},
+    };
+}
+
+/**
+ * @brief The members of withdraw_party_fixing_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<withdraw_party_fixing_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"request_id", &withdraw_party_fixing_response::request_id},
+        ::ores::utility::codec::field{"state_code", &withdraw_party_fixing_response::state_code},
+        ::ores::utility::codec::field{"success", &withdraw_party_fixing_response::success},
+        ::ores::utility::codec::field{"message", &withdraw_party_fixing_response::message},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -173,6 +263,34 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::state_party_fixing_response& v);
     static ores::marketdata::messaging::state_party_fixing_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::withdraw_party_fixing_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::withdraw_party_fixing_request& v);
+    static ores::marketdata::messaging::withdraw_party_fixing_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::withdraw_party_fixing_request& v);
+    static ores::marketdata::messaging::withdraw_party_fixing_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::withdraw_party_fixing_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::withdraw_party_fixing_response& v);
+    static ores::marketdata::messaging::withdraw_party_fixing_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::withdraw_party_fixing_response& v);
+    static ores::marketdata::messaging::withdraw_party_fixing_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

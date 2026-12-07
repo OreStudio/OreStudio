@@ -1881,6 +1881,37 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['feeds'],
     },
+    'marketdata.v1.party_fixing_withdrawals.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'fixing_request_id',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'fixing_request_id_one_of',
+            'reason_code_one_of',
+        ],
+        rows: ['party_fixing_withdrawals'],
+    },
+    'marketdata.v1.party_fixing_withdrawals.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'fixing_request_id',
+            'reason_code',
+            'id_one_of',
+            'request_id_one_of',
+            'fixing_request_id_one_of',
+            'reason_code_one_of',
+        ],
+        rows: [],
+    },
+    'marketdata.v1.party_fixing_withdrawals_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'marketdata.v1.party_fixings.list': {
         asOf: true,
         filter: [

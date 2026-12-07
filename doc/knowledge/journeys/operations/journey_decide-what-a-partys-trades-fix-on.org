@@ -122,9 +122,8 @@ force to out of force.
 - Address in the product :: =/operations/fixings-manager=
 - Note :: [[file:../../../prototypes/operations/fixings-manager.org][Fixings manager prototype]]
 
-The owner placed the screen under Operations on 2026-12-07: it says how the
-tenant is running, its actor is the party's operations, and it sits beside the
-authorisation queue. The rest of the prototype waits on the sign-off.
+The owner signed off this journey and its prototype on 2026-12-07, with the
+screen under Operations and the rows split by asset class.
 
 * Entities composed
 

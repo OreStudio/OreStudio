@@ -93,8 +93,9 @@ The work, in units that each end in something checkable:
    manager is the larger screen. The prototype decides the rows and the two
    acts. The owner placed the screen under Operations on 2026-12-07, at
    =/operations/fixings-manager=, beside the authorisation queue; the first
-   draft and the knowledge page had it under the party's trades. The rest of
-   the prototype waits on the owner's sign-off, and units 1 to 3 do not.
+   draft and the knowledge page had it under the party's trades. The owner
+   asked for the split by asset class and signed the prototype off the same
+   day.
 5. *The screen.* Built from the signed prototype, over the routes of unit 2.
 
 What follows and is not this task: the tab of the trades a fixing affects and

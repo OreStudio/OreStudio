@@ -30,7 +30,7 @@ Source: [[./the_fixing_screens_and_what_each_is_for.puml][=the_fixing_screens_an
 |--------+-------------------------+-------+--------+-------|
 | *Fixing observations* (the system view) | What did the sources state, and how far does each series reach? | Super administrator | Nothing | Prototype signed off; server side built, screen next |
 | *Public rates* | Is each public publisher arriving, on what terms, and may we fetch more of it? | System administrator | Terms, a pause, a backfill request | Built |
-| *Fixings manager* (the party's) | Which fixings do my trades require, what does the party use, and is it official yet? | Party operations; front office keys | The party fixing: authorise, override, undo, enter a day | The acts, the list and the routes are built; the first tab is a signed-off place and a prototype; the screen is next |
+| *Fixings manager* (the party's) | Which fixings do my trades require, what does the party use, and is it official yet? | Party operations; front office keys | The party fixing: authorise, override, undo, enter a day | The acts, the list and the routes are built; the first tab's journey and prototype were signed off on 2026-12-07; the screen is next |
 | *Fixing series* (a drill-down) | What are the values of this one item, day by day? | Anyone the first two let in | Nothing | Built, unreachable |
 
 The names to use, from here on:

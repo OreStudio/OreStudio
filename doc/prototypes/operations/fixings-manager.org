@@ -95,24 +95,21 @@ actor is the party's operations, and a person who authorises deals and a person
 who states fixings are often the same person. The first draft put the screen
 under Trades.
 
-* What it asks
+* What was decided
 
-The owner decides these at the sign-off.
+The owner signed off the prototype on 2026-12-07 as it is drawn. That settles
+the questions the first draft asked:
 
-1. *Whether the fixing is picked or pasted.* The dialog offers the fixing
-   series the platform holds. A fixing the platform holds no series for needs
-   its address typed, and the prototype does not draw that.
-2. *Whether the page shows statements that never came into force.* Declined and
-   taken-back statements are rows, under the *Ended* filter. They could be left
-   to the inbox.
-
-3. *What the page says in a tenant that does not enforce approvals.* There the
-   system approves a request as it is raised, and the request records that the
-   tenant's policy did so. A statement is in force at once and no second person
-   reads it. The Acme demonstration enforces approvals once it is provisioned;
-   its provisioning turns them off while it runs. The prototype does
-   not draw the case; the screen should say =In force, by the tenant's policy=
-   so that nobody takes it for a second pair of eyes.
+1. *The fixing is picked.* The dialog offers the fixing series the platform
+   holds. A fixing with no series has no way in yet, and the journey lists it as
+   missing.
+2. *A statement that never came into force is a row.* Declined and taken-back
+   statements are listed under =Ended=.
+3. *A tenant that does not enforce approvals is named on the row.* There the
+   system approves a request as it is raised and records that the tenant's
+   policy did so, and no second person reads the fixing. The screen says =In
+   force, by the tenant's policy=. The prototype does not draw the case. The
+   Acme demonstration enforces approvals once it is provisioned.
 
 * What is fake
 

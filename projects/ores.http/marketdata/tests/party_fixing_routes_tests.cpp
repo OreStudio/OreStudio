@@ -85,6 +85,7 @@ TEST_CASE("a_partys_fixings_reach_the_service", "[party_fixing_routes]") {
     ORES_LOG_SEV(lg, info) << "Testing the party fixing routes with no service behind them";
 
     CHECK(listed("", "").status == http_status::bad_gateway);
+    CHECK(listed("asset_class", "fx").status == http_status::bad_gateway);
     CHECK(listed("party_id", "00000000-0000-0000-0000-0000000a0bad").status ==
           http_status::bad_gateway);
     CHECK(posted(list_pattern, statement_with("", "")).status == http_status::bad_gateway);

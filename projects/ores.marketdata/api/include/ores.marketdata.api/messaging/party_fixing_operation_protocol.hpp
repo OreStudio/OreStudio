@@ -188,6 +188,10 @@ struct party_fixing_state {
      */
     std::string oresmd_uri;
     /**
+     * @brief The asset class the address names, such as fx or ir.
+     */
+    std::string asset_class;
+    /**
      * @brief The day the value fixes.
      */
     std::chrono::year_month_day fixing_date;
@@ -252,6 +256,13 @@ struct list_party_fixing_states_request {
      * @brief The party to list, or empty for the session's party.
      */
     std::string party_id = "";
+    /**
+     * @brief The asset class to list, such as fx or ir, or empty for every one.
+     *
+     * An FX desk and a rates desk each work their own fixings, so a screen asks
+     * for one class. The class is the address's own: the part after the scheme.
+     */
+    std::string asset_class = "";
 
     friend bool operator==(const list_party_fixing_states_request&,
                            const list_party_fixing_states_request&) = default;
@@ -358,6 +369,7 @@ struct list_party_fixing_states_response {
         ::ores::utility::codec::field{"request_id", &party_fixing_state::request_id},
         ::ores::utility::codec::field{"party_id", &party_fixing_state::party_id},
         ::ores::utility::codec::field{"oresmd_uri", &party_fixing_state::oresmd_uri},
+        ::ores::utility::codec::field{"asset_class", &party_fixing_state::asset_class},
         ::ores::utility::codec::field{"fixing_date", &party_fixing_state::fixing_date},
         ::ores::utility::codec::field{"value", &party_fixing_state::value},
         ::ores::utility::codec::field{"reason_code", &party_fixing_state::reason_code},
@@ -383,6 +395,8 @@ struct list_party_fixing_states_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<list_party_fixing_states_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"party_id", &list_party_fixing_states_request::party_id},
+        ::ores::utility::codec::field{"asset_class",
+                                      &list_party_fixing_states_request::asset_class},
     };
 }
 

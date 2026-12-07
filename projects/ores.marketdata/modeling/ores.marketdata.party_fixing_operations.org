@@ -316,6 +316,17 @@ list with the state of each row through the list message here.
  */
 #+end_src
 
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The asset class the address names, such as fx or ir.
+ */
+#+end_src
+
 *** fixing_date
 :PROPERTIES:
 :cpp_type: std::chrono::year_month_day
@@ -451,6 +462,21 @@ list with the state of each row through the list message here.
 #+begin_src cpp :name comment
 /**
  * @brief The party to list, or empty for the session's party.
+ */
+#+end_src
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The asset class to list, such as fx or ir, or empty for every one.
+ *
+ * An FX desk and a rates desk each work their own fixings, so a screen asks
+ * for one class. The class is the address's own: the part after the scheme.
  */
 #+end_src
 

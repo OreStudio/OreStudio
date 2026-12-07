@@ -482,3 +482,38 @@ TEST_CASE("a_list_that_names_no_party_a_person_can_read_is_refused_in_words",
         CHECK_FALSE(listed.message.empty());
     }
 }
+
+TEST_CASE("the_list_is_narrowed_to_the_fixings_of_one_asset_class", party_fixing_list_tags) {
+    party_fixture f;
+    const auto rates = f.authorised_fixing();
+
+    auto fx = f.statement("1.0901");
+    fx.oresmd_uri = "oresmd://fx/EUR?type=fixing&index=fx&source=STATED&ccy=USD";
+    const auto stated = state_party_fixing(*f.party, fx);
+    REQUIRE(stated.success);
+
+    const auto listed = [&](const std::string& asset_class) {
+        ores::marketdata::messaging::list_party_fixing_states_request request;
+        request.asset_class = asset_class;
+        return list_party_fixing_states(*f.party, request);
+    };
+
+    CHECK(listed("").fixings.size() == 2);
+
+    const auto only_fx = listed("fx");
+    REQUIRE(only_fx.success);
+    REQUIRE(only_fx.fixings.size() == 1);
+    CHECK(only_fx.fixings.front().request_id == stated.request_id);
+    CHECK(only_fx.fixings.front().asset_class == "fx");
+
+    const auto only_ir = listed("ir");
+    REQUIRE(only_ir.fixings.size() == 1);
+    CHECK(only_ir.fixings.front().request_id == rates);
+    CHECK(only_ir.fixings.front().asset_class == "ir");
+
+    CHECK(listed("commodity").fixings.empty());
+
+    const auto refused = listed("fx/%");
+    CHECK_FALSE(refused.success);
+    CHECK(refused.message.find("asset class") != std::string::npos);
+}

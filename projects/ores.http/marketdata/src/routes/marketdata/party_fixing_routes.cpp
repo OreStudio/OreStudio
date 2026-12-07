@@ -168,14 +168,17 @@ void party_fixing_routes::register_routes(
                          "state says whether the fixing waits on a second person, is in force, "
                          "was replaced by a later statement of its day, was taken out of force "
                          "by a withdrawal, or how its request closed. A row a withdrawal names "
-                         "states that request and its state. A session that works in parties is "
-                         "answered for those parties alone.")
+                         "states that request and its state. The asset class narrows the list "
+                         "to the fixings of one desk, and each row states its class. A session "
+                         "that works in parties is answered for those parties alone.")
             .query_param("party_id", "string", "", false, "The party, or empty for the session's")
+            .query_param("asset_class", "string", "", false, "fx or ir, or empty for every class")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::list_party_fixing_states_request>([&] {
-                    rr::refuse_unknown_params(req, {"party_id"});
+                    rr::refuse_unknown_params(req, {"party_id", "asset_class"});
                     marketdata_messaging::list_party_fixing_states_request msg;
                     msg.party_id = id_of(req.get_query_param("party_id"), false, party_malformed);
+                    msg.asset_class = req.get_query_param("asset_class");
                     return answer_of(forwarding::forward(req, session, msg));
                 });
             }));

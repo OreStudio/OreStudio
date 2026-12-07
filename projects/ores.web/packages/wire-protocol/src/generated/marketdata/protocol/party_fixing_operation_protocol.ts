@@ -141,6 +141,10 @@ export interface PartyFixingState {
      */
     oresmd_uri: string;
     /**
+     * @brief The asset class the address names, such as fx or ir.
+     */
+    asset_class: string;
+    /**
      * @brief The day the value fixes.
      */
     fixing_date: string;
@@ -194,6 +198,13 @@ export interface ListPartyFixingStatesRequest {
      * @brief The party to list, or empty for the session's party.
      */
     party_id: string;
+    /**
+     * @brief The asset class to list, such as fx or ir, or empty for every one.
+     *
+     * An FX desk and a rates desk each work their own fixings, so a screen asks
+     * for one class. The class is the address's own: the part after the scheme.
+     */
+    asset_class: string;
 }
 
 /**

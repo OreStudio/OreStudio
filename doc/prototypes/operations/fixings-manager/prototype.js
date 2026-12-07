@@ -5,12 +5,14 @@
  *
  *   ?state=empty        a party that stated nothing
  *   ?show=<state>       waiting | in_force | ended
+ *   ?class=fx|ir        the fixings of one desk
  *   ?find=<text>        ?as=maker|checker
  */
 
 const q = new URLSearchParams(location.search);
 const empty = q.get('state') === 'empty';
 let show = q.get('show') ?? 'all';
+let cls = q.get('class') ?? 'all';
 let find = (q.get('find') ?? '').toLowerCase();
 let me = q.get('as') === 'checker' ? 'p.nakamura' : 'm.oduya';
 
@@ -25,8 +27,15 @@ const SERIES = [
     { uri: 'oresmd://ir/PLN?type=fixing&index=ibor&name=WIBOR&tenor=6M', label: 'PLN WIBOR 6M',
       days: { '2026-12-01': '0.056003', '2026-12-02': '0.056010' } },
     { uri: 'oresmd://fx/EUR?type=fixing&index=fx&source=ECB&ccy=USD', label: 'EUR/USD',
-      days: { '2026-12-01': '1.090100' } }
+      days: { '2026-12-01': '1.090100' } },
+    { uri: 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1600LON&ccy=BRL', label: 'USD/BRL',
+      days: { '2026-12-01': '5.412000', '2026-12-02': '5.398000' } }
 ];
+
+/* The class is the address's own: fx or ir. An FX desk and a rates desk each
+   work their own fixings, so the page splits on it. */
+const CLASSES = { fx: 'FX', ir: 'IR' };
+const classOf = (uri) => uri.startsWith('oresmd://fx/') ? 'fx' : 'ir';
 
 /* The seeded change reasons of the fixing category, as the store names them. */
 const REASONS = {
@@ -42,6 +51,10 @@ const WITHDRAW_REASONS = {
 
 /* One row is one statement: the request that states it is its identity. */
 let ROWS = empty ? [] : [
+    { request: 'a7f3-0040', uri: 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1600LON&ccy=BRL', day: '2026-12-03', value: '5.405000',
+      reason: 'fixing.not_published', by: 'k.adeyemi', at: '2026-12-07 08:55',
+      explanation: 'The 16:00 London fix for BRL was not published on 3 December. Value from the PTAX page.',
+      state: 'waiting', log: [] },
     { request: 'a7f3-0041', uri: SERIES[1].uri, day: '2026-12-03', value: '0.041150',
       reason: 'fixing.not_published', by: 'm.oduya', at: '2026-12-07 09:12',
       explanation: 'The SONIA curve feed was stopped on 19 November. Value taken from the Bank of England page.',
@@ -102,6 +115,7 @@ function shown(row) {
     const group = row.state === 'waiting' || row.state === 'held' ? 'waiting'
         : row.state === 'in_force' ? 'in_force' : 'ended';
     if (show !== 'all' && show !== group) return false;
+    if (cls !== 'all' && cls !== classOf(row.uri)) return false;
     const text = [label(row.uri), row.uri, row.by, row.request, row.day].join(' ').toLowerCase();
     return !find || text.includes(find);
 }
@@ -112,19 +126,25 @@ function draw() {
         `<button aria-checked="${p === me}" data-who="${p}">signed in as ${p}</button>`).join('');
 
     const waiting = ROWS.filter((r) => r.state === 'waiting' || r.withdrawal?.state === 'waiting');
+    const perClass = Object.entries(CLASSES)
+        .map(([k, t]) => [t, waiting.filter((r) => classOf(r.uri) === k).length])
+        .filter(([, n]) => n > 0).map(([t, n]) => `${n} ${t}`).join(', ');
     el('waits').hidden = waiting.length === 0;
-    el('waits').innerHTML = `<div class="title">${waiting.length} request${waiting.length === 1 ? ' waits' : 's wait'} on a second person</div>
+    el('waits').innerHTML = `<div class="title">${waiting.length} request${waiting.length === 1 ? ' waits' : 's wait'} on a second person: ${perClass}</div>
         A fixing is in force, or out of it, when a person who did not ask approves its request in the inbox.
         The person who asked cannot approve it.`;
 
     const rows = ROWS.filter(shown);
     el('sub').textContent = ROWS.length === 0 ? 'this party stated no fixing'
         : `${rows.length} of ${ROWS.length} statements`;
-    el('filters').innerHTML = [['all', 'All'], ['waiting', 'Waiting'], ['in_force', 'In force'], ['ended', 'Ended']]
+    el('filters').innerHTML = [['all', 'FX and IR'], ['fx', 'FX'], ['ir', 'IR']]
+        .map(([k, t]) => `<button aria-pressed="${cls === k}" data-cls="${k}">${t}</button>`).join('')
+        + '<span class="faint">·</span>'
+        + [['all', 'All'], ['waiting', 'Waiting'], ['in_force', 'In force'], ['ended', 'Ended']]
         .map(([k, t]) => `<button aria-pressed="${show === k}" data-show="${k}">${t}</button>`).join('');
 
     el('rows').querySelector('tbody').innerHTML = rows.length === 0
-        ? `<tr><td colspan="8" class="muted">${ROWS.length === 0
+        ? `<tr><td colspan="9" class="muted">${ROWS.length === 0
             ? 'This party stated no fixing. Its trades fix on what the platform states. Use <b>State a fixing</b> for a day the platform did not state, or a value the party agreed.'
             : 'No statement matches.'}</td></tr>`
         : rows.map((r) => {
@@ -133,6 +153,7 @@ function draw() {
             if (r.state === 'in_force' && !r.withdrawal) acts.push(`<button data-withdraw="${r.request}">Withdraw</button>`);
             return `<tr class="pick" data-row="${r.request}">
                 <td><b>${esc(label(r.uri))}</b><span class="sub mono">${esc(r.uri)}</span></td>
+                <td><span class="badge">${CLASSES[classOf(r.uri)]}</span></td>
                 <td class="mono">${r.day}</td>
                 <td class="num mono">${r.value}</td>
                 <td class="num mono ${p ? '' : 'faint'}">${p || 'no day'}</td>
@@ -170,9 +191,9 @@ function openRow(request) {
 function stateDialog(refusal = '') {
     const d = el('dialog');
     d.hidden = false;
-    d.innerHTML = `<h2>State a fixing for ${PARTY}</h2>
+    d.innerHTML = `<h2>State ${cls === 'all' ? 'a' : cls === 'fx' ? 'an FX' : 'an IR'} fixing for ${PARTY}</h2>
       <div class="fields">
-        <label>Fixing<select id="f-uri">${SERIES.map((s) => `<option value="${esc(s.uri)}">${s.label}</option>`).join('')}</select></label>
+        <label>Fixing<select id="f-uri">${SERIES.filter((s) => cls === 'all' || classOf(s.uri) === cls).map((s) => `<option value="${esc(s.uri)}">${s.label}</option>`).join('')}</select></label>
         <label>Day<input id="f-day" type="date" value="2026-12-03"></label>
         <label>Value<input id="f-value" class="mono" placeholder="0.0412" size="12"></label>
         <label>Reason<select id="f-reason">${Object.entries(REASONS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
@@ -241,6 +262,7 @@ document.addEventListener('click', (e) => {
     if (d.withdraw) return withdrawDialog(d.withdraw);
     if (d.open) return alert(`This opens request ${d.open} in the inbox, where a second person approves or declines it, and where the person who asked takes it back.`);
     if (d.show) { show = d.show; return draw(); }
+    if (d.cls) { cls = d.cls; return draw(); }
     if (d.who) { me = d.who; return draw(); }
     if (d.row) return openRow(d.row);
 });

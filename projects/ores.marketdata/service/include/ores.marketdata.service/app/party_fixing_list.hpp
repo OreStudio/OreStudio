@@ -36,7 +36,12 @@ namespace ores::marketdata::service::app {
  * A session that works in parties is answered for those parties alone: the
  * function scopes the read, so a request that names another party lists
  * nothing. Refused, with the words a person reads: a request that names no
- * party from a session that works in none, and an id that is not one.
+ * party from a session that works in none, an id that is not one, and an asset
+ * class that is not a word an address could name.
+ *
+ * The list is narrowed to one asset class when the request names one, because
+ * an FX desk and a rates desk each work their own fixings. The class is the
+ * address's own, and each row states it.
  */
 [[nodiscard]] ::ores::marketdata::messaging::list_party_fixing_states_response
 list_party_fixing_states(

@@ -56,6 +56,11 @@ second place to approve is a second place to get the four-eyes rule wrong.
   states it is its identity. A day stated twice is two rows, one in force and
   one overridden, so the history of a day is read on the page and not in an
   audit screen.
+- *The page splits by asset class.* An FX desk and a rates desk each work their
+  own fixings, so the first choice on the page is FX, IR or both. The class is
+  the address's own, the part after the scheme, and each row states it. The
+  choice narrows the list, the fixings the dialog offers and the count of what
+  waits, which is stated per class. The owner asked for the split on 2026-12-07.
 - *The state is one word, and the page says what the trades read.* The word
   comes from the read the valuation uses, so the page cannot say in force for a
   value a valuation would not read. The row's detail says in a sentence what
@@ -123,7 +128,7 @@ The owner decides these at the sign-off.
 * States and addresses
 
 - States :: =ok=, =empty= (a party that stated nothing), each state of a row
-- Address :: =?state=empty=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
+- Address :: =?state=empty=, =?class=fx|ir=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
 - Source :: =doc/prototypes/operations/fixings-manager/index.html=
 
 The prototype holds its own stylesheet, =manager.css=, taken from the fixing

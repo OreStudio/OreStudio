@@ -25,17 +25,18 @@ salt
   --
   {/ <b>Fixings</b> | Trades affected | Controls }
   --
-  (2 requests wait on a second person. The person who asked cannot approve.)
+  (2 requests wait on a second person: 1 FX, 1 IR. The person who asked cannot approve.)
   --
-  { All | Waiting | In force | Ended | "Find an index, a person" }
+  { [FX and IR] | [FX] | [IR] | . | All | Waiting | In force | Ended | "Find an index, a person" }
   --
   {#
-    Fixing | Day | Party's value | Platform's value | State | Stated | Reason | . | .
-    GBP SONIA 1M | 2026-12-03 | 0.041150 | no day | Waits on a second person | m.oduya 09:12 | No publisher stated a value | [Open request] | .
-    GBP SONIA 1M | 2026-12-02 | 0.041180 | no day | In force | m.oduya 16:40 | No publisher stated a value | [Open request] | [Withdraw]
-    USD SOFR 1M | 2026-12-02 | 0.039500 | 0.039441 | In force | p.nakamura 11:20 | The terms name a fallback | [Open request] | [Withdraw]
-    USD SOFR 1M | 2026-12-02 | 0.039480 | 0.039441 | Overridden | p.nakamura 09:02 | The terms name a fallback | [Open request] | .
-    PLN WIBOR 6M | 2026-12-03 | 0.056100 | 0.056010 | Out of force | m.oduya 18:01 | No publisher stated a value | [Open request] | .
+    Fixing | Class | Day | Party's value | Platform's value | State | Stated | Reason | . | .
+    GBP SONIA 1M | IR | 2026-12-03 | 0.041150 | no day | Waits on a second person | m.oduya 09:12 | No publisher stated a value | [Open request] | .
+    GBP SONIA 1M | IR | 2026-12-02 | 0.041180 | no day | In force | m.oduya 16:40 | No publisher stated a value | [Open request] | [Withdraw]
+    USD SOFR 1M | IR | 2026-12-02 | 0.039500 | 0.039441 | In force | p.nakamura 11:20 | The terms name a fallback | [Open request] | [Withdraw]
+    USD SOFR 1M | IR | 2026-12-02 | 0.039480 | 0.039441 | Overridden | p.nakamura 09:02 | The terms name a fallback | [Open request] | .
+    USD/BRL | FX | 2026-12-03 | 5.405000 | no day | Waits on a second person | k.adeyemi 08:55 | No publisher stated a value | [Open request] | .
+    PLN WIBOR 6M | IR | 2026-12-03 | 0.056100 | 0.056010 | Out of force | m.oduya 18:01 | No publisher stated a value | [Open request] | .
   }
   --
   <b>STATE A FIXING</b>

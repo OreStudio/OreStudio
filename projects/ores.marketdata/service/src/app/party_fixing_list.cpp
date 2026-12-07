@@ -24,10 +24,12 @@
 #include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace ores::marketdata::service::app {
@@ -64,6 +66,20 @@ std::string text_of(const std::optional<std::string>& value) {
     return value.value_or(std::string{});
 }
 
+/// The asset class an address names: the part between the scheme and the next slash.
+std::string asset_class_of(std::string_view uri) {
+    constexpr std::string_view scheme = "oresmd://";
+    if (!uri.starts_with(scheme))
+        return {};
+    const auto host = uri.substr(scheme.size());
+    return std::string(host.substr(0, host.find('/')));
+}
+
+/// Whether the text is a class a caller may name: lower-case letters and underscores.
+bool is_class(std::string_view text) {
+    return std::ranges::all_of(text, [](char c) { return (c >= 'a' && c <= 'z') || c == '_'; });
+}
+
 }
 
 }
@@ -88,14 +104,19 @@ std::string text_of(const std::optional<std::string>& value) {
         resp.message = "Name the party whose fixings to list, because this session works in none.";
         return resp;
     }
+    if (!is_class(request.asset_class)) {
+        resp.message = "Name the asset class as the address names it, such as fx or ir.";
+        return resp;
+    }
 
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx,
         "select request_id::text, party_id::text, oresmd_uri, fixing_date::text, value,"
         "       reason_code, explanation, stated_by, stated_at::text, state,"
         "       authorised_at::text, withdrawal_request_id::text, withdrawal_state"
-        "  from ores_marketdata_party_fixings_fn($1::uuid, $2::uuid)",
-        {ctx.tenant_id().to_string(), boost::uuids::to_string(*party)},
+        "  from ores_marketdata_party_fixings_fn($1::uuid, $2::uuid)"
+        " where $3 = '' or oresmd_uri like 'oresmd://' || $3 || '/%'",
+        {ctx.tenant_id().to_string(), boost::uuids::to_string(*party), request.asset_class},
         party_fixing_list_lg(),
         "Listing the fixings a party stated");
 
@@ -107,6 +128,7 @@ std::string text_of(const std::optional<std::string>& value) {
         fixing.request_id = text_of(row[k_request_id]);
         fixing.party_id = text_of(row[k_party_id]);
         fixing.oresmd_uri = text_of(row[k_uri]);
+        fixing.asset_class = asset_class_of(fixing.oresmd_uri);
         fixing.fixing_date = datetime::from_iso8601_date(text_of(row[k_fixing_date]));
         fixing.value = text_of(row[k_value]);
         fixing.reason_code = text_of(row[k_reason_code]);

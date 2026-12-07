@@ -125,7 +125,7 @@ function sourceOf(t: Translate): ListSource<WithHealth<PublishedSurface>> {
     return {
         key: 'published-surfaces',
         read: (page) =>
-            readWithHealth('fx_vol_surface', page, '', async (publishIds) => {
+            readWithHealth('fx_vol_surface', page, '', t, async (publishIds) => {
                 const answer = await api.publishedSurfaces({
                     offset: page.offset,
                     limit: page.limit,

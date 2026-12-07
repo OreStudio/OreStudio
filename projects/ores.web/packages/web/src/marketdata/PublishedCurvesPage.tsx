@@ -113,7 +113,7 @@ function sourceOf(
             const partyId = partyIdOf(page.filters) ?? '';
             // A run states its own sets, ended ones included, so it has no health to read.
             if (run.stated) return readSets(page, partyId, run, undefined);
-            return readWithHealth('curve', page, partyId, (publishIds) =>
+            return readWithHealth('curve', page, partyId, t, (publishIds) =>
                 readSets(page, partyId, run, publishIds),
             );
         },

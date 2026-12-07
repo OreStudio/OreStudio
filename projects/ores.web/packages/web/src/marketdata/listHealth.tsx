@@ -29,7 +29,13 @@ import {
 } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import type { Translate } from '../inbox/kinds.js';
-import type { ListColumn, ListFilter, ListPage, PageRequest } from '../refdata/RecordList.js';
+import type {
+    ListColumn,
+    ListFilter,
+    ListNote,
+    ListPage,
+    PageRequest,
+} from '../refdata/RecordList.js';
 import { Tag } from '../ui/Primitives.js';
 
 const FIELD = 'marketdata.health';
@@ -100,11 +106,16 @@ export function healthFilterOf(t: Translate): ListFilter {
  * A person who may read the list and not the produced objects still reads the
  * list: the rows then state no health and the strip is not drawn. With a health
  * stated the failure is the page's, because the filter cannot be applied.
+ *
+ * One read answers at most 500 objects. When more have the health stated, the
+ * list holds the first 500 and a note says so, because the count of the strip
+ * is then more than the list can reach.
  */
 export async function readWithHealth<Row extends { readonly publish_id: string }>(
     kind: ProducedKind,
     page: PageRequest,
     partyId: string,
+    t: Translate,
     read: (publishIds: readonly string[] | undefined) => Promise<ListPage<Row>>,
 ): Promise<ListPage<WithHealth<Row>>> {
     const health = healthOf(page.filters[HEALTH_FILTER]);
@@ -120,11 +131,18 @@ export async function readWithHealth<Row extends { readonly publish_id: string }
     const summary = <HealthStrip counts={healthCountsOf(every, () => true)} selected={health} />;
     const known = new Map(every.objects.map((one) => [one.publishId, one]));
     let wanted: readonly string[] | undefined;
+    let cut: ListNote | undefined;
     if (health !== '') {
         const selected = await api.producedObjects({ kind, ...scope, health, limit: MOST_OBJECTS });
         for (const one of selected.objects) known.set(one.publishId, one);
         wanted = selected.objects.map((one) => one.publishId);
         if (wanted.length === 0) return { rows: [], total: 0, summary };
+        if (selected.total > wanted.length) {
+            cut = {
+                tone: 'warn',
+                text: t(`${FIELD}.cut`, { shown: wanted.length, total: selected.total }),
+            };
+        }
     }
     const answer = await read(wanted);
     return {
@@ -133,6 +151,7 @@ export async function readWithHealth<Row extends { readonly publish_id: string }
             const produced = known.get(row.publish_id);
             return produced === undefined ? row : { ...row, produced };
         }),
+        ...(cut === undefined ? {} : { notes: [...(answer.notes ?? []), cut] }),
         summary,
     };
 }

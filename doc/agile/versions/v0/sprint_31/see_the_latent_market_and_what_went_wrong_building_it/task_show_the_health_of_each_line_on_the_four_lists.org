@@ -85,7 +85,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | More than 500 sets of one health cut the filtered list with no signal | =listHealth.tsx= | Accepted | Round 1 of pull request 5482. A note above the list states how many of the sets it holds, from the total of the read. |
+| 2 | The health read repeats on each page and search | =listHealth.tsx= | Declined | The list reads a page through its source, which is no hook. A cache needs a change to the shared list. Not measured as slow. |
+| 3 | The curve route and the surface routes check ids with different helpers | =curve_routes.cpp= | Declined | Both refuse what is no id. The curve route keeps the helper its other id lists use. |
+| 4 | The two shell list commands gain a positional argument | =ores.shell= | Declined | The generator emits it for a list field. The scripts and recipes in the tree are regenerated. |
+| 5 | No route test of the id filter of the surface routes, nor of its cap | =surface_routes_tests.cpp= | Accepted | Added for both routes: a text that is no id, 501 ids, 500 ids, one id. |
+| 6 | The two split helpers of the shell are copies | =ores.shell= | Declined | Generated code. |
+| 7 | A health in the address that is no health means no filter | =listHealth.tsx= | Declined | Harmless, as the review says. |
 
 * Result
 
@@ -125,6 +131,8 @@ Limits.
   ladder drawn: the session of the administrator works for a party with no
   ladder. Its tests cover it.
 - A list with a health stated names at most 500 sets, the page of the read of
-  produced objects.
+  produced objects. A note above the list says so when more have the health.
+- A list of more than 500 sets in use, with no health stated, states the health
+  of 500 of them and a dash for the rest.
 - A session that cannot see the calibration record of a surface reads no
   health for it, so its lists of surfaces show a dash or No health.

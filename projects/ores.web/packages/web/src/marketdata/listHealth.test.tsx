@@ -85,12 +85,16 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+/** A translator that states the key and its values, so a test reads what a note was given. */
+const t = (key: string, values?: Readonly<Record<string, string | number>>): string =>
+    values === undefined ? key : `${key} ${JSON.stringify(values)}`;
+
 describe('readWithHealth', () => {
     it('gives each row its health and draws the counts of the kind above the list', async () => {
         vi.spyOn(api, 'producedObjects').mockResolvedValue(answer([object('a', 'amber')]));
         const read = vi.fn().mockResolvedValue(rows);
 
-        const page = await readWithHealth<Row>('curve', pageOf(''), '', read);
+        const page = await readWithHealth<Row>('curve', pageOf(''), '', t, read);
 
         expect(read).toHaveBeenCalledWith(undefined);
         expect(page.rows[0]?.produced?.health).toBe('amber');
@@ -107,7 +111,7 @@ describe('readWithHealth', () => {
             .mockResolvedValueOnce(answer([object('b', 'amber')]));
         const read = vi.fn().mockResolvedValue({ rows: [{ publish_id: 'b' }], total: 1 });
 
-        const page = await readWithHealth<Row>('curve', pageOf('amber'), 'party', read);
+        const page = await readWithHealth<Row>('curve', pageOf('amber'), 'party', t, read);
 
         expect(produced).toHaveBeenLastCalledWith({
             kind: 'curve',
@@ -120,11 +124,40 @@ describe('readWithHealth', () => {
         expect(page.rows[0]?.produced?.health).toBe('amber');
     });
 
+    it('says so when more objects have the health than one read answers', async () => {
+        vi.spyOn(api, 'producedObjects')
+            .mockResolvedValueOnce(answer([]))
+            .mockResolvedValueOnce({ ...answer([object('b', 'amber')]), total: 620 });
+        const read = vi.fn().mockResolvedValue({
+            rows: [{ publish_id: 'b' }],
+            total: 1,
+            notes: [{ tone: 'info', text: 'read only' }],
+        });
+
+        const page = await readWithHealth<Row>('curve', pageOf('amber'), '', t, read);
+
+        expect(page.notes).toEqual([
+            { tone: 'info', text: 'read only' },
+            { tone: 'warn', text: 'marketdata.health.cut {"shown":1,"total":620}' },
+        ]);
+    });
+
+    it('adds no note when the read answers every object of the health', async () => {
+        vi.spyOn(api, 'producedObjects')
+            .mockResolvedValueOnce(answer([]))
+            .mockResolvedValueOnce(answer([object('b', 'amber')]));
+        const read = vi.fn().mockResolvedValue({ rows: [{ publish_id: 'b' }], total: 1 });
+
+        const page = await readWithHealth<Row>('curve', pageOf('amber'), '', t, read);
+
+        expect(page.notes).toBeUndefined();
+    });
+
     it('answers no row, and does not ask the list, when no object has the health', async () => {
         vi.spyOn(api, 'producedObjects').mockResolvedValue(answer([]));
         const read = vi.fn();
 
-        const page = await readWithHealth<Row>('curve', pageOf('red'), '', read);
+        const page = await readWithHealth<Row>('curve', pageOf('red'), '', t, read);
 
         expect(read).not.toHaveBeenCalled();
         expect(page.rows).toEqual([]);
@@ -136,7 +169,7 @@ describe('readWithHealth', () => {
         vi.spyOn(api, 'producedObjects').mockRejectedValue(new Error('forbidden'));
         const read = vi.fn().mockResolvedValue(rows);
 
-        const page = await readWithHealth<Row>('curve', pageOf(''), '', read);
+        const page = await readWithHealth<Row>('curve', pageOf(''), '', t, read);
 
         expect(page.rows).toEqual(rows.rows);
         expect(page.summary).toBeUndefined();
@@ -145,7 +178,7 @@ describe('readWithHealth', () => {
     it('fails the page when a health is stated and the health cannot be read', async () => {
         vi.spyOn(api, 'producedObjects').mockRejectedValue(new Error('forbidden'));
 
-        await expect(readWithHealth<Row>('curve', pageOf('red'), '', vi.fn())).rejects.toThrow(
+        await expect(readWithHealth<Row>('curve', pageOf('red'), '', t, vi.fn())).rejects.toThrow(
             'forbidden',
         );
     });

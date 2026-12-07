@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/sign-an-oauth-client-in-through-the-authorization-server
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -36,7 +36,7 @@ specification is served by the same endpoints.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
 | Now          | Not yet started.                       |
 | Waiting on   | The sign-in flow and the consent screen the client reuses. |

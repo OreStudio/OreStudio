@@ -236,16 +236,12 @@ http_response oauth_authorization_routes::decide(const http_request& req) {
 void oauth_authorization_routes::register_routes(
     const std::shared_ptr<http::net::router>& router,
     const std::shared_ptr<http::openapi::endpoint_registry>& registry) {
-    const auto add = [&](net::route_builder builder) {
-        const auto built = builder.tags({"auth"}).build();
-        router->add_route(built);
-        registry->register_route(built);
-    };
     /*
      * A caller names the address this server reads the client's document from,
      * so the endpoint runs under the policy that bounds sign-in attempts.
      */
-    add(router->get(std::string(oauth::authorization_path))
+    const auto authorize_route =
+        router->get(std::string(oauth::authorization_path))
             .catalogue("auth_get_oauth_authorize", "auth", "authorization_server", false)
             .summary("Ask a person to let a client act for them")
             .description("The OAuth 2.1 authorization endpoint. Answers with a redirect.")
@@ -253,22 +249,36 @@ void oauth_authorization_routes::register_routes(
             .rate_limit(ores::http::net::rate_policies::credential)
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return authorize(req);
-            }));
-    add(router->get("/api/oauth/requests/{id}")
+            })
+            .tags({"auth"})
+            .build();
+    router->add_route(authorize_route);
+    registry->register_route(authorize_route);
+    const auto request_route =
+        router->get("/api/oauth/requests/{id}")
             .catalogue("auth_get_oauth_request", "auth", "authorization_server", false)
             .summary("What a client asks a person for")
             .auth_required()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return shown(req);
-            }));
-    add(router->post("/api/oauth/requests/{id}/decision")
+            })
+            .tags({"auth"})
+            .build();
+    router->add_route(request_route);
+    registry->register_route(request_route);
+    const auto decision_route =
+        router->post("/api/oauth/requests/{id}/decision")
             .catalogue("auth_post_oauth_request_decision", "auth", "authorization_server", true)
             .summary("Approve or refuse what a client asks for")
             .auth_required()
             .json_body()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return decide(req);
-            }));
+            })
+            .tags({"auth"})
+            .build();
+    router->add_route(decision_route);
+    registry->register_route(decision_route);
 }
 
 }

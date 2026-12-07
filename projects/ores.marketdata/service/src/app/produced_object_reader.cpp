@@ -79,8 +79,10 @@ constexpr std::string_view health_none = "none";
 /**
  * @brief The statement that reads the sets in use of one kind.
  *
- * Every statement answers the same columns. A set is in use when it is
- * published and neither superseded nor withdrawn.
+ * Every statement answers the same fifteen columns, in the order of the column
+ * constants above. The last two are the subjects of the produced objects the
+ * set reads, and a kind that reads none answers them empty. A set is in use
+ * when it is published and neither superseded nor withdrawn.
  */
 constexpr const char* curve_sql =
     "select coalesce(b.name, s.oresmd_uri, ''), cp.bootstrap_config_id::text, cp.id::text,"
@@ -415,13 +417,13 @@ produced_objects_of(std::span<const produced_object_facts> facts,
     for (const auto& fact : facts) {
         auto object = produced_object_of(fact);
         auto key = produced_objects::key_of(fact.kind, fact.party_id, fact.subject_id);
-        ref_of.insert_or_assign(key,
-                                messaging::produced_object_ref{.kind = object.kind,
-                                                               .subject_id = fact.subject_id,
-                                                               .party_id = fact.party_id,
-                                                               .name = fact.name,
-                                                               .in_use = true});
         if (node_of.emplace(key, nodes.size()).second) {
+            ref_of.insert_or_assign(key,
+                                    messaging::produced_object_ref{.kind = object.kind,
+                                                                   .subject_id = fact.subject_id,
+                                                                   .party_id = fact.party_id,
+                                                                   .name = fact.name,
+                                                                   .in_use = true});
             health_node node{.id = key, .name = fact.name};
             for (const auto& measure : object.measures)
                 node.measures.push_back(produced_objects::measure_of(measure));
@@ -461,9 +463,14 @@ produced_objects_of(std::span<const produced_object_facts> facts,
                 inherited.chain.push_back(ref_of.at(step));
             object.inherited.push_back(std::move(inherited));
         }
+        health_grade trusted = health_grade::green;
+        for (const auto& measure : object.measures)
+            trusted = std::max(trusted, produced_objects::measure_of(measure).grade);
+        for (const auto& issue : health.inherited)
+            trusted = std::max(trusted, issue.grade);
         const bool states_nothing = object.measures.empty() && object.inherited.empty();
         object.health = states_nothing ? std::string(produced_objects::health_none) :
-                                         std::string(to_string(health.effective));
+                                         std::string(to_string(trusted));
     }
     return objects;
 }

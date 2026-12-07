@@ -328,19 +328,22 @@ TEST_CASE("an input of a kind the caller may not read is left out, and is not re
     CHECK(objects.front().inherited.empty());
 }
 
-TEST_CASE("two sets of one subject and party are both answered, with one health",
+TEST_CASE("two sets of one subject and party are both answered, each with its own grade",
           produced_object_tags) {
     using ores::marketdata::service::app::produced_objects_of;
     const std::vector<derived_kind> kinds{derived_kind::fx_vol_surface};
     auto first = fx_surface_facts();
     first.subject_id = "blueprint-a";
     first.publish_id = "one";
-    auto second = first;
+    auto second = fx_surface_facts(
+        {{.kind = "butterfly", .expiry = "1W", .description = "negative density"}});
+    second.subject_id = "blueprint-a";
     second.publish_id = "two";
     const std::vector<produced_object_facts> facts{first, second};
     const auto objects = produced_objects_of(facts, kinds);
 
     REQUIRE(objects.size() == 2);
     CHECK(objects[0].health == "green");
-    CHECK(objects[1].health == "green");
+    CHECK(objects[1].own_health == "red");
+    CHECK(objects[1].health == "red");
 }

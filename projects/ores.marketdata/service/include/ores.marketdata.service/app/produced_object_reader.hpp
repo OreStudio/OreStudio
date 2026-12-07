@@ -91,6 +91,10 @@ produced_object_of(const produced_object_facts& facts);
  *
  * An input of a kind the caller may not read is left out: the caller is told
  * nothing of it, and it is not read as an input that was not built.
+ *
+ * Where two sets in use state one subject and party, both are answered. Each
+ * keeps the grade of its own measures. The first states the inputs of both,
+ * and is the one an object that reads the subject inherits from.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_object>
 produced_objects_of(std::span<const produced_object_facts> facts,
@@ -114,8 +118,9 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
  * Only the kinds the caller may read are read. Every such kind is read whatever
  * the request filters, because an object of one kind inherits from an object
  * of another. The health is derived here and is not stored, so the filters and
- * the order are applied after the read, on every set in use of the tenant. A kind with more sets in
- * use than one read grades is refused by a throw, and never answered in part.
+ * the order are applied after the read, on every set in use of the tenant. A
+ * kind with more sets in use than one read grades is refused by a throw, and
+ * never answered in part.
  */
 ORES_MARKETDATA_SERVICE_EXPORT messaging::list_produced_objects_response
 list_produced_objects(const ores::database::context& ctx,

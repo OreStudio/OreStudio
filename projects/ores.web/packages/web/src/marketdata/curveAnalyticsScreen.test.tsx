@@ -25,7 +25,12 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { CurveAnalytics, PublishedCurveSet } from '../api/client.js';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { CurveAnalyticsPage, CurveAnalyticsPanel, shapeTabOf } from './CurveAnalyticsPage.js';
+import {
+    CurveAnalyticsPage,
+    CurveAnalyticsPanel,
+    pageOfBlueprint,
+    shapeTabOf,
+} from './CurveAnalyticsPage.js';
 
 const CONFIG_ID = 'c0000000-0000-0000-0000-000000000001';
 const PROJECTION_ID = 'c0000000-0000-0000-0000-000000000002';
@@ -220,6 +225,9 @@ function draw(
 ): string {
     const client = new QueryClient();
     client.setQueryData(['records', 'ir-curve-bootstrap-configs'], configs);
+    for (const config of configs) {
+        client.setQueryData(['published-curves', 'of-blueprint', config['id']], 'none');
+    }
     const asOf = address.includes('asof=2026-11-13') ? '2026-11-13' : '';
     const compare = address.includes('compare=') ? '2026-11-12' : '';
     client.setQueryData(['curve-analytics', set.instrument_id, asOf, compare], set);
@@ -551,6 +559,37 @@ describe('the old address of the curve analytics', () => {
         );
     });
 
+    it('finds the set of the blueprint, and tells an absent set from a cut search', () => {
+        const mine = { derivation: { config_id: CONFIG_ID } } as PublishedCurveSet;
+        const other = { derivation: { config_id: 'other' } } as PublishedCurveSet;
+
+        expect(pageOfBlueprint({ sets: [other, mine], total: 2 }, CONFIG_ID)).toBe(mine);
+        expect(pageOfBlueprint({ sets: [other], total: 1 }, CONFIG_ID)).toBe('none');
+        expect(pageOfBlueprint({ sets: [other], total: 9 }, CONFIG_ID)).toBe('cut');
+    });
+
+    it('waits for the search of the published set and does not draw the old screen first', () => {
+        const queries = new QueryClient();
+        queries.setQueryData(
+            ['records', 'ir-curve-bootstrap-configs'],
+            [{ id: CONFIG_ID, name: 'USD-SOFR' }],
+        );
+        const page = renderToStaticMarkup(
+            <QueryClientProvider client={queries}>
+                <TranslationProvider>
+                    <MemoryRouter
+                        initialEntries={[`/market-data/curve-analytics?curve=${CONFIG_ID}`]}
+                    >
+                        <CurveAnalyticsPage />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(page).toContain('Loading');
+        expect(page).not.toContain('Currency');
+    });
+
     it('draws the analytics itself, and says why, for a blueprint with no published set', () => {
         const queries = new QueryClient();
         queries.setQueryData(
@@ -558,7 +597,7 @@ describe('the old address of the curve analytics', () => {
             [{ id: CONFIG_ID, name: 'USD-SOFR' }],
         );
         queries.setQueryData(['curve-analytics', CONFIG_ID, '2026-11-13', ''], analytics);
-        queries.setQueryData(['published-curves', 'of-blueprint', CONFIG_ID], null);
+        queries.setQueryData(['published-curves', 'of-blueprint', CONFIG_ID], 'none');
         const page = renderToStaticMarkup(
             <QueryClientProvider client={queries}>
                 <TranslationProvider>

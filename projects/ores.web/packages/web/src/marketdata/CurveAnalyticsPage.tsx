@@ -103,6 +103,20 @@ const PANEL_CHOICES = ['asof', 'compare', 'm', 'axis', 'view', 'against', 'acros
  * The Shape tab of the page of the curve a set names, with the choices the
  * address of the panel holds.
  */
+/**
+ * The published set that gives a blueprint its page. The search is by name and
+ * its answer is one page, so a set that is not in a cut answer is not known to
+ * be absent.
+ */
+export function pageOfBlueprint(
+    answer: { readonly sets: readonly PublishedCurveSet[]; readonly total: number },
+    blueprintId: string,
+): PublishedCurveSet | 'none' | 'cut' {
+    const found = answer.sets.find((one) => one.derivation.config_id === blueprintId);
+    if (found !== undefined) return found;
+    return answer.total > answer.sets.length ? 'cut' : 'none';
+}
+
 export function shapeTabOf(set: PublishedCurveSet, search: URLSearchParams): string {
     const query = new URLSearchParams({ tab: 'shape' });
     for (const name of PANEL_CHOICES) {
@@ -263,14 +277,18 @@ export function CurveAnalyticsPanel({
     // A blueprint with a published set has a page, and its analytics are there.
     const published = useQuery({
         queryKey: ['published-curves', 'of-blueprint', chosen?.id ?? ''],
-        queryFn: async () => {
-            const answer = await api.publishedCurves({ search: chosen?.name ?? '', limit: 200 });
-            return answer.sets.find((one) => one.derivation.config_id === chosen?.id) ?? null;
-        },
+        queryFn: async () =>
+            pageOfBlueprint(
+                await api.publishedCurves({ search: chosen?.name ?? '', limit: 200 }),
+                chosen?.id ?? '',
+            ),
         enabled: fixed === undefined && chosen !== undefined,
         retry: false,
+        // A failed or cut search leaves the analytics here, with no notice:
+        // the reader loses the redirect and no function.
         meta: { quiet: true },
     });
+    const page = published.data;
 
     const data: CurveAnalytics | undefined = analytics.data;
     const besideData: CurveAnalytics | undefined = besideAnalytics.data;
@@ -304,8 +322,11 @@ export function CurveAnalyticsPanel({
             </section>
         );
     }
-    if (fixed === undefined && published.data !== undefined && published.data !== null) {
-        return <Navigate replace to={shapeTabOf(published.data, search)} />;
+    if (fixed === undefined && chosen !== undefined && published.isPending) {
+        return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;
+    }
+    if (page !== undefined && page !== 'none' && page !== 'cut') {
+        return <Navigate replace to={shapeTabOf(page, search)} />;
     }
 
     return (
@@ -324,7 +345,7 @@ export function CurveAnalyticsPanel({
                             </p>
                         )}
                     </div>
-                    {published.data === null && (
+                    {page === 'none' && (
                         <Notice tone="info">{t('marketdata.health.object.noPage')}</Notice>
                     )}
                 </>

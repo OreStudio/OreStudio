@@ -362,6 +362,20 @@ TEST_CASE("rules that state no schedule are refused and the leg is named", "[una
               "Schedule rules of leg 1: the effective date is not before the termination date");
     }
 
+    // The first leg is sound, and still nothing is written: every leg is
+    // checked before any date leaves.
+    CHECK(dates.empty());
+    CHECK(ends.empty());
+
+    CHECK_THROWS_AS(generate(year{2026} / May / 1, year{2027} / May / 1, months_of(100'001)),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(unadjusted_dates_of({year{2026} / May / 1,
+                                         year{2027} / May / 1,
+                                         months_of(1),
+                                         static_cast<date_generation_rule>(9),
+                                         false}),
+                    std::invalid_argument);
+
     const std::array one_tenor = {months_of(3)};
     CHECK_THROWS_AS(
         generate_unadjusted_dates({effective, termination, one_tenor, rule, end_of_month},

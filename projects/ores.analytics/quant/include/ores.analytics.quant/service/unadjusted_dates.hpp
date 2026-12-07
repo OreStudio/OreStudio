@@ -28,6 +28,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace ores::analytics::quant::service {
 
@@ -58,6 +59,10 @@ struct unadjusted_dates_result final {
     Ends ends;
     std::size_t date_count;
 };
+
+/// The longest tenor a leg may state, in its own units. No schedule states
+/// one near it; the bound keeps the arithmetic on a tenor inside an @c int.
+inline constexpr int max_tenor_multiplier = 100'000;
 
 namespace detail {
 
@@ -166,9 +171,10 @@ private:
  * is kept; the stage that constructs a schedule drops it.
  *
  * @throws std::invalid_argument naming the leg, if the columns differ in
- * length, a leg's effective date is not before its termination date, or its
- * tenor has no unit or a negative length. Nothing is written for that leg;
- * the legs before it are already written.
+ * length, a leg's effective date is not before its termination date, its
+ * tenor has no unit, a negative length or more than @c max_tenor_multiplier
+ * units, or its rule is not one of the enumeration. Every leg is checked
+ * before any date is written, so a refused batch writes nothing.
  */
 template <std::output_iterator<std::chrono::sys_days> Dates, std::output_iterator<std::size_t> Ends>
 unadjusted_dates_result<Dates, Ends>
@@ -179,6 +185,27 @@ generate_unadjusted_dates(const schedule_rule_columns& legs, Dates dates, Ends e
     if (legs.termination.size() != leg_count || legs.tenor.size() != leg_count ||
         legs.rule.size() != leg_count || legs.end_of_month.size() != leg_count)
         throw std::invalid_argument("The columns of a batch of schedule rules differ in length");
+
+    for (std::size_t leg = 0; leg < leg_count; ++leg) {
+        const auto tenor = legs.tenor[leg];
+        if (!(legs.effective[leg] < legs.termination[leg]))
+            detail::refuse_leg(leg, "the effective date is not before the termination date");
+        if (tenor.is_empty())
+            detail::refuse_leg(leg, "the tenor has no unit");
+        if (tenor.multiplier < 0)
+            detail::refuse_leg(leg, "the tenor is negative");
+        if (tenor.multiplier > max_tenor_multiplier)
+            detail::refuse_leg(leg, "the tenor is longer than any schedule states");
+        switch (legs.rule[leg]) {
+            case date_generation_rule::backward:
+            case date_generation_rule::forward:
+            case date_generation_rule::zero:
+                break;
+            default:
+                detail::refuse_leg(leg,
+                                   "the date generation rule is not one this engine generates");
+        }
+    }
 
     std::size_t written = 0;
     const auto emit = [&](std::chrono::sys_days date) {
@@ -191,13 +218,6 @@ generate_unadjusted_dates(const schedule_rule_columns& legs, Dates dates, Ends e
         const auto effective = legs.effective[leg];
         const auto termination = legs.termination[leg];
         const auto tenor = legs.tenor[leg];
-
-        if (!(effective < termination))
-            detail::refuse_leg(leg, "the effective date is not before the termination date");
-        if (tenor.is_empty())
-            detail::refuse_leg(leg, "the tenor has no unit");
-        if (tenor.multiplier < 0)
-            detail::refuse_leg(leg, "the tenor is negative");
 
         const auto rule = tenor.multiplier == 0 ? date_generation_rule::zero : legs.rule[leg];
 

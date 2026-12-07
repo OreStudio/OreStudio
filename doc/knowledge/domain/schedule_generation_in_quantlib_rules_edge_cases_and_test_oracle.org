@@ -1,0 +1,294 @@
+:PROPERTIES:
+:ID: C4B7F6A6-C3C6-4A2B-BE48-D5C9EF11E333
+:END:
+#+title: Schedule Generation in QuantLib: Rules, Edge Cases and Test Oracle
+#+description: The rules by which QuantLib turns a start, an end and a tenor into dates, and the 28 cases that assert them.
+#+type: knowledge
+#+level: cross
+#+filetags: :schedule:quantlib:calendar:date:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+* Summary
+
+A QuantLib schedule is the ordered list of dates that a start date, an end date,
+a tenor, a calendar, two business-day conventions, an end-of-month flag and a
+date generation rule determine, and this page argues that the list is fixed by
+seven phases applied in one order.
+The phases are refusal, generation, stub insertion, rule placement, adjustment,
+contraction and removal. Three behaviours follow from their order and are the
+ones a second implementation is most likely to state wrongly: a date moved to a
+month end is moved after generation and not during it, the two end dates are
+never moved to a month end, and a date that adjustment carries past its
+neighbour is removed after adjustment. QuantLib asserts the behaviour in
+twenty-eight test cases, which this page maps to the rule each one proves, so
+that the cases can serve as the oracle of any implementation that claims the
+same answers.
+
+* Detail
+
+** Scope and the tree that was read
+
+The page describes the class =Schedule= and the builder =MakeSchedule= of
+QuantLib 1.42.1 (QuantLib contributors, 2026), as carried in the copy of QuantLib
+that the Open Source Risk Engine builds against (ORE contributors, 2026). The behaviour is
+stated in four files: =ql/time/schedule.cpp=, =ql/time/schedule.hpp=,
+=ql/time/dategenerationrule.hpp= and =ql/time/calendar.cpp=. The assertions are
+in one file, =test-suite/schedule.cpp=. Line numbers below refer to that copy.
+The copy was not compared with the upstream release of the same version, so a
+rule named here may be absent upstream; that question is open.
+
+Business-day conventions are not restated. The rolling of one date is described
+in [[id:DF9EFAF9-1340-48F2-BFD9-1F4ED0ADBC76][Date Rolling and Business-Day Calendars]], and a schedule applies it without
+change.
+
+** The seven phases
+
+The constructor at =schedule.cpp:65= runs the phases below in the order given.
+
+#+caption: A schedule is refused or generated, receives its stubs, is placed by its rule, is adjusted at its ends and then in its interior, and is contracted before any requested date is removed.
+[[proj:doc/knowledge/domain/schedule_construction_phases_in_quantlib.png]]
+
+Source: [[./schedule_construction_phases_in_quantlib.puml][=schedule_construction_phases_in_quantlib.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/domain/schedule_construction_phases_in_quantlib.puml=.
+
+*** Refusal
+
+A schedule is refused when the termination date is null, when the effective date
+is not before the termination date, or when the tenor is negative
+(=schedule.cpp:85-113=). A tenor of length zero replaces the stated rule with
+=Zero=. A first date equal to the effective date, and a next-to-last date equal
+to the termination date, are treated as absent (=schedule.cpp:82-83=). The
+end-of-month flag is kept only for a tenor stated in months or years and of at
+least one month; for any other tenor it is switched off without an error
+(=schedule.cpp:80=, =schedule.cpp:765=).
+
+One input is accepted that has no deterministic answer. A null effective date
+with the rule =Backward= and no first date is replaced by a date derived from
+the library's global evaluation date (=schedule.cpp:89-100=), so the same rules
+give different dates on different days.
+
+*** Generation
+
+Generation starts from a seed: the termination date going backward and the
+effective date going forward, or the stated next-to-last or first date when one
+is given. It uses a calendar with no holidays, so no generated candidate is
+moved by a holiday. Each candidate is the seed moved by a whole multiple of the tenor,
+=seed ± k × tenor=, and never the previous candidate moved by one tenor
+(=schedule.cpp:220=, =schedule.cpp:324=). The distinction is material for a tenor
+in months: 31 January plus one month is 28 February, and 28 February plus one
+month is 28 March, whereas 31 January plus two months is 31 March.
+
+The calendar is nevertheless read during generation, for one purpose. A
+candidate is kept only when it adjusts, by the calendar and the convention, to a
+day different from the one the last kept date adjusts to (=schedule.cpp:236=,
+=schedule.cpp:340=). The comparison is with the last /kept/ date, so it is
+sequential. It has an effect only when the tenor is shorter than a run of
+holidays, as with a daily tenor across a weekend.
+
+When the end-of-month flag is on and the seed is the last calendar day of its
+month, each candidate is the last calendar day of its own month
+(=calendar.cpp:163-175=). The test here is on the calendar day, because the
+generating calendar has no holidays.
+
+*** Stub insertion
+
+After the regular candidates, generation adds the dates that bound a stub. In
+backward generation these are the first date, when one is stated, and then the
+effective date; in forward generation they are the next-to-last date and then
+the termination date. Each is added only when it adjusts to a day different from
+the one the last kept date adjusts to (=schedule.cpp:223-252=,
+=schedule.cpp:327-362=). The comparison for the termination date uses the
+termination convention; every other comparison uses the convention.
+
+*** Rule placement
+
+The rules that name a day of the month replace each interior date with that day
+of the same month (=schedule.cpp:371-418=). The first and the last date are left
+alone, except under =ThirdWednesdayInclusive=, which replaces every date.
+
+*** Adjustment
+
+The first date is adjusted by the convention, unless the convention is
+=Unadjusted= or the rule is =OldCDS=. The last date is adjusted by the
+termination convention, unless that convention is =Unadjusted= or the rule is
+=CDS= or =CDS2015= (=schedule.cpp:421-433=).
+
+The interior dates are adjusted in one of two ways (=schedule.cpp:435-443=).
+When the end-of-month flag is on and the seed is at or after the last /business/
+day of its month, each interior date is moved to the last calendar day of its
+month and then adjusted, by the end-of-month convention when one is stated and
+by the convention otherwise. In every other case each interior date is adjusted
+by the convention. Under the rules of the twentieth the seed is the first twentieth generated.
+
+The test on the seed in this phase is weaker than the test in generation. A seed
+on the last business day of a month that is not its last calendar day generates
+candidates on the same day of the month, and the adjustment phase then moves
+them to the month end.
+
+*** Contraction
+
+Adjustment can carry an interior date to or past an end date that was not moved.
+When the next-to-last date is at or after the last date it is removed, and when
+the second date is at or before the first date it is removed
+(=schedule.cpp:449-465=). The end date keeps its value in both cases. The period
+that absorbs the removed date is marked regular only when the two dates were
+equal.
+
+*** Removal
+
+A caller may ask for the first date, the last date or both to be removed after
+contraction (=schedule.cpp:467-471=). A schedule left with fewer than two dates
+is an error.
+
+** The rules
+
+The enumeration at =dategenerationrule.hpp:40= names seventeen rules. All but
+=Backward=, =Forward= and =Zero= refuse the end-of-month flag
+(=schedule.cpp:271=). Stub dates are the first date and the next-to-last date.
+
+| Rule | What it generates | Stub dates | Typical use |
+|------+-------------------+------------+-------------|
+| =Backward= | Dates from the termination date towards the effective date, so a stub falls at the start. | Allowed. | The builder's default; bonds and swaps with a short first period. |
+| =Forward= | Dates from the effective date towards the termination date, so a stub falls at the end. | Allowed. | The default of an ORE leg; swaps with a short last period. |
+| =Zero= | The effective date and the termination date only. | Refused. | A zero-coupon leg. Chosen for any tenor of length zero. |
+| =ThirdWednesday= | Forward; interior dates on the third Wednesday of their month. | Each must be an IMM date. | Futures-aligned swaps. |
+| =ThirdWednesdayInclusive= | As =ThirdWednesday=, with the two end dates placed as well. | Refused as an unknown rule. | Contracts whose ends are IMM dates. |
+| =ThirdThursday=, =ThirdFriday= | Forward; interior dates on the third Thursday or Friday. | Each must be an IMM date. | Exchange-aligned schedules. |
+| =MondayAfterThirdFriday=, =TuesdayAfterThirdFriday= | Forward; interior dates on the Monday or Tuesday after the third Friday. | Each must be an IMM date. | Exchange-aligned schedules. |
+| =LastWednesday= | Forward; interior dates on the last Wednesday of their month. | Refused. | Not stated by the source. |
+| =EighthBusinessDay= | Forward; interior dates on the eighth business day of their month. | Refused. | Not stated by the source. |
+| =NthBusinessDay= | Forward; the constructor places no date. | Refused. | Not stated by the source. |
+| =Twentieth= | Forward; the second date is the next twentieth of a month, and the termination date becomes one. | Refused. | Credit default swaps in emerging markets. |
+| =TwentiethIMM= | As =Twentieth=, on the twentieth of March, June, September and December. | Refused. | Credit default swaps. |
+| =OldCDS= | As =TwentiethIMM=; a first period under thirty calendar days is merged into the next, and the first date is not adjusted. | Refused. | The convention of credit default swaps before 2009. |
+| =CDS= | Starts at the twentieth of an IMM month at or before the effective date; the termination date is not adjusted. | Refused. | Credit default swaps from 2009. |
+| =CDS2015= | As =CDS= in the constructor; =cdsMaturity= rolls the maturity twice a year and not four times. | Refused. | Credit default swaps from December 2015. |
+
+The entry for =NthBusinessDay= records an absence: the rule passes validation
+and the forward generation, and no branch of the constructor places its dates.
+Whether another part of the tree places them was not established beyond a search
+of QuantLib, QuantExt and OREData, which found only the parser.
+
+The quarterly dates of the credit rules are the subject of [[id:013BC5B0-9461-4AD4-A55E-374BCF34D8A4][IMM Dates]]. A
+maturity under those rules is computed by a separate function, =cdsMaturity=
+(=schedule.cpp:705=), and not by the constructor.
+
+** The defaults a leg picks in ORE
+
+ORE builds a schedule from a =Rules= block through =makeSchedule=
+(=OREData/ored/portfolio/schedule.cpp:496=). The block states a start date, an
+end date, a tenor and a calendar, and every other input has a default.
+
+| Input | Default when the block is silent | Where |
+|-------+----------------------------------+-------|
+| Calendar | A calendar with no holidays, with a debug message. | =schedule.cpp:503= |
+| Convention | =ModifiedFollowing=. | =schedule.cpp:522= |
+| Termination convention | The convention. | =schedule.cpp:99=, =schedule.cpp:534= |
+| Rule | =Forward=. | =schedule.cpp:524= |
+| End of month | Off. | =schedule.cpp:525= |
+| End-of-month convention | None, so the convention applies. | =schedule.cpp:526= |
+| First date, last date | None. | =schedule.cpp:514= |
+
+The default rule therefore differs between the two libraries: =MakeSchedule=
+generates backward (=schedule.hpp:161=) and an ORE leg generates forward.
+
+ORE adds four behaviours of its own before it calls QuantLib. A tenor written
+=1T= is read as a tenor of zero, which selects =Zero= (=schedule.cpp:94=). A
+start date equal to the end date gives a schedule of one date
+(=schedule.cpp:509=). The rules =EveryThursday=, =BusinessWeek= and
+=CalendarWeek= are generated by ORE and passed to QuantLib as a list of dates
+(=schedule.cpp:545-557=). Under =CDS= and =CDS2015=, a first or a last date
+overwrites the corresponding end of the generated schedule, which QuantLib alone
+would refuse (=schedule.cpp:566-583=). A request for unadjusted dates replaces
+the calendar with one that has no holidays and both conventions with
+=Unadjusted=.
+
+ORE's parser accepts twelve of the seventeen rule names
+(=OREData/ored/utilities/parsers.cpp:365=). The five it does not accept are
+=ThirdWednesdayInclusive=, =ThirdThursday=, =ThirdFriday=,
+=MondayAfterThirdFriday= and =TuesdayAfterThirdFriday=.
+
+** The cases and the rule each proves
+
+The suite =ScheduleTests= holds twenty-eight cases. The table gives, for each,
+the line it starts at, the inputs that select the behaviour, and the behaviour a
+failure would show to be wrong. Calendar names are QuantLib's.
+
+| # | Case | Line | Rule and inputs | What it proves |
+|---+------+------+-----------------+----------------|
+| 1 | =testDailySchedule= | 64 | Backward, daily, =Preceding=, TARGET | A candidate that adjusts to the day of the last kept date is dropped, so a weekend gives no repeated Friday. |
+| 2 | =testEomAdjustment= | 90 | Backward, monthly, end of month, TARGET, three conventions | Interior dates go to the month end and are then adjusted; =Following= may leave the month, =ModifiedPreceding= may not. |
+| 3 | =testEndDateWithEomAdjustment= | 167 | Forward, 6M, end of month, Japan | The termination date is not moved to a month end. |
+| 4 | =testDatesPastEndDateWithEomAdjustment= | 193 | Forward, 1Y, end of month, =Unadjusted=, TARGET | A seed on the last business day moves interior dates to the month end; one carried past the end is removed and the last period is irregular. |
+| 5 | =testDatesSameAsEndDateWithEomAdjustment= | 221 | As case 4, end on the month end | A next-to-last date equal to the end is removed and the last period is regular. |
+| 6 | =testForwardDatesWithEomAdjustment= | 249 | Forward, 6M, end of month, US government bond | Going forward, the last date keeps its day. |
+| 7 | =testBackwardDatesWithEomAdjustment= | 273 | Backward, 6M, end of month, US government bond | Going backward, the first date keeps its day. |
+| 8 | =testDoubleFirstDateWithEomAdjustment= | 297 | Backward, 6M, end of month, =ModifiedFollowing=, termination =Following= | The effective date is not added twice when adjustment brings a neighbour onto it. |
+| 9 | =testFirstDateWithEomAdjustment= | 321 | Forward, first date on a month end | Generation seeds from the first date; the effective date is adjusted and not moved to a month end. |
+| 10 | =testNextToLastWithEomAdjustment= | 345 | Backward, next-to-last date on a month end | Generation seeds from the next-to-last date. |
+| 11 | =testEffectiveDateWithEomAdjustment= | 370 | Forward, first date in the month of the effective date, no holidays | The effective date is not moved to a month end. |
+| 12 | =testCDS2015Convention= | 434 | =CDS2015= | A termination date off the grid moves to the next quarterly twentieth. |
+| 13 | =testCDS2015ConventionGrid= | 491 | =CDS2015=, 66 pairs of trade date and tenor | The start and the maturity of each pair. |
+| 14 | =testCDSConventionGrid= | 576 | =CDS=, 72 pairs | The start and the maturity of each pair. |
+| 15 | =testOldCDSConventionGrid= | 667 | =OldCDS=, 60 pairs | The start and the maturity of each pair. |
+| 16 | =testCDS2015ConventionSampleDates= | 746 | =CDS2015= | Every date of seven schedules, with the first period kept or dropped around a coupon date. |
+| 17 | =testCDSConventionSampleDates= | 809 | =CDS= | Every date of seven schedules. |
+| 18 | =testOldCDSConventionSampleDates= | 869 | =OldCDS= | The unadjusted first date and the thirty-day rule for the first period. |
+| 19 | =testCDS2015ZeroMonthsMatured= | 931 | =cdsMaturity=, tenor of zero | A contract already matured has no maturity date. |
+| 20 | =testDateConstructor= | 954 | A list of dates | The list is kept as given, with its stated metadata. |
+| 21 | =testFourWeeksTenor= | 1011 | Forward, 4W | A tenor in weeks is accepted. |
+| 22 | =testOnceFrequency= | 1028 | Forward, frequency once | A tenor of zero gives the two end dates. |
+| 23 | =testScheduleAlwaysHasAStartDate= | 1043 | Backward, with and without a first date | The first element is the effective date. |
+| 24 | =testShortEomSchedule= | 1079 | Backward, 1Y, end of month, range of one week | A range shorter than the tenor gives two dates and no error. |
+| 25 | =testFirstDateOnMaturity= | 1097 | First date equal to the termination date, both directions | The first date adds no date. |
+| 26 | =testNextToLastDateOnStart= | 1126 | Next-to-last date equal to the effective date | The next-to-last date adds no date. |
+| 27 | =testTruncation= | 1155 | =until= and =after= on a built schedule | A cut on a schedule date keeps the period regular; a cut between dates adds an irregular period. |
+| 28 | =testBackwardRegularFirstPeriodWithFirstDate= | 1233 | Backward and forward, end of month, first date one tenor from the start | A first period of one tenor is regular in both directions. |
+
+Cases 1 to 11 and 21 to 26 assert dates under =Forward=, =Backward= and =Zero=.
+Cases 12 to 19 assert the credit rules. Case 20 asserts the constructor that
+takes dates, case 27 asserts truncation, and case 28 asserts the regularity
+flags. No case asserts a rule that names a weekday or a business day of the
+month, so those rules have no oracle in this suite.
+
+The cases use five calendars: TARGET, Japan, the United States government bond
+calendar, a calendar of weekends only, and a calendar with no holidays. The
+grids of cases 13 to 15 are attributed by the suite to an ISDA document on the
+2015 change of the roll dates of single-name credit default swaps; that
+document was not read for this page.
+
+** Consequences for a second implementation
+
+Four consequences follow from the phases as stated. They are derived from the
+source and not asserted by it.
+
+First, generation separates into arithmetic and a filter. The candidates
+=seed ± k × tenor= need no calendar; the filter that drops a candidate needs the
+adjusted value of each candidate and of the last kept date, and is sequential.
+An implementation that generates without a calendar must still apply the filter
+before it adds stubs, or it fails case 1.
+
+Second, the two tests for a month end must both exist. An implementation that
+uses the calendar-day test in both phases fails case 4. Whether the business-day
+test in both phases gives the same dates was not established.
+
+Third, contraction must follow adjustment. Cases 4 and 5 differ only in the end
+date and are both decided after the interior dates have moved.
+
+Fourth, one accepted input cannot be reproduced as a function of its arguments:
+the null effective date, which reads a global evaluation date. A deterministic
+implementation must refuse it.
+
+* See also
+
+- [[id:A960FE8E-56FA-4655-AA51-54C14882179B][Calendars, Holidays and Events]] — the structure note of the cluster; this page completes its account of how a calendar is consumed by schedule generation.
+- [[id:DF9EFAF9-1340-48F2-BFD9-1F4ED0ADBC76][Date Rolling and Business-Day Calendars]] — completes this page: the conventions a schedule applies to each date.
+- [[id:013BC5B0-9461-4AD4-A55E-374BCF34D8A4][IMM Dates]] — completes this page: the quarterly dates the credit rules and the third-Wednesday rules place dates on.
+- [[id:53DB3AF1-6FA4-4B53-9D8E-A65F739F6F4D][Fixing dates and holiday calendars]] — answers the next question: a fixing date is derived from a schedule date and is not one.
+- [[id:7316C20B-1C0D-4BE3-A994-1957C7595771][ORE's AdvanceCalendar Convention Field]] — exemplifies the same =Calendar::advance= arithmetic applied to one date.
+
+* Sources
+
+- QuantLib contributors (2026). /QuantLib/, version 1.42.1: =ql/time/schedule.cpp=, =ql/time/schedule.hpp=, =ql/time/dategenerationrule.hpp=, =ql/time/calendar.cpp=, =test-suite/schedule.cpp=. [[https://github.com/lballabio/QuantLib][github.com/lballabio/QuantLib]]
+- ORE contributors (2026). /Open Source Risk Engine/, version 1.8.17: =OREData/ored/portfolio/schedule.cpp=, =OREData/ored/utilities/parsers.cpp=. [[https://github.com/OpenSourceRisk/Engine][github.com/OpenSourceRisk/Engine]]

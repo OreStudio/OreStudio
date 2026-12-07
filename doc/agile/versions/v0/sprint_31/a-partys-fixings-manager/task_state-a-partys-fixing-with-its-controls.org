@@ -26,11 +26,11 @@ A party's operations state the fixing a day requires, with a reason code and an 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -153,6 +153,8 @@ task and name that file in the Command column.
 | The statement service | 7 cases and 55 assertions, all passing, on a database rebuilt from this branch | =ores.marketdata.service.tests "[party_fixing_statement]"= | 2498ca6894 |
 | The market data suites | api 1,300 cases and 5,665 assertions; core 524 and 45,653; service 426 and 3,457; shell 504 and 1,373, all passing | the four suites run one after another | 2498ca6894 |
 | The suites of the components the kind touches | inbox core 88 cases and 467 assertions; IAM core 322 cases and 1,456 assertions, all passing | the two suites run one after another | 2498ca6894 |
+| The read after the review | 13 pgTAP cases, all passing; the earlier order fails case 11 with 0.0431 for 0.0433 | =run_tests.sh test/marketdata_party_fixing_test.sql=, and the suite against a =pg_temp= copy with the earlier order | d622dae79f |
+| The local check gate | 21 of 23 checks pass in one run; ticks-smoke timed out on the refdata service's first start and answer-shapes failed after it. Each passes when run alone: the smoke passes, and answer-shapes reads 311 pairs, 109 compared, 202 skipped, 23 excused | =compass check=, then =compass smoke ticks --fresh= and =check_answer_shapes.py= | d622dae79f |
 | The agent permission gate before the classification | 1 failure of 322 cases, naming =marketdata::party_fixings:state= | =ores.iam.core.tests= | 155cfeebf7 |
 
 * Notes
@@ -195,3 +197,28 @@ via its "Verifies task" field.
 | 14 | Check gate. The hand-written C++ was not clang-formatted, and three test helpers were created without =or replace=. | the gate report | Fixed | Formatted; the helpers are =create or replace=. |
 
 * Result
+
+A party states a fixing for a day with a reason and an explanation, through
+=marketdata.v1.ops.state_party_fixing=. The statement raises a
+=marketdata.party_fixing= approval request and writes the fixing it details in
+one transaction. =ores_marketdata_party_fixing_fn= answers the party's value
+while its request is approved, the platform's value otherwise, and no row where
+neither holds the day. The platform's fixings are never written.
+
+Against the acceptance:
+
+- The statement carries the party, the fixing's address, the day, the value, a
+  reason code of the =fixing= category and an explanation, and each is refused
+  in words when it is missing or malformed.
+- A statement no second person approved fixes nothing, and the person who
+  stated it cannot approve it.
+- Override is a later statement for a day that has an answer, and the read
+  answers the one approved last. Undo is the maker's withdrawal of the request,
+  which frees the day. Both leave the requests readable. Unauthorise moved to a
+  task of its own, as a withdrawal kind.
+- The read names its source and the request that authorises a party's value.
+- The read answers a party the session can see, and no other.
+
+Left for later tasks: the withdrawal kind, the HTTP route and the screen, and
+the ORE export's use of the read. No client drove the statement against live
+services, because no route reaches it yet.

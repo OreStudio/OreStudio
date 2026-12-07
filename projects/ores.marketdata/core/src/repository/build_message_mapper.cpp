@@ -53,6 +53,7 @@ domain::build_message build_message_mapper::map(const build_message_entity& v) {
     r.as_of = v.as_of;
     r.code = v.code;
     r.message = v.message;
+    r.about = v.about;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -76,6 +77,7 @@ build_message_entity build_message_mapper::map(const domain::build_message& v) {
     r.as_of = v.as_of;
     r.code = v.code;
     r.message = v.message;
+    r.about = v.about;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

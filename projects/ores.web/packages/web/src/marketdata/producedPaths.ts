@@ -17,7 +17,7 @@
  *
  */
 
-import type { ProducedObject, ProducedRef } from '../api/client.js';
+import type { ProducedMessageAbout, ProducedObject, ProducedRef } from '../api/client.js';
 import {
     PATHS,
     publishedCurvePath,
@@ -56,5 +56,25 @@ export function producedRefPath(ref: ProducedRef, owner: ProducedObject): string
     }
     if (ref.kind === 'fx_forward')
         return `${PATHS.fxForwards}?pair=${encodeURIComponent(ref.name)}`;
+    return undefined;
+}
+
+/**
+ * The page of the data a message of a build is about. A curve opens its page,
+ * under the code of the owner when both are of one party. A spot opens the
+ * instruments of its pair, because a spot that was not observed has no page of
+ * its own. Data the store no longer names has no page.
+ */
+export function messageAboutPath(
+    about: ProducedMessageAbout | undefined,
+    owner: ProducedObject,
+): string | undefined {
+    if (about === undefined || about.name === '') return undefined;
+    if (about.kind === 'curve') {
+        return publishedCurvePath(about.name, about.partyId === owner.partyId ? owner.party : '');
+    }
+    if (about.kind === 'fx_spot') {
+        return `${PATHS.instruments}?q=${encodeURIComponent(about.name.replace('/', ' '))}`;
+    }
     return undefined;
 }

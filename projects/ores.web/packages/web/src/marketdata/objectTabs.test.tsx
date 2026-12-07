@@ -231,6 +231,12 @@ describe('the Building it tab', () => {
                         step: 'apply',
                         code: 'refused',
                         text: 'No curve of TRY is published at or before the as-of.',
+                        about: {
+                            kind: 'curve',
+                            key: 'a-config',
+                            name: 'TRY-TLREF',
+                            partyId: ladder.partyId,
+                        },
                     },
                     {
                         severity: 'warning',
@@ -253,6 +259,29 @@ describe('the Building it tab', () => {
         expect(page).toContain('other_step');
         expect(page).toContain('2026');
         expect(page).not.toContain('The last build of this object left no message.');
+        expect(page).toContain(
+            `href="/market-data/published-curves/TRY-TLREF?party=${ladder.party}"`,
+        );
+    });
+
+    it('links a message about a spot to the instruments of its pair', () => {
+        const page = draw('building', [
+            {
+                ...ladder,
+                messages: [
+                    {
+                        severity: 'error',
+                        at: '2026-12-07T10:15:00Z',
+                        step: 'raise',
+                        code: 'refused',
+                        text: 'No spot of EUR/TRY was observed at or before the as-of.',
+                        about: { kind: 'fx_spot', key: 'EUR/TRY', name: 'EUR/TRY', partyId: '' },
+                    },
+                ],
+            },
+        ]);
+
+        expect(page).toContain('href="/market-data/instruments?q=EUR%20TRY"');
     });
 
     it('says no measure is red or amber for a green object', () => {

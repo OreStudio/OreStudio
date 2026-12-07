@@ -42,6 +42,58 @@ issue names the object in which the fault arose.
 
 * Messages
 
+** produced_message_about
+
+#+begin_src cpp :name comment
+/**
+ * @brief The data a message of a build is about: a curve, a spot or a funding curve.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `curve`, `fx_spot` or `funding_curve`, or nothing when the message names no data.
+ */
+#+end_src
+
+*** key
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The subject of the curve, the pair of the spot, or the currency with no funding curve.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What a person calls the data, or nothing when the store no longer names it.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party the data is of.
+ */
+#+end_src
+
 ** produced_build_message
 
 #+begin_src cpp :name comment
@@ -102,6 +154,17 @@ issue names the object in which the fault arose.
 #+begin_src cpp :name comment
 /**
  * @brief The text a person reads.
+ */
+#+end_src
+
+*** about
+:PROPERTIES:
+:cpp_type: produced_message_about
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The data the message is about, which a screen links.
  */
 #+end_src
 

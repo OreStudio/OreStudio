@@ -36,11 +36,11 @@ specification is served by the same endpoints.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | DONE                              |
+| State        | DONE                                   |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
 | Now          | Done; a person connected Claude Code. |
 | Waiting on   | Nothing. |
-| Next         | Raise the PR. |
+| Next         | Merge PR #5490.                        |
 | Last touched | 2026-12-07 |
 
 * Acceptance
@@ -137,20 +137,20 @@ request.
 The SDK sent no =state=. The server accepts that, because PKCE covers what
 =state= protects in this flow.
 
-** What a person must still do
+** The hand check, and what is still open
 
-No client with its own user interface has run the flow. That is the first
-acceptance line, and only a person can do it. With Claude Code, which reaches a
-local address:
+Done on 2026-12-07 for Claude Code, which reaches a local address. A person ran
+these steps, and Claude Code reported "Signed in and connected to ores":
 
 1. =claude mcp add --transport http ores http://localhost:20401/mcp=
 2. In Claude Code, run =/mcp=, choose =ores=, and authenticate.
 3. Sign in on the page that opens, approve on the consent page, and return.
 4. Ask for the tools of =ores=.
 
-Claude Desktop and claude.ai connect from outside the machine, so they need the
-gateway at a public HTTPS address. This statement is from memory of how those
-clients work and is not verified here.
+Still open: Claude Desktop and claude.ai. They were not tried. They are thought
+to connect from outside the machine and so to need the gateway at a public HTTPS
+address. This statement is from memory of how those clients work and is not
+verified here.
 
 Two things to watch for, both recorded on the token task: the access token is
 about 32 000 characters, and two installations of one client share one grant.
@@ -161,7 +161,6 @@ about 32 000 characters, and two installations of one client share one grant.
   (=replace_active=, PR #5487).
 - /How a client registers./ By its metadata document only. The SDK chose that
   way by itself when the server metadata offered it.
-
 
 * What the libraries give, and what they do not
 
@@ -211,7 +210,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR review: the notes still say no client with a user interface ran the flow. | task | Accepted | The section records the hand check as done and keeps Claude Desktop and claude.ai as open. |
+| 2 | PR review: the status says to raise the PR, which exists. | task | Accepted | Next is the merge. |
+| 3 | PR review: the Result builds on an unverified claim about a public HTTPS address. | task | Accepted | The Result carries the same label as the note. |
+| 4 | PR review: the script does not check its settings or the sign-in. | evidence script | Accepted | It stops with a plain message. |
+| 5 | PR review: a failed run leaves an active grant. | evidence script | Accepted | The revocation runs in a finally block. |
+| 6 | PR review: no SDK version or run recipe beside the script. | evidence script | Accepted | A header states both. |
+| 7 | PR review: a double blank line, and padding in the State row. | task | Accepted | Corrected. |
 
 * Result
 
@@ -232,8 +237,9 @@ uses it. The four slices built the server; this task proved it.
 
 *Not met as written.* The conformance runner has no authorization scenario for
 a server, so the fifth acceptance line has nothing to pass. The SDK proof
-stands in its place. Claude Desktop and claude.ai were not connected: the
-gateway has no public HTTPS address in this environment. The client that was
+stands in its place. Claude Desktop and claude.ai were not tried. They are
+thought to need a public HTTPS address, which this environment does not have;
+that requirement is not verified. The client that was
 connected by hand is Claude Code.
 
 *Limits carried forward.* The access token is about 32 000 characters; Claude

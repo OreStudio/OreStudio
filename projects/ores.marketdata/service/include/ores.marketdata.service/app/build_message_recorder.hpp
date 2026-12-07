@@ -26,9 +26,12 @@
 #include "ores.marketdata.service/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
+#include <exception>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ores::marketdata::service::app {
 
@@ -43,6 +46,43 @@ enum class build_outcome { raise_refused, apply_refused, apply_deferred };
 
 /// The code an outcome is stored as, such as apply_refused.
 ORES_MARKETDATA_SERVICE_EXPORT std::string_view to_code(build_outcome outcome);
+
+/**
+ * @brief The data a message is about, as a kind and a key.
+ *
+ * The kind is `curve`, with the id of the configuration of the curve as the
+ * key, `fx_spot`, with the pair as the key, or `funding_curve`, with the
+ * currency that has no funding curve as the key. A reference with no kind
+ * names nothing.
+ */
+struct data_ref final {
+    std::string kind;
+    std::string key;
+
+    friend bool operator==(const data_ref&, const data_ref&) = default;
+};
+
+/// The reference as the store keeps it, such as `fx_spot:EUR/USD`, or nothing.
+ORES_MARKETDATA_SERVICE_EXPORT std::string to_stored(const data_ref& about);
+
+/// The reference a stored text states, or one that names nothing.
+ORES_MARKETDATA_SERVICE_EXPORT data_ref data_ref_of(std::string_view stored);
+
+/**
+ * @brief A refusal of a build that can name the data it is about.
+ *
+ * The step that finds an input missing knows which input it is. It states it
+ * here, so the lifecycle records the reference with the text.
+ */
+struct build_refusal final : std::runtime_error {
+    explicit build_refusal(const std::string& what, data_ref about_ = {})
+        : std::runtime_error(what), about(std::move(about_)) {}
+
+    data_ref about;
+};
+
+/// The data a fault is about, when the fault is a refusal that names it.
+ORES_MARKETDATA_SERVICE_EXPORT data_ref about_of(const std::exception& fault);
 
 /**
  * @brief An attempt to build a produced object that moved no set, and why.
@@ -60,6 +100,7 @@ struct build_attempt final {
     std::chrono::system_clock::time_point as_of{};
     build_outcome outcome{build_outcome::apply_refused};
     std::string text;
+    data_ref about{};
 };
 
 /**

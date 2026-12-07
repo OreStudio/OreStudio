@@ -21,6 +21,7 @@
 #include "ores.marketdata.core/repository/build_message_repository.hpp"
 #include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
+#include "ores.marketdata.service/app/produced_object_reader.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -28,7 +29,9 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 constexpr const char* build_message_tags = "[build_messages]";
 
@@ -128,4 +131,112 @@ TEST_CASE("a message the store refuses does not stop the act it was written in",
     };
     CHECK(of("EUR/TRY") == 0);
     CHECK(of("USD/TRY") == 1);
+}
+
+TEST_CASE("a subject whose every build was refused is read as an object with no set",
+          build_message_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    record_build_attempt(ctx, refused_ladder(party, "EUR/TRY"));
+
+    ores::marketdata::messaging::list_produced_objects_request request;
+    request.party_id = boost::uuids::to_string(party);
+    const std::vector<derived_kind> kinds{derived_kind::curve, derived_kind::fx_forward};
+    const auto answer = list_produced_objects(ctx, request, kinds);
+
+    REQUIRE(answer.objects.size() == 1);
+    const auto& object = answer.objects.front();
+    CHECK(object.kind == "fx_forward");
+    CHECK(object.name == "EUR/TRY");
+    CHECK(object.publish_id.empty());
+    CHECK(object.health == "red");
+    REQUIRE(object.measures.size() == 1);
+    REQUIRE(object.measures.front().messages.size() == 1);
+    CHECK(object.measures.front().messages.front().text ==
+          "No curve of TRY is published at or before the as-of.");
+
+    const std::vector<derived_kind> curves{derived_kind::curve};
+    CHECK(list_produced_objects(ctx, request, curves).objects.empty());
+}
+
+TEST_CASE("a curve whose configuration is gone is not read as an object with no set",
+          build_message_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    auto attempt =
+        refused_ladder(party, boost::uuids::to_string(boost::uuids::random_generator{}()));
+    attempt.kind = derived_kind::curve;
+    record_build_attempt(ctx, attempt);
+
+    ores::marketdata::messaging::list_produced_objects_request request;
+    request.party_id = boost::uuids::to_string(party);
+    const std::vector<derived_kind> kinds{derived_kind::curve, derived_kind::fx_forward};
+
+    CHECK(list_produced_objects(ctx, request, kinds).objects.empty());
+}
+
+TEST_CASE("a reference to data is stored as its kind and its key", build_message_tags) {
+    const data_ref spot{.kind = "fx_spot", .key = "EUR/TRY"};
+
+    CHECK(to_stored(spot) == "fx_spot:EUR/TRY");
+    CHECK(data_ref_of("fx_spot:EUR/TRY") == spot);
+    CHECK(to_stored({}).empty());
+    CHECK(to_stored({.kind = "curve", .key = ""}).empty());
+    CHECK(data_ref_of("") == data_ref{});
+    CHECK(data_ref_of("no colon") == data_ref{});
+    CHECK(data_ref_of("curve:") == data_ref{});
+}
+
+TEST_CASE("a refusal that names its data is recorded with the reference", build_message_tags) {
+    const auto party = boost::uuids::random_generator{}();
+    const build_refusal named("No spot of EUR/TRY was observed.",
+                              {.kind = "fx_spot", .key = "EUR/TRY"});
+    const std::runtime_error plain("The store did not answer.");
+
+    auto attempt = refused_ladder(party, "EUR/TRY");
+    attempt.about = about_of(named);
+    const auto row = build_message_of(attempt, "the.account");
+
+    REQUIRE(row);
+    CHECK(row->about == "fx_spot:EUR/TRY");
+    CHECK(about_of(plain) == data_ref{});
+    CHECK(build_message_of(refused_ladder(party, "EUR/TRY"), "the.account")->about.empty());
+}
+
+TEST_CASE("the read of produced objects states the data a message is about",
+          build_message_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    auto spot = refused_ladder(party, "EUR/TRY");
+    spot.about = {.kind = "fx_spot", .key = "EUR/TRY"};
+    record_build_attempt(ctx, spot);
+    auto curve = refused_ladder(party, "USD/TRY");
+    curve.about = {.kind = "curve",
+                   .key = boost::uuids::to_string(boost::uuids::random_generator{}())};
+    record_build_attempt(ctx, curve);
+
+    ores::marketdata::messaging::list_produced_objects_request request;
+    request.party_id = boost::uuids::to_string(party);
+    const std::vector<derived_kind> kinds{derived_kind::fx_forward};
+    const auto answer = list_produced_objects(ctx, request, kinds);
+
+    REQUIRE(answer.objects.size() == 2);
+    const auto about_of_pair = [&](const std::string& pair) {
+        const auto found = std::ranges::find(answer.objects, pair, [](const auto& o) { return o.name; });
+        REQUIRE(found != answer.objects.end());
+        REQUIRE(found->measures.size() == 1);
+        REQUIRE(found->measures.front().messages.size() == 1);
+        return found->measures.front().messages.front().about;
+    };
+    const auto of_spot = about_of_pair("EUR/TRY");
+    CHECK(of_spot.kind == "fx_spot");
+    CHECK(of_spot.name == "EUR/TRY");
+    CHECK(of_spot.party_id == boost::uuids::to_string(party));
+    // A curve whose configuration the store does not hold has no name to link.
+    const auto of_curve = about_of_pair("USD/TRY");
+    CHECK(of_curve.kind == "curve");
+    CHECK(of_curve.name.empty());
 }

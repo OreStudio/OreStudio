@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/link-a-build-message-to-the-data-it-is-about
+#+pr: 5496
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,11 +26,11 @@ A message of a build that names a produced object or a quote links to its page.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -40,9 +40,15 @@ A message of a build that names a produced object or a quote links to its page.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The data shape comes first: a reference is a kind and a key.
+
+- The kind is =curve=, with the id of the configuration of the curve as the key, or =fx_spot=, with the pair as the key.
+- A step that finds an input missing throws =build_refusal=, which carries the text and the reference. The publication lifecycle reads the reference from the fault and records it with the attempt.
+- The store keeps the reference in one column, =about=, as the kind and the key with a colon between them. One column keeps the row inside the wide type ceiling of 15 fields.
+- The read of produced objects resolves the reference: a curve by the output series of its configuration, with the party of the configuration; a spot by its pair.
+- The Building it tab draws the name of the data as a link below the text of the message. A curve opens its page. A spot opens the instruments of its pair, because a spot that was not observed has no page of its own.
+
+The forward ladder is the step that knows its data today: a missing spot and a curve that is not published. The other refusals and the deferral of a curve state a text only and stay as they are.
 
 * Measurements
 
@@ -75,12 +81,32 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5496][#5496]] | [marketdata] Link a build message to the data it is about |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The column about is not null and has no migration | marketdata_build_messages_create.sql | Declined | The schema is made by the create scripts and a database is recreated, so no script alters a table. |
+| 2 | The stored form of the reference is stated in one place only | produced_object_reader.cpp | Accepted | The comment of the read names to_stored as the form the join reads. The model states the form too. |
+| 3 | The funding_curve kind has no link and no comment says so | producedPaths.ts | Accepted | The comment states it. |
+| 4 | The key of a curve is a configuration id | fx_forward_ladder_service.cpp | Declined | The comment of data_ref and the model of the column state that the key is the id of the configuration. |
+| 5 | replace changes the first slash only | producedPaths.ts | Accepted | Now replaceAll. |
+| 6 | A later kind with an opaque key would show a raw id | produced_object_reader.cpp | Declined | No such kind exists. A kind that needs a name gets its own branch when it is added. |
+| 7 | The link on the tab is proven by unit tests only | objectTabs.test.tsx | Noted | Stated as a limit in the Result. |
 
 * Result
+
+A refusal of a build states the data it is about, and the Building it tab draws that data as a link.
+
+- =build_refusal= carries a reference, a kind and a key, with the text. The publication lifecycle records it with the attempt, in the new column =about= of the build message.
+- The forward ladder states three references: =fx_spot= with the pair for a spot that was not observed, =curve= with the configuration for a curve that is not published, and =funding_curve= with the currency for a currency that has no funding curve.
+- The read of produced objects answers the reference of each message, with the name of a curve and the party it is of.
+- The Building it tab links a curve to its page and a spot to the instruments of its pair. A funding curve that is not configured has no page, so it has no link.
+
+Proven: 44 C++ cases of the reader, the recorder and the lifecycle, 1362 cases of the wire types, 3070 web tests, 14 browser cases. On the provisioned Acme tenant the store holds 524 messages that name a spot and 36 that name a funding curve.
+
+Not done:
+
+- The link is proven by unit tests only. The tenant has no object with a set in use and a later refusal that names data, and an object that was never built has no page.
+- The refusals of the surfaces, the verdict on an apply and the deferral of a curve state a text only.

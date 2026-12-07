@@ -45,6 +45,7 @@ render_build_message_fields(const domain::build_message& v) {
         {.name = "As Of", .value = ores::platform::time::datetime::to_iso8601_utc(v.as_of)});
     fields.push_back({.name = "Code", .value = v.code});
     fields.push_back({.name = "Message", .value = v.message});
+    fields.push_back({.name = "About", .value = v.about});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

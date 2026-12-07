@@ -28,6 +28,7 @@
 #include "ores.http.api/net/http_server.hpp"
 #include "ores.http.api/oauth/metadata.hpp"
 #include "ores.http.client/net/transport.hpp"
+#include "ores.http.core/routes/assistant_routes.hpp"
 #include "ores.http.core/routes/change_reason_routes.hpp"
 #include "ores.http.core/routes/change_routes.hpp"
 #include "ores.http.core/routes/history_routes.hpp"
@@ -397,10 +398,11 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
     }
 
     // An LLM agent reaches ORE's operations through MCP, with its own key.
+    const auto operations = std::make_shared<const mcp::operation_catalogue>(router->routes());
     mcp::register_routes(
         std::make_shared<const mcp::endpoint>(
             std::make_shared<const mcp::catalogue_tools>(
-                std::make_shared<const mcp::operation_catalogue>(router->routes()),
+                operations,
                 mcp::catalogue_tools_options{.hold = hold_agent_write,
                                              .record = record_agent_call}),
             mcp::endpoint_options{.server_version = std::string(service_version),
@@ -409,6 +411,19 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
                                       "list_areas, then call it with call_operation."}),
         router,
         registry);
+
+    /*
+     * The assistant answers from the same catalogue the agents walk, so it and
+     * they name one set of operations. Its own routes are registered after the
+     * catalogue is built: the assistant does not name itself.
+     */
+    routes::assistant_routes assistant_answers(
+        http::assistant::settings{.host = cfg.assistant_host,
+                                  .port = cfg.assistant_port,
+                                  .model = cfg.assistant_model,
+                                  .context_tokens = cfg.assistant_context_tokens},
+        operations);
+    assistant_answers.register_routes(router, registry);
 
     // A client that MCP refuses finds ORE's own sign-in from what these publish.
     oauth::register_routes(router, registry);

@@ -47,6 +47,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
  * whose type the layer has no codec for keeps its text, and the mapper converts
  * it.
  */
+// compass:except(wide_types/over_ceiling) expires=2027-05-18 approver=marco reason=the row is one message of one attempt with the object it is about and its code and its text and the data it names beside the audit tail and the tenant that holds it
 struct build_message_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_marketdata_build_messages_tbl";
@@ -60,6 +61,7 @@ struct build_message_entity {
     db_timestamp as_of;
     std::string code = "";
     std::string message = "";
+    std::string about = "";
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -81,6 +83,7 @@ struct build_message_entity {
                query_builder::bind("subject_key", &e::subject_key) |
                query_builder::bind("as_of", &e::as_of) | query_builder::bind("code", &e::code) |
                query_builder::bind("message", &e::message) |
+               query_builder::bind("about", &e::about) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

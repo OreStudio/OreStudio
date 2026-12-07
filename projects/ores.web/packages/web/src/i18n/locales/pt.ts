@@ -5849,6 +5849,10 @@ const pt: SourceCatalogue = {
             thisObject: 'este objeto',
             anyHealth: 'Qualquer saúde',
             cut: 'Esta lista contém os primeiros {shown} dos {total} conjuntos que têm esta saúde.',
+            neverBuilt: 'Nunca construído. {reason}',
+            neverBuiltNote:
+                '{name} não tem nenhum conjunto em uso, por isso não está nesta lista. {reason}',
+            neverBuiltMore: 'Outros objetos sem conjunto em uso, não nomeados aqui: {count}.',
             from: 'de {sources}',
             strip: 'Saúde dos conjuntos em uso',
             tabs: 'Vistas do objeto',

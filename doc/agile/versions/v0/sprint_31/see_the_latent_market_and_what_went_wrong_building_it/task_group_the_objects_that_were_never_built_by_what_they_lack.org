@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: 3444F990-8B06-4C02-9E44-44BFADDA2BC2
+:END:
+#+title: Task: Group the objects that were never built by what they lack
+#+description: A pair with no spot or no funding curve is a pair the tenant is not set up for, not a build that broke. The Market health view lists each such pair as a red line, so 560 lines hide the red that needs action. Group the objects that were never built by the data they lack, and show each group as a warning apart from the other objects on the warnings and the dashboards. A person must still see why a currency or a pair is missing, so the groups stay visible and each one opens to its pairs.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The objects that lack a spot or a funding curve are warnings in their own groups, apart from the faults.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- An object that was never built because it lacks a spot or a funding curve is a warning and not a fault.
+- The Market health view draws one amber notice line for each group, with the count of its pairs, and each line links to the Market readiness page. It draws no line for each pair, so the groups do not clutter the view.
+- The Market readiness page lists the pairs by the data they lack: each currency that has no funding curve with the pairs it blocks, and each pair that has no spot.
+- The colour and the red count of an asset class, and of all asset classes, do not include these pairs.
+- The other objects that were never built stay as they are: red, one line each.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The owner decided the design on 2026-12-07, from three questions with wireframes.
+
+- Placement: a notice on the Market health view and the detail on the Market readiness page, over closed groups in place and over a fourth count that filters the list.
+- Grouping: by the missing data, over by pair.
+- Roll-up: no effect on the colour of an asset class, over amber.
+
+The reference of a build message states what a pair lacks: =fx_spot= with the pair, or =funding_curve= with the currency. The task "Link a build message to the data it is about" adds it.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

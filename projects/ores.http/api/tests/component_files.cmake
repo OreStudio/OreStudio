@@ -20,6 +20,8 @@
 # Template: cmake_component_files_tests.mustache
 # To modify, update the template and regenerate.
 set(files
+    "assistant_answer_tests.cpp"
+    "assistant_llama_tests.cpp"
     "catalogue_rules_tests.cpp"
     "classification_routes_tests.cpp"
     "client_address_tests.cpp"

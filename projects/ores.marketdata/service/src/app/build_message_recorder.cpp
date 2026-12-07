@@ -76,6 +76,24 @@ std::string_view to_code(build_outcome outcome) {
     return "apply_refused";
 }
 
+std::string to_stored(const data_ref& about) {
+    if (about.kind.empty() || about.key.empty())
+        return {};
+    return about.kind + ":" + about.key;
+}
+
+data_ref data_ref_of(std::string_view stored) {
+    const auto cut = stored.find(':');
+    if (cut == std::string_view::npos || cut == 0 || cut + 1 == stored.size())
+        return {};
+    return {.kind = std::string(stored.substr(0, cut)), .key = std::string(stored.substr(cut + 1))};
+}
+
+data_ref about_of(const std::exception& fault) {
+    const auto* refusal = dynamic_cast<const build_refusal*>(&fault);
+    return refusal ? refusal->about : data_ref{};
+}
+
 std::optional<domain::build_message> build_message_of(const build_attempt& attempt,
                                                       const std::string& account) {
     if (attempt.party_id.is_nil() || attempt.subject_key.empty()) {
@@ -92,6 +110,7 @@ std::optional<domain::build_message> build_message_of(const build_attempt& attem
     out.as_of = attempt.as_of;
     out.code = std::string(to_code(attempt.outcome));
     out.message = attempt.text;
+    out.about = to_stored(attempt.about);
     out.modified_by = account;
     out.change_reason_code = "system.build_message";
     out.change_commentary = "A build that moved no set.";

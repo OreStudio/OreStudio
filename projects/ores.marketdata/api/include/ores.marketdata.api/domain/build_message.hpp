@@ -101,6 +101,15 @@ struct build_message final {
     std::string message = "";
 
     /**
+     * @brief The data the message is about, as a kind and a key with a colon between them, or
+     * nothing when the step that wrote the message does not know it. The kind is curve, with the
+     * identifier of the configuration of the curve as the key, fx_spot, with the pair as the key,
+     * as in fx_spot:EUR/USD, or funding_curve, with the currency that has no funding curve as the
+     * key.
+     */
+    std::string about = "";
+
+    /**
      * @brief Username of the person who last modified this build message.
      */
     std::string modified_by;

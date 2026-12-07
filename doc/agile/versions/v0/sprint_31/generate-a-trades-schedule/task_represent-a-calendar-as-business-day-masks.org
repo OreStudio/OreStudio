@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/represent-a-calendar-as-business-day-masks
+#+pr: 5494
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A calendar is a mask of business days over a named horizon, a joint calendar is 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -42,9 +42,32 @@ A calendar is a mask of business days over a named horizon, a joint calendar is 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The mask extends the calendar code that exists and adds no second calendar.
+
+1. =domain::business_day_mask=: one bit per day over a =date_horizon=, built
+   from one calendar of a =business_day_calendar_set=. The set gains two
+   accessors for this, =holidays= and =weekend_mask=. The mask answers a date by
+   a bit test and the next or the previous business day by a scan of whole
+   words.
+2. =business_day_mask::joint=: the intersection of its members, one AND per
+   word, computed once.
+3. =service::adjust_day=: the rule of each convention, stated once over two
+   answers from a calendar, the next and the previous business day. The
+   month-end step of the modified forms is in its documentation.
+4. =service::adjust=: the batch form, an algorithm over a range of =sys_days=
+   that writes through the caller's iterator and allocates nothing.
+5. =calendar_arithmetic::adjust= calls =adjust_day=, so the single-date form and
+   the batch form share one rule. Its callers and its tests do not change.
+6. A date or a roll outside the horizon throws =horizon_exceeded=, which names
+   the date and the horizon.
+7. The oracle is the single-date arithmetic, which is already checked against
+   QuantLib's cases: the batch is compared with it for every day of 14 years,
+   on three calendars and seven conventions.
+
+The Japan calendar and the United States government bond calendar are not added
+here. The four rule kinds of =calendar_rule= cannot state Japan's equinox
+holidays. The task that constructs a schedule decides how its cases get those
+holidays: as rows for the years the cases use, or as new rule kinds.
 
 * Measurements
 
@@ -58,9 +81,26 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| New mask cases | 11 cases, 104 assertions, all pass | =ores.analytics.quant.tests "[business_day_mask]"= | working tree on =c0da0c8245= |
+| Whole quant suite | 845 cases, 2282538 assertions, all pass | =ores.analytics.quant.tests= | as above |
+| Suites of the callers of the single-date =adjust= | refdata core 568 cases; synthetic api 1167 cases; marketdata ladder 16 cases; all pass | =ores.refdata.core.tests=, =ores.synthetic.api.tests=, =ores.marketdata.service.tests "*ladder*"= | as above |
+| Days compared between the batch and the single-date form | 5113 days, 3 calendars, 7 conventions | the case "a batch adjusted against a mask matches the single-date arithmetic for every convention" | as above |
 
 * Notes
+
+- The code is a standard-library extension in the data-oriented form the
+  story's Decisions state: algorithms over caller-owned ranges of =sys_days=,
+  a struct of arrays in, flat columns out, no allocation per leg.
+- Extend =domain::business_day_calendar_set=; do not add a second calendar
+  type. It holds sorted holidays and a weekend mask per calendar, answers a
+  batch by binary search, and other components call it. The mask is a second form of
+  the same set, built from it over a named horizon, and =calendar_arithmetic=
+  keeps one signature.
+- =calendar_arithmetic::adjust= already answers the five conventions and
+  =is_end_of_month= the month-end step. The work is their batch form over the
+  mask, checked against the single-date functions as the oracle.
+- Ten of the 28 schedule cases need Japan and the United States government
+  bond calendar. The plan says why they are not added in this task.
 
 * Test Scenarios
 
@@ -77,12 +117,40 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5494][#5494]] | [analytics] Represent a calendar as a mask and adjust dates in bulk |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The nearest convention refuses a date whose far side leaves the horizon | business_day_adjustment.hpp | Decline | The behaviour is documented, and a caller builds the horizon wider than its dates. Catching the far side would put an exception in the batch path. |
+| 2 | "One bit test" omits the range check | business_day_adjustment.hpp | Accept | The comment now names both. An unchecked path waits for the task that measures the cost. |
+| 3 | Assert equal word counts in joint | business_day_mask.cpp | Decline | Equal horizons give equal word counts by construction, and joint already refuses unequal horizons. |
+| 4 | No cap on the size of a horizon | business_day_mask.cpp | Decline | A horizon comes from the materialised calendar and not from user input. |
+| 5 | Cases at word boundaries | business_day_mask_tests.cpp | Accept | One case compares both scans with a day-by-day walk over horizons of 64, 65 and 128 days. |
 
 * Result
+
+A calendar now has a second form, a mask of one bit per day over a named
+horizon, and a batch of dates is adjusted against it by one algorithm.
+
+- =domain::business_day_mask= is built from a calendar of the existing
+  =business_day_calendar_set=. A date is a bit test. The next and the previous
+  business day are scans of whole words.
+- =business_day_mask::joint= is the intersection of its members, computed once.
+- =service::adjust= adjusts a range of =sys_days= by a convention and writes
+  through the caller's iterator. It allocates nothing.
+- =service::adjust_day= states the rule of each convention once, with the
+  month-end step of the modified forms. The existing
+  =calendar_arithmetic::adjust= now calls it, so the two forms cannot differ.
+- A date or a roll outside the horizon throws =horizon_exceeded=, which names
+  the date and the horizon. Nothing is truncated.
+
+The fourth acceptance line is met through the single-date arithmetic. That
+arithmetic is already checked against QuantLib's cases, and the batch is
+compared with it for every day of 14 years on TARGET, United States settlement
+and South Africa, for all seven conventions.
+
+Not done here: the Japan calendar and the United States government bond
+calendar, for the reason in the plan. No throughput was measured; the task that
+holds the batch cost measures it.

@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, curves, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 64 | unclassified 64 |
+|  | api, core, curves, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 66 | unclassified 66 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -525,7 +525,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1631 routes: 353 answered by the BFF and 1278 by ores.http.
+1633 routes: 353 answered by the BFF and 1280 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -582,6 +582,8 @@ against the answer the BFF gives.
 | resource | analytics | get | =/api/analytics/sensitivity-templates/{code}/history= | ores.http | projects/ores.http/analytics/src/routes/analytics/sensitivity_template_routes.cpp:407 | A sensitivity template key, answered by ores.http at the address and in the shape the BFF answered: a page of the tenant's keys, the two lookups a key names, one key, its history, and the create, correct and remove writes. |
 | resource | workflow | get | =/api/approvals-mode= | bff | projects/ores.web/packages/bff/src/inbox.ts:579 | Whether auto-approval is on, its scope, and who set it, when and why, read from the one subject the inbox answers it on. |
 | resource | workflow | get | =/api/approvals-mode= | ores.http | projects/ores.http/workflow/src/routes/workflow/lookup_routes.cpp:72 | Whether the tenant enforces approvals at the address and in the shape the BFF answered: the mode read as whether it auto-approves, with its scope and the person who set it, when and why. |
+|  |  | get | =/api/assistant= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:164 |  |
+|  |  | post | =/api/assistant/answer= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:177 |  |
 | resource | auth | get | =/api/auth-events= | bff | projects/ores.web/packages/bff/src/audit.ts:114 | The tenant's authentication events, newest first, with the account filter the read takes though the screen does not offer it. |
 | resource | auth | get | =/api/auth-events= | ores.http | projects/ores.http/iam/src/routes/iam/audit_routes.cpp:161 | An audit screen's read or an administrator's end of a session, at the address and in the shape the BFF answered, forwarded to IAM as the caller. |
 |  |  | get | =/api/auth/links= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:327 |  |
@@ -1785,7 +1787,7 @@ against the answer the BFF gives.
 | resource | auth | post | =/api/v1/iam/ops/update_my_email= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:340 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
 |  |  | post | =/api/v1/iam/ops/waiting_accounts= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:372 |  |
 | resource | access | post | =/api/v1/iam/roles_permissions/put= | ores.http | projects/ores.http/iam/src/routes/iam/authorization_routes.cpp:208 | Replaces the permissions one role grants with exactly the set sent. |
-| transport capability | (none) | get | =/api/v1/info= | ores.http | projects/ores.http/server/src/app/application.cpp:187 | The name, version and running state the API states about itself, the readiness answer beside the metrics. |
+| transport capability | (none) | get | =/api/v1/info= | ores.http | projects/ores.http/server/src/app/application.cpp:188 | The name, version and running state the API states about itself, the readiness answer beside the metrics. |
 | resource | market-data | get | =/api/v1/market-data/series_identity_shape_entries= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/series_identity_shape_entry_routes.cpp:378 | A generated market data collection, answering under the published market data area: the list, one row by key, its versions, and the bulk get. |
 | resource | market-data | post | =/api/v1/market-data/series_identity_shape_entries= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/series_identity_shape_entry_routes.cpp:436 | A generated write of a market data collection: create, replace, remove, or one of the bulk put and delete calls. |
 | resource | market-data | put | =/api/v1/market-data/series_identity_shape_entries= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/series_identity_shape_entry_routes.cpp:451 | A generated write of a market data collection: create, replace, remove, or one of the bulk put and delete calls. |

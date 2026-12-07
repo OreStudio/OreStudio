@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :schedule:quant:calendar:date:sprint_31:v0:
 #+created: 2026-12-05
-#+updated: 2026-12-05
+#+updated: 2026-12-07
 #+environment: clever_dijkstra
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -21,12 +21,12 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Seven tasks recorded, from the rules QuantLib generates through the calendar masks and the generator to the stored dates and the batch cost. Nothing is implemented yet. |
+| Now           | A batch of legs yields its adjusted dates for the forward, backward and zero rules; 18 of 28 QuantLib cases pass. |
 | Waiting on    | Nothing.                               |
-| Next          | Start the first task: record the rules and the cases that prove them. |
-| Last touched  | 2026-12-05                               |
+| Next          | Derive the fixing dates a leg requires. |
+| Last touched  | 2026-12-07                               |
 
 * Acceptance
 
@@ -43,6 +43,9 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
   the source it reproduces, as =quantlib_calendar_rulesets= already is.
 - What the engine produces can be stored as the rows a fixings manager reads,
   with the provenance of the schedule and the horizon it was computed over.
+- The engine is written as extensions of the standard library: algorithms over
+  ranges of dates that own no memory, in the form of =<algorithm>= and
+  =<chrono>=, so one call dates the legs of many trades.
 - The batch path is measured and held: a stated number of legs per second,
   asserted by a performance test that fails when the cost regresses.
 
@@ -50,16 +53,77 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:D3A5A84A-C8AC-4131-9904-22C7571DDE08][Record the rules QuantLib generates, and the cases that prove them]] | BACKLOG | | | QuantLib states its schedule behaviour as four files and asserts it in one test suite. Nothing records which rule each case proves, so a port has no map to follow and no oracle to fail against. |
-| [[id:B78BE75C-0191-4FF9-98A0-B3EBBDDE6D3B][Represent a calendar as business-day masks]] | BACKLOG | | | Deciding whether a date is a business day is a lookup today, and one leg's schedule asks it thousands of times. Nothing represents a calendar in a form that answers many dates in one pass. |
-| [[id:4781803B-153E-4B15-8888-A98D66D6B3C5][Generate unadjusted dates in bulk]] | BACKLOG | | | Date generation is arithmetic until a calendar touches it: a start, a tenor and a rule generate every unadjusted date with no calendar read. Nothing generates them for many legs at once. |
-| [[id:99CF9F81-A973-452A-ABD0-E4E91DA72C85][Construct a schedule from its rules]] | BACKLOG | | | A schedule is generation, then adjustment, then contraction: adjusting can break monotonicity near the end and QuantLib contracts the dates back. Nothing in the tree does the three together. |
+| [[id:D3A5A84A-C8AC-4131-9904-22C7571DDE08][Record the rules QuantLib generates, and the cases that prove them]] | DONE | 2026-12-07 | 2026-12-07 | QuantLib states its schedule behaviour as four files and asserts it in one test suite. Nothing records which rule each case proves, so a port has no map to follow and no oracle to fail against. |
+| [[id:B78BE75C-0191-4FF9-98A0-B3EBBDDE6D3B][Represent a calendar as business-day masks]] | DONE | 2026-12-07 | 2026-12-07 | Deciding whether a date is a business day is a lookup today, and one leg's schedule asks it thousands of times. Nothing represents a calendar in a form that answers many dates in one pass. |
+| [[id:4781803B-153E-4B15-8888-A98D66D6B3C5][Generate unadjusted dates in bulk]] | DONE | 2026-12-07 | 2026-12-07 | Date generation is arithmetic until a calendar touches it: a start, a tenor and a rule generate every unadjusted date with no calendar read. Nothing generates them for many legs at once. |
+| [[id:99CF9F81-A973-452A-ABD0-E4E91DA72C85][Construct a schedule from its rules]] | DONE | 2026-12-07 | 2026-12-07 | A schedule is generation, then adjustment, then contraction: adjusting can break monotonicity near the end and QuantLib contracts the dates back. Nothing in the tree does the three together. |
 | [[id:E0783C8B-5D6A-466E-9FC3-03255A4A1156][Derive the fixing dates a leg requires]] | BACKLOG | | | A fixing date is not a coupon date. A term rate fixes once per period at its start less the index's lag, and an overnight rate compounded in arrears fixes every day of the accrual period. Nothing derives either. |
 | [[id:5944DA10-4FF1-4202-A9B0-8CE59B20EEAE][Store the dates a schedule generates]] | BACKLOG | | | The fixing-days join reads fixing_schedule rows and no layer writes them. A floating leg states its coupon schedule and the fixings follow from it, so the row the manager needs is a derived fact with no home in the store. |
 | [[id:6AF15AC5-4C78-4D7F-BA40-BC86E5019347][Hold the batch cost of a schedule run]] | BACKLOG | | | A bulk engine is only bulk if its cost is held. Nothing states how many legs a second a schedule run must sustain, or that the path stays allocation-free per leg, so a regression would reach a release rather than a test. |
+| [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the schedule operations rates and FX legs use]] | BACKLOG | | | Two of QuantLib's schedule cases assert operations the constructor does not reach: a schedule given as a list of dates, and truncation. The rules that place a date on a weekday of the month, which IMM-dated rate legs use, have no oracle in the suite. Nothing builds any of them. |
 
 * Decisions
 
+- *Extend the date code that exists; write no second copy.* The quant component
+  already transcribes QuantLib's date arithmetic, and the store already holds
+  the tables a schedule is written to. Each task below extends the named code.
+  A task that finds it needs a function that exists calls it or widens it, and
+  says so in its plan.
+
+  | What exists | Where | The task that extends it |
+  |-------------+-------+--------------------------|
+  | =add_period=, =adjust=, =advance=, =is_end_of_month=, =last_business_day=, =nth_weekday=, the IMM dates | =ores.analytics.quant= =service/calendar_arithmetic= | Generate unadjusted dates; Construct a schedule |
+  | The five conventions and =date_period= | =ores.analytics.quant= =domain/date_convention= | All tasks; no second enumeration |
+  | Holidays per calendar with a weekend mask, and =is_business_day_batch= | =ores.analytics.quant= =domain/business_day_calendar_set= | Represent a calendar as masks |
+  | Holidays of a rule set over a range of years | =ores.analytics.quant= =service/calendar_rule_engine= | Represent a calendar as masks |
+  | TARGET, weekends only, United States settlement, South Africa | =ores.analytics.quant= =service/quantlib_calendar_rulesets= | Construct a schedule, which adds the United States government bond calendar here. Japan is not added |
+  | =instrument_schedules= and =instrument_schedule_dates= | =ores.trading= models and tables | Store the dates |
+  | =ores_trading_swap_fixing_days_fn=, whose rule arm yields no date yet | =ores.sql= =trading_fixing_days_functions_create.sql= | Store the dates |
+
+- *The engine is a set of standard-library extensions, shaped for many trades in
+  one call.* It is a numerical kernel, which is regime 1 of
+  [[id:BBD43BF2-9FEE-42B0-A667-9468AF759DC2][Data-Oriented Design in ORE Studio]], and it meets that regime's checklist.
+  - Each operation is a free function template in the form of the standard
+    algorithms. It is constrained by concepts, reads ranges, writes through an
+    output range or iterator that the caller owns, and returns where it stopped.
+    It allocates nothing and holds no state.
+  - Dates are =std::chrono= types. The hot arrays hold =std::chrono::sys_days=,
+    which is one integer, and a calendar field such as a month is derived only
+    where a rule needs it. =year_month_day= stays at the boundary.
+  - A batch of legs is a struct of arrays: one range per rule input, aligned by
+    index. The answer is flat: one range of dates and one range of offsets, one
+    offset per leg.
+  - The existing single-date functions of =calendar_arithmetic= stay. They are
+    the scalar form that other components call, and they are the oracle the
+    batch form is tested against. A batch algorithm and its scalar form share
+    one implementation of each rule.
+  - No virtual call, no lock and no allocation occurs per leg or per date. The
+    task that holds the batch cost asserts this.
+
+- *=advance= stays as it is.* An earlier form of this decision widened it with
+  an end-of-month convention. The task that constructs a schedule found that
+  the construction never calls =advance=: generation steps on a calendar with
+  no holidays, which is =shift_months=, and adjustment calls =adjust_day=. No
+  ported case states a separate month-end convention.
+
+- *A schedule is three passes over flat columns.* Generation, adjustment and
+  contraction are three public functions, and =construct_schedules= runs them
+  in order. Generation has one kernel; the calendar-free generator is that
+  kernel on a calendar with no holidays. The output is an iterator into storage
+  the caller owns and sizes with =schedule_date_bound=, because a backward leg
+  is generated from its end and turned round in place.
+
+- *This story generates the schedules of interest-rate and FX products only.*
+  The forward, the backward and the zero rule cover 18 of QuantLib's 28 cases.
+  Eight more assert the credit rules, which are out of scope. The two that
+  remain, a schedule from a list of dates and truncation, have a task of their
+  own. Japan has no calendar here, and the case stated on it runs on a weekend
+  calendar.
+
 * Out of scope
 
+- Schedules of products outside interest rates and FX. The credit rules
+  (=Twentieth=, =TwentiethIMM=, =OldCDS=, =CDS=, =CDS2015=) and =cdsMaturity=
+  are not generated, and cases 12 to 19 of QuantLib's suite are not ported.
+  Other asset classes come later, as work of their own.
 -

@@ -56,6 +56,7 @@ function object(over: Partial<ProducedObject>): ProducedObject {
         measures: [],
         inputs: [],
         inherited: [],
+        messages: [],
         ...over,
     };
 }
@@ -187,6 +188,34 @@ describe('MarketHealthPage', () => {
         expect(html).toContain('EURTRY_SSVI');
         expect(html).not.toContain('USD-SOFR');
         expect(html).toContain('18 more are not listed.');
+    });
+
+    it('states an object with no set as never built, with the reason and no link', () => {
+        const ladder = object({
+            kind: 'fx_forward',
+            assetClass: 'fx',
+            name: 'EUR/TRY',
+            subjectId: 'EUR/TRY',
+            publishId: '',
+            builtAt: '',
+            health: 'red',
+            ownHealth: 'red',
+            messages: [
+                {
+                    severity: 'error',
+                    at: '2026-12-07 09:00:00Z',
+                    step: 'raise',
+                    code: 'refused',
+                    text: 'No curve of TRY is published.',
+                },
+            ],
+        });
+
+        const html = render({ ...market, objects: [ladder] });
+
+        expect(html).toContain('<span>EUR/TRY</span>');
+        expect(html).toContain('Never built. No curve of TRY is published.');
+        expect(html).not.toContain('pair=EUR%2FTRY');
     });
 
     it('names the source of an inherited fault and links to it', () => {

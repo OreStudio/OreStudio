@@ -397,6 +397,16 @@ const producedGradeSchema = z.enum(['green', 'amber', 'red']);
 const producedKindSchema = z.enum(['curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface']);
 const producedAssetClassSchema = z.enum(['fx', 'rates']);
 
+/** The data a message of a build is about: a curve or a spot. */
+const producedMessageAboutSchema = z
+    .object({
+        kind: z.string().default(''),
+        key: z.string().default(''),
+        name: z.string().default(''),
+        party_id: z.string().default(''),
+    })
+    .transform((o) => ({ kind: o.kind, key: o.key, name: o.name, partyId: o.party_id }));
+
 /** One message of the last attempt to build an object that moved no set. */
 const producedMessageSchema = z.object({
     severity: z.enum(['error', 'warning']),
@@ -404,6 +414,7 @@ const producedMessageSchema = z.object({
     step: z.string().default(''),
     code: z.string().default(''),
     text: z.string().default(''),
+    about: producedMessageAboutSchema.optional(),
 });
 
 /** One thing a build measures of itself: a value against a limit, with a grade. */
@@ -471,7 +482,8 @@ const producedObjectSchema = z
         partyId: o.party_id,
         party: o.party,
         asOf: o.as_of,
-        builtAt: o.built_at,
+        // An object with no set in use was never built, so it states no instant of a build.
+        builtAt: o.publish_id === '' ? '' : o.built_at,
         health: o.health,
         ownHealth: o.own_health,
         measures: o.measures,
@@ -529,6 +541,7 @@ export type ProducedKind = z.infer<typeof producedKindSchema>;
 export type ProducedAssetClass = z.infer<typeof producedAssetClassSchema>;
 export type ProducedMeasure = z.infer<typeof producedMeasureSchema>;
 export type ProducedMessage = z.infer<typeof producedMessageSchema>;
+export type ProducedMessageAbout = z.infer<typeof producedMessageAboutSchema>;
 export type ProducedRef = z.infer<typeof producedRefSchema>;
 export type ProducedObject = z.infer<typeof producedObjectSchema>;
 export type ProducedObjects = z.infer<typeof producedObjectsSchema>;

@@ -1,0 +1,112 @@
+:PROPERTIES:
+:ID: 42E5C016-B911-4CF7-8119-313E196973DC
+:END:
+#+title: Task: Answer a question about ORE's operations as a stream
+#+description: ores.http searches the operation catalogue the person may call, hands the matches to a local llama.cpp server, and streams the cited answer as server-sent events.
+#+type: task
+#+level: s1
+#+filetags: :agent:llm:http:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
+#+owner: marco
+#+branch: feature/answer-a-question-about-ores-operations-as-a-stream
+#+pr: 5497
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A signed-in person posts a question to ores.http and reads the answer as it is written. The answer cites the operations it was given, and says so when none matched. This is the copy of compass.http's ops/agent and agent/llama, with the catalogue in the place of the documents.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                                 |
+| Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
+| Now          | Implemented and proven on the gateway. |
+| Waiting on   | Nothing.                               |
+| Next         | Review, then merge.                    |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The settings name a llama.cpp server, and a status route says whether it answers and how to start it.
+- A question is searched in the catalogue the caller may call, and the matches are the passages the model is given.
+- The answer streams as server-sent events: the passages, the thinking, the answer, then the citations and the context used, or a failure.
+- With no match, the model is told to say so, and a citation of a passage that was not given is dropped.
+- A turn has bounds: the question's size, the tokens of an answer, and the streams served at once.
+
+* Plan
+
+The code is a port of compass.http, file for file, with one change of source: the passages are operations of the catalogue, and no document is read.
+
+| compass.http | ores.http | What changed |
+|--------------+-----------+--------------|
+| =ops/agent= | =ores.http.api/assistant/answer= | The search is =operation_catalogue::search=, limited by =catalogue_tools::reaches=. A passage is an operation: its name, area, entity and whether it writes. The relaxed search goes down to one keyword. No history yet. |
+| =agent/llama= | =ores.http.api/assistant/llama= | JSON is Boost.JSON. The status check is a coroutine, so the io thread holds no wait. No turn sink yet. |
+| =routes/agent_routes= | =ores.http.core/routes/assistant_routes= | =GET /api/assistant= and =POST /api/assistant/answer=. The question travels in the body. Two streams at once; one more is refused as busy. |
+| =types::agent_settings= | =assistant_host=, =assistant_port=, =assistant_model=, =assistant_context_tokens= | Declared in the server's options model. |
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Tests of ores.http.api, core and server | 3 suites passed | =ctest --test-dir build/output/linux-clang-release-ninja -R "ores.http.(api\vert{}core\vert{}server).tests"= | 9a3eb6f6ff |
+| New ratchet diagnostics | 0 | =compass-ng check --ratchet origin/main= | 9a3eb6f6ff |
+| Answer to "How do I list the currencies?" | 45.4 s, 1932 tokens, cites [1] | =evidence/assistant_stream_proof.py=, output in =evidence/assistant_stream_proof.txt= | 9a3eb6f6ff |
+| Answer to a question with no match | 29.4 s, says that no operation matched | the same | 9a3eb6f6ff |
+
+* Notes
+
+- The session set its write clock once for a request, so every streamed body ended after 30 seconds. The first live answer was cut there. The clock now bounds each write. The change stream had the same limit, hidden because the browser reconnects.
+- The Qwen3.5 9B model spends most of an answer on reasoning. A question in two parts used all 4096 tokens on reasoning and gave no answer. A stronger model is the subject of its own task.
+- The status names the model as =model.gguf= until the deployment sets =--assistant-model=.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5497][#5497]] | [http] Answer a question about ORE's operations as a stream |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A truncated or empty answer looks like success | assistant/llama.cpp | Fixed | The =done= event carries =answered= and =truncated=. Tested. |
+| 2 | One person can hold every stream place | assistant_routes.cpp | Fixed | A person holds one stream; a second is refused with 429. Tested. |
+| 3 | Name resolution has no time limit | assistant/llama.cpp | Fixed | The resolve is cancelled after the connect limit. |
+| 4 | Role names are string literals | assistant_routes.cpp | Declined | The constants live in ores.iam.api, which ores.http.core does not link. The change stream uses the same literals. |
+| 5 | The cancellation signal may be emitted from another thread | assistant/llama.cpp | Declined | The gateway runs one io thread, and a response is destroyed on it. |
+| 6 | =std::regex= reads user text | assistant/answer.cpp | Declined | The question is at most 2000 bytes, and the code stays a copy of compass. |
+| 7 | Two comments are stacked above one statement | net/http_session.cpp | Fixed | Each comment is above its own code. |
+| 8 | The lifetime of the route object | application.cpp | No change | It is held as the other route objects are, for the life of =run=. |
+| 9 | Run the full gate | | Declined | The product owner asked for the relevant checks only. |
+| 10 | Test the status route for a member | assistant_routes_tests.cpp | Fixed | A member is told no address; an administrator is. |
+
+* Result
+
+A signed-in person posts a question to =/api/assistant/answer= and reads the answer as server-sent events. The model is given only the operations the caller may call, and the answer cites them. =/api/assistant= says whether the model server answers. Conversations, the panel in ores.web and tool calls are the next tasks.

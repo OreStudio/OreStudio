@@ -89,7 +89,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The rebuild for a publish of one curve catches every fault inside the publish transaction, so a fault of the store fails the next statement and not itself | =curve_republish_service.cpp= | Accepted | Round 1 of pull request 5478. No fault is caught. A curve that waits stores no pillar and logs a warning. |
+| 2 | The publish of one curve has no test and no live evidence | =curve_batch_service_tests.cpp= | Accepted | Two tests: a publish of one curve stores the pillars of the curve it built, and an apply stores the pillars a firing stated. The build stays inside the apply: the lifecycle passes nothing from its prepare to its publish. |
+| 3 | The rebuilt pillars can differ from the published points | =curve_republish_service.hpp= | Accepted | The comment states when. |
+| 4 | An empty array means both no fact and a curve that waits | =curve_republish_service.cpp= | No change | A curve that waits logs a warning. |
+| 5 | The column is not null with no default in the create script | the curve publish model | No change | The domain type defaults it to an empty array, and the recreated database took 190 sets. |
+| 6 | A non-positive discount factor makes the next forward span two segments | =build_health.hpp= | Accepted | The comment states it; the test of the pillars of a build holds such a point. |
+| 7 | An age can be negative | =build_health.cpp= | No change | The measure inputs_after_the_as_of grades it and has its test. |
+| 8 | Long qualified names and two includes in the health header | =build_health.hpp= | Declined | The header is included where a second messaging namespace is in scope, and the build failed without the names. The signature takes an enumeration by value. |
 
 * Result
 
@@ -136,9 +143,13 @@ The 36 amber objects are the 12 curves, 16 forward ladders and 8 surfaces that
 read them. The 140 objects with no health are forward ladders that read sound
 curves: a ladder states no measure of its own.
 
-The suites pass: the four health suites, 66 cases and 385 assertions; the
-curve build and publication suites, 57 cases; every test named for a curve in
-the service, core and api test programs.
+The suites pass: the health, curve build and publication suites together, 125
+cases and 873 assertions; every test named for a curve in the service, core
+and api test programs.
+
+The rise of =curve_publish= over its ceiling is recorded in the wide types
+check with its reason. The alternative is a record of its own for the pillars,
+and the choice is the product owner's.
 
 Limits.
 

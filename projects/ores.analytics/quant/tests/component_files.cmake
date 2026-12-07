@@ -55,6 +55,7 @@ set(files
     "keyed_brownian_path_tests.cpp"
     "latent_market_config_tests.cpp"
     "latent_market_tests.cpp"
+    "levenberg_marquardt_tests.cpp"
     "libor_market_model_process_tests.cpp"
     "main.cpp"
     "market_board_tests.cpp"

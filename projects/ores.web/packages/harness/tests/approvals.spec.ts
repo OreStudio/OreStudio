@@ -20,6 +20,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { UK_PARTY } from '../src/acme.js';
 
 /** The two states, as the panel draws them. */
 const PERMITS_ALL = 'This party permits every product type the catalogue holds.';
@@ -49,6 +50,16 @@ function required<T>(value: T | undefined, why: string): T {
         throw new Error(why);
     }
     return value;
+}
+
+/**
+ * The party the session acts for.
+ *
+ * A session reads the set of its own party and no other, so a check that
+ * needs the rows of a set opens this party's page.
+ */
+function ownParty(parties: readonly Party[]): Party | undefined {
+    return parties.find((candidate) => candidate.full_name === UK_PARTY);
 }
 
 /** The parties and books the tenant holds, read through the BFF as the signed-in person. */
@@ -172,11 +183,13 @@ test.describe('the party approvals tab', () => {
 
     test('[RS-WRITE-01] Change draws the state as a select of the two states', async ({ page }) => {
         const { parties } = await tenantOf(page);
-        const party = required(parties[0], 'the tenant holds no party');
+        const party = required(ownParty(parties), `the tenant holds no ${UK_PARTY}`);
 
         await openApprovals(page, party);
+        // The tenant administrator may change the approval, so the button is
+        // awaited: a count taken before the panel draws it reads zero.
         const change = page.getByRole('button', { name: 'Change' });
-        test.skip((await change.count()) === 0, 'the person may not change the approval');
+        await expect(change).toBeVisible();
         await change.click();
 
         const state = page.getByLabel('The set it states');
@@ -188,16 +201,13 @@ test.describe('the party approvals tab', () => {
         page,
     }) => {
         const { parties } = await tenantOf(page);
-        const party = required(
-            parties.find((candidate) => candidate.restricts_product_types) ?? parties[0],
-            'the tenant holds no party',
-        );
+        const party = required(ownParty(parties), `the tenant holds no ${UK_PARTY}`);
 
         await openApprovals(page, party);
         await expect(approvalsPanel(page).locator('table tbody tr').first()).toBeVisible();
         const stated = await setOf(page, party);
         const change = page.getByRole('button', { name: 'Change' });
-        test.skip((await change.count()) === 0, 'the person may not change the approval');
+        await expect(change).toBeVisible();
         await change.click();
 
         await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
@@ -224,6 +234,8 @@ test.describe('the party approvals tab', () => {
         const found = required(chosen, 'no party of the tenant states a set with rows');
 
         await openApprovals(page, found.party);
+        // The links arrive with the rows, so the count waits for the first row.
+        await expect(approvalsPanel(page).locator('table tbody tr').first()).toBeVisible();
         const link = approvalsPanel(page).getByRole('link').first();
         test.skip((await link.count()) === 0, 'the set draws no link for its type');
         const href = (await link.getAttribute('href')) ?? '';
@@ -268,7 +280,7 @@ test.describe('the party approvals tab', () => {
 
     test('[RS-LIST-17] the pager states the count and starts at fifteen rows', async ({ page }) => {
         const { parties } = await tenantOf(page);
-        const party = required(parties[0], 'the tenant holds no party');
+        const party = required(ownParty(parties), `the tenant holds no ${UK_PARTY}`);
 
         await openApprovals(page, party);
         const panel = approvalsPanel(page);

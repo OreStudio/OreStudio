@@ -8,7 +8,7 @@
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-measures-of-a-curve-with-its-build
-#+pr:
+#+pr: 5478
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -83,7 +83,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5478][#5478]] | [marketdata] Store the pillars of a curve with its build and grade them |
 
 * Review
 

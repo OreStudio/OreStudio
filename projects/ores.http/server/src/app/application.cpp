@@ -49,6 +49,8 @@
 #include "ores.http/routes/iam/browser_session_routes.hpp"
 #include "ores.http/routes/iam/external_sign_in_routes.hpp"
 #include "ores.http/routes/iam/iam_routes.hpp"
+#include "ores.http/routes/iam/oauth_authorization_routes.hpp"
+#include "ores.http/routes/iam/oauth_client_registry.hpp"
 #include "ores.http/routes/iam/session_renewal.hpp"
 #include "ores.http/routes/marketdata/marketdata_routes.hpp"
 #include "ores.http/routes/refdata/refdata_routes.hpp"
@@ -409,6 +411,13 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
 
     // A client that MCP refuses finds ORE's own sign-in from what these publish.
     oauth::register_routes(router, registry);
+
+    http::routes::iam::oauth_client_registry oauth_clients(provider_transport);
+    http::routes::iam::oauth_authorization_routes oauth_authorization(
+        [&oauth_clients](const std::string& id) { return oauth_clients.find(id); },
+        http::routes::iam::oauth_authorization_routes::granting_through(service_nats),
+        std::make_shared<http::routes::iam::oauth_authorizations>());
+    oauth_authorization.register_routes(router, registry);
 
     // Every route states its place in the catalogue an LLM agent walks, so the
     // catalogue is complete by construction: a server with one that does not

@@ -40,6 +40,7 @@ set(files
     "main.cpp"
     "mcp_catalogue_tools_tests.cpp"
     "mcp_endpoint_tests.cpp"
+    "oauth_authorization_request_tests.cpp"
     "oauth_client_document_tests.cpp"
     "oauth_metadata_tests.cpp"
     "oidc_base64url_pkce_tests.cpp"

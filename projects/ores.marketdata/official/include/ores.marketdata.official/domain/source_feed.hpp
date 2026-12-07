@@ -177,6 +177,12 @@ public:
      * sent again from where the store stops, at most @c resend_limit times until the store
      * takes a day of it.
      *
+     * The settle time runs from the last send of any id, not of the lost one. The ingest works
+     * through one queue, so the store may still be behind on an old id while a new one is sent;
+     * a feed that keeps sending therefore delays a resend and never brings one forward. The
+     * limit counts sends without progress: an id of which the store takes a day starts again
+     * at nought, so it is no cap on the sends of an id in all.
+     *
      * @return The response, and in @p resent, when given, how many ids are sent again.
      */
     messaging::adapter_demand_response

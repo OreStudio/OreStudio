@@ -82,7 +82,9 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Confirm a test covers the refusal of a row of another tenant, 42501 | =marketdata_market_observations_write_test.sql= | No change needed | Round 1 of pull request 5465. The test raises a row of another tenant and expects 42501. |
+| 2 | The notify payload states version 0, and a comment sits between the set clauses of the function | =marketdata_market_observations_create.sql= | No change needed | Both come from the generator's template, and the fixing write function has the same two lines. |
+| 3 | Two pgTAP tests do not pass under the administrator role of =compass sql= | =marketdata_market_observations_write_test.sql= | No change needed | The gate's pgtap check runs the file under the test role and passed. |
 
 * Result
 

@@ -20,28 +20,26 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A person opens Market health and reads the health of every asset class, then
-opens a list that exists and reads the health of each line, as the signed-off
-map places them.
+The web can read the produced objects of a party with their health, and the
+counts of the whole set, so the screens of the signed-off map have a read to
+draw.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | The task Read the produced objects of a party with their health. |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
-- Market health is a screen of the Overview group. It draws a ring for all asset classes and one for each class, the measures that are not green by class, and the objects to open with the source of each fault.
-- A count of a ring opens the list of its kind with the health filter set. Market health and Market readiness each link to the other.
-- The published curves, the FX forwards, the published FX surfaces and the published interest rate surfaces each gain the small plot, the Health column and the health strip, and keep their own columns. A count of the strip filters the list, and the address holds the filter.
-- The web has a route for the read of the produced objects.
-- Screen tests cover the loaded, the empty and the failed state of Market health and of the strip.
+- The answer of the list of produced objects counts the whole set the filters select: the objects by asset class, kind and health, and each measure by asset class. The counts ignore the health asked for.
+- The web has a route for the read of the produced objects, and a typed client call.
+- The Market health screen is the task Show the Market health screen. The Health column and the strip of the four lists are the task Show the health of each line on the four lists.
 
 * Plan
 
@@ -74,14 +72,11 @@ title. The task Store the health of a build and read it comes first: until
 it lands, a curve and a forward ladder state no health and no inherited
 issue.
 
-The task is delivered in three pull requests, because it is too much for one
-review.
-
-1. The counts of the whole set in the answer of the list, the web route and
-   the client call. Proved on Acme with the health filter set to red: no
-   object in the page, and counts that add to the 452 objects of the party.
-2. The Market health screen and its card.
-3. The Health column, the small plot and the health strip on the four lists.
+The task as first written also held the Market health screen and the lists.
+That is too much for one review, and the merge of a pull request closes one
+task. So this task keeps the read the screens need, and two tasks take the
+rest: Show the Market health screen, and Show the health of each line on the
+four lists.
 
 * Test Scenarios
 
@@ -111,3 +106,34 @@ via its "Verifies task" field.
 | 5 | No test that the counts follow the kind and the search | =app_produced_object_reader_tests.cpp= | Declined | The counts are taken after those filters in one function, and the test of the kind filter holds the filter. |
 
 * Result
+
+The web can read the produced objects, and the read counts the whole set.
+
+- *The counts.* The answer of =list_produced_objects= states =health_counts=,
+  the objects by asset class, kind and health, and =measure_counts=, each
+  measure by asset class with the objects that state it and the ones not green
+  on it. Both are taken over the set every filter but the health selects, so a
+  screen that shows one health still states the others.
+- *The route.* =POST /api/marketdata/produced-objects= forwards the read. It
+  refuses a filter, a health, a kind or an asset class it does not know before
+  it asks the server.
+- *The client.* =api.producedObjects= is the typed call the screens use.
+
+Proved on the provisioned Acme tenant through the shell command, with the
+health filter set to red: no object in the page, and counts that add to the
+452 objects of the party.
+
+| Kind | Green | Amber | None |
+|------+-------+-------+------|
+| curve | 140 | 12 | 0 |
+| forward ladder | 0 | 16 | 140 |
+| FX volatility surface | 132 | 8 | 0 |
+| interest rate volatility surface | 4 | 0 | 0 |
+
+The measure =forward_jump_worst= is stated by 152 curves and is not green on
+12 of them. No other measure is not green.
+
+Gates: the full build; the reader and propagation suites, 30 cases; the codec
+round trip; the route tests, 47 cases; the web type check; the lint ratchet.
+The route was tested against a stubbed server and was not called through a
+running web server.

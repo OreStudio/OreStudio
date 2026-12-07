@@ -40,6 +40,10 @@ auto& party_fixing_list_lg() {
     return instance;
 }
 
+/// The list's own columns and helpers, named apart from the other units that
+/// build into one translation unit with it.
+namespace party_list {
+
 /// The columns the read states, so a row is read whole or not at all.
 constexpr std::size_t k_request_id = 0;
 constexpr std::size_t k_party_id = 1;
@@ -62,10 +66,13 @@ std::string text_of(const std::optional<std::string>& value) {
 
 }
 
+}
+
 ::ores::marketdata::messaging::list_party_fixing_states_response list_party_fixing_states(
     const ores::database::context& ctx,
     const ::ores::marketdata::messaging::list_party_fixing_states_request& request) {
     using ores::platform::time::datetime;
+    using namespace party_list;
     ::ores::marketdata::messaging::list_party_fixing_states_response resp;
 
     std::optional<boost::uuids::uuid> party = ctx.party_id();

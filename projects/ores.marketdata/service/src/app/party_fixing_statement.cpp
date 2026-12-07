@@ -59,9 +59,8 @@ namespace {
     if (!text.empty() && text.front() == '-')
         text.remove_prefix(1);
     const auto digits = [](std::string_view s) {
-        return !s.empty() && std::ranges::all_of(s, [](unsigned char c) {
-            return std::isdigit(c) != 0;
-        });
+        return !s.empty() &&
+               std::ranges::all_of(s, [](unsigned char c) { return std::isdigit(c) != 0; });
     };
     const auto dot = text.find('.');
     if (dot == std::string_view::npos)
@@ -93,11 +92,33 @@ party_of(const ores::database::context& ctx, const std::string& named, std::stri
         return std::nullopt;
     }
     if (session && *session != party) {
-        refusal = "A fixing is stated for the party you work in, and " + named +
-                  " is another party.";
+        refusal =
+            "A fixing is stated for the party you work in, and " + named + " is another party.";
         return std::nullopt;
     }
     return party;
+}
+
+/**
+ * @brief Holds the subject for the rest of the transaction.
+ *
+ * The rule that one statement waits per subject spans two tables: the state is
+ * the inbox's and the subject is this component's, so no index states it. Two
+ * statements raised at the same instant would both read no waiting request and
+ * both wait. The lock makes the second one read after the first has committed.
+ */
+void lock_subject(const ores::database::context& tx,
+                  const boost::uuids::uuid& party,
+                  const party_fixing_statement& statement) {
+    const auto key = "marketdata.party_fixing:" + tx.tenant_id().to_string() + ":" +
+                     boost::uuids::to_string(party) + ":" + statement.oresmd_uri + ":" +
+                     ores::platform::time::datetime::to_iso8601_date(statement.fixing_date);
+    ores::database::query_builder::execute_parameterized_multi_column_query(
+        tx,
+        "select (pg_advisory_xact_lock(hashtextextended($1, 0)) is null)::text",
+        {key},
+        party_fixing_statement_lg(),
+        "Holding a party, a fixing and a day for one statement");
 }
 
 /**
@@ -105,7 +126,9 @@ party_of(const ores::database::context& ctx, const std::string& named, std::stri
  *
  * One statement waits per subject, so a decider is never asked to choose
  * between two values for one day. A day whose earlier statement was decided may
- * be stated again, which is how a party overrides it.
+ * be stated again, which is how a party overrides it. Call it inside the
+ * transaction that holds the subject, so the answer cannot go stale before the
+ * raise.
  */
 [[nodiscard]] std::optional<std::string>
 waiting_request_of(const ores::database::context& ctx,
@@ -147,6 +170,9 @@ party_fixing_statement_result state_party_fixing(const ores::database::context& 
     if (!party)
         return result;
 
+    // The four rules below are the table's own checks, stated first so the
+    // refusal is in words a person reads. The table stays the authority: a
+    // statement these let through and the table refuses fails the write.
     if (!statement.oresmd_uri.starts_with("oresmd://") ||
         statement.oresmd_uri.find("type=fixing") == std::string::npos) {
         result.message = "Name the fixing by its oresmd address, such as the one a floating leg "
@@ -172,20 +198,13 @@ party_fixing_statement_result state_party_fixing(const ores::database::context& 
         return result;
     }
 
-    if (const auto waiting = waiting_request_of(ctx, *party, statement)) {
-        result.message = "Request " + *waiting +
-                         " already states this fixing for the day and waits on a decider. "
-                         "Withdraw it, or wait for its decision, before stating another value.";
-        return result;
-    }
-
     // The kind, the asker and the rule that may close the raise are read before
     // the transaction opens, as every raise of this service reads them.
     ores::inbox::service::approval_lifecycle reader(ctx);
     const auto kind = reader.kind(std::string(party_fixing_kind_code));
     if (!kind)
-        throw std::runtime_error("No such kind of request: " +
-                                 std::string(party_fixing_kind_code) + ".");
+        throw std::runtime_error("No such kind of request: " + std::string(party_fixing_kind_code) +
+                                 ".");
     const auto me = reader.actor_account_id();
     if (!me)
         throw std::runtime_error("The signed-in account was not found.");
@@ -195,6 +214,15 @@ party_fixing_statement_result state_party_fixing(const ores::database::context& 
     // fixing the store does not hold.
     ores::database::repository::unit_of_work uow(ctx);
     const auto& tx = uow.ctx();
+
+    lock_subject(tx, *party, statement);
+    if (const auto waiting = waiting_request_of(tx, *party, statement)) {
+        result.message = "Request " + *waiting +
+                         " already states this fixing for the day and waits on a decider. "
+                         "Withdraw it, or wait for its decision, before stating another value.";
+        return result;
+    }
+
     const auto raised = ores::inbox::service::approval_lifecycle(tx).raise_under(
         policy, *kind, statement.explanation, *me);
 

@@ -36,7 +36,17 @@
 -- Where the party has an answer in force it is the one returned, and the source
 -- says so. Where a party stated the same day twice, the answer is the request
 -- approved last: the later statement overrides the earlier one and both stay
--- readable as requests. Where the party has none, the platform's answer is
+-- readable as requests. "Approved last" is read from the approval's own
+-- decision and not from the request's row, because any later write to an
+-- approved request moves the row's instant and must not change which statement
+-- the day reads.
+--
+-- The fixings table is tenant-scoped, because the person who authorises a
+-- fixing holds a tenant function and must read the subject. The read is not:
+-- a session that works in parties is answered for those parties alone, so one
+-- party's operations do not read another party's value by naming its id. A
+-- session bound to no party, a tenant function or a service, reads any party
+-- of its tenant. Where the party has none, the platform's answer is
 -- returned, found as the fixing-days function finds it: the series by plain
 -- equality on the address, the installation's series before any other, and
 -- row-level security deciding which series the session sees.
@@ -67,10 +77,19 @@ begin
      and r.valid_to = ores_utility_infinity_timestamp_fn()
     where pf.tenant_id = p_tenant_id
       and pf.party_id = p_party_id
+      and (ores_iam_visible_party_ids_fn() is null
+           or pf.party_id = any(ores_iam_visible_party_ids_fn()))
       and pf.oresmd_uri = p_oresmd_uri
       and pf.fixing_date = p_fixing_date
       and pf.valid_to = ores_utility_infinity_timestamp_fn()
-    order by r.valid_from desc, pf.request_id
+    order by (select max(d.decided_at)
+                from ores_inbox_approval_decisions_tbl d
+               where d.tenant_id = r.tenant_id
+                 and d.request_id = r.id
+                 and d.decision_code = 'approve'
+                 and d.valid_to = ores_utility_infinity_timestamp_fn()) desc nulls last,
+             r.valid_from desc,
+             pf.request_id
     limit 1;
 
     if found then

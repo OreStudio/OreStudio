@@ -39,7 +39,7 @@
 
 begin;
 
-select plan(11);
+select plan(13);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -93,6 +93,15 @@ values (
     'user', 'pgtap-party-fixing-maker', 'pgtap-party-fixing-maker@example.org', false,
     current_user, current_user, 'system.test', 'Party fixing pgTAP fixture');
 
+-- The second person, who authorises them.
+insert into ores_iam_accounts_tbl (
+    id, tenant_id, version, account_type, username, email, shared,
+    modified_by, performed_by, change_reason_code, change_commentary)
+values (
+    '00000000-0000-0000-0000-0000000a5002', ores_utility_system_tenant_id_fn(), 0,
+    'user', 'pgtap-party-fixing-checker', 'pgtap-party-fixing-checker@example.org', false,
+    current_user, current_user, 'system.test', 'Party fixing pgTAP fixture');
+
 -- The platform's series, and the one day it holds.
 insert into ores_marketdata_market_series_tbl (id, tenant_id, version, party_id,
     oresmd_uri, series_subclass, probability_measure, provider_code, derivation_kind,
@@ -111,7 +120,7 @@ values (gen_random_uuid(), ores_utility_system_tenant_id_fn(),
     date '2031-01-05', '0.0425', 'pgtap-party-fixing');
 
 -- A request in a given state, and the fixing it details.
-create function pg_temp.state_fixing(p_request uuid, p_state text, p_party uuid,
+create or replace function pg_temp.state_fixing(p_request uuid, p_state text, p_party uuid,
     p_day date, p_value text) returns void as $$
 begin
     insert into ores_inbox_approval_requests_tbl (id, tenant_id, version, kind_code,
@@ -135,7 +144,7 @@ end;
 $$ language plpgsql;
 
 -- The request moves to another state, as a decision moves it.
-create function pg_temp.move_request(p_request uuid, p_state text) returns void as $$
+create or replace function pg_temp.move_request(p_request uuid, p_state text) returns void as $$
 begin
     insert into ores_inbox_approval_requests_tbl (id, tenant_id, version, kind_code,
         state_code, requested_by, requested_at, reason, modified_by, performed_by,
@@ -144,10 +153,20 @@ begin
         reason, current_user, current_user, 'system.test', 'Party fixing pgTAP fixture'
     from ores_inbox_approval_requests_tbl
     where id = p_request and valid_to = ores_utility_infinity_timestamp_fn();
+
+    if p_state = 'approved' then
+        insert into ores_inbox_approval_decisions_tbl (id, tenant_id, version,
+            request_id, decision_code, decided_by, decided_at, comment,
+            modified_by, performed_by, change_reason_code, change_commentary)
+        values (gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0,
+            p_request, 'approve', '00000000-0000-0000-0000-0000000a5002',
+            clock_timestamp(), 'The page shows this value.',
+            current_user, current_user, 'system.test', 'Party fixing pgTAP fixture');
+    end if;
 end;
 $$ language plpgsql;
 
-create function pg_temp.reads(p_party uuid, p_day date) returns text as $$
+create or replace function pg_temp.reads(p_party uuid, p_day date) returns text as $$
     select coalesce(
         (select source || ':' || value
            from ores_marketdata_party_fixing_fn(ores_utility_system_tenant_id_fn(),
@@ -190,8 +209,9 @@ select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0cab', date '2031-03-05
     'one party''s fixing is not another party''s');
 
 -- The party overrides the platform's own value for a day the platform holds.
-select pg_temp.state_fixing('00000000-0000-0000-0000-0000000a7002', 'approved',
+select pg_temp.state_fixing('00000000-0000-0000-0000-0000000a7002', 'waiting',
     '00000000-0000-0000-0000-0000000a0bad', date '2031-01-05', '0.0419');
+select pg_temp.move_request('00000000-0000-0000-0000-0000000a7002', 'approved');
 
 select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-01-05'),
     'party:0.0419',
@@ -213,12 +233,37 @@ select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-01-05
     'a fixing whose request is no longer approved is out of force in the same act');
 
 -- A second statement for the day already stated, authorised later.
-select pg_temp.state_fixing('00000000-0000-0000-0000-0000000a7003', 'approved',
+select pg_temp.state_fixing('00000000-0000-0000-0000-0000000a7003', 'waiting',
     '00000000-0000-0000-0000-0000000a0bad', date '2031-03-05', '0.0433');
+select pg_temp.move_request('00000000-0000-0000-0000-0000000a7003', 'approved');
 
 select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
     'party:0.0433',
     'of two authorised statements for one day, the one authorised last is read');
+
+-- The earlier request is written again after the later one was authorised, as
+-- a comment or a metadata touch writes it. Its row is now the newer of the two.
+insert into ores_inbox_approval_requests_tbl (id, tenant_id, version, kind_code,
+    state_code, requested_by, requested_at, reason, modified_by, performed_by,
+    change_reason_code, change_commentary)
+select id, tenant_id, version, kind_code, state_code, requested_by, requested_at,
+    reason, current_user, current_user, 'system.test', 'Party fixing pgTAP fixture'
+from ores_inbox_approval_requests_tbl
+where id = '00000000-0000-0000-0000-0000000a7001'
+  and valid_to = ores_utility_infinity_timestamp_fn();
+
+select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
+    'party:0.0433',
+    'a later write to an authorised request does not change which statement is read');
+
+-- A session that works in another party names this party's id.
+select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0cab}', true);
+
+select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
+    'none',
+    'a session that works in another party does not read this party''s fixing');
+
+select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0bad,00000000-0000-0000-0000-0000000a0bee,00000000-0000-0000-0000-0000000a0cab}', true);
 
 select throws_ok(
     $$ select pg_temp.state_fixing('00000000-0000-0000-0000-0000000a7004', 'waiting',

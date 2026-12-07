@@ -45,7 +45,8 @@ namespace {
 constexpr const char* party_fixing_tags = "[party_fixing_statement]";
 
 /// A fixing no seeded series answers, so every value the read returns is the party's.
-constexpr const char* fixing_address = "oresmd://ir/TST?type=fixing&index=ibor&name=STATED&tenor=1M";
+constexpr const char* fixing_address =
+    "oresmd://ir/TST?type=fixing&index=ibor&name=STATED&tenor=1M";
 
 [[nodiscard]] auto& test_lg() {
     static auto instance = ores::logging::make_logger("ores.marketdata.tests.party_fixing");
@@ -198,8 +199,9 @@ TEST_CASE("a_stated_fixing_is_recorded_against_the_party_and_the_person", party_
     const auto stated = state_party_fixing(*f.party, f.statement());
     REQUIRE(stated.success);
 
-    const auto stored = ores::marketdata::repository::party_fixing_repository{}
-                            .read_latest_by_request(*f.party, stated.request_id);
+    const auto stored =
+        ores::marketdata::repository::party_fixing_repository{}.read_latest_by_request(
+            *f.party, stated.request_id);
     REQUIRE(stored.has_value());
     CHECK(stored->party_id == f.party_id);
     CHECK(stored->oresmd_uri == fixing_address);

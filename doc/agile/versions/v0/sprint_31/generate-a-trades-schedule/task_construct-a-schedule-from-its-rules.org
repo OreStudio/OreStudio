@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/construct-a-schedule-from-its-rules
-#+pr:
+#+pr: 5499
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -133,7 +133,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5499][#5499]] | [analytics] Construct the schedules of many legs in three passes |
 
 * Review
 

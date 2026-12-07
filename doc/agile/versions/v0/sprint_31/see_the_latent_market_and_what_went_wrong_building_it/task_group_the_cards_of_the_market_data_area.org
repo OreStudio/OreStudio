@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/group-the-cards-of-the-market-data-area
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A person opens Market data and reads its cards in five named groups.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
-| Waiting on   | The sign-off of the task Map the market data screens and place health on them. |
-| Next         | Begin implementation.                  |
+| Now          | Nothing. |
+| Waiting on   | Nothing. The product owner signed the map off on 2026-12-07. |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -85,3 +85,32 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The Market data page draws its cards in the five groups of the map.
+
+| Group | Cards |
+|-------+-------|
+| Overview | Market data readiness |
+| What we build | Published curves, FX forward ladder, Published FX surfaces, Published IR surfaces, Publications, Curve evolution, Curve analytics |
+| What arrives | Quotes, FX montage, Rate ladder, Fixing observations, Public rates, Find an instrument |
+| How we build | Curve blueprints, Calibration, Identity shapes |
+| Where it comes from | Simulated market, Subscriptions, Connectivity |
+
+- *One statement of the groups.* =cards.ts= declares the groups, and the flat
+  list of the area's cards is made from them, so a card cannot be in the area
+  and in no group. A test holds that each card is in one group only.
+- *The rule of the reads is kept.* A group draws the cards a person may open,
+  and a group with none is not drawn.
+- *The other areas are not changed.* An area with no groups draws one run of
+  cards with no heading, as before.
+- *The names* are in English, French and Portuguese.
+
+Two cards of the map are not here. Market health does not exist yet; the task
+Show the health view and the lists adds it to Overview. Curve analytics still
+has its card, under What we build, until the task Fold the curve analytics
+into the page of a curve removes it.
+
+Gates: the type check is clean; the web suite passes, 238 files and 2984
+tests, with three new screen tests of the groups and two of the card table.
+The page was not opened in a browser: the screen tests read the markup the
+component renders.

@@ -165,16 +165,30 @@ TEST_CASE("an interest rate surface with a cell that lacks a level is read as am
     CHECK(object.measures.size() == 4);
 }
 
-TEST_CASE("a surface whose calibration cannot be read is red and says so", produced_object_tags) {
+TEST_CASE("a surface whose calibration is not legible is red and says so", produced_object_tags) {
     auto facts = fx_surface_facts();
     facts.fits = "";
-    const auto missing_record = produced_object_of(facts);
-    CHECK(missing_record.health == "red");
-    REQUIRE(missing_record.measures.size() == 1);
-    CHECK(missing_record.measures.front().code == "calibration_record_legible");
+    const auto partial_record = produced_object_of(facts);
+    CHECK(partial_record.health == "red");
+    REQUIRE(partial_record.measures.size() == 1);
+    CHECK(partial_record.measures.front().code == "calibration_record_legible");
 
     facts.fits = "not json";
     CHECK(produced_object_of(facts).health == "red");
+}
+
+TEST_CASE("a surface whose calibration record the session cannot see states no health",
+          produced_object_tags) {
+    auto facts = fx_surface_facts();
+    facts.fits = "";
+    facts.violations = "";
+    facts.missing = "";
+    const auto unseen = produced_object_of(facts);
+    CHECK(unseen.health == "none");
+    CHECK(unseen.measures.empty());
+
+    facts.kind = derived_kind::ir_vol_surface;
+    CHECK(produced_object_of(facts).health == "none");
 }
 
 TEST_CASE("a curve and a forward ladder state no measure and answer the health none",

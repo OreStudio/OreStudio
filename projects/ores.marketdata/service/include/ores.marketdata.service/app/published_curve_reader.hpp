@@ -63,6 +63,15 @@ namespace messaging = ores::marketdata::messaging;
  * total is the size of the whole filtered set, so a screen pages without a
  * second read.
  */
+/**
+ * @brief The name of a curve: the curve id its output series carries, and the
+ * whole key of the series when it holds none.
+ *
+ * Every read that names a curve uses this, so a curve has one name on every
+ * screen.
+ */
+std::string curve_name_of(const std::string& series_uri);
+
 messaging::list_published_curves_response
 list_published_curves(const ores::database::context& ctx,
                       const messaging::list_published_curves_request& request);

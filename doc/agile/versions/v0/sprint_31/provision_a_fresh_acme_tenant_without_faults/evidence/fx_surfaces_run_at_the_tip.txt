@@ -1,0 +1,44 @@
+Fresh Acme provisioning, 2026-12-07, at the tip of feature/give-every-party-its-fx-surface-blueprints with the review fixes in the working tree.
+Load average at the end of the run: 8.33 on 8 cores.
+
+== provisioning output: the surface steps ==
+info: published 38 of 38 curve(s)
+[11/17] give_party_surface_blueprints: in_progress
+[11/17] give_party_surface_blueprints: completed
+[13/17] publish_party_surfaces: in_progress
+[13/17] publish_party_surfaces: completed
+info: Acme Corporation Plc: published 36 of 36 surface(s)
+info: ACME Corporation UK plc: published 36 of 36 surface(s)
+info: ACME Corporation US Inc: published 36 of 36 surface(s)
+info: ACME Corporation HK Ltd: published 36 of 36 surface(s)
+
+== workflow engine: steps 10 and 12 ==
+step 10 (give_party_surface_blueprints)	state=in_progress	2026-12-07 04:03:54
+step 10 (give_party_surface_blueprints)	state=in_progress->completed	2026-12-07 04:06:29
+step 12 (publish_party_surfaces)	state=in_progress	2026-12-07 04:06:54
+step 12 (publish_party_surfaces)	state=in_progress->completed	
+
+== marketdata service: the blueprint step ==
+2026-12-07 04:03:52.673749 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 1s
+2026-12-07 04:03:53.687420 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 2s
+2026-12-07 04:03:55.701008 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 4s
+2026-12-07 04:03:59.727398 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 8s
+2026-12-07 04:04:07.742632 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 16s
+2026-12-07 04:04:23.759348 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:04:53.774456 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:05:23.789438 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:05:53.811347 surface_blueprints: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes and 0 for a source that refuses, asking again in 30s
+2026-12-07 04:06:25.220955 surface_blueprints: Acme Corporation Plc: 35 written, 35 held, 0 waiting, 0 refused
+2026-12-07 04:06:26.607173 surface_blueprints: ACME Corporation UK plc: 35 written, 35 held, 0 waiting, 0 refused
+2026-12-07 04:06:28.169844 surface_blueprints: ACME Corporation US Inc: 35 written, 35 held, 0 waiting, 0 refused
+2026-12-07 04:06:29.937204 surface_blueprints: ACME Corporation HK Ltd: 35 written, 35 held, 0 waiting, 0 refused
+
+== marketdata service: stage times for each party ==
+2026-12-07 04:06:36.071557 vice] Wrote 35 surface(s): 35 claim(s) in 0.042s, 2275 observation(s) in 1.588s, the shapes in 0.277s, 2275 lineage row(s) in 1.039s, the records in 0.037s and the commit in 0.009s.
+2026-12-07 04:06:36.072787 vice] Calibrated 35 of 35 surface(s): the reads took 0.444s, the fits 1.275s, the rows 0.073s and the write 2.994s.
+2026-12-07 04:06:42.095905 vice] Wrote 35 surface(s): 35 claim(s) in 0.030s, 2275 observation(s) in 1.294s, the shapes in 0.159s, 2275 lineage row(s) in 0.848s, the records in 0.026s and the commit in 0.004s.
+2026-12-07 04:06:42.096724 vice] Calibrated 35 of 35 surface(s): the reads took 0.279s, the fits 1.178s, the rows 0.061s and the write 2.362s.
+2026-12-07 04:06:47.859914 vice] Wrote 35 surface(s): 35 claim(s) in 0.033s, 2275 observation(s) in 1.368s, the shapes in 0.143s, 2275 lineage row(s) in 0.842s, the records in 0.024s and the commit in 0.004s.
+2026-12-07 04:06:47.860753 vice] Calibrated 35 of 35 surface(s): the reads took 0.232s, the fits 1.202s, the rows 0.074s and the write 2.415s.
+2026-12-07 04:06:53.402966 vice] Wrote 35 surface(s): 35 claim(s) in 0.030s, 2275 observation(s) in 1.273s, the shapes in 0.155s, 2275 lineage row(s) in 0.830s, the records in 0.022s and the commit in 0.018s.
+2026-12-07 04:06:53.403762 vice] Calibrated 35 of 35 surface(s): the reads took 0.194s, the fits 1.184s, the rows 0.058s and the write 2.329s.

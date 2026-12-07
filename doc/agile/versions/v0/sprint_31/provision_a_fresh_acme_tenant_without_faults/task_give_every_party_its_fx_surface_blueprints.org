@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :marketdata:surfaces:provisioning:provision_a_fresh_acme_tenant_without_faults:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
-#+blocked_on: PR 5453, which seeds the public FX history from a DQ snapshot
-#+blocked_since: 2026-12-06
+#+branch: feature/give-every-party-its-fx-surface-blueprints
+#+pr: 5463
+#+blocked_on: none
+#+blocked_since:
 #+created: 2026-12-06
-#+updated: 2026-12-06
-#+environment: merry_newton
+#+updated: 2026-12-07
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A fresh Acme provisioning gives every party its FX surface blueprints and publis
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | DONE                              |
 | Parent story | [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]] |
-| Now          | Not yet started.                       |
+| Now          | The pull request is in review. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Address the review and merge. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -39,9 +39,31 @@ A fresh Acme provisioning gives every party its FX surface blueprints and publis
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The six surfaces a fresh provisioning held back had three causes, and each took its own change. A
+wider tolerance was ruled out.
+
+1. *The search.* The SSVI fit ran a Nelder-Mead search over the three shared parameters, with
+   each expiry's ATM total variance fitted inside it by a search in one dimension. For GBPUSD and
+   NZDUSD it ended on a flat smile. The fit is now one least-squares problem over the shared
+   parameters and every ATM total variance together, solved by the Levenberg-Marquardt method in
+   =math/levenberg_marquardt.hpp=, from three starts. On the 140 fits of a provisioning the first
+   start alone reaches the lowest sum of squares every time; the other two guard a second basin.
+2. *The clip.* EURTRY's derived quotes stated a negative butterfly, which the SSVI surface cannot
+   hold, because a few days of crisis carried the fourth moment of its returns. The shape is now
+   read from the returns held to the median plus or minus eight robust standard deviations, with
+   a return beyond the band moved to its edge. The level reads the returns as they are. The clip
+   is in the shared measurement, so the quotes of a day and the stored history use one rule.
+3. *The decay.* AUDCHF, AUDJPY and USDMXN missed at the one-week wings because the derived shape
+   faded with the expiry as independent days do, faster than the surface can follow. The scaling
+   now carries a decay exponent, set to 0.85. The exponent is a compromise and not an estimate:
+   the history asks for about 0.3 to 0.4, and the surface holds every pair only between 0.775 and
+   0.90.
+
+The surface step was then made fast, because thirteen starts of the first attempt took it to 29
+minutes. The step calibrates a party's surfaces as one batch: the reads, then every fit with no
+store touched, then the rows, then one write. Three starts in place of thirteen, three readings
+of an expiry for its Jacobian in place of eight, and Newton's method for the strike of a
+premium-adjusted delta took the 140 fits from about 140 seconds of processor time to 6.6.
 
 * Measurements
 
@@ -53,11 +75,47 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
+The command of each provisioning row is the environment cycle: =compass build=, =compass
+services stop=, =compass db recreate -y -k=, =compass vault provision=, =compass services start=,
+then the shell script =how_do_i_provision_the_system_with_acme_corporation_holding_group.ores=.
+Each row is at =dfc18abcce= plus the working tree of this branch at the stage named, except the
+first, which the capture of the six hold-backs measured. The machine carried other environments'
+builds throughout, with a load average between 10 and 50 on 8 cores, so a step time is not
+comparable between runs. Only the last provisioning row has an evidence file; the others were
+read from the provisioning output of their runs.
+
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| FX surfaces published for each party, before any change | 29 of 35; AUDCHF, AUDJPY, EURTRY, GBPUSD, NZDUSD and USDMXN held back | the cycle | =3ebd9c2bb8= and =44a55877e4= |
+| The same, joint search from thirteen starts, four lanes | 31 of 35; the surface step took 2 min 2 s | the cycle | =dfc18abcce= and the tree |
+| The same, joint search from three starts, as a batch | 31 of 35; the surface step took 25 s; for each party the fits 1.5 to 1.6 s and the write 2.1 to 2.4 s | the cycle | =dfc18abcce= and the tree |
+| The same, with the clip at 8 | 32 of 35; AUDCHF 0.001148, AUDJPY 0.001034 and USDMXN 0.001028 held back | the cycle | =dfc18abcce= and the tree |
+| The same, with the clip at 8 and the decay at 0.85 | 35 of 35; the surface step took 49 s at a load average of 28; for each party the fits 3.2 to 5.4 s and the write 3.2 to 3.5 s | the cycle; =evidence/fx_surfaces_clip_decay_run.txt= | =dfc18abcce= and the tree |
+| Blueprints given at a load average of 14, before the step asked a refusing source again | none of 140: the step read the source's refusals 20 s after the source had stopped refusing | the cycle; =evidence/fx_blueprints_refused_before_the_fixings_arrived.txt= | =005149f3a6= and the tree |
+| Surfaces published for each party at the tip, at a load average of 8 | 36 of 36, both steps with no warning; the surface step took 25 s; for each party the fits 1.2 to 1.3 s and the write 2.3 to 3.0 s | the cycle; =evidence/fx_surfaces_run_at_the_tip.txt= | =005149f3a6= and the tree |
+| Blueprints given when the first party met 35 refusals | 140 of 140: the step asked again for about three minutes, the refusals cleared, and each party published 36 of 36 with no warning | the cycle; =evidence/fx_blueprints_given_after_a_refusal.txt= | =c37cecd115= and the tree |
+| Processor time of the 140 fits of a provisioning | about 140 s with thirteen starts; 6.6 s with three starts and the Newton strike; median fit 44 ms | a replay of the captured requests through =calibrate_ssvi= | =dfc18abcce= and the tree |
+| Largest difference in rho, eta, gamma or the largest pillar error between thirteen starts and three | 0.000011 over 137 fits | the same replay | =dfc18abcce= and the tree |
+| Largest pillar error over 34 surfaces by decay exponent, clip at 8 | 1.00: 0.00115; 0.90: 0.00094; 0.85: 0.00081; 0.80: 0.00093; 0.75: 0.00104; 0.50: 0.00324 | the captured returns derived and fitted offline for each exponent | =dfc18abcce= and the tree |
+| Decay exponent of the excess kurtosis of overlapping n-day returns, median over 35 pairs | 0.28 from 1 to 21 days; 0.40 from 1 to 63 days | a least-squares slope of log kurtosis on log days over the captured returns, held to the band | =dfc18abcce= and the tree |
+
+The offline replay and its captures were temporary code and are not in the tree, so the last four
+rows cannot be rerun from it.
 
 * Notes
+
+- The live derivation reads 2,554 returns for each pair, about ten years, and not the whole ECB
+  history of 7,150. Returns rebuilt from the exported fixings did not reproduce the live quotes,
+  so the offline experiment read the returns captured from the feed, with which it reproduced 34
+  of 35 surfaces exactly.
+- A party's 36th surface is the USD swaption surface, which is not an FX surface and never joins
+  the batch. It published in every run but the last, where the stored par yield history ended on
+  two different days. This task changes no code on that path.
+  [[id:283828E6-AE6F-40AA-B553-7D5CE563A3F0][The USD swaption surface is not published when the par yield history stops mid day]] records it.
+- The exponent of the decay is a compromise: [[id:7694E663-8402-4DBE-9E9B-23BC804407F4][The derived FX shape fades faster than the history does]].
+- The write of a party's candidates is now as large as its fits: [[id:7CD01511-4AB4-458A-ABF2-8B238CBE6134][Write a set of candidate surfaces with set writes]].
+- =compass task start= with the task's slug answered "No task matching" after =compass index= and
+  =compass index --org-roam-db-sync=; the task's id worked.
 
 * Test Scenarios
 
@@ -74,12 +132,74 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5463][#5463]] | [analytics,marketdata] Publish every FX surface of a party on a fresh provisioning |
 
 * Review
 
+Local review, 2026-12-07, before the pull request.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The batch kept the store retry for the first read only; the path it replaced offered the whole of a surface again when the pool was full. | =fx_vol_surface_calibration_service.cpp= | Accept | Each read, and the write, is offered again up to three times. |
+| 2 | The MINPACK comparison used Catch2 sections, which the checklist rules out. | =levenberg_marquardt_tests.cpp= | Accept | Two test cases. |
+| 3 | A comment named the Jacobian's difference central; it is a forward difference. | =ssvi_calibration_engine.cpp= | Accept | Comment corrected. |
+| 4 | The capture of the write stage said the rows go to the store one at a time, which nobody read. | =write_a_set_of_candidate_surfaces_with_set_writes.org= | Accept | The capture states what was measured and what was not read. |
+| 5 | =calibrate_ssvi_batch= is a loop over =calibrate_ssvi= and shares no work between surfaces. | =ssvi_calibration_engine.cpp= | Decline | It is the seam the service's fit stage calls, with no store in it; the fits are 3 to 5 s of a party's step. |
+| 6 | The new tests log no system under test, which the checklist asks of a test case. | =levenberg_marquardt_tests.cpp= | Decline | The other tests of the quant math facet do not log either; the cases check numbers and hold no object to print. |
+
+Review of pull request 5463 by =claude[bot]=, 2026-12-07. No blocking defect.
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The retry of a refused set, one surface at a time, may write a row twice unless the set write is atomic. | =fx_vol_surface_calibration_service.cpp= | Accept | The write is one unit of work, which rolls back unless it commits. The comment of =store= now says so. |
+| 2 | =calibrate_ssvi_batch= runs in sequence, which its name does not say. | =ssvi_calibration_engine.hpp= | Accept | The header says the fits run one after another on the caller's thread. |
+| 3 | The decay exponent has a thin margin; pin AUDCHF, AUDJPY and USDMXN in a regression test. | =fx_vol_derivation_tests.cpp= | Decline | The three pairs pass on the ECB history the feed reads, 2,554 returns a pair, which is not in the tree as a fixture. The provisioning run is the check, and the capture on the decay exponent owns the margin. |
+| 4 | The median of an even sample is the upper middle value; say so. | =return_moments.hpp= | Decline | The header of =robust_limits= already states it. |
+| 5 | The search reports converged when the damping is exhausted, which also covers a search whose every trial point fails. | =levenberg_marquardt.hpp= | Accept | The comment of =converged= states the limit. |
+| 6 | No test covers a strike search that leaves Newton's method for the bracketed search. | =fx_delta_tests.cpp= | Accept | A test asks for call deltas up to 0.999 of the largest a strike reaches, and put deltas beyond one, at three volatilities. |
+| 7 | Run the provisioning again at the tip before merge. | | Accept | The run found that the blueprint step read a stale refusal as final and gave no blueprint. The step now asks a refusing source again for three minutes, and a second run at the tip is clean. |
+
+Second review of pull request 5463 by =claude[bot]=, 2026-12-07, of the commits since the first.
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The time a refusal is asked again is set once for the step, so a party after a long wait has none left. | =provisioning_step_handler.hpp= | Accept | The time runs from the instant each party first meets a refusal. |
+| 2 | The backoff can end past the refusal window; harmless, but say so. | =provisioning_step_handler.hpp= | Accept | A comment says one more plan follows the wait. |
+| 3 | The unit test proves the rule and not that the loop reads the source again. | | Accept | No fake source was built. A fresh provisioning met 35 refusals and gave all 140 blueprints, which is the loop at work. |
+| 4 | The comment states the announce interval as a minute, which the code does not read. | =provisioning_step_handler.hpp= | Accept | The comment says the source sets the interval and the three minutes are not read from it. |
 
 * Result
+
+A fresh Acme provisioning publishes all 35 FX surfaces of each of the four parties, where it
+published 29 and held back six (=evidence/fx_surfaces_clip_decay_run.txt=). The tolerance is
+unchanged at 0.001 in volatility.
+
+- The SSVI fit is one least-squares problem solved by a Levenberg-Marquardt search that the
+  quant maths library now holds, with tests that compare it with Eigen's port of MINPACK.
+- The derived shape is read from returns held to a robust band, and fades with a decay exponent
+  of 0.85.
+- A party's surfaces are calibrated as one batch, in stages, with one write. The surface step
+  took 49 s for four parties on a loaded machine.
+
+The acceptance is met in the last run, at the tip: =give_party_surface_blueprints= and
+=publish_party_surfaces= both complete with no warning, and each party publishes 36 of 36
+surfaces (=evidence/fx_surfaces_run_at_the_tip.txt=).
+
+Two faults showed on the way and neither is closed by a run that happened to miss it.
+- The run before it gave no blueprint at all. The derived source refuses every pair while the
+  system party holds one publisher's fixings only, and the service learns that the source no
+  longer refuses at the source's next announce, up to a minute later. The step read a refusal as
+  final. It now asks a refusing source again for three minutes from the instant a party first
+  meets a refusal. A later run met 35 refusals at the first party, asked again, and gave all 140
+  blueprints (=evidence/fx_blueprints_given_after_a_refusal.txt=).
+- The first run of the day left the USD swaption surface unpublished, because the stored par
+  yield history ended on two different days. This task changes no code on that path, and the
+  capture
+  [[id:283828E6-AE6F-40AA-B553-7D5CE563A3F0][The USD swaption surface is not published when the par yield history stops mid day]]
+  records it. The last run published it.
+
+Two limits stand. The decay exponent is a compromise with a thin margin, the largest pillar
+error being 0.00081 against 0.001
+([[id:7694E663-8402-4DBE-9E9B-23BC804407F4][The derived FX shape fades faster than the history does]]).
+The write of a party's candidates takes about 3 s
+([[id:7CD01511-4AB4-458A-ABF2-8B238CBE6134][Write a set of candidate surfaces with set writes]]).

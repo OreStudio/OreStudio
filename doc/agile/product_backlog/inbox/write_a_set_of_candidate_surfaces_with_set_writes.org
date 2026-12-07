@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID: 7CD01511-4AB4-458A-ABF2-8B238CBE6134
+:END:
+#+title: Write a set of candidate surfaces with set writes
+#+description: The write of a party's 35 candidate FX surfaces takes about 2 to 3 seconds and is the largest stage of the surface step after the fits: 2,275 observations take 1.7 s and 2,275 lineage rows 1.0 s.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:performance:database:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The write of a party's candidate FX surfaces costs a fraction of a second. Today =store= in
+=fx_vol_surface_calibration_service.cpp= hands the observations and the lineage rows to their
+repositories as vectors inside one unit of work, and the two calls take 2.7 s between them. What
+the repositories send to the store for a vector was not read: a statement for each row, or the
+shape check and the manual point guard that run before the insert, are both candidates.
+
+* Why
+
+Measured 2026-12-07 by [[id:5DC5002A-4D46-47B5-A0EA-D8D46A136ABA][Give every party its FX surface blueprints]] on a fresh Acme provisioning, for each of four parties,
+at a load average of 28 on 8 cores:
+
+| Part of the write | Rows | Time |
+|-------------------+------+------|
+| Observations | 2,275 | 1.7 to 1.8 s |
+| Lineage | 2,275 | 1.0 to 1.1 s |
+| Shapes | 35 surfaces | 0.3 to 0.6 s |
+| Claims, records and the commit | 35 | under 0.1 s each |
+
+The write takes 3.2 to 3.5 s of a party's 9 to 12 s, against 3.2 to 5.4 s for the 35 fits. The code generator has bulk
+support, =:set_write:=; whether the two repositories use it was not checked.
+
+* References
+
+- =doc/agile/versions/v0/sprint_31/provision_a_fresh_acme_tenant_without_faults/evidence/fx_surfaces_clip_decay_run.txt=, section "marketdata service".
+- =projects/ores.marketdata/service/src/app/fx_vol_surface_calibration_service.cpp=
+
+* See also
+
+- [[id:E58DC482-D323-4409-9F6D-F3DF017D1BC9][Provision a fresh Acme tenant without faults]]

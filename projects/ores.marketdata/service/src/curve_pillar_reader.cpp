@@ -219,6 +219,8 @@ read_pillar_rates(const curve_market_snapshot& snapshot,
                 if (datum::text_of(named->at(datum::field::term)) != term)
                     continue;
                 out.rates_by_point_id.insert_or_assign(p.end_tenor_code, observation_value(obs));
+                out.observed_at_by_point_id.insert_or_assign(p.end_tenor_code,
+                                                             obs.observation_datetime);
                 found = true;
             }
         }

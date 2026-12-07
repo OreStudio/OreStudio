@@ -139,6 +139,7 @@ struct curve_computation final {
     ores::refdata::domain::ir_curve_bootstrap_config config;
     std::vector<ores::analytics::quant::service::bootstrapped_point> points;
     std::vector<std::string> source_series_ids;
+    std::vector<curve_pillar> health_pillars;
 };
 
 std::expected<curve_computation, curve_deferral>
@@ -227,6 +228,11 @@ compute_curve(const ores::database::context& ctx,
                                  (discount_config ? discount_config->name : std::string{}) +
                                  "', which does not cover it: " + e.what());
     }
+    out.health_pillars = curve_pillars_of(out.points,
+                                          raw.observed_at_by_point_id,
+                                          day_count_convention,
+                                          std::chrono::year_month_day{horizon},
+                                          as_of);
     return out;
 }
 
@@ -256,6 +262,21 @@ curve_republish_service::compute(const context& ctx,
         return std::unexpected(std::move(computed.error()));
     }
     return std::move(computed->points);
+}
+
+std::vector<curve_pillar>
+curve_republish_service::health_pillars(const context& ctx,
+                                        const boost::uuids::uuid& bootstrap_config_id,
+                                        std::chrono::system_clock::time_point as_of) {
+    try {
+        auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
+        if (computed)
+            return std::move(computed->health_pillars);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), warn) << "The health pillars of bootstrap config " << bootstrap_config_id
+                                 << " are not stated: " << e.what();
+    }
+    return {};
 }
 
 std::expected<void, curve_deferral>

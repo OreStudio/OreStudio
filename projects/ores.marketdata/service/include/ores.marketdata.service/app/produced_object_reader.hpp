@@ -33,8 +33,9 @@ namespace ores::marketdata::service::app {
  * @brief What the store states of one set in use, before it is graded.
  *
  * The four kinds answer through one shape, so the grading and the paging are
- * written once. The fit facts are the calibration's own JSON, and are empty for
- * a kind whose build states no measure.
+ * written once. The fit facts are the calibration's own JSON for a surface and
+ * the stored pillars for a curve, and are empty for a kind whose build states
+ * no measure.
  */
 struct produced_object_facts final {
     /// A produced object of the same party that the object reads.
@@ -73,9 +74,11 @@ ORES_MARKETDATA_SERVICE_EXPORT std::string_view produced_asset_class(derived_kin
 /**
  * @brief One set in use as the wire states it, with the health of its build.
  *
- * A surface is graded from its calibration. A curve and a forward ladder state
- * no measure yet, and answer the health none. Fit facts that cannot be read
- * make the object red: a build whose record is not legible is not one to trust.
+ * A surface is graded from its calibration, and a curve from the pillars its
+ * publish stored. A forward ladder states no measure, and so does a curve
+ * whose publish stored no pillar: both answer the health none. Facts that
+ * cannot be read make the object red: a build whose record is not legible is
+ * not one to trust.
  */
 ORES_MARKETDATA_SERVICE_EXPORT messaging::produced_object
 produced_object_of(const produced_object_facts& facts);

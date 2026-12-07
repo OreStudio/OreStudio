@@ -456,4 +456,41 @@ curve_pillars_of(const messaging::get_curve_analytics_response& analytics) {
     return pillars;
 }
 
+std::vector<curve_pillar>
+curve_pillars_of(std::span<const ores::analytics::quant::service::bootstrapped_point> points,
+                 const std::unordered_map<std::string, std::chrono::system_clock::time_point>&
+                     observed_at_by_point_id,
+                 ores::analytics::quant::service::day_count_convention_code day_count,
+                 std::chrono::year_month_day start,
+                 std::chrono::system_clock::time_point as_of) {
+    std::vector<curve_pillar> pillars;
+    pillars.reserve(points.size());
+    std::optional<double> previous_zero;
+    std::optional<double> previous_tau;
+    for (const auto& point : points) {
+        const auto tau = ores::analytics::quant::service::day_count_calculator::year_fraction(
+            start, point.date, day_count);
+        curve_pillar pillar{.tenor = point.point_id,
+                            .year_fraction = tau,
+                            .discount_factor = point.discount_factor};
+        if (point.discount_factor > 0.0 && tau > 0.0) {
+            const auto zero = -std::log(point.discount_factor) / tau;
+            pillar.zero_rate = zero;
+            pillar.forward_rate =
+                previous_zero && previous_tau && tau != *previous_tau ?
+                    (*previous_zero * *previous_tau - zero * tau) / (*previous_tau - tau) :
+                    zero;
+            previous_zero = zero;
+            previous_tau = tau;
+        }
+        const auto observed = observed_at_by_point_id.find(point.point_id);
+        if (observed != observed_at_by_point_id.end()) {
+            const std::chrono::duration<double, std::ratio<3600>> age = as_of - observed->second;
+            pillar.input_age_hours = age.count();
+        }
+        pillars.push_back(std::move(pillar));
+    }
+    return pillars;
+}
+
 }

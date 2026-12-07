@@ -84,6 +84,7 @@ create table if not exists "ores_marketdata_curve_publishes_tbl" (
     "superseded_at" timestamp with time zone null,
     "superseded_by_request_id" uuid null,
     "superseded_as_of" timestamp with time zone null,
+    "health_pillars" jsonb not null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',
@@ -106,7 +107,8 @@ create table if not exists "ores_marketdata_curve_publishes_tbl" (
     check ("withdrawn_at" is null or "withdrawn_at" >= "published_at"),
     check (("superseded_at" is null) = ("superseded_by_request_id" is null)),
     check (("superseded_at" is null) = ("superseded_as_of" is null)),
-    check (("withdrawn_at" is null) or ("superseded_at" is null))
+    check (("withdrawn_at" is null) or ("superseded_at" is null)),
+    check (jsonb_typeof("health_pillars") = 'array')
 );
 
 -- Composite natural key: unique combination for active records

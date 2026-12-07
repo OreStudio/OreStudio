@@ -87,7 +87,7 @@ constexpr std::string_view health_none = "none";
 constexpr const char* curve_sql =
     "select coalesce(b.name, s.oresmd_uri, ''), cp.bootstrap_config_id::text, cp.id::text,"
     " cp.party_id::text, cp.output_series_id::text, coalesce(s.oresmd_uri, ''),"
-    " cp.as_of::text, cp.published_at::text, '', '', '', '', '', '', ''"
+    " cp.as_of::text, cp.published_at::text, '', '', cp.health_pillars::text, '', '', '', ''"
     " from ores_marketdata_curve_publishes_tbl cp"
     " left join ores_marketdata_market_series_tbl s"
     "   on s.tenant_id = cp.tenant_id and s.id = cp.output_series_id"
@@ -271,7 +271,7 @@ std::vector<messaging::produced_measure> measures_of(const build_health& health)
 }
 
 /**
- * @brief The measure an object carries when its fit facts cannot be read.
+ * @brief The measure an object carries when the facts of its build cannot be read.
  */
 build_health illegible_record() {
     return {.grade = health_grade::red,
@@ -319,6 +319,16 @@ std::optional<build_health> health_of(const produced_object_facts& facts) {
                                      *cells,
                                      *violations,
                                      *missing);
+    }
+    if (facts.kind == derived_kind::curve) {
+        if (facts.fits.empty())
+            return std::nullopt;
+        const auto pillars = list_of<curve_pillar>(facts.fits);
+        if (!pillars)
+            return illegible_record();
+        if (pillars->empty())
+            return std::nullopt;
+        return curve_health(*pillars);
     }
     return std::nullopt;
 }

@@ -167,6 +167,7 @@ package "marketdata" #E3F2FD {
           superseded_at : timestamptz
           superseded_by_request_id : uuid <<FK>>
           superseded_as_of : timestamptz
+        * health_pillars : jsonb
         * modified_by : text
         * performed_by : text
         * acting_agent : text

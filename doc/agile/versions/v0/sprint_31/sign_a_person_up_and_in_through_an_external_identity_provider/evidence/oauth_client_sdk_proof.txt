@@ -1,0 +1,10 @@
+first connect                                  unauthorized; the SDK found the server and asked for a code
+authorize parameters the SDK sent              client_id,code_challenge,code_challenge_method,redirect_uri,resource,response_type
+client id the SDK used                         https://claude.ai/oauth/claude-code-client-metadata
+token type and lifetime                        Bearer 298
+server                                         {"name":"ores.http","version":"0.0.31"}
+tools listed                                   5
+reconnect with a spoiled access token          connected; the SDK refreshed
+refresh token replaced                         true
+tools listed after the refresh                 5
+grant revoked after the proof                  200

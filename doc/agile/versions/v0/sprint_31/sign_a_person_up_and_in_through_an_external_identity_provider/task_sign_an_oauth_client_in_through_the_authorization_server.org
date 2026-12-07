@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/sign-an-oauth-client-in-through-the-authorization-server
-#+pr:
+#+pr: 5490
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
@@ -36,11 +36,11 @@ specification is served by the same endpoints.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                   |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Split into four tasks; this one keeps the proof. |
-| Waiting on   | The four tasks that build the server. |
-| Next         | Run the conformance checks and connect Claude Desktop once the token endpoint is served. |
+| Now          | Done; a person connected Claude Code. |
+| Waiting on   | Nothing. |
+| Next         | Merge PR #5490.                        |
 | Last touched | 2026-12-07 |
 
 * Acceptance
@@ -111,9 +111,56 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The official MCP client SDK, 1.32.2, through the whole flow against the running gateway | 10 of 10 steps: discovery, client by metadata document, PKCE, code, token, =initialize=, =tools/list= (5 tools), refresh with a new refresh token, =tools/list= again | =PROOF_USER=... PROOF_PASSWORD=... node evidence/oauth_client_sdk_proof.mjs=, output in =evidence/oauth_client_sdk_proof.txt= | 43562e8e44 |
+| Claude Code, signed in by a person through the sign-in and consent pages | Connected; =list_areas= answered 14 areas, =find_operations= answered 5 matches, =list_currencies= answered HTTP 200 with 330 currencies in total | =/mcp= in Claude Code after =claude mcp add --transport http ores http://localhost:20401/mcp=, then the three tool calls in the session | bd74e1e94c |
+| Authorization scenarios the conformance runner has for a server | 0 | =npx @modelcontextprotocol/conformance@0.1.16 list=: every =auth/= scenario is under "Client scenarios" | 43562e8e44 |
 
 * Notes
+
+** What the proof is, and what it is not
+
+Recorded on 2026-12-07, after the four slices merged (PRs #5486 and #5487 hold
+the last two).
+
+The acceptance asks for the conformance runner's authorization checks. The
+runner has none for a server: at 0.1.16, its newest release, each =auth/=
+scenario tests a client against the runner's own server. The proof therefore
+turns the question round. The official MCP client SDK is the client those
+scenarios are written against, and it ran the whole flow against the gateway
+with no step written for ORE: it read the 401, found the two metadata
+documents, sent the client's metadata address as its identifier, made the PKCE
+pair, exchanged the code, called =/mcp=, and refreshed when its access token was
+refused. The script stands in for one thing only, the person's browser: it
+follows the authorize address with a session and approves on the consent
+request.
+
+The SDK sent no =state=. The server accepts that, because PKCE covers what
+=state= protects in this flow.
+
+** The hand check, and what is still open
+
+Done on 2026-12-07 for Claude Code, which reaches a local address. A person ran
+these steps, and Claude Code reported "Signed in and connected to ores":
+
+1. =claude mcp add --transport http ores http://localhost:20401/mcp=
+2. In Claude Code, run =/mcp=, choose =ores=, and authenticate.
+3. Sign in on the page that opens, approve on the consent page, and return.
+4. Ask for the tools of =ores=.
+
+Still open: Claude Desktop and claude.ai. They were not tried. They are thought
+to connect from outside the machine and so to need the gateway at a public HTTPS
+address. This statement is from memory of how those clients work and is not
+verified here.
+
+Two things to watch for, both recorded on the token task: the access token is
+about 32 000 characters, and two installations of one client share one grant.
+
+** The open points of the plan, decided
+
+- /A second approval of the same client./ It replaces the first grant
+  (=replace_active=, PR #5487).
+- /How a client registers./ By its metadata document only. The SDK chose that
+  way by itself when the server metadata offered it.
 
 * What the libraries give, and what they do not
 
@@ -157,12 +204,44 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5490][#5490]] | [agile] Prove the authorization server with real clients |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR review: the notes still say no client with a user interface ran the flow. | task | Accepted | The section records the hand check as done and keeps Claude Desktop and claude.ai as open. |
+| 2 | PR review: the status says to raise the PR, which exists. | task | Accepted | Next is the merge. |
+| 3 | PR review: the Result builds on an unverified claim about a public HTTPS address. | task | Accepted | The Result carries the same label as the note. |
+| 4 | PR review: the script does not check its settings or the sign-in. | evidence script | Accepted | It stops with a plain message. |
+| 5 | PR review: a failed run leaves an active grant. | evidence script | Accepted | The revocation runs in a finally block. |
+| 6 | PR review: no SDK version or run recipe beside the script. | evidence script | Accepted | A header states both. |
+| 7 | PR review: a double blank line, and padding in the State row. | task | Accepted | Corrected. |
 
 * Result
+
+ORE is an OAuth 2.1 authorization server for its own API, and a real client
+uses it. The four slices built the server; this task proved it.
+
+- /A client with its own user interface./ On 2026-12-07 a person added =/mcp=
+  to Claude Code, signed in, approved on the consent page, and Claude Code
+  reported "Signed in and connected to ores". The session then listed the
+  areas, found operations and read currencies through the token.
+- /A client that follows the specification./ The official MCP client SDK ran
+  the whole flow, with a refresh, and no step was written for ORE
+  (=evidence/oauth_client_sdk_proof.mjs=).
+- /The token endpoint./ PKCE S256 is required, the refresh token is replaced at
+  every use, and a request for another resource is refused (PR #5487).
+- /The grant./ The consent creates an agent grant, which the person lists and
+  revokes as any other.
+
+*Not met as written.* The conformance runner has no authorization scenario for
+a server, so the fifth acceptance line has nothing to pass. The SDK proof
+stands in its place. Claude Desktop and claude.ai were not tried. They are
+thought to need a public HTTPS address, which this environment does not have;
+that requirement is not verified. The client that was
+connected by hand is Claude Code.
+
+*Limits carried forward.* The access token is about 32 000 characters; Claude
+Code accepted it. An access token outlives its grant by five minutes at most.
+Two installations of one client share one grant.

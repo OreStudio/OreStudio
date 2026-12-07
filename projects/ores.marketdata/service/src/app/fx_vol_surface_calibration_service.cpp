@@ -600,7 +600,9 @@ void build(const context& ctx,
 }
 
 /// Writes the candidates of a set of surfaces as one act, each entity as one set: a grid without
-/// its lineage or its record would be a surface nobody can trace.
+/// its lineage or its record would be a surface nobody can trace. The unit of work rolls back
+/// unless it commits, so a write that throws leaves no row behind, and a caller that writes
+/// again, the set or one surface of it, writes no row twice.
 void store(const context& ctx, std::span<batch_surface* const> surfaces) {
     std::vector<domain::market_series> claims;
     std::vector<domain::market_observation> observations;

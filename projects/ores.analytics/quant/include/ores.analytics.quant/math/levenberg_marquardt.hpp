@@ -32,7 +32,8 @@ struct levenberg_marquardt_result final {
     double value;
     int iterations;
     /// Whether the search stopped at a point no step improves, rather than running out of
-    /// iterations.
+    /// iterations. That is not a claim that the point is a minimum: a search whose every trial
+    /// point has no finite residual also stops this way, where it started, and its value says so.
     bool converged;
 };
 

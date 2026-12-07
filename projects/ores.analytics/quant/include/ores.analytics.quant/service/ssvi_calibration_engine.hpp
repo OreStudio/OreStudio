@@ -197,6 +197,7 @@ calibrate_ssvi(const ssvi_request& request);
  *
  * A fit reads its own request and nothing else, so the set is fitted in one pass with no state
  * shared between two surfaces, and a request that is refused costs its own answer and no more.
+ * The fits run one after another on the caller's thread.
  */
 ORES_ANALYTICS_QUANT_EXPORT std::vector<std::expected<ssvi_calibration, std::string>>
 calibrate_ssvi_batch(std::span<const ssvi_request> requests);

@@ -1,0 +1,42 @@
+Fresh Acme provisioning, 2026-12-07, dfc18abcce plus the working tree of feature/give-every-party-its-fx-surface-blueprints.
+Clip at 8 robust standard deviations, decay exponent 0.85, joint Levenberg-Marquardt search from three starts, batch calibration.
+Load average at the end of the step: 27.78 on 8 cores.
+
+== provisioning output: surface lines ==
+info: published 38 of 38 curve(s)
+info: Acme Corporation Plc: published 35 of 36 surface(s)
+info: ACME Corporation UK plc: published 35 of 36 surface(s)
+info: ACME Corporation US Inc: published 35 of 36 surface(s)
+info: ACME Corporation HK Ltd: published 35 of 36 surface(s)
+warn: Acme Corporation Plc: USD-SWAPTION: no series of orestudio oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol
+warn: ACME Corporation UK plc: USD-SWAPTION: no series of orestudio oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol
+warn: ACME Corporation US Inc: USD-SWAPTION: no series of orestudio oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol
+warn: ACME Corporation HK Ltd: USD-SWAPTION: no series of orestudio oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol
+
+== workflow engine: step 12 ==
+2026-12-07 01:52:59.777985 ice.workflow_engine] step 12 (publish_party_surfaces) wortate=in_progress at=2026-12-07T01:52:59.763576Z entered=creat
+2026-12-07 01:53:48.345504 ice.workflow_engine] step 12 (publish_party_surfaces) wortate=in_progress->completed_with_warnings at=2026-12-07T01:53
+
+== marketdata service: stage times for each party ==
+2026-12-07 01:53:11.871861 vice] Wrote 35 surface(s): 35 claim(s) in 0.048s, 2275 observation(s) in 1.747s, the shapes in 0.328s, 2275 lineage row(s) in 1.012s, the records in 0.044s and the commit in 0.004s.
+2026-12-07 01:53:11.872732 vice] Calibrated 35 of 35 surface(s): the reads took 2.293s, the fits 3.748s, the rows 0.307s and the write 3.186s.
+2026-12-07 01:53:24.936180 vice] Wrote 35 surface(s): 35 claim(s) in 0.040s, 2275 observation(s) in 1.786s, the shapes in 0.350s, 2275 lineage row(s) in 1.031s, the records in 0.036s and the commit in 0.031s.
+2026-12-07 01:53:24.937040 vice] Calibrated 35 of 35 surface(s): the reads took 1.297s, the fits 3.506s, the rows 0.156s and the write 3.280s.
+2026-12-07 01:53:37.991816 vice] Wrote 35 surface(s): 35 claim(s) in 0.050s, 2275 observation(s) in 1.723s, the shapes in 0.595s, 2275 lineage row(s) in 1.063s, the records in 0.052s and the commit in 0.008s.
+2026-12-07 01:53:37.999287 vice] Calibrated 35 of 35 surface(s): the reads took 0.929s, the fits 5.386s, the rows 0.208s and the write 3.501s.
+2026-12-07 01:53:47.643043 vice] Wrote 35 surface(s): 35 claim(s) in 0.049s, 2275 observation(s) in 1.676s, the shapes in 0.545s, 2275 lineage row(s) in 1.112s, the records in 0.030s and the commit in 0.006s.
+2026-12-07 01:53:47.644621 vice] Calibrated 35 of 35 surface(s): the reads took 0.345s, the fits 3.173s, the rows 0.215s and the write 3.421s.
+
+== synthetic service: why the USD swaption series is absent ==
+2026-12-07 01:39:37.949554 r] The derived source left out USD: the store holds no term fixing of USD
+2026-12-07 01:40:07.760962 r] The derived source left out USD: the store holds no term fixing of USD
+2026-12-07 01:41:34.992160 r] The derived source left out USD: the store holds no term fixing of USD
+2026-12-07 01:43:42.236095 r] The derived source left out USD: the term 3Y holds no history
+2026-12-07 01:43:42.236103 r] The derived source left out USD: the term 5Y holds no history
+2026-12-07 01:43:42.236107 r] The derived source left out USD: the term 3M holds no history
+2026-12-07 01:43:42.236112 r] The derived source left out USD: the term 30Y reaches 2018-06-28, and the surface is stated at 2025-07-11
+2026-12-07 01:43:42.236117 r] The derived source left out USD: the term 1M reaches 2018-06-29, and the surface is stated at 2025-07-11
+2026-12-07 01:43:42.236121 r] The derived source left out USD: the term 7Y reaches 2018-06-28, and the surface is stated at 2025-07-11
+2026-12-07 01:43:42.236125 r] The derived source left out USD 1Y 1M: the pillar of 0.08333333333333333 years needs 21 returns; the sample holds 17
+2026-12-07 01:43:42.236130 r] The derived source left out USD 1Y 3M: the pillar of 0.25 years needs 63 returns; the sample holds 17
+2026-12-07 01:43:42.236134 r] The derived source left out USD 1Y 6M: the pillar of 0.5 years needs 126 returns; the sample holds 17

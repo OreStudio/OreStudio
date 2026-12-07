@@ -265,3 +265,26 @@ Authorization: Bearer {{token}}
 HTTP 200
 #+end_src
 
+** =POST /api/v1/iam/ops/my_sign_up=
+:PROPERTIES:
+:ID: 1C190D71-15D2-512B-9D80-96E94A41BD80
+:END:
+
+My sign up. It needs a session.
+
+It forwards to =iam.v1.ops.my_sign_up=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/iam/ops/my_sign_up
+#+end_example
+
+#+name: account_operations-my-sign-up
+#+begin_src hurl :tangle account_operations-my-sign-up.hurl :exports none
+POST {{base_url}}/api/v1/iam/ops/my_sign_up
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

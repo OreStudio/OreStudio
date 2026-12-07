@@ -94,7 +94,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A subject whose configuration is gone reads as never built, under a raw id | produced_object_reader.cpp | Accepted in part | The read drops the messages of a curve or a surface whose configuration or blueprint is gone, with a database test. A set that is retired with no successor is not changed: the object has no set in use, so red is right. |
+| 2 | The message limit can hide an object that was never built | produced_object_reader.cpp | Accepted | The read refuses a tenant that reaches the bound of 5000 messages, as the reads of the sets do. |
+| 3 | The note uses the first message only | listHealth.tsx, MarketHealthPage.tsx | Declined | One attempt writes one row for a subject and the read keeps the last attempt only, so an object has one message. |
+| 4 | builtAt is overridden in the client | client.ts | Declined | The wire states an instant and has no empty value, so the client is the place that says the object has no build. |
+| 5 | A parameter hides the type name last_attempt | produced_object_reader.hpp | Accepted | The parameter is now attempt_messages. |
+| 6 | The map of sets takes the empty publish id | listHealth.tsx | Accepted | An object with no set stays out of the map. |
 
 * Result
 

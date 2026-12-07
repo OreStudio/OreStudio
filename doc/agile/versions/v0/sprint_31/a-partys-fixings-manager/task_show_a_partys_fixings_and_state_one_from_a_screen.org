@@ -8,7 +8,7 @@
 #+filetags: :fixing:operations:ui:a-partys-fixings-manager:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-a-partys-fixings-and-state-one-from-a-screen
-#+pr:
+#+pr: 5485
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -154,7 +154,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5485][#5485]] | [marketdata] Give a party's operations the fixings manager screen |
 
 * Review
 

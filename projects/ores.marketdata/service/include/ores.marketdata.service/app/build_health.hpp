@@ -20,7 +20,9 @@
 
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.service/export.hpp"
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -118,6 +120,88 @@ ir_vol_surface_health(double max_cell_error,
                       std::span<const messaging::ir_vol_cell_fit> cells,
                       std::span<const messaging::ir_vol_violation> violations,
                       std::span<const messaging::ir_vol_missing_cell> missing);
+
+/**
+ * @brief What a build states of one pillar of a curve.
+ *
+ * A fact the build does not hold is left empty, and the measure that needs it
+ * leaves the pillar out. A pillar that was asked and has no quote states no
+ * rate, so only its tenor is read.
+ */
+struct curve_pillar final {
+    std::string tenor;
+    /// Whether an input was quoted for the pillar.
+    bool quoted = true;
+    /// The time from the reference date to the pillar, in years.
+    double year_fraction{};
+    double discount_factor{1.0};
+    /// The continuously compounded zero rate, as a fraction.
+    double zero_rate{};
+    /// The rate the segment that ends at the pillar implies, as a fraction.
+    double forward_rate{};
+    /// The input instrument priced on the finished curve, less its quote.
+    std::optional<double> repricing_error;
+    /// The age of the pillar's input at the build, in hours.
+    std::optional<double> input_age_hours;
+    /// The zero rate of the build before this one.
+    std::optional<double> prior_zero_rate;
+    /// The standard deviation of the pillar's daily move over its history.
+    std::optional<double> daily_volatility;
+    /// Whether a jump of the forward into this pillar is expected, as at the
+    /// turn of a year.
+    bool expected_jump = false;
+};
+
+/**
+ * @brief The limits a curve is graded against.
+ *
+ * The values are fractions of a rate unless they say otherwise. The defaults
+ * are a first judgement and not a calibrated set.
+ */
+struct curve_health_limits final {
+    /// The largest repricing error: a hundredth of a basis point.
+    double repricing_tolerance = 1.0e-6;
+    /// The lowest forward rate a market can state: negative rates are allowed.
+    double forward_floor = -0.02;
+    /// The largest change of the forward across one pillar.
+    double forward_jump = 0.02;
+    /// The oldest input a build may read, in hours.
+    double input_age_hours = 36.0;
+    /// The largest move of a pillar, in its own daily standard deviations.
+    double move_sigmas = 4.0;
+    /// The distance under which two rates are the same number.
+    double same_rate = 1.0e-12;
+};
+
+/**
+ * @brief The health of a curve, from what its build states of each pillar.
+ *
+ * A forward below the floor and a discount factor that is not positive are
+ * faults of the curve, and grade red. A curve with no quoted pillar is no
+ * curve, and grades red. A number that is not finite is read as a breach. The other measures are
+ * doubts, and grade amber: an input that does not reprice, a forward that jumps, a pillar with no
+ * quote, an old input, a wild move, a pillar that did not move, and a curve that is flat or a
+ * straight line through its end pillars, which a market never states.
+ *
+ * A measure whose facts no pillar holds is left out, and never read as green:
+ * the forward jump needs two quoted pillars and the shape needs three. An
+ * input observed after the as-of has a negative age and is counted.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT build_health curve_health(std::span<const curve_pillar> pillars,
+                                                         const curve_health_limits& limits = {});
+
+/**
+ * @brief The pillar facts that the analytics of one curve state.
+ *
+ * A bootstrapped point and the market pillar of its tenor are one pillar. The
+ * age of an input is the time from its observation to the as-of of the read.
+ * The analytics state no repricing error and no volatility of a pillar, so the
+ * measures that need them are left out of the health of the curve. They state
+ * only the pillars that were built, so every pillar is quoted and a pillar
+ * that was asked and has no quote is not known here.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::vector<curve_pillar>
+curve_pillars_of(const messaging::get_curve_analytics_response& analytics);
 
 }
 

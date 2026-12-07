@@ -273,11 +273,12 @@ oversights.
   reads the series and the second reads the sets, so both stay, and the page
   of an object links to its evolution.
 
-The tabs a page has today stay. The page of a curve has Details, Points,
-Compare and History; with the prototype's tabs it reads Dashboard, Shape,
-Points, Compare, Building it, Made from, Details and History. Whether Points
-folds into Shape is decided when the tab is built, by whether one tab can hold
-both without a scroll.
+The tabs a page has today stay, with one fold. The page of a curve has
+Details, Points, Compare and History. Points shows the pillars of the curve,
+which is what the Shape tab shows, so Points folds into Shape: the tab holds
+the plot, the pillars of the published set, and the market pillars and
+bootstrapped points of the analytics. The page of a curve then reads
+Dashboard, Shape, Compare, Building it, Made from, Details and History.
 
 ** Where the code lives
 
@@ -297,7 +298,8 @@ day the product owner decided that the functions are built on the screens that
 exist and not as one new screen, that no function is stated twice, that Market
 readiness stays beside the health view, and that the area is drawn in groups.
 The story [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] builds them. The
-places in /Where each function lives/ await the product owner's sign-off.
+product owner signed off the places in /Where each function lives/ on
+2026-12-07, and folded the Points tab of a curve into its Shape tab.
 
 * See also
 

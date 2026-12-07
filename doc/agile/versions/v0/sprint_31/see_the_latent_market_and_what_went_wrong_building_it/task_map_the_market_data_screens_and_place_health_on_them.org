@@ -26,11 +26,11 @@ A person reads one map of the market data area that says where each function of 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -92,3 +92,29 @@ via its "Verifies task" field.
 | 6 | The trace of a quote is stated as last again | =story.org= | No change | The order of that task did not change. |
 
 * Result
+
+The map is the section /Where each function lives/ of the design note
+[[id:5D012E5D-E2CA-4B14-8922-A6968AC8BF54][See the latent market prototype]]. The product owner signed it off on
+2026-12-07 and folded the Points tab of a curve into its Shape tab.
+
+- *Five groups.* Overview, What we build, What arrives, How we build, Where
+  it comes from. Each of the twenty screens stands in one group, and Market
+  health is the one new screen.
+- *Each function of the prototype has one place.* The health view is Market
+  health. The list with its plot, its health and its strip is each of the
+  four lists that exist. The Dashboard, the Shape, the Building it and the
+  Made from tabs are tabs of the four object pages that exist.
+- *Three screens change.* Curve analytics goes and its function becomes the
+  Shape tab of a curve. Market readiness stands beside Market health. The
+  market board keeps to the generator.
+- *Two overlaps are kept and named.* Find an instrument is the search of the
+  area. Curve evolution reads the series and the page of a curve reads the
+  sets.
+
+The three wireframes are redrawn on the screens that exist: Market health,
+the published FX surfaces with the Health column and the strip, and the page
+of a curve with its seven tabs. The journey states the new places, and the
+two web tasks are rewritten from the map.
+
+The prototype page itself is unchanged. It still draws its pages as one
+screen, and the design note says so.

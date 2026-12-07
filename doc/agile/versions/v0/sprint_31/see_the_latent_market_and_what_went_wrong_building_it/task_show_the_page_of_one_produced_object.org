@@ -20,7 +20,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A person opens one produced object and reads its dashboard, its shape and its values, as the signed-off prototype draws them.
+A person opens the page of a curve, of a forward ladder or of a surface and
+reads its dashboard, its shape, the messages of its build and what it is made
+from, as the signed-off map places them.
 
 * Status
 
@@ -35,9 +37,12 @@ A person opens one produced object and reads its dashboard, its shape and its va
 
 * Acceptance
 
-- The Dashboard tab draws the health and one tile for each measure.
-- The Shape tab draws an FX surface as a surface or as smiles, a swaption surface as its cube or a grid, a curve and a forward ladder, beside a table of the values with the doubtful cells marked.
+- The page of a published curve, of an FX forward ladder, of a published FX surface and of a published interest rate surface each gains the Dashboard tab, first: the own grade, the effective grade, one tile for each measure, and each inherited issue as a link to its source.
+- Each page has a Shape tab: the plot beside the raw values with the doubtful cells marked. A page that already draws its object keeps that drawing as its Shape tab.
+- Each page gains the Building it tab and the Made from tab. The Building it tab shows the state and the reason until a build records its messages.
+- On the page of a curve the Points tab folds into the Shape tab, and the page reads Dashboard, Shape, Compare, Building it, Made from, Details and History.
 - Every value and the series of the object link to the stored data.
+- The tabs a page has today keep their function, and their tests pass.
 
 * Plan
 
@@ -61,18 +66,13 @@ task and name that file in the Command column.
 
 * Notes
 
-The story decided on 2026-12-07 that health is a property of the screens that
-exist. This task therefore builds no second page for an object. The page of a
-curve, of a forward ladder and of a surface that exists gains the tabs of the
-prototype, and loses none of its own:
+The map is the section /Where each function lives/ of the design note
+[[id:5D012E5D-E2CA-4B14-8922-A6968AC8BF54][See the latent market prototype]], signed off on 2026-12-07. This task builds
+no second page for an object.
 
-- Dashboard, first: the health and one tile for each measure;
-- Shape: the plot beside the raw values, with the settings under the plot;
-- Building it: the messages of the last build;
-- Made from: the object between its inputs and its readers, each a link.
-
-The acceptance is rewritten from the map of the market data screens that the
-task before this one draws.
+The Curve analytics screen folds into the Shape tab of a curve in its own
+task, Fold the curve analytics into the page of a curve, which comes after
+this one.
 
 * Test Scenarios
 

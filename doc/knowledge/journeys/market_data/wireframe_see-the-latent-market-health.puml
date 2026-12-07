@@ -19,10 +19,9 @@
 
 salt
 {
-  Market data > Synthetic > Latent market
-  <b>Latent market</b> | [ Refresh ]
-  What the platform produces, with the state of each build.
-  {/ <b>Health</b> | FX (45) | Interest rates (23) }
+  Market data > Market health
+  <b>Market health</b> | [ Refresh ]
+  Whether the curves, the ladders and the surfaces the platform builds can be trusted. | Market readiness >
   {
     {+ <b>All asset classes</b> | red
        (ring) 68 objects
@@ -32,6 +31,7 @@ salt
        (ring) 23 objects
        18 green | 4 amber | 1 red }
   }
+  A count opens the list of its kind with the health filter set.
   <b>Which measure fails, and where</b>
   {#
     Measure | FX | Interest rates | Not green
@@ -42,10 +42,11 @@ salt
   12 more measures are green in every asset class and are not listed.
   <b>Objects to open</b>
   {#
-    Object | Asset class | Kind | Health | Not green on
-    NZDUSD_SSVI | FX | Volatility surface | red | not built
-    USDTRY_SSVI | FX | Volatility surface | red | butterfly arbitrage, pillars in the fit
-    EUR-ESTR | Interest rates | Curve | amber | age of the newest input
+    Object | Asset class | Kind | Health | Not green on | Source of the fault
+    NZDUSD_SSVI | FX | Volatility surface | red | not built | this object
+    USDTRY_SSVI | FX | Volatility surface | red | butterfly arbitrage, pillars in the fit | this object
+    EUR/USD | FX | Forward ladder | amber (inherited) | age of the newest input | EUR-ESTR >
+    EUR-ESTR | Interest rates | Curve | amber | age of the newest input | this object
   }
 }
 @enduml

@@ -25,27 +25,35 @@ can repair has been repaired or left with a reason.
 The actor is the super admin, who runs the installation's market for every
 tenant. The trigger is a provisioning run that ended with warnings, a party that
 reports a surface it does not hold, or a start of the services. The journey
-starts at *Market data / Synthetic / Latent market* and ends when the person
-leaves the list.
+starts at *Market data / Market health* and ends when the person leaves the
+list.
 
 The journey is the companion of the market board, the Market tab of the
 Synthetic screen. The market board answers when the market ticks. This journey
 answers what the market is made of: the produced objects and the state of each
 build. It reads, and it writes only when the person saves a setting.
 
+The journey has no screen of its own. Its first step is the screen /Market
+health/. Its list is each of the four lists the market data area already has
+for what the platform builds: the published curves, the FX forwards, the
+published FX surfaces and the published interest rate surfaces. Its object
+page is the page each of those lists already opens. The design note
+[[id:5D012E5D-E2CA-4B14-8922-A6968AC8BF54][See the latent market prototype]] states the place of each function.
+
 A /produced object/ here is a volatility surface, a curve, or a spot with its
 forwards, that the platform makes from other data and does not receive.
 
 * Steps
 
-1. *Open the latent market.* The person opens the screen on its first tab,
-   /Health/. The system shows one ring for all asset classes and one for each
+1. *Open the market health.* The person opens /Market health/. The system
+   shows one ring for all asset classes and one for each
    class, each with the count of green, amber and red objects. Below, a table
    states each measure that is not green, the count of green objects in each
    asset class, and the objects at fault. A last table lists the red and amber
    objects with the measures each one fails.
-2. *Read an asset class.* The person opens the tab of an asset class. The tab
-   is a list, one line for each object: its name, its kind, a small plot of its
+2. *Read a list.* The person selects a count of a ring, or opens one of the
+   four lists of what the platform builds. The list has one line for each
+   object, with its own columns and: its name, its kind, a small plot of its
    shape, its health, its state, and when it was built. The plot lets a person
    see an odd object among its neighbours without opening it. The red objects
    come first, then the amber. A strip above the table states the health of
@@ -101,20 +109,24 @@ forwards, that the platform makes from other data and does not receive.
 
 * Screens and wireframes
 
-Two screens of the [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]]: a list, with a health tab and one
-tab for each asset class, and a page for one object, with its own tabs. The produced object
-is a read-only record, so the list has no Add and the page has no Edit and no
+One new screen, /Market health/, and the two screens of the
+[[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] that each kind already has: its list and the page of
+one object. A list gains the small plot, the Health column and the health
+strip. A page gains the Dashboard, the Shape, the Building it and the Made
+from tabs beside the tabs it has. On the page of a curve the Points tab and
+the Curve analytics screen fold into the Shape tab. The produced object is a
+read-only record, so the list has no Add and the page has no Edit and no
 Delete.
 
 | Step | Shape on the screen | Judgement |
 |------+---------------------+-----------|
-| Open the latent market | Breadcrumb, title, one sentence, Refresh | The standard draws it, RS-LIST-01 to RS-LIST-03 |
-| Open the latent market | The Health tab: rings, a table of measures by asset class, a table of objects to open | A view no rule draws yet |
-| Read an asset class | Tabs above the list, one for each asset class | An exception: the standard gives tabs to the record page, not to the list |
-| Read an asset class | A strip above the table with the health of the class and three counts that filter | A view no rule draws yet |
-| Read an asset class | A health cell: a dot and the word green, amber or red | A cell no rule draws yet |
-| Read an asset class | The table and the note above it | The standard draws it, RS-LIST-06 and RS-LIST-09 |
-| Read an asset class | A plot of the object in a cell of its line | A cell no rule draws yet |
+| Open the market health | Breadcrumb, title, one sentence, Refresh | The standard draws it, RS-LIST-01 to RS-LIST-03 |
+| Open the market health | Rings, a table of measures by asset class, a table of objects to open | A view no rule draws yet |
+| Read a list | One list for each kind, as the area already has | The standard draws it |
+| Read a list | A strip above the table with the health of the class and three counts that filter | A view no rule draws yet |
+| Read a list | A health cell: a dot and the word green, amber or red | A cell no rule draws yet |
+| Read a list | The table and the note above it | The standard draws it, RS-LIST-06 and RS-LIST-09 |
+| Read a list | A plot of the object in a cell of its line | A cell no rule draws yet |
 | Narrow the list | Search, three filter selects and a toggle, held in the address | The standard draws it, RS-LIST-04, RS-LIST-05 and RS-LIST-20 |
 | Open an object | Row opens the object's page | The standard draws it, RS-LIST-10 |
 | Open an object | The Dashboard tab, one tile for each measure | A view no rule draws yet |
@@ -126,15 +138,15 @@ Delete.
 | Repair a fault | The settings under the plot of the Shape tab, with a preview | An exception: the form is on the page, not in a dialog, because the preview is the plot above it |
 | Save the setting | A change reason before the write | The standard draws it, the change reason of a write |
 
-#+caption: The health of every asset class: the count of each colour, the measures that are not green, and the objects to open.
+#+caption: Market health: the count of each colour for every asset class, the measures that are not green, and the objects to open with the source of each fault.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/journeys/market_data/wireframe_see-the-latent-market-health.png]]
 
-#+caption: The list of one asset class: each produced object is a line with its plot, its health and its state.
+#+caption: A list that exists, here the published FX surfaces, with the small plot, the Health column and the health strip beside its own columns.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/journeys/market_data/wireframe_see-the-latent-market-list.png]]
 
-#+caption: The page of one object. The wireframe draws the pane of each of the four tabs in turn; the screen shows one tab at a time.
+#+caption: The page of a curve with the four tabs it gains beside the tabs it has. The wireframe draws the pane of each gained tab in turn; the screen shows one tab at a time.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/journeys/market_data/wireframe_see-the-latent-market-object.png]]
 
@@ -166,9 +178,9 @@ build. /What is missing/ states both.
 #+ATTR_HTML: :class hug-leading
 | Step | Operation | Subject | Status |
 |------+-----------+---------+--------|
-| Read an asset class | the produced objects of an asset class, paged, with state | none | missing |
-| Read an asset class | the nodes of the synthetic feed graph, with state, reason and cause | =synthetic.v1.feed_graph.get= | partial |
-| Open the latent market | the measures of the last build of each object, with value, threshold and grade | none | missing |
+| Read a list | the produced objects in use of a tenant, paged, with the health of each | =marketdata.v1.ops.list_produced_objects= | exists, for the sets in use of a party; a curve and a forward ladder state no health yet |
+| Read a list | the nodes of the synthetic feed graph, with state, reason and cause | =synthetic.v1.feed_graph.get= | partial |
+| Open the market health | the measures of the last build of each object, with value, threshold and grade | =marketdata.v1.ops.list_produced_objects= | partial: a surface states its measures; a curve does not |
 | Open an object | the shape of a published curve | =marketdata.v1.ops.list_published_curves= | exists, for a party's published curve only |
 | Open an object | the shape of a published surface | the published surface reads of the two surface kinds | exists, for a party's published surface only |
 | Open an object | the shape of an object in the source, before any party publishes | none | missing |
@@ -188,10 +200,10 @@ surfaces, and its state is that of a feed and not of a build.
 
 * What is missing
 
-1. *A read of the produced objects.* No operation lists every produced object
-   of an asset class with its kind and the state of its last build. The screen
-   cannot be built from the feed graph alone, because the derived FX and
-   interest rate volatility sources and the per-party builds are outside it.
+1. *A read of every produced object.* One operation lists the sets in use of
+   a party with their health. It does not list a subject whose last build is
+   not in use, which is where a failed build stands, and it does not list the
+   objects of a derived source that no party has published.
 2. *The messages of a build.* An error or a warning of a build is a log line of
    the service, or a line of a provisioning step, and is stored against neither
    the object nor the build. The refusals of the derived source reach the

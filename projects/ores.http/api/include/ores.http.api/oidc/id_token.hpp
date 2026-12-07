@@ -57,6 +57,9 @@ struct ORES_HTTP_API_EXPORT id_token_claims final {
     /// =name=, shown to the person, and never used to identify them.
     std::string name;
 
+    /// =picture=, the address of the person's picture, when the provider states one.
+    std::string picture;
+
     /// =azp=, the party the token was authorized for, when the provider says it.
     std::string authorized_party;
 };

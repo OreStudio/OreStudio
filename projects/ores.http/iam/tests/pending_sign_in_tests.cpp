@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.http/routes/iam/browser_session.hpp"
 #include "ores.http/routes/iam/pending_sign_in.hpp"
 #include "ores.logging/logger.hpp"
 #include "test_suite.hpp"
@@ -111,4 +112,23 @@ TEST_CASE("each_sign_in_in_flight_is_held_under_its_own_state", "[pending_sign_i
 
     REQUIRE(first.has_value());
     REQUIRE(first->provider_code == "test");
+}
+
+TEST_CASE("a_provider_picture_is_read_only_from_an_https_address", "[pending_sign_in]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing which stated picture addresses are read, and at what size";
+
+    // Google states a 96 pixel thumbnail, which the upload rule refuses as too small.
+    CHECK(provider_picture_address(
+              "https://lh3.googleusercontent.com/a/abc=s96-c") ==
+          "https://lh3.googleusercontent.com/a/abc=s256-c");
+    // An address with no size suffix is read as stated.
+    CHECK(provider_picture_address("https://provider.test/people/7.png") ==
+          "https://provider.test/people/7.png");
+    CHECK(provider_picture_address("https://provider.test/p?id=small-c") ==
+          "https://provider.test/p?id=small-c");
+    // A picture is never read in the clear, from a local file, or from nothing.
+    CHECK(provider_picture_address("http://provider.test/people/7.png").empty());
+    CHECK(provider_picture_address("file:///etc/passwd").empty());
+    CHECK(provider_picture_address("").empty());
 }

@@ -226,6 +226,16 @@ account_operations_routes::handle_decide_sign_up(const http_request& req, nats_c
     }
 }
 
+boost::asio::awaitable<http_response>
+account_operations_routes::handle_my_sign_up(const http_request& req, nats_client& session) {
+    using request_type = messaging::my_sign_up_request;
+    try {
+        co_return ores::http::forwarding::respond(req, session, request_type{});
+    } catch (const std::exception& e) {
+        co_return http_response::api_error(http_status::bad_request, "invalid-request", e.what());
+    }
+}
+
 void account_operations_routes::register_routes(
     std::shared_ptr<ores::http::net::router> router,
     std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
@@ -406,7 +416,22 @@ void account_operations_routes::register_routes(
     router->add_route(decide_sign_up_built);
     registry->register_route(decide_sign_up_built);
 
-    ORES_LOG_SEV(lg(), info) << "account_operations routes registered: " << 11 << " endpoint(s)";
+    auto my_sign_up_route = router->post("/api/v1/iam/ops/my_sign_up")
+                                .summary("My sign up")
+                                .description("Forwards to the iam.v1.ops.my_sign_up operation.")
+                                .tags({"iam"})
+                                .operation_catalogue("iam", "account_operations", "my_sign_up")
+                                .auth_required()
+                                .body<messaging::my_sign_up_request>()
+                                .response<messaging::my_sign_up_response>()
+                                .handler([&session](const http_request& req) {
+                                    return handle_my_sign_up(req, session);
+                                });
+    const auto my_sign_up_built = my_sign_up_route.build();
+    router->add_route(my_sign_up_built);
+    registry->register_route(my_sign_up_built);
+
+    ORES_LOG_SEV(lg(), info) << "account_operations routes registered: " << 12 << " endpoint(s)";
 }
 
 }

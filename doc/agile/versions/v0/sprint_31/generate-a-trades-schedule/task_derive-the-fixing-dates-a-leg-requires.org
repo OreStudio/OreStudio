@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/derive-the-fixing-dates-a-leg-requires
-#+pr:
+#+pr: 5501
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -107,7 +107,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5501][#5501]] | [analytics] Derive the fixing dates of many legs from their schedules |
 
 * Review
 

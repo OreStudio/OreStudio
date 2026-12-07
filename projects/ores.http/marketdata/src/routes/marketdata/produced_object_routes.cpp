@@ -25,8 +25,6 @@
 #include "ores.marketdata.api/messaging/produced_object_operation_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
-#include <boost/uuid/string_generator.hpp>
-#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -96,11 +94,12 @@ std::string word_of(const std::string& value, const std::array<std::string_view,
 
 /// The party the body states, refused when it is not an id.
 std::string party_of(const std::string& value) {
-    if (value.empty())
-        return {};
-    if (value.size() != 36)
+    const auto text = rr::trimmed(value);
+    if (text.empty())
+        return text;
+    if (!rr::is_uuid(text))
         rr::invalid(std::string(malformed));
-    return boost::uuids::to_string(boost::uuids::string_generator{}(value));
+    return text;
 }
 
 }

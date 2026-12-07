@@ -53,6 +53,10 @@ TEST_CASE("produced_objects_refuse_a_filter_they_do_not_have", "[produced_object
     CHECK(produced_objects_status(R"({"kind":"swap"})") == http_status::bad_request);
     CHECK(produced_objects_status(R"({"asset_class":"credit"})") == http_status::bad_request);
     CHECK(produced_objects_status(R"({"party_id":"not-an-id"})") == http_status::bad_request);
+    CHECK(produced_objects_status(R"({"party_id":"zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz"})") ==
+          http_status::bad_request);
+    CHECK(produced_objects_status(R"({"search":")" + std::string(201, 'a') + R"("})") ==
+          http_status::bad_request);
     CHECK(produced_objects_status(R"({"desk":"rates"})") == http_status::bad_request);
 }
 

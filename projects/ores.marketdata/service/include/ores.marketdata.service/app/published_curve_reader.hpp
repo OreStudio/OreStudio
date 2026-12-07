@@ -56,14 +56,6 @@ namespace messaging = ores::marketdata::messaging;
  */
 
 /**
- * @brief The published sets the request's filters select, newest first.
- *
- * A candidate and an ended set are drawn only when the request asks for them,
- * because a candidate read as the set a desk prices from would be a lie. The
- * total is the size of the whole filtered set, so a screen pages without a
- * second read.
- */
-/**
  * @brief The name of a curve: the curve id its output series carries, and the
  * whole key of the series when it holds none.
  *
@@ -72,6 +64,14 @@ namespace messaging = ores::marketdata::messaging;
  */
 std::string curve_name_of(const std::string& series_uri);
 
+/**
+ * @brief The published sets the request's filters select, newest first.
+ *
+ * A candidate and an ended set are drawn only when the request asks for them,
+ * because a candidate read as the set a desk prices from would be a lie. The
+ * total is the size of the whole filtered set, so a screen pages without a
+ * second read.
+ */
 messaging::list_published_curves_response
 list_published_curves(const ores::database::context& ctx,
                       const messaging::list_published_curves_request& request);

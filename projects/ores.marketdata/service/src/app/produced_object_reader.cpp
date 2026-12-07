@@ -306,6 +306,9 @@ std::optional<std::vector<T>> list_of(const std::string& text) {
  * The record is isolated by party and the publish by tenant, so a session of
  * another party reads the publish and not its record. That is no fault of the
  * surface, so the object states no health.
+ *
+ * The three columns of a record are not null, so a record the read returned
+ * has text in each. All three are empty only when the join found no row.
  */
 bool record_unseen(const produced_object_facts& facts) {
     return facts.fits.empty() && facts.violations.empty() && facts.missing.empty();

@@ -471,7 +471,8 @@ const producedObjectSchema = z
         partyId: o.party_id,
         party: o.party,
         asOf: o.as_of,
-        builtAt: o.built_at,
+        // An object with no set in use was never built, so it states no instant of a build.
+        builtAt: o.publish_id === '' ? '' : o.built_at,
         health: o.health,
         ownHealth: o.own_health,
         measures: o.measures,

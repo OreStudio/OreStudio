@@ -5816,6 +5816,10 @@ const fr: SourceCatalogue = {
             thisObject: 'cet objet',
             anyHealth: 'Toute santé',
             cut: 'Cette liste contient les {shown} premiers des {total} jeux qui ont cette santé.',
+            neverBuilt: 'Jamais construit. {reason}',
+            neverBuiltNote:
+                '{name} n’a aucun jeu en usage, il n’est donc pas dans cette liste. {reason}',
+            neverBuiltMore: 'Autres objets sans jeu en usage, non nommés ici : {count}.',
             from: 'de {sources}',
             strip: 'Santé des jeux en usage',
             tabs: "Vues de l'objet",

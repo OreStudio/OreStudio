@@ -425,7 +425,7 @@ function Objects({
                     <tbody className="divide-y divide-line">
                         {rows.map((one) => (
                             <ObjectRow
-                                key={`${one.kind}/${one.publishId}`}
+                                key={`${one.kind}/${one.partyId}/${one.subjectId}/${one.publishId}`}
                                 one={one}
                                 party={parties}
                             />
@@ -442,7 +442,11 @@ function Objects({
     );
 }
 
-/** One object: what it is, its health, the measures it is not green on, and whose fault each is. */
+/**
+ * One object: what it is, its health, the measures it is not green on, and whose
+ * fault each is. An object with no set in use has no page, so its name is not a
+ * link, and the line states why its last build moved no set.
+ */
 function ObjectRow({
     one,
     party,
@@ -471,9 +475,18 @@ function ObjectRow({
     return (
         <tr>
             <td className="py-2 pr-4">
-                <Link to={producedPath(one)} className="text-accent hover:text-accent-bright">
-                    {one.name}
-                </Link>
+                {one.publishId === '' ? (
+                    <>
+                        <span>{one.name}</span>
+                        <p className="text-xs text-ink-muted">
+                            {t(`${FIELD}.neverBuilt`, { reason: one.messages[0]?.text ?? '' })}
+                        </p>
+                    </>
+                ) : (
+                    <Link to={producedPath(one)} className="text-accent hover:text-accent-bright">
+                        {one.name}
+                    </Link>
+                )}
             </td>
             {party && <td className="py-2 pr-4 text-ink-muted">{one.party}</td>}
             <td className="py-2 pr-4">{t(`${FIELD}.assetClass.${one.assetClass}`)}</td>

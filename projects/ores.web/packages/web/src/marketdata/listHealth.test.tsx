@@ -51,6 +51,25 @@ function object(publishId: string, health: ProducedHealth, own = health): Produc
         measures: [],
         inputs: [],
         inherited: [],
+        messages: [],
+    };
+}
+
+/** An object whose every build was refused, so it has no set. */
+function unbuilt(name: string): ProducedObject {
+    return {
+        ...object('', 'red'),
+        name,
+        party: 'ACMCOR',
+        messages: [
+            {
+                severity: 'error',
+                at: '2026-12-07 09:00:00Z',
+                step: 'raise',
+                code: 'refused',
+                text: 'No curve of TRY is published.',
+            },
+        ],
     };
 }
 
@@ -162,6 +181,43 @@ describe('readWithHealth', () => {
         expect(page.rows).toEqual([]);
         expect(page.total).toBe(0);
         expect(html(page.summary)).toContain('140 green');
+    });
+
+    it('names an object with no set in a note, and gives it no row', async () => {
+        vi.spyOn(api, 'producedObjects').mockResolvedValue(
+            answer([object('a', 'green'), unbuilt('TRY-TLREF')]),
+        );
+
+        const page = await readWithHealth<Row>('curve', pageOf(''), '', t, async () => rows);
+
+        expect(page.rows.map((row) => row.publish_id)).toEqual(['a', 'b']);
+        expect(page.notes).toEqual([
+            {
+                tone: 'warn',
+                text: 'marketdata.health.neverBuiltNote {"name":"TRY-TLREF (ACMCOR)","reason":"No curve of TRY is published."}',
+            },
+        ]);
+    });
+
+    it('asks the list for no set of an object that has none, and still names it', async () => {
+        vi.spyOn(api, 'producedObjects').mockResolvedValue(answer([unbuilt('TRY-TLREF')]));
+        const read = vi.fn();
+
+        const page = await readWithHealth<Row>('curve', pageOf('red'), '', t, read);
+
+        expect(read).not.toHaveBeenCalled();
+        expect(page.rows).toEqual([]);
+        expect(page.notes).toHaveLength(1);
+    });
+
+    it('names five objects with no set and counts the rest', async () => {
+        const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+        vi.spyOn(api, 'producedObjects').mockResolvedValue(answer(names.map(unbuilt)));
+
+        const page = await readWithHealth<Row>('curve', pageOf(''), '', t, async () => rows);
+
+        expect(page.notes).toHaveLength(6);
+        expect(page.notes?.at(-1)?.text).toBe('marketdata.health.neverBuiltMore {"count":2}');
     });
 
     it('still reads the list when the health cannot be read, with no strip', async () => {

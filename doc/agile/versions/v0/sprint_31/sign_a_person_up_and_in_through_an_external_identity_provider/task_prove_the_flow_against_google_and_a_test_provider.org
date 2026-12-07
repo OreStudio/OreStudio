@@ -26,12 +26,12 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The recipe is written and the relying party's half runs in a suite; the manual sign-in is open and the fleet-run provider the story asks for is not built. |
-| Waiting on   | A person with a Google account for the manual sign-in, and [[id:A7ED8E25-8379-400C-BCFC-948A61740E00][The fleet has no provider the gate proves a sign-in through]] for the provider the story's decision asks the fleet to run. |
-| Next         | Take the Google steps the recipe states, and record the sign-in here. |
-| Last touched | 2026-12-01                               |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-07 |
 
 * Acceptance
 
@@ -144,3 +144,32 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The flow is proven twice, as the goal asks.
+
+*By the suites.* Two later tasks of this story met the first acceptance bullet.
+[[id:AF2E93D4-2BA3-4380-8142-04163ADF4C31][Serve a test provider from the fleet]]
+gave the registry a unit that speaks OpenID Connect and stays disabled unless an
+environment opts in. [[id:81616399-78F1-4ED8-9552-ECD06A3E6762][Run the provider
+inside the suite]] made the suite start its own provider, so it needs no fleet,
+no Google credentials and no network. The note above on why a provider is not a
+unit is superseded by the first of the two: the unit exists and is off by
+default.
+
+*By hand, against Google.* The product owner signed in to Google from the
+sign-in screen of the =brave_hopper= environment between 2026-12-05 and
+2026-12-07, on the branch of [[https://github.com/OreStudio/OreStudio/pull/5464][#5464]].
+The sign-in registered an account under the policy in the pending state and
+opened a session that states the wait. An administrator approved it on the page
+of steps. The next sign-in asked which party to open and recorded the name and
+the picture Google stated. Each stage was confirmed in the browser as it was
+built.
+
+*What the record lacks.* The acceptance asks for the callback's answer and the
+answer of =GET /api/v1/auth/sessions/me=. Neither was kept, and the database
+that held the account was recreated for the gate of #5464. The evidence is the
+product owner's confirmation of each stage, not a stored answer.
+
+*The recipe and the second provider* were done when the task was last touched,
+and the plan records both.
+

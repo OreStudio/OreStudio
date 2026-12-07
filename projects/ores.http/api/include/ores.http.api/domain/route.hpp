@@ -169,6 +169,11 @@ struct ORES_HTTP_API_EXPORT route final {
      * through auth_required(), auth_optional() or roles().
      */
     bool requires_auth = false;
+    /**
+     * @brief True when the route is the resource ORE's authorization server
+     * protects, so a refusal for want of a credential says where to get one.
+     */
+    bool oauth_resource = false;
 
     /**
      * @brief Whether the route states an authentication position at all.

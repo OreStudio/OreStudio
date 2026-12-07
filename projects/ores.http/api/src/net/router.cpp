@@ -116,6 +116,11 @@ route_builder& route_builder::transport() {
     return *this;
 }
 
+route_builder& route_builder::oauth_resource() {
+    oauth_resource_ = true;
+    return *this;
+}
+
 route_builder& route_builder::no_body() {
     catalogue_.takes_no_body = true;
     return *this;
@@ -245,6 +250,7 @@ domain::route route_builder::build() const {
     r.handler = handler_;
     r.requires_auth = requires_auth_;
     r.auth_declared = true;
+    r.oauth_resource = oauth_resource_;
     r.required_roles = required_roles_;
     r.catalogue = catalogue_;
     r.query_params = query_params_;

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/sign-an-oauth-client-in-through-the-authorization-server
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -36,12 +36,12 @@ specification is served by the same endpoints.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
-| Waiting on   | The sign-in flow and the consent screen the client reuses. |
-| Next         | Serve the authorization server once a person can sign in. |
-| Last touched | 2026-11-25                               |
+| Now          | Split into four tasks; this one keeps the proof. |
+| Waiting on   | The four tasks that build the server. |
+| Next         | Run the conformance checks and connect Claude Desktop once the token endpoint is served. |
+| Last touched | 2026-12-07 |
 
 * Acceptance
 
@@ -51,17 +51,53 @@ specification is served by the same endpoints.
 - The consent creates an agent grant the person sees and revokes like any other.
 - The server passes the MCP conformance runner's authorization checks for what it implements.
 
-* Acceptance
-
-- Claude Desktop connects to /mcp through ORE's sign-in page without a header or a bridge.
-- The consent creates an agent grant the person sees and revokes like any other.
-- The server passes the MCP conformance runner's authorization checks for what it implements.
-
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Written on 2026-12-07, when the task started. The story decided the direction:
+ORE serves the protocol itself, and a consent creates the grant a key creates.
+
+*Where the tree stands.* =/mcp= answers a request without an agent's key with 401
+and a bare =WWW-Authenticate: Bearer= (=ores.http/api/src/mcp/endpoint.cpp=). IAM
+holds the agent grant, its keys and =exchange_agent_key=, which turns a key into
+a session token. The gateway is already a relying party, so it holds the PKCE,
+key set and token checks from the other side. Nothing publishes OAuth metadata,
+registers a client, or issues a code.
+
+*The shape.* Three records carry the protocol, and all three are IAM's:
+
+- a *client*: its identifier, its name and its redirect addresses;
+- an *authorization code*: one use, short lived, bound to the client, the
+  redirect address, the PKCE challenge, the resource and the grant the consent
+  made;
+- a *refresh token*: stored as a hash, bound to the client and the grant, and
+  replaced at every use, so a replayed one ends the family.
+
+The access token is the session token =exchange_agent_key= already mints, with
+the resource as its audience. The grant is the existing agent grant, so listing
+and revoking need no new code.
+
+*The slices*, each one a state the suite can prove:
+
+1. /The resource says where to sign in./ =/.well-known/oauth-protected-resource=
+   (RFC 9728), =/.well-known/oauth-authorization-server= (RFC 8414), and the 401
+   on =/mcp= names the resource metadata.
+2. /A client is known./ The client record and the way a client becomes one.
+3. /A person consents./ The authorize endpoint sends a person without a session
+   to the sign-in the earlier tasks built, shows the consent, creates the grant
+   and answers with a code.
+4. /A code becomes a token./ The token endpoint checks PKCE S256 and the
+   resource, issues the access token and a refresh token, and rotates the
+   refresh token.
+5. /The proof./ The MCP conformance runner's authorization checks, and Claude
+   Desktop connected by hand.
+
+*Settled on 2026-12-07 by the product owner.* A client is known by its metadata
+document first: the client identifier is the address of the document. Dynamic
+registration and registration by an administrator may follow. The slices are
+tasks of their own in this story:
+[[id:E4470484-9821-4EB8-A3A3-64D14CC479BB][Publish where a client signs in]], Know a client by its metadata
+document, Ask a person to consent to a client, and Exchange a code for a token.
+This task keeps the fifth slice, the proof, and closes when the four are done.
 
 * Measurements
 

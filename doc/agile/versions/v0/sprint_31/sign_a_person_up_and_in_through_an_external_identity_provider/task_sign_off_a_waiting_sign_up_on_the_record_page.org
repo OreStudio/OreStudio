@@ -26,12 +26,12 @@ An administrator takes a waiting account from the page that already owns the per
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-04                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07 |
 
 * Acceptance
 
@@ -144,3 +144,11 @@ and they pass, the three catalogues agree key for key, and the roster and
 directory suites pass. The web suite passes whole (2944 tests), and a decision
 taken from the page activates the account and writes the parties and the roles
 in one act.
+
+*Closed on 2026-12-07.* [[id:2B003E05-B134-4033-8CCD-FD1B14BBBCE2][Decide a
+waiting sign-up on a page of steps]] built the page that supersedes this
+surface and merged in [[https://github.com/OreStudio/OreStudio/pull/5464][#5464]],
+so nothing of this task stays open but the roster filter. That bullet is not
+met: the accounts read takes no state, and the capture
+=filter_the_roster_to_the_accounts_that_wait= holds it.
+

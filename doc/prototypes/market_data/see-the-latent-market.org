@@ -31,9 +31,15 @@ Health is one word for one question, whether a person can trust the object. It
 is red, amber or green on every page, so the answer reads the same on a ring,
 on a line and on a tile.
 
-The market board shows when the market ticks. This screen is its companion and
-shows what the market is made of. The two questions do not share a screen,
+The market board shows when the market ticks, and the pages of this prototype
+show what the market is made of. The two questions do not share a screen,
 because one is a clock and the other is a list of things.
+
+The prototype draws its pages as one screen. The product does not build that
+screen, because the market data area already has a list and a page for each
+object the prototype shows. Each function of the prototype is built on the
+screen that already owns the object, and /Where each function lives/ states
+the place of each one.
 
 * Detail
 
@@ -210,6 +216,70 @@ Two limits are faults of the drawing and no part of the design. One quad of
 the FX surface is painted out of order at the default angle. The drag that
 turns a surface was not tested; the arrow keys and the address were.
 
+** Where each function lives
+
+The market data area holds twenty screens on one flat page. Two faults follow.
+A person cannot tell a screen that watches the market from a screen that shows
+what was built. And one object is shown on several screens: a curve has a line
+on Published curves and on Find an instrument, its pillars on its own page and
+on Curve analytics, and its history on its own page and on Curve evolution.
+
+The area is therefore drawn in five groups, each for one question, and each
+screen stands in one group.
+
+| Group | The question | Screens |
+|-------+--------------+---------|
+| Overview | Is my market healthy? | Market health (new), Market readiness |
+| What we build | What did we produce, and can I trust it? | Published curves, FX forwards, Published FX surfaces, Published interest rate surfaces, Publications, Curve evolution |
+| What arrives | What does the market quote now? | Quotes, FX montage, Rate ladder, Fixing observations, Public rates, Find an instrument |
+| How we build | What are the rules of a build? | Curve blueprints, Calibration, Identity shapes |
+| Where it comes from | Who sends data, and how does the generator behave? | Synthetic with its market board, Subscriptions, Connectivity |
+
+Each function of the prototype has one place.
+
+| Function of the prototype | Its place in the product |
+|---------------------------+--------------------------|
+| The health view: a ring for all asset classes, a ring for each class, the measures that are not green, the objects to open | /Market health/, a new screen of the Overview group. A count opens the list of its kind with the health filter set. |
+| The list of an asset class: one line for each object, with its small plot, its health and its state | The four lists of What we build. Each gains the small plot and the Health column, and keeps its own columns. |
+| The health strip above a list, whose counts filter the list | Above each of the four lists. |
+| The Dashboard tab of an object: its health and one tile for each measure | The first tab of the page of a curve, of a forward ladder, of an FX surface and of an interest rate surface. |
+| The Shape tab: the plot beside the raw values, with the doubtful cells marked | A tab of each of the four pages. A page that already draws its object keeps its drawing as the Shape tab: the four readings of an interest rate surface, the grid of an FX surface, the ladder of a pair. |
+| The settings of a derivation, under the plot | Under the plot of the Shape tab, for an object of a derived source. |
+| The Building it tab: the messages of the last build | A tab of each of the four pages. |
+| The Made from tab: the object between its inputs and its readers | A tab of each of the four pages. An input that is a produced object opens that object's page. |
+| The links to the stored data | On every value, as the prototype draws them. |
+
+No function is stated on two screens, so three screens change.
+
+- *Curve analytics goes, and its function stays.* The market pillars, the
+  bootstrapped points, the conventions and the comparison with an earlier
+  instant become the Shape tab of the page of a curve. An old address opens
+  that tab.
+- *Market readiness stays beside Market health.* Readiness asks whether a
+  party can value its trades, and health asks whether the objects are sound.
+  Each links to the other.
+- *The market board keeps to the generator.* It shows the feeds, the
+  processes, the decisions and the settings of the generator, and no produced
+  object.
+
+Two overlaps are left as they are, and are named so that they are not read as
+oversights.
+
+- *Find an instrument* lists every series a party holds, received or
+  produced. It is the search of the area and not a second list of the
+  produced objects: its line opens the page of the object where one exists.
+- *Curve evolution* draws an object over a range of days, by its typed
+  identity. The page of a curve overlays its last published sets. The first
+  reads the series and the second reads the sets, so both stay, and the page
+  of an object links to its evolution.
+
+The tabs a page has today stay, with one fold. The page of a curve has
+Details, Points, Compare and History. Points shows the pillars of the curve,
+which is what the Shape tab shows, so Points folds into Shape: the tab holds
+the plot, the pillars of the published set, and the market pillars and
+bootstrapped points of the analytics. The page of a curve then reads
+Dashboard, Shape, Compare, Building it, Made from, Details and History.
+
 ** Where the code lives
 
 =doc/prototypes/market_data/see-the-latent-market/index.html=, one file of
@@ -223,8 +293,13 @@ for the two states of a list.
 
 ** The verdict
 
-Signed off on 2026-12-07 by the product owner, with the journey. The story
-[[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] builds the screen.
+Signed off on 2026-12-07 by the product owner, with the journey. On the same
+day the product owner decided that the functions are built on the screens that
+exist and not as one new screen, that no function is stated twice, that Market
+readiness stays beside the health view, and that the area is drawn in groups.
+The story [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] builds them. The
+product owner signed off the places in /Where each function lives/ on
+2026-12-07, and folded the Points tab of a curve into its Shape tab.
 
 * See also
 

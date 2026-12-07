@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr: 5472
+#+branch: feature/map-the-market-data-screens-and-place-health-on-them
+#+pr: 5474
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,11 +26,11 @@ A person reads one map of the market data area that says where each function of 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -78,6 +78,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5474][#5474]] | [doc] Map the market data screens and place health on them |
 | [[https://github.com/OreStudio/OreStudio/pull/5472][#5472]] | [agile] Plan the market data screens around what exists |
 
 * Review
@@ -90,5 +91,32 @@ via its "Verifies task" field.
 | 4 | The fold task does not say which tab an old address opens | the fold task | Accepted | It opens the Shape tab. |
 | 5 | The columns of the Status table are not aligned | the three task files | Declined | The generator writes the table. |
 | 6 | The trace of a quote is stated as last again | =story.org= | No change | The order of that task did not change. |
+| 7 | The wireframe of a curve states nine measures, and the task of the curve health states a first set of seven | =wireframe_see-the-latent-market-object.puml= | Accepted | Round 1 of pull request 5474. The grading of a curve states eleven measures since its review. The wireframe states eleven, and says that it draws three of the tiles. |
 
 * Result
+
+The map is the section /Where each function lives/ of the design note
+[[id:5D012E5D-E2CA-4B14-8922-A6968AC8BF54][See the latent market prototype]]. The product owner signed it off on
+2026-12-07 and folded the Points tab of a curve into its Shape tab.
+
+- *Five groups.* Overview, What we build, What arrives, How we build, Where
+  it comes from. Each of the twenty screens stands in one group, and Market
+  health is the one new screen.
+- *Each function of the prototype has one place.* The health view is Market
+  health. The list with its plot, its health and its strip is each of the
+  four lists that exist. The Dashboard, the Shape, the Building it and the
+  Made from tabs are tabs of the four object pages that exist.
+- *Three screens change.* Curve analytics goes and its function becomes the
+  Shape tab of a curve. Market readiness stands beside Market health. The
+  market board keeps to the generator.
+- *Two overlaps are kept and named.* Find an instrument is the search of the
+  area. Curve evolution reads the series and the page of a curve reads the
+  sets.
+
+The three wireframes are redrawn on the screens that exist: Market health,
+the published FX surfaces with the Health column and the strip, and the page
+of a curve with its seven tabs. The journey states the new places, and the
+two web tasks are rewritten from the map.
+
+The prototype page itself is unchanged. It still draws its pages as one
+screen, and the design note says so.

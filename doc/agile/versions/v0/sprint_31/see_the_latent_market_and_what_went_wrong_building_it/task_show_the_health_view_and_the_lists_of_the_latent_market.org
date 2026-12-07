@@ -20,7 +20,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A person opens Market data, Synthetic, Latent market and reads the health of every asset class, then one asset class as a list, as the signed-off prototype draws them.
+A person opens Market health and reads the health of every asset class, then
+opens a list that exists and reads the health of each line, as the signed-off
+map places them.
 
 * Status
 
@@ -35,9 +37,11 @@ A person opens Market data, Synthetic, Latent market and reads the health of eve
 
 * Acceptance
 
-- The Health tab draws a ring for each asset class, the measures that are not green by class, and the objects to open.
-- Each asset class is a tab with a list that follows the record screen standard: search, filters and page in the address, a health strip, and a line that opens the object.
-- Screen tests cover the loaded, the empty and the failed state.
+- Market health is a screen of the Overview group. It draws a ring for all asset classes and one for each class, the measures that are not green by class, and the objects to open with the source of each fault.
+- A count of a ring opens the list of its kind with the health filter set. Market health and Market readiness each link to the other.
+- The published curves, the FX forwards, the published FX surfaces and the published interest rate surfaces each gain the small plot, the Health column and the health strip, and keep their own columns. A count of the strip filters the list, and the address holds the filter.
+- The web has a route for the read of the produced objects.
+- Screen tests cover the loaded, the empty and the failed state of Market health and of the strip.
 
 * Plan
 
@@ -61,20 +65,14 @@ task and name that file in the Command column.
 
 * Notes
 
-The story decided on 2026-12-07 that health is a property of the screens that
-exist. This task therefore builds no Latent market screen. It builds:
+The map is the section /Where each function lives/ of the design note
+[[id:5D012E5D-E2CA-4B14-8922-A6968AC8BF54][See the latent market prototype]], signed off on 2026-12-07. This task builds
+no Latent market screen.
 
-- the overall dashboard of the prototype as one view of the market data area:
-  a ring for all asset classes, a ring for each class, the measures that are
-  not green, and the objects to open;
-- the Health column and the health strip on the lists that exist: the
-  published curves, the FX forwards, the published FX surfaces and the
-  published interest rate surfaces. A count of the strip filters its list;
-- the route for the web of the read of the produced objects.
-
-A design step comes first: a map of every market data screen, and the
-wireframes redrawn on the screens that exist. The title and the acceptance of
-this task are rewritten from that map.
+The title of the task keeps its first wording, because the file name is the
+title. The task Store the health of a build and read it comes first: until
+it lands, a curve and a forward ladder state no health and no inherited
+issue.
 
 * Test Scenarios
 

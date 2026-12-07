@@ -19,22 +19,20 @@
 
 salt
 {
-  Market data > Synthetic > Latent market
-  <b>Latent market</b> | [ Refresh ]
-  What the platform produces, with the state of each build.
-  {/ Health | <b>FX (45)</b> | Interest rates (23) }
-  { [ Search... ] | ^Kind: all^ | ^State: all^ | ^Health: all^ | [X] Only with faults }
-  {+ Health | red | (bar of the three colours) | 39 green | 1 amber | 5 red | All asset classes }
-  39 built, 3 built with warnings, 1 not built, 2 starved.
+  Market data > Published FX surfaces
+  <b>Published FX surfaces</b> | [ Refresh ]
+  The surfaces a party published. The gate that applies an approval writes them; no screen does.
+  { [ Search... ] | ^Party: all^ | ^Health: all^ | [ ] Include ended sets }
+  {+ Health | red | (bar of the three colours) | 31 green | 1 amber | 1 red | Market health > }
+  A count of the strip filters the list.
   {#
-    Object | Kind | Shape | Health | State | Built
-    NZDUSD_SSVI | Volatility surface | (none) | red | not built | -
-    USDZAR_SSVI | Volatility surface | (none) | red | starved | -
-    USDTRY_SSVI | Volatility surface | <&graph> | red | warnings (1) | 08:01
-    EURCZK_SSVI | Volatility surface | <&graph> | amber | warnings (1) | 08:01
-    EURUSD_SSVI | Volatility surface | <&graph> | green | built | 08:01
-    EUR/USD | Spot and forwards | <&graph> | green | built | 08:01
+    Blueprint | Shape | Health | Pair | Model | As of | Published | By | State
+    USDTRY_SSVI | <&graph> | red | USD/TRY | SSVI | 07 Dec 08:00 | 08:01 | sweep | in use
+    EURCZK_SSVI | <&graph> | amber | EUR/CZK | SSVI | 07 Dec 08:00 | 08:01 | sweep | in use
+    EURUSD_SSVI | <&graph> | green | EUR/USD | SSVI | 07 Dec 08:00 | 08:01 | sweep | in use
+    AUDCAD_SSVI | <&graph> | green | AUD/CAD | SSVI | 07 Dec 08:00 | 08:01 | sweep | in use
   }
-  1-15 of 45 | [ First ] | [ Previous ] | [ Next ] | [ Last ] | Page size ^15^
+  The red objects come first, then the amber. The columns after Health are the list's own.
+  1-15 of 33 | [ First ] | [ Previous ] | [ Next ] | [ Last ] | Page size ^15^
 }
 @enduml

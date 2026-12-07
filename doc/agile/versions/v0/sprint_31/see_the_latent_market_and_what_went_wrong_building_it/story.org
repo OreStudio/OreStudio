@@ -47,6 +47,7 @@ A super admin opens one screen beside the market board and sees the produced sid
 | [[id:390EE6DF-640D-4CA3-801C-2BDBB88178CB][Show the health view and the lists of the latent market]] | BACKLOG | | | The web has no screen for the produced side of the market. Build the Latent market screen of the signed-off prototype: the Health tab across the asset classes, and one list for each asset class with the plot, the health and the state of each object. |
 | [[id:9A0C64E2-786B-43B5-A926-DF8F76C22820][Show the page of one produced object]] | BACKLOG | | | A line of the latent market list opens nothing. Build the page of one object of the signed-off prototype: the Dashboard of its measures, and the Shape tab with the plot beside the raw values and the doubtful cells marked, each value a link to its series. |
 | [[id:D84A81A2-6635-4B60-AA0D-9477D4EB950E][Record the messages of a build and show them]] | BACKLOG | | | An error or a warning of a build is a log line and is stored against neither the object nor the build. Record the messages of a build with a severity, a step and a code, and show them on the Building it tab of the object. |
+| [[id:10092333-F651-406F-A435-EFE5C1287DC4][Grade the health of a built curve]] | BACKLOG | | | A built interest rate curve has no measure of its quality, so a curve that is a straight line, that is flat or that did not move reads as healthy. Derive a first set of seven measures of a curve from the curve, its inputs and its earlier builds, and grade each one. |
 
 * Decisions
 
@@ -64,6 +65,10 @@ A super admin opens one screen beside the market board and sees the produced sid
   interest rate volatility surface, are stored for a party and have a read
   model. The objects of a derived source before any party publishes have no
   store, and they follow once the list and the page exist.
+- *A produced object is no healthier than its inputs.* Each object is graded
+  on its own measures first. A forward ladder on an amber curve, or a surface
+  that reads one, then takes the worse of its own grade and the grade of each
+  produced input. The read of the produced objects applies the rule.
 - *The order of the tasks.* The health of a built surface, the read of the
   produced objects, the health view and the lists, the page of one object, the
   messages of a build, and then the trace of a quote. The settings of a

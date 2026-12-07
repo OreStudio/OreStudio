@@ -204,6 +204,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5493][#5493]] | [agile] Close the external identity story |
 | [[https://github.com/OreStudio/OreStudio/pull/5490][#5490]] | [agile] Prove the authorization server with real clients |
 
 * Review

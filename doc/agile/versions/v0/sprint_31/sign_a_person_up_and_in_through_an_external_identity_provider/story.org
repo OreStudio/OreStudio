@@ -35,11 +35,11 @@ reason.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Google sign-in works end to end: a person registers, waits, is decided on a page of steps, chooses a party, and carries the name and picture the provider stated. |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Sign a client in through ORE's authorization server, the one task left. |
+| Next          | Nothing. |
 | Last touched  | 2026-12-07 |
 
 * Acceptance
@@ -223,3 +223,38 @@ second consent record beside it.
   files, and asks for no scope that does.
 - A second factor at ORE itself. Until ORE has one, a provider enforces what its
   own policy enforces.
+
+* Result
+
+Closed on 2026-12-07, on the owner's instruction, when the last task merged.
+Every task is DONE except one that was abandoned; each task's own =* Result=
+holds its evidence.
+
+The authorization server is the part this close can speak for, because it was
+built and proven last (PRs #5486, #5487 and #5490):
+
+- ORE serves OAuth 2.1 for its own API: metadata, a client known by its
+  metadata document, an authorize endpoint that signs a person in by the
+  existing flow, a consent that creates an agent grant, and a token endpoint
+  with PKCE S256 and a refresh token replaced at every use.
+- Claude Code connected to =/mcp= through the sign-in and consent pages, and the
+  official MCP client SDK ran the whole flow.
+
+Decisions the server added, beyond those above:
+
+- The refresh token is the key of the agent grant. IAM keeps it as a hash, so
+  no gateway state holds it.
+- A key that a rotation spent ends the grant when it is presented again. A key
+  the person revoked, or one a later consent replaced, is only refused.
+- A second approval of a client replaces its first grant.
+
+Left open, each recorded on its task or in the backlog inbox:
+
+- Claude Desktop and claude.ai were not connected.
+- An access token outlives its grant by five minutes at most, and it is about
+  32 000 characters.
+- An agent cannot read a whole list through MCP, and =list_currencies= answers
+  each currency twice.
+
+The earlier acceptance lines, on the sign-up, the link and the Google proof,
+were not checked again at this close. Their tasks record them.

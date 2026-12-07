@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-where-a-client-signs-in
-#+pr:
+#+pr: 5476
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5476][#5476]] | [http] Publish where a client signs in |
 
 * Review
 

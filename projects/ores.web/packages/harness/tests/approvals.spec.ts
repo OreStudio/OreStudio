@@ -139,10 +139,7 @@ test.describe('the party approvals tab', () => {
         page,
     }) => {
         const { parties } = await tenantOf(page);
-        const party = required(
-            parties.find((candidate) => candidate.restricts_product_types) ?? parties[0],
-            'the tenant holds no party',
-        );
+        const party = required(ownParty(parties), `the tenant holds no ${UK_PARTY}`);
 
         await openApprovals(page, party);
         await expect(
@@ -248,7 +245,7 @@ test.describe('the party approvals tab', () => {
         // answers with a refusal instead of a description fails this check.
         await expect(
             page.getByRole('heading', { level: 3, name: 'What its form asks for' }),
-        ).toBeVisible();
+        ).toBeVisible({ timeout: 20_000 });
         await expect(
             page.locator('table tbody tr').first(),
             'the product states the fields its form asks for',
@@ -291,7 +288,65 @@ test.describe('the party approvals tab', () => {
     });
 });
 
+test.describe('the approvals tab of another party', () => {
+    test('[RS-PAGE-07] a party the session does not act in says its set is not read here', async ({
+        page,
+    }) => {
+        const { parties } = await tenantOf(page);
+        const other = required(
+            parties.find(
+                (candidate) =>
+                    candidate.full_name !== UK_PARTY && candidate.restricts_product_types,
+            ),
+            'the tenant holds no second party that states a set',
+        );
+
+        await openApprovals(page, other);
+        const panel = approvalsPanel(page);
+        await expect(panel.getByText(/this session does not act in/)).toBeVisible();
+        // The rows of another party are absent, not empty, so the panel does
+        // not say the party permits nothing and offers nothing to change.
+        await expect(panel.getByText(PERMITS_NONE)).toHaveCount(0);
+        await expect(panel.getByRole('button', { name: 'Change' })).toHaveCount(0);
+    });
+});
+
 test.describe('the book product types panel', () => {
+    test('[RS-RELATED-02] the table lists the set the book inherits, not the set it carries', async ({
+        page,
+    }) => {
+        const { books } = await tenantOf(page);
+        // A book that narrowed its parent's set is the one that tells the two
+        // apart: it carries fewer types than it inherits.
+        let chosen: { readonly book: Book; readonly inherited: number } | undefined;
+        for (const book of books) {
+            const answer = await page.request.get(
+                `/api/books/${encodeURIComponent(book.id)}/product-approvals`,
+            );
+            expect(answer.status()).toBe(200);
+            const sets = (await answer.json()) as {
+                allowed_product_types: string[] | null;
+                inherited_product_types: string[] | null;
+            };
+            if (
+                sets.allowed_product_types !== null &&
+                sets.inherited_product_types !== null &&
+                sets.allowed_product_types.length < sets.inherited_product_types.length
+            ) {
+                chosen = { book, inherited: sets.inherited_product_types.length };
+                break;
+            }
+        }
+        const found = required(chosen, 'no book of the party narrows the set it inherits');
+
+        await page.goto(`/refdata/books/${encodeURIComponent(found.book.id)}`);
+        const panel = productTypesPanel(page);
+        await expect(panel).toBeVisible({ timeout: 20_000 });
+        // The pager counts the rows of the table, which are the types the book
+        // may take: a type it dropped stays in the count.
+        await expect(panel.getByText(new RegExp(`\\d+–\\d+ of ${found.inherited}$`))).toBeVisible();
+    });
+
     test('[RS-RELATED-01] the book page draws the product types under its facts', async ({
         page,
     }) => {

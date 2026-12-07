@@ -77,14 +77,16 @@ inline constexpr int max_fixing_lag_days = 366;
  * reference date walked back by the lag in business days of the fixing
  * calendar, so it is a business day whatever the reference date was. With a
  * lag of zero nothing is walked, and the reference date moves by the
- * convention of the leg instead.
+ * convention of the leg instead. The convention is a column and has no
+ * default here; QuantLib's default for it is preceding.
  *
  * A leg that observes daily yields the fixing dates of QuantLib's
  * @c OvernightIndexedCoupon. The value dates of a period are its days from
  * start to end, each moved by the convention onto the fixing calendar, each
  * kept once. Every value date but the last needs a fixing, because the last
  * ends the final overnight deposit. With a lookback, each fixing date is its
- * value date walked back by the lag.
+ * value date walked back by the lag. The value dates ascend, because no
+ * convention moves a day before the day an earlier day moved to.
  *
  * An algorithm in the form of the standard library's: it reads columns the
  * caller owns, writes through two iterators the caller owns, allocates
@@ -98,10 +100,15 @@ inline constexpr int max_fixing_lag_days = 366;
  * length from the schedules, the end offsets do not divide the schedule dates
  * into legs, a leg has fewer than two dates, a lag is negative or longer
  * than @c max_fixing_lag_days, a calendar is not in @p calendars, or a period
- * of a daily leg holds one value date. Every leg but the last condition is
+ * of a daily leg holds one value date. Every condition but that last one is
  * checked before any date is written.
  * @throws domain::horizon_exceeded if a date, or its walk, leaves the horizon
- * of the fixing calendar of its leg. The output then holds no answer.
+ * of the fixing calendar of its leg.
+ *
+ * Two of these can occur after the legs before the refused leg are written:
+ * a daily period of one value date, and @c domain::horizon_exceeded. The
+ * output is then partial and holds no answer; a caller that reuses its
+ * storage must discard what was written.
  */
 template <std::output_iterator<std::chrono::sys_days> Dates, std::output_iterator<std::size_t> Ends>
 fixing_dates_result<Dates, Ends>
@@ -181,7 +188,7 @@ derive_fixing_dates(std::span<const std::chrono::sys_days> schedule_dates,
                 const auto moved = adjust_day(day, convention, next, previous);
                 if (moved == value_date)
                     continue;
-                emit(lag == 0 ? value_date : fixing_of(value_date));
+                emit(fixing_of(value_date));
                 value_date = moved;
                 any = true;
             }

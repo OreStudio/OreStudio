@@ -77,8 +77,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| New fixing date cases | 13 cases, 109 assertions, all pass | =ores.analytics.quant.tests "[fixing_dates]"= | working tree on =d4c8e1eae5= |
-| Whole quant suite | 904 cases, 2284315 assertions, all pass | =ores.analytics.quant.tests= | as above |
+| New fixing date cases | 14 cases, 171 assertions, all pass | =ores.analytics.quant.tests "[fixing_dates]"= | working tree on =d4c8e1eae5= |
+| Whole quant suite | 905 cases, 2284377 assertions, all pass | =ores.analytics.quant.tests= | as above |
 | Suites of the callers of =advance= | refdata core 568 cases; synthetic api 1167 cases; marketdata ladder 16 cases; all pass | =ores.refdata.core.tests=, =ores.synthetic.api.tests=, =ores.marketdata.service.tests "*ladder*"= | as above |
 | Dates on which the mask form of the lag is compared with =advance= | 4368: 364 period starts, 2 calendars, lags 0 to 5; no disagreement | =fixing_dates_tests.cpp= | as above |
 
@@ -113,7 +113,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The sentence on what is checked before a write is unclear | fixing_dates.hpp | Accept | Rewritten: every condition but the single value date is checked first. |
+| 2 | The doc does not say the output may be partly written on a failure | fixing_dates.hpp | Accept | Stated, with the two failures that can leave it so. |
+| 3 | A zero lag uses the convention of the leg; note QuantLib's default | fixing_dates.hpp | Accept | The doc names the default. It is preceding (=floatingratecoupon.hpp:62=), and not following as the comment says. |
+| 4 | The overnight loop assumes the moved dates never step back | fixing_dates.hpp | Accept | Stated in the doc. Tests cover a month end under both modified conventions, and every convention over each week of 2026. |
+| 5 | =advance= has no cap on its count | calendar_arithmetic.cpp | Decline | True before this change, as the comment says. |
+| 6 | The shortcut for a zero lag is redundant | fixing_dates.hpp | Accept | Removed. |
 
 * Result
 

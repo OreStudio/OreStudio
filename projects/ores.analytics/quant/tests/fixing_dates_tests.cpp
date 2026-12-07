@@ -26,6 +26,7 @@
 #include "ores.analytics.quant/service/fixing_dates.hpp"
 #include "ores.analytics.quant/service/quantlib_calendar_rulesets.hpp"
 #include "ores.analytics.quant/service/schedule_construction.hpp"
+#include <algorithm>
 #include <array>
 #include <bitset>
 #include <catch2/catch_test_macros.hpp>
@@ -309,6 +310,52 @@ TEST_CASE("a period end off the fixing calendar moves by the convention of the l
                       fixing_government_bond}) ==
           std::vector<year_month_day>{
               year{2026} / July / 2, year{2026} / July / 6, year{2026} / July / 7});
+}
+
+TEST_CASE("the value dates of an overnight period ascend across a month end", "[fixing_dates]") {
+    // Saturday 30 and Sunday 31 May 2026 end their month, so modified
+    // following moves both back to Friday 29 and not on to Monday 1 June.
+    CHECK(fixings_of({{year{2026} / May / 28, year{2026} / June / 3},
+                      fixing_observation::daily,
+                      0,
+                      fixing_modified_following,
+                      fixing_target}) == std::vector<year_month_day>{year{2026} / May / 28,
+                                                                     year{2026} / May / 29,
+                                                                     year{2026} / June / 1,
+                                                                     year{2026} / June / 2});
+
+    // Saturday 1 and Sunday 2 August 2026 start their month, so modified
+    // preceding moves both on to Monday 3 and not back to Friday 31 July.
+    CHECK(fixings_of({{year{2026} / July / 30, year{2026} / August / 5},
+                      fixing_observation::daily,
+                      0,
+                      business_day_convention::modified_preceding,
+                      fixing_target}) == std::vector<year_month_day>{year{2026} / July / 30,
+                                                                     year{2026} / July / 31,
+                                                                     year{2026} / August / 3,
+                                                                     year{2026} / August / 4});
+
+    // Every convention, over every week of 2026 on both calendars: the
+    // fixing dates of a period never repeat and never step back.
+    for (const auto convention : {business_day_convention::unadjusted,
+                                  fixing_following,
+                                  fixing_modified_following,
+                                  fixing_preceding,
+                                  business_day_convention::modified_preceding,
+                                  business_day_convention::nearest,
+                                  business_day_convention::half_month_modified_following}) {
+        for (const auto calendar : {fixing_target, fixing_government_bond}) {
+            std::vector<year_month_day> schedule;
+            for (auto day = sys_days{year{2026} / January / 5};
+                 day <= sys_days{year{2026} / December / 28};
+                 day += days{7})
+                schedule.emplace_back(day);
+            const auto fixings =
+                fixings_of({schedule, fixing_observation::daily, 0, convention, calendar});
+            CHECK(std::ranges::is_sorted(fixings));
+            CHECK(std::ranges::adjacent_find(fixings) == fixings.end());
+        }
+    }
 }
 
 TEST_CASE("an overnight period between business days fixes on each business day in it",

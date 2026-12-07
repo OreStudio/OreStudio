@@ -28,9 +28,6 @@ namespace {
 using ores::marketdata::messaging::fx_vol_missing_pillar;
 using ores::marketdata::messaging::fx_vol_pillar_fit;
 using ores::marketdata::messaging::fx_vol_violation;
-using ores::marketdata::messaging::ir_vol_cell_fit;
-using ores::marketdata::messaging::ir_vol_missing_cell;
-using ores::marketdata::messaging::ir_vol_violation;
 using ores::marketdata::service::app::build_health;
 using ores::marketdata::service::app::build_measure;
 using ores::marketdata::service::app::fx_vol_surface_health;
@@ -51,7 +48,8 @@ std::vector<fx_vol_pillar_fit> fx_pillars(double error_at_first = 0.0002) {
             {.point = "1M_25C", .expiry = "1M", .label = "25C", .error = 0.0003}};
 }
 
-std::vector<ir_vol_cell_fit> ir_cells(double error_at_first = 0.00002) {
+std::vector<ores::marketdata::messaging::ir_vol_cell_fit>
+ir_cells(double error_at_first = 0.00002) {
     return {{.expiry = "1Y",
              .term = "5Y",
              .max_error = error_at_first,
@@ -195,7 +193,7 @@ TEST_CASE("a cell beyond the tolerance makes an interest rate surface amber and 
 TEST_CASE("a cell that lacks a strike level makes an interest rate surface amber",
           build_health_tags) {
     const auto cells = ir_cells();
-    const std::vector<ir_vol_missing_cell> missing{
+    const std::vector<ores::marketdata::messaging::ir_vol_missing_cell> missing{
         {.expiry = "10Y", .term = "30Y", .missing_levels = {"+100"}}};
     const auto health = ir_vol_surface_health(0.00002, ir_tolerance, cells, {}, missing);
 
@@ -207,11 +205,12 @@ TEST_CASE("a cell that lacks a strike level makes an interest rate surface amber
 
 TEST_CASE("a violation makes an interest rate surface red", build_health_tags) {
     const auto cells = ir_cells();
-    const std::vector<ir_vol_violation> violations{{.kind = "butterfly",
-                                                    .expiry = "1Y",
-                                                    .term = "5Y",
-                                                    .strike_level = "-100",
-                                                    .description = "negative density"}};
+    const std::vector<ores::marketdata::messaging::ir_vol_violation> violations{
+        {.kind = "butterfly",
+         .expiry = "1Y",
+         .term = "5Y",
+         .strike_level = "-100",
+         .description = "negative density"}};
     const auto health = ir_vol_surface_health(0.00002, ir_tolerance, cells, violations, {});
 
     CHECK(health.grade == health_grade::red);

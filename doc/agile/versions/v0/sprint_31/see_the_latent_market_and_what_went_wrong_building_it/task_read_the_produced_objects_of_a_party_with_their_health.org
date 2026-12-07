@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/read-the-produced-objects-of-a-party-with-their-health
+#+pr: 5470
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,11 +26,11 @@ One request answers the produced objects of the caller's party: the curves, the 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | The task Grade the health of a built surface. |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -76,12 +76,65 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5470][#5470]] | [marketdata] Read the produced objects of a party with their health |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A read that reaches its bound is cut without order, so an object can be missing and the total wrong | =produced_object_reader.cpp= | Accepted | Round 1 of pull request 5470. A kind with as many sets in use as the bound is refused and asks for a party. No flag was added, because an answer in part is the fault. |
+| 2 | A page has no largest size | =produced_object_reader.cpp= | Accepted | A page holds at most 500 objects. A test covers it. |
+| 3 | The paging arithmetic | =produced_object_reader.cpp= | No change | The review found it correct. |
+| 4 | The convergence of an interest rate surface reads as false | =produced_object_reader.cpp= | Declined | The grading of that kind does not take the value, and a comment is not needed to say so. |
+| 5 | A row with no as-of makes the whole read throw | =produced_object_reader.cpp= | No change | The four publish tables declare the column not null. |
+| 6 | Two sets of one name and party have no last key, so two reads can page differently | =produced_object_reader.cpp= | Accepted | The order ends on the publish. A test covers it. |
+| 7 | The scheduled publish test failed once in the gate | =messaging_publish_due_curves_tests.cpp= | Accepted | A capture records it: The scheduled publish test fails at times on the instant of its act. |
 
 * Result
+
+One request answers what a tenant's market is made of, with the health of each
+part.
+
+- *The operation.* =marketdata.v1.ops.list_produced_objects= answers the sets
+  in use of four kinds: curves, FX forwards, FX volatility surfaces and
+  interest rate volatility surfaces. It filters by party, asset class, kind,
+  health and name, orders red first, then amber, then none, then green, and
+  pages. The operation is declared in a model, so its protocol, its codec, its
+  shell command, its recipe and its TypeScript form are generated.
+- *The health.* A surface is graded from its stored calibration by the
+  functions of the task before. A curve and a forward ladder state no measure
+  yet and answer =none=. A surface whose calibration cannot be read is red and
+  says so.
+- *Who may read.* Each kind is read under the permission its publish records
+  are read under. A caller is answered the kinds it may read and is refused
+  when it may read none. No permission was added.
+
+Proved on a provisioned Acme tenant, as its tenant administrator, through the
+shell command:
+
+| Read | Answer | The store |
+|------+--------+-----------|
+| every object | 452 | 152 curves, 156 forwards, 140 FX surfaces and 4 interest rate surfaces in use for the tenant |
+| asset class fx | 296 | 156 and 140 |
+| kind ir_vol_surface | 4, green, four measures, worst error 3.5e-18 against 1.0e-04, 36 of 36 cells | 4 |
+| health green | 144 | the 140 and the 4 surfaces |
+| health none | 308 | the 152 curves and the 156 forwards |
+| health red, health amber | 0 and 0 | every published surface has 0 violations and 0 pillars beyond tolerance |
+| search eurusd | 4, one for each party | |
+
+The unit tests pass: 22 cases of the reader and the health, 3 of the codec and
+3 of the shell command.
+
+Two things differ from the task as written.
+
+- *The route for the web is not in this task.* It has its own catalogue and
+  contract checks, and the screen is its first reader, so it moves to the task
+  that shows the lists.
+- *No filter by state.* Every object the read answers is in use, so a state
+  has one value. The state enters with the objects that have no set in use.
+
+One finding changes what follows. No published surface can be red: a
+calibration with an arbitrage is refused at the publish. The red objects of
+the screen are therefore the subjects whose last build is not in use, which
+this read does not answer. The task that records the messages of a build
+takes them.

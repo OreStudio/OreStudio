@@ -43,7 +43,7 @@ A super admin opens one screen beside the market board and sees the produced sid
 | [[id:B34861B1-1157-4475-B224-B285C1E474DF][Prototype the latent market screen and write its journeys]] | DONE | 2026-12-07 | 2026-12-07 | No prototype and no journey states the screen. Write the gap analysis of what the market board and the synthetic feed screens show today, the user journeys of the new screen, and a prototype of it on mock data, for sign-off before any screen is built. |
 | [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | BACKLOG | | | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
 | [[id:8D7E0CE8-FE37-4F2D-BBA2-570E41E07A4E][Grade the health of a built surface]] | DONE | 2026-12-07 | 2026-12-07 | A calibration record states its fit error, its arbitrage violations and its missing pillars, and nothing turns them into a grade. State the measures of a build as a type, and derive the measures and the health of an FX and of an interest rate volatility surface from its stored calibration. |
-| [[id:6C88AF84-B18E-47A3-9CE2-E783E778276C][Read the produced objects of a party with their health]] | BACKLOG | | | No operation lists what a party's market is made of. Add a read that answers every curve, forward ladder and volatility surface of the party, each with its kind, its asset class, the state and the instant of its last build, its health and its measures, and serve it to the web. |
+| [[id:6C88AF84-B18E-47A3-9CE2-E783E778276C][Read the produced objects of a party with their health]] | DONE | 2026-12-07 | 2026-12-07 | No operation lists what a party's market is made of. Add a read that answers every curve, forward ladder and volatility surface of the party, each with its kind, its asset class, the state and the instant of its last build, its health and its measures, and serve it to the web. |
 | [[id:390EE6DF-640D-4CA3-801C-2BDBB88178CB][Show the health view and the lists of the latent market]] | BACKLOG | | | The web has no screen for the produced side of the market. Build the Latent market screen of the signed-off prototype: the Health tab across the asset classes, and one list for each asset class with the plot, the health and the state of each object. |
 | [[id:9A0C64E2-786B-43B5-A926-DF8F76C22820][Show the page of one produced object]] | BACKLOG | | | A line of the latent market list opens nothing. Build the page of one object of the signed-off prototype: the Dashboard of its measures, and the Shape tab with the plot beside the raw values and the doubtful cells marked, each value a link to its series. |
 | [[id:D84A81A2-6635-4B60-AA0D-9477D4EB950E][Record the messages of a build and show them]] | BACKLOG | | | An error or a warning of a build is a log line and is stored against neither the object nor the build. Record the messages of a build with a severity, a step and a code, and show them on the Building it tab of the object. |
@@ -72,6 +72,23 @@ A super admin opens one screen beside the market board and sees the produced sid
   produced input. Each issue that is propagated carries its source: the object
   in which the fault arose, its measure, and the chain the fault followed. The
   task Propagate the health of an input to what reads it builds the rule.
+- *Health is a property of the screens that exist, not a second screen.*
+  Decided on 2026-12-07, after the prototype. The market data area already
+  lists a party's curves and surfaces and already has a page for each object,
+  so a Latent market screen would be a second list and a second page for the
+  same objects. The market board stays about the generator: its feeds, its
+  processes, its decisions and its settings. The published lists gain the
+  Health column and the health strip. The page of an object gains the tabs of
+  the prototype. One view is new: the overall dashboard across the asset
+  classes, whose counts open the lists.
+- *Nothing of the prototype is lost.* The function that was signed off is
+  kept in full and only its place changes. The overall dashboard keeps its
+  ring for all classes, its ring for each class, the measures that are not
+  green, and the objects to open. The page of one object keeps its dashboard
+  of one tile for each measure, its Shape tab with the plot beside the raw
+  values and the settings under the plot, its Building it tab of messages, and
+  its Made from tab that links the object to its inputs and its readers. The
+  tabs an object page has today stay beside them.
 - *The order of the tasks.* The health of a built surface, the read of the
   produced objects, the health view and the lists, the page of one object, the
   messages of a build, and then the trace of a quote. The settings of a

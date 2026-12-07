@@ -61,6 +61,21 @@ task and name that file in the Command column.
 
 * Notes
 
+The story decided on 2026-12-07 that health is a property of the screens that
+exist. This task therefore builds no Latent market screen. It builds:
+
+- the overall dashboard of the prototype as one view of the market data area:
+  a ring for all asset classes, a ring for each class, the measures that are
+  not green, and the objects to open;
+- the Health column and the health strip on the lists that exist: the
+  published curves, the FX forwards, the published FX surfaces and the
+  published interest rate surfaces. A count of the strip filters its list;
+- the route for the web of the read of the produced objects.
+
+A design step comes first: a map of every market data screen, and the
+wireframes redrawn on the screens that exist. The title and the acceptance of
+this task are rewritten from that map.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

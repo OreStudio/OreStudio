@@ -61,6 +61,14 @@ task and name that file in the Command column.
 
 * Notes
 
+The read of the produced objects answers the sets in use, and no set in use
+can be red: a calibration with an arbitrage is refused at the publish. On a
+provisioned Acme tenant the read answers 144 green surfaces and none red or
+amber. The objects a person must look at are the subjects with no set in use:
+a blueprint whose calibration was refused, a curve that was deferred, a pair
+the source refuses. This task therefore also lists each subject that has no
+set in use, with the state of its last build and its messages.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

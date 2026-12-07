@@ -1,0 +1,227 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+ * Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ */
+#include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.service/app/derived_market_object_kind.hpp"
+#include "ores.marketdata.service/app/produced_object_reader.hpp"
+#include "ores.utility/codec/json_codec.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <string>
+#include <vector>
+
+constexpr const char* produced_object_tags = "[produced_objects]";
+
+namespace {
+
+using ores::marketdata::messaging::fx_vol_missing_pillar;
+using ores::marketdata::messaging::fx_vol_pillar_fit;
+using ores::marketdata::messaging::fx_vol_violation;
+using ores::marketdata::messaging::list_produced_objects_request;
+using ores::marketdata::messaging::produced_object;
+using ores::marketdata::service::app::derived_kind;
+using ores::marketdata::service::app::page_of_produced_objects;
+using ores::marketdata::service::app::produced_asset_class;
+using ores::marketdata::service::app::produced_kind_code;
+using ores::marketdata::service::app::produced_object_facts;
+using ores::marketdata::service::app::produced_object_of;
+using ores::utility::codec::json::write;
+
+produced_object_facts fx_surface_facts(const std::vector<fx_vol_violation>& violations = {}) {
+    const std::vector<fx_vol_pillar_fit> pillars{
+        {.point = "1W_ATM", .expiry = "1W", .label = "ATM", .error = 0.0002},
+        {.point = "1M_ATM", .expiry = "1M", .label = "ATM", .error = 0.0001}};
+    return {.kind = derived_kind::fx_vol_surface,
+            .name = "EURUSD_SSVI",
+            .converged = true,
+            .max_error = 0.0002,
+            .fits = write(pillars),
+            .violations = write(violations),
+            .missing = write(std::vector<fx_vol_missing_pillar>{})};
+}
+
+produced_object named(std::string name, std::string health, std::string asset_class = "fx") {
+    produced_object object;
+    object.name = std::move(name);
+    object.health = std::move(health);
+    object.asset_class = std::move(asset_class);
+    object.kind = object.asset_class == "fx" ? "fx_vol_surface" : "curve";
+    return object;
+}
+
+std::vector<std::string> names_of(const std::vector<produced_object>& objects) {
+    std::vector<std::string> names;
+    for (const auto& object : objects)
+        names.push_back(object.name);
+    return names;
+}
+
+}
+
+TEST_CASE("each kind names its code and its asset class", produced_object_tags) {
+    CHECK(produced_kind_code(derived_kind::curve) == "curve");
+    CHECK(produced_kind_code(derived_kind::fx_forward) == "fx_forward");
+    CHECK(produced_kind_code(derived_kind::fx_vol_surface) == "fx_vol_surface");
+    CHECK(produced_kind_code(derived_kind::ir_vol_surface) == "ir_vol_surface");
+    CHECK(produced_asset_class(derived_kind::curve) == "rates");
+    CHECK(produced_asset_class(derived_kind::ir_vol_surface) == "rates");
+    CHECK(produced_asset_class(derived_kind::fx_forward) == "fx");
+    CHECK(produced_asset_class(derived_kind::fx_vol_surface) == "fx");
+}
+
+TEST_CASE("a clean fx surface is read as green with its measures", produced_object_tags) {
+    const auto object = produced_object_of(fx_surface_facts());
+
+    CHECK(object.kind == "fx_vol_surface");
+    CHECK(object.asset_class == "fx");
+    CHECK(object.name == "EURUSD_SSVI");
+    CHECK(object.health == "green");
+    CHECK(object.measures.size() == 7);
+    for (const auto& measure : object.measures)
+        CHECK(measure.grade == "green");
+}
+
+TEST_CASE("an fx surface with a butterfly arbitrage is read as red, and the measure names it",
+          produced_object_tags) {
+    const auto object = produced_object_of(fx_surface_facts(
+        {{.kind = "butterfly", .expiry = "1W", .description = "negative density"}}));
+
+    CHECK(object.health == "red");
+    bool found = false;
+    for (const auto& measure : object.measures) {
+        if (measure.code != "butterfly_arbitrage")
+            continue;
+        found = true;
+        CHECK(measure.grade == "red");
+        CHECK(measure.sense == "at_most");
+        CHECK(measure.where == std::vector<std::string>{"1W"});
+    }
+    CHECK(found);
+}
+
+TEST_CASE("an interest rate surface with a cell that lacks a level is read as amber",
+          produced_object_tags) {
+    const std::vector<ores::marketdata::messaging::ir_vol_cell_fit> cells{
+        {.expiry = "1Y", .term = "5Y", .max_error = 0.00001, .quotes = 5}};
+    const std::vector<ores::marketdata::messaging::ir_vol_missing_cell> missing{
+        {.expiry = "10Y", .term = "30Y", .missing_levels = {"+100"}}};
+    const produced_object_facts facts{
+        .kind = derived_kind::ir_vol_surface,
+        .name = "USD-SWAPTION",
+        .max_error = 0.00001,
+        .fits = write(cells),
+        .violations = write(std::vector<ores::marketdata::messaging::ir_vol_violation>{}),
+        .missing = write(missing)};
+    const auto object = produced_object_of(facts);
+
+    CHECK(object.asset_class == "rates");
+    CHECK(object.health == "amber");
+    CHECK(object.measures.size() == 4);
+}
+
+TEST_CASE("a surface whose calibration cannot be read is red and says so", produced_object_tags) {
+    auto facts = fx_surface_facts();
+    facts.fits = "";
+    const auto missing_record = produced_object_of(facts);
+    CHECK(missing_record.health == "red");
+    REQUIRE(missing_record.measures.size() == 1);
+    CHECK(missing_record.measures.front().code == "calibration_record_legible");
+
+    facts.fits = "not json";
+    CHECK(produced_object_of(facts).health == "red");
+}
+
+TEST_CASE("a curve and a forward ladder state no measure and answer the health none",
+          produced_object_tags) {
+    const auto curve = produced_object_of({.kind = derived_kind::curve, .name = "USD-SOFR"});
+    CHECK(curve.health == "none");
+    CHECK(curve.measures.empty());
+    CHECK(curve.asset_class == "rates");
+
+    const auto ladder = produced_object_of({.kind = derived_kind::fx_forward, .name = "EURUSD"});
+    CHECK(ladder.health == "none");
+    CHECK(ladder.asset_class == "fx");
+}
+
+TEST_CASE("a page is ordered red, amber, none and green, and by name within a health",
+          produced_object_tags) {
+    const auto response = page_of_produced_objects({named("D", "green"),
+                                                    named("C", "none"),
+                                                    named("B", "amber"),
+                                                    named("Z", "red"),
+                                                    named("A", "red"),
+                                                    named("E", "green")},
+                                                   {});
+
+    CHECK(response.success);
+    CHECK(response.total == 6);
+    CHECK(names_of(response.objects) == std::vector<std::string>{"A", "Z", "B", "C", "D", "E"});
+}
+
+TEST_CASE("a page is filtered by asset class, kind, health and name", produced_object_tags) {
+    const std::vector<produced_object> objects{named("EURUSD_SSVI", "red"),
+                                               named("USDTRY_SSVI", "green"),
+                                               named("USD-SOFR", "none", "rates"),
+                                               named("EUR-ESTR", "none", "rates")};
+
+    CHECK(page_of_produced_objects(objects, {.asset_class = "rates"}).total == 2);
+    CHECK(page_of_produced_objects(objects, {.kind = "curve"}).total == 2);
+    CHECK(names_of(page_of_produced_objects(objects, {.health = "red"}).objects) ==
+          std::vector<std::string>{"EURUSD_SSVI"});
+    CHECK(names_of(page_of_produced_objects(objects, {.search = "usdtry"}).objects) ==
+          std::vector<std::string>{"USDTRY_SSVI"});
+    CHECK(page_of_produced_objects(objects, {.asset_class = "fx", .health = "amber"}).total == 0);
+}
+
+TEST_CASE("the total counts the filtered set, and the page is the slice asked for",
+          produced_object_tags) {
+    const std::vector<produced_object> objects{
+        named("A", "green"), named("B", "green"), named("C", "green"), named("D", "green")};
+
+    const auto second = page_of_produced_objects(objects, {.offset = 2, .limit = 1});
+    CHECK(second.total == 4);
+    CHECK(names_of(second.objects) == std::vector<std::string>{"C"});
+
+    const auto beyond = page_of_produced_objects(objects, {.offset = 9, .limit = 5});
+    CHECK(beyond.total == 4);
+    CHECK(beyond.objects.empty());
+}
+
+TEST_CASE("objects of one name and party page alike whatever order they are read in",
+          produced_object_tags) {
+    auto first = named("EURUSD", "green");
+    first.publish_id = "a";
+    auto second = named("EURUSD", "green");
+    second.publish_id = "b";
+
+    const auto forward = page_of_produced_objects({first, second}, {});
+    const auto backward = page_of_produced_objects({second, first}, {});
+    REQUIRE(forward.objects.size() == 2);
+    CHECK(forward.objects.front().publish_id == "a");
+    CHECK(backward.objects.front().publish_id == "a");
+}
+
+TEST_CASE("a page holds at most five hundred objects whatever the request asks",
+          produced_object_tags) {
+    std::vector<produced_object> objects;
+    for (int i = 0; i < 600; ++i)
+        objects.push_back(named("N" + std::to_string(i), "green"));
+
+    const auto response = page_of_produced_objects(objects, {.limit = 4000000000U});
+    CHECK(response.total == 600);
+    CHECK(response.objects.size() == 500);
+}

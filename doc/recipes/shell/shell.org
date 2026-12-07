@@ -2369,3 +2369,7 @@ tangled into the runnable script library
 * Party Fixings
 
 - [[id:A8B9AA88-E1FD-59DB-A44A-E28E361EEEF9][How do I run the party_fixings commands from the shell?]]
+
+* Produced Object Operation
+
+- [[id:297F6D73-2EB9-5BCC-86A3-74F6586BEE8F][How do I run the produced_object_operation commands from the shell?]]

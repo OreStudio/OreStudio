@@ -1,0 +1,325 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+/**
+ * AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * Template: cpp_protocol.hpp.mustache
+ * To modify, update the template and regenerate.
+ */
+#ifndef ORES_MARKETDATA_API_MESSAGING_PRODUCED_OBJECT_OPERATION_PROTOCOL_HPP
+#define ORES_MARKETDATA_API_MESSAGING_PRODUCED_OBJECT_OPERATION_PROTOCOL_HPP
+
+#include "ores.marketdata.api/export.hpp"
+#include "ores.utility/codec/wire_fields.hpp"
+#include "ores.utility/codec/wire_traits_fwd.hpp"
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <vector>
+
+namespace ores::marketdata::messaging {
+
+/**
+ * @brief One thing a build measures of itself: a value against a limit, with a grade.
+ */
+struct produced_measure {
+    /**
+     * @brief The stable name of the measure, such as fit_error_worst.
+     */
+    std::string code;
+    double value = 0.0;
+    double limit = 0.0;
+    /**
+     * @brief Which side of its limit the value must stay on: `at_most` or `at_least`.
+     */
+    std::string sense;
+    /**
+     * @brief What the value counts or is measured in, such as volatility or pillars.
+     */
+    std::string unit;
+    /**
+     * @brief `green`, `amber` or `red`.
+     */
+    std::string grade;
+    /**
+     * @brief The points of the object the measure names. Empty for a green measure.
+     */
+    std::vector<std::string> where;
+
+    friend bool operator==(const produced_measure&, const produced_measure&) = default;
+};
+
+/**
+ * @brief One produced object in use, with the health of its build.
+ */
+struct produced_object {
+    /**
+     * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+     */
+    std::string kind;
+    /**
+     * @brief `fx` or `rates`.
+     */
+    std::string asset_class;
+    /**
+     * @brief The name a person knows the object by: the curve's or the blueprint's name, or the
+     * pair of a forward ladder.
+     */
+    std::string name;
+    /**
+     * @brief What the object is a set of: a bootstrap configuration, a blueprint or a pair.
+     */
+    std::string subject_id;
+    /**
+     * @brief The publish record that put the set in use.
+     */
+    std::string publish_id;
+    std::string party_id;
+    /**
+     * @brief The party's short code, for a row a person reads.
+     */
+    std::string party;
+    /**
+     * @brief The series the set was written to. Empty for a kind that writes none.
+     */
+    std::string output_series_id;
+    /**
+     * @brief The address of that series, so a screen links the stored data.
+     */
+    std::string series_uri;
+    /**
+     * @brief The instant the build read its inputs at.
+     */
+    std::chrono::system_clock::time_point as_of;
+    /**
+     * @brief The instant the set was put in use.
+     */
+    std::chrono::system_clock::time_point built_at;
+    /**
+     * @brief `green`, `amber` or `red`, the worst grade of the measures. `none` when the build
+     * states no measure.
+     */
+    std::string health;
+    std::vector<produced_measure> measures;
+
+    friend bool operator==(const produced_object&, const produced_object&) = default;
+};
+
+/**
+ * @brief The produced objects in use that the filters select, the least healthy first.
+ *
+ * The total is the size of the whole filtered set and not of the page, so a
+ * screen can page without a second read.
+ */
+struct list_produced_objects_request {
+    using response_type = struct list_produced_objects_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.list_produced_objects";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The party whose objects are wanted. Empty asks across the parties the caller can
+     * see.
+     */
+    std::string party_id = "";
+    /**
+     * @brief `fx` or `rates`. Empty asks for both.
+     */
+    std::string asset_class = "";
+    /**
+     * @brief One kind of object. Empty asks for every kind.
+     */
+    std::string kind = "";
+    /**
+     * @brief One health. Empty asks for every health.
+     */
+    std::string health = "";
+    /**
+     * @brief Text the name must hold, matched without case. Empty matches every object.
+     */
+    std::string search = "";
+    std::uint32_t offset = 0;
+    std::uint32_t limit = 50;
+
+    friend bool operator==(const list_produced_objects_request&,
+                           const list_produced_objects_request&) = default;
+};
+
+/**
+ * @brief A page of produced objects, red first, then amber, then by name.
+ */
+struct list_produced_objects_response {
+    std::vector<produced_object> objects;
+    std::uint32_t total = 0;
+    bool success = false;
+    /**
+     * @brief The reason a read was refused. Empty on success.
+     */
+    std::string message;
+
+    friend bool operator==(const list_produced_objects_response&,
+                           const list_produced_objects_response&) = default;
+};
+
+/**
+ * @brief The members of produced_measure, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_measure>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"code", &produced_measure::code},
+        ::ores::utility::codec::field{"value", &produced_measure::value},
+        ::ores::utility::codec::field{"limit", &produced_measure::limit},
+        ::ores::utility::codec::field{"sense", &produced_measure::sense},
+        ::ores::utility::codec::field{"unit", &produced_measure::unit},
+        ::ores::utility::codec::field{"grade", &produced_measure::grade},
+        ::ores::utility::codec::field{"where", &produced_measure::where},
+    };
+}
+
+/**
+ * @brief The members of produced_object, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_object>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"kind", &produced_object::kind},
+        ::ores::utility::codec::field{"asset_class", &produced_object::asset_class},
+        ::ores::utility::codec::field{"name", &produced_object::name},
+        ::ores::utility::codec::field{"subject_id", &produced_object::subject_id},
+        ::ores::utility::codec::field{"publish_id", &produced_object::publish_id},
+        ::ores::utility::codec::field{"party_id", &produced_object::party_id},
+        ::ores::utility::codec::field{"party", &produced_object::party},
+        ::ores::utility::codec::field{"output_series_id", &produced_object::output_series_id},
+        ::ores::utility::codec::field{"series_uri", &produced_object::series_uri},
+        ::ores::utility::codec::field{"as_of", &produced_object::as_of},
+        ::ores::utility::codec::field{"built_at", &produced_object::built_at},
+        ::ores::utility::codec::field{"health", &produced_object::health},
+        ::ores::utility::codec::field{"measures", &produced_object::measures},
+    };
+}
+
+/**
+ * @brief The members of list_produced_objects_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_produced_objects_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"party_id", &list_produced_objects_request::party_id},
+        ::ores::utility::codec::field{"asset_class", &list_produced_objects_request::asset_class},
+        ::ores::utility::codec::field{"kind", &list_produced_objects_request::kind},
+        ::ores::utility::codec::field{"health", &list_produced_objects_request::health},
+        ::ores::utility::codec::field{"search", &list_produced_objects_request::search},
+        ::ores::utility::codec::field{"offset", &list_produced_objects_request::offset},
+        ::ores::utility::codec::field{"limit", &list_produced_objects_request::limit},
+    };
+}
+
+/**
+ * @brief The members of list_produced_objects_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_produced_objects_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"objects", &list_produced_objects_response::objects},
+        ::ores::utility::codec::field{"total", &list_produced_objects_response::total},
+        ::ores::utility::codec::field{"success", &list_produced_objects_response::success},
+        ::ores::utility::codec::field{"message", &list_produced_objects_response::message},
+    };
+}
+
+}
+namespace ores::utility::codec {
+
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_measure> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_measure& v);
+    static ores::marketdata::messaging::produced_measure read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_measure& v);
+    static ores::marketdata::messaging::produced_measure
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_object> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_object& v);
+    static ores::marketdata::messaging::produced_object read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_object& v);
+    static ores::marketdata::messaging::produced_object
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_produced_objects_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_produced_objects_request& v);
+    static ores::marketdata::messaging::list_produced_objects_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_produced_objects_request& v);
+    static ores::marketdata::messaging::list_produced_objects_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_produced_objects_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_produced_objects_response& v);
+    static ores::marketdata::messaging::list_produced_objects_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_produced_objects_response& v);
+    static ores::marketdata::messaging::list_produced_objects_response
+    read_msgpack(std::span<const std::byte> data);
+};
+}
+
+
+#endif

@@ -1,0 +1,162 @@
+/** -*- mode: typescript-ts-mode; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+/**
+ * AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * Template: ts_protocol.ts.mustache
+ * To modify, update the template and regenerate.
+ */
+/**
+ * @brief One thing a build measures of itself: a value against a limit, with a grade.
+ */
+export interface ProducedMeasure {
+    /**
+     * @brief The stable name of the measure, such as fit_error_worst.
+     */
+    code: string;
+    value: number;
+    limit: number;
+    /**
+     * @brief Which side of its limit the value must stay on: `at_most` or `at_least`.
+     */
+    sense: string;
+    /**
+     * @brief What the value counts or is measured in, such as volatility or pillars.
+     */
+    unit: string;
+    /**
+     * @brief `green`, `amber` or `red`.
+     */
+    grade: string;
+    /**
+     * @brief The points of the object the measure names. Empty for a green measure.
+     */
+    where: string[];
+}
+
+/**
+ * @brief One produced object in use, with the health of its build.
+ */
+export interface ProducedObject {
+    /**
+     * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+     */
+    kind: string;
+    /**
+     * @brief `fx` or `rates`.
+     */
+    asset_class: string;
+    /**
+     * @brief The name a person knows the object by: the curve's or the blueprint's name, or the
+     * pair of a forward ladder.
+     */
+    name: string;
+    /**
+     * @brief What the object is a set of: a bootstrap configuration, a blueprint or a pair.
+     */
+    subject_id: string;
+    /**
+     * @brief The publish record that put the set in use.
+     */
+    publish_id: string;
+    party_id: string;
+    /**
+     * @brief The party's short code, for a row a person reads.
+     */
+    party: string;
+    /**
+     * @brief The series the set was written to. Empty for a kind that writes none.
+     */
+    output_series_id: string;
+    /**
+     * @brief The address of that series, so a screen links the stored data.
+     */
+    series_uri: string;
+    /**
+     * @brief The instant the build read its inputs at.
+     */
+    as_of: string;
+    /**
+     * @brief The instant the set was put in use.
+     */
+    built_at: string;
+    /**
+     * @brief `green`, `amber` or `red`, the worst grade of the measures. `none` when the build
+     * states no measure.
+     */
+    health: string;
+    measures: ProducedMeasure[];
+}
+
+/**
+ * @brief The produced objects in use that the filters select, the least healthy first.
+ *
+ * The total is the size of the whole filtered set and not of the page, so a
+ * screen can page without a second read.
+ */
+export interface ListProducedObjectsRequest {
+    /**
+     * @brief The party whose objects are wanted. Empty asks across the parties the caller can
+     * see.
+     */
+    party_id: string;
+    /**
+     * @brief `fx` or `rates`. Empty asks for both.
+     */
+    asset_class: string;
+    /**
+     * @brief One kind of object. Empty asks for every kind.
+     */
+    kind: string;
+    /**
+     * @brief One health. Empty asks for every health.
+     */
+    health: string;
+    /**
+     * @brief Text the name must hold, matched without case. Empty matches every object.
+     */
+    search: string;
+    offset: number;
+    limit: number;
+}
+
+/**
+ * @brief A page of produced objects, red first, then amber, then by name.
+ */
+export interface ListProducedObjectsResponse {
+    objects: ProducedObject[];
+    total: number;
+    success: boolean;
+    /**
+     * @brief The reason a read was refused. Empty on success.
+     */
+    message: string;
+}
+
+export const subjects = {
+    list_produced_objects_request: 'marketdata.v1.ops.list_produced_objects',
+} as const;
+/**
+ * Whether a message needs an established session first. An operation that
+ * produces the session cannot present one, so a client reads this rather than
+ * assuming every call carries a token.
+ */
+export const requiresSession = {
+    list_produced_objects_request: true,
+} as const;

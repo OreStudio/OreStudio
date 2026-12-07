@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: 297F6D73-2EB9-5BCC-86A3-74F6586BEE8F
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the produced_object_operation commands from the shell?
+#+description: Every command the produced_object_operation submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:produced_object_operation:
+
+This file documents declared operations at the shell. Its one command is =ores-shell> produced_object_operation list-produced-objects=, and the section below exports it as a script into =projects/ores.shell/scripts/library/=, which the shell can load.
+
+* Commands
+
+** =list-produced-objects=
+:PROPERTIES:
+:ID: 79B92D06-0A7D-5513-82E9-A6D79363AC13
+:END:
+
+Sends =list_produced_objects_request= and prints =list_produced_objects_response=, so the shape is the protocol's and the meaning is the service's. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+produced_object_operation list-produced-objects [--party_id <v>] [--asset_class <v>] [--kind <v>] [--health <v>] [--search <v>] [--offset <v>] [--limit <v>]
+#+end_example
+
+It is addressed at =marketdata.v1.ops.list_produced_objects=.
+
+#+name: produced_object_operation-list-produced-objects
+#+begin_src ores-shell :tangle produced_object_operation-list-produced-objects.ores :exports none
+produced_object_operation list-produced-objects
+#+end_src
+

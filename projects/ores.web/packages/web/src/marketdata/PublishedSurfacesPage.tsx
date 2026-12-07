@@ -34,6 +34,7 @@ import {
 import { useAreaRoot } from '../shell/AreaTrail.js';
 import { publishedSurfacePath } from '../shell/paths.js';
 import { formatDateTime } from '../ui/Time.js';
+import { healthColumn, healthFilterOf, readWithHealth, type WithHealth } from './listHealth.js';
 import { usePartyName } from './PublicationsPage.js';
 
 /**
@@ -63,7 +64,7 @@ function columnsOf(
     t: Translate,
     language: string,
     partyName: (id: string) => string,
-): readonly ListColumn<PublishedSurface>[] {
+): readonly ListColumn<WithHealth<PublishedSurface>>[] {
     return [
         {
             id: 'asOf',
@@ -107,6 +108,7 @@ function columnsOf(
             header: t('marketdata.surfaces.columns.publishedAt'),
             cell: (row) => formatDateTime(row.published_at, language),
         },
+        healthColumn(t),
         {
             id: 'state',
             header: t('marketdata.surfaces.columns.state'),
@@ -119,19 +121,22 @@ function notesOf(t: Translate): readonly ListNote[] {
     return [{ tone: 'info', text: t('marketdata.surfaces.readOnly') }];
 }
 
-function sourceOf(): ListSource<PublishedSurface> {
+function sourceOf(t: Translate): ListSource<WithHealth<PublishedSurface>> {
     return {
         key: 'published-surfaces',
-        read: async (page) => {
-            const answer = await api.publishedSurfaces({
-                offset: page.offset,
-                limit: page.limit,
-                search: page.search,
-            });
-            return { rows: answer.surfaces, total: answer.total };
-        },
+        read: (page) =>
+            readWithHealth('fx_vol_surface', page, '', async (publishIds) => {
+                const answer = await api.publishedSurfaces({
+                    offset: page.offset,
+                    limit: page.limit,
+                    search: page.search,
+                    ...(publishIds === undefined ? {} : { publishIds }),
+                });
+                return { rows: answer.surfaces, total: answer.total };
+            }),
         search: true,
         sortable: [],
+        filters: [healthFilterOf(t)],
         mayAdd: false,
     };
 }
@@ -142,7 +147,7 @@ export function PublishedSurfacesPage(): ReactNode {
     const trail = [...useAreaRoot('marketdata'), { label: t('marketdata.surfaces.title') }];
     return (
         <RecordList
-            source={sourceOf()}
+            source={sourceOf(t)}
             title={t('marketdata.surfaces.title')}
             lead={t('marketdata.surfaces.lead')}
             crumbs={trail}

@@ -103,6 +103,7 @@ export interface ListPublishedCurvesRequest {
     publication_id: string;
     published_from: string | null;
     published_to: string | null;
+    publish_id_one_of: string[];
     offset: number;
     limit: number;
 }

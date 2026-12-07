@@ -5672,6 +5672,9 @@ const fr: SourceCatalogue = {
             clear: 'Afficher rouge et orange',
             inherited: 'hérité',
             thisObject: 'cet objet',
+            anyHealth: 'Toute santé',
+            from: 'de {sources}',
+            strip: 'Santé des jeux en usage',
             col: {
                 measure: 'Mesure',
                 object: 'Objet',

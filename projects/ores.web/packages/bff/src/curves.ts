@@ -153,6 +153,7 @@ const publishedListBody = z.strictObject({
     include_candidates: z.boolean().default(false),
     include_ended: z.boolean().default(false),
     request_id_one_of: z.array(z.uuid()).max(100).default([]),
+    publish_id_one_of: z.array(z.uuid()).max(500).default([]),
     offset: z.int().min(0).default(0),
     limit: z.int().min(1).max(200).default(50),
 });

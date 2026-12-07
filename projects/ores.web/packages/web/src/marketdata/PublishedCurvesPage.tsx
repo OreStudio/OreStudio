@@ -30,7 +30,9 @@ import {
     type ListColumn,
     type ListFilter,
     type ListNote,
+    type ListPage,
     type ListSource,
+    type PageRequest,
 } from '../refdata/RecordList.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
@@ -38,6 +40,7 @@ import { Crumbs } from '../refdata/shared.js';
 import { PATHS, publishedCurvePath } from '../shell/paths.js';
 import { Notice, Tag } from '../ui/Primitives.js';
 import { RelativeTime, formatDateTime } from '../ui/Time.js';
+import { healthColumn, healthFilterOf, readWithHealth, type WithHealth } from './listHealth.js';
 import { stateOf, type SetState } from './publishedCurves.js';
 import { PersonCell } from '../access/PersonRef.js';
 
@@ -100,7 +103,7 @@ function sourceOf(
     partyFilter: ListFilter | undefined,
     t: Translate,
     run: Run,
-): ListSource<PublishedCurveSet> {
+): ListSource<WithHealth<PublishedCurveSet>> {
     return {
         key: 'published-curves',
         // One window is a different slice of the same list, so it never shares
@@ -108,21 +111,11 @@ function sourceOf(
         ...(run.stated ? { scope: `run:${run.from}/${run.to}` } : {}),
         read: async (page) => {
             const partyId = partyIdOf(page.filters) ?? '';
-            const answer = await api.publishedCurves({
-                ...(partyId === '' ? {} : { partyId }),
-                search: page.search,
-                // A run is read whatever state its sets are in now: the next run
-                // supersedes every set of the one before, so a run drawn only from
-                // the sets in use would be empty within fifteen minutes. A
-                // candidate has no publish instant and so is never in a run.
-                includeCandidates: run.stated ? false : page.filters[CANDIDATES_FILTER] === '1',
-                includeEnded: run.stated || page.filters[ENDED_FILTER] === '1',
-                ...(run.from === '' ? {} : { publishedFrom: run.from }),
-                ...(run.to === '' ? {} : { publishedTo: run.to }),
-                offset: page.offset,
-                limit: page.limit,
-            });
-            return { rows: answer.sets, total: answer.total };
+            // A run states its own sets, ended ones included, so it has no health to read.
+            if (run.stated) return readSets(page, partyId, run, undefined);
+            return readWithHealth('curve', page, partyId, (publishIds) =>
+                readSets(page, partyId, run, publishIds),
+            );
         },
         search: true,
         sortable: [],
@@ -130,13 +123,38 @@ function sourceOf(
         // nothing for them to narrow.
         filters: [
             ...(partyFilter === undefined ? [] : [partyFilter]),
-            ...(run.stated ? [] : filtersOf(t)),
+            ...(run.stated ? [] : [...filtersOf(t), healthFilterOf(t)]),
         ],
         mayAdd: false,
     };
 }
 
-function columnsOf(t: Translate): readonly ListColumn<PublishedCurveSet>[] {
+/** One page of the sets, as the server filters and pages them. */
+async function readSets(
+    page: PageRequest,
+    partyId: string,
+    run: Run,
+    publishIds: readonly string[] | undefined,
+): Promise<ListPage<PublishedCurveSet>> {
+    const answer = await api.publishedCurves({
+        ...(partyId === '' ? {} : { partyId }),
+        ...(publishIds === undefined ? {} : { publishIds }),
+        search: page.search,
+        // A run is read whatever state its sets are in now: the next run
+        // supersedes every set of the one before, so a run drawn only from
+        // the sets in use would be empty within fifteen minutes. A
+        // candidate has no publish instant and so is never in a run.
+        includeCandidates: run.stated ? false : page.filters[CANDIDATES_FILTER] === '1',
+        includeEnded: run.stated || page.filters[ENDED_FILTER] === '1',
+        ...(run.from === '' ? {} : { publishedFrom: run.from }),
+        ...(run.to === '' ? {} : { publishedTo: run.to }),
+        offset: page.offset,
+        limit: page.limit,
+    });
+    return { rows: answer.sets, total: answer.total };
+}
+
+function columnsOf(t: Translate): readonly ListColumn<WithHealth<PublishedCurveSet>>[] {
     return [
         {
             id: 'curve',
@@ -195,6 +213,7 @@ function columnsOf(t: Translate): readonly ListColumn<PublishedCurveSet>[] {
             numeric: true,
             cell: (row) => String(row.point_count),
         },
+        healthColumn(t),
         {
             id: 'state',
             header: t('marketdata.published.columns.state'),

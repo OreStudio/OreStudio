@@ -5601,6 +5601,9 @@ export const en: SourceCatalogue = {
             clear: 'Show red and amber',
             inherited: 'inherited',
             thisObject: 'this object',
+            anyHealth: 'Any health',
+            from: 'from {sources}',
+            strip: 'Health of the sets in use',
             col: {
                 measure: 'Measure',
                 object: 'Object',

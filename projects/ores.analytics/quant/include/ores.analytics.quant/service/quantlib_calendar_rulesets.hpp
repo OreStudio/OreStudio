@@ -55,6 +55,14 @@ public:
     /// UnitedStates::Settlement -- ql/time/calendars/unitedstates.cpp.
     [[nodiscard]] static domain::calendar_ruleset united_states_settlement();
 
+    /// UnitedStates::GovernmentBond -- ql/time/calendars/unitedstates.cpp.
+    /// The calendar eight of QuantLib's schedule cases are stated on. It
+    /// differs from the settlement calendar in three ways: Good Friday
+    /// closes it, except from 1996 in a year where Good Friday falls in the
+    /// first seven days of April; a Saturday New Year's Day and a Saturday
+    /// Veterans Day close no Friday; and it has three special closings.
+    [[nodiscard]] static domain::calendar_ruleset united_states_government_bond();
+
     /// SouthAfrica -- ql/time/calendars/southafrica.cpp. The calendar every
     /// one of QuantLib's own thirty-five business-day-convention cases is
     /// driven through, transcribed here so those cases can be replayed

@@ -1137,18 +1137,19 @@ asio::awaitable<void> http_session::write_response(const domain::http_response& 
         body.more = taken != 0;
 
         /*
-         * A source that fails here cannot become a status: the headers are already
-         * on the wire. The exception leaves the session, which closes the
-         * connection, so the client sees a body shorter than its length rather than
-         * waiting for one that will never arrive.
-         */
-        /*
          * The clock bounds one write and not the whole body: a body that is
          * produced as it is written, an answer or a stream of changes, may last
          * far longer than a request, and a clock set once before the request
          * would end it mid-body however well the client reads.
          */
         stream_.expires_after(options_.request_timeout);
+
+        /*
+         * A source that fails here cannot become a status: the headers are already
+         * on the wire. The exception leaves the session, which closes the
+         * connection, so the client sees a body shorter than its length rather than
+         * waiting for one that will never arrive.
+         */
         try {
             co_await http::async_write(stream_, serializer, asio::use_awaitable);
         } catch (const boost::system::system_error& e) {

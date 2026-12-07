@@ -20,6 +20,7 @@
 #include "ores.http.api/assistant/llama.hpp"
 #include <boost/asio/as_tuple.hpp>
 #include <boost/asio/bind_cancellation_slot.hpp>
+#include <boost/asio/cancel_after.hpp>
 #include <boost/asio/cancellation_signal.hpp>
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/deferred.hpp>
@@ -97,8 +98,11 @@ asio::awaitable<beast::error_code> connect(beast::tcp_stream& stream, const sett
         co_return connected;
     }
     tcp::resolver resolver(stream.get_executor());
+    // A name that no server answers for would hold the question with no end.
     auto [resolved, results] = co_await resolver.async_resolve(
-        s.host, std::to_string(s.port), asio::as_tuple(asio::use_awaitable));
+        s.host,
+        std::to_string(s.port),
+        asio::cancel_after(connect_limit, asio::as_tuple(asio::use_awaitable)));
     if (resolved)
         co_return resolved;
     stream.expires_after(connect_limit);
@@ -493,6 +497,8 @@ void answer_stream::exchange::finish() {
                  boost::json::serialize(
                      boost::json::object{{"cited", boost::json::value_from(named.cited)},
                                          {"dropped", boost::json::value_from(named.dropped)},
+                                         {"answered", !answer.empty()},
+                                         {"truncated", tally.finish_reason == "length"},
                                          {"finishReason", tally.finish_reason},
                                          {"firstTokenMs", tally.first_token_ms},
                                          {"totalMs", total_ms},

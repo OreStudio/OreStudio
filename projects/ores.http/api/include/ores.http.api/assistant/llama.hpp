@@ -99,7 +99,10 @@ struct answer_options final {
  * @brief The assistant's answer as server-sent events, produced as it is read:
  * the passages, then llama-server's reasoning and answer a piece at a time as
  * it streams them, then the citations and the context used, or a failure when
- * the server cannot answer. While the model is silent, a comment line every
+ * the server cannot answer. The last event says whether the model wrote an
+ * answer at all and whether it stopped at the token cap: a model may spend the
+ * whole cap on its reasoning, and a reader must not take that for an answer
+ * that cites nothing. While the model is silent, a comment line every
  * heartbeat keeps a proxy from closing the stream. The connection to
  * llama-server lives as long as the stream, so a client that goes away ends
  * the model's work too.

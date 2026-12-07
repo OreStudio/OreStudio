@@ -28,10 +28,12 @@
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.http.core/export.hpp"
 #include "ores.logging/logger.hpp"
-#include <atomic>
 #include <cstddef>
 #include <memory>
+#include <mutex>
+#include <string>
 #include <string_view>
+#include <unordered_set>
 
 namespace ores::http::server::routes {
 
@@ -43,6 +45,9 @@ namespace ores::http::server::routes {
  * to the model as numbered passages, and the answer streams back with its
  * citations. Nothing is called: the assistant names operations and holds none
  * of ORE's data.
+ *
+ * A model answers one question at a time, so the streams are few: a person
+ * holds one, and all people together hold @c most_streams.
  */
 class ORES_HTTP_CORE_EXPORT assistant_routes final {
 public:
@@ -68,10 +73,22 @@ private:
         return instance;
     }
 
+    /**
+     * @brief The streams that are open, and who holds each.
+     *
+     * A handler runs on a worker thread and a stream ends on the io thread, so
+     * the places are guarded.
+     */
+    struct places final {
+        std::mutex mutex;
+        std::size_t open = 0;
+        std::unordered_set<std::string> holders;
+    };
+
     assistant::settings server_;
     std::shared_ptr<const mcp::operation_catalogue> catalogue_;
     std::size_t most_streams_;
-    std::shared_ptr<std::atomic<std::size_t>> streams_;
+    std::shared_ptr<places> places_;
 };
 
 }

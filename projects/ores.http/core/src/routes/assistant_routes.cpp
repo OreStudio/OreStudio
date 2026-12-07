@@ -76,7 +76,7 @@ assistant_routes::assistant_routes(assistant::settings server,
     : server_(std::move(server))
     , catalogue_(std::move(catalogue))
     , most_streams_(most_streams)
-    , streams_(std::make_shared<std::atomic<std::size_t>>(0)) {}
+    , places_(std::make_shared<places>()) {}
 
 boost::asio::awaitable<domain::http_response>
 assistant_routes::status(const domain::http_request& req) {
@@ -100,17 +100,29 @@ domain::http_response assistant_routes::ask(const domain::http_request& req) {
                                  "State a question of at most 2000 bytes.");
 
     /*
-     * A model answers one question at a time, so a stream holds a place and a
-     * question past the last place is refused at once and not queued behind an
-     * answer that may take a minute.
+     * A question past the last place is refused at once and not queued behind
+     * an answer that may take a minute. One person holds one place, so nobody
+     * can take them all.
      */
-    if (streams_->fetch_add(1) >= most_streams_) {
-        streams_->fetch_sub(1);
-        return assistant_refused(domain::http_status::service_unavailable,
-                                 "busy",
-                                 "The assistant is answering other questions. Ask again soon.");
+    const auto person = req.authenticated_user ? req.authenticated_user->subject : std::string{};
+    {
+        const std::lock_guard lock(places_->mutex);
+        if (places_->holders.contains(person))
+            return assistant_refused(domain::http_status::too_many_requests,
+                                     "busy",
+                                     "The assistant is still answering your last question.");
+        if (places_->open >= most_streams_)
+            return assistant_refused(domain::http_status::service_unavailable,
+                                     "busy",
+                                     "The assistant is answering other questions. Ask again soon.");
+        ++places_->open;
+        places_->holders.insert(person);
     }
-    assistant::stream_slot slot(nullptr, [held = streams_](void*) { held->fetch_sub(1); });
+    assistant::stream_slot slot(nullptr, [held = places_, person](void*) {
+        const std::lock_guard lock(held->mutex);
+        --held->open;
+        held->holders.erase(person);
+    });
 
     // The operations this caller may call, and no other: the model is never
     // told of an operation the person could not reach themselves.

@@ -73,10 +73,12 @@ ores::http::assistant::settings assistant_test_nowhere() {
     return s;
 }
 
-http_request assistant_test_question(std::string body, std::vector<std::string> permissions) {
+http_request assistant_test_question(std::string body,
+                                     std::vector<std::string> permissions,
+                                     std::string person = "person-1") {
     http_request req;
     ores::security::jwt::jwt_claims claims;
-    claims.subject = "person-1";
+    claims.subject = std::move(person);
     claims.roles = std::move(permissions);
     req.authenticated_user = claims;
     req.body = std::move(body);
@@ -132,7 +134,7 @@ TEST_CASE("the_assistant_hands_the_model_only_the_operations_the_caller_may_call
     CHECK_THAT(seen, !ContainsSubstring("llama-server"));
 
     const auto other = assistant_test_drain(
-        routes.ask(assistant_test_question(asked, {"refdata::countries:read"})));
+        routes.ask(assistant_test_question(asked, {"refdata::countries:read"}, "person-2")));
     CHECK_THAT(other, !ContainsSubstring("list_currencies"));
     CHECK_THAT(other, ContainsSubstring(R"("tool":"list_countries")"));
 }
@@ -143,9 +145,40 @@ TEST_CASE("a_question_past_the_last_place_is_refused_until_a_stream_ends", "[ass
 
     auto first = routes.ask(assistant_test_question(asked, {}));
     REQUIRE(first.status == http_status::ok);
-    CHECK(routes.ask(assistant_test_question(asked, {})).status ==
+    CHECK(routes.ask(assistant_test_question(asked, {}, "person-2")).status ==
           http_status::service_unavailable);
 
     first = http_response{};
+    CHECK(routes.ask(assistant_test_question(asked, {}, "person-2")).status == http_status::ok);
+}
+
+TEST_CASE("a_person_holds_one_stream_at_a_time", "[assistant_routes]") {
+    assistant_routes routes(assistant_test_nowhere(), assistant_test_catalogue(), 4);
+    const std::string asked = R"({"question":"How do I list the currencies?"})";
+
+    auto first = routes.ask(assistant_test_question(asked, {}));
+    REQUIRE(first.status == http_status::ok);
+    CHECK(routes.ask(assistant_test_question(asked, {})).status == http_status::too_many_requests);
+    CHECK(routes.ask(assistant_test_question(asked, {}, "person-2")).status == http_status::ok);
+
+    first = http_response{};
     CHECK(routes.ask(assistant_test_question(asked, {})).status == http_status::ok);
+}
+
+TEST_CASE("only_an_administrator_is_told_where_the_model_server_is", "[assistant_routes]") {
+    assistant_routes routes(assistant_test_nowhere(), assistant_test_catalogue());
+    const auto told = [&](std::vector<std::string> roles) {
+        // The request outlives the coroutine that reads it, as it does in a session.
+        const auto request = assistant_test_question("", std::move(roles));
+        boost::asio::io_context io;
+        auto answer = boost::asio::co_spawn(io, routes.status(request), boost::asio::use_future);
+        io.run();
+        return answer.get().body;
+    };
+
+    const auto member = told({"refdata::currencies:read"});
+    CHECK_THAT(member, ContainsSubstring(R"("health":"not_running")"));
+    CHECK_THAT(member, ContainsSubstring(R"("start":"")"));
+
+    CHECK_THAT(told({"TenantAdmin"}), ContainsSubstring("llama-server --model"));
 }

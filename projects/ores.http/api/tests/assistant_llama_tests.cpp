@@ -91,6 +91,8 @@ TEST_CASE("the_assistant_streams_the_passages_the_answer_and_then_the_citations"
     CHECK(done.at("promptTokens").to_number<int>() == 1234);
     CHECK(done.at("generatedTokens").to_number<int>() == 56);
     CHECK(done.at("finishReason").as_string() == "stop");
+    CHECK(done.at("answered").as_bool());
+    CHECK_FALSE(done.at("truncated").as_bool());
 
     const auto asked = boost::json::parse(stub.last_body()).as_object();
     CHECK_THAT(
@@ -110,6 +112,17 @@ TEST_CASE("the_assistant_streams_the_models_reasoning_as_thought_events", "[assi
     CHECK(events[1].data == R"({"text":"Let me"})");
     CHECK(events[2].name == "thought");
     CHECK(events[3].name == "token");
+}
+
+TEST_CASE("a_model_that_only_reasons_is_not_said_to_have_answered", "[assistant][llama]") {
+    llama_stub stub(llama_stub::mode::ready, {}, {"Still", " thinking."});
+    const auto found = assistant_one_operation();
+    auto s = assistant_stream_of(stub.settings(), found);
+
+    const auto events = drain(s);
+
+    REQUIRE(events.back().name == "done");
+    CHECK_FALSE(boost::json::parse(events.back().data).as_object().at("answered").as_bool());
 }
 
 TEST_CASE("with_no_operation_the_model_is_told_that_none_matched", "[assistant][llama]") {

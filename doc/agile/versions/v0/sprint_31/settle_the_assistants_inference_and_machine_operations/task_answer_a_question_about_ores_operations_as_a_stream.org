@@ -96,7 +96,16 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A truncated or empty answer looks like success | assistant/llama.cpp | Fixed | The =done= event carries =answered= and =truncated=. Tested. |
+| 2 | One person can hold every stream place | assistant_routes.cpp | Fixed | A person holds one stream; a second is refused with 429. Tested. |
+| 3 | Name resolution has no time limit | assistant/llama.cpp | Fixed | The resolve is cancelled after the connect limit. |
+| 4 | Role names are string literals | assistant_routes.cpp | Declined | The constants live in ores.iam.api, which ores.http.core does not link. The change stream uses the same literals. |
+| 5 | The cancellation signal may be emitted from another thread | assistant/llama.cpp | Declined | The gateway runs one io thread, and a response is destroyed on it. |
+| 6 | =std::regex= reads user text | assistant/answer.cpp | Declined | The question is at most 2000 bytes, and the code stays a copy of compass. |
+| 7 | Two comments are stacked above one statement | net/http_session.cpp | Fixed | Each comment is above its own code. |
+| 8 | The lifetime of the route object | application.cpp | No change | It is held as the other route objects are, for the life of =run=. |
+| 9 | Run the full gate | | Declined | The product owner asked for the relevant checks only. |
+| 10 | Test the status route for a member | assistant_routes_tests.cpp | Fixed | A member is told no address; an administrator is. |
 
 * Result
 

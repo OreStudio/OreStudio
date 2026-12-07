@@ -58,6 +58,9 @@
 --
 -- The address and the day narrow the list when given, and are how the day's
 -- read asks for one subject.
+--
+-- The body is plpgsql so that it is read when it is called: the inbox's tables
+-- are created after this file, and a body read at creation would refuse them.
 create or replace function ores_marketdata_party_fixings_fn(
     p_tenant_id   uuid,
     p_party_id    uuid,
@@ -79,6 +82,9 @@ returns table (
     withdrawal_request_id uuid,
     withdrawal_state      text
 ) as $$
+#variable_conflict use_column
+begin
+    return query
     with stated as (
         select pf.request_id,
                pf.party_id,
@@ -160,7 +166,8 @@ returns table (
            k.withdrawal_state
     from ranked k
     order by k.fixing_date desc, k.oresmd_uri, k.stated_at desc, k.request_id;
-$$ language sql stable;
+end;
+$$ language plpgsql stable;
 
 -- =============================================================================
 -- The fixing a party reads for a day: its own where one is in force

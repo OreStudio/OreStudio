@@ -26,11 +26,11 @@ A person reads and changes both sets on the running web, in English, French and 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | Both screens are live, a Save writes the rows and the state, a refusal reads in the person's words, and the harness passes fifteen of fifteen checks against the running environment. |
-| Waiting on   | Nothing: the wire timestamp no longer refuses a row, as of PR #5455. |
-| Next         | Record the sign off sheet, run the gate and raise the pull request. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -101,6 +101,8 @@ task and name that file in the Command column.
 | Record addresses the generator writes per junction | 6: list, key, by-parent, put, delete, and the published collection | =./compass.sh generate --scope projects/ores.refdata/modeling/ores.refdata.party_product_type_junction.org= | this commit |
 | The refdata library after the generated units | builds clean: 339 targets, 5:01 | =./compass.sh build ores.http.refdata.lib= | this commit |
 | Checks on the approval screens after the drive | 15 passed, on three consecutive runs | =cd projects/ores.web/packages/harness && npx playwright test approvals= | this commit |
+| The local gate on the branch | 17 checks selected; 15 passed and 2 failed on the first run, the 2 passed after =baee9e45c0=, and the 2 that commit added passed | =./compass.sh check=, then =--only= for the failed checks and the added ones | =7e186878dd=, then =baee9e45c0= |
+| The book approvals route on both surfaces | 133 of 133 ids of the book tree answer alike on the BFF and on ores.http | a scratch script over =session_at= of =build/scripts/check_answer_shapes.py= | =5591947e1e= |
 
 * Notes
 
@@ -284,6 +286,40 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Minor. The inherited read joins the books table by id alone, so a session that sees one book id in two tenants would read each inherited type twice. | =projects/ores.sql/create/refdata/refdata_product_approvals_create.sql= | Decline | RLS confines a service session to one tenant, and the sibling read names no tenant either. The same shape is the likely cause of the seed test capture, which is where a fix belongs. |
+| 2 | Minor. The ores.http route for a book's approvals was proved by a unit of its parts and never called on a running server; the answer shape check skips an address with a path parameter. | =projects/ores.http/trading/src/routes/trading/book_routes.cpp= | Accept | Called on both servers for every id the book tree names: 133 of 133 answers equal. The two servers word the refusal of a bad id differently, with the same status and code. |
+| 3 | Minor. The misspell check over the changed files. | all | Accept | =misspell-fixer= over the files of the diff: exit 0, nothing to replace. |
+
+Verdict: ready to merge. The review of the local pass found no critical or important finding, and the gate's two failures are fixed in =baee9e45c0=.
 
 * Result
+
+The party record has an /Approvals/ tab and the book record a product set
+panel, both built on one new shared part, =ProductSetPanel=, which stages the
+flag and the rows and writes them with one /Save/. The strings exist in English,
+French and Portuguese. The three junctions reach the screens through the record
+registry on the BFF and through generated routes on ores.http, and the book's
+resolved set and inherited set have their own read on both.
+
+Against the acceptance:
+
+- /Shared parts and three languages/: met.
+- /Harness/: met. Fifteen checks, each titled with its rule, pass on three
+  consecutive runs against the running environment.
+- /A widening is refused in the person's words/: met in part. The panel offers a
+  book only the types it inherits, so the screen gives no way to attempt a
+  widening. A refusal the database raises reads in the person's words and names
+  the set: the party's refusal was read in the browser, and the book's words are
+  proved by a unit test of =approvalRefusal=, not by a browser run.
+- /Both surfaces/: met. The route inventory shows no gap for the approvals
+  resource, and the book's read answers alike on both servers.
+
+The drive of the first Save found three defects, all fixed here: the table
+listed the set a book carries where it must list the set it inherits, a refusal
+reached the person as the store's report, and the tab of a party the session
+does not act in read as an empty set.
+
+Left for others, each as a capture: the store's report reaches every other
+screen unchanged; the book product types seed test fails on a provisioned
+database; the edit hook calls a live exception stale. The sign off sheet is the
+work of [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]].

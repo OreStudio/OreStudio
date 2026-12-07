@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/record-the-rules-quantlib-generates
-#+pr:
+#+pr: 5491
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -110,7 +110,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5491][#5491]] | [doc] Record the schedule rules QuantLib generates and their cases |
 
 * Review
 

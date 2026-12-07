@@ -113,6 +113,39 @@ broker strangle enters the calibration as the price of the strangle at its own
 strikes rather than as a smile volatility, as
 [[id:5B513D53-5DF7-4540-99C0-60D909678873][FX Volatility Surface]] explains.
 
+The SSVI calibration is one least-squares problem. Its unknowns are the three
+shared parameters and the logarithm of each expiry's ATM total variance, and its
+residuals are the weighted differences at the pillars, so one search moves the
+shape and every expiry together. The search is the Levenberg-Marquardt method
+(Marquardt, 1963): each step solves the normal equations of the linearised
+problem with a damping that shortens the step when it fails to lower the sum of
+squares. A slice depends on its ATM total variance, on $\rho$ and on its
+curvature $\varphi$, and $\eta$ and $\gamma$ reach an expiry only through
+$\varphi$, so three further readings of an expiry give every derivative the
+expiry has, by the chain rule. Each ATM total variance is held within a factor
+of four of the value its ATM quote implies, and a calibration that ends on that
+bound is reported as not converged. The search starts from the middle of the
+admissible shapes and from one shape on each side of it, and keeps the lowest
+sum of squares, because a sum of squares in three shared parameters can have more
+than one basin; that it has no further basin the three starts miss is not
+proved.
+
+Surfaces calibrated at one instant are calibrated as a set, in stages that each
+end before the next begins. The service first reads what every calibration
+needs, then calibrates every surface with no store touched, then builds each
+candidate's rows, and writes the candidates of the set in one transaction. A
+calibration reads its own request and nothing else, so no state is shared
+between two surfaces, and a surface refused at any stage is answered with the
+reason and leaves the set while the others go on. A set the store refuses is
+written again one surface at a time, so one surface's refusal does not cost its
+neighbours.
+
+#+caption: The calibration of a set of surfaces: the reads, the fits, the rows and one write.
+[[proj:doc/knowledge/architecture/constructing_a_volatility_surface_batch_calibration.png]]
+
+Source: [[./constructing_a_volatility_surface_batch_calibration.puml][=constructing_a_volatility_surface_batch_calibration.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/constructing_a_volatility_surface_batch_calibration.puml=.
+
 Between the expiries the blueprint's interpolation applies, in total variance so
 that the interpolated surface stays free of calendar arbitrage where the
 calibrated expiries are. The calibrated surface is then sampled on the
@@ -274,6 +307,10 @@ two ways a surface differs from a curve.
 - [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]]
 - [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]]
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]]
+
+* Sources
+
+- Marquardt, D. W. (1963). "An algorithm for least-squares estimation of nonlinear parameters." /Journal of the Society for Industrial and Applied Mathematics/, 11(2), 431-441. [[https://doi.org/10.1137/0111030][doi:10.1137/0111030]].
 
 * Patterns used
 

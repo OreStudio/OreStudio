@@ -1,0 +1,41 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51
+' Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+'
+@startuml
+autonumber
+participant "Caller" as caller
+participant "Calibration service" as service
+participant "Store" as store
+participant "Calibration engine" as engine
+
+caller -> service : the recipes of the set, the quote snapshot, the as-of
+loop each surface
+    service -> store : the forwards and the published state of the surface
+    store --> service : the forward set, or a refusal for that surface
+end
+service -> engine : every request of the set
+engine --> service : a fit, or a refusal, for each request
+loop each fitted surface
+    service -> store : the output series and the lineage rows it already has
+    store --> service : the rows
+    service -> service : build the grid points, their lineage and the record
+end
+service -> store : one transaction: every point, lineage row and record of the set
+store --> service : committed, or refused
+service --> caller : one answer for each recipe, in the order asked
+@enduml

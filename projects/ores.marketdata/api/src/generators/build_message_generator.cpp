@@ -50,6 +50,7 @@ generate_synthetic_build_message(utility::generation::generation_context& ctx) {
     r.subject_key = std::string(faker::word::noun());
     r.code = std::string(faker::word::noun());
     r.message = std::string(faker::word::noun());
+    r.about = std::string(faker::word::noun());
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

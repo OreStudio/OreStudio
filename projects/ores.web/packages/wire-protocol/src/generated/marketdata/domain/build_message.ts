@@ -40,6 +40,7 @@ export interface BuildMessage {
     as_of: string;
     code: string;
     message: string;
+    about: string;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

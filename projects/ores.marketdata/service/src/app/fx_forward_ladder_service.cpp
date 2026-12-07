@@ -25,6 +25,7 @@
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/provider_repository.hpp"
+#include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/catalogue_page.hpp"
 #include "ores.refdata.core/mapping/quant_codes.hpp"
 #include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
@@ -51,10 +52,13 @@ namespace refdata_repo = ores::refdata::repository;
 using ores::database::context;
 using time_point = std::chrono::system_clock::time_point;
 
-/// A missing input of the ladder, whose message the reply carries.
-struct refused final : std::runtime_error {
-    using std::runtime_error::runtime_error;
-};
+/// A missing input of the ladder, whose message the reply carries. It names the
+/// input where the input is a spot or a curve.
+using refused = build_refusal;
+
+data_ref spot_of(const std::string& base, const std::string& quote) {
+    return {.kind = "fx_spot", .key = base + "/" + quote};
+}
 
 struct spot_reading final {
     double value = 0.0;
@@ -119,7 +123,8 @@ spot_reading read_spot(const context& ctx,
     auto spot = find_spot(ctx, pair, as_of, party_id);
     if (!spot)
         throw refused("No spot of " + pair.base + "/" + pair.quote +
-                      " was observed at or before the as-of.");
+                          " was observed at or before the as-of.",
+                      spot_of(pair.base, pair.quote));
     return *spot;
 }
 
@@ -136,7 +141,8 @@ std::pair<usd_leg, spot_reading> read_usd_leg(const context& ctx,
     throw refused("No spot of " + currency +
                   " against USD was observed at or before the as-of, "
                   "so the cross has no USD leg for " +
-                  currency + ".");
+                      currency + ".",
+                  spot_of(currency, "USD"));
 }
 
 /// The one funding curve configured for a currency, or a refusal. Read before any curve is,
@@ -161,7 +167,8 @@ find_funding_config(const context& ctx, const std::string& currency, const std::
         return !party_id.empty() && boost::uuids::to_string(config.party_id) != party_id;
     });
     if (configs.empty())
-        throw refused("No funding curve is configured for " + currency + ".");
+        throw refused("No funding curve is configured for " + currency + ".",
+                      {.kind = "funding_curve", .key = currency});
     if (configs.size() > 1)
         throw refused("More than one funding curve is configured for " + currency +
                       ". Name the party.");
@@ -176,7 +183,8 @@ funding_curve read_funding_curve(const context& ctx,
     const auto sets = publish_repo.read_applied_for_series(ctx, config.output_series_id);
     const auto set = select_published_set(sets, as_of);
     if (!set)
-        throw refused("No curve of " + currency + " is published at or before the as-of.");
+        throw refused("No curve of " + currency + " is published at or before the as-of.",
+                      {.kind = "curve", .key = boost::uuids::to_string(config.id)});
 
     const auto reference = date_of(set->as_of);
     const auto refctx = build_refdata_context(ctx, reference, config.tenor_convention_code);

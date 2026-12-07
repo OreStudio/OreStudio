@@ -50,6 +50,7 @@ create table if not exists "ores_marketdata_build_messages_tbl" (
     "as_of" timestamp with time zone not null,
     "code" text not null,
     "message" text not null,
+    "about" text not null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',

@@ -24,6 +24,7 @@ import {
     api,
     type ProducedKind,
     type ProducedMeasure,
+    type ProducedMessage,
     type ProducedObject,
     type ProducedObjects,
     type ProducedRef,
@@ -32,7 +33,7 @@ import { useTranslation } from '../i18n/Provider.js';
 import { Notice, Tag } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
 import { HEALTH_TONE, HealthMark } from './listHealth.js';
-import { producedPath, producedRefPath } from './producedPaths.js';
+import { messageAboutPath, producedPath, producedRefPath } from './producedPaths.js';
 
 /**
  * The tabs every page of a produced object has, from the signed-off map of
@@ -295,6 +296,23 @@ function RefLink({
     );
 }
 
+/** The link to the data a message is about, where the message names data with a page. */
+function MessageAbout({
+    message,
+    owner,
+}: {
+    readonly message: ProducedMessage;
+    readonly owner: ProducedObject;
+}): ReactNode {
+    const to = messageAboutPath(message.about, owner);
+    if (to === undefined || message.about === undefined) return null;
+    return (
+        <Link className="mt-1 inline-block text-accent" to={to}>
+            {message.about.name}
+        </Link>
+    );
+}
+
 /**
  * How the last build of the object went: when it was built, its state, and the
  * measures that give the state its reason. A build does not record its messages
@@ -405,6 +423,7 @@ export function BuildingTab({ found }: { readonly found: FoundObject }): ReactNo
                                     </span>
                                 </div>
                                 <p className="mt-1">{message.text}</p>
+                                <MessageAbout message={message} owner={object} />
                             </li>
                         ))}
                     </ul>

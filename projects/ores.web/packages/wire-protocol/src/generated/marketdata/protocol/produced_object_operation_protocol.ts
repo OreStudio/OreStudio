@@ -23,6 +23,28 @@
  * To modify, update the template and regenerate.
  */
 /**
+ * @brief The data a message of a build is about: a curve, a spot or a funding curve.
+ */
+export interface ProducedMessageAbout {
+    /**
+     * @brief `curve`, `fx_spot` or `funding_curve`, or nothing when the message names no data.
+     */
+    kind: string;
+    /**
+     * @brief The subject of the curve, the pair of the spot, or the currency with no funding curve.
+     */
+    key: string;
+    /**
+     * @brief What a person calls the data, or nothing when the store no longer names it.
+     */
+    name: string;
+    /**
+     * @brief The party the data is of.
+     */
+    party_id: string;
+}
+
+/**
  * @brief One message of the last attempt to build an object.
  */
 export interface ProducedBuildMessage {
@@ -46,6 +68,10 @@ export interface ProducedBuildMessage {
      * @brief The text a person reads.
      */
     text: string;
+    /**
+     * @brief The data the message is about, which a screen links.
+     */
+    about: ProducedMessageAbout;
 }
 
 /**

@@ -99,14 +99,17 @@ publication_raise raise_publication(const ores::database::context& ctx,
     // publishable member refuses the whole raise in the first member's words.
     publication_raise out;
     std::vector<publication_subject> accepted;
-    const auto refuse = [&](const publication_request& subject, const std::string& why) {
+    const auto refuse = [&](const publication_request& subject,
+                            const std::string& why,
+                            data_ref about = {}) {
         record_build_attempt(ctx,
                              {.kind = kind,
                               .party_id = party ? *party : boost::uuids::uuid{},
                               .subject_key = subject.subject_key,
                               .as_of = subject.as_of,
                               .outcome = build_outcome::raise_refused,
-                              .text = why});
+                              .text = why,
+                              .about = std::move(about)});
         out.refused.emplace_back(subject.subject_key, why);
     };
     for (const auto& subject : subjects) {
@@ -123,7 +126,7 @@ publication_raise raise_publication(const ores::database::context& ctx,
         } catch (const std::exception& e) {
             // The member a whole set is refused for is recorded too: the set
             // was not raised because of it.
-            refuse(subject, e.what());
+            refuse(subject, e.what(), about_of(e));
             if (policy == set_raise::whole_set)
                 throw;
         }
@@ -167,7 +170,8 @@ publication_raise raise_publication(const ores::database::context& ctx,
                                   .subject_key = subject.subject_key,
                                   .as_of = subject.as_of,
                                   .outcome = build_outcome::raise_refused,
-                                  .text = e.what()});
+                                  .text = e.what(),
+                                  .about = about_of(e)});
             throw;
         }
     }

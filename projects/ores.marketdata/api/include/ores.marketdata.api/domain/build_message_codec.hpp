@@ -56,6 +56,7 @@ namespace ores::marketdata::domain {
         utility::codec::field{"as_of", &build_message::as_of},
         utility::codec::field{"code", &build_message::code},
         utility::codec::field{"message", &build_message::message},
+        utility::codec::field{"about", &build_message::about},
         utility::codec::field{"modified_by", &build_message::modified_by},
         utility::codec::field{"performed_by", &build_message::performed_by},
         utility::codec::field{"change_reason_code", &build_message::change_reason_code},

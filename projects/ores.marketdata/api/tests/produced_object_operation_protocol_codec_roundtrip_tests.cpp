@@ -27,6 +27,10 @@
 #include "ores.utility/domain/protocol_codec.hpp"
 #include <catch2/catch_test_macros.hpp>
 
+TEST_CASE("ores::marketdata::messaging::produced_message_about", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_message_about>();
+}
+
 TEST_CASE("ores::marketdata::messaging::produced_build_message", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_build_message>();
 }

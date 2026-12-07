@@ -40,6 +40,30 @@
 namespace ores::marketdata::messaging {
 
 /**
+ * @brief The data a message of a build is about: a curve, a spot or a funding curve.
+ */
+struct produced_message_about {
+    /**
+     * @brief `curve`, `fx_spot` or `funding_curve`, or nothing when the message names no data.
+     */
+    std::string kind;
+    /**
+     * @brief The subject of the curve, the pair of the spot, or the currency with no funding curve.
+     */
+    std::string key;
+    /**
+     * @brief What a person calls the data, or nothing when the store no longer names it.
+     */
+    std::string name;
+    /**
+     * @brief The party the data is of.
+     */
+    std::string party_id;
+
+    friend bool operator==(const produced_message_about&, const produced_message_about&) = default;
+};
+
+/**
  * @brief One message of the last attempt to build an object.
  */
 struct produced_build_message {
@@ -63,6 +87,10 @@ struct produced_build_message {
      * @brief The text a person reads.
      */
     std::string text;
+    /**
+     * @brief The data the message is about, which a screen links.
+     */
+    produced_message_about about;
 
     friend bool operator==(const produced_build_message&, const produced_build_message&) = default;
 };
@@ -321,6 +349,23 @@ struct list_produced_objects_response {
 };
 
 /**
+ * @brief The members of produced_message_about, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_message_about>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"kind", &produced_message_about::kind},
+        ::ores::utility::codec::field{"key", &produced_message_about::key},
+        ::ores::utility::codec::field{"name", &produced_message_about::name},
+        ::ores::utility::codec::field{"party_id", &produced_message_about::party_id},
+    };
+}
+
+/**
  * @brief The members of produced_build_message, named as the wire names them and in the order
  * the type declares them.
  *
@@ -335,6 +380,7 @@ struct list_produced_objects_response {
         ::ores::utility::codec::field{"step", &produced_build_message::step},
         ::ores::utility::codec::field{"code", &produced_build_message::code},
         ::ores::utility::codec::field{"text", &produced_build_message::text},
+        ::ores::utility::codec::field{"about", &produced_build_message::about},
     };
 }
 
@@ -515,6 +561,16 @@ struct list_produced_objects_response {
 }
 namespace ores::utility::codec {
 
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_message_about> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_message_about& v);
+    static ores::marketdata::messaging::produced_message_about read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_message_about& v);
+    static ores::marketdata::messaging::produced_message_about
+    read_msgpack(std::span<const std::byte> data);
+};
 template <>
 struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_build_message> {
     static constexpr bool is_generated = true;

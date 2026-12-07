@@ -98,6 +98,7 @@ package "marketdata" #E3F2FD {
         * as_of : timestamptz
         * code : text
         * message : text
+        * about : text
         * modified_by : text
         * performed_by : text
         * acting_agent : text

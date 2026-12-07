@@ -19,6 +19,7 @@
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
+#include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp"
 #include "ores.marketdata.service/app/health_propagation.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
@@ -177,11 +178,16 @@ constexpr const char* ir_vol_surface_sql =
  * by its output series or its configuration, a surface by its blueprint. A
  * pair is its own name. A curve or a surface whose configuration or blueprint
  * is gone is no longer a subject, so its messages are not read.
+ *
+ * A message that is about a curve names the curve too, by the output series of
+ * its configuration, with the party the curve is of. The join reads the
+ * reference in the form to_stored writes it: the kind, a colon and the key.
  */
 constexpr const char* build_message_sql =
     "select m.kind_code, m.party_id::text, m.subject_key, m.valid_from::text, m.code, m.message,"
     " m.as_of::text, coalesce(cb.name, fb.name, ib.name, m.subject_key),"
-    " coalesce(s.oresmd_uri, '')"
+    " coalesce(s.oresmd_uri, ''), m.about, coalesce(abs.oresmd_uri, ''),"
+    " coalesce(acb.party_id::text, '')"
     " from ores_marketdata_build_messages_tbl m"
     " left join ores_refdata_ir_curve_bootstrap_configs_tbl cb"
     "   on m.kind_code = 'curve' and cb.tenant_id = m.tenant_id"
@@ -198,6 +204,12 @@ constexpr const char* build_message_sql =
     "   on m.kind_code = 'ir_vol_surface' and ib.tenant_id = m.tenant_id"
     "  and ib.id::text = m.subject_key"
     "  and ib.valid_to = ores_utility_infinity_timestamp_fn()"
+    " left join ores_refdata_ir_curve_bootstrap_configs_tbl acb"
+    "   on acb.tenant_id = m.tenant_id and m.about = 'curve:' || acb.id::text"
+    "  and acb.valid_to = ores_utility_infinity_timestamp_fn()"
+    " left join ores_marketdata_market_series_tbl abs"
+    "   on abs.tenant_id = m.tenant_id and abs.id = acb.output_series_id"
+    "  and abs.valid_to = ores_utility_infinity_timestamp_fn()"
     " where m.tenant_id = $1::uuid"
     "   and m.valid_to = ores_utility_infinity_timestamp_fn()"
     "   and ($2::uuid is null or m.party_id = $2::uuid)"
@@ -219,6 +231,9 @@ constexpr std::size_t msg_text = 5;
 constexpr std::size_t msg_as_of = 6;
 constexpr std::size_t msg_name = 7;
 constexpr std::size_t msg_series_uri = 8;
+constexpr std::size_t msg_about = 9;
+constexpr std::size_t msg_about_uri = 10;
+constexpr std::size_t msg_about_party = 11;
 
 constexpr const char* sql_of(derived_kind kind) {
     switch (kind) {
@@ -315,6 +330,25 @@ std::optional<derived_kind> kind_of_code(const std::string& code) {
     return std::nullopt;
 }
 
+/// The data a message is about, as a screen links it. A curve is named by its
+/// output series and is of the party of its configuration. A spot is named by
+/// its pair and is of the party of the message.
+messaging::produced_message_about about_of_row(const row& r) {
+    const auto about = data_ref_of(text_at(r, msg_about));
+    if (about.kind.empty())
+        return {};
+    if (about.kind != "curve")
+        return {.kind = about.kind,
+                .key = about.key,
+                .name = about.key,
+                .party_id = text_at(r, msg_party)};
+    const auto uri = text_at(r, msg_about_uri);
+    return {.kind = about.kind,
+            .key = about.key,
+            .name = uri.empty() ? std::string{} : curve_name_of(uri),
+            .party_id = text_at(r, msg_about_party)};
+}
+
 /// The last attempts, each message as the protocol states it, by the name of
 /// the object it is about.
 std::map<std::string, last_attempt> attempts_by_object(const std::vector<row>& rows) {
@@ -342,7 +376,8 @@ std::map<std::string, last_attempt> attempts_by_object(const std::vector<row>& r
                          .at = instant_at(r, msg_at),
                          .step = cut == std::string::npos ? std::string{} : stored.substr(0, cut),
                          .code = did,
-                         .text = text_at(r, msg_text)},
+                         .text = text_at(r, msg_text),
+                         .about = about_of_row(r)},
              .as_of = instant_at(r, msg_as_of)});
     }
     return by_object;

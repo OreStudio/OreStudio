@@ -28,6 +28,27 @@
 
 namespace ores::utility::codec {
 
+std::string wire_traits<ores::marketdata::messaging::produced_message_about>::write_json(
+    const ores::marketdata::messaging::produced_message_about& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_message_about
+wire_traits<ores::marketdata::messaging::produced_message_about>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_message_about>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_message_about>::write_msgpack(
+    const ores::marketdata::messaging::produced_message_about& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_message_about
+wire_traits<ores::marketdata::messaging::produced_message_about>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_message_about>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::produced_build_message>::write_json(
     const ores::marketdata::messaging::produced_build_message& v) {
     return object::write_json(v);

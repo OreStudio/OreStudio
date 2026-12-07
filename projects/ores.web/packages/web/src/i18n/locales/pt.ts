@@ -5646,6 +5646,9 @@ const pt: SourceCatalogue = {
             },
             object: {
                 notInUse: 'Este conjunto não está em uso, por isso não indica saúde.',
+                noPage: 'Este modelo não tem nenhum conjunto publicado, por isso não tem página. As suas análises são desenhadas aqui.',
+                notHeld:
+                    'A sua parte não detém o modelo desta curva, por isso as suas análises não são lidas aqui. Uma pessoa da parte da curva lê-as neste separador.',
                 searchCut:
                     'A pesquisa deste objeto leu {shown} dos {total} objetos que correspondem ao seu nome, e este conjunto não está entre eles.',
                 effectiveHealth: 'Saúde efetiva',

@@ -74,3 +74,9 @@ test('an address that names the Points tab of a curve opens its Shape tab', asyn
     await page.goto(address.pathname + address.search);
     await expectSelected(page, 'Shape');
 });
+
+test('the Market data area offers no card of the curve analytics', async ({ page }) => {
+    await page.goto('/market-data');
+    await expect(page.getByRole('link', { name: /Published curves/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Curve analytics/ })).toHaveCount(0);
+});

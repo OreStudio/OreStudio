@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: FD1A7B57-A8BC-421C-B1ED-CAD7D674A8BE
+:END:
+#+title: The forward ladder refuses a member who may open it
+#+description: Signed in as a member of Acme Corporation Plc on the provisioned Acme tenant, the FX forwards screen opens and its read fails. The screen shows: That did not work, and it should have. You were allowed to open this, and the server refused part of it. The call is POST /api/curves/fx-forward-ladder. So the permission the screen asks and the permission the route asks differ. Seen on 2026-12-07 on the BFF. It blocks a browser proof of the tabs of the forward ladder page.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

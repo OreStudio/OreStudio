@@ -5686,6 +5686,9 @@ const fr: SourceCatalogue = {
             },
             object: {
                 notInUse: "Ce jeu n'est pas en usage, il n'indique donc aucune santé.",
+                noPage: "Ce modèle n'a aucun jeu publié, il n'a donc pas de page. Ses analyses sont tracées ici.",
+                notHeld:
+                    'Votre partie ne détient pas le modèle de cette courbe, ses analyses ne sont donc pas lues ici. Une personne de la partie de la courbe les lit sur cet onglet.',
                 searchCut:
                     "La recherche de cet objet a lu {shown} des {total} objets qui correspondent à son nom, et ce jeu n'en fait pas partie.",
                 effectiveHealth: 'Santé effective',

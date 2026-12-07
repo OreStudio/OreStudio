@@ -52,6 +52,12 @@ export function oneOf<T extends string>(
 export const HEAD_CELL = 'px-2 py-1 text-right text-xs font-semibold text-ink-faint';
 export const DATA_CELL = 'px-2 py-1 text-right font-mono whitespace-nowrap';
 
+/** The id of the party the signed-in person is reading for, or nothing outside a session. */
+export function useReadPartyId(): string {
+    const session = useOptionalSession();
+    return session?.state.status === 'authenticated' ? (session.state.session.party?.id ?? '') : '';
+}
+
 /** The party the signed-in person is reading for, or nothing outside a session. */
 export function useReadParty(): string {
     const session = useOptionalSession();

@@ -100,6 +100,12 @@ via its "Verifies task" field.
 | 1 | Local review. Minor. The documents and the challenge state the address the request named, so a caller who sends its own =Host= or =X-Forwarded-Host= reads its own value back. | oauth/metadata.cpp | Decline | Only the caller's own answer carries it, and the external sign-in has built its redirect by the same rule since it shipped. A deployment that wants one fixed public address needs a setting, which the token task must settle because the issuer goes into tokens there. |
 | 2 | Local review. Minor. The metadata names an authorize and a token endpoint that answer 404. | oauth/metadata.cpp | Decline | Stated in the result. The slices land in order, and a client with a key is unaffected. |
 | 3 | Local review. Minor. The server-level test covers the 401 for a missing credential, and not the two for a refused or invalid one. | oauth_metadata_tests.cpp | Decline | The three sites call one helper; the test server holds no verifier to reach the other two. |
+| 4 | PR round 1. The documents repeat the request's address and carried no cache rule, so a shared cache could serve one caller's answer to another. | oauth/metadata.cpp | Accept | The three answers carry =Cache-Control: no-store=. Confirmed on the running gateway that they had none. |
+| 5 | PR round 1. A request with no =Host= made the base address =http://=. | oauth/metadata.cpp | Accept | =base_address= answers nothing for a missing authority; the documents answer 400 and the sign-in start refuses. |
+| 6 | PR round 1. A quote in =X-Forwarded-Host= broke the quoted challenge. | oauth/metadata.cpp | Accept | An authority holds only what a host and a port are written with, and the scheme is http or https. Otherwise the 401 carries a bare =Bearer=. Confirmed the fault and the fix on the running gateway. |
+| 7 | PR round 1. The refused and invalid credential 401s have no test of their own. | oauth_metadata_tests.cpp | Decline | Same as finding 3. |
+| 8 | PR round 1. The metadata names endpoints that answer 404. | oauth/metadata.cpp | Decline | Same as finding 2. |
+| 9 | PR round 1. Name the draft that defines =client_id_metadata_document_supported=. | oauth/metadata.cpp | Accept | A comment names it. |
 
 * Result
 
@@ -118,7 +124,9 @@ before.
 
 *Verified.* Five new cases in =ores.http.api.tests= under =[oauth]=: the address
 rule with and without a proxy, both documents, the challenge, and a server that
-adds the challenge only for the protected route. The MCP case for a token that
+adds the challenge only for the protected route. The review round added two:
+an address the gateway will not repeat, and a served document that is not
+cached. The MCP case for a token that
 names no agent expects the new value. =ores.http.api=, =ores.http.iam= and
 =ores.http.server= suites pass. Against the running gateway at
 =localhost:20401=, the three documents answered 200 with the addresses of that

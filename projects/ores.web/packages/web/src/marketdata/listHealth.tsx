@@ -154,13 +154,15 @@ export async function readWithHealth<Row extends { readonly publish_id: string }
     if (every === undefined) return read(undefined);
 
     const summary = <HealthStrip counts={healthCountsOf(every, () => true)} selected={health} />;
-    const known = new Map(every.objects.map((one) => [one.publishId, one]));
+    const known = new Map(
+        every.objects.filter((one) => one.publishId !== '').map((one) => [one.publishId, one]),
+    );
     let wanted: readonly string[] | undefined;
     let cut: ListNote | undefined;
     let unbuilt = neverBuiltNotes(every.objects, t);
     if (health !== '') {
         const selected = await api.producedObjects({ kind, ...scope, health, limit: MOST_OBJECTS });
-        for (const one of selected.objects) known.set(one.publishId, one);
+        for (const one of selected.objects) if (one.publishId !== '') known.set(one.publishId, one);
         unbuilt = neverBuiltNotes(selected.objects, t);
         wanted = selected.objects.map((one) => one.publishId).filter((id) => id !== '');
         if (wanted.length === 0) {

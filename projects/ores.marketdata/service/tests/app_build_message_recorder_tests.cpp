@@ -158,3 +158,20 @@ TEST_CASE("a subject whose every build was refused is read as an object with no 
     const std::vector<derived_kind> curves{derived_kind::curve};
     CHECK(list_produced_objects(ctx, request, curves).objects.empty());
 }
+
+TEST_CASE("a curve whose configuration is gone is not read as an object with no set",
+          build_message_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    auto attempt =
+        refused_ladder(party, boost::uuids::to_string(boost::uuids::random_generator{}()));
+    attempt.kind = derived_kind::curve;
+    record_build_attempt(ctx, attempt);
+
+    ores::marketdata::messaging::list_produced_objects_request request;
+    request.party_id = boost::uuids::to_string(party);
+    const std::vector<derived_kind> kinds{derived_kind::curve, derived_kind::fx_forward};
+
+    CHECK(list_produced_objects(ctx, request, kinds).objects.empty());
+}

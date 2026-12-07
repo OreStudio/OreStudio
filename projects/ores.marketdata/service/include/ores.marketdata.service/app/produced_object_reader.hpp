@@ -123,7 +123,7 @@ ORES_MARKETDATA_SERVICE_EXPORT produced_object_facts never_built_of(const last_a
  * is kept.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_build_message>
-messages_after(std::span<const recorded_build_message> last_attempt,
+messages_after(std::span<const recorded_build_message> attempt_messages,
                std::chrono::system_clock::time_point built_at,
                std::chrono::system_clock::time_point as_of);
 

@@ -171,12 +171,12 @@ constexpr const char* ir_vol_surface_sql =
  * @brief The messages of the last attempt to build each subject.
  *
  * An attempt writes one row for a subject, so the last attempt of a subject is
- * the row that carries its latest instant. The newest rows come first, so a
- * read that reaches the limit keeps the newest attempts.
+ * the row that carries its latest instant.
  *
  * A row also names its subject, for the object that has no set in use: a curve
  * by its output series or its configuration, a surface by its blueprint. A
- * pair is its own name.
+ * pair is its own name. A curve or a surface whose configuration or blueprint
+ * is gone is no longer a subject, so its messages are not read.
  */
 constexpr const char* build_message_sql =
     "select m.kind_code, m.party_id::text, m.subject_key, m.valid_from::text, m.code, m.message,"
@@ -201,6 +201,8 @@ constexpr const char* build_message_sql =
     " where m.tenant_id = $1::uuid"
     "   and m.valid_to = ores_utility_infinity_timestamp_fn()"
     "   and ($2::uuid is null or m.party_id = $2::uuid)"
+    "   and (m.kind_code = 'fx_forward' or cb.id is not null or fb.id is not null"
+    "        or ib.id is not null)"
     "   and m.valid_from = (select max(l.valid_from) from ores_marketdata_build_messages_tbl l"
     "     where l.tenant_id = m.tenant_id and l.party_id = m.party_id"
     "       and l.kind_code = m.kind_code and l.subject_key = m.subject_key"
@@ -511,11 +513,11 @@ std::string_view produced_asset_class(derived_kind kind) {
 }
 
 std::vector<messaging::produced_build_message>
-messages_after(std::span<const recorded_build_message> last_attempt,
+messages_after(std::span<const recorded_build_message> attempt_messages,
                std::chrono::system_clock::time_point built_at,
                std::chrono::system_clock::time_point as_of) {
     std::vector<messaging::produced_build_message> out;
-    for (const auto& recorded : last_attempt)
+    for (const auto& recorded : attempt_messages)
         if (recorded.message.at > built_at && recorded.as_of >= as_of)
             out.push_back(recorded.message);
     return out;
@@ -742,13 +744,17 @@ list_produced_objects(const ores::database::context& ctx,
             facts.push_back(produced_objects::facts_of(kind, r));
     }
 
-    const auto attempts = produced_objects::attempts_by_object(
+    const auto message_rows =
         ores::database::query_builder::execute_parameterized_multi_column_query(
             ctx,
             produced_objects::build_message_sql,
             params,
             produced_objects::produced_object_reader_lg(),
-            "Reading the messages of the last builds"));
+            "Reading the messages of the last builds");
+    if (message_rows.size() >= produced_objects::read_bound)
+        throw std::runtime_error(
+            "the tenant holds more build messages than one read grades; name a party");
+    const auto attempts = produced_objects::attempts_by_object(message_rows);
     std::set<std::string> in_use;
     for (auto& fact : facts) {
         const auto key = produced_objects::key_of(fact.kind, fact.party_id, fact.subject_id);

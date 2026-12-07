@@ -38,10 +38,10 @@ specification is served by the same endpoints.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
-| Waiting on   | The sign-in flow and the consent screen the client reuses. |
-| Next         | Serve the authorization server once a person can sign in. |
-| Last touched | 2026-11-25                               |
+| Now          | Grounded and planned; no code yet. |
+| Waiting on   | The product owner, on how a client becomes known and on the split into a task per slice. |
+| Next         | Publish the two metadata documents and name the resource metadata in the 401. |
+| Last touched | 2026-12-07 |
 
 * Acceptance
 
@@ -51,17 +51,53 @@ specification is served by the same endpoints.
 - The consent creates an agent grant the person sees and revokes like any other.
 - The server passes the MCP conformance runner's authorization checks for what it implements.
 
-* Acceptance
-
-- Claude Desktop connects to /mcp through ORE's sign-in page without a header or a bridge.
-- The consent creates an agent grant the person sees and revokes like any other.
-- The server passes the MCP conformance runner's authorization checks for what it implements.
-
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Written on 2026-12-07, when the task started. The story decided the direction:
+ORE serves the protocol itself, and a consent creates the grant a key creates.
+
+*Where the tree stands.* =/mcp= answers a request without an agent's key with 401
+and a bare =WWW-Authenticate: Bearer= (=ores.http/api/src/mcp/endpoint.cpp=). IAM
+holds the agent grant, its keys and =exchange_agent_key=, which turns a key into
+a session token. The gateway is already a relying party, so it holds the PKCE,
+key set and token checks from the other side. Nothing publishes OAuth metadata,
+registers a client, or issues a code.
+
+*The shape.* Three records carry the protocol, and all three are IAM's:
+
+- a *client*: its identifier, its name and its redirect addresses;
+- an *authorization code*: one use, short lived, bound to the client, the
+  redirect address, the PKCE challenge, the resource and the grant the consent
+  made;
+- a *refresh token*: stored as a hash, bound to the client and the grant, and
+  replaced at every use, so a replayed one ends the family.
+
+The access token is the session token =exchange_agent_key= already mints, with
+the resource as its audience. The grant is the existing agent grant, so listing
+and revoking need no new code.
+
+*The slices*, each one a state the suite can prove:
+
+1. /The resource says where to sign in./ =/.well-known/oauth-protected-resource=
+   (RFC 9728), =/.well-known/oauth-authorization-server= (RFC 8414), and the 401
+   on =/mcp= names the resource metadata.
+2. /A client is known./ The client record and the way a client becomes one.
+3. /A person consents./ The authorize endpoint sends a person without a session
+   to the sign-in the earlier tasks built, shows the consent, creates the grant
+   and answers with a code.
+4. /A code becomes a token./ The token endpoint checks PKCE S256 and the
+   resource, issues the access token and a refresh token, and rotates the
+   refresh token.
+5. /The proof./ The MCP conformance runner's authorization checks, and Claude
+   Desktop connected by hand.
+
+*Open, and the owner's to settle.* How a client becomes known. The MCP
+specification names three ways: a client identifier that is the address of a
+metadata document, dynamic registration (RFC 7591), and registration by an
+administrator. The record in slice 2 depends on the answer.
+
+*The size.* Five slices are more than one pull request should carry. The task
+is better split into a task per slice, in this story.
 
 * Measurements
 

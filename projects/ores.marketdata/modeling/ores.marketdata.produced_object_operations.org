@@ -42,6 +42,69 @@ issue names the object in which the fault arose.
 
 * Messages
 
+** produced_build_message
+
+#+begin_src cpp :name comment
+/**
+ * @brief One message of the last attempt to build an object.
+ */
+#+end_src
+
+*** severity
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `error` for a build that was refused, `warning` for one that waits on an input.
+ */
+#+end_src
+
+*** at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant of the attempt.
+ */
+#+end_src
+
+*** step
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The step of the lifecycle that said it: `raise` or `apply`.
+ */
+#+end_src
+
+*** code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The stable name of the message: `refused` or `deferred`.
+ */
+#+end_src
+
+*** text
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The text a person reads.
+ */
+#+end_src
+
 ** produced_measure
 
 #+begin_src cpp :name comment
@@ -114,6 +177,19 @@ issue names the object in which the fault arose.
 #+begin_src cpp :name comment
 /**
  * @brief The points of the object the measure names. Empty for a green measure.
+ */
+#+end_src
+
+*** messages
+:PROPERTIES:
+:cpp_type: std::vector<produced_build_message>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The messages the measure is graded from. Only the measure of the last build
+ * states any: the messages of the last attempt to build the object, when it came after
+ * the set in use and moved no set.
  */
 #+end_src
 
@@ -232,69 +308,6 @@ issue names the object in which the fault arose.
 /**
  * @brief The shortest path from the object to the source: it starts at the input the
  * object reads and ends at the source.
- */
-#+end_src
-
-** produced_build_message
-
-#+begin_src cpp :name comment
-/**
- * @brief One message of the last attempt to build an object.
- */
-#+end_src
-
-*** severity
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief `error` for a build that was refused, `warning` for one that waits on an input.
- */
-#+end_src
-
-*** at
-:PROPERTIES:
-:cpp_type: std::chrono::system_clock::time_point
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The instant of the attempt.
- */
-#+end_src
-
-*** step
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The step of the lifecycle that said it: `raise` or `apply`.
- */
-#+end_src
-
-*** code
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The stable name of the message: `refused` or `deferred`.
- */
-#+end_src
-
-*** text
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The text a person reads.
  */
 #+end_src
 
@@ -460,17 +473,6 @@ issue names the object in which the fault arose.
 #+begin_src cpp :name comment
 /**
  * @brief The faults the object takes from what it reads, at any depth.
- */
-#+end_src
-
-*** messages
-:PROPERTIES:
-:cpp_type: std::vector<produced_build_message>
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The messages of the last attempt to build the object, when it came after the set in use and moved no set. Empty otherwise.
  */
 #+end_src
 

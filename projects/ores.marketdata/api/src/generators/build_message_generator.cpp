@@ -48,8 +48,6 @@ generate_synthetic_build_message(utility::generation::generation_context& ctx) {
     r.party_id = ctx.generate_uuid();
     r.kind_code = std::string(faker::word::noun());
     r.subject_key = std::string(faker::word::noun());
-    r.severity_code = std::string(faker::word::noun());
-    r.step_code = std::string(faker::word::noun());
     r.code = std::string(faker::word::noun());
     r.message = std::string(faker::word::noun());
     r.modified_by = modified_by;

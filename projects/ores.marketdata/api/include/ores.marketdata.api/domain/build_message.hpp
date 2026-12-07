@@ -46,7 +46,8 @@ namespace ores::marketdata::domain {
  *
  * It is a record and not a lifecycle: a row is written once and nothing edits it.
  * The messages of the last build of an object are the rows of its party, kind and
- * subject that carry the latest built_at.
+ * subject that were written last. A row is written at the instant of the
+ * attempt, so the row's own valid_from is that instant.
  */
 struct build_message final {
     /**
@@ -83,29 +84,14 @@ struct build_message final {
     std::string subject_key = "";
 
     /**
-     * @brief The instant of the attempt. The rows of one attempt carry one instant, so the last
-     * build of an object is the rows with the latest.
-     */
-    std::chrono::system_clock::time_point built_at;
-
-    /**
      * @brief The market instant the attempt built at.
      */
     std::chrono::system_clock::time_point as_of;
 
     /**
-     * @brief How bad the message is: error for an attempt that was refused, warning for one that
-     * was deferred.
-     */
-    std::string severity_code = "";
-
-    /**
-     * @brief The step of the lifecycle that said it: raise or apply.
-     */
-    std::string step_code = "";
-
-    /**
-     * @brief The stable name of the message: refused or deferred.
+     * @brief The stable name of the message. It names the step of the lifecycle and what the step
+     * did: raise_refused, apply_refused or apply_deferred. A refusal is an error and a deferral is
+     * a warning, so the code states the severity too.
      */
     std::string code = "";
 

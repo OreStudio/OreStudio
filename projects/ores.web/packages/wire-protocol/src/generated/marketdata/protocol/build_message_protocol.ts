@@ -39,16 +39,12 @@ export interface BuildMessagesFilter {
     party_id: string | null;
     kind_code: string | null;
     subject_key: string | null;
-    built_at: string | null;
     as_of: string | null;
     id_one_of: string[] | null;
     party_id_one_of: string[] | null;
     kind_code_one_of: string[] | null;
     subject_key_one_of: string[] | null;
-    built_at_one_of: string[] | null;
     as_of_one_of: string[] | null;
-    built_at_from: string | null;
-    built_at_to: string | null;
     as_of_from: string | null;
     as_of_to: string | null;
 }

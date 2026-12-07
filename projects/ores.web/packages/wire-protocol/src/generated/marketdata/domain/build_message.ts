@@ -37,10 +37,7 @@ export interface BuildMessage {
     party_id: string;
     kind_code: string;
     subject_key: string;
-    built_at: string;
     as_of: string;
-    severity_code: string;
-    step_code: string;
     code: string;
     message: string;
     modified_by: string;

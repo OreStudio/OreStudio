@@ -32,14 +32,17 @@
 
 namespace ores::marketdata::service::app {
 
-inline constexpr std::string_view build_severity_error = "error";
-inline constexpr std::string_view build_severity_warning = "warning";
+/**
+ * @brief What an attempt that moved no set came to.
+ *
+ * The code names the step of the lifecycle and what the step did, so one word
+ * states the step, the outcome and the severity: a refusal is an error and a
+ * deferral is a warning.
+ */
+enum class build_outcome { raise_refused, apply_refused, apply_deferred };
 
-inline constexpr std::string_view build_step_raise = "raise";
-inline constexpr std::string_view build_step_apply = "apply";
-
-inline constexpr std::string_view build_code_refused = "refused";
-inline constexpr std::string_view build_code_deferred = "deferred";
+/// The code an outcome is stored as, such as apply_refused.
+ORES_MARKETDATA_SERVICE_EXPORT std::string_view to_code(build_outcome outcome);
 
 /**
  * @brief An attempt to build a produced object that moved no set, and why.
@@ -55,9 +58,7 @@ struct build_attempt final {
     /// answers as the subject of the object.
     std::string subject_key;
     std::chrono::system_clock::time_point as_of{};
-    std::string_view severity{build_severity_error};
-    std::string_view step{build_step_apply};
-    std::string_view code{build_code_refused};
+    build_outcome outcome{build_outcome::apply_refused};
     std::string text;
 };
 
@@ -69,9 +70,7 @@ struct build_attempt final {
  * no party. Neither names an object a reader could find the message under.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::optional<domain::build_message>
-build_message_of(const build_attempt& attempt,
-                 std::chrono::system_clock::time_point at,
-                 const std::string& account);
+build_message_of(const build_attempt& attempt, const std::string& account);
 
 /**
  * @brief Records an attempt that moved no set.

@@ -173,28 +173,25 @@ constexpr const char* ir_vol_surface_sql =
  * the rows that carry its latest instant.
  */
 constexpr const char* build_message_sql =
-    "select m.kind_code, m.party_id::text, m.subject_key, m.severity_code, m.built_at::text,"
-    " m.step_code, m.code, m.message, m.as_of::text"
+    "select m.kind_code, m.party_id::text, m.subject_key, m.valid_from::text, m.code, m.message,"
+    " m.as_of::text"
     " from ores_marketdata_build_messages_tbl m"
     " where m.tenant_id = $1::uuid"
     "   and m.valid_to = ores_utility_infinity_timestamp_fn()"
     "   and ($2::uuid is null or m.party_id = $2::uuid)"
-    "   and m.built_at = (select max(l.built_at) from ores_marketdata_build_messages_tbl l"
+    "   and m.valid_from = (select max(l.valid_from) from ores_marketdata_build_messages_tbl l"
     "     where l.tenant_id = m.tenant_id and l.party_id = m.party_id"
     "       and l.kind_code = m.kind_code and l.subject_key = m.subject_key"
     "       and l.valid_to = ores_utility_infinity_timestamp_fn())"
-    " order by m.severity_code, m.step_code"
     " limit $3::bigint";
 
 constexpr std::size_t msg_kind = 0;
 constexpr std::size_t msg_party = 1;
 constexpr std::size_t msg_subject = 2;
-constexpr std::size_t msg_severity = 3;
-constexpr std::size_t msg_at = 4;
-constexpr std::size_t msg_step = 5;
-constexpr std::size_t msg_code = 6;
-constexpr std::size_t msg_text = 7;
-constexpr std::size_t msg_as_of = 8;
+constexpr std::size_t msg_at = 3;
+constexpr std::size_t msg_code = 4;
+constexpr std::size_t msg_text = 5;
+constexpr std::size_t msg_as_of = 6;
 
 constexpr const char* sql_of(derived_kind kind) {
     switch (kind) {
@@ -265,8 +262,7 @@ produced_object_facts facts_of(derived_kind kind, const row& r) {
             .subject_id = text_at(r, col_subject_id),
             .publish_id = text_at(r, col_publish_id),
             .party_id = text_at(r, col_party_id),
-            .output_series_id = text_at(r, col_series_id),
-            .series_uri = series_uri,
+            .series = {.id = text_at(r, col_series_id), .uri = series_uri},
             .as_of = instant_at(r, col_as_of),
             .built_at = instant_at(r, col_built_at),
             .converged = converged == "t" || converged == "true",
@@ -290,12 +286,17 @@ messages_by_object(const std::vector<row>& rows) {
     for (const auto& r : rows) {
         const auto key =
             text_at(r, msg_kind) + "|" + text_at(r, msg_party) + "|" + text_at(r, msg_subject);
-        by_object[key].push_back({.message = {.severity = text_at(r, msg_severity),
-                                              .at = instant_at(r, msg_at),
-                                              .step = text_at(r, msg_step),
-                                              .code = text_at(r, msg_code),
-                                              .text = text_at(r, msg_text)},
-                                  .as_of = instant_at(r, msg_as_of)});
+        // A stored code names the step and what it did, as in apply_refused.
+        const auto stored = text_at(r, msg_code);
+        const auto cut = stored.find('_');
+        const auto did = cut == std::string::npos ? stored : stored.substr(cut + 1);
+        by_object[key].push_back(
+            {.message = {.severity = did == "deferred" ? "warning" : "error",
+                         .at = instant_at(r, msg_at),
+                         .step = cut == std::string::npos ? std::string{} : stored.substr(0, cut),
+                         .code = did,
+                         .text = text_at(r, msg_text)},
+             .as_of = instant_at(r, msg_as_of)});
     }
     return by_object;
 }
@@ -483,7 +484,7 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
     object.subject_id = facts.subject_id;
     object.publish_id = facts.publish_id;
     object.party_id = facts.party_id;
-    object.series = {.id = facts.output_series_id, .uri = facts.series_uri};
+    object.series = facts.series;
     object.as_of = facts.as_of;
     object.built_at = facts.built_at;
 
@@ -504,13 +505,14 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
                                     .unit = "",
                                     .grade = grade,
                                     .where = {}});
-        object.messages = facts.messages;
     }
     object.own_health =
         health ? std::string(to_string(health->grade)) : std::string(produced_objects::health_none);
     object.health = object.own_health;
     if (health)
         object.measures = produced_objects::measures_of(*health);
+    if (!facts.messages.empty())
+        object.measures.back().messages = facts.messages;
     return object;
 }
 

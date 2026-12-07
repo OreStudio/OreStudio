@@ -47,8 +47,9 @@ Every error and warning of the last build of a produced object is stored with th
   writes its set, and the set is its record. A refused attempt is an error and
   a deferred attempt is a warning. So a publish costs no extra write.
 - *The store is one entity.* =build_message= states the party, the kind, the
-  subject, the instant of the attempt, the severity, the step, the code and the
-  text. It is generated from its model.
+  subject, the market instant, the code and the text. The code names the step
+  and the outcome, and the row's own instant is the instant of the attempt. It
+  is generated from its model.
 - *The last build is the latest attempt after the set in use.* The read of
   produced objects gives each object the rows of its latest attempt, and keeps
   them only when the attempt came after the set in use. An earlier attempt was
@@ -112,8 +113,11 @@ with the object, and the page of the object shows it.
 
 - *Store.* The entity =build_message= and its table
   =ores_marketdata_build_messages_tbl=, generated from the model. A row states
-  the party, the kind, the subject, the instant of the attempt, the market
-  instant, the severity, the step, the code and the text.
+  the party, the kind, the subject, the market instant, the code and the text.
+  The code names the step and what it did: =raise_refused=, =apply_refused= or
+  =apply_deferred=. So it states the step and the severity too, and the row's
+  own =valid_from= is the instant of the attempt. This keeps the row inside the
+  ceiling of the wide type rule with no exception.
 - *Writer.* The publication lifecycle records three cases: a member a raise
   refuses, a fault while the raise writes its set (where a forward ladder
   refuses a missing input), and an apply that is refused or deferred. A
@@ -123,16 +127,17 @@ with the object, and the page of the object shows it.
 - *Reader.* The read of produced objects gives each object the messages of its
   latest attempt, when that attempt came after the set in use and at its market
   instant or a later one. Such an object states the measure =last_build=: red
-  for a refusal, amber for a deferral. The lists, the health view and the
-  readers of the object take the grade with no new rule.
+  for a refusal, amber for a deferral. The messages travel on that measure.
+  The lists, the health view and the readers of the object take the grade with
+  no new rule.
 - *Screen.* The Building it tab lists each message: severity, instant, step,
   code and text.
 
 Verification:
-- C++: the reader, the recorder and the lifecycle tests pass (34 cases, 173
+- C++: the reader, the recorder and the lifecycle tests pass (35 cases, 171
   assertions), with a database test that a refused raise of a ladder is
-  recorded. The =api= suite (1354 cases) and the HTTP market data suite (97
-  cases) pass.
+  recorded. The =api= suite, the HTTP market data suite and the shell market
+  data suite pass.
 - Web: type check clean; 241 files, 3034 tests pass; 13 browser cases pass on
   the C++ server after a recreate of the database.
 - Live: a deferred attempt written for the curve CAD-CORRA of ACMCOR made the
@@ -141,7 +146,7 @@ Verification:
   the provisioned tenant had no attempt that failed for an object in use.
 
 Limits:
-- The code of a message is its outcome, =refused= or =deferred=. A refusal is
+- A message states the step and the outcome, and no finer code. A refusal is
   one text and names no data a screen can link. See the task /Link a build
   message to the data it is about/.
 - An object with no set in use has no row in the lists. See the task /Show an

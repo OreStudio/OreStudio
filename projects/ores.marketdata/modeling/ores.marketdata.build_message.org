@@ -3,7 +3,7 @@
 :ID: F6D948D7-45EF-4DA8-BA40-F5C14804171A
 :END:
 #+title: ores.marketdata.build_message
-#+description: Codegen entity model for the marketdata build messages table: one row per message of one attempt to build a produced object that moved no set, stating its severity, the step that said it, its code and its text.
+#+description: Codegen entity model for the marketdata build messages table: one row per message of one attempt to build a produced object that moved no set, stating its code and its text.
 #+type: ores.codegen.entity
 #+component: marketdata
 #+filetags: :model:entity:marketdata:
@@ -26,7 +26,8 @@ attempt that publishes writes its set, and the set is its record.
 
 It is a record and not a lifecycle: a row is written once and nothing edits it.
 The messages of the last build of an object are the rows of its party, kind and
-subject that carry the latest =built_at=.
+subject that were written last. A row is written at the instant of the
+attempt, so the row's own =valid_from= is that instant.
 
 * Flags
 :PROPERTIES:
@@ -89,17 +90,6 @@ The kind of produced object: =curve=, =fx_forward=, =fx_vol_surface= or =ir_vol_
 
 The subject the build was for, in the words the caller named it: the identifier of a bootstrap configuration or of a blueprint, or the code of a pair. It is text because a refusal can come before the subject is resolved.
 
-** built_at
-:PROPERTIES:
-:type:     timestamp with time zone
-:cpp_type: std::chrono::system_clock::time_point
-:nullable: false
-:filterable: true
-:sortable: true
-:END:
-
-The instant of the attempt. The rows of one attempt carry one instant, so the last build of an object is the rows with the latest.
-
 ** as_of
 :PROPERTIES:
 :type:     timestamp with time zone
@@ -111,26 +101,6 @@ The instant of the attempt. The rows of one attempt carry one instant, so the la
 
 The market instant the attempt built at.
 
-** severity_code
-:PROPERTIES:
-:type:          text
-:cpp_type:      std::string
-:nullable:      false
-:default_value: ""
-:END:
-
-How bad the message is: =error= for an attempt that was refused, =warning= for one that was deferred.
-
-** step_code
-:PROPERTIES:
-:type:          text
-:cpp_type:      std::string
-:nullable:      false
-:default_value: ""
-:END:
-
-The step of the lifecycle that said it: =raise= or =apply=.
-
 ** code
 :PROPERTIES:
 :type:          text
@@ -139,7 +109,7 @@ The step of the lifecycle that said it: =raise= or =apply=.
 :default_value: ""
 :END:
 
-The stable name of the message: =refused= or =deferred=.
+The stable name of the message. It names the step of the lifecycle and what the step did: =raise_refused=, =apply_refused= or =apply_deferred=. A refusal is an error and a deferral is a warning, so the code states the severity too.
 
 ** message
 :PROPERTIES:
@@ -165,7 +135,7 @@ A message is recorded once and never edited, so its history holds one version.
 
 | name    | columns                                  | unique | current_only | where_extra |
 |---------+------------------------------------------+--------+--------------+-------------|
-| subject | party_id, kind_code, subject_key, built_at | false  | false        |             |
+| subject | party_id, kind_code, subject_key           | false  | false        |             |
 
 ** Checks
 
@@ -174,9 +144,7 @@ A message is recorded once and never edited, so its history holds one version.
 | "party_id" <> ores_utility_nil_uuid_fn()              |
 | "kind_code" <> ''                                     |
 | "subject_key" <> ''                                   |
-| "severity_code" in ('error', 'warning')               |
-| "step_code" in ('raise', 'apply')                     |
-| "code" <> ''                                          |
+| "code" in ('raise_refused', 'apply_refused', 'apply_deferred') |
 
 * C++
 
@@ -204,8 +172,5 @@ A message is recorded once and never edited, so its history holds one version.
 |---------------+----------|
 | kind_code     | Kind     |
 | subject_key   | Subject  |
-| built_at      | Built at |
-| severity_code | Severity |
-| step_code     | Step     |
 | code          | Code     |
 | message       | Message  |

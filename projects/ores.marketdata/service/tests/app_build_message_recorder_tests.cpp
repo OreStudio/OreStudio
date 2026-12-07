@@ -38,9 +38,7 @@ build_attempt refused_ladder(const boost::uuids::uuid& party, std::string pair) 
             .party_id = party,
             .subject_key = std::move(pair),
             .as_of = std::chrono::sys_days{std::chrono::year{2026} / 12 / 7},
-            .severity = build_severity_error,
-            .step = build_step_raise,
-            .code = build_code_refused,
+            .outcome = build_outcome::raise_refused,
             .text = "No curve of TRY is published at or before the as-of."};
 }
 
@@ -49,18 +47,14 @@ build_attempt refused_ladder(const boost::uuids::uuid& party, std::string pair) 
 TEST_CASE("an attempt is recorded as the object the read of produced objects names",
           build_message_tags) {
     const auto party = boost::uuids::random_generator{}();
-    const auto at = std::chrono::system_clock::time_point{std::chrono::seconds{1'800'000'000}};
 
-    const auto row = build_message_of(refused_ladder(party, "EUR/TRY"), at, "the.account");
+    const auto row = build_message_of(refused_ladder(party, "EUR/TRY"), "the.account");
 
     REQUIRE(row);
     CHECK(row->party_id == party);
     CHECK(row->kind_code == "fx_forward");
     CHECK(row->subject_key == "EUR/TRY");
-    CHECK(row->built_at == at);
-    CHECK(row->severity_code == "error");
-    CHECK(row->step_code == "raise");
-    CHECK(row->code == "refused");
+    CHECK(row->code == "raise_refused");
     CHECK(row->message == "No curve of TRY is published at or before the as-of.");
     CHECK(row->modified_by == "the.account");
 }
@@ -68,8 +62,14 @@ TEST_CASE("an attempt is recorded as the object the read of produced objects nam
 TEST_CASE("an attempt that names no party or no subject is not a row", build_message_tags) {
     const auto party = boost::uuids::random_generator{}();
 
-    CHECK_FALSE(build_message_of(refused_ladder({}, "EUR/TRY"), {}, "the.account"));
-    CHECK_FALSE(build_message_of(refused_ladder(party, ""), {}, "the.account"));
+    CHECK_FALSE(build_message_of(refused_ladder({}, "EUR/TRY"), "the.account"));
+    CHECK_FALSE(build_message_of(refused_ladder(party, ""), "the.account"));
+}
+
+TEST_CASE("each outcome is stored as the step and what the step did", build_message_tags) {
+    CHECK(to_code(build_outcome::raise_refused) == "raise_refused");
+    CHECK(to_code(build_outcome::apply_refused) == "apply_refused");
+    CHECK(to_code(build_outcome::apply_deferred) == "apply_deferred");
 }
 
 TEST_CASE("a recorded attempt is read back from the store", build_message_tags) {
@@ -81,7 +81,7 @@ TEST_CASE("a recorded attempt is read back from the store", build_message_tags) 
 
     const auto rows = ores::marketdata::repository::build_message_repository{}.read_latest(ctx);
     const auto mine = std::ranges::count_if(rows, [&](const auto& row) {
-        return row.party_id == party && row.subject_key == "EUR/TRY" && row.code == "refused";
+        return row.party_id == party && row.subject_key == "EUR/TRY" && row.code == "raise_refused";
     });
     CHECK(mine == 1);
 }

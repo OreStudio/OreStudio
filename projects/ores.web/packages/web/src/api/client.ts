@@ -397,6 +397,15 @@ const producedGradeSchema = z.enum(['green', 'amber', 'red']);
 const producedKindSchema = z.enum(['curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface']);
 const producedAssetClassSchema = z.enum(['fx', 'rates']);
 
+/** One message of the last attempt to build an object that moved no set. */
+const producedMessageSchema = z.object({
+    severity: z.enum(['error', 'warning']),
+    at: z.string().default(''),
+    step: z.string().default(''),
+    code: z.string().default(''),
+    text: z.string().default(''),
+});
+
 /** One thing a build measures of itself: a value against a limit, with a grade. */
 const producedMeasureSchema = z.object({
     code: z.string(),
@@ -406,6 +415,7 @@ const producedMeasureSchema = z.object({
     unit: z.string().default(''),
     grade: producedGradeSchema,
     where: z.array(z.string()).default([]),
+    messages: z.array(producedMessageSchema).default([]),
 });
 
 /** The name of another produced object, with what a screen needs to open it. */
@@ -424,15 +434,6 @@ const producedRefSchema = z
         name: r.name,
         inUse: r.in_use,
     }));
-
-/** One message of the last attempt to build an object that moved no set. */
-const producedMessageSchema = z.object({
-    severity: z.enum(['error', 'warning']),
-    at: z.string().default(''),
-    step: z.string().default(''),
-    code: z.string().default(''),
-    text: z.string().default(''),
-});
 
 /** One curve, ladder or surface in use, with its health and what it inherits. */
 const producedObjectSchema = z
@@ -460,7 +461,6 @@ const producedObjectSchema = z
                 }),
             )
             .default([]),
-        messages: z.array(producedMessageSchema).default([]),
     })
     .transform((o) => ({
         kind: o.kind,
@@ -477,7 +477,8 @@ const producedObjectSchema = z
         measures: o.measures,
         inputs: o.inputs,
         inherited: o.inherited,
-        messages: o.messages,
+        // The messages of the last build travel on the measure they grade.
+        messages: o.measures.flatMap((measure) => measure.messages),
     }));
 
 /** A page of produced objects, with the counts of the whole set the filters select. */

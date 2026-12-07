@@ -40,6 +40,34 @@
 namespace ores::marketdata::messaging {
 
 /**
+ * @brief One message of the last attempt to build an object.
+ */
+struct produced_build_message {
+    /**
+     * @brief `error` for a build that was refused, `warning` for one that waits on an input.
+     */
+    std::string severity;
+    /**
+     * @brief The instant of the attempt.
+     */
+    std::chrono::system_clock::time_point at;
+    /**
+     * @brief The step of the lifecycle that said it: `raise` or `apply`.
+     */
+    std::string step;
+    /**
+     * @brief The stable name of the message: `refused` or `deferred`.
+     */
+    std::string code;
+    /**
+     * @brief The text a person reads.
+     */
+    std::string text;
+
+    friend bool operator==(const produced_build_message&, const produced_build_message&) = default;
+};
+
+/**
  * @brief One thing a build measures of itself: a value against a limit, with a grade.
  */
 struct produced_measure {
@@ -65,6 +93,12 @@ struct produced_measure {
      * @brief The points of the object the measure names. Empty for a green measure.
      */
     std::vector<std::string> where;
+    /**
+     * @brief The messages the measure is graded from. Only the measure of the last build
+     * states any: the messages of the last attempt to build the object, when it came after
+     * the set in use and moved no set.
+     */
+    std::vector<produced_build_message> messages;
 
     friend bool operator==(const produced_measure&, const produced_measure&) = default;
 };
@@ -123,34 +157,6 @@ struct produced_inherited_issue {
 
     friend bool operator==(const produced_inherited_issue&,
                            const produced_inherited_issue&) = default;
-};
-
-/**
- * @brief One message of the last attempt to build an object.
- */
-struct produced_build_message {
-    /**
-     * @brief `error` for a build that was refused, `warning` for one that waits on an input.
-     */
-    std::string severity;
-    /**
-     * @brief The instant of the attempt.
-     */
-    std::chrono::system_clock::time_point at;
-    /**
-     * @brief The step of the lifecycle that said it: `raise` or `apply`.
-     */
-    std::string step;
-    /**
-     * @brief The stable name of the message: `refused` or `deferred`.
-     */
-    std::string code;
-    /**
-     * @brief The text a person reads.
-     */
-    std::string text;
-
-    friend bool operator==(const produced_build_message&, const produced_build_message&) = default;
 };
 
 /**
@@ -215,11 +221,6 @@ struct produced_object {
      * @brief The faults the object takes from what it reads, at any depth.
      */
     std::vector<produced_inherited_issue> inherited;
-    /**
-     * @brief The messages of the last attempt to build the object, when it came after the set in
-     * use and moved no set. Empty otherwise.
-     */
-    std::vector<produced_build_message> messages;
 
     friend bool operator==(const produced_object&, const produced_object&) = default;
 };
@@ -320,6 +321,24 @@ struct list_produced_objects_response {
 };
 
 /**
+ * @brief The members of produced_build_message, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_build_message>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"severity", &produced_build_message::severity},
+        ::ores::utility::codec::field{"at", &produced_build_message::at},
+        ::ores::utility::codec::field{"step", &produced_build_message::step},
+        ::ores::utility::codec::field{"code", &produced_build_message::code},
+        ::ores::utility::codec::field{"text", &produced_build_message::text},
+    };
+}
+
+/**
  * @brief The members of produced_measure, named as the wire names them and in the order
  * the type declares them.
  *
@@ -336,6 +355,7 @@ struct list_produced_objects_response {
         ::ores::utility::codec::field{"unit", &produced_measure::unit},
         ::ores::utility::codec::field{"grade", &produced_measure::grade},
         ::ores::utility::codec::field{"where", &produced_measure::where},
+        ::ores::utility::codec::field{"messages", &produced_measure::messages},
     };
 }
 
@@ -390,24 +410,6 @@ struct list_produced_objects_response {
 }
 
 /**
- * @brief The members of produced_build_message, named as the wire names them and in the order
- * the type declares them.
- *
- * This is the one statement of the message's shape. The carriers find it by
- * argument-dependent lookup, so no caller passes a list, and a message that
- * holds another message or a domain type encodes it as its own object.
- */
-[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_build_message>) {
-    return ::ores::utility::codec::field_list{
-        ::ores::utility::codec::field{"severity", &produced_build_message::severity},
-        ::ores::utility::codec::field{"at", &produced_build_message::at},
-        ::ores::utility::codec::field{"step", &produced_build_message::step},
-        ::ores::utility::codec::field{"code", &produced_build_message::code},
-        ::ores::utility::codec::field{"text", &produced_build_message::text},
-    };
-}
-
-/**
  * @brief The members of produced_object, named as the wire names them and in the order
  * the type declares them.
  *
@@ -432,7 +434,6 @@ struct list_produced_objects_response {
         ::ores::utility::codec::field{"measures", &produced_object::measures},
         ::ores::utility::codec::field{"inputs", &produced_object::inputs},
         ::ores::utility::codec::field{"inherited", &produced_object::inherited},
-        ::ores::utility::codec::field{"messages", &produced_object::messages},
     };
 }
 
@@ -515,6 +516,16 @@ struct list_produced_objects_response {
 namespace ores::utility::codec {
 
 template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_build_message> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_build_message& v);
+    static ores::marketdata::messaging::produced_build_message read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_build_message& v);
+    static ores::marketdata::messaging::produced_build_message
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
 struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_measure> {
     static constexpr bool is_generated = true;
 
@@ -554,16 +565,6 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::produced_inherited_issue& v);
     static ores::marketdata::messaging::produced_inherited_issue
-    read_msgpack(std::span<const std::byte> data);
-};
-template <>
-struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_build_message> {
-    static constexpr bool is_generated = true;
-
-    static std::string write_json(const ores::marketdata::messaging::produced_build_message& v);
-    static ores::marketdata::messaging::produced_build_message read_json(std::string_view text);
-    static std::string write_msgpack(const ores::marketdata::messaging::produced_build_message& v);
-    static ores::marketdata::messaging::produced_build_message
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

@@ -38,8 +38,19 @@ auto& recorder_lg() {
 
 }
 
+std::string_view to_code(build_outcome outcome) {
+    switch (outcome) {
+        case build_outcome::raise_refused:
+            return "raise_refused";
+        case build_outcome::apply_refused:
+            return "apply_refused";
+        case build_outcome::apply_deferred:
+            return "apply_deferred";
+    }
+    return "apply_refused";
+}
+
 std::optional<domain::build_message> build_message_of(const build_attempt& attempt,
-                                                      std::chrono::system_clock::time_point at,
                                                       const std::string& account) {
     if (attempt.party_id.is_nil() || attempt.subject_key.empty())
         return std::nullopt;
@@ -49,11 +60,8 @@ std::optional<domain::build_message> build_message_of(const build_attempt& attem
     out.party_id = attempt.party_id;
     out.kind_code = std::string(produced_kind_code(attempt.kind));
     out.subject_key = attempt.subject_key;
-    out.built_at = at;
     out.as_of = attempt.as_of;
-    out.severity_code = std::string(attempt.severity);
-    out.step_code = std::string(attempt.step);
-    out.code = std::string(attempt.code);
+    out.code = std::string(to_code(attempt.outcome));
     out.message = attempt.text;
     out.modified_by = account;
     out.change_reason_code = "system.build_message";
@@ -63,8 +71,7 @@ std::optional<domain::build_message> build_message_of(const build_attempt& attem
 
 void record_build_attempt(const ores::database::context& ctx, const build_attempt& attempt) {
     try {
-        const auto at = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-        auto row = build_message_of(attempt, at, ores::service::messaging::delegated_actor(ctx));
+        auto row = build_message_of(attempt, ores::service::messaging::delegated_actor(ctx));
         if (!row)
             return;
         row->performed_by = ctx.service_account();

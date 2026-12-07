@@ -28,6 +28,27 @@
 
 namespace ores::utility::codec {
 
+std::string wire_traits<ores::marketdata::messaging::produced_build_message>::write_json(
+    const ores::marketdata::messaging::produced_build_message& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_build_message
+wire_traits<ores::marketdata::messaging::produced_build_message>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_build_message>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_build_message>::write_msgpack(
+    const ores::marketdata::messaging::produced_build_message& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_build_message
+wire_traits<ores::marketdata::messaging::produced_build_message>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_build_message>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::produced_measure>::write_json(
     const ores::marketdata::messaging::produced_measure& v) {
     return object::write_json(v);
@@ -111,27 +132,6 @@ ores::marketdata::messaging::produced_inherited_issue
 wire_traits<ores::marketdata::messaging::produced_inherited_issue>::read_msgpack(
     std::span<const std::byte> data) {
     return object::read_msgpack<ores::marketdata::messaging::produced_inherited_issue>(data);
-}
-
-std::string wire_traits<ores::marketdata::messaging::produced_build_message>::write_json(
-    const ores::marketdata::messaging::produced_build_message& v) {
-    return object::write_json(v);
-}
-
-ores::marketdata::messaging::produced_build_message
-wire_traits<ores::marketdata::messaging::produced_build_message>::read_json(std::string_view text) {
-    return object::read_json<ores::marketdata::messaging::produced_build_message>(text);
-}
-
-std::string wire_traits<ores::marketdata::messaging::produced_build_message>::write_msgpack(
-    const ores::marketdata::messaging::produced_build_message& v) {
-    return object::write_msgpack(v);
-}
-
-ores::marketdata::messaging::produced_build_message
-wire_traits<ores::marketdata::messaging::produced_build_message>::read_msgpack(
-    std::span<const std::byte> data) {
-    return object::read_msgpack<ores::marketdata::messaging::produced_build_message>(data);
 }
 
 std::string wire_traits<ores::marketdata::messaging::produced_object>::write_json(

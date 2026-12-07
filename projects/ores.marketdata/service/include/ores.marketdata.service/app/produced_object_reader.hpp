@@ -49,8 +49,7 @@ struct produced_object_facts final {
     std::string subject_id;
     std::string publish_id;
     std::string party_id;
-    std::string output_series_id;
-    std::string series_uri;
+    messaging::produced_series series;
     std::chrono::system_clock::time_point as_of;
     std::chrono::system_clock::time_point built_at;
     bool converged = false;

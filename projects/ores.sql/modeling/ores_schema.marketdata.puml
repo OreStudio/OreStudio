@@ -95,10 +95,7 @@ package "marketdata" #E3F2FD {
         * party_id : uuid <<FK>>
         * kind_code : text
         * subject_key : text
-        * built_at : timestamptz
         * as_of : timestamptz
-        * severity_code : text
-        * step_code : text
         * code : text
         * message : text
         * modified_by : text
@@ -125,7 +122,8 @@ package "marketdata" #E3F2FD {
     attempt that publishes writes its set, and the set is its record.
     It is a record and not a lifecycle: a row is written once and nothing edits it.
     The messages of the last build of an object are the rows of its party, kind and
-    subject that carry the latest built_at.
+    subject that were written last. A row is written at the instant of the
+    attempt, so the row's own valid_from is that instant.
     end note
 
     entity ores_marketdata_composite_inputs_tbl <<temporal>> #C6F0D8 {

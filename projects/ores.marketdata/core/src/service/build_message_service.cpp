@@ -160,33 +160,11 @@ build_message_service::list_build_messages(const messaging::list_build_messages_
                    {.field = "subject_key_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
-    if (request.filter && request.filter->built_at_one_of &&
-        request.filter->built_at_one_of->size() > max_batch_size) {
-        response.result =
-            refuse(outcome_code::filter_too_large,
-                   {.field = "built_at_one_of", .limit = std::to_string(max_batch_size)});
-        return response;
-    }
     if (request.filter && request.filter->as_of_one_of &&
         request.filter->as_of_one_of->size() > max_batch_size) {
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "as_of_one_of", .limit = std::to_string(max_batch_size)});
-        return response;
-    }
-    if (request.filter && request.filter->built_at_from &&
-        !ores::database::repository::range_bound(
-            *request.filter->built_at_from, ores::database::repository::range_end::from, true)) {
-        response.result =
-            refuse(outcome_code::filter_range_invalid,
-                   {.field = "built_at_from", .value = *request.filter->built_at_from});
-        return response;
-    }
-    if (request.filter && request.filter->built_at_to &&
-        !ores::database::repository::range_bound(
-            *request.filter->built_at_to, ores::database::repository::range_end::to, true)) {
-        response.result = refuse(outcome_code::filter_range_invalid,
-                                 {.field = "built_at_to", .value = *request.filter->built_at_to});
         return response;
     }
     if (request.filter && request.filter->as_of_from &&

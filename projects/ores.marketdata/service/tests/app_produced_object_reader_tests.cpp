@@ -534,12 +534,15 @@ TEST_CASE("an object whose last build was refused is red, and states the reason"
     const auto object = produced_object_of(facts);
 
     CHECK(object.own_health == "red");
-    REQUIRE(object.messages.size() == 1);
-    CHECK(object.messages.front().text == "No curve of TRY is published.");
     const auto stated = std::ranges::find_if(
         object.measures, [](const auto& measure) { return measure.code == last_build_measure; });
     REQUIRE(stated != object.measures.end());
     CHECK(stated->grade == "red");
+    REQUIRE(stated->messages.size() == 1);
+    CHECK(stated->messages.front().text == "No curve of TRY is published.");
+    CHECK(std::ranges::count_if(object.measures, [](const auto& measure) {
+              return !measure.messages.empty();
+          }) == 1);
 }
 
 TEST_CASE("an object whose last build waits on an input is amber", produced_object_tags) {
@@ -555,7 +558,6 @@ TEST_CASE("an object with no message of a build states no measure of its last bu
           produced_object_tags) {
     const auto object = produced_object_of(curve_facts(curve_pillars()));
 
-    CHECK(object.messages.empty());
     CHECK(std::ranges::none_of(object.measures, [](const auto& measure) {
         return measure.code == last_build_measure;
     }));

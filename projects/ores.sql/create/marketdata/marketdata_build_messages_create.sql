@@ -36,7 +36,8 @@
  *
  * It is a record and not a lifecycle: a row is written once and nothing edits it.
  * The messages of the last build of an object are the rows of its party, kind and
- * subject that carry the latest built_at.
+ * subject that were written last. A row is written at the instant of the
+ * attempt, so the row's own valid_from is that instant.
  */
 
 create table if not exists "ores_marketdata_build_messages_tbl" (
@@ -46,10 +47,7 @@ create table if not exists "ores_marketdata_build_messages_tbl" (
     "party_id" uuid not null,
     "kind_code" text not null,
     "subject_key" text not null,
-    "built_at" timestamp with time zone not null,
     "as_of" timestamp with time zone not null,
-    "severity_code" text not null,
-    "step_code" text not null,
     "code" text not null,
     "message" text not null,
     "modified_by" text not null,
@@ -70,9 +68,7 @@ create table if not exists "ores_marketdata_build_messages_tbl" (
     check ("party_id" <> ores_utility_nil_uuid_fn()),
     check ("kind_code" <> ''),
     check ("subject_key" <> ''),
-    check ("severity_code" in ('error', 'warning')),
-    check ("step_code" in ('raise', 'apply')),
-    check ("code" <> '')
+    check ("code" in ('raise_refused', 'apply_refused', 'apply_deferred'))
 );
 
 -- Version uniqueness for optimistic concurrency
@@ -89,7 +85,7 @@ on "ores_marketdata_build_messages_tbl" (tenant_id)
 where valid_to = ores_utility_infinity_timestamp_fn();
 
 create index if not exists build_messages_subject_idx
-on "ores_marketdata_build_messages_tbl" (party_id, kind_code, subject_key, built_at);
+on "ores_marketdata_build_messages_tbl" (party_id, kind_code, subject_key);
 
 create or replace function ores_marketdata_build_messages_insert_fn()
 returns trigger as $$

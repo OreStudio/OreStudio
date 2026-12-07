@@ -61,7 +61,6 @@ std::string build_message_repository::sql() {
 
 bool build_message_repository::is_sortable(std::string_view field) {
     const std::initializer_list<std::string_view> sortable = {
-        "built_at",
         "as_of",
     };
     return std::ranges::find(sortable, field) != sortable.end();
@@ -104,9 +103,6 @@ build_message_filter_condition(const std::optional<messaging::build_messages_fil
     if (filter->subject_key)
         r.push_back(query_builder::equals("subject_key",
                                           query_builder::filter_value(*filter->subject_key)));
-    if (filter->built_at)
-        r.push_back(
-            query_builder::equals("built_at", query_builder::filter_value(*filter->built_at)));
     if (filter->as_of)
         r.push_back(query_builder::equals("as_of", query_builder::filter_value(*filter->as_of)));
     if (filter->id_one_of) {
@@ -133,31 +129,11 @@ build_message_filter_condition(const std::optional<messaging::build_messages_fil
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("subject_key", std::move(values)));
     }
-    if (filter->built_at_one_of) {
-        std::vector<query_builder::value> values;
-        for (const auto& v : *filter->built_at_one_of)
-            values.push_back(query_builder::filter_value(v));
-        r.push_back(query_builder::one_of("built_at", std::move(values)));
-    }
     if (filter->as_of_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->as_of_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("as_of", std::move(values)));
-    }
-    if (filter->built_at_from) {
-        const auto bound = range_bound(*filter->built_at_from, range_end::from, true);
-        if (!bound)
-            throw std::invalid_argument("The bound " + *filter->built_at_from +
-                                        " of built_at_from is not a valid date or time.");
-        r.push_back(query_builder::at_least("built_at", query_builder::filter_value(*bound)));
-    }
-    if (filter->built_at_to) {
-        const auto bound = range_bound(*filter->built_at_to, range_end::to, true);
-        if (!bound)
-            throw std::invalid_argument("The bound " + *filter->built_at_to +
-                                        " of built_at_to is not a valid date or time.");
-        r.push_back(query_builder::at_most("built_at", query_builder::filter_value(*bound)));
     }
     if (filter->as_of_from) {
         const auto bound = range_bound(*filter->as_of_from, range_end::from, true);

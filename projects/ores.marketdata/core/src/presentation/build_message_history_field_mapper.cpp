@@ -42,11 +42,7 @@ render_build_message_fields(const domain::build_message& v) {
     fields.push_back({.name = "Kind Code", .value = v.kind_code});
     fields.push_back({.name = "Subject Key", .value = v.subject_key});
     fields.push_back(
-        {.name = "Built At", .value = ores::platform::time::datetime::to_iso8601_utc(v.built_at)});
-    fields.push_back(
         {.name = "As Of", .value = ores::platform::time::datetime::to_iso8601_utc(v.as_of)});
-    fields.push_back({.name = "Severity Code", .value = v.severity_code});
-    fields.push_back({.name = "Step Code", .value = v.step_code});
     fields.push_back({.name = "Code", .value = v.code});
     fields.push_back({.name = "Message", .value = v.message});
     using ores::history::domain::provenance_fields;

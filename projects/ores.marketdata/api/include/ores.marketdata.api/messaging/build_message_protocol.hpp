@@ -59,16 +59,12 @@ struct build_messages_filter {
     std::optional<boost::uuids::uuid> party_id;
     std::optional<std::string> kind_code;
     std::optional<std::string> subject_key;
-    std::optional<std::chrono::system_clock::time_point> built_at;
     std::optional<std::chrono::system_clock::time_point> as_of;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> party_id_one_of;
     std::optional<std::vector<std::string>> kind_code_one_of;
     std::optional<std::vector<std::string>> subject_key_one_of;
-    std::optional<std::vector<std::chrono::system_clock::time_point>> built_at_one_of;
     std::optional<std::vector<std::chrono::system_clock::time_point>> as_of_one_of;
-    std::optional<std::string> built_at_from;
-    std::optional<std::string> built_at_to;
     std::optional<std::string> as_of_from;
     std::optional<std::string> as_of_to;
 
@@ -288,16 +284,12 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.build_messages
         utility::codec::field{"party_id", &build_messages_filter::party_id},
         utility::codec::field{"kind_code", &build_messages_filter::kind_code},
         utility::codec::field{"subject_key", &build_messages_filter::subject_key},
-        utility::codec::field{"built_at", &build_messages_filter::built_at},
         utility::codec::field{"as_of", &build_messages_filter::as_of},
         utility::codec::field{"id_one_of", &build_messages_filter::id_one_of},
         utility::codec::field{"party_id_one_of", &build_messages_filter::party_id_one_of},
         utility::codec::field{"kind_code_one_of", &build_messages_filter::kind_code_one_of},
         utility::codec::field{"subject_key_one_of", &build_messages_filter::subject_key_one_of},
-        utility::codec::field{"built_at_one_of", &build_messages_filter::built_at_one_of},
         utility::codec::field{"as_of_one_of", &build_messages_filter::as_of_one_of},
-        utility::codec::field{"built_at_from", &build_messages_filter::built_at_from},
-        utility::codec::field{"built_at_to", &build_messages_filter::built_at_to},
         utility::codec::field{"as_of_from", &build_messages_filter::as_of_from},
         utility::codec::field{"as_of_to", &build_messages_filter::as_of_to},
     };

@@ -105,9 +105,7 @@ publication_raise raise_publication(const ores::database::context& ctx,
                               .party_id = party ? *party : boost::uuids::uuid{},
                               .subject_key = subject.subject_key,
                               .as_of = subject.as_of,
-                              .severity = build_severity_error,
-                              .step = build_step_raise,
-                              .code = build_code_refused,
+                              .outcome = build_outcome::raise_refused,
                               .text = why});
         out.refused.emplace_back(subject.subject_key, why);
     };
@@ -168,9 +166,7 @@ publication_raise raise_publication(const ores::database::context& ctx,
                                   .party_id = subject.party_id,
                                   .subject_key = subject.subject_key,
                                   .as_of = subject.as_of,
-                                  .severity = build_severity_error,
-                                  .step = build_step_raise,
-                                  .code = build_code_refused,
+                                  .outcome = build_outcome::raise_refused,
                                   .text = e.what()});
             throw;
         }
@@ -221,21 +217,19 @@ publication_result apply_publication_in(const ores::database::context& tx,
     out.state_code = verdict.state_code;
     // An attempt that moves no set leaves no set to state it, so its reason is
     // recorded with the object, in the transaction of the attempt.
-    const auto note = [&](std::string_view severity, std::string_view code, const std::string& why) {
+    const auto note = [&](build_outcome outcome, const std::string& why) {
         record_build_attempt(tx,
                              {.kind = kind,
                               .party_id = attempted.party_id,
                               .subject_key = attempted.subject_key,
                               .as_of = attempted.as_of,
-                              .severity = severity,
-                              .step = build_step_apply,
-                              .code = code,
+                              .outcome = outcome,
                               .text = why});
     };
     if (!verdict.approved || !verdict.facts) {
         out.status = publication_status::refused;
         out.message = verdict.message;
-        note(build_severity_error, build_code_refused, out.message);
+        note(build_outcome::apply_refused, out.message);
         return out;
     }
 
@@ -246,7 +240,7 @@ publication_result apply_publication_in(const ores::database::context& tx,
     if (const auto deferral = kind_act.prepare_with(tx, verdict.facts->subject, prepared)) {
         out.status = publication_status::deferred;
         out.message = *deferral;
-        note(build_severity_warning, build_code_deferred, out.message);
+        note(build_outcome::apply_deferred, out.message);
         return out;
     }
 

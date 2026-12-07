@@ -103,9 +103,7 @@ TEST_CASE("a_raise_the_kind_refuses_is_recorded_with_the_subject_and_the_reason"
     });
     REQUIRE(mine != rows.end());
     CHECK(mine->kind_code == "fx_forward");
-    CHECK(mine->severity_code == "error");
-    CHECK(mine->step_code == "raise");
-    CHECK(mine->code == "refused");
+    CHECK(mine->code == "raise_refused");
     CHECK_FALSE(mine->message.empty());
     CHECK(mine->as_of == as_of);
 }

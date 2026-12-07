@@ -50,10 +50,7 @@ domain::build_message build_message_mapper::map(const build_message_entity& v) {
     r.party_id = v.party_id;
     r.kind_code = v.kind_code;
     r.subject_key = v.subject_key;
-    r.built_at = v.built_at;
     r.as_of = v.as_of;
-    r.severity_code = v.severity_code;
-    r.step_code = v.step_code;
     r.code = v.code;
     r.message = v.message;
     r.modified_by = v.modified_by;
@@ -76,10 +73,7 @@ build_message_entity build_message_mapper::map(const domain::build_message& v) {
     r.party_id = v.party_id;
     r.kind_code = v.kind_code;
     r.subject_key = v.subject_key;
-    r.built_at = v.built_at;
     r.as_of = v.as_of;
-    r.severity_code = v.severity_code;
-    r.step_code = v.step_code;
     r.code = v.code;
     r.message = v.message;
     r.modified_by = v.modified_by;

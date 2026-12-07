@@ -33,12 +33,10 @@ std::string convert_to_table(const std::vector<build_message>& v) {
     fort::char_table table;
     table.set_border_style(FT_BASIC_STYLE);
 
-    table << fort::header << "Kind" << "Subject" << "Built at" << "Severity" << "Step" << "Code"
-          << "Message" << fort::endr;
+    table << fort::header << "Kind" << "Subject" << "Code" << "Message" << fort::endr;
 
     for ([[maybe_unused]] const auto& v : v) {
-        table << v.kind_code << v.subject_key << v.built_at << v.severity_code << v.step_code
-              << v.code << v.message << fort::endr;
+        table << v.kind_code << v.subject_key << v.code << v.message << fort::endr;
     }
     return table.to_string();
 }

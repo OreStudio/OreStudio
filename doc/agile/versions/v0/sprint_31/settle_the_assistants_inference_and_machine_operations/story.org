@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID: 711FBD4C-2794-4D9E-B69B-715189B0E593
+:END:
+#+title: Story: Settle the assistant's inference server and its machine operations
+#+description: Decide which server hosts the model, and tell a machine's call apart from the user's own.
+#+type: story
+#+level: s2
+#+filetags: :agent:llm:assistant:http:web:sprint_31:v0:
+#+created: 2026-11-24
+#+updated: 2026-12-07
+#+environment: brave_hopper
+#+todo: BACKLOG STARTED | DONE ABANDONED
+#+predecessor: BBEDFA8E-D43D-4F48-8FD7-1A3CC9F47E3E
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued from: [[id:BBEDFA8E-D43D-4F48-8FD7-1A3CC9F47E3E][Bring the assistant into ores.web on the target architecture]].
+
+* Goal
+
+A person signed in to ores.web asks the assistant, in a panel of ores.web,
+about what ORE can do and, later, to do it. The model is a local one, the
+agent loop runs in ores.http, the conversations belong to the server, and every
+call the assistant makes is the person's own grant at work, recorded as the
+assistant's.
+
+The story copies the agent that the compass project built and proved
+(=compass.http= and =compass.web= of MASD's compass, pull requests up to 262),
+part for part, and adds the one thing that agent does not have: calls to ORE's
+operations.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Promoted on 2026-12-07; the first slice is planned. |
+| Waiting on    | Nothing.                               |
+| Next          | Answer from the catalogue as a stream. |
+| Last touched  | 2026-12-07 |
+
+* Acceptance
+
+- The assistant answers in a panel of ores.web, streamed as the model writes, with the model's thinking folded away and the context it used shown.
+- The model is a local llama.cpp server that ORE's settings name. A person sees in the panel whether it answers, and how to start it when it does not.
+- A conversation belongs to the server, to its tenant and its person. A reload restores it, and the person lists and deletes their conversations.
+- The assistant answers from what ORE holds and cites it. When nothing matches, it says so and does not answer from its own knowledge.
+- The assistant calls an operation only through the checks =/mcp= applies, under an agent grant of the person, and a write is held for approval as any agent's write is.
+- The gates cover the new code, and the prototype in =projects/ores.agent= is retired or reduced to what the design keeps.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:FC78773D-6EFA-44C5-97B2-FAACB05319CC][Analyse the assistant's remaining architecture]] | DONE | | 2026-12-07 | The questions the first analysis left open once MCP, the catalogue and the knowledge base moved to their own stories: user and machine operations, the agent loop, the chat in ores.web, confirmation, the inference server, tenancy, evaluation and the prototype. |
+| [[id:42E5C016-B911-4CF7-8119-313E196973DC][Answer a question about ORE's operations as a stream]] | STARTED | 2026-12-07 | | ores.http searches the operation catalogue the person may call, hands the matches to a local llama.cpp server, and streams the cited answer as server-sent events. |
+| [[id:FB4E2B61-C214-4949-8DC1-9D98FC167DFB][Keep the assistant's conversations on the server]] | BACKLOG | | | A conversation and its turns are stored for a tenant and a person; the stream settles each turn off the io thread, and the model is given the newest exchanges within a budget. |
+| [[id:A5B45A37-A8CA-4F4A-935A-CCF674A7494A][Talk to the assistant in a panel of ores.web]] | BACKLOG | | | A panel of ores.web asks the assistant, draws the streamed answer with its citations, thinking and context, and manages the person's conversations. |
+| [[id:2C2FC5DE-2259-4AE2-A983-D2FBA640F867][Let the assistant call an operation under a grant]] | BACKLOG | | | The agent loop gains tool calls: the model calls the five catalogue operations through the checks /mcp applies, under an agent grant the panel creates, and a write is held for approval. |
+
+* Decisions
+
+- *Copy the compass agent* (2026-12-07, the product owner). Context: MASD's
+  compass has a working agent: a tracked llama-server unit, a loop in its HTTP
+  service made of pure prompt functions, a streamed answer and a writer thread,
+  conversations the server owns, and a panel. Decision: ORE takes the same
+  parts, in the same shape, into =ores.http= and =ores.web=. Consequence: the
+  questions of where the loop runs, the chat, and the inference server are
+  answered by that design and are not analysed again.
+- *A local model, and one model server for the machine* (2026-12-07). Context:
+  the compass unit already runs =llama-server= on =127.0.0.1:8081= with
+  Qwen3.5-9B, and it holds 8,036 of the card's 11,264 MiB, so a second model
+  does not fit. Decision: ORE's settings name the address of a llama.cpp
+  server and ORE does not start one of its own in this story. Consequence: a
+  deployment without compass installs the same unit; the panel says how.
+- *The first answers come from the operation catalogue* (2026-12-07,
+  recommended, the product owner has not yet seen it). Context: compass
+  answers from documents it searches. ORE's own knowledge base was removed in
+  sprint 30 ([[id:A436C077-AEB1-4010-9587-67269252CC4B][Decommission ores.orgmode and the knowledge base pipeline]]), and
+  compass serves the documents, so a copy that searched documents would
+  repeat compass inside ORE. Decision: the first slice keeps the copied shape,
+  search then passages then a cited answer, and searches the operation
+  catalogue the person may call, which =find_operations= already ranks. The
+  assistant then answers "what can I do here, and which operation does it"
+  and cites operations. Consequence: nothing is called in the first slice, so
+  no grant is needed yet; the second slice adds the calls.
+- *Three questions were answered by other stories.* A call is marked as the
+  assistant's by the agent grant in its token; a change is confirmed by the
+  hold on an agent's write; the data the model may see is the person's
+  permissions narrowed by the grant's role.
+
+* Out of scope
+
+- Hosted model providers.
+- Answers from the documents: compass serves them.
+- Starting a model server from ORE's fleet.
+- Training or fine-tuning a model.

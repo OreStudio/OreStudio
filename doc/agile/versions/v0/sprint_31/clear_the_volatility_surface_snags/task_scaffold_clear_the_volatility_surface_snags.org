@@ -8,7 +8,7 @@
 #+filetags: :clear_the_volatility_surface_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/clear-the-volatility-surface-snags
-#+pr:
+#+pr: 5465
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5465][#5465]] | [marketdata] Clear the volatility surface snags |
 
 * Review
 

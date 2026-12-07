@@ -91,17 +91,23 @@ public:
     [[nodiscard]] std::optional<std::string> ask(oauth_asked asked);
 
     /**
-     * @brief The request @p id names, which a person is shown.
+     * @brief The request @p id names, as @p reader is shown it.
+     *
+     * The first person to read a request is the only one who reads or decides
+     * it from then on: its identifier travels in an address, and an address
+     * can reach somebody it was not meant for.
      */
-    [[nodiscard]] std::optional<oauth_asked> find(const std::string& id) const;
+    [[nodiscard]] std::optional<oauth_asked> find(const std::string& id, const std::string& reader);
 
     /**
-     * @brief Takes the request @p id names for a decision.
+     * @brief Takes the request @p id names for @p reader's decision.
      *
      * The first caller gets it. Every later caller gets nothing until that
-     * decision is given back with @ref release.
+     * decision is given back with @ref release. A request another person
+     * read first is not given.
      */
-    [[nodiscard]] std::optional<oauth_asked> claim(const std::string& id);
+    [[nodiscard]] std::optional<oauth_asked> claim(const std::string& id,
+                                                   const std::string& reader);
 
     /**
      * @brief Gives back a claimed request whose decision could not be made.
@@ -132,6 +138,9 @@ private:
         oauth_asked asked;
         std::chrono::steady_clock::time_point expires_at;
         bool claimed = false;
+
+        /// Who read it first. Empty until somebody does.
+        std::string reader;
     };
 
     struct granted final {
@@ -140,6 +149,11 @@ private:
     };
 
     void drop_expired(std::chrono::steady_clock::time_point now);
+
+    /// The live request @p id names, bound to @p reader, or nothing.
+    waiting* bound_to(const std::string& id,
+                      const std::string& reader,
+                      std::chrono::steady_clock::time_point now);
 
     oauth_authorizations_options options_;
     mutable std::mutex mutex_;

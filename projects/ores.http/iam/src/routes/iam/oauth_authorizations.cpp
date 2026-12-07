@@ -47,23 +47,34 @@ std::optional<std::string> oauth_authorizations::ask(oauth_asked asked) {
     return id;
 }
 
-std::optional<oauth_asked> oauth_authorizations::find(const std::string& id) const {
-    const auto now = options_.now();
-    std::lock_guard lock(mutex_);
+oauth_authorizations::waiting* oauth_authorizations::bound_to(
+    const std::string& id, const std::string& reader, std::chrono::steady_clock::time_point now) {
     const auto it = waiting_.find(id);
-    if (it == waiting_.end() || it->second.expires_at <= now)
-        return std::nullopt;
-    return it->second.asked;
+    if (reader.empty() || it == waiting_.end() || it->second.expires_at <= now)
+        return nullptr;
+    auto& kept = it->second;
+    if (kept.reader.empty())
+        kept.reader = reader;
+    return kept.reader == reader ? &kept : nullptr;
 }
 
-std::optional<oauth_asked> oauth_authorizations::claim(const std::string& id) {
+std::optional<oauth_asked> oauth_authorizations::find(const std::string& id,
+                                                      const std::string& reader) {
     const auto now = options_.now();
     std::lock_guard lock(mutex_);
-    const auto it = waiting_.find(id);
-    if (it == waiting_.end() || it->second.expires_at <= now || it->second.claimed)
+    const auto* kept = bound_to(id, reader, now);
+    return kept != nullptr ? std::optional(kept->asked) : std::nullopt;
+}
+
+std::optional<oauth_asked> oauth_authorizations::claim(const std::string& id,
+                                                       const std::string& reader) {
+    const auto now = options_.now();
+    std::lock_guard lock(mutex_);
+    auto* kept = bound_to(id, reader, now);
+    if (kept == nullptr || kept->claimed)
         return std::nullopt;
-    it->second.claimed = true;
-    return it->second.asked;
+    kept->claimed = true;
+    return kept->asked;
 }
 
 void oauth_authorizations::release(const std::string& id) {

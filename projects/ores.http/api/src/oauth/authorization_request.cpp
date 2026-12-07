@@ -18,6 +18,7 @@
  *
  */
 #include "ores.http.api/oauth/authorization_request.hpp"
+#include "ores.http.api/oidc/pkce.hpp"
 #include <boost/url/parse.hpp>
 #include <boost/url/url.hpp>
 #include <algorithm>
@@ -30,6 +31,7 @@ namespace {
 constexpr std::size_t s256_challenge_length = 43;
 constexpr std::size_t longest_state = 1024;
 constexpr std::size_t longest_agent_name = 64;
+constexpr std::size_t client_mark_length = 8;
 
 bool is_base64url(std::string_view text) {
     return std::ranges::all_of(
@@ -80,19 +82,21 @@ std::string redirect_authority(std::string_view redirect_uri) {
     return parsed ? std::string(parsed->encoded_host_and_port()) : std::string{};
 }
 
-std::string agent_name_of(std::string_view client_name) {
-    std::string name;
+std::string agent_name_of(std::string_view client_name, std::string_view client_id) {
+    const auto mark = oidc::challenge_of(client_id).substr(0, client_mark_length);
+    const auto longest_stem = longest_agent_name - client_mark_length - 1;
+    std::string stem;
     for (const unsigned char c : client_name) {
-        if (name.size() == longest_agent_name)
+        if (stem.size() == longest_stem)
             break;
         if (std::isalnum(c) != 0 || c == '.' || c == '_' || c == '-')
-            name.push_back(static_cast<char>(c));
-        else if (!name.empty() && name.back() != '-')
-            name.push_back('-');
+            stem.push_back(static_cast<char>(c));
+        else if (!stem.empty() && stem.back() != '-')
+            stem.push_back('-');
     }
-    while (!name.empty() && name.back() == '-')
-        name.pop_back();
-    return name.empty() ? std::string("client") : name;
+    while (!stem.empty() && stem.back() == '-')
+        stem.pop_back();
+    return (stem.empty() ? std::string("client") : stem) + "-" + mark;
 }
 
 }

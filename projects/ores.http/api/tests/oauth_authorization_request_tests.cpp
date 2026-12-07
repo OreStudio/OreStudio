@@ -117,10 +117,20 @@ TEST_CASE("a_person_is_shown_the_host_a_code_goes_to", "[oauth][authorize]") {
     CHECK(oauth::redirect_authority("not an address").empty());
 }
 
-TEST_CASE("an_agent_is_named_from_the_clients_name", "[oauth][authorize]") {
-    CHECK(oauth::agent_name_of("Claude Desktop") == "Claude-Desktop");
-    CHECK(oauth::agent_name_of("  An  (odd) name! ") == "An-odd-name");
-    CHECK(oauth::agent_name_of("tool_1.2-beta") == "tool_1.2-beta");
-    CHECK(oauth::agent_name_of("!!!") == "client");
-    CHECK(oauth::agent_name_of(std::string(80, 'a')).size() == 64);
+TEST_CASE("an_agent_is_named_from_the_clients_name_and_its_address", "[oauth][authorize]") {
+    const std::string id = "https://client.example/oauth/metadata.json";
+    const auto name = oauth::agent_name_of("Claude Desktop", id);
+
+    REQUIRE(name.size() == std::string("Claude-Desktop-").size() + 8);
+    CHECK(name.starts_with("Claude-Desktop-"));
+    CHECK(oauth::agent_name_of("Claude Desktop", id) == name);
+    CHECK(oauth::agent_name_of("  An  (odd) name! ", id).starts_with("An-odd-name-"));
+    CHECK(oauth::agent_name_of("tool_1.2-beta", id).starts_with("tool_1.2-beta-"));
+    CHECK(oauth::agent_name_of("!!!", id).starts_with("client-"));
+    CHECK(oauth::agent_name_of(std::string(80, 'a'), id).size() == 64);
+}
+
+TEST_CASE("two_clients_of_one_name_are_two_agents", "[oauth][authorize]") {
+    CHECK(oauth::agent_name_of("Claude Code", "https://client.example/metadata.json") !=
+          oauth::agent_name_of("Claude Code", "https://other.example/metadata.json"));
 }

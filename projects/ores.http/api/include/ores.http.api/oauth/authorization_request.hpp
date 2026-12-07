@@ -83,7 +83,9 @@ struct ORES_HTTP_API_EXPORT authorization_fault final {
  * The caller has already matched the client and the redirect address against
  * the client's document, because a fault found here is answered at that
  * address. The request must ask for a code, carry an S256 challenge, and name
- * @p resource, the one resource this server gives tokens for.
+ * @p resource, the one resource this server gives tokens for. RFC 8707 lets a
+ * client leave the resource out. The MCP authorization specification requires
+ * it, and this server follows that: a request that names none is refused.
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT std::expected<authorization_request, authorization_fault>
 read_authorization_request(const authorization_parameters& asked, std::string_view resource);
@@ -104,13 +106,19 @@ redirect_with(std::string_view redirect_uri,
 [[nodiscard]] ORES_HTTP_API_EXPORT std::string redirect_authority(std::string_view redirect_uri);
 
 /**
- * @brief The agent a grant is made for, named from the client's own name.
+ * @brief The agent a grant is made for, named from the client.
  *
  * An agent's name holds letters, digits, dots, hyphens and underscores, and
- * no more than 64 of them. Every other run of characters becomes one hyphen.
- * A name with nothing usable in it answers "client".
+ * no more than 64 of them. Every other run of characters in @p client_name
+ * becomes one hyphen, and a name with nothing usable in it reads "client".
+ *
+ * A client chooses its own name, so the name alone would let one client take
+ * the place of another's agent. The name therefore ends in eight characters
+ * derived from @p client_id, which a client cannot choose freely: it is the
+ * address the client's document is read from.
  */
-[[nodiscard]] ORES_HTTP_API_EXPORT std::string agent_name_of(std::string_view client_name);
+[[nodiscard]] ORES_HTTP_API_EXPORT std::string agent_name_of(std::string_view client_name,
+                                                             std::string_view client_id);
 
 }
 

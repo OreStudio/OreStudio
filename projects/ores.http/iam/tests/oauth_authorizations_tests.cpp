@@ -64,11 +64,11 @@ TEST_CASE("a_request_waits_to_be_read_until_it_is_decided", "[oauth][authorize]"
     const auto id = kept.ask(authorizations_asked());
     REQUIRE(id.has_value());
 
-    const auto shown = kept.find(*id);
+    const auto shown = kept.find(*id, "alice");
     REQUIRE(shown.has_value());
     CHECK(shown->client.name == "Example");
-    CHECK(kept.find(*id).has_value());
-    CHECK_FALSE(kept.find("another").has_value());
+    CHECK(kept.find(*id, "alice").has_value());
+    CHECK_FALSE(kept.find("another", "alice").has_value());
 }
 
 TEST_CASE("a_request_is_decided_once", "[oauth][authorize]") {
@@ -76,12 +76,25 @@ TEST_CASE("a_request_is_decided_once", "[oauth][authorize]") {
     const auto id = kept.ask(authorizations_asked());
     REQUIRE(id.has_value());
 
-    REQUIRE(kept.claim(*id).has_value());
-    CHECK_FALSE(kept.claim(*id).has_value());
+    REQUIRE(kept.claim(*id, "alice").has_value());
+    CHECK_FALSE(kept.claim(*id, "alice").has_value());
 
     kept.close(*id);
-    CHECK_FALSE(kept.claim(*id).has_value());
-    CHECK_FALSE(kept.find(*id).has_value());
+    CHECK_FALSE(kept.claim(*id, "alice").has_value());
+    CHECK_FALSE(kept.find(*id, "alice").has_value());
+}
+
+TEST_CASE("a_request_belongs_to_the_first_person_who_reads_it", "[oauth][authorize]") {
+    oauth_authorizations kept(authorizations_options(std::make_shared<authorizations_clock>()));
+    const auto id = kept.ask(authorizations_asked());
+    REQUIRE(id.has_value());
+
+    CHECK_FALSE(kept.find(*id, "").has_value());
+    REQUIRE(kept.find(*id, "alice").has_value());
+
+    CHECK_FALSE(kept.find(*id, "bob").has_value());
+    CHECK_FALSE(kept.claim(*id, "bob").has_value());
+    CHECK(kept.claim(*id, "alice").has_value());
 }
 
 TEST_CASE("a_decision_that_could_not_be_made_leaves_the_request_to_decide", "[oauth][authorize]") {
@@ -89,10 +102,10 @@ TEST_CASE("a_decision_that_could_not_be_made_leaves_the_request_to_decide", "[oa
     const auto id = kept.ask(authorizations_asked());
     REQUIRE(id.has_value());
 
-    REQUIRE(kept.claim(*id).has_value());
+    REQUIRE(kept.claim(*id, "alice").has_value());
     kept.release(*id);
 
-    CHECK(kept.claim(*id).has_value());
+    CHECK(kept.claim(*id, "alice").has_value());
 }
 
 TEST_CASE("a_request_nobody_decided_in_time_is_gone", "[oauth][authorize]") {
@@ -103,8 +116,8 @@ TEST_CASE("a_request_nobody_decided_in_time_is_gone", "[oauth][authorize]") {
 
     clock->at += 10min;
 
-    CHECK_FALSE(kept.find(*id).has_value());
-    CHECK_FALSE(kept.claim(*id).has_value());
+    CHECK_FALSE(kept.find(*id, "alice").has_value());
+    CHECK_FALSE(kept.claim(*id, "alice").has_value());
 }
 
 TEST_CASE("a_code_is_exchanged_once_and_only_in_time", "[oauth][authorize]") {

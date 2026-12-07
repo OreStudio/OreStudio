@@ -99,6 +99,7 @@ std::string consent_kept_request(consent_fixture& fixture) {
 http_request consent_signed_in(const std::string& id, std::string body = {}) {
     http_request req;
     req.authenticated_user = ores::security::jwt::jwt_claims{};
+    req.authenticated_user->subject = "alice";
     req.path_params["id"] = id;
     req.body = std::move(body);
     return req;
@@ -157,7 +158,7 @@ TEST_CASE("a_sound_request_is_shown_to_a_person_who_is_signed_in", "[oauth][auth
     CHECK(shown.at("clientName").as_string() == "Example Client");
     CHECK(shown.at("clientUri").as_string() == "https://client.example");
     CHECK(shown.at("redirectHost").as_string() == "client.example");
-    CHECK(shown.at("agentName").as_string() == "Example-Client");
+    CHECK(shown.at("agentName").as_string().starts_with("Example-Client-"));
 
     CHECK(fixture.routes.shown(consent_signed_in("another")).status == http_status::not_found);
 }
@@ -171,7 +172,7 @@ TEST_CASE("an_approval_makes_the_grant_and_answers_a_code_once", "[oauth][author
 
     REQUIRE(response.status == http_status::ok);
     REQUIRE(fixture.grants.size() == 1);
-    CHECK(fixture.grants.front().agent_name == "Example-Client");
+    CHECK(fixture.grants.front().agent_name.starts_with("Example-Client-"));
     CHECK(fixture.grants.front().role == "Viewer");
     CHECK(fixture.grants.front().valid_days == 7);
 
@@ -249,6 +250,38 @@ TEST_CASE("a_session_that_cannot_act_yet_is_refused_and_the_request_waits", "[oa
 
     refuse = false;
     CHECK(routes.decide(consent_signed_in(id, body)).status == http_status::ok);
+}
+
+TEST_CASE("a_grant_serves_a_number_of_days_iam_allows", "[oauth][authorize]") {
+    consent_fixture fixture;
+    const auto id = consent_kept_request(fixture);
+
+    for (const auto* days : {"0", "-1", "91", "4294967326", "\"7\"", "1.5"}) {
+        INFO(days);
+        const auto body =
+            std::string(R"({"approve":true,"role":"Viewer","validDays":)") + days + "}";
+        CHECK(fixture.routes.decide(consent_signed_in(id, body)).status ==
+              http_status::bad_request);
+    }
+    CHECK(fixture.grants.empty());
+
+    CHECK(fixture.routes
+              .decide(consent_signed_in(id, R"({"approve":true,"role":"Viewer","validDays":90})"))
+              .status == http_status::ok);
+    CHECK(fixture.grants.back().valid_days == 90);
+}
+
+TEST_CASE("another_person_cannot_read_or_decide_a_request_somebody_read", "[oauth][authorize]") {
+    consent_fixture fixture;
+    const auto id = consent_kept_request(fixture);
+    REQUIRE(fixture.routes.shown(consent_signed_in(id)).status == http_status::ok);
+
+    auto other = consent_signed_in(id, R"({"approve":true,"role":"Viewer"})");
+    other.authenticated_user->subject = "bob";
+
+    CHECK(fixture.routes.shown(other).status == http_status::not_found);
+    CHECK(fixture.routes.decide(other).status == http_status::not_found);
+    CHECK(fixture.grants.empty());
 }
 
 TEST_CASE("a_decision_needs_a_session_and_a_stated_choice", "[oauth][authorize]") {

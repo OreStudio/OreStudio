@@ -26,6 +26,7 @@
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.iam.api/messaging/agent_grant_operations_protocol.hpp"
 #include <boost/json.hpp>
+#include <cstdint>
 #include <utility>
 
 namespace ores::http::routes::iam {
@@ -39,6 +40,9 @@ namespace rr = ores::http::net::record_routes;
 namespace {
 
 constexpr int default_valid_days = 30;
+
+/// IAM's own limit, checked here so a number no int holds never reaches the cast.
+constexpr std::int64_t longest_valid_days = 90;
 
 http_response sent_to(const std::string& address) {
     http_response response;
@@ -56,6 +60,22 @@ http_response sent_to(const std::string& address) {
 http_response refused_on_the_page(std::string_view code) {
     return sent_to(std::string(oauth_authorization_routes::consent_path) +
                    "?refused=" + std::string(code));
+}
+
+/*
+ * An OAuth error, sent to the client's redirect address. The address was
+ * matched against the client's document, so it parses. If it ever did not,
+ * the browser goes to the refusal page and never to an empty address.
+ */
+http_response answered_at_the_client(const std::string& redirect_uri,
+                                     const std::string& state,
+                                     std::string_view code,
+                                     std::string_view description) {
+    const auto address = oauth::redirect_with(redirect_uri,
+                                              {{"error", std::string(code)},
+                                               {"error_description", std::string(description)},
+                                               {"state", state}});
+    return address.empty() ? refused_on_the_page("invalid-request") : sent_to(address);
 }
 
 http_response where_to_go(const std::string& address) {
@@ -125,18 +145,15 @@ http_response oauth_authorization_routes::authorize(const http_request& req) {
     const auto request =
         oauth::read_authorization_request(asked, *base + std::string(oauth::resource_path));
     if (!request)
-        return sent_to(oauth::redirect_with(asked.redirect_uri,
-                                            {{"error", request.error().code},
-                                             {"error_description", request.error().description},
-                                             {"state", asked.state}}));
+        return answered_at_the_client(
+            asked.redirect_uri, asked.state, request.error().code, request.error().description);
 
     const auto id = kept_->ask(oauth_asked{.request = *request, .client = *client});
     if (!id)
-        return sent_to(oauth::redirect_with(
-            asked.redirect_uri,
-            {{"error", "temporarily_unavailable"},
-             {"error_description", "Too many requests wait for a decision. Try again later."},
-             {"state", asked.state}}));
+        return answered_at_the_client(asked.redirect_uri,
+                                      asked.state,
+                                      "temporarily_unavailable",
+                                      "Too many requests wait for a decision. Try again later.");
     return sent_to(std::string(consent_path) + "?request=" + oidc::form_encode(*id));
 }
 
@@ -144,7 +161,7 @@ http_response oauth_authorization_routes::shown(const http_request& req) {
     if (!req.authenticated_user)
         return rr::refused(
             http_status::unauthorized, "not-signed-in", "Sign in to read this request.");
-    const auto asked = kept_->find(req.get_path_param("id"));
+    const auto asked = kept_->find(req.get_path_param("id"), req.authenticated_user->subject);
     if (!asked)
         return not_found();
 
@@ -153,7 +170,7 @@ http_response oauth_authorization_routes::shown(const http_request& req) {
     answer["clientUri"] = asked->client.uri;
     answer["clientId"] = asked->client.id;
     answer["redirectHost"] = oauth::redirect_authority(asked->request.redirect_uri);
-    answer["agentName"] = oauth::agent_name_of(asked->client.name);
+    answer["agentName"] = oauth::agent_name_of(asked->client.name, asked->client.id);
     auto response = http_response::json(boost::json::serialize(answer));
     response.set_header("Cache-Control", "no-store");
     return response;
@@ -177,14 +194,19 @@ http_response oauth_authorization_routes::decide(const http_request& req) {
     approve = approved->as_bool();
     if (const auto* value = body->if_contains("role"); value != nullptr && value->is_string())
         role = std::string(value->as_string());
-    if (const auto* value = body->if_contains("validDays"); value != nullptr && value->is_int64())
-        valid_days = static_cast<int>(value->as_int64());
+    if (const auto* value = body->if_contains("validDays"); value != nullptr) {
+        const auto days = value->is_int64() ? value->as_int64() : 0;
+        if (days < 1 || days > longest_valid_days)
+            return rr::refused(
+                http_status::bad_request, "invalid-request", "A grant serves from 1 to 90 days.");
+        valid_days = static_cast<int>(days);
+    }
     if (approve && role.empty())
         return rr::refused(
             http_status::bad_request, "invalid-request", "Choose the role the client acts under.");
 
     const auto id = req.get_path_param("id");
-    const auto asked = kept_->claim(id);
+    const auto asked = kept_->claim(id, req.authenticated_user->subject);
     if (!asked)
         return not_found();
     const auto& request = asked->request;
@@ -200,7 +222,8 @@ http_response oauth_authorization_routes::decide(const http_request& req) {
 
     oauth_grant_answer granted;
     try {
-        granted = grant_(req, oauth::agent_name_of(asked->client.name), role, valid_days);
+        granted = grant_(
+            req, oauth::agent_name_of(asked->client.name, asked->client.id), role, valid_days);
     } catch (const rr::refusal& refusal) {
         /*
          * The forwarding refuses in its own type, for a session that cannot

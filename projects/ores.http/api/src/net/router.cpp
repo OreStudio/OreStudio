@@ -111,6 +111,15 @@ route_builder& route_builder::json_body() {
     return *this;
 }
 
+route_builder& route_builder::form_body() {
+    domain::request_body_schema schema;
+    schema.content_type = "application/x-www-form-urlencoded";
+    schema.required = true;
+    schema.json_schema = R"({"type":"object"})";
+    body_schema_ = schema;
+    return *this;
+}
+
 route_builder& route_builder::transport() {
     catalogue_.transport = true;
     return *this;

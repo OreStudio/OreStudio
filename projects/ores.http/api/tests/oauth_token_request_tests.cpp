@@ -108,7 +108,11 @@ TEST_CASE("a_code_is_exchanged_only_for_the_verifier_of_its_challenge", "[oauth]
 
     auto absent = token_sound_exchange();
     absent.code_verifier.clear();
-    CHECK(token_fault_code(absent) == "invalid_grant");
+    CHECK(token_fault_code(absent) == "invalid_request");
+
+    auto no_client = token_sound_exchange();
+    no_client.client_id.clear();
+    CHECK(token_fault_code(no_client) == "invalid_request");
 
     // The challenge itself is not its own verifier: a plain comparison would pass it.
     auto the_challenge = token_sound_exchange();

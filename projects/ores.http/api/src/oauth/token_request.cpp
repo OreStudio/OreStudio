@@ -65,6 +65,9 @@ std::optional<token_fault> code_exchange_fault(const token_parameters& asked,
     const auto refused = [](std::string description) {
         return token_fault{"invalid_grant", std::move(description)};
     };
+    if (asked.client_id.empty() || asked.redirect_uri.empty() || asked.code_verifier.empty())
+        return token_fault{"invalid_request",
+                           "State the client, the redirect address and the code verifier."};
     if (asked.client_id != approved.client_id)
         return refused("The code was given to another client.");
     if (asked.redirect_uri != approved.redirect_uri)

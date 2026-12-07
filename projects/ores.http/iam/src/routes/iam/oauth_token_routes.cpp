@@ -104,9 +104,8 @@ oauth_token_routes::exchanging_through(ores::nats::service::nats_client& service
 
 oauth_token_routes::rotator
 oauth_token_routes::rotating_through(ores::nats::service::nats_client& service) {
-    return [&service](
-               const std::string& key,
-               const std::string& client_address) -> std::expected<std::string, oauth_key_failure> {
+    return [&service](const std::string& key, const std::string& client_address)
+               -> std::expected<oauth_rotated, oauth_key_failure> {
         ores::iam::messaging::rotate_agent_key_request request;
         request.key = key;
         request.client_address = client_address;
@@ -116,7 +115,12 @@ oauth_token_routes::rotating_through(ores::nats::service::nats_client& service) 
                 return std::unexpected(oauth_key_failure::unavailable);
             if (!answer->success)
                 return std::unexpected(oauth_key_failure::refused);
-            return answer->key;
+            oauth_rotated rotated{.key = answer->key, .access = std::nullopt};
+            if (!answer->token.empty())
+                rotated.access = oauth_access{.token = answer->token,
+                                              .expires_at = std::chrono::system_clock::time_point(
+                                                  std::chrono::seconds(answer->expires_at))};
+            return rotated;
         } catch (const std::exception& e) {
             ORES_LOG_SEV(lg(), ores::logging::warn) << "A key could not be replaced: " << e.what();
             return std::unexpected(oauth_key_failure::unavailable);
@@ -140,10 +144,14 @@ http_response oauth_token_routes::answer_for(const std::string& key,
         return access.error() == oauth_key_failure::unavailable ?
                    token_unavailable() :
                    token_refused("invalid_grant", "The grant has ended.");
+    return answer_with(*access, key);
+}
+
+http_response oauth_token_routes::answer_with(const oauth_access& access, const std::string& key) {
     const auto lasts =
-        std::chrono::duration_cast<std::chrono::seconds>(access->expires_at - now_()).count();
+        std::chrono::duration_cast<std::chrono::seconds>(access.expires_at - now_()).count();
     return token_not_stored(http_response::json(
-        oauth::token_answer(access->token, std::max<std::int64_t>(lasts, 0), key)));
+        oauth::token_answer(access.token, std::max<std::int64_t>(lasts, 0), key)));
 }
 
 http_response oauth_token_routes::token(const http_request& req) {
@@ -174,7 +182,8 @@ http_response oauth_token_routes::token(const http_request& req) {
                        token_unavailable() :
                        token_refused("invalid_grant",
                                      "The refresh token is not one this server serves.");
-        return answer_for(*replaced, req.remote_address);
+        return replaced->access ? answer_with(*replaced->access, replaced->key) :
+                                  answer_for(replaced->key, req.remote_address);
     }
 
     return token_refused("unsupported_grant_type",

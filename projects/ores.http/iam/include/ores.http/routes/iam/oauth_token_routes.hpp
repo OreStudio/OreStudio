@@ -31,6 +31,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -55,6 +56,15 @@ struct oauth_access final {
 };
 
 /**
+ * @brief The key that replaced one presented, and its session token when IAM
+ * made the token with the key.
+ */
+struct oauth_rotated final {
+    std::string key;
+    std::optional<oauth_access> access;
+};
+
+/**
  * @brief The token endpoint of the authorization server.
  *
  * A client exchanges the code an approval gave it for an access token and a
@@ -69,7 +79,7 @@ public:
         const std::string& key, const std::string& client_address)>;
 
     /// Asks IAM to replace a key with a new one of the same grant.
-    using rotator = std::function<std::expected<std::string, oauth_key_failure>(
+    using rotator = std::function<std::expected<oauth_rotated, oauth_key_failure>(
         const std::string& key, const std::string& client_address)>;
 
     /// The exchanger a gateway runs: IAM's own operation, sent as the gateway.
@@ -104,6 +114,9 @@ private:
     /// The token answer for @p key, which becomes the refresh token.
     http::domain::http_response answer_for(const std::string& key,
                                            const std::string& client_address);
+
+    /// The token answer that gives @p access with @p key as the refresh token.
+    http::domain::http_response answer_with(const oauth_access& access, const std::string& key);
 
     std::shared_ptr<oauth_authorizations> kept_;
     exchanger exchange_;

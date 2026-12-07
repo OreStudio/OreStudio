@@ -49,7 +49,9 @@ struct token_route_fixture final {
     std::vector<std::string> rotated;
     std::expected<oauth_access, oauth_key_failure> access{
         oauth_access{.token = "a-session-token", .expires_at = at + 300s}};
-    std::expected<std::string, oauth_key_failure> next_key{"the-second-key"};
+    std::expected<oauth_rotated, oauth_key_failure> next_key{oauth_rotated{
+        .key = "the-second-key",
+        .access = oauth_access{.token = "a-token-made-with-the-key", .expires_at = at + 300s}}};
     std::shared_ptr<oauth_authorizations> kept = std::make_shared<oauth_authorizations>();
     oauth_token_routes routes{kept,
                               [this](const std::string& key, const std::string&) {
@@ -147,8 +149,22 @@ TEST_CASE("a_refresh_token_is_replaced_at_every_use", "[oauth][token]") {
     REQUIRE(response.status == http_status::ok);
     const auto answer = boost::json::parse(response.body).as_object();
     CHECK(answer.at("refresh_token").as_string() == "the-second-key");
-    CHECK(answer.at("access_token").as_string() == "a-session-token");
+    CHECK(answer.at("access_token").as_string() == "a-token-made-with-the-key");
     CHECK(fixture.rotated == std::vector<std::string>{"the-first-key"});
+    // IAM made the token with the key, so no second request could fail.
+    CHECK(fixture.exchanged.empty());
+}
+
+TEST_CASE("a_new_key_that_came_without_a_token_is_exchanged", "[oauth][token]") {
+    token_route_fixture fixture;
+    fixture.next_key = oauth_rotated{.key = "the-second-key", .access = std::nullopt};
+
+    const auto response = fixture.post("grant_type=refresh_token&refresh_token=the-first-key");
+
+    REQUIRE(response.status == http_status::ok);
+    const auto answer = boost::json::parse(response.body).as_object();
+    CHECK(answer.at("access_token").as_string() == "a-session-token");
+    CHECK(answer.at("refresh_token").as_string() == "the-second-key");
     CHECK(fixture.exchanged == std::vector<std::string>{"the-second-key"});
 }
 

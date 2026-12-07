@@ -5,7 +5,7 @@
 #+description: A person in a party's operations states the fixing a day requires where the platform stated none or the trade's terms name another value, a second person authorises it in the inbox, and either of them asks for an authorised fixing to leave force.
 #+type: user_journey
 #+level: cross
-#+filetags: :user_journey:trading:fixings:
+#+filetags: :user_journey:operations:fixings:
 #+created: 2026-12-07
 #+updated: 2026-12-07
 #+startup: inlineimages
@@ -38,7 +38,7 @@ cannot.
 
 The trigger is a day the platform never stated, such as a derived index whose
 curve feed stopped; a publisher's correction that has not arrived; or a trade
-whose terms name a fallback for the day. The journey starts at *Trades /
+whose terms name a fallback for the day. The journey starts at *Operations /
 Fixings manager* and ends on the same page, when the row reads the state the
 person expected.
 
@@ -91,7 +91,7 @@ One list with two dialogs. The second and third tabs are drawn and not built.
 
 #+caption: The fixings manager: the party's statements with the state of each and the platform's value beside them, and the dialog that states a fixing.
 #+attr_html: :width 100%
-[[proj:doc/knowledge/journeys/trades/wireframe_decide-what-a-partys-trades-fix-on.png]]
+[[proj:doc/knowledge/journeys/operations/wireframe_decide-what-a-partys-trades-fix-on.png]]
 
 Source: [[./wireframe_decide-what-a-partys-trades-fix-on.puml][=wireframe_decide-what-a-partys-trades-fix-on.puml=]].
 
@@ -113,10 +113,13 @@ force to out of force.
 
 - States :: =ok=, =empty= (a party that stated nothing), each state of a row
 - Address :: =?state=empty=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
-- Source :: =doc/prototypes/trades/fixings-manager/index.html=
-- Note :: [[file:../../../prototypes/trades/fixings-manager.org][Fixings manager prototype]]
+- Source :: =doc/prototypes/operations/fixings-manager/index.html=
+- Address in the product :: =/operations/fixings-manager=
+- Note :: [[file:../../../prototypes/operations/fixings-manager.org][Fixings manager prototype]]
 
-The owner has not signed off this journey or its prototype.
+The owner placed the screen under Operations on 2026-12-07: it says how the
+tenant is running, its actor is the party's operations, and it sits beside the
+authorisation queue. The rest of the prototype waits on the sign-off.
 
 * Entities composed
 
@@ -176,5 +179,5 @@ The three subjects of the market data service are defined by
 
 * See also
 
-- [[id:1B23A456-EC3C-4C5F-AE3A-34F21E7C7B33][Trade journeys]] — the group this journey belongs to.
+- [[id:5E970C7F-68EA-42BF-B73E-997C4A003762][Operations journeys]] — the group this journey belongs to.
 - [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] — the story that builds it.

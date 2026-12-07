@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :domain:fixing:ui:vocabulary:decision:
 #+created: 2026-11-26
-#+updated: 2026-11-26
+#+updated: 2026-12-07
 
 * Summary
 
@@ -30,7 +30,7 @@ Source: [[./the_fixing_screens_and_what_each_is_for.puml][=the_fixing_screens_an
 |--------+-------------------------+-------+--------+-------|
 | *Fixing observations* (the system view) | What did the sources state, and how far does each series reach? | Super administrator | Nothing | Prototype signed off; server side built, screen next |
 | *Public rates* | Is each public publisher arriving, on what terms, and may we fetch more of it? | System administrator | Terms, a pause, a backfill request | Built |
-| *Fixings manager* (the party's) | Which fixings do my trades require, what does the party use, and is it official yet? | Party operations; front office keys | The party fixing: authorise, override, undo, enter a day | Not built; documented and captured |
+| *Fixings manager* (the party's) | Which fixings do my trades require, what does the party use, and is it official yet? | Party operations; front office keys | The party fixing: authorise, override, undo, enter a day | The acts, the list and the routes are built; the first tab is a signed-off place and a prototype; the screen is next |
 | *Fixing series* (a drill-down) | What are the values of this one item, day by day? | Anyone the first two let in | Nothing | Built, unreachable |
 
 The names to use, from here on:
@@ -106,7 +106,13 @@ would have to learn which of two screens is the real one.
 | Fixing observations (system view) | none | =/market-data/fixing-observations= |
 | Fixing series page | =/market-data/fixings= | unchanged: =/market-data/fixings?uri=, which the list opens |
 | Public rates | =/market-data/public-rates= | unchanged |
-| Fixings manager | none | Under the party's own work, beside the trades it fixes, not under Market data |
+| Fixings manager | none | =/operations/fixings-manager=, in the Operations area beside the authorisation queue |
+
+The manager is under Operations and not under Market data or Trades. The owner
+decided this on 2026-12-07: Operations holds every screen that says how the
+installation or the tenant is running, the actor is the party's operations, and
+the authorisation queue, where the same people decide deals, is already there.
+The second person's decision on a fixing stays in Requests.
 
 Two names, two addresses, no collision: the list takes a new one, and the series
 page keeps the address it already has, which is the one a row opens with the
@@ -128,7 +134,7 @@ that list is where the system states it.
 | Fixing observations (system view) | The operation, the aggregate read, the C++ route, the BFF route and =FixingObservationsPage.tsx= | Journey and prototype signed off 2026-11-26; task STARTED |
 | Fixing series page | =FixingSeriesPage.tsx=, built and routed, opened by a row of the list | Its sprint task records that nothing linked to it until the list was built |
 | Public rates | =PublicRatesPage.tsx= and its record pages | Prototype and journey, both signed off |
-| Fixings manager | Nothing | The controls page, the process page and the capture of the hand-entered fixing |
+| Fixings manager | The party fixing and its withdrawal, the acts that state and withdraw one, the list with the state of each, and three routes; no screen | The controls page, the process page, the journey [[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] and its prototype |
 | Control reports | Nothing | Named in the controls page, not designed |
 
 * Contradictions this note corrects

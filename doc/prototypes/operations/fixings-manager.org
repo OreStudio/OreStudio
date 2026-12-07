@@ -5,7 +5,7 @@
 #+description: The first tab of a party's fixings manager: the fixings the party stated, the state each stands in, the platform's own value beside it, and the two acts a person takes from the page, with the second person's decision left to the inbox.
 #+type: knowledge
 #+level: cross
-#+filetags: :prototype:ui:trading:fixings:
+#+filetags: :prototype:ui:operations:fixings:
 #+created: 2026-12-07
 #+updated: 2026-12-07
 
@@ -13,7 +13,7 @@
 |---------------+-------|
 | Prototype     | [[file:fixings-manager/][the prototype]] |
 | Design note   | this page |
-| Group         | [[file:index.org][Trades prototypes]] |
+| Group         | [[file:index.org][Operations prototypes]] |
 | Journey       | [[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] |
 | Screens       | [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] |
 | Review        | none |
@@ -77,22 +77,27 @@ second place to approve is a second place to get the four-eyes rule wrong.
   =Taken back=. The inbox calls the second one withdrawn, and the page does not
   use one word for both.
 
+* Where it lives
+
+The screen is in the *Operations* area, at =/operations/fixings-manager=, beside
+the authorisation queue. The owner decided this on 2026-12-07. Operations holds
+every screen that says how the installation or the tenant is running, the
+actor is the party's operations, and a person who authorises deals and a person
+who states fixings are often the same person. The first draft put the screen
+under Trades.
+
 * What it asks
 
 The owner decides these at the sign-off.
 
-1. *Where the screen lives.* The prototype puts it under *Trades*, as
-   [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] says: under the party's own
-   work, beside the trades it fixes. The other candidate is *Operations*, beside
-   the authorisation queue, because the actor is the party's operations.
-2. *Whether the fixing is picked or pasted.* The dialog offers the fixing
+1. *Whether the fixing is picked or pasted.* The dialog offers the fixing
    series the platform holds. A fixing the platform holds no series for needs
    its address typed, and the prototype does not draw that.
-3. *Whether the page shows statements that never came into force.* Declined and
+2. *Whether the page shows statements that never came into force.* Declined and
    taken-back statements are rows, under the *Ended* filter. They could be left
    to the inbox.
 
-4. *What the page says in a tenant that does not enforce approvals.* There the
+3. *What the page says in a tenant that does not enforce approvals.* There the
    system approves a request as it is raised, and the request records that the
    tenant's policy did so. A statement is in force at once and no second person
    reads it. The Acme demonstration tenant runs this way. The prototype does
@@ -119,12 +124,10 @@ The owner decides these at the sign-off.
 
 - States :: =ok=, =empty= (a party that stated nothing), each state of a row
 - Address :: =?state=empty=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
-- Source :: =doc/prototypes/trades/fixings-manager/index.html=
+- Source :: =doc/prototypes/operations/fixings-manager/index.html=
 
 The prototype holds its own stylesheet, =manager.css=, taken from the fixing
-observations prototype so the two fixing screens read alike. It does not use
-the script of mock data the other trades prototypes share, because it draws no
-trade.
+observations prototype so the two fixing screens read alike.
 
 * See also
 

@@ -112,6 +112,11 @@ public:
         });
     }
 
+    void rotate(ores::nats::message msg) {
+        handle<rotate_agent_key_request>(
+            std::move(msg), [](auto& svc, const auto& req) { return svc.rotate_agent_key(req); });
+    }
+
     void exchange(ores::nats::message msg) {
         handle<exchange_agent_key_request>(
             std::move(msg),

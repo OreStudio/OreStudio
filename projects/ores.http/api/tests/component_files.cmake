@@ -43,6 +43,7 @@ set(files
     "oauth_authorization_request_tests.cpp"
     "oauth_client_document_tests.cpp"
     "oauth_metadata_tests.cpp"
+    "oauth_token_request_tests.cpp"
     "oidc_base64url_pkce_tests.cpp"
     "oidc_id_token_tests.cpp"
     "oidc_jwks_tests.cpp"

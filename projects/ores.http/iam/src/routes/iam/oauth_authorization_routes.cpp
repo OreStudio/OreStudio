@@ -112,6 +112,9 @@ oauth_authorization_routes::granting_through(ores::nats::service::nats_client& s
         request.agent_name = agent_name;
         request.role = role;
         request.valid_days = valid_days;
+        // A person who approves a client again states what it may do from
+        // then on, so the earlier grant of that client is replaced.
+        request.replace_active = true;
         const auto answer = ores::http::forwarding::forward(req, session, request);
         return oauth_grant_answer{
             .success = answer.success, .message = answer.message, .key = answer.key};

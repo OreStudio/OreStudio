@@ -142,6 +142,12 @@ public:
     route_builder& json_body();
 
     /**
+     * @brief States that a route takes a form, as a protocol outside ORE fixes
+     * it: the OAuth token endpoint is one.
+     */
+    route_builder& form_body();
+
+    /**
      * @brief States that the route is a transport that carries calls to other
      * routes, so it does not write whatever its method.
      */

@@ -734,6 +734,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
         exchange_agent_key_request::nats_subject, qg, [agh](ores::nats::message msg) {
             agh->exchange(std::move(msg));
         }));
+    subs.push_back(nats.queue_subscribe(
+        rotate_agent_key_request::nats_subject, qg, [agh](ores::nats::message msg) {
+            agh->rotate(std::move(msg));
+        }));
 
     // --- Storage capabilities ---
     // A service that dispatches work asks for the object-scoped token a worker

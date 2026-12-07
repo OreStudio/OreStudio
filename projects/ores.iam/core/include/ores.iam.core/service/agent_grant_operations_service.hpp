@@ -107,6 +107,16 @@ public:
     exchange_agent_key(const messaging::exchange_agent_key_request& request);
 
     /**
+     * @brief Replaces a key with a new one of the same grant, for a caller that
+     * holds the exchange permission.
+     *
+     * The key presented is revoked. A key that was already revoked ends the
+     * grant, because a spent key can only come back from a copy.
+     */
+    messaging::rotate_agent_key_response
+    rotate_agent_key(const messaging::rotate_agent_key_request& request);
+
+    /**
      * @brief The token that replays an approved agent write, as the person
      * with the agent as actor.
      */

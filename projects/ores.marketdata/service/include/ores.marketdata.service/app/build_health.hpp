@@ -238,7 +238,9 @@ curve_pillars_of(const ores::marketdata::messaging::get_curve_analytics_response
  * The zero rate is continuously compounded from the start date, and the
  * forward is the rate of the segment that ends at the pillar. The age of an
  * input is the time from the instant its quote was observed at to the as-of of
- * the build, and is left out for a pillar whose instant is not known.
+ * the build, and is left out for a pillar whose instant is not known. A point
+ * whose discount factor is not positive states no rate, and the forward of the
+ * pillar after it is the rate from the last pillar that stated one.
  *
  * The build states no repricing error, no volatility of a pillar and no rate
  * of the set before, so the measures that need them are left out. Every point

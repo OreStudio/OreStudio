@@ -268,14 +268,11 @@ std::vector<curve_pillar>
 curve_republish_service::health_pillars(const context& ctx,
                                         const boost::uuids::uuid& bootstrap_config_id,
                                         std::chrono::system_clock::time_point as_of) {
-    try {
-        auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
-        if (computed)
-            return std::move(computed->health_pillars);
-    } catch (const std::exception& e) {
-        ORES_LOG_SEV(lg(), warn) << "The health pillars of bootstrap config " << bootstrap_config_id
-                                 << " are not stated: " << e.what();
-    }
+    auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
+    if (computed)
+        return std::move(computed->health_pillars);
+    ORES_LOG_SEV(lg(), warn) << "The health pillars of bootstrap config " << bootstrap_config_id
+                             << " are not stated: " << computed.error().reason;
     return {};
 }
 

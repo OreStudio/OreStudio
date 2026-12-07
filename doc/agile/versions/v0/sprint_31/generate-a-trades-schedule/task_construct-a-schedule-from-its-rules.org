@@ -100,8 +100,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Schedule and generator cases | 41 cases, 1640 assertions, all pass | =ores.analytics.quant.tests "[schedule_construction],[unadjusted_dates]"= | working tree on =f412665d66= |
-| Whole quant suite | 889 cases, 2284196 assertions, all pass | =ores.analytics.quant.tests= | as above |
+| Schedule and generator cases | 43 cases, 1650 assertions, all pass | =ores.analytics.quant.tests "[schedule_construction],[unadjusted_dates]"= | working tree on =f412665d66= |
+| Whole quant suite | 891 cases, 2284206 assertions, all pass | =ores.analytics.quant.tests= | as above |
 | QuantLib cases ported | 18 of 28: cases 1 to 11, 21 to 26 and 28 | The table in the Plan | as above |
 | Closing days of the government bond calendar that match QuantLib | 469 of 469, 2020 to 2060 | =ores.analytics.quant.tests "[quantlib_calendar_rulesets]"= | =f412665d66= |
 
@@ -139,7 +139,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =contract_schedule_dates= and =adjust_schedule_dates= do not check that =ends= ascends | schedule_construction.hpp | Accept | Both refuse end offsets that do not divide the dates into legs. A test states it. |
+| 2 | The removal of a second date needs a test of a passed date as well as an equal one | schedule_construction_tests.cpp | Accept | The equal date was covered; a case for a date carried before the start is added, with its flags. |
+| 3 | The calendar port does not name the QuantLib version | quantlib_calendar_rulesets.hpp | Accept | The comment names version 1.42.1 and the test to rerun. |
+| 4 | The Good Friday exceptions are built for 205 years on each call | quantlib_calendar_rulesets.cpp | Decline | A rule set is built once per mask build and not per trade. The holiday engine reads the exceptions once per year of the range. |
+| 5 | The doc does not say =regular= cannot be an inserter | schedule_construction.hpp | Accept | Stated. |
+| 6 | The Japan case and the four-weeks dates rest on derivation | task | Accept, no change | The Result states both as derived and not run. |
 
 * Result
 

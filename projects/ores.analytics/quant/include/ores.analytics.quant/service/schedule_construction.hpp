@@ -107,6 +107,13 @@ last_day_of_month_of(std::chrono::sys_days date) noexcept {
     return leg == 0 ? 0 : ends[leg - 1];
 }
 
+/// Whether @p ends divides @p date_count dates into legs: no offset is less
+/// than the one before it and none passes the dates.
+[[nodiscard]] inline bool divides(std::span<const std::size_t> ends,
+                                  std::size_t date_count) noexcept {
+    return std::ranges::is_sorted(ends) && (ends.empty() || ends.back() <= date_count);
+}
+
 } // namespace detail
 
 /**
@@ -123,7 +130,9 @@ last_day_of_month_of(std::chrono::sys_days date) noexcept {
  * date of a leg states nothing and is written @c true.
  *
  * @p dates and @p regular must each have room for
- * @c schedule_date_bound(legs) entries.
+ * @c schedule_date_bound(legs) entries. Each is an iterator into storage and
+ * not an inserter, because a backward leg is generated from its end and both
+ * columns are then turned round in place.
  *
  * @throws std::invalid_argument as @c generate_unadjusted_dates, and if the
  * adjustment columns differ in length from the rules or name a calendar that
@@ -204,8 +213,9 @@ generate_schedule_dates(const schedule_rule_columns& legs,
  * @param dates The dates @c generate_schedule_dates wrote.
  * @param ends The end offsets it wrote, one per leg.
  *
- * @throws std::invalid_argument if the columns differ in length or name a
- * calendar that is not in @p calendars.
+ * @throws std::invalid_argument if the columns differ in length, name a
+ * calendar that is not in @p calendars, or if @p ends does not divide
+ * @p dates into legs.
  * @throws domain::horizon_exceeded if a date, or its roll, leaves the horizon
  * of the calendar of its leg. The schedule is not shortened to fit.
  */
@@ -215,7 +225,7 @@ inline void adjust_schedule_dates(const schedule_rule_columns& legs,
                                   std::span<std::chrono::sys_days> dates,
                                   std::span<const std::size_t> ends) {
     detail::check_schedule_adjustments(legs, adjustments, calendars);
-    if (ends.size() != legs.size() || (!ends.empty() && ends.back() > dates.size()))
+    if (ends.size() != legs.size() || !detail::divides(ends, dates.size()))
         throw std::invalid_argument("The end offsets of a batch of schedules do not fit its dates");
 
     for (std::size_t leg = 0; leg < legs.size(); ++leg) {
@@ -262,7 +272,7 @@ inline void adjust_schedule_dates(const schedule_rule_columns& legs,
 inline std::size_t contract_schedule_dates(std::span<std::chrono::sys_days> dates,
                                            std::span<bool> regular,
                                            std::span<std::size_t> ends) {
-    if (regular.size() < dates.size() || (!ends.empty() && ends.back() > dates.size()))
+    if (regular.size() < dates.size() || !detail::divides(ends, dates.size()))
         throw std::invalid_argument("The columns of a batch of schedules do not fit one another");
 
     std::size_t read = 0;

@@ -61,6 +61,10 @@ public:
     /// closes it, except from 1996 in a year where Good Friday falls in the
     /// first seven days of April; a Saturday New Year's Day and a Saturday
     /// Veterans Day close no Friday; and it has three special closings.
+    ///
+    /// Transcribed from QuantLib 1.42.1 (commit a092efc5b). A later release
+    /// may add a special closing; the test that compares this rule set with
+    /// the closing days QuantLib generates is the place to check one.
     [[nodiscard]] static domain::calendar_ruleset united_states_government_bond();
 
     /// SouthAfrica -- ql/time/calendars/southafrica.cpp. The calendar every

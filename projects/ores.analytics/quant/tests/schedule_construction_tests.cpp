@@ -765,6 +765,49 @@ TEST_CASE("contraction alone removes a date at or past an end and closes the col
     CHECK(regular[9]);
 }
 
+TEST_CASE("a second date carried before the start is removed and the first period is irregular",
+          "[schedule_construction]") {
+    const auto day = [](int d) {
+        return sys_days{year{2026} / March / 1} + days{d};
+    };
+    std::array dates = {day(5), day(4), day(15), day(25)};
+    std::array regular = {true, true, true, true};
+    std::array<std::size_t, 1> ends = {4};
+
+    const auto count = contract_schedule_dates(dates, regular, ends);
+
+    CHECK(count == 3);
+    CHECK(ends[0] == 3);
+    CHECK(dates[0] == day(5));
+    CHECK(dates[1] == day(15));
+    CHECK(dates[2] == day(25));
+    CHECK_FALSE(regular[0]);
+    CHECK(regular[1]);
+}
+
+TEST_CASE("end offsets that do not divide the dates into legs are refused",
+          "[schedule_construction]") {
+    const schedule_batch batch{{{year{2013} / March / 28,
+                                 year{2015} / March / 30,
+                                 schedule_years(1),
+                                 date_generation_rule::forward,
+                                 true,
+                                 unadjusted,
+                                 unadjusted,
+                                 schedule_target}}};
+    std::array<sys_days, 4> dates{};
+    std::array<bool, 4> regular{};
+
+    std::array<std::size_t, 2> descending = {3, 1};
+    CHECK_THROWS_AS(contract_schedule_dates(dates, regular, descending), std::invalid_argument);
+    std::array<std::size_t, 1> past_the_dates = {5};
+    CHECK_THROWS_AS(contract_schedule_dates(dates, regular, past_the_dates), std::invalid_argument);
+    CHECK_THROWS_AS(
+        adjust_schedule_dates(
+            batch.rules(), batch.adjustments(), schedule_calendars(), dates, past_the_dates),
+        std::invalid_argument);
+}
+
 TEST_CASE("a schedule that adjustment leaves a single date is refused", "[schedule_construction]") {
     // Saturday 3 January 2026 rolls on to Monday 5, past an unadjusted
     // Sunday 4.

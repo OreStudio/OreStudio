@@ -7239,6 +7239,13 @@ const pt: SourceCatalogue = {
         area: {
             title: 'Dados de mercado',
             lead: 'Os preços e as curvas que a plataforma recebe ou gera.',
+            groups: {
+                overview: 'Visão geral',
+                produced: 'O que construímos',
+                arrivals: 'O que chega',
+                method: 'Como construímos',
+                sources: 'De onde vem',
+            },
             screens: {
                 subscriptions: 'Subscrições',
                 subscriptionsBody:

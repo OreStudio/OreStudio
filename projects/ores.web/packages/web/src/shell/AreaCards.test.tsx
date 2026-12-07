@@ -26,6 +26,7 @@ import { MemoryRouter } from 'react-router';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { textOf } from '../textOf.js';
 import { AreaCards } from './AreaCards.js';
+import type { CardArea } from './cards.js';
 import { WorkflowMenu } from './WorkflowMenu.js';
 
 /**
@@ -34,7 +35,11 @@ import { WorkflowMenu } from './WorkflowMenu.js';
  * the cards are laid out.
  */
 
-function render(permissionCodes: readonly string[], page: 'area' | 'menu'): string {
+function render(
+    permissionCodes: readonly string[],
+    page: 'area' | 'menu',
+    area: CardArea = 'refdata',
+): string {
     const client = new QueryClient();
     client.setQueryData(['my-access'], {
         roles: [
@@ -54,11 +59,7 @@ function render(permissionCodes: readonly string[], page: 'area' | 'menu'): stri
         <QueryClientProvider client={client}>
             <TranslationProvider>
                 <MemoryRouter>
-                    {page === 'area' ? (
-                        <AreaCards area="refdata" mode="application" />
-                    ) : (
-                        <WorkflowMenu on="parties" />
-                    )}
+                    {page === 'area' ? <AreaCards area={area} /> : <WorkflowMenu on="parties" />}
                 </MemoryRouter>
             </TranslationProvider>
         </QueryClientProvider>,
@@ -102,6 +103,46 @@ describe('the Reference data cards', () => {
         expect(html).toContain('href="/refdata/parties"');
         expect(html).toContain('href="/refdata/currencies"');
         expect(html).toContain('href="/refdata/books/structure"');
+    });
+});
+
+describe('the Market data cards', () => {
+    const GROUPS = [
+        'Overview',
+        'What we build',
+        'What arrives',
+        'How we build',
+        'Where it comes from',
+    ];
+
+    it('are drawn in five named groups, in the order of the map', () => {
+        const html = render(['*'], 'area', 'marketdata');
+        const headings = [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((match) =>
+            textOf(match[1] ?? ''),
+        );
+
+        expect(headings).toEqual(GROUPS);
+    });
+
+    it('put each card under the group the map gives it', () => {
+        const html = render(['*'], 'area', 'marketdata');
+        const sections = html.split('<section>').slice(1).map(textOf);
+
+        expect(sections[0]).toContain('Market data readiness');
+        expect(sections[1]).toContain('Published curves');
+        expect(sections[1]).toContain('FX forward ladder');
+        expect(sections[2]).toContain('Quotes');
+        expect(sections[3]).toContain('Curve blueprints');
+        expect(sections[4]).toContain('Subscriptions');
+        expect(sections[4]).toContain('Connectivity');
+    });
+
+    it('draw no group for a person who holds none of its cards', () => {
+        const words = textOf(render(['marketdata::subscriptions:read'], 'area', 'marketdata'));
+
+        expect(words).toContain('Where it comes from');
+        expect(words).toContain('Subscriptions');
+        expect(words).not.toContain('How we build');
     });
 });
 

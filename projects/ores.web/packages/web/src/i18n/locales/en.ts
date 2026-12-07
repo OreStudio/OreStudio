@@ -7199,6 +7199,13 @@ export const en: SourceCatalogue = {
         area: {
             title: 'Market data',
             lead: 'The prices and curves the platform receives or generates.',
+            groups: {
+                overview: 'Overview',
+                produced: 'What we build',
+                arrivals: 'What arrives',
+                method: 'How we build',
+                sources: 'Where it comes from',
+            },
             screens: {
                 subscriptions: 'Subscriptions',
                 subscriptionsBody:

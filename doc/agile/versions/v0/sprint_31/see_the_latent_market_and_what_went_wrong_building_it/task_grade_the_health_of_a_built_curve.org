@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/grade-the-health-of-a-built-curve
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A built curve has measures and a health, as a built surface has. The first set c
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -115,3 +115,45 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A curve is graded by one pure function, =curve_health=, from the facts of its
+pillars, as a surface is graded from its calibration.
+
+| Measure | Code | Breach |
+|---------+------+--------|
+| Repricing error, worst | =repricing_error_worst= | amber |
+| A forward below the floor, or a discount factor that is not positive | =forward_floor= | red |
+| Forward jump, worst; a jump marked as expected is left out | =forward_jump_worst= | amber |
+| A shape without information: flat, straight in time, straight in pillar order | =shapes_without_information= | amber |
+| Pillars quoted of those asked | =pillars_quoted= | amber |
+| Age of the oldest and of the newest input | =input_age_oldest=, =input_age_newest= | amber |
+| Move in the pillar's own daily standard deviations | =move_worst= | amber |
+| Pillars that did not move at all | =pillars_unmoved= | amber |
+
+A measure whose facts no pillar holds is left out and is never read as green.
+The limits are a struct with defaults: 0.01 basis points for the repricing, a
+floor of -2%, a jump of 200 basis points, 36 hours for an input, and 4
+standard deviations for a move. They are a first judgement and not a
+calibrated set.
+
+What the curve analytics already compute is reused. =curve_pillars_of= maps
+the analytics of one curve to the pillar facts: the discount factor, the zero
+rate, the implied forward, the age of each input and the zero rate of the
+earlier build. The page of one curve can therefore show these measures now.
+
+Three things are not done, and each has a reason.
+
+- *The repricing error has no source.* The bootstrap solves each pillar in
+  turn and states no residual. The measure is graded when a caller states the
+  error, and is left out until one does.
+- *The move in standard deviations has no source.* No build keeps the
+  volatility of a pillar. The pillars that did not move are graded, because
+  they need only the earlier build.
+- *No curve of the list is graded.* The analytics of one curve read its
+  configuration, every pillar of the tenant, a series and an observation for
+  each pillar, and the published sets. A list of 152 curves cannot pay that for
+  each line. The health of a curve must be stored when the curve is built; the
+  task that propagates health takes it, because it needs the stored grade too.
+
+The unit tests pass: 18 cases of the curve health, among 42 cases and 216
+assertions of the three health suites.

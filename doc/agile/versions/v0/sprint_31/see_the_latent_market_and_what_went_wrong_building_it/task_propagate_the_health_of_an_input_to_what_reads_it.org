@@ -65,6 +65,14 @@ task and name that file in the Command column.
 
 * Notes
 
+The health of a curve cannot be derived when a list is read: the analytics of
+one curve cost many statements, and a tenant holds more than a hundred curves.
+This task therefore first stores the health of a build with the build: the
+grade and the measures, written when a curve, a forward ladder or a surface is
+built. The read of the produced objects then reads the stored health, and the
+propagation reads the stored grade of each input. The functions
+=curve_health= and =curve_pillars_of= state the measures of a curve.
+
 The source of an issue is the object in which the fault arises, and not the
 nearest input. A surface that reads a forward ladder that reads a curve states
 the curve as the source, with the ladder in the chain. Without the source a

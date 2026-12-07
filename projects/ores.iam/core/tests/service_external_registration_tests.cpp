@@ -213,7 +213,7 @@ TEST_CASE("a_first_sign_in_records_the_name_the_provider_stated", "[service]") {
     auto sut = make_registration(h.context(), auth);
 
     const auto named = sut.register_external_user(provider.issuer,
-                                                  "subject-named",
+                                                  "subject-stated-name",
                                                   provider.id,
                                                   unique_registration_name() + "@example.com",
                                                   destination,
@@ -222,7 +222,7 @@ TEST_CASE("a_first_sign_in_records_the_name_the_provider_stated", "[service]") {
                                                   false,
                                                   "Ada Lovelace");
     const auto unnamed = sut.register_external_user(provider.issuer,
-                                                    "subject-unnamed",
+                                                    "subject-no-stated-name",
                                                     provider.id,
                                                     unique_registration_name() + "@example.com",
                                                     destination,

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fixing:operations:a-partys-fixings-manager:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/state-a-partys-fixing-with-its-controls
 #+pr: 5461
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A party's operations state the fixing a day requires, with a reason code and an 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -43,9 +43,69 @@ A party's operations state the fixing a day requires, with a reason code and an 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The plan is a proposal until the three questions at its end are answered.
+
+** The second person is an approval request
+
+The control is not built here. [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] already holds one record for
+anything that waits on a person, enforces that the decider is not the asker, and
+gives each kind a detail table in the component that owns it. A party's fixing is
+a new kind, =marketdata.party_fixing=, and its detail table is the entry.
+
+| The story's word | The request's step | Who |
+|------------------+--------------------+-----|
+| State a fixing | Raise a request, with the detail row | The maker, holding the kind's raise permission |
+| Authorise | Approve | A second person, holding the kind's decide permission |
+| Unauthorise | Reverse the approval, with a comment | A decider |
+| Undo | Withdraw while it waits | The maker |
+| Override | Raise a new request for a day that already has an answer | The maker |
+
+Override is read here as stating a value for a day the platform, or an earlier
+entry of the party, already answers. That reading is this plan's and not the
+story's own words.
+
+** The entry is the detail row, and nothing is applied
+
+The detail table, =ores_marketdata_party_fixing_requests_tbl=, is keyed by the
+request and holds the party, the fixing it names, the day, the value, the reason code and
+the explanation. An entry is in force while its request is =approved=, so the
+kind names no apply workflow and the component reconciles nothing: reversing the
+approval takes the entry out of force in the same act.
+
+The platform's table, =ores_marketdata_market_fixings_tbl=, is not written. It
+carries no audit columns and its rows are what a publisher stated, so the party's
+value is a second table rather than a second row.
+
+** The steps
+
+1. Model the kind's two permissions, =marketdata::party_fixings:state= and
+   =marketdata::party_fixings:authorise=, and seed the kind with one approval
+   required, no hold, and a comment on every decision.
+2. Model the detail entity from its org model and generate it, with the
+   one-open-request-per-subject rule keyed on the party, the fixing it names and the day.
+3. Write the read, =ores_marketdata_party_fixing_fn=: for a party, a series and a
+   day it answers the party's entry in force where one exists and the platform's
+   fixing otherwise, and names which of the two it is.
+4. Add the operations that raise, withdraw and list a party's entries; approve
+   and reverse stay the inbox's own.
+5. Prove it in pgTAP and in the service suite: the maker cannot approve, an entry
+   that waits answers nothing, a reversed entry answers nothing, and the
+   platform's row is byte for byte what it was.
+
+** Questions the plan waits on
+
+1. Whether the entry in force reaches valuation in this task. The story says an
+   unauthorised entry does not fix a trade, which is only observable where a
+   fixing is consumed: the ORE export. This plan stops at the read and leaves the
+   export to a task of its own.
+2. Where the reason codes live. The proposal is a category of the DQ change
+   reasons, =marketdata.party_fixing=, with codes such as a missing publication,
+   a publisher's correction not yet received and a contractual fallback, so no
+   new lookup is added.
+3. Whether the entry names the series or the address. A party's trades name an
+   address the platform's series answers, and a day no series holds may have no
+   series at all. The proposal is the address as stored, with the series resolved
+   at the read, as the first task's join does.
 
 * Measurements
 

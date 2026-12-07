@@ -406,6 +406,14 @@ The instant the wanted sets were published before, or null for every instant.
 The window is half-open, so two runs stated by their own minutes never share a
 set.
 
+*** publish_id_one_of
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+The sets wanted, by their own ids, so a screen that holds the produced objects
+of one health reads their sets in one call. Empty asks for every set.
+
 *** offset
 :PROPERTIES:
 :cpp_type: std::uint32_t

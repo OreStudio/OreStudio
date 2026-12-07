@@ -448,6 +448,11 @@ struct list_published_ir_vol_surfaces_request {
      * call.
      */
     std::string publication_id = "";
+    /**
+     * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+     * objects of one health reads their surfaces in one call. Empty asks for every surface.
+     */
+    std::vector<std::string> publish_id_one_of;
     std::uint32_t offset = 0;
     std::uint32_t limit = 50;
 
@@ -830,6 +835,8 @@ wire_fields(std::type_identity<list_published_ir_vol_surfaces_request>) {
                                       &list_published_ir_vol_surfaces_request::include_ended},
         ::ores::utility::codec::field{"publication_id",
                                       &list_published_ir_vol_surfaces_request::publication_id},
+        ::ores::utility::codec::field{"publish_id_one_of",
+                                      &list_published_ir_vol_surfaces_request::publish_id_one_of},
         ::ores::utility::codec::field{"offset", &list_published_ir_vol_surfaces_request::offset},
         ::ores::utility::codec::field{"limit", &list_published_ir_vol_surfaces_request::limit},
     };

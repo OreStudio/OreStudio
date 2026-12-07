@@ -26,11 +26,11 @@ An administrator decides a waiting sign-up on a page that gives each part of the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -102,8 +102,41 @@ own failure where it is used, and the platform tenant — where a person who
 registered at the deployment address waits — says it has no party to place them
 in, which is the truth about that tenant rather than a failure of the screen.
 
-*Not delivered.* The waiting person is still refused a session, so the four facts
-their screen should state have no source, and the roster still cannot be filtered
-to the accounts that wait. Both are named in
+*The session the waiting person holds.* A person who waits is given a session
+that states it waits, and a screen that says so in place of the application. The
+session reads their own sign-up and nothing else, so the screen states who they
+are, which tenant they wait in, and that a decider has the request. The wait is
+decided before any rail, because the first run showed the setup wizard to a person
+no one had admitted.
+
+*What the end to end run taught.* Six things showed only when a real provider
+sign-in was followed through to an approved session:
+
+- A person who arrived at the deployment address was registered in the platform
+  tenant, where no tenant administrator sees the request. The sign-in now asks
+  which tenant is flagged to receive registrations when the platform tenant
+  holds no link for the pair.
+- The name the provider states is recorded as the account's full name, and its
+  picture as the account's picture when the account has none. The picture is
+  read by the gateway and stored as the person, through the upload and the
+  profile write a person makes for themselves, so no privilege is added for it.
+- The page of steps offered Approve on every step, so a decider who filled the
+  record step never reached the review. Approve and Refuse are on the review
+  alone.
+- A provider sign-in for an account with several parties returns to the
+  application, not to the sign-in form, so nothing asked which party to open and
+  the gate waited without end. The gate now asks, with the sign-in page's own
+  picker, so the choice is one screen however the person signed in.
+- The shell read the account profile with a token that can only choose a party.
+  The refusal was taken as a session that ended and undid the sign-in. The read
+  waits for the party.
+- Deleting a waiting account left its identity link, which refused the next
+  sign-in of the same person. The refusal deletes both.
+
+*Not delivered.* The roster still cannot be filtered to the accounts that wait,
+which is named in
 [[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
-identified person]].
+identified person]]. The picture is set once and does not follow a later change
+at the provider. The setup read answers "not complete" to any session that
+cannot read the setting, so a person with read-only access in the platform tenant
+may still be shown the wizard.

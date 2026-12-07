@@ -134,7 +134,7 @@ second consent record beside it.
 | [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an approval]] | DONE | 2026-12-03 | 2026-12-03 | Add sign-up approval workflow |
 | [[id:81616399-78F1-4ED8-9552-ECD06A3E6762][Run the provider inside the suite]] | DONE | 2026-12-03 | 2026-12-04 | The suite that proves the relying party starts its own OpenID Connect provider, so it needs no fleet, no environment variable and cannot skip. |
 | [[id:FBDFCCFB-0DF1-4930-9E13-A529300FBF7F][Sign off a waiting sign-up on the person's record page]] | STARTED | 2026-12-04 | | Task for: Sign a person up and in through an external identity provider |
-| [[id:2B003E05-B134-4033-8CCD-FD1B14BBBCE2][Decide a waiting sign-up on a page of steps]] | STARTED | 2026-12-05 | | The decision is a page in steps, not a dialog over the record: the person, the access, the record and a review. |
+| [[id:2B003E05-B134-4033-8CCD-FD1B14BBBCE2][Decide a waiting sign-up on a page of steps]] | DONE | 2026-12-05 | 2026-12-07 | The decision is a page in steps, not a dialog over the record: the person, the access, the record and a review. |
 
 * Decisions
 

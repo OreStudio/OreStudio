@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: F7BF3FB3-8EFF-44D6-8D59-537D1A480AFE
+:END:
+#+title: The surface reads refuse a member who may open the page
+#+description: Signed in as a member of Acme Corporation Plc on the provisioned Acme tenant, the page of one published FX surface opens and its read fails. The screen shows: That did not work, and it should have. The call is POST /api/fx-vol-surfaces/published-surface on the C++ server. The list of published interest rate surfaces fails the same way on POST /api/ir-vol-surfaces/published. So the permission each screen asks and the permission its route asks differ. Seen on 2026-12-07. With the fault of the administrator, no harness user can open a surface page, so the tabs of the surface pages have no browser proof.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

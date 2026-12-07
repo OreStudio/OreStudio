@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: marketdata
-Tables: 43
+Tables: 44
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -85,6 +85,45 @@ package "marketdata" #E3F2FD {
     can build the session form from data instead of from code.
     The system tenant owns the rows. Every tenant reads them and only the system
     tenant writes them.
+    end note
+
+    entity ores_marketdata_build_messages_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * kind_code : text
+        * subject_key : text
+        * as_of : timestamptz
+        * code : text
+        * message : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_build_messages_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Build Message Table
+    One message of one attempt to build a produced object: a curve, an FX forward
+    ladder, or a volatility surface.
+    An attempt that is refused or deferred writes no set, so the reason was told to
+    the caller and then lost. A reader of the object saw the last set that was
+    published and nothing of the attempts after it. This row keeps the reason with
+    the object. The publication lifecycle writes one row when it refuses to raise a
+    request for a subject, and one when an apply is refused or is deferred. An
+    attempt that publishes writes its set, and the set is its record.
+    It is a record and not a lifecycle: a row is written once and nothing edits it.
+    The messages of the last build of an object are the rows of its party, kind and
+    subject that were written last. A row is written at the instant of the
+    attempt, so the row's own valid_from is that instant.
     end note
 
     entity ores_marketdata_composite_inputs_tbl <<temporal>> #C6F0D8 {

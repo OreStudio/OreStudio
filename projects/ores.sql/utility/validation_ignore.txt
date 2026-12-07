@@ -479,6 +479,11 @@ RLS_002 ores_dq_*_artefact_tbl
 # decider is a tenant function and a party policy would hide the act from them.
 RLS_002 ores_marketdata_publications_tbl
 
+# Build messages -- the messages of an attempt to build a produced object. They
+# are read with the publish rows below, by the same tenant functions, so the
+# same rule holds.
+RLS_002 ores_marketdata_build_messages_tbl
+
 # Curve publishes -- the decider of a publish is a tenant function, Market Risk
 # of the tenant, so a party policy would hide a request's subject from the
 # person who decides it. The subject names its party instead; see the model

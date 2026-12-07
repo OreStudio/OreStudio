@@ -24,6 +24,8 @@ set(files
     "adapter_operation_protocol_codec_roundtrip_tests.cpp"
     "adapter_protocol_codec_roundtrip_tests.cpp"
     "billing_operation_protocol_codec_roundtrip_tests.cpp"
+    "build_message_codec_roundtrip_tests.cpp"
+    "build_message_protocol_codec_roundtrip_tests.cpp"
     "codec_wire_bytes_tests.cpp"
     "composite_codec_roundtrip_tests.cpp"
     "composite_input_codec_roundtrip_tests.cpp"

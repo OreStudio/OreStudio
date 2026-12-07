@@ -23,6 +23,32 @@
  * To modify, update the template and regenerate.
  */
 /**
+ * @brief One message of the last attempt to build an object.
+ */
+export interface ProducedBuildMessage {
+    /**
+     * @brief `error` for a build that was refused, `warning` for one that waits on an input.
+     */
+    severity: string;
+    /**
+     * @brief The instant of the attempt.
+     */
+    at: string;
+    /**
+     * @brief The step of the lifecycle that said it: `raise` or `apply`.
+     */
+    step: string;
+    /**
+     * @brief The stable name of the message: `refused` or `deferred`.
+     */
+    code: string;
+    /**
+     * @brief The text a person reads.
+     */
+    text: string;
+}
+
+/**
  * @brief One thing a build measures of itself: a value against a limit, with a grade.
  */
 export interface ProducedMeasure {
@@ -48,6 +74,12 @@ export interface ProducedMeasure {
      * @brief The points of the object the measure names. Empty for a green measure.
      */
     where: string[];
+    /**
+     * @brief The messages the measure is graded from. Only the measure of the last build
+     * states any: the messages of the last attempt to build the object, when it came after
+     * the set in use and moved no set.
+     */
+    messages: ProducedBuildMessage[];
 }
 
 /**

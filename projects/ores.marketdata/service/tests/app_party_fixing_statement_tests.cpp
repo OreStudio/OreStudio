@@ -40,6 +40,7 @@
 
 using ores::inbox::service::approval_lifecycle;
 using ores::marketdata::service::app::list_party_fixing_states;
+using ores::marketdata::service::app::list_party_fixing_subjects;
 using ores::marketdata::service::app::party_fixing_statement;
 using ores::marketdata::service::app::party_fixing_withdrawal_ask;
 using ores::marketdata::service::app::state_party_fixing;

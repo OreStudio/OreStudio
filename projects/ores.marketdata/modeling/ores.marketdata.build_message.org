@@ -1,0 +1,176 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: F6D948D7-45EF-4DA8-BA40-F5C14804171A
+:END:
+#+title: ores.marketdata.build_message
+#+description: Codegen entity model for the marketdata build messages table: one row per message of one attempt to build a produced object that moved no set, stating its code and its text.
+#+type: ores.codegen.entity
+#+component: marketdata
+#+filetags: :model:entity:marketdata:
+#+brief: One message of one attempt to build a produced object.
+#+entity_singular: build_message
+#+entity_plural: build_messages
+#+entity_title: Build Message
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+One message of one attempt to build a produced object: a curve, an FX forward
+ladder, or a volatility surface.
+
+An attempt that is refused or deferred writes no set, so the reason was told to
+the caller and then lost. A reader of the object saw the last set that was
+published and nothing of the attempts after it. This row keeps the reason with
+the object. The publication lifecycle writes one row when it refuses to raise a
+request for a subject, and one when an apply is refused or is deferred. An
+attempt that publishes writes its set, and the set is its record.
+
+It is a record and not a lifecycle: a row is written once and nothing edits it.
+The messages of the last build of an object are the rows of its party, kind and
+subject that were written last. A row is written at the instant of the
+attempt, so the row's own =valid_from= is that instant.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     marketdata
+:profile:       readonly-timeseries
+:subcomponent:  api
+:client_read_only: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID identifying this message.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:filterable: true
+:END:
+
+The party the build was for.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** kind_code
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: ""
+:filterable: true
+:END:
+
+The kind of produced object: =curve=, =fx_forward=, =fx_vol_surface= or =ir_vol_surface=. The codes are the ones the read of produced objects uses.
+
+** subject_key
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: ""
+:filterable: true
+:END:
+
+The subject the build was for, in the words the caller named it: the identifier of a bootstrap configuration or of a blueprint, or the code of a pair. It is text because a refusal can come before the subject is resolved.
+
+** as_of
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:nullable: false
+:filterable: true
+:sortable: true
+:END:
+
+The market instant the attempt built at.
+
+** code
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: ""
+:END:
+
+The stable name of the message. It names the step of the lifecycle and what the step did: =raise_refused=, =apply_refused= or =apply_deferred=. A refusal is an error and a deferral is a warning, so the code states the severity too.
+
+** message
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: ""
+:END:
+
+The text a person reads. A refusal and a deferral state their reason here.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_marketdata_build_messages_tbl
+:rls_tenant_isolation: true
+:END:
+
+A message is recorded once and never edited, so its history holds one version.
+
+** Indexes
+
+| name    | columns                                  | unique | current_only | where_extra |
+|---------+------------------------------------------+--------+--------------+-------------|
+| subject | party_id, kind_code, subject_key           | false  | false        |             |
+
+** Checks
+
+| expression                                            |
+|-------------------------------------------------------|
+| "party_id" <> ores_utility_nil_uuid_fn()              |
+| "kind_code" <> ''                                     |
+| "subject_key" <> ''                                   |
+| "code" in ('raise_refused', 'apply_refused', 'apply_deferred') |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: message
+:entity_plural_short:   messages
+:entity_singular_words: build message
+:entity_plural_words:   build messages
+:END:
+
+** Conventions
+:PROPERTIES:
+:iterator_var: v
+:END:
+
+** Table display
+
+| column        | header   |
+|---------------+----------|
+| kind_code     | Kind     |
+| subject_key   | Subject  |
+| code          | Code     |
+| message       | Message  |

@@ -301,8 +301,10 @@ function RefLink({
  * yet, and the tab says so in place of an empty list.
  */
 export function BuildingTab({ found }: { readonly found: FoundObject }): ReactNode {
-    const { t, language } = useTranslation();
+    const { t, has, language } = useTranslation();
     const nameOf = useMeasureName();
+    const labelOf = (key: string, code: string): string =>
+        has(`${FIELD}.object.${key}`) ? t(`${FIELD}.object.${key}`) : code;
     const { object } = found;
     if (object === undefined) return <Unknown found={found} />;
     const reasons = [
@@ -369,7 +371,45 @@ export function BuildingTab({ found }: { readonly found: FoundObject }): ReactNo
                     </ul>
                 )}
             </section>
-            <Notice tone="info">{t(`${FIELD}.object.noMessages`)}</Notice>
+            <section className="space-y-2">
+                <h2 className="text-sm font-medium">{t(`${FIELD}.object.messages`)}</h2>
+                {object.messages.length === 0 ? (
+                    <p className="text-sm text-ink-muted">{t(`${FIELD}.object.noMessages`)}</p>
+                ) : (
+                    <ul className="space-y-2 text-sm">
+                        {object.messages.map((message) => (
+                            <li
+                                key={`${message.at}/${message.step}/${message.code}/${message.text}`}
+                                className="rounded-md border border-line p-3"
+                            >
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <Tag
+                                        tone={
+                                            HEALTH_TONE[
+                                                message.severity === 'error' ? 'red' : 'amber'
+                                            ]
+                                        }
+                                    >
+                                        {t(`${FIELD}.object.severity_${message.severity}`)}
+                                    </Tag>
+                                    <span className="font-mono text-xs">
+                                        {message.at === ''
+                                            ? '—'
+                                            : formatDateTime(message.at, language)}
+                                    </span>
+                                    <span className="text-xs text-ink-muted">
+                                        {labelOf(`step_${message.step}`, message.step)}
+                                    </span>
+                                    <span className="text-xs text-ink-muted">
+                                        {labelOf(`code_${message.code}`, message.code)}
+                                    </span>
+                                </div>
+                                <p className="mt-1">{message.text}</p>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
         </div>
     );
 }

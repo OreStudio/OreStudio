@@ -73,14 +73,24 @@ browser_session_routes::browser_session_routes(
     ores::nats::service::nats_client& session,
     std::shared_ptr<http::domain::session_store> sessions,
     verifier_finder find_verifier,
-    http::domain::cookie_settings cookie)
+    http::domain::cookie_settings cookie,
+    ores::http::client::net::transport* provider_transport)
     : session_(session)
     , sessions_(std::move(sessions))
     , find_verifier_(std::move(find_verifier))
-    , cookie_(std::move(cookie)) {}
+    , cookie_(std::move(cookie))
+    , provider_transport_(provider_transport) {}
 
 std::string browser_session_routes::login_json(const messaging::login_response& login) {
     const auto view = session_of(login);
+    /*
+     * An account that waits for a decision is signed in and holds nothing, so
+     * it is neither of the other two answers: it has no party to choose and no
+     * party to work in. The view states the wait, and the client reads it to
+     * say what the person's own situation is.
+     */
+    if (view.awaitingAuthorisation)
+        return "{\"outcome\":\"awaiting\",\"session\":" + json::write(view) + "}";
     if (!view.party)
         return party_choice_json(login);
     return "{\"outcome\":\"active\",\"session\":" + json::write(view) + "}";
@@ -157,7 +167,7 @@ http_response browser_session_routes::sign_in(const http_request& req) {
             sessions_->close(*previous);
         session_record record;
         record.token = login.token;
-        record.claims = std::move(*claims);
+        record.claims = *claims;
         record.view = json::write(session_of(login));
         auto response = http_response::json(login_json(login));
         response.set_header("Set-Cookie",
@@ -173,8 +183,12 @@ http_response browser_session_routes::read(const http_request& req) {
     if (record && !view)
         ORES_LOG_SEV(lg(), ores::logging::warn)
             << "A live session holds a view that cannot be read; the browser is sent to sign in";
-    // A login that still waits on a party has no session to show yet.
-    if (!view || !view->party)
+    // A login that still waits on a party is stated as one: the view names no
+    // party and the parties to choose from. A provider's door sends the browser
+    // back to the application and not to the form, so this read is the one
+    // place that sign-in can learn a choice is owed. An account that waits for a
+    // decision is stated the same way, with its own mark.
+    if (!view)
         return not_signed_in();
     if (view->tenantBootstrapping) {
         /*
@@ -262,7 +276,14 @@ http_response browser_session_routes::choose_party(const http_request& req) {
             r.token = reply.token;
             r.claims = *claims;
             r.view = updated;
+            r.provider_picture.clear();
         });
+        // The session can write now, so the picture the sign-in kept is attached.
+        if (kept && provider_transport_ && !record->provider_picture.empty()) {
+            auto as_session = req;
+            attach_provider_picture(
+                as_session, session_, *provider_transport_, reply.token, record->provider_picture);
+        }
         return kept ? http_response::json(updated) : not_signed_in();
     });
 }

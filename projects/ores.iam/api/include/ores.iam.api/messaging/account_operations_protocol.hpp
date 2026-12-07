@@ -1096,6 +1096,76 @@ struct decide_sign_up_response {
 };
 
 /**
+ * @brief What the signed-in person may know about their own sign-up.
+ *
+ * An account that waits for a decision holds no permission, so it cannot read
+ * an approval request the way a decider does. It must still learn its own
+ * situation -- that its identity was accepted, since when it waits and until
+ * when -- which is the whole of what such an account may see. The read takes no
+ * input because the subject is the session: an operation that named the
+ * account would be an oracle into other people's applications.
+ *
+ * It answers about the account the session names and nothing else, so it needs
+ * no permission. Every other read refuses by the ordinary rule, because the
+ * account holds no role.
+ */
+struct my_sign_up_request {
+    using response_type = struct my_sign_up_response;
+    static constexpr std::string_view nats_subject = "iam.v1.ops.my_sign_up";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+
+    friend bool operator==(const my_sign_up_request&, const my_sign_up_request&) = default;
+};
+
+struct my_sign_up_response {
+    /**
+     * @brief Why the read could not answer, when it could not.
+     *
+     * A person with no sign-up behind them is answered as missing rather than
+     * refused: they are signed in, and the fact that no question was ever asked
+     * about them is the answer to the question they asked.
+     */
+    ores::utility::domain::result result;
+    /**
+     * @brief The account's own status: @c pending while it waits, @c active once
+     * a person decided.
+     *
+     * It travels beside the request's state because the two can disagree for as
+     * long as a decision takes to reach the account, and a person whose request
+     * closed as approved reads that they should sign in again.
+     */
+    std::string account_status;
+    /**
+     * @brief Where the request stands: @c waiting for as long as nobody answered.
+     */
+    std::string state_code;
+    /**
+     * @brief When somebody was asked, as a wire timestamp.
+     *
+     * It is what gives the wait a length: a person told when the question was put
+     * can tell whether they have waited a day or a fortnight.
+     */
+    std::string requested_at;
+    /**
+     * @brief When the question lapses unanswered, as a wire timestamp, or empty
+     * when it does not.
+     *
+     * It is what gives the wait an end, and it is the fact that turns a passive
+     * screen into one a person can act on: knowing the window, they may ask the
+     * tenant's administrator or wait.
+     */
+    std::string expires_at;
+
+    friend bool operator==(const my_sign_up_response&, const my_sign_up_response&) = default;
+};
+
+/**
  * @brief The members of publish_accounts_from_dq_request, named as the wire names them and in the
  * order the type declares them.
  *
@@ -1988,6 +2058,36 @@ wire_fields(std::type_identity<get_my_account_contact_information_response>) {
     };
 }
 
+/**
+ * @brief The members of my_sign_up_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<my_sign_up_request>) {
+    return ::ores::utility::codec::field_list{};
+}
+
+/**
+ * @brief The members of my_sign_up_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<my_sign_up_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &my_sign_up_response::result},
+        ::ores::utility::codec::field{"account_status", &my_sign_up_response::account_status},
+        ::ores::utility::codec::field{"state_code", &my_sign_up_response::state_code},
+        ::ores::utility::codec::field{"requested_at", &my_sign_up_response::requested_at},
+        ::ores::utility::codec::field{"expires_at", &my_sign_up_response::expires_at},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -2541,6 +2641,24 @@ struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::decide_sign_up_resp
     static std::string write_msgpack(const ores::iam::messaging::decide_sign_up_response& v);
     static ores::iam::messaging::decide_sign_up_response
     read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::my_sign_up_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::my_sign_up_request& v);
+    static ores::iam::messaging::my_sign_up_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::my_sign_up_request& v);
+    static ores::iam::messaging::my_sign_up_request read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::my_sign_up_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::my_sign_up_response& v);
+    static ores::iam::messaging::my_sign_up_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::my_sign_up_response& v);
+    static ores::iam::messaging::my_sign_up_response read_msgpack(std::span<const std::byte> data);
 };
 }
 

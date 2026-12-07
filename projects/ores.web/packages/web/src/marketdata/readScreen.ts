@@ -55,5 +55,7 @@ export const DATA_CELL = 'px-2 py-1 text-right font-mono whitespace-nowrap';
 /** The party the signed-in person is reading for, or nothing outside a session. */
 export function useReadParty(): string {
     const session = useOptionalSession();
-    return session?.state.status === 'authenticated' ? session.state.session.party.name : '';
+    return session?.state.status === 'authenticated'
+        ? (session.state.session.party?.name ?? '')
+        : '';
 }

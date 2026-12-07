@@ -237,6 +237,13 @@ public:
     static void process_decide_sign_up(std::ostream& out,
                                        ores::nats::service::nats_client& session,
                                        const std::vector<std::string>& args);
+
+    /**
+     * @brief my-sign-up
+     */
+    static void process_my_sign_up(std::ostream& out,
+                                   ores::nats::service::nats_client& session,
+                                   const std::vector<std::string>& args);
 };
 
 }

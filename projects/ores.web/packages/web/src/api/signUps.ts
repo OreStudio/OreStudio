@@ -25,11 +25,12 @@ import { request } from './transport.js';
 /*
  * The accounts a registration left waiting, and the one act that finishes them.
  *
- * A waiting account cannot sign in, so the screen that draws it states what
- * waits and what the decision would write. The read joins the account to the
- * link its provider made, because nothing else does; the decision names the
- * parties and the roles, and the server refuses an approval that names no party,
- * since an active account without one is the state the sign-in refuses.
+ * A waiting account signs in and holds nothing: its session reaches only its own
+ * state, which is the read the person's own screen makes. The decider's read
+ * joins the account to the link its provider made, because nothing else does;
+ * the decision names the parties and the roles, and the server refuses an
+ * approval that names no party, since an active account without one is the state
+ * the sign-in refuses.
  */
 
 /** The envelope every operation route answers with. */
@@ -106,6 +107,43 @@ export function decisionRefusal(decision: {
     return undefined;
 }
 
+/** What the signed-in person may know about their own sign-up. */
+const mySignUpSchema = z.looseObject({
+    result: z.looseObject({
+        outcome: z.enum([
+            'ok',
+            'invalid',
+            'denied',
+            'missing',
+            'conflict',
+            'unavailable',
+            'failed',
+        ]),
+        code: z.string(),
+        message: z.string(),
+    }),
+    account_status: z.string(),
+    state_code: z.string(),
+    /** When somebody was asked, as a wire timestamp. */
+    requested_at: z.string(),
+    /** When the question lapses unanswered, as a wire timestamp, or empty. */
+    expires_at: z.string(),
+});
+
+/**
+ * A person's own sign-up, as the server states it.
+ *
+ * The read takes no input: the subject is the session, so an account that holds
+ * no permission can still learn its own situation and nothing about anybody
+ * else's.
+ */
+export interface MySignUp {
+    readonly accountStatus: string;
+    readonly state: string;
+    readonly requestedAt: string;
+    readonly expiresAt: string;
+}
+
 export const signUps = {
     /** A page of the tenant's waiting accounts, with the link that named each. */
     async waiting(page: number, limit: number): Promise<WaitingAccount[]> {
@@ -159,6 +197,24 @@ export const signUps = {
         );
         if (reply.result.outcome !== 'ok') return undefined;
         return { accountId: reply.account_id, username: reply.username };
+    },
+    /**
+     * The signed-in person's own sign-up.
+     *
+     * A person nobody asked about is answered as no sign-up rather than as a
+     * failure: the answer is that no question stands.
+     */
+    async mine(): Promise<MySignUp | undefined> {
+        const reply = mySignUpSchema.parse(
+            await request('/api/v1/iam/ops/my_sign_up', { method: 'POST', body: '{}' }),
+        );
+        if (reply.result.outcome !== 'ok') return undefined;
+        return {
+            accountStatus: reply.account_status,
+            state: reply.state_code,
+            requestedAt: reply.requested_at,
+            expiresAt: reply.expires_at,
+        };
     },
     /** Approves or refuses one waiting account, and answers the state it reached. */
     async decide(decision: SignUpDecision): Promise<string> {

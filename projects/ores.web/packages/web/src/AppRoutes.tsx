@@ -103,6 +103,7 @@ import { NEEDS } from './access/screens.js';
 import { StaffOfMyParties } from './membership/StaffOfMyParties.js';
 import { PersonPage } from './access/PersonPage.js';
 import { RolePage } from './access/RolePage.js';
+import { SignOffPage } from './access/SignOffPage.js';
 import { RolesPage } from './access/RolesPage.js';
 import { RequestPage } from './inbox/RequestPage.js';
 import { RequestStoryPage } from './inbox/RequestStoryPage.js';
@@ -189,8 +190,9 @@ import { TenantRunPage } from './pages/TenantRunPage.js';
 import { SetupReportPage } from './shell/SetupReport.js';
 import { TenantsPage } from './pages/TenantsPage.js';
 import { SignInPage, type SignInPageProps } from './pages/SignInPage.js';
+import { AwaitingAuthorisation } from './access/AwaitingAuthorisation.js';
 import { Button, Notice } from './ui/Primitives.js';
-import type { Account, SessionView } from '@ores/wire-protocol/browser';
+import type { Account, PartySummary, SessionView } from '@ores/wire-protocol/browser';
 import type { EnvironmentView } from '@ores/contracts';
 
 /**
@@ -394,6 +396,72 @@ export function AppRoutes({
      */
     const resumingTenantSetup =
         session.status === 'authenticated' && session.session.tenantBootstrapping;
+
+    /*
+     * A person whose account waits for a decision holds a session that reaches
+     * only their own state, so every route but the screen that states the wait
+     * would answer with a refusal about a permission they do not hold. The wait
+     * is therefore a place the person stays rather than one screen among many,
+     * and it is stated for what it is: the identity was accepted and the access
+     * is somebody's decision.
+     */
+    const awaiting =
+        session.status === 'authenticated' && session.session.awaitingAuthorisation
+            ? session.session
+            : undefined;
+
+    /*
+     * The wait is decided before any rail. The setup flags are settings, and a
+     * session with no permission is refused the read, so the answer says the
+     * setup has not finished whether it has or not: a rail drawn from it would
+     * hand the wizard to a person who may do none of its steps.
+     */
+    if (awaiting !== undefined) {
+        return (
+            <Routes>
+                <Route
+                    path="*"
+                    element={
+                        <PublicShell serverVersion={gate.version} environment={environment}>
+                            <AwaitingAuthorisation
+                                tenantName={awaiting.tenantName}
+                                onSignOut={() => void onSignOut()}
+                            />
+                        </PublicShell>
+                    }
+                />
+            </Routes>
+        );
+    }
+
+    /*
+     * A session with no party, for an account that does not wait, is a sign-in
+     * that still owes a choice. It is asked here and before any rail, because
+     * nothing the person may do is decided until the session acts for a party.
+     * The sign-in page draws it, so the choice is one screen however the person
+     * signed in.
+     */
+    if (session.status === 'authenticated' && session.session.party === null) {
+        return (
+            <Routes>
+                <Route
+                    path="*"
+                    element={
+                        <PublicShell serverVersion={gate.version} environment={environment}>
+                            <SignInPage
+                                onSignIn={onSignIn}
+                                onChooseParty={onChooseParty}
+                                owedChoice={{
+                                    parties: session.session.availableParties,
+                                    lifetimeSeconds: session.session.accessLifetimeSeconds,
+                                }}
+                            />
+                        </PublicShell>
+                    }
+                />
+            </Routes>
+        );
+    }
 
     /*
      * A rail is the one public screen somebody can be signed in on, so it
@@ -1598,6 +1666,18 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={`${PATHS.people}/:username/sign-off`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <SignOffPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path="/refdata"
                 element={signedIn(
                     gate.version,
@@ -2237,7 +2317,7 @@ export function ConnectedApp(): ReactNode {
      * visitor with no session cannot reach the journey, so an empty id here is
      * only a screen that has not asked.
      */
-    const partyId = session.status === 'authenticated' ? session.session.party.id : '';
+    const partyId = session.status === 'authenticated' ? (session.session.party?.id ?? '') : '';
     /*
      * The gate's setup flags are read through the session, and the session they
      * were first read through was nobody's. Signing in changes what that answer
@@ -2294,10 +2374,19 @@ export function ConnectedApp(): ReactNode {
      * so a refused answer is left alone here; the shell falls back to the
      * username and the initials, and the profile screen states the refusal.
      */
+    /*
+     * A session that still owes a choice of party holds a token that can choose
+     * one and do nothing else, so the read would be refused as a session that
+     * has ended and would undo the sign-in it belongs to. It waits for the party.
+     */
+    const choosingParty =
+        session.status === 'authenticated' &&
+        session.session.party === null &&
+        !session.session.awaitingAuthorisation;
     const account = useQuery({
         queryKey: ['account', username],
         queryFn: () => api.account(username),
-        enabled: username !== '',
+        enabled: username !== '' && !choosingParty,
         meta: { quiet: true },
     });
 
@@ -2438,11 +2527,22 @@ interface ShellActions {
     readonly environment: EnvironmentView | undefined;
 }
 
+/**
+ * The session of an account that works in a party.
+ *
+ * The screens behind `signedIn` are a party's: they read its name, they scope
+ * their reads to it, and they offer no way to work in another. The gate states
+ * the two cases that reach this function without one -- a login that still has
+ * to choose, and an account that waits for a decision -- so the narrowing is
+ * made once, here, rather than every screen proving it again.
+ */
+export type ActingSessionView = SessionView & { readonly party: PartySummary };
+
 function signedIn(
     serverVersion: string,
     session: SessionState,
     shell: ShellActions,
-    screen: (session: SessionView, serverVersion: string) => ReactNode,
+    screen: (session: ActingSessionView, serverVersion: string) => ReactNode,
     width: ShellWidth = 'column',
 ): ReactNode {
     if (session.status !== 'authenticated') {
@@ -2456,23 +2556,32 @@ function signedIn(
      * so the versions panel cannot state a build the footer disagrees with.
      */
     const version = view.version !== '' ? view.version : serverVersion;
+    /*
+     * A session that names no party cannot work in one. The two states that
+     * reach this function that way are a login that never finished and an
+     * account that waits, and the form is where both belong.
+     */
+    if (view.party === null) {
+        return <Navigate to="/login" replace />;
+    }
+    const acting: ActingSessionView = { ...view, party: view.party };
     return (
         <EntityEventsProvider>
             <RouteTrail />
             <AppShell
-                username={view.username}
-                tenantName={view.tenantName}
-                partyName={view.party.name}
-                partyId={view.party.id}
+                username={acting.username}
+                tenantName={acting.tenantName}
+                partyName={acting.party.name}
+                partyId={acting.party.id}
                 onSwitchParty={shell.onSwitchParty}
-                mode={view.mode}
+                mode={acting.mode}
                 width={width}
                 serverVersion={version}
                 environment={shell.environment}
                 onSignOut={shell.onSignOut}
                 self={shell.self}
             >
-                <RefusalGuard>{screen(view, version)}</RefusalGuard>
+                <RefusalGuard>{screen(acting, version)}</RefusalGuard>
             </AppShell>
         </EntityEventsProvider>
     );

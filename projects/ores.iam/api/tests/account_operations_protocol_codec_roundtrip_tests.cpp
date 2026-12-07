@@ -256,3 +256,11 @@ TEST_CASE("ores::iam::messaging::decide_sign_up_request", "[codec][roundtrip][pr
 TEST_CASE("ores::iam::messaging::decide_sign_up_response", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::iam::messaging::decide_sign_up_response>();
 }
+
+TEST_CASE("ores::iam::messaging::my_sign_up_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::my_sign_up_request>();
+}
+
+TEST_CASE("ores::iam::messaging::my_sign_up_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::my_sign_up_response>();
+}

@@ -20,7 +20,10 @@
 #ifndef ORES_HTTP_ROUTES_IAM_BROWSER_SESSION_HPP
 #define ORES_HTTP_ROUTES_IAM_BROWSER_SESSION_HPP
 
+#include "ores.http.api/domain/http_request.hpp"
+#include "ores.http.client/net/transport.hpp"
 #include "ores.iam.api/messaging/login_protocol.hpp"
+#include "ores.nats/service/nats_client.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <optional>
 #include <string>
@@ -79,7 +82,10 @@ struct browser_database final {
 
 /**
  * @brief The browser's session. The party is empty while the login waits for
- * one to be chosen, and the session's own read refuses it until then.
+ * one to be chosen, and the session's own read refuses it until then. It is
+ * empty too when the account holds nothing yet, and there the read answers: an
+ * account that waits for a decision is signed in, and the screen that says so
+ * is reached through this view.
  */
 struct browser_session final {
     std::string username;
@@ -95,6 +101,15 @@ struct browser_session final {
     std::vector<browser_party> availableParties;
     int accessLifetimeSeconds = 0;
     bool passwordResetRequired = false;
+    /**
+     * @brief Whether the account waits for a decision, and holds nothing.
+     *
+     * The person is signed in and unauthorised. The client reads this rather
+     * than inferring a wait from an empty party, because an empty party is
+     * also a login that has still to choose one, and the two owe the person
+     * different screens.
+     */
+    bool awaitingAuthorisation = false;
 };
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<browser_session>) {
@@ -113,7 +128,8 @@ struct browser_session final {
         field{"party", &s::party},
         field{"availableParties", &s::availableParties},
         field{"accessLifetimeSeconds", &s::accessLifetimeSeconds},
-        field{"passwordResetRequired", &s::passwordResetRequired}};
+        field{"passwordResetRequired", &s::passwordResetRequired},
+        field{"awaitingAuthorisation", &s::awaitingAuthorisation}};
 }
 
 /**
@@ -124,7 +140,7 @@ struct browser_session final {
 
 /**
  * @brief The browser's session a login answered, with the party it selected,
- * or none when the login waits for one to be chosen.
+ * or none when the login waits for one to be chosen or holds nothing.
  */
 [[nodiscard]] browser_session session_of(const ores::iam::messaging::login_response& login);
 
@@ -133,6 +149,36 @@ struct browser_session final {
  * the one quick sign-in would use.
  */
 [[nodiscard]] std::string party_choice_json(const ores::iam::messaging::login_response& login);
+
+/**
+ * @brief The address a provider's picture is read from, or empty when the
+ * stated address is not one to read.
+ *
+ * Only an https address is read. Google states a thumbnail 96 pixels a side,
+ * sized by a suffix on the address, and an uploaded image must be at least 128:
+ * an address that ends in that suffix is asked for at 256, and any other
+ * address is read as stated.
+ */
+[[nodiscard]] std::string provider_picture_address(const std::string& stated);
+
+/**
+ * @brief Gives the account the picture the provider stated, when it has none.
+ *
+ * The picture is read from the provider and stored as the person: the upload
+ * and the write are the ones a person makes from their own profile, so the
+ * rules an uploaded image must satisfy are the same and no privilege is added
+ * for it. An account that already carries a picture keeps it, because a
+ * picture the person chose is theirs. Nothing here refuses the sign-in: a
+ * picture that cannot be read or stored is logged and left out.
+ *
+ * @param token The session the sign-in opened, which the writes are made as.
+ * @param stated The address in the token's =picture= claim, or empty.
+ */
+void attach_provider_picture(const ores::http::domain::http_request& req,
+                             ores::nats::service::nats_client& session,
+                             ores::http::client::net::transport& transport,
+                             const std::string& token,
+                             const std::string& stated);
 
 }
 

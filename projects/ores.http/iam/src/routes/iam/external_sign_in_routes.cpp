@@ -670,6 +670,8 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     login.provider_issuer = found->issuer;
     login.provider_subject = claims->subject;
     login.provider_email = claims->email;
+    if (!claims->name.empty())
+        login.provider_name = claims->name;
     const auto answer = ores::http::forwarding::forward(req, session_, login);
     if (!answer.success || answer.token.empty())
         return back_to_the_screen(req,
@@ -687,6 +689,14 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     session_record record;
     record.token = answer.token;
     record.claims = *verified;
+    /*
+     * A token that only chooses a party can write nothing, so the picture's
+     * address is kept with the session and the choice of party attaches it.
+     */
+    if (verified->audience == ores::security::jwt::party_selection_audience)
+        record.provider_picture = provider_picture_address(claims->picture);
+    else
+        attach_provider_picture(req, session_, transport_, answer.token, claims->picture);
     record.view = ores::utility::codec::json::write(session_of(answer));
     auto response = http_response{};
     response.status = http_status::found;

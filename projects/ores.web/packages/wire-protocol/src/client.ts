@@ -186,6 +186,32 @@ export interface ActiveSession {
     readonly sessionId: string;
 }
 
+/**
+ * A login that established an identity somebody has still to authorise.
+ *
+ * The person is authenticated and unauthorised: the session is open, it names
+ * no party, and it reaches only the person's own state. It is a success and not
+ * a refusal, so a caller states the wait rather than returning to the form.
+ */
+export interface AwaitingSession {
+    readonly kind: 'awaiting';
+    readonly token: string;
+    readonly accountId: string;
+    readonly tenantId: string;
+    readonly tenantName: string;
+    /** Whether the caller's tenant is still being set up. */
+    readonly tenantBootstrapping: boolean;
+    /** The build the session was opened against. */
+    readonly version: string;
+    /** The database the login answer carried, beside the build it states. */
+    readonly database: DatabaseInfo;
+    readonly username: string;
+    readonly email: string;
+    readonly accessLifetimeSeconds: number;
+    readonly passwordResetRequired: boolean;
+    readonly sessionId: string;
+}
+
 /** A login that the server accepted but that still needs a party. */
 export interface PartySelectionRequired {
     readonly kind: 'party-selection-required';
@@ -217,7 +243,7 @@ export interface LoginRejected {
     readonly database: DatabaseInfo;
 }
 
-export type LoginOutcome = ActiveSession | PartySelectionRequired | LoginRejected;
+export type LoginOutcome = ActiveSession | AwaitingSession | PartySelectionRequired | LoginRejected;
 
 export interface OresClientOptions {
     readonly transport: Transport;
@@ -762,6 +788,29 @@ export class OresClient {
             sessionId: reply.sessionId,
             refreshInFlight: undefined,
         };
+
+        /*
+         * An account that waits holds no party on purpose, so it is read before
+         * a party is looked for: asking for one would send a person with nothing
+         * to choose from to a picker with no answer in it.
+         */
+        if (reply.awaitingAuthorisation) {
+            return {
+                kind: 'awaiting',
+                token: reply.token,
+                accountId: reply.accountId,
+                tenantId: reply.tenantId,
+                tenantName: reply.tenantName,
+                tenantBootstrapping: reply.tenantBootstrapping,
+                version: reply.version,
+                database: reply.database,
+                username: reply.username,
+                email: reply.email,
+                accessLifetimeSeconds: reply.accessLifetimeSeconds,
+                passwordResetRequired: reply.passwordResetRequired,
+                sessionId: reply.sessionId,
+            };
+        }
 
         if (reply.selectedPartyId.length > 0) {
             const party = reply.availableParties.find(

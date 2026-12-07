@@ -283,6 +283,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
         decide_sign_up_request::nats_subject, qg, [acth](ores::nats::message msg) {
             acth->decide_sign_up(std::move(msg));
         }));
+    subs.push_back(
+        nats.queue_subscribe(my_sign_up_request::nats_subject, qg, [acth](ores::nats::message msg) {
+            acth->my_sign_up(std::move(msg));
+        }));
     subs.push_back(nats.queue_subscribe(
         reset_password_request::nats_subject, qg, [acth](ores::nats::message msg) {
             acth->reset_password(std::move(msg));

@@ -166,6 +166,54 @@ const fr: SourceCatalogue = {
             roles: 'Rôles',
             noRole: 'Aucun rôle',
         },
+        awaiting: {
+            title: 'Votre compte attend une approbation',
+            lead:
+                'Nous avons accept\u00e9 votre identit\u00e9. Une personne de {tenant} doit ' +
+                "d\u00e9cider de ce que vous pouvez faire dans ORE. Tant qu'elle n'a pas " +
+                'd\u00e9cid\u00e9, votre compte ne d\u00e9tient rien et cette page est tout ce ' +
+                "qu'il peut vous montrer.",
+            since: 'Demande faite le',
+            until: 'La demande expire le',
+            untilNever: "Elle attend une d\u00e9cision et n'expire pas.",
+            next:
+                "Vous pourrez vous connecter et travailler dans ORE d\u00e8s que quelqu'un " +
+                "aura d\u00e9cid\u00e9. D'ici l\u00e0, chaque autre page r\u00e9pond que vous " +
+                "n'avez aucun acc\u00e8s, ce qui est la r\u00e9ponse honn\u00eate et non une panne.",
+            lapse:
+                'Si personne ne r\u00e9pond \u00e0 cette date, la demande expire. Reconnectez-vous ' +
+                'pour en faire une nouvelle.',
+            unreadable:
+                "Nous n'avons pas pu lire votre demande, donc les dates manquent. " +
+                'R\u00e9essayez dans un instant.',
+            decidedTitle: 'Votre compte a \u00e9t\u00e9 d\u00e9cid\u00e9',
+            decidedLead:
+                "Quelqu'un a termin\u00e9 la d\u00e9cision sur votre compte. Reconnectez-vous " +
+                'pour utiliser ORE.',
+            signInAgain: 'Se reconnecter',
+        },
+        signOff: {
+            title: 'Valider une inscription',
+            heading: 'Valider {name}',
+            noLongerWaits: 'Ce compte n’attend plus de décision.',
+            person: 'Qui est la personne',
+            personHint: 'Ce que le fournisseur a prouvé en la nommant, et quand.',
+            stepPerson: 'La personne',
+            stepAccess: 'L’accès',
+            stepRecord: 'Le dossier',
+            stepReview: 'La relecture',
+            access: 'Ce avec quoi le compte démarre',
+            record: 'Ce que le dossier garde',
+            recordHint: 'Le motif et la note survivent au compte dont ils parlent.',
+            review: 'Ce qu’approuver écrit',
+            reviewHint: 'Relisez votre propre réponse avant de l’envoyer.',
+            noPartiesHere:
+                'Ce locataire n’a aucune entité où placer une personne, donc il ne peut pas décider ce compte ici.',
+            searchRoles: 'Chercher les rôles',
+            roleGrants: 'ce qu’il accorde',
+            back: 'Retour',
+            next: 'Continuer',
+        },
         person: {
             tabs: {
                 details: 'Détails',
@@ -194,7 +242,7 @@ const fr: SourceCatalogue = {
                 'L’attribution est close, pas supprimée : qui avait le rôle et quand reste consigné.',
             waiting: {
                 badge: 'En attente',
-                banner: 'La personne ne peut pas se connecter tant que vous n\u2019avez pas décidé de cette inscription.',
+                banner: '{name} ne peut pas se connecter tant que vous n’avez pas décidé de cette inscription.',
                 review: 'Examiner',
                 dialogTitle: 'Valider {name}',
                 evidence: 'Comment la personne s\u2019est inscrite',
@@ -984,10 +1032,6 @@ const fr: SourceCatalogue = {
         passwordInstead: 'ou avec vos identifiants',
         providersUnreadable:
             'Ce déploiement n’a pas pu indiquer les fournisseurs qu’il propose. Connectez-vous avec un mot de passe ou rechargez la page.',
-        awaitingTitle: 'Compte en attente d’approbation',
-        awaitingLead:
-            'Votre inscription attend qu’un administrateur l’approuve. Reconnectez-vous une fois qu’elle est approuvée.',
-        awaitingBack: 'Retour à la connexion',
         providerRefused:
             'Cette connexion n’a pas abouti. Réessayez ou demandez à un administrateur.',
         server: 'Serveur',

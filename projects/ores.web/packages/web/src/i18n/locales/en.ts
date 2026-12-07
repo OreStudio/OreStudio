@@ -170,6 +170,52 @@ export const en: SourceCatalogue = {
             roles: 'Roles',
             noRole: 'No role',
         },
+        awaiting: {
+            title: 'Your account is waiting for approval',
+            lead:
+                'We accepted your identity. A person at {tenant} must decide what you may do ' +
+                'in ORE. Until they decide, your account holds nothing and this page is all ' +
+                'it can show you.',
+            since: 'We asked on',
+            until: 'The request lapses on',
+            untilNever: 'It waits for a decision and does not lapse.',
+            next:
+                'You can sign in and work in ORE as soon as somebody decides. Until then ' +
+                'every other page answers that you hold no access, which is the honest ' +
+                'answer rather than a fault.',
+            lapse:
+                'If nobody answers by that date, the request lapses. Sign in again to ask ' +
+                'once more.',
+            unreadable:
+                'We could not read your request just now, so the dates are missing. Try ' +
+                'again in a moment.',
+            decidedTitle: 'Your account was decided',
+            decidedLead:
+                'Somebody finished the decision on your account. Sign in again to use ORE.',
+            signInAgain: 'Sign in again',
+        },
+        signOff: {
+            title: 'Sign off a sign-up',
+            heading: 'Sign off {name}',
+            noLongerWaits: 'This account is not waiting for a decision.',
+            person: 'Who the person is',
+            personHint: 'What the provider proved when it named them, and when.',
+            stepPerson: 'The person',
+            stepAccess: 'The access',
+            stepRecord: 'The record',
+            stepReview: 'The review',
+            access: 'What the account starts with',
+            record: 'What the record keeps',
+            recordHint: 'The reason and the note outlive the account they are about.',
+            review: 'What approving writes',
+            reviewHint: 'Read your own answer before sending it.',
+            noPartiesHere:
+                'This tenant has no party to place a person in, so it cannot decide this account here.',
+            searchRoles: 'Search the roles',
+            roleGrants: 'what it grants',
+            back: 'Back',
+            next: 'Continue',
+        },
         person: {
             tabs: {
                 details: 'Details',
@@ -198,7 +244,7 @@ export const en: SourceCatalogue = {
                 'The grant is closed, not deleted, so who held the role and when stays on record.',
             waiting: {
                 badge: 'Pending',
-                banner: 'The person cannot sign in until you decide this sign-up.',
+                banner: '{name} cannot sign in until you decide this sign-up.',
                 review: 'Review',
                 dialogTitle: 'Sign off {name}',
                 evidence: 'How they registered',
@@ -981,10 +1027,6 @@ export const en: SourceCatalogue = {
         passwordInstead: 'or with credentials',
         providersUnreadable:
             'This deployment could not say which providers it offers. Sign in with a password, or reload the page.',
-        awaitingTitle: 'Account waiting for approval',
-        awaitingLead:
-            'Your sign-up waits for an administrator to approve it. Sign in again once it is approved.',
-        awaitingBack: 'Back to sign in',
         providerRefused: 'That sign-in did not finish. Try again, or ask an administrator.',
         server: 'Server',
         serverCpp: 'C++ server',

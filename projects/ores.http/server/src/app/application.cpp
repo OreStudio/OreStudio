@@ -300,11 +300,6 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
         service_nats, server.sessions(), [&server] { return server.verifier(); }, session_cookie);
     auth_sessions.register_routes(router, registry);
 
-    // The browser's own session routes, at the BFF's addresses, beside the door.
-    http::routes::iam::browser_session_routes browser_sessions(
-        service_nats, server.sessions(), [&server] { return server.verifier(); }, session_cookie);
-    browser_sessions.register_routes(router, registry);
-
     /*
      * The door to an account held elsewhere, at the BFF's addresses beside the
      * password one. It answers before there is a session, which is the point.
@@ -317,6 +312,15 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
      * asks for nothing.
      */
     ores::http::client::net::beast_transport provider_transport;
+
+    // The browser's own session routes, at the BFF's addresses, beside the door.
+    http::routes::iam::browser_session_routes browser_sessions(
+        service_nats,
+        server.sessions(),
+        [&server] { return server.verifier(); },
+        session_cookie,
+        &provider_transport);
+    browser_sessions.register_routes(router, registry);
     std::optional<ores::vault::client::bootstrap_credentials> vault_credentials;
     if (const auto consumer = ores::vault::client::consumer_from_environment()) {
         try {

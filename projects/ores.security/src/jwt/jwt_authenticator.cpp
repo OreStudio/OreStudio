@@ -222,6 +222,12 @@ std::expected<jwt_claims, jwt_error> jwt_authenticator::validate(const std::stri
                 decoded.get_payload_claim("acting_from_tenant_id").as_string();
         }
 
+        // Absent on every token but a waiting account's, so a reader that does
+        // not look for it is reading a session that was never narrower.
+        if (decoded.has_payload_claim("awaiting_authorisation"))
+            claims.awaiting_authorisation =
+                decoded.get_payload_claim("awaiting_authorisation").as_boolean();
+
         if (decoded.has_payload_claim("act"))
             claims.act = decoded.get_payload_claim("act").as_string();
         if (decoded.has_payload_claim("grant_id"))
@@ -356,6 +362,9 @@ jwt_authenticator::validate_allow_expired(const std::string& token) const {
         if (decoded.has_payload_claim("acting_from_tenant_id"))
             claims.acting_from_tenant_id =
                 decoded.get_payload_claim("acting_from_tenant_id").as_string();
+        if (decoded.has_payload_claim("awaiting_authorisation"))
+            claims.awaiting_authorisation =
+                decoded.get_payload_claim("awaiting_authorisation").as_boolean();
         if (decoded.has_payload_claim("act"))
             claims.act = decoded.get_payload_claim("act").as_string();
         if (decoded.has_payload_claim("grant_id"))
@@ -482,6 +491,12 @@ std::optional<std::string> jwt_authenticator::create_token(const jwt_claims& cla
             token = token.set_payload_claim(
                 "acting_from_tenant_id",
                 ::jwt::basic_claim<json_traits>(std::string(*claims.acting_from_tenant_id)));
+        }
+
+        if (claims.awaiting_authorisation) {
+            token = token.set_payload_claim(
+                "awaiting_authorisation",
+                ::jwt::basic_claim<json_traits>(json_traits::value_type(true)));
         }
 
         if (claims.act) {

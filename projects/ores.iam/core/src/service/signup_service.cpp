@@ -279,7 +279,8 @@ signup_result signup_service::register_external_user(const std::string& issuer,
                                                      const signup_destination& destination,
                                                      const std::string& actor,
                                                      bool signups_enabled,
-                                                     bool waits_for_approval) {
+                                                     bool waits_for_approval,
+                                                     const std::string& full_name) {
     ORES_LOG_SEV(lg(), info) << "First sign-in through " << issuer << ", registering an account";
 
     signup_result result;
@@ -395,6 +396,8 @@ signup_result signup_service::register_external_user(const std::string& issuer,
     new_account.id = id;
     new_account.username = username;
     new_account.email = email;
+    if (!full_name.empty())
+        new_account.full_name = full_name;
     new_account.account_status = account_status;
     new_account.change_reason_code = std::string{reason::codes::new_record};
     new_account.change_commentary = "Registered through " + issuer;

@@ -47,6 +47,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
  * whose type the layer has no codec for keeps its text, and the mapper converts
  * it.
  */
+// compass:except(wide_types/over_ceiling) expires=2027-05-18 approver=marco reason=the row is one message of one attempt with the object it is about and its code and its text and the data it names beside the audit tail and the tenant that holds it
 struct build_message_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_marketdata_build_messages_tbl";

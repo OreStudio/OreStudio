@@ -60,9 +60,47 @@ class ORES_IAM_CORE_EXPORT signup_approval {
 public:
     using context = ores::database::context;
 
+    /**
+     * @brief A waiting account's own situation, as the person is told it.
+     *
+     * The account's status is stated beside the request's, because the two can
+     * disagree for as long as a decision takes to reach the account: a request
+     * closed as approved beside an account that still waits is a person who
+     * should sign in again, not one who is still waiting.
+     */
+    struct waiting_facts {
+        std::string account_status;
+        std::string state_code;
+        int version = 0;
+        std::chrono::system_clock::time_point requested_at;
+        std::optional<std::chrono::system_clock::time_point> expires_at;
+    };
+
     signup_approval(signup_request_channel& channel,
                     const context& ctx,
                     ores::security::jwt::jwt_authenticator signer);
+
+    /**
+     * @brief What the person waiting is owed: the question asked about them,
+     * when it was asked, and when it lapses.
+     *
+     * A person who holds no permission must still learn their own situation,
+     * and this is the whole of it: the account's state, the state of the
+     * request that asks for a decision, and the two instants that give the wait
+     * a length and an end (Authorisation of an externally identified person).
+     * The read is not a decision and touches nothing.
+     *
+     * It is answered as the deployment, because the request belongs to the
+     * inbox and the person who is the subject of one is not the person who
+     * asked: the asker is the service account that registered them.
+     *
+     * @param tenant_ctx The tenant the waiting account belongs to.
+     * @param account_id The waiting account, which the caller has already
+     *                   established is the session's own.
+     * @return The facts, or nothing when no request about the account stands.
+     */
+    [[nodiscard]] std::optional<waiting_facts>
+    read_waiting_facts(const context& tenant_ctx, const boost::uuids::uuid& account_id);
 
     /**
      * @brief Whether the installation enforces approvals, asked of the inbox.

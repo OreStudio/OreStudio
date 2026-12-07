@@ -253,6 +253,13 @@ void account_operations_operations_commands::register_commands(cli::Menu& root_m
         "decide-sign-up <account_id> <decision> <party_ids> <role_ids> <change_reason_code> "
         "<change_commentary>");
 
+    menu->Insert(
+        "my-sign-up",
+        [&session](std::ostream& out, std::vector<std::string> args) {
+            process_my_sign_up(std::ref(out), std::ref(session), std::move(args));
+        },
+        "my-sign-up");
+
     ores::shell::app::insert_menu(root_menu, std::move(menu));
 }
 
@@ -1600,6 +1607,58 @@ void account_operations_operations_commands::process_decide_sign_up(
             out, session, std::string(req.nats_subject), req);
     } else {
         result = do_request<ores::iam::messaging::decide_sign_up_response>(
+            out, session, std::string(req.nats_subject), req);
+    }
+    if (!result)
+        return;
+
+    out << ores::utility::codec::wire_traits<std::remove_cvref_t<decltype(*result)>>::write_json(
+               *result)
+        << std::endl;
+}
+
+void account_operations_operations_commands::process_my_sign_up(
+    std::ostream& out, nats_client& session, const std::vector<std::string>& args) {
+    ORES_LOG_SEV(lg(), debug) << "Initiating my-sign-up request.";
+
+    using request_type = ores::iam::messaging::my_sign_up_request;
+
+    // Whether the command presents a token is the protocol's own statement, so
+    // a message that establishes the session is never asked for one.
+    if constexpr (request_type::requires_session) {
+        if (!session.is_logged_in()) {
+            fail(out) << "You must be logged in to run my-sign-up." << std::endl;
+            return;
+        }
+    }
+
+    const std::vector<flag_spec> specs{};
+    const auto parsed = parse_args(args, specs);
+    if (!parsed) {
+        fail(out) << parsed.error() << std::endl;
+        return;
+    }
+
+    constexpr std::size_t positional_count = 0;
+    if (parsed->positionals.size() != positional_count) {
+        fail(out) << "Expected " << positional_count << " arguments, got "
+                  << parsed->positionals.size() << "." << std::endl;
+        return;
+    }
+
+    request_type req;
+    try {
+    } catch (const std::exception& e) {
+        fail(out) << e.what() << std::endl;
+        return;
+    }
+
+    std::optional<ores::iam::messaging::my_sign_up_response> result;
+    if constexpr (request_type::requires_session) {
+        result = do_auth_request<ores::iam::messaging::my_sign_up_response>(
+            out, session, std::string(req.nats_subject), req);
+    } else {
+        result = do_request<ores::iam::messaging::my_sign_up_response>(
             out, session, std::string(req.nats_subject), req);
     }
     if (!result)

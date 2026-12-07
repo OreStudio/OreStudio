@@ -1571,3 +1571,101 @@ from here is what the registrar subscribes with.
 :PROPERTIES:
 :cpp_type: std::string
 :END:
+
+** my_sign_up_request
+:PROPERTIES:
+:subject: iam.v1.ops.my_sign_up
+:response: my_sign_up_response
+:http_route: true
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the signed-in person may know about their own sign-up.
+ *
+ * An account that waits for a decision holds no permission, so it cannot read
+ * an approval request the way a decider does. It must still learn its own
+ * situation -- that its identity was accepted, since when it waits and until
+ * when -- which is the whole of what such an account may see. The read takes no
+ * input because the subject is the session: an operation that named the
+ * account would be an oracle into other people's applications.
+ *
+ * It answers about the account the session names and nothing else, so it needs
+ * no permission. Every other read refuses by the ordinary rule, because the
+ * account holds no role.
+ */
+#+end_src
+
+** my_sign_up_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the read could not answer, when it could not.
+ *
+ * A person with no sign-up behind them is answered as missing rather than
+ * refused: they are signed in, and the fact that no question was ever asked
+ * about them is the answer to the question they asked.
+ */
+#+end_src
+
+*** account_status
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The account's own status: @c pending while it waits, @c active once
+ * a person decided.
+ *
+ * It travels beside the request's state because the two can disagree for as
+ * long as a decision takes to reach the account, and a person whose request
+ * closed as approved reads that they should sign in again.
+ */
+#+end_src
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Where the request stands: @c waiting for as long as nobody answered.
+ */
+#+end_src
+
+*** requested_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When somebody was asked, as a wire timestamp.
+ *
+ * It is what gives the wait a length: a person told when the question was put
+ * can tell whether they have waited a day or a fortnight.
+ */
+#+end_src
+
+*** expires_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When the question lapses unanswered, as a wire timestamp, or empty
+ * when it does not.
+ *
+ * It is what gives the wait an end, and it is the fact that turns a passive
+ * screen into one a person can act on: knowing the window, they may ask the
+ * tenant's administrator or wait.
+ */
+#+end_src

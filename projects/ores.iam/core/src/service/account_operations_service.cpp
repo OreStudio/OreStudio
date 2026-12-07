@@ -18,6 +18,7 @@
  *
  */
 #include "ores.iam.core/service/account_operations_service.hpp"
+#include "ores.database/repository/unit_of_work.hpp"
 #include "ores.dq.api/domain/change_reason_constants.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
 #include "ores.iam.core/repository/account_signup_request_repository.hpp"
@@ -312,8 +313,23 @@ void account_operations_service::delete_account(const boost::uuids::uuid& accoun
         throw std::invalid_argument("Account does not exist");
     }
 
-    // Perform bitemporal soft delete (sets valid_to = current_timestamp)
-    account_repo_.remove(ctx_, boost::uuids::to_string(account_id));
+    /*
+     * The links go with the account. A link to an account that is gone signs
+     * nobody in, and it is worse than a row nobody can explain: the pair it
+     * names is unique, so a person who registered, was removed and signs in
+     * again would be refused for a pair that no account holds. The refusal a
+     * decider gives removes both for the same reason, and this is the other
+     * door to the same state.
+     */
+    ores::database::repository::unit_of_work work(ctx_);
+    const auto& tx = work.ctx();
+    repository::external_identity_repository links;
+    for (const auto& link : links.read_latest(tx)) {
+        if (link.account_id == account_id)
+            links.remove(tx, boost::uuids::to_string(link.id));
+    }
+    account_repo_.remove(tx, boost::uuids::to_string(account_id));
+    work.commit();
 
     ORES_LOG_SEV(lg(), info) << "Successfully deleted account: "
                              << boost::uuids::to_string(account_id);
@@ -1509,17 +1525,29 @@ account_operations_service::decide_sign_up(const boost::uuids::uuid& account_id,
 
     const auto actor = ctx_.actor();
 
+    /*
+     * The decision is one write, however many parts it has. An approval that
+     * wrote the parties and failed before the status would leave an account
+     * that is authorised in part, and a refusal that deleted the account and
+     * failed before the link would leave a link that signs nobody in. So the
+     * parts share a transaction, and a failure between them writes none of
+     * them (Account lifecycle).
+     */
+    ores::database::repository::unit_of_work work(ctx_);
+    const auto& tx = work.ctx();
+
     if (decision == "refuse") {
         /*
          * A refusal leaves nothing of the account behind. The link goes with it: a
          * link to a deleted account signs nobody in and is a row nobody can explain.
          */
         repository::external_identity_repository links;
-        for (const auto& link : links.read_latest(ctx_)) {
+        for (const auto& link : links.read_latest(tx)) {
             if (link.account_id == account_id)
-                links.remove(ctx_, boost::uuids::to_string(link.id));
+                links.remove(tx, boost::uuids::to_string(link.id));
         }
-        account_repo_.remove(ctx_, id);
+        account_repo_.remove(tx, id);
+        work.commit();
         ORES_LOG_SEV(lg(), info) << "Refused the account " << id;
         return {.outcome = ores::utility::domain::outcome::ok,
                 .code = "refused",
@@ -1528,11 +1556,11 @@ account_operations_service::decide_sign_up(const boost::uuids::uuid& account_id,
     }
 
     boost::uuids::string_generator sg;
-    repository::account_party_repository parties(ctx_);
+    repository::account_party_repository parties(tx);
     for (const auto& party_id : party_ids) {
         domain::account_party membership;
         membership.version = 0;
-        membership.tenant_id = ctx_.tenant_id().to_string();
+        membership.tenant_id = tx.tenant_id().to_string();
         membership.account_id = account_id;
         membership.party_id = sg(party_id);
         membership.modified_by = actor;
@@ -1542,7 +1570,7 @@ account_operations_service::decide_sign_up(const boost::uuids::uuid& account_id,
         parties.write(membership);
     }
 
-    service::authorization_service authorization(ctx_);
+    service::authorization_service authorization(tx);
     for (const auto& role_id : role_ids) {
         authorization.assign_role(
             account_id, sg(role_id), actor, change_commentary, change_reason_code);
@@ -1553,7 +1581,8 @@ account_operations_service::decide_sign_up(const boost::uuids::uuid& account_id,
     account.change_commentary = change_commentary;
     account.modified_by = actor;
     account.performed_by = actor;
-    account_repo_.write(ctx_, account);
+    account_repo_.write(tx, account);
+    work.commit();
 
     ORES_LOG_SEV(lg(), info) << "Approved the account " << id << " with " << party_ids.size()
                              << " party(s) and " << role_ids.size() << " role(s)";

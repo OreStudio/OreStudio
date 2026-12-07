@@ -195,6 +195,56 @@ TEST_CASE("a_first_sign_in_through_a_provider_registers_an_account", "[service]"
 }
 
 /**
+ * The name the provider stated is the account's full name, so a decider reads
+ * who asks rather than an address, and a provider that stated none leaves it
+ * empty rather than inventing one.
+ */
+TEST_CASE("a_first_sign_in_records_the_name_the_provider_stated", "[service]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    auto ctx = ores::testing::make_generation_context(h);
+    const auto provider = make_provider(ctx, h.context());
+    const auto party = make_party(ctx, h.context(), h.tenant_id());
+    const auto role = make_role(ctx, h.context());
+    const signup_destination destination{.party_id = party, .role_id = role};
+
+    std::shared_ptr<authorization_service> auth;
+    auto sut = make_registration(h.context(), auth);
+
+    const auto named = sut.register_external_user(provider.issuer,
+                                                  "subject-named",
+                                                  provider.id,
+                                                  unique_registration_name() + "@example.com",
+                                                  destination,
+                                                  h.db_user(),
+                                                  true,
+                                                  false,
+                                                  "Ada Lovelace");
+    const auto unnamed = sut.register_external_user(provider.issuer,
+                                                    "subject-unnamed",
+                                                    provider.id,
+                                                    unique_registration_name() + "@example.com",
+                                                    destination,
+                                                    h.db_user(),
+                                                    true,
+                                                    false);
+    REQUIRE(named.success);
+    REQUIRE(unnamed.success);
+
+    account_repository accounts;
+    const auto with_name =
+        accounts.read_latest(h.context(), boost::uuids::to_string(named.account_id));
+    const auto without_name =
+        accounts.read_latest(h.context(), boost::uuids::to_string(unnamed.account_id));
+    REQUIRE(with_name.size() == 1);
+    REQUIRE(without_name.size() == 1);
+    ORES_LOG_SEV(lg, info) << "Recorded the name " << with_name.front().full_name;
+    CHECK(with_name.front().full_name == "Ada Lovelace");
+    CHECK(without_name.front().full_name.empty());
+}
+
+/**
  * A callback that arrives twice registers one account and writes one link: the
  * pair names an account, so the second answer names the same one.
  */

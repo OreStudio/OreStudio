@@ -248,6 +248,48 @@ void signup_approval::raise(const context& tenant_ctx,
     }
 }
 
+std::optional<signup_approval::waiting_facts>
+signup_approval::read_waiting_facts(const context& tenant_ctx, const boost::uuids::uuid& account_id) {
+    repository::account_repository accounts;
+    const auto rows = accounts.read_latest(tenant_ctx, boost::uuids::to_string(account_id));
+    if (rows.empty())
+        return std::nullopt;
+
+    /*
+     * The request that asks the question is the one the person is told about.
+     * An open one is that request; where none is open the newest is the record
+     * of what was asked, and a decision that closed it is what the person is
+     * owed in place of a wait.
+     */
+    const auto asked = details(tenant_ctx, account_id);
+    if (asked.empty())
+        return std::nullopt;
+
+    const auto token = service_token(tenant_ctx);
+    std::optional<request_state> standing;
+    for (const auto& row : asked) {
+        const auto state = channel_.state(token, row.request_id);
+        if (!state) {
+            ORES_LOG_SEV(signup_approval_lg(), warn)
+                << "The request " << boost::uuids::to_string(row.request_id)
+                << " that names the account " << boost::uuids::to_string(account_id)
+                << " could not be read, so the wait is stated without it.";
+            continue;
+        }
+        standing = state;
+        if (is_open(state->state_code))
+            break;
+    }
+    if (!standing)
+        return std::nullopt;
+
+    return waiting_facts{.account_status = rows.front().account_status,
+                         .state_code = standing->state_code,
+                         .version = standing->version,
+                         .requested_at = standing->requested_at,
+                         .expires_at = standing->expires_at};
+}
+
 account_operations_service::sign_up_decision
 signup_approval::decide(const context& tenant_ctx,
                         const std::string& caller_token,

@@ -211,6 +211,15 @@ asio::awaitable<server_status> status_of(settings s) {
     return check(std::move(s));
 }
 
+/// What an answer cost, as the model server reports it while it streams.
+struct answer_tally final {
+    std::uint32_t first_token_ms = 0;
+    std::uint32_t prompt_tokens = 0;
+    std::uint32_t generated_tokens = 0;
+    double tokens_per_second = 0;
+    std::string finish_reason;
+};
+
 struct answer_stream::exchange {
     exchange(const asio::any_io_executor& on,
              settings s,
@@ -247,11 +256,7 @@ struct answer_stream::exchange {
     bool ended = false;
     std::string out;
     std::string answer;
-    std::uint32_t first_token_ms = 0;
-    std::uint32_t prompt_tokens = 0;
-    std::uint32_t generated_tokens = 0;
-    double tokens_per_second = 0;
-    std::string finish_reason;
+    answer_tally tally;
 };
 
 answer_stream::answer_stream(settings server,
@@ -444,7 +449,7 @@ void answer_stream::exchange::take_lines() {
                                  boost::json::serialize(boost::json::object{{"text", reasoning}}));
                 } else if (!content.empty()) {
                     if (answer.empty())
-                        first_token_ms = static_cast<std::uint32_t>(
+                        tally.first_token_ms = static_cast<std::uint32_t>(
                             std::chrono::duration_cast<std::chrono::milliseconds>(
                                 std::chrono::steady_clock::now() - asked)
                                 .count());
@@ -454,22 +459,22 @@ void answer_stream::exchange::take_lines() {
                 }
             }
             if (const auto reason = text_of(choice, "finish_reason"); !reason.empty())
-                finish_reason = reason;
+                tally.finish_reason = reason;
         }
         if (const auto* timings = root.if_contains("timings"); timings && timings->is_object()) {
-            prompt_tokens = count_of(timings->as_object(), "prompt_n");
-            generated_tokens = count_of(timings->as_object(), "predicted_n");
+            tally.prompt_tokens = count_of(timings->as_object(), "prompt_n");
+            tally.generated_tokens = count_of(timings->as_object(), "predicted_n");
             if (const auto* rate = timings->as_object().if_contains("predicted_per_second");
                 rate && rate->is_number())
-                tokens_per_second = rate->to_number<double>();
+                tally.tokens_per_second = rate->to_number<double>();
         }
         // The usage chunk carries the whole prompt's length; timings.prompt_n
         // counts only the tokens this request evaluated after a cache reuse.
         if (const auto* usage = root.if_contains("usage"); usage && usage->is_object()) {
             if (const auto tokens = count_of(usage->as_object(), "prompt_tokens"); tokens > 0)
-                prompt_tokens = tokens;
+                tally.prompt_tokens = tokens;
             if (const auto tokens = count_of(usage->as_object(), "completion_tokens"); tokens > 0)
-                generated_tokens = tokens;
+                tally.generated_tokens = tokens;
         }
     }
     text.erase(0, start);
@@ -488,12 +493,12 @@ void answer_stream::exchange::finish() {
                  boost::json::serialize(
                      boost::json::object{{"cited", boost::json::value_from(named.cited)},
                                          {"dropped", boost::json::value_from(named.dropped)},
-                                         {"finishReason", finish_reason},
-                                         {"firstTokenMs", first_token_ms},
+                                         {"finishReason", tally.finish_reason},
+                                         {"firstTokenMs", tally.first_token_ms},
                                          {"totalMs", total_ms},
-                                         {"promptTokens", prompt_tokens},
-                                         {"generatedTokens", generated_tokens},
-                                         {"tokensPerSecond", tokens_per_second},
+                                         {"promptTokens", tally.prompt_tokens},
+                                         {"generatedTokens", tally.generated_tokens},
+                                         {"tokensPerSecond", tally.tokens_per_second},
                                          {"contextTokens", server.context_tokens}}));
     ended = true;
 }

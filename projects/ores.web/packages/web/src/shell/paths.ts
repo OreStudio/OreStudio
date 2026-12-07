@@ -59,6 +59,7 @@ export const PATHS = {
     housekeepingTables: '/operations/housekeeping/tables',
     housekeepingCapacity: '/operations/housekeeping/capacity',
     authorisationQueue: '/operations/authorisation-queue',
+    fixingsManager: '/operations/fixings-manager',
     synthetic: '/market-data/synthetic',
     publishedCurves: '/market-data/published-curves',
     publications: '/market-data/publications',

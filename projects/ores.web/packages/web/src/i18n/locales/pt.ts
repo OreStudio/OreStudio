@@ -1965,6 +1965,83 @@ const pt: SourceCatalogue = {
         },
     },
     operations: {
+        fixingsManager: {
+            title: 'Gestão de fixings',
+            lead: 'Aquilo em que as operações desta parte fixam quando a parte decidiu: um dia que a plataforma não declarou, ou um valor que os termos da operação indicam. Uma segunda pessoa autoriza cada fixing nos pedidos.',
+            stateFixing: 'Declarar um fixing',
+            waiting: {
+                one: '{count} pedido aguarda uma segunda pessoa: {byClass}. A pessoa que pediu não pode aprovar.',
+                other: '{count} pedidos aguardam uma segunda pessoa: {byClass}. A pessoa que pediu não pode aprovar.',
+            },
+            allAssetClasses: 'Todas as classes de ativos',
+            groups: {
+                all: 'Todos',
+                waiting: 'A aguardar',
+                in_force: 'Em vigor',
+                ended: 'Terminados',
+            },
+            find: 'Procurar um índice, um dia, uma pessoa',
+            none: 'Esta parte não declarou nenhum fixing. As suas operações fixam no que a plataforma declara.',
+            noneShown: 'Nenhum fixing corresponde a estas escolhas.',
+            noPlatformDay: 'sem dia',
+            withdrawalWaits: 'Uma retirada aguarda uma segunda pessoa',
+            openRequest: 'Abrir o pedido',
+            withdraw: 'Retirar',
+            columns: {
+                fixing: 'Fixing',
+                assetClass: 'Classe',
+                day: 'Dia',
+                value: 'Valor da parte',
+                platformValue: 'Valor da plataforma',
+                state: 'Estado',
+                stated: 'Declarado',
+                reason: 'Motivo',
+            },
+            state: {
+                waiting: 'Aguarda uma segunda pessoa',
+                held: 'Suspenso',
+                in_force: 'Em vigor',
+                in_force_by_policy: 'Em vigor, pela política do inquilino',
+                overridden: 'Substituído',
+                out_of_force: 'Fora de vigor',
+                declined: 'Recusado',
+                withdrawn: 'Retomado',
+                expired: 'Expirado',
+            },
+            legendInForce:
+                'Em vigor é o valor que as operações desta parte leem para o dia. Um fixing que aguarda não está em vigor.',
+            legendEnded:
+                'Substituído: uma declaração posterior do mesmo dia substituiu-o. Fora de vigor: uma retirada aprovada terminou-o. Recusado, retomado e expirado nunca entraram em vigor.',
+            legendPlatform:
+                'O valor da plataforma é o que um publicador declarou para o dia. Esta página lê-o e nunca o altera.',
+            stateDialog: {
+                title: 'Declarar um fixing',
+                fixing: 'Fixing',
+                day: 'Dia',
+                value: 'Valor',
+                valueHint: 'Um número decimal, como 0.0425',
+                valueNotDecimal: 'Indique o valor como número decimal, como 0.0425.',
+                reason: 'Motivo',
+                chooseReason: 'Escolher um motivo',
+                explanation: 'Explicação',
+                explanationHint: 'De onde veio o valor',
+                effect: 'Quando uma segunda pessoa aprovar, as operações desta parte fixam neste valor para o dia. Não chega a nenhuma outra parte, e o valor da plataforma não muda.',
+                submit: 'Pedir autorização',
+                another: 'Outro fixing, pelo seu endereço',
+                address: 'Endereço',
+                addressHint:
+                    'Por exemplo oresmd://ir/GBP?type=fixing&index=ibor&name=SONIA&tenor=1M',
+                addressNotOne:
+                    'Escreva o endereço assim: oresmd://, a classe de ativos, e depois o resto.',
+            },
+            withdrawDialog: {
+                title: 'Pedir a retirada de um fixing',
+                reason: 'Motivo',
+                explanation: 'Explicação',
+                effect: 'O fixing fica em vigor até uma segunda pessoa aprovar. O dia passa então a ler o que lia antes: o fixing anterior desta parte, o valor da plataforma, ou nada.',
+                submit: 'Pedir a retirada',
+            },
+        },
         authorisationQueue: {
             title: 'Fila de autorização operacional',
             allStates: 'Todos os estados',
@@ -2443,6 +2520,9 @@ const pt: SourceCatalogue = {
             authorisationQueue: 'Fila de autorização operacional',
             authorisationQueueBody:
                 'As operações que aguardam as operações de mercado, segundo o trabalho que dão e o estado da sua autorização.',
+            fixingsManager: 'Gestão de fixings',
+            fixingsManagerBody:
+                'Os fixings que esta parte declarou para as suas próprias operações, o estado de cada um, e o valor da plataforma ao lado.',
             feeds: 'Fluxos de dados de mercado',
             feedsBody:
                 'Cada fluxo que o serviço de dados de mercado executa, o estado do seu adaptador, e o que serve e recusa.',

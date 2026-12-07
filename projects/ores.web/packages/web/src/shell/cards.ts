@@ -403,6 +403,14 @@ export const CARDS = {
         permission: 'trading::trade_summaries:read',
         screenTitleKey: 'operations.authorisationQueue.title',
     },
+    fixingsManager: {
+        titleKey: 'operations.screens.fixingsManager',
+        bodyKey: 'operations.screens.fixingsManagerBody',
+        to: PATHS.fixingsManager,
+        icon: 'record',
+        permission: 'marketdata::party_fixings:read',
+        screenTitleKey: 'operations.fixingsManager.title',
+    },
     services: {
         titleKey: 'operations.screens.services',
         bodyKey: 'operations.screens.servicesBody',
@@ -647,6 +655,7 @@ export const AREA_CARDS = {
     marketdata: MARKETDATA_GROUPS.flatMap((group): readonly CardId[] => group.cards),
     operations: [
         'authorisationQueue',
+        'fixingsManager',
         'services',
         'grid',
         'bus',

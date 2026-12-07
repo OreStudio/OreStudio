@@ -79,6 +79,7 @@ import { ServicesPage } from './operations/ServicesPage.js';
 import { ConnectivityPage } from './marketdata/ConnectivityPage.js';
 import { IdentityShapePage, IdentityShapesPage } from './marketdata/IdentityShapesPage.js';
 import { FixingObservationsPage } from './marketdata/FixingObservationsPage.js';
+import { FixingsManagerPage } from './operations/FixingsManagerPage.js';
 import { FixingSeriesPage } from './marketdata/FixingSeriesPage.js';
 import { MarketDataFeedsPage } from './operations/MarketDataFeedsPage.js';
 import { PublicRatesPage } from './marketdata/PublicRatesPage.js';
@@ -994,6 +995,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <AuthorisationQueuePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.fixingsManager}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <FixingsManagerPage />
                     ),
                     'workspace',
                 )}

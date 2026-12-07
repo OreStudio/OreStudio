@@ -22,6 +22,7 @@
 #include "ores.marketdata.service/app/produced_object_reader.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <algorithm>
+#include <chrono>
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 #include <utility>
@@ -35,7 +36,11 @@ using ores::marketdata::messaging::fx_vol_missing_pillar;
 using ores::marketdata::messaging::fx_vol_pillar_fit;
 using ores::marketdata::messaging::fx_vol_violation;
 using ores::marketdata::messaging::list_produced_objects_request;
+using ores::marketdata::messaging::produced_build_message;
 using ores::marketdata::messaging::produced_object;
+using ores::marketdata::service::app::last_build_measure;
+using ores::marketdata::service::app::messages_after;
+using ores::marketdata::service::app::recorded_build_message;
 using ores::marketdata::service::app::derived_kind;
 using ores::marketdata::service::app::page_of_produced_objects;
 using ores::marketdata::service::app::produced_asset_class;
@@ -482,4 +487,89 @@ TEST_CASE("a page counts the objects by health and each measure, whatever health
     REQUIRE(butterfly != page.measure_counts.end());
     CHECK(butterfly->stated == 2);
     CHECK(butterfly->not_green == 1);
+}
+
+namespace {
+
+using namespace std::chrono_literals;
+
+const std::chrono::system_clock::time_point set_in_use{std::chrono::sys_days{2026y / 12 / 7}};
+
+produced_build_message attempt(std::string severity,
+                               std::chrono::system_clock::time_point at,
+                               std::string text = "No curve of TRY is published.") {
+    return {.severity = std::move(severity),
+            .at = at,
+            .step = "apply",
+            .code = severity == "error" ? "refused" : "deferred",
+            .text = std::move(text)};
+}
+
+}
+
+TEST_CASE("an attempt before the set in use is not a message of the object",
+          produced_object_tags) {
+    const std::vector<recorded_build_message> last{
+        {.message = attempt("error", set_in_use - 1h), .as_of = set_in_use}};
+
+    CHECK(messages_after(last, set_in_use, set_in_use).empty());
+    CHECK(messages_after(last, set_in_use - 2h, set_in_use).size() == 1);
+}
+
+TEST_CASE("an attempt at an older market instant than the set in use is not a message of the object",
+          produced_object_tags) {
+    const std::vector<recorded_build_message> last{
+        {.message = attempt("error", set_in_use + 1h), .as_of = set_in_use - 24h}};
+
+    CHECK(messages_after(last, set_in_use, set_in_use).empty());
+    CHECK(messages_after(last, set_in_use, set_in_use - 24h).size() == 1);
+}
+
+TEST_CASE("an object whose last build was refused is red, and states the reason",
+          produced_object_tags) {
+    auto facts = curve_facts(curve_pillars());
+    facts.built_at = set_in_use;
+    facts.messages = {attempt("error", set_in_use + 1h)};
+
+    const auto object = produced_object_of(facts);
+
+    CHECK(object.own_health == "red");
+    REQUIRE(object.messages.size() == 1);
+    CHECK(object.messages.front().text == "No curve of TRY is published.");
+    const auto stated = std::ranges::find_if(
+        object.measures, [](const auto& measure) { return measure.code == last_build_measure; });
+    REQUIRE(stated != object.measures.end());
+    CHECK(stated->grade == "red");
+}
+
+TEST_CASE("an object whose last build waits on an input is amber", produced_object_tags) {
+    auto facts = curve_facts(curve_pillars());
+    facts.messages = {attempt("warning", set_in_use + 1h, "The inputs have not arrived.")};
+
+    const auto object = produced_object_of(facts);
+
+    CHECK(object.own_health == "amber");
+}
+
+TEST_CASE("an object with no message of a build states no measure of its last build",
+          produced_object_tags) {
+    const auto object = produced_object_of(curve_facts(curve_pillars()));
+
+    CHECK(object.messages.empty());
+    CHECK(std::ranges::none_of(object.measures, [](const auto& measure) {
+        return measure.code == last_build_measure;
+    }));
+}
+
+TEST_CASE("a refused build makes an object red that states no other measure",
+          produced_object_tags) {
+    produced_object_facts facts{.kind = derived_kind::fx_forward,
+                                .name = "EUR/TRY",
+                                .subject_id = "EUR/TRY",
+                                .party_id = "party-1"};
+    CHECK(produced_object_of(facts).own_health == "none");
+
+    facts.messages = {attempt("error", set_in_use + 1h)};
+
+    CHECK(produced_object_of(facts).own_health == "red");
 }

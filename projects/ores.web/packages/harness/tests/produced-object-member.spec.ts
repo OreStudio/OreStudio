@@ -42,15 +42,15 @@ async function expectSelected(page: Page, name: string): Promise<void> {
 test('the old address of the curve analytics opens the Shape tab of the curve of the party', async ({
     page,
 }) => {
-    await page.goto('/market-data/curve-analytics?curve=TRY-TLREF&m=forward');
+    await page.goto('/market-data/curve-analytics?curve=EUR-ESTR&m=forward');
     await expect(page).toHaveURL(
-        /\/market-data\/published-curves\/TRY-TLREF\?party=ACMCOR&tab=shape&m=forward$/,
+        /\/market-data\/published-curves\/EUR-ESTR\?party=ACMCOR&tab=shape&m=forward$/,
     );
     await expectSelected(page, 'Shape');
 });
 
 test('the Shape tab of a curve holds the analytics of its blueprint', async ({ page }) => {
-    await page.goto('/market-data/published-curves/TRY-TLREF?party=ACMCOR&tab=shape');
+    await page.goto('/market-data/published-curves/EUR-ESTR?party=ACMCOR&tab=shape');
     await expect(page.getByRole('heading', { name: 'Curve analytics' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Market pillars' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Bootstrapped curve' })).toBeVisible();

@@ -425,6 +425,15 @@ const producedRefSchema = z
         inUse: r.in_use,
     }));
 
+/** One message of the last attempt to build an object that moved no set. */
+const producedMessageSchema = z.object({
+    severity: z.enum(['error', 'warning']),
+    at: z.string().default(''),
+    step: z.string().default(''),
+    code: z.string().default(''),
+    text: z.string().default(''),
+});
+
 /** One curve, ladder or surface in use, with its health and what it inherits. */
 const producedObjectSchema = z
     .object({
@@ -451,6 +460,7 @@ const producedObjectSchema = z
                 }),
             )
             .default([]),
+        messages: z.array(producedMessageSchema).default([]),
     })
     .transform((o) => ({
         kind: o.kind,
@@ -467,6 +477,7 @@ const producedObjectSchema = z
         measures: o.measures,
         inputs: o.inputs,
         inherited: o.inherited,
+        messages: o.messages,
     }));
 
 /** A page of produced objects, with the counts of the whole set the filters select. */
@@ -516,6 +527,7 @@ export type ProducedHealth = z.infer<typeof producedHealthSchema>;
 export type ProducedKind = z.infer<typeof producedKindSchema>;
 export type ProducedAssetClass = z.infer<typeof producedAssetClassSchema>;
 export type ProducedMeasure = z.infer<typeof producedMeasureSchema>;
+export type ProducedMessage = z.infer<typeof producedMessageSchema>;
 export type ProducedRef = z.infer<typeof producedRefSchema>;
 export type ProducedObject = z.infer<typeof producedObjectSchema>;
 export type ProducedObjects = z.infer<typeof producedObjectsSchema>;

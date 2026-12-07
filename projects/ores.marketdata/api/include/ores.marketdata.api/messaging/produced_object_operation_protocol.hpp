@@ -126,6 +126,34 @@ struct produced_inherited_issue {
 };
 
 /**
+ * @brief One message of the last attempt to build an object.
+ */
+struct produced_build_message {
+    /**
+     * @brief `error` for a build that was refused, `warning` for one that waits on an input.
+     */
+    std::string severity;
+    /**
+     * @brief The instant of the attempt.
+     */
+    std::chrono::system_clock::time_point at;
+    /**
+     * @brief The step of the lifecycle that said it: `raise` or `apply`.
+     */
+    std::string step;
+    /**
+     * @brief The stable name of the message: `refused` or `deferred`.
+     */
+    std::string code;
+    /**
+     * @brief The text a person reads.
+     */
+    std::string text;
+
+    friend bool operator==(const produced_build_message&, const produced_build_message&) = default;
+};
+
+/**
  * @brief One produced object in use, with the health of its build.
  */
 struct produced_object {
@@ -187,6 +215,11 @@ struct produced_object {
      * @brief The faults the object takes from what it reads, at any depth.
      */
     std::vector<produced_inherited_issue> inherited;
+    /**
+     * @brief The messages of the last attempt to build the object, when it came after the set in
+     * use and moved no set. Empty otherwise.
+     */
+    std::vector<produced_build_message> messages;
 
     friend bool operator==(const produced_object&, const produced_object&) = default;
 };
@@ -357,6 +390,24 @@ struct list_produced_objects_response {
 }
 
 /**
+ * @brief The members of produced_build_message, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_build_message>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"severity", &produced_build_message::severity},
+        ::ores::utility::codec::field{"at", &produced_build_message::at},
+        ::ores::utility::codec::field{"step", &produced_build_message::step},
+        ::ores::utility::codec::field{"code", &produced_build_message::code},
+        ::ores::utility::codec::field{"text", &produced_build_message::text},
+    };
+}
+
+/**
  * @brief The members of produced_object, named as the wire names them and in the order
  * the type declares them.
  *
@@ -381,6 +432,7 @@ struct list_produced_objects_response {
         ::ores::utility::codec::field{"measures", &produced_object::measures},
         ::ores::utility::codec::field{"inputs", &produced_object::inputs},
         ::ores::utility::codec::field{"inherited", &produced_object::inherited},
+        ::ores::utility::codec::field{"messages", &produced_object::messages},
     };
 }
 
@@ -502,6 +554,16 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::produced_inherited_issue& v);
     static ores::marketdata::messaging::produced_inherited_issue
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_build_message> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_build_message& v);
+    static ores::marketdata::messaging::produced_build_message read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_build_message& v);
+    static ores::marketdata::messaging::produced_build_message
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

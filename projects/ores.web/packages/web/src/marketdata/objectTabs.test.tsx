@@ -50,6 +50,7 @@ function object(name: string, health: ProducedHealth, own = health): ProducedObj
         measures: [],
         inputs: [],
         inherited: [],
+        messages: [],
     };
 }
 
@@ -216,7 +217,42 @@ describe('the Building it tab', () => {
         expect(page).toContain('Worst jump of the forward rate');
         expect(page).toContain('from TRY-TLREF');
         expect(page).not.toContain('Age of the oldest input');
-        expect(page).toContain('A build does not record its messages yet.');
+        expect(page).toContain('The last build of this object left no message.');
+    });
+
+    it('lists the messages of the last build: severity, instant, step, code and text', () => {
+        const page = draw('building', [
+            {
+                ...ladder,
+                messages: [
+                    {
+                        severity: 'error',
+                        at: '2026-12-07T10:15:00Z',
+                        step: 'apply',
+                        code: 'refused',
+                        text: 'No curve of TRY is published at or before the as-of.',
+                    },
+                    {
+                        severity: 'warning',
+                        at: '2026-12-07T10:15:00Z',
+                        step: 'other_step',
+                        code: 'deferred',
+                        text: 'The inputs have not arrived.',
+                    },
+                ],
+            },
+        ]);
+
+        expect(page).toContain('Messages of the last build');
+        expect(page).toContain('Error');
+        expect(page).toContain('Apply of the request');
+        expect(page).toContain('Refused');
+        expect(page).toContain('No curve of TRY is published at or before the as-of.');
+        expect(page).toContain('Warning');
+        expect(page).toContain('Deferred');
+        expect(page).toContain('other_step');
+        expect(page).toContain('2026');
+        expect(page).not.toContain('The last build of this object left no message.');
     });
 
     it('says no measure is red or amber for a green object', () => {

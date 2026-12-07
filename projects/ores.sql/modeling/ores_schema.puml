@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-859 tables in 23 groups.
+860 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -881,6 +881,7 @@ end note
 
 entity "marketdata" as marketdata {
   ores_marketdata_adapters_tbl
+  ores_marketdata_build_messages_tbl
   ores_marketdata_composite_inputs_tbl
   ores_marketdata_composites_tbl
   ores_marketdata_curve_publishes_tbl
@@ -926,7 +927,7 @@ entity "marketdata" as marketdata {
 }
 note bottom of marketdata
 Market Data (Quotes, Fixings, Series)
-43 tables — ores_schema.marketdata.puml
+44 tables — ores_schema.marketdata.puml
 end note
 
 entity "ore" as ore {

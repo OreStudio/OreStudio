@@ -43,6 +43,10 @@ TEST_CASE("ores::marketdata::messaging::produced_inherited_issue", "[codec][roun
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_inherited_issue>();
 }
 
+TEST_CASE("ores::marketdata::messaging::produced_build_message", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_build_message>();
+}
+
 TEST_CASE("ores::marketdata::messaging::produced_object", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_object>();
 }

@@ -100,6 +100,32 @@ export interface ProducedInheritedIssue {
 }
 
 /**
+ * @brief One message of the last attempt to build an object.
+ */
+export interface ProducedBuildMessage {
+    /**
+     * @brief `error` for a build that was refused, `warning` for one that waits on an input.
+     */
+    severity: string;
+    /**
+     * @brief The instant of the attempt.
+     */
+    at: string;
+    /**
+     * @brief The step of the lifecycle that said it: `raise` or `apply`.
+     */
+    step: string;
+    /**
+     * @brief The stable name of the message: `refused` or `deferred`.
+     */
+    code: string;
+    /**
+     * @brief The text a person reads.
+     */
+    text: string;
+}
+
+/**
  * @brief One produced object in use, with the health of its build.
  */
 export interface ProducedObject {
@@ -161,6 +187,10 @@ export interface ProducedObject {
      * @brief The faults the object takes from what it reads, at any depth.
      */
     inherited: ProducedInheritedIssue[];
+    /**
+     * @brief The messages of the last attempt to build the object, when it came after the set in use and moved no set. Empty otherwise.
+     */
+    messages: ProducedBuildMessage[];
 }
 
 /**

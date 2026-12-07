@@ -79,6 +79,8 @@
 \ir ./marketdata_fx_forward_publishes_drop.sql
 \ir ./marketdata_curve_publishes_notify_trigger_drop.sql
 \ir ./marketdata_curve_publishes_drop.sql
+\ir ./marketdata_build_messages_notify_trigger_drop.sql
+\ir ./marketdata_build_messages_drop.sql
 -- The act every publish row names, dropped after the rows that name it.
 \ir ./marketdata_publications_notify_trigger_drop.sql
 \ir ./marketdata_publications_drop.sql

@@ -61,7 +61,7 @@ test('an amber curve of Market health opens on its Dashboard, and its tabs open'
     await expect(page.getByRole('heading', { name: 'Read by', exact: true })).toBeVisible();
 
     await page.getByRole('tab', { name: 'Building it', exact: true }).click();
-    await expect(page.getByText('A build does not record its messages yet.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Messages of the last build' })).toBeVisible();
 
     await page.getByRole('tab', { name: 'Shape', exact: true }).click();
     await expectSelected(page, 'Shape');

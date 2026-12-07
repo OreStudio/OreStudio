@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/record-the-rules-quantlib-generates
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ Every date generation rule and every case that proves it is recorded, with the e
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -42,9 +42,19 @@ Every date generation rule and every case that proves it is recorded, with the e
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The record is one knowledge page, because the later tasks and any reader of the
+engine need the same statement of the rules. The page is
+[[id:C4B7F6A6-C3C6-4A2B-BE48-D5C9EF11E333][Schedule Generation in QuantLib: Rules, Edge Cases and Test Oracle]].
+
+1. Read the source in the Engine checkout the calendar port already cites:
+   =QuantLib/ql/time/schedule.cpp=, =schedule.hpp=, =dategenerationrule.hpp=,
+   =calendar.cpp=, =QuantLib/test-suite/schedule.cpp= and
+   =OREData/ored/portfolio/schedule.cpp=.
+2. State the construction as phases in the order the constructor runs them, and
+   draw them.
+3. Name each rule with what it generates, what it refuses and its use.
+4. Map each test case to the behaviour it proves.
+5. Cite the ORE defaults by file and line.
 
 * Measurements
 
@@ -58,9 +68,32 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Cases in QuantLib's schedule suite | 28 | =grep -c BOOST_AUTO_TEST_CASE QuantLib/test-suite/schedule.cpp= | Engine =c3ffbae78=, QuantLib =a092efc5b= (1.42.1) |
+| Pairs in the three credit grids | 66, 72, 60 | =sed -n '504,571p;589,662p;681,741p'= of the same file, counted per range with =grep -c 'make_pair(Date'= | as above |
+| Rule names ORE's parser accepts | 12 of 17 | read of =OREData/ored/utilities/parsers.cpp:365= against =dategenerationrule.hpp:40= | as above |
+| Rules stated by the ORE samples in this tree | Forward 2444, Backward 1024, CDS2015 130, Zero 21, TwentiethIMM 4, LastWednesday 2, CDS 2 | =grep -rhno -i '<Rule>[A-Za-z0-9]*</Rule>' external/ore=, then sorted and counted | =9c0fbdb3f9= |
 
 * Notes
+
+- The Engine checkout read is =~/Vault/Development/ORE/Engine=. The path
+  =Engine.remote= that the calendar port names does not exist on this machine.
+- Three findings change what the later tasks must do.
+  - Generation is not free of the calendar. QuantLib drops a candidate that
+    adjusts to the day of the last kept date, and the comparison is sequential.
+    The task "Generate unadjusted dates in bulk" can keep its arithmetic free of
+    the calendar only if the task "Construct a schedule from its rules" applies
+    this filter before it adds stubs.
+  - The cases need five calendars. The quant component ports TARGET and the
+    weekends-only calendar. Japan and the United States government bond calendar
+    are not ported, and cases 3, 6 to 10, 23, 25, 26 and 27 need them.
+  - No case asserts a rule that names a weekday or a business day of the month.
+    Those rules have no oracle in the suite.
+- The samples in this tree state three rules in 3489 of 3627 rule blocks:
+  Forward, Backward and Zero. This supports an order of work, and it is a
+  proposal for the later tasks: these three rules first, the credit rules next,
+  and the weekday rules last or not at all.
+- A null effective date reads QuantLib's global evaluation date. The engine
+  must refuse it.
 
 * Test Scenarios
 
@@ -86,3 +119,22 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The rules and the cases are recorded in
+[[id:C4B7F6A6-C3C6-4A2B-BE48-D5C9EF11E333][Schedule Generation in QuantLib: Rules, Edge Cases and Test Oracle]], with one
+diagram of the seven phases of construction.
+
+- Every rule of the enumeration is named with what it generates, what stub dates
+  it refuses and its use. Three uses are recorded as not stated by the source.
+- Each of the 28 cases is mapped to the behaviour it proves, with its line and
+  its inputs.
+- End-of-month placement, contraction, and the order of adjustment and
+  contraction are stated as behaviour.
+- The ORE defaults are cited by file and line: calendar, convention, termination
+  convention, rule, end-of-month flag, and the quarterly months of the credit
+  rules.
+
+Nothing was executed against QuantLib. The page is a reading of the source, and
+it says where the reading stopped: the copy was not compared with upstream, the
+ISDA document behind the credit grids was not read, and nothing places the
+dates of the rule =NthBusinessDay= in the constructor.

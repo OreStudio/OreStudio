@@ -21,11 +21,11 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Seven tasks recorded, from the rules QuantLib generates through the calendar masks and the generator to the stored dates and the batch cost. Nothing is implemented yet. |
+| Now           | The rules and the 28 cases are recorded on a knowledge page. No engine code exists yet. |
 | Waiting on    | Nothing.                               |
-| Next          | Start the first task: record the rules and the cases that prove them. |
+| Next          | Represent a calendar as business-day masks. The cases need Japan and the United States government bond calendar, which are not ported. |
 | Last touched  | 2026-12-05                               |
 
 * Acceptance
@@ -50,7 +50,7 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:D3A5A84A-C8AC-4131-9904-22C7571DDE08][Record the rules QuantLib generates, and the cases that prove them]] | BACKLOG | | | QuantLib states its schedule behaviour as four files and asserts it in one test suite. Nothing records which rule each case proves, so a port has no map to follow and no oracle to fail against. |
+| [[id:D3A5A84A-C8AC-4131-9904-22C7571DDE08][Record the rules QuantLib generates, and the cases that prove them]] | DONE | 2026-12-07 | 2026-12-07 | QuantLib states its schedule behaviour as four files and asserts it in one test suite. Nothing records which rule each case proves, so a port has no map to follow and no oracle to fail against. |
 | [[id:B78BE75C-0191-4FF9-98A0-B3EBBDDE6D3B][Represent a calendar as business-day masks]] | BACKLOG | | | Deciding whether a date is a business day is a lookup today, and one leg's schedule asks it thousands of times. Nothing represents a calendar in a form that answers many dates in one pass. |
 | [[id:4781803B-153E-4B15-8888-A98D66D6B3C5][Generate unadjusted dates in bulk]] | BACKLOG | | | Date generation is arithmetic until a calendar touches it: a start, a tenor and a rule generate every unadjusted date with no calendar read. Nothing generates them for many legs at once. |
 | [[id:99CF9F81-A973-452A-ABD0-E4E91DA72C85][Construct a schedule from its rules]] | BACKLOG | | | A schedule is generation, then adjustment, then contraction: adjusting can break monotonicity near the end and QuantLib contracts the dates back. Nothing in the tree does the three together. |

@@ -8,7 +8,7 @@
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-the-health-view-and-the-lists-of-the-latent-market
-#+pr:
+#+pr: 5480
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5480][#5480]] | [marketdata] Count the produced objects by health and serve them to the web |
 
 * Review
 

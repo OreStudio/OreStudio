@@ -533,7 +533,7 @@ export function FixingsManagerPage(): ReactNode {
 
     const choose = (name: string, value: string) => {
         const next = new URLSearchParams(params);
-        if (value === '' || value === 'all') {
+        if (value === '') {
             next.delete(name);
         } else {
             next.set(name, value);
@@ -595,7 +595,7 @@ export function FixingsManagerPage(): ReactNode {
                         <Choice
                             key={one}
                             pressed={group === one}
-                            onClick={() => choose('show', one)}
+                            onClick={() => choose('show', one === 'all' ? '' : one)}
                         >
                             {t(`operations.fixingsManager.groups.${one}`)}
                         </Choice>

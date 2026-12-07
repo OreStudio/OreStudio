@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/represent-a-calendar-as-business-day-masks
-#+pr:
+#+pr: 5494
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -117,7 +117,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5494][#5494]] | [analytics] Represent a calendar as a mask and adjust dates in bulk |
 
 * Review
 

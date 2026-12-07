@@ -19,6 +19,7 @@
  */
 #include "ores.analytics.quant/service/calendar_arithmetic.hpp"
 #include "ores.analytics.quant/service/business_day_adjustment.hpp"
+#include "ores.analytics.quant/service/month_shift.hpp"
 #include <stdexcept>
 #include <string>
 
@@ -59,21 +60,10 @@ year_month_day calendar_arithmetic::add_period(year_month_day date, date_period 
             return year_month_day{sys_days{date} + days{n}};
         case period_unit::week:
             return year_month_day{sys_days{date} + weeks{n}};
-        case period_unit::month: {
-            // The clamp is explicit because `date + months` yields an invalid
-            // day when the target month is shorter. It happens once, against
-            // the total, so 31 January plus two months is 31 March.
-            const auto shifted = date + months{n};
-            if (!shifted.ok())
-                return last_calendar_day(shifted);
-            return shifted;
-        }
-        case period_unit::year: {
-            const auto shifted = date + years{n};
-            if (!shifted.ok())
-                return last_calendar_day(shifted);
-            return shifted;
-        }
+        case period_unit::month:
+            return shift_months(date, n);
+        case period_unit::year:
+            return shift_months(date, 12 * n);
         case period_unit::none:
             throw std::invalid_argument("A period with no unit has no length");
     }

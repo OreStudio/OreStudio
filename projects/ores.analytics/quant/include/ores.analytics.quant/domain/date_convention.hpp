@@ -22,6 +22,7 @@
 
 #include "ores.analytics.quant/export.hpp"
 #include <compare>
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -90,6 +91,23 @@ struct date_period final {
     }
 
     friend bool operator==(const date_period&, const date_period&) = default;
+};
+
+/**
+ * @brief The direction a schedule's dates are generated in -- QuantLib's
+ * @c DateGeneration::Rule, restricted to the rules this engine generates.
+ *
+ * The direction decides where a period shorter than the tenor falls: at the
+ * start when the dates are counted back from the end, and at the end when
+ * they are counted on from the start.
+ */
+enum class date_generation_rule : std::uint8_t {
+    /// Counted back from the termination date; a short period falls first.
+    backward,
+    /// Counted on from the effective date; a short period falls last.
+    forward,
+    /// The effective date and the termination date and nothing between.
+    zero,
 };
 
 /**

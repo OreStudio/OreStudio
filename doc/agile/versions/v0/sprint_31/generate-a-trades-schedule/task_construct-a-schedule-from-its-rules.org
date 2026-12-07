@@ -62,6 +62,17 @@ task and name that file in the Command column.
 
 * Notes
 
+- The code is a standard-library extension in the data-oriented form the
+  story's Decisions state: algorithms over caller-owned ranges of =sys_days=,
+  a struct of arrays in, flat columns out, no allocation per leg.
+- Compose the existing =calendar_arithmetic= functions; add a schedule module
+  beside it and no second =adjust= or =advance=.
+- Widen =advance= with the end-of-month convention and the branch for an
+  unadjusted convention on a last calendar day, and keep its callers and its
+  24 test cases passing.
+- Write the tests from the case table of
+  [[id:C4B7F6A6-C3C6-4A2B-BE48-D5C9EF11E333][Schedule Generation in QuantLib: Rules, Edge Cases and Test Oracle]].
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

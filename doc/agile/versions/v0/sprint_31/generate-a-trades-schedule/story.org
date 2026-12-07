@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :schedule:quant:calendar:date:sprint_31:v0:
 #+created: 2026-12-05
-#+updated: 2026-12-05
+#+updated: 2026-12-07
 #+environment: clever_dijkstra
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -26,7 +26,7 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 | Now           | The rules and the 28 cases are recorded on a knowledge page. No engine code exists yet. |
 | Waiting on    | Nothing.                               |
 | Next          | Represent a calendar as business-day masks. The cases need Japan and the United States government bond calendar, which are not ported. |
-| Last touched  | 2026-12-05                               |
+| Last touched  | 2026-12-07                               |
 
 * Acceptance
 
@@ -43,6 +43,9 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
   the source it reproduces, as =quantlib_calendar_rulesets= already is.
 - What the engine produces can be stored as the rows a fixings manager reads,
   with the provenance of the schedule and the horizon it was computed over.
+- The engine is written as extensions of the standard library: algorithms over
+  ranges of dates that own no memory, in the form of =<algorithm>= and
+  =<chrono>=, so one call dates the legs of many trades.
 - The batch path is measured and held: a stated number of legs per second,
   asserted by a performance test that fails when the cost regresses.
 
@@ -59,6 +62,48 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 | [[id:6AF15AC5-4C78-4D7F-BA40-BC86E5019347][Hold the batch cost of a schedule run]] | BACKLOG | | | A bulk engine is only bulk if its cost is held. Nothing states how many legs a second a schedule run must sustain, or that the path stays allocation-free per leg, so a regression would reach a release rather than a test. |
 
 * Decisions
+
+- *Extend the date code that exists; write no second copy.* The quant component
+  already transcribes QuantLib's date arithmetic, and the store already holds
+  the tables a schedule is written to. Each task below extends the named code.
+  A task that finds it needs a function that exists calls it or widens it, and
+  says so in its plan.
+
+  | What exists | Where | The task that extends it |
+  |-------------+-------+--------------------------|
+  | =add_period=, =adjust=, =advance=, =is_end_of_month=, =last_business_day=, =nth_weekday=, the IMM dates | =ores.analytics.quant= =service/calendar_arithmetic= | Generate unadjusted dates; Construct a schedule |
+  | The five conventions and =date_period= | =ores.analytics.quant= =domain/date_convention= | All tasks; no second enumeration |
+  | Holidays per calendar with a weekend mask, and =is_business_day_batch= | =ores.analytics.quant= =domain/business_day_calendar_set= | Represent a calendar as masks |
+  | Holidays of a rule set over a range of years | =ores.analytics.quant= =service/calendar_rule_engine= | Represent a calendar as masks |
+  | TARGET, weekends only, United States settlement, South Africa | =ores.analytics.quant= =service/quantlib_calendar_rulesets= | Represent a calendar as masks, which adds Japan and the United States government bond calendar here |
+  | =instrument_schedules= and =instrument_schedule_dates= | =ores.trading= models and tables | Store the dates |
+  | =ores_trading_swap_fixing_days_fn=, whose rule arm yields no date yet | =ores.sql= =trading_fixing_days_functions_create.sql= | Store the dates |
+
+- *The engine is a set of standard-library extensions, shaped for many trades in
+  one call.* It is a numerical kernel, which is regime 1 of
+  [[id:BBD43BF2-9FEE-42B0-A667-9468AF759DC2][Data-Oriented Design in ORE Studio]], and it meets that regime's checklist.
+  - Each operation is a free function template in the form of the standard
+    algorithms. It is constrained by concepts, reads ranges, writes through an
+    output range or iterator that the caller owns, and returns where it stopped.
+    It allocates nothing and holds no state.
+  - Dates are =std::chrono= types. The hot arrays hold =std::chrono::sys_days=,
+    which is one integer, and a calendar field such as a month is derived only
+    where a rule needs it. =year_month_day= stays at the boundary.
+  - A batch of legs is a struct of arrays: one range per rule input, aligned by
+    index. The answer is flat: one range of dates and one range of offsets, one
+    offset per leg.
+  - The existing single-date functions of =calendar_arithmetic= stay. They are
+    the scalar form that other components call, and they are the oracle the
+    batch form is tested against. A batch algorithm and its scalar form share
+    one implementation of each rule.
+  - No virtual call, no lock and no allocation occurs per leg or per date. The
+    task that holds the batch cost asserts this.
+
+- *Two gaps in the existing arithmetic are closed in place.* =advance= takes no
+  end-of-month convention, and its month-end step always adjusts by preceding.
+  The QuantLib version recorded by the first task takes the convention and has
+  a separate branch for an unadjusted convention on a last calendar day. The
+  task that constructs a schedule widens =advance= and keeps its callers.
 
 * Out of scope
 

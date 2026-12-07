@@ -64,8 +64,12 @@ constexpr std::size_t col_fits = 10;
 constexpr std::size_t col_violations = 11;
 constexpr std::size_t col_missing = 12;
 
-/// The most sets in use one read grades. A tenant holds far fewer.
+/// The most sets in use one read grades. A read that reaches it is refused,
+/// because a page cut from part of the sets states a total that is not true.
 constexpr std::size_t read_bound = 5000;
+
+/// The most objects one page holds.
+constexpr std::uint32_t most_rows = 500;
 
 constexpr std::string_view health_none = "none";
 
@@ -365,13 +369,16 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
             return left < right;
         if (a.name != b.name)
             return a.name < b.name;
-        return a.party_id < b.party_id;
+        if (a.party_id != b.party_id)
+            return a.party_id < b.party_id;
+        return a.publish_id < b.publish_id;
     });
 
     messaging::list_produced_objects_response response;
     response.total = static_cast<std::uint32_t>(objects.size());
     const auto first = std::min<std::size_t>(request.offset, objects.size());
-    const auto count = std::min<std::size_t>(std::max(1U, request.limit), objects.size() - first);
+    const auto asked = std::clamp(request.limit, 1U, produced_objects::most_rows);
+    const auto count = std::min<std::size_t>(asked, objects.size() - first);
     response.objects.assign(
         std::make_move_iterator(objects.begin() + static_cast<long>(first)),
         std::make_move_iterator(objects.begin() + static_cast<long>(first + count)));
@@ -401,9 +408,9 @@ list_produced_objects(const ores::database::context& ctx,
             produced_objects::produced_object_reader_lg(),
             "Reading the produced objects of one kind");
         if (rows.size() >= produced_objects::read_bound)
-            ORES_LOG_SEV(produced_objects::produced_object_reader_lg(), warn)
-                << "The read of " << produced_kind_code(kind) << " stopped at its bound of "
-                << produced_objects::read_bound << " sets";
+            throw std::runtime_error("the tenant holds more " +
+                                     std::string(produced_kind_code(kind)) +
+                                     " sets in use than one read grades; name a party");
         for (const auto& r : rows)
             objects.push_back(produced_object_of(produced_objects::facts_of(kind, r)));
     }

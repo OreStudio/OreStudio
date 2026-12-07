@@ -200,3 +200,28 @@ TEST_CASE("the total counts the filtered set, and the page is the slice asked fo
     CHECK(beyond.total == 4);
     CHECK(beyond.objects.empty());
 }
+
+TEST_CASE("objects of one name and party page alike whatever order they are read in",
+          produced_object_tags) {
+    auto first = named("EURUSD", "green");
+    first.publish_id = "a";
+    auto second = named("EURUSD", "green");
+    second.publish_id = "b";
+
+    const auto forward = page_of_produced_objects({first, second}, {});
+    const auto backward = page_of_produced_objects({second, first}, {});
+    REQUIRE(forward.objects.size() == 2);
+    CHECK(forward.objects.front().publish_id == "a");
+    CHECK(backward.objects.front().publish_id == "a");
+}
+
+TEST_CASE("a page holds at most five hundred objects whatever the request asks",
+          produced_object_tags) {
+    std::vector<produced_object> objects;
+    for (int i = 0; i < 600; ++i)
+        objects.push_back(named("N" + std::to_string(i), "green"));
+
+    const auto response = page_of_produced_objects(objects, {.limit = 4000000000U});
+    CHECK(response.total == 600);
+    CHECK(response.objects.size() == 500);
+}

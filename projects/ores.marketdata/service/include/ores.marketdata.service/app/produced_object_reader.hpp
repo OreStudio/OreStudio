@@ -77,8 +77,9 @@ produced_object_of(const produced_object_facts& facts);
  * @brief The page a request asks for, of objects already read and graded.
  *
  * The objects are filtered by asset class, kind, health and name, ordered red
- * first, then amber, then none, then green, and by name within a health. The
- * total is the size of the filtered set.
+ * first, then amber, then none, then green, and by name, party and publish
+ * within a health, so two reads page alike. The total is the size of the
+ * filtered set. A page holds at most 500 objects.
  */
 ORES_MARKETDATA_SERVICE_EXPORT messaging::list_produced_objects_response
 page_of_produced_objects(std::vector<messaging::produced_object> objects,
@@ -89,7 +90,8 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
  *
  * Only the kinds the caller may read are read. The health is derived here and
  * is not stored, so the filter by health and the order are applied after the
- * read, on every set in use of the tenant.
+ * read, on every set in use of the tenant. A kind with more sets in use than
+ * one read grades is refused by a throw, and never answered in part.
  */
 ORES_MARKETDATA_SERVICE_EXPORT messaging::list_produced_objects_response
 list_produced_objects(const ores::database::context& ctx,

@@ -23,6 +23,7 @@
 #include "ores.http.api/oauth/client_document.hpp"
 #include "ores.http.client/net/transport.hpp"
 #include <chrono>
+#include <cstddef>
 #include <expected>
 #include <functional>
 #include <mutex>
@@ -40,6 +41,13 @@ struct oauth_client_registry_options final {
 
     /// The longest a document is kept, whatever its answer states.
     std::chrono::seconds longest_lifetime{std::chrono::hours(24)};
+
+    /**
+     * @brief The most documents kept at once. A client chooses its own
+     * identifier, so without a bound a caller that names many grows the
+     * registry; past it, the document that expires soonest makes room.
+     */
+    std::size_t most_kept = 1024;
 
     /**
      * @brief The bounds of the read. The document is small and the address is
@@ -80,6 +88,9 @@ private:
         std::chrono::steady_clock::time_point until;
     };
 
+    /// Drops what has expired, then what expires soonest until one more fits.
+    void make_room(std::chrono::steady_clock::time_point now);
+
     ores::http::client::net::transport& transport_;
     oauth_client_registry_options options_;
     std::mutex mutex_;
@@ -89,7 +100,7 @@ private:
 /**
  * @brief How long an answer with the =Cache-Control= value @p stated may be
  * kept: nothing for =no-store= or =no-cache=, its =max-age= when it states
- * one, and @p otherwise when it states neither.
+ * one, and @p otherwise when it states neither. Only whole directives count.
  */
 [[nodiscard]] std::chrono::seconds oauth_client_lifetime(std::string_view stated,
                                                          std::chrono::seconds otherwise);

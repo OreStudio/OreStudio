@@ -139,4 +139,52 @@ TEST_CASE("a_lifetime_is_read_from_the_cache_rule", "[oauth][client]") {
     CHECK(oauth_client_lifetime("no-store", 600s) == 0s);
     CHECK(oauth_client_lifetime("no-cache, max-age=120", 600s) == 0s);
     CHECK(oauth_client_lifetime("max-age=soon", 600s) == 600s);
+    CHECK(oauth_client_lifetime("max-age=0", 600s) == 0s);
+    CHECK(oauth_client_lifetime("private, must-revalidate, max-age=45", 600s) == 45s);
+    CHECK(oauth_client_lifetime("s-maxage=5, x-max-age=7, not-no-store", 600s) == 600s);
+    CHECK(oauth_client_lifetime("max-age=99999999999999999999999", 600s) > 24h);
+}
+
+TEST_CASE("a_document_is_read_only_when_it_is_served_as_json", "[oauth][client]") {
+    registry_fixture f;
+
+    f.transport.answer = response{200, "application/x-not-json", registry_document};
+    CHECK_FALSE(f.registry.find(registry_client_id).has_value());
+
+    f.transport.answer = response{200, "Application/JSON; charset=utf-8", registry_document};
+    CHECK(f.registry.find(registry_client_id).has_value());
+
+    f.transport.answer = response{200, "application/cimd+json", registry_document};
+    f.transport.answer->headers["cache-control"] = "no-store";
+    CHECK(f.registry.find(registry_client_id).has_value());
+}
+
+TEST_CASE("the_registry_keeps_no_more_documents_than_its_bound", "[oauth][client]") {
+    registry_transport transport;
+    std::chrono::steady_clock::time_point now{};
+    oauth_client_registry registry{
+        transport, oauth_client_registry_options{.most_kept = 2, .now = [&] { return now; }}};
+    const auto read = [&](const std::string& name) {
+        const auto id = "https://client.example/" + name;
+        transport.answer = response{200,
+                                    "application/json",
+                                    R"({"client_id":")" + id +
+                                        R"(","client_name":"Example",)"
+                                        R"("redirect_uris":["http://127.0.0.1/cb"]})"};
+        REQUIRE(registry.find(id).has_value());
+    };
+
+    read("first");
+    now += 1s;
+    read("second");
+    now += 1s;
+    read("third");
+    CHECK(transport.reads == 3);
+
+    read("second");
+    read("third");
+    CHECK(transport.reads == 3);
+
+    read("first");
+    CHECK(transport.reads == 4);
 }

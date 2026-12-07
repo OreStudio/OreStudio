@@ -85,6 +85,9 @@ TEST_CASE("a_client_document_that_breaks_a_rule_is_refused", "[oauth][client]") 
     CHECK(refused(client_document_with(R"("redirect_uris":[])")));
     CHECK(refused(client_document_with(R"("redirect_uris":["http://client.example/callback"])")));
     CHECK(refused(client_document_with(R"("redirect_uris":["custom:/callback"])")));
+    CHECK(refused(client_document_with(R"("redirect_uris":["https://user@client.example/cb"])")));
+    CHECK(refused(client_document_with(client_document_redirects +
+                                       R"(,"client_uri":"http://client.example")")));
     CHECK(refused(client_document_with(client_document_redirects + R"(,"client_secret":"s")")));
     CHECK(refused(client_document_with(client_document_redirects +
                                        R"(,"token_endpoint_auth_method":"private_key_jwt")")));
@@ -104,4 +107,13 @@ TEST_CASE("a_code_goes_only_to_an_address_the_document_states", "[oauth][client]
     CHECK_FALSE(oauth::allows_redirect(*known, "http://127.0.0.1:3000/other"));
     CHECK_FALSE(oauth::allows_redirect(*known, "http://localhost:3000/callback"));
     CHECK_FALSE(oauth::allows_redirect(*known, "https://attacker.example/callback"));
+}
+
+TEST_CASE("an_ipv6_loopback_address_matches_whatever_its_port", "[oauth][client]") {
+    const auto known = oauth::parse_client_document(
+        client_document_id, client_document_with(R"("redirect_uris":["http://[::1]:3000/cb"])"));
+    REQUIRE(known.has_value());
+
+    CHECK(oauth::allows_redirect(*known, "http://[::1]:49152/cb"));
+    CHECK_FALSE(oauth::allows_redirect(*known, "http://127.0.0.1:3000/cb"));
 }

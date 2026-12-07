@@ -65,7 +65,8 @@ client_identifier_refusal(std::string_view id);
  *
  * The document states =client_id=, equal to @p id character for character, a
  * =client_name=, and at least one redirect address, each https or http on the
- * loopback interface. It states no secret, and no way to authenticate at the
+ * loopback interface. A page of its own, when it states one, is an https
+ * address. It states no secret, and no way to authenticate at the
  * token endpoint other than =none=, because this server serves public clients.
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT std::expected<client, std::string>

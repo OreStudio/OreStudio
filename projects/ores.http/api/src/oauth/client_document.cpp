@@ -50,12 +50,15 @@ std::optional<loopback_address> as_loopback(std::string_view address) {
                             std::string(parsed->encoded_target())};
 }
 
-bool is_redirect_address(std::string_view address) {
-    if (as_loopback(address))
-        return true;
+/// Whether @p address is an https address with a host and no user or fragment.
+bool is_https_address(std::string_view address) {
     const auto parsed = boost::urls::parse_uri(address);
     return parsed && parsed->scheme() == "https" && !parsed->encoded_host().empty() &&
-           !parsed->has_fragment();
+           !parsed->has_userinfo() && !parsed->has_fragment();
+}
+
+bool is_redirect_address(std::string_view address) {
+    return as_loopback(address).has_value() || is_https_address(address);
 }
 
 std::string text_member(const json::object& object, std::string_view name) {
@@ -101,6 +104,8 @@ std::expected<client, std::string> parse_client_document(std::string_view id,
     if (read.name.empty())
         return std::unexpected("The client's document states no name.");
     read.uri = text_member(document, "client_uri");
+    if (document.contains("client_uri") && !is_https_address(read.uri))
+        return std::unexpected("The client's own page is not an https address.");
 
     if (document.contains("client_secret") || document.contains("client_secret_expires_at"))
         return std::unexpected("The client's document states a secret.");

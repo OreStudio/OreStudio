@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <vector>
 
 namespace ores::http::routes::iam {
 
@@ -33,29 +34,67 @@ std::string lowercase(std::string_view text) {
     return out;
 }
 
+std::string trimmed(std::string_view text) {
+    const auto first = text.find_first_not_of(" \t");
+    if (first == std::string_view::npos)
+        return {};
+    return std::string(text.substr(first, text.find_last_not_of(" \t") - first + 1));
+}
+
+/// The directives of a Cache-Control value, each in lower case and trimmed.
+std::vector<std::string> directives_of(std::string_view stated) {
+    std::vector<std::string> out;
+    while (!stated.empty()) {
+        const auto comma = stated.find(',');
+        out.push_back(lowercase(trimmed(stated.substr(0, comma))));
+        if (comma == std::string_view::npos)
+            break;
+        stated.remove_prefix(comma + 1);
+    }
+    return out;
+}
+
+/// Whether @p content_type names JSON: application/json, or a type ending +json.
+bool is_json(std::string_view content_type) {
+    const auto media = lowercase(trimmed(content_type.substr(0, content_type.find(';'))));
+    return media == "application/json" || media.ends_with("+json");
+}
+
 }
 
 std::chrono::seconds oauth_client_lifetime(std::string_view stated,
                                            std::chrono::seconds otherwise) {
-    const auto rule = lowercase(stated);
-    if (rule.find("no-store") != std::string::npos || rule.find("no-cache") != std::string::npos)
-        return std::chrono::seconds(0);
-    constexpr std::string_view name = "max-age=";
-    const auto at = rule.find(name);
-    if (at == std::string::npos)
-        return otherwise;
-    long long seconds = 0;
-    const auto* from = rule.data() + at + name.size();
-    const auto read = std::from_chars(from, rule.data() + rule.size(), seconds);
-    if (read.ec != std::errc{} || seconds < 0)
-        return otherwise;
-    return std::chrono::seconds(seconds);
+    auto lifetime = otherwise;
+    for (const auto& directive : directives_of(stated)) {
+        if (directive == "no-store" || directive == "no-cache")
+            return std::chrono::seconds(0);
+        constexpr std::string_view name = "max-age=";
+        if (!directive.starts_with(name))
+            continue;
+        const auto digits = std::string_view(directive).substr(name.size());
+        if (digits.empty() ||
+            !std::ranges::all_of(digits, [](unsigned char c) { return std::isdigit(c); }))
+            continue;
+        long long seconds = 0;
+        const auto read = std::from_chars(digits.data(), digits.data() + digits.size(), seconds);
+        // A number too large to read is a lifetime longer than any the registry keeps.
+        lifetime =
+            read.ec == std::errc{} ? std::chrono::seconds(seconds) : std::chrono::seconds::max();
+    }
+    return lifetime;
 }
 
 oauth_client_registry::oauth_client_registry(ores::http::client::net::transport& transport,
                                              oauth_client_registry_options options)
     : transport_(transport)
     , options_(std::move(options)) {}
+
+void oauth_client_registry::make_room(std::chrono::steady_clock::time_point now) {
+    std::erase_if(kept_, [&](const auto& entry) { return entry.second.until <= now; });
+    while (kept_.size() >= options_.most_kept && !kept_.empty())
+        kept_.erase(std::ranges::min_element(
+            kept_, {}, [](const auto& entry) { return entry.second.until; }));
+}
 
 std::expected<ores::http::oauth::client, std::string>
 oauth_client_registry::find(const std::string& id) {
@@ -79,7 +118,7 @@ oauth_client_registry::find(const std::string& id) {
     if (answer->status != 200)
         return std::unexpected("The client's document answered status " +
                                std::to_string(answer->status) + ".");
-    if (lowercase(answer->content_type).find("json") == std::string::npos)
+    if (!is_json(answer->content_type))
         return std::unexpected("The client's document is not served as JSON.");
 
     auto read = ores::http::oauth::parse_client_document(id, answer->body);
@@ -93,6 +132,7 @@ oauth_client_registry::find(const std::string& id) {
         options_.longest_lifetime);
     if (lifetime > std::chrono::seconds(0)) {
         const std::lock_guard lock(mutex_);
+        make_room(now);
         kept_.insert_or_assign(id, kept{.client = *read, .until = now + lifetime});
     }
     return read;

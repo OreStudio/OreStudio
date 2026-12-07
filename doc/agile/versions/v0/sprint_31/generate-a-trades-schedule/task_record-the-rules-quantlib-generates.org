@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
-#+updated: 2026-12-05
+#+updated: 2026-12-07
 #+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,7 +31,7 @@ Every date generation rule and every case that proves it is recorded, with the e
 | Now          | Nothing. |
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
-| Last touched | 2026-12-05                               |
+| Last touched | 2026-12-07                               |
 
 * Acceptance
 
@@ -75,8 +75,8 @@ task and name that file in the Command column.
 
 * Notes
 
-- The Engine checkout read is =~/Vault/Development/ORE/Engine=. The path
-  =Engine.remote= that the calendar port names does not exist on this machine.
+- The source read is the Engine commit and the QuantLib commit that the
+  Measurements table names.
 - Three findings change what the later tasks must do.
   - Generation is not free of the calendar. QuantLib drops a candidate that
     adjusts to the day of the last kept date, and the comparison is sequential.
@@ -116,7 +116,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The Result claims the ORE table cites the quarterly months | task doc | Accept | The claim is corrected: the months are in the rule table. |
+| 2 | A dangling sentence on the seed in the Adjustment section | knowledge page | Accept | The sentence now says which test it qualifies. |
+| 3 | Uncited entries in the column of uses | knowledge page | Accept | The column repeats the enumeration's comments, cited, and says where they state none. |
+| 4 | A private local path in the task notes | task doc | Accept | Replaced by a reference to the commits in Measurements. |
+| 5 | Stale dates in the task and the story | task doc, story | Accept | Set to 2026-12-07. |
 
 * Result
 
@@ -131,8 +135,8 @@ diagram of the seven phases of construction.
 - End-of-month placement, contraction, and the order of adjustment and
   contraction are stated as behaviour.
 - The ORE defaults are cited by file and line: calendar, convention, termination
-  convention, rule, end-of-month flag, and the quarterly months of the credit
-  rules.
+  convention, rule and end-of-month flag. The quarterly months of the credit
+  rules are named in the rule table.
 
 Nothing was executed against QuantLib. The page is a reading of the source, and
 it says where the reading stopped: the copy was not compared with upstream, the

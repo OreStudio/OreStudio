@@ -119,7 +119,9 @@ When the end-of-month flag is on and the seed is at or after the last /business/
 day of its month, each interior date is moved to the last calendar day of its
 month and then adjusted, by the end-of-month convention when one is stated and
 by the convention otherwise. In every other case each interior date is adjusted
-by the convention. Under the rules of the twentieth the seed is the first twentieth generated.
+by the convention. The seed in this test is the date that generation last started from. Under the
+rules of the twentieth, that date is the first twentieth generated and not the
+effective date.
 
 The test on the seed in this phase is weaker than the test in generation. A seed
 on the last business day of a month that is not its last calendar day generates
@@ -145,25 +147,27 @@ is an error.
 
 The enumeration at =dategenerationrule.hpp:40= names seventeen rules. All but
 =Backward=, =Forward= and =Zero= refuse the end-of-month flag
-(=schedule.cpp:271=). Stub dates are the first date and the next-to-last date.
+(=schedule.cpp:271=). Stub dates are the first date and the next-to-last date. The
+last column repeats the use that the comments of the enumeration state
+(=dategenerationrule.hpp:41-89=), and says so where they state none.
 
-| Rule | What it generates | Stub dates | Typical use |
+| Rule | What it generates | Stub dates | Use the source states |
 |------+-------------------+------------+-------------|
-| =Backward= | Dates from the termination date towards the effective date, so a stub falls at the start. | Allowed. | The builder's default; bonds and swaps with a short first period. |
-| =Forward= | Dates from the effective date towards the termination date, so a stub falls at the end. | Allowed. | The default of an ORE leg; swaps with a short last period. |
+| =Backward= | Dates from the termination date towards the effective date, so a stub falls at the start. | Allowed. | The default of =MakeSchedule= (=schedule.hpp:161=). |
+| =Forward= | Dates from the effective date towards the termination date, so a stub falls at the end. | Allowed. | The default of an ORE leg. |
 | =Zero= | The effective date and the termination date only. | Refused. | A zero-coupon leg. Chosen for any tenor of length zero. |
-| =ThirdWednesday= | Forward; interior dates on the third Wednesday of their month. | Each must be an IMM date. | Futures-aligned swaps. |
-| =ThirdWednesdayInclusive= | As =ThirdWednesday=, with the two end dates placed as well. | Refused as an unknown rule. | Contracts whose ends are IMM dates. |
-| =ThirdThursday=, =ThirdFriday= | Forward; interior dates on the third Thursday or Friday. | Each must be an IMM date. | Exchange-aligned schedules. |
-| =MondayAfterThirdFriday=, =TuesdayAfterThirdFriday= | Forward; interior dates on the Monday or Tuesday after the third Friday. | Each must be an IMM date. | Exchange-aligned schedules. |
+| =ThirdWednesday= | Forward; interior dates on the third Wednesday of their month. | Each must be an IMM date. | Not stated by the source. |
+| =ThirdWednesdayInclusive= | As =ThirdWednesday=, with the two end dates placed as well. | Refused as an unknown rule. | Not stated by the source. |
+| =ThirdThursday=, =ThirdFriday= | Forward; interior dates on the third Thursday or Friday. | Each must be an IMM date. | Not stated by the source. |
+| =MondayAfterThirdFriday=, =TuesdayAfterThirdFriday= | Forward; interior dates on the Monday or Tuesday after the third Friday. | Each must be an IMM date. | Not stated by the source. |
 | =LastWednesday= | Forward; interior dates on the last Wednesday of their month. | Refused. | Not stated by the source. |
 | =EighthBusinessDay= | Forward; interior dates on the eighth business day of their month. | Refused. | Not stated by the source. |
 | =NthBusinessDay= | Forward; the constructor places no date. | Refused. | Not stated by the source. |
 | =Twentieth= | Forward; the second date is the next twentieth of a month, and the termination date becomes one. | Refused. | Credit default swaps in emerging markets. |
 | =TwentiethIMM= | As =Twentieth=, on the twentieth of March, June, September and December. | Refused. | Credit default swaps. |
 | =OldCDS= | As =TwentiethIMM=; a first period under thirty calendar days is merged into the next, and the first date is not adjusted. | Refused. | The convention of credit default swaps before 2009. |
-| =CDS= | Starts at the twentieth of an IMM month at or before the effective date; the termination date is not adjusted. | Refused. | Credit default swaps from 2009. |
-| =CDS2015= | As =CDS= in the constructor; =cdsMaturity= rolls the maturity twice a year and not four times. | Refused. | Credit default swaps from December 2015. |
+| =CDS= | Starts at the twentieth of an IMM month at or before the effective date; the termination date is not adjusted. | Refused. | The standard for credit derivatives since the changes of 2009. |
+| =CDS2015= | As =CDS= in the constructor; =cdsMaturity= rolls the maturity twice a year and not four times. | Refused. | The standard for credit derivatives since 20 December 2015. |
 
 The entry for =NthBusinessDay= records an absence: the rule passes validation
 and the forward generation, and no branch of the constructor places its dates.

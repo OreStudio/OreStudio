@@ -141,13 +141,13 @@ screen under Operations and the rows split by asset class.
 | Step | Operation | Subject | Status |
 |------+-----------+---------+--------|
 | Open the fixings manager | the party's fixings with the state of each, for one asset class or every one | =marketdata.v1.ops.list_party_fixing_states=, =GET /api/party-fixings?asset_class== | exists |
-| Open the fixings manager | the platform's value beside each row | none | missing |
+| Open the fixings manager | the platform's value beside each row | the same read, in each row | exists |
 | Open a row | who authorised, replaced and withdrew, by name | the inbox's decisions | partial |
 | State a fixing, Override | the statement and its request, in one act | =marketdata.v1.ops.state_party_fixing=, =POST /api/party-fixings= | exists |
 | State a fixing | the fixing series a person may pick | =marketdata.v1.ops.list_fixing_series_summaries= | exists |
 | State a fixing | the reasons of the fixing category | the change reasons | exists |
 | A second person decides | approve or decline a request | the inbox's decide operation | exists |
-| A second person decides | the fixing a request details, on the request page | none | missing |
+| A second person decides | the fixing a request is about, in the queue and on the request page | =marketdata.v1.ops.list_party_fixing_subjects=, joined into =GET /api/requests= and =GET /api/requests/:id= | exists |
 | Ask for a fixing to leave force | the withdrawal and its request, in one act | =marketdata.v1.ops.withdraw_party_fixing=, =POST /api/party-fixings/withdraw= | exists |
 | Take a statement back | withdraw a request that waits | =inbox.v1.ops.withdraw_approval= | exists |
 
@@ -156,12 +156,6 @@ The three subjects of the market data service are defined by
 
 * What is missing
 
-- *The platform's value in the list.* The read of one day answers it, and the
-  list does not carry it. The list needs one column more. Until then the screen
-  would ask once per row.
-- *The fixing on the inbox's request page.* A decider sees the title of the
-  request and its reason. The page needs the kind's own panel, as a curve
-  publish request has, for both kinds.
 - *The names in a row's history.* The list carries when a fixing was authorised
   and which request withdraws it. Who decided is the inbox's to answer.
 - *The days the trades require.* No trade states a fixing schedule the platform

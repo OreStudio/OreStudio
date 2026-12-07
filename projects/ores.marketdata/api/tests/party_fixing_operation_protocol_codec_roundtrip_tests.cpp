@@ -64,3 +64,19 @@ TEST_CASE("ores::marketdata::messaging::list_party_fixing_states_response",
     ores::testing::check_wire_roundtrip<
         ores::marketdata::messaging::list_party_fixing_states_response>();
 }
+
+TEST_CASE("ores::marketdata::messaging::party_fixing_subject", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::party_fixing_subject>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_party_fixing_subjects_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_party_fixing_subjects_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_party_fixing_subjects_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_party_fixing_subjects_response>();
+}

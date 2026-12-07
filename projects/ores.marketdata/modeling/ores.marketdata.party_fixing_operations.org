@@ -441,6 +441,20 @@ list with the state of each row through the list message here.
  */
 #+end_src
 
+*** platform_value
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The platform's value of the same day, as a decimal string.
+ *
+ * Empty when no series the session sees holds the day, which is a day the party
+ * fixed and the platform did not.
+ */
+#+end_src
+
 ** list_party_fixing_states_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_party_fixing_states
@@ -513,5 +527,159 @@ list with the state of each row through the list message here.
 #+begin_src cpp :name comment
 /**
  * @brief The reason the list was refused. Empty on success.
+ */
+#+end_src
+
+** party_fixing_subject
+
+#+begin_src cpp :name comment
+/**
+ * @brief The fixing an approval request is about, as a decider reads it.
+ *
+ * A statement's request is about the fixing it states. A withdrawal's request is
+ * about the fixing it asks to take out of force, and carries its own reason and
+ * explanation beside that fixing's.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval request the subject answers.
+ */
+#+end_src
+
+*** fixing
+:PROPERTIES:
+:cpp_type: party_fixing_state
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The fixing the request is about, as the list states it.
+ *
+ * For a statement its request is the one asked about. For a withdrawal it is
+ * the request that states the fixing the withdrawal names.
+ */
+#+end_src
+
+*** party_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name of the party the fixing belongs to.
+ */
+#+end_src
+
+*** reads_value
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the day reads for the party now. Empty when nothing holds it.
+ */
+#+end_src
+
+*** reads_source
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whose value that is: party or platform. Empty when nothing holds the day.
+ */
+#+end_src
+
+*** withdrawal_reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the fixing is to leave force. Empty for a statement.
+ */
+#+end_src
+
+*** withdrawal_explanation
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The withdrawal's explanation. Empty for a statement.
+ */
+#+end_src
+
+** list_party_fixing_subjects_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.list_party_fixing_subjects
+:response: list_party_fixing_subjects_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for the fixing each request of a page is about.
+ *
+ * One read answers a page. A request of another kind, or about a fixing the
+ * session may not read, is answered no row.
+ */
+#+end_src
+
+*** request_ids
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval requests to answer.
+ */
+#+end_src
+
+** list_party_fixing_subjects_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The fixing of each request that has one.
+ */
+#+end_src
+
+*** subjects
+:PROPERTIES:
+:cpp_type: std::vector<party_fixing_subject>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One row for every request that is about a party fixing.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason the read was refused. Empty on success.
  */
 #+end_src

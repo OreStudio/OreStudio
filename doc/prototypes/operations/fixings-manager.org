@@ -115,9 +115,6 @@ the questions the first draft asked:
 
 - The rows, the people and the party are mock data. The acts change the rows in
   memory and nothing leaves the page.
-- *The platform's value beside each row.* The list the service answers does
-  not carry it yet. The read of one day does, so the list needs one column
-  more.
 - *The acts in order.* The row's detail draws who authorised, who replaced and
   who withdrew. The list carries the instant of the authorisation and the
   withdrawal's request; the names are the inbox's and are not read yet.

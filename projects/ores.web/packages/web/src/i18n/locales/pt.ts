@@ -406,6 +406,8 @@ const pt: SourceCatalogue = {
             'reporting.engine_settings_change': 'Alteração das definições de execução do motor',
             'reporting.eod_cut_authorisation': 'Autorização do corte de fim de dia',
             'reporting.ipv_cut_authorisation': 'Autorização do corte de verificação',
+            'marketdata.party_fixing': 'Fixing de uma parte',
+            'marketdata.party_fixing_withdrawal': 'Retirada de um fixing de uma parte',
         },
         bell: {
             label: 'Notificações, {count} por ler',
@@ -439,6 +441,43 @@ const pt: SourceCatalogue = {
             row: '{party} · com data de referência {asOf} · {points} pontos',
             summary: '{curve} de {party}, com data de referência {asOf}',
             approve: 'Aprovar a publicação',
+        },
+        partyFixing: {
+            subject: 'O fixing que este pedido autoriza',
+            withdrawalSubject: 'O fixing que este pedido retira',
+            party: 'Parte',
+            fixing: 'Fixing',
+            day: 'Dia',
+            value: 'Valor da parte',
+            platformValue: 'Valor da plataforma',
+            noPlatformDay: 'A plataforma não tem valor para este dia',
+            reads: {
+                label: 'O que o dia lê agora',
+                party: '{value}, valor próprio da parte',
+                platform: '{value}, valor da plataforma',
+            },
+            readsNothing: 'Nada: nenhum valor está em vigor para o dia',
+            statedBy: 'Declarado por',
+            reason: 'Motivo',
+            explanation: 'Explicação',
+            withdrawalReason: 'Motivo da retirada',
+            withdrawalExplanation: 'Explicação da retirada',
+            effect: 'Se aprovar, as operações de {party} fixam neste valor para o dia. O valor da plataforma não muda, e nenhuma outra parte é afetada.',
+            withdrawalEffect:
+                'Se aprovar, este fixing deixa de estar em vigor. O dia passa a ler o que lia antes: o fixing anterior da parte, o valor da plataforma, ou nada.',
+            row: '{party} · {day} · {value}',
+            statement: {
+                summary: '{party} fixa {day} em {value}',
+                approve: 'Autorizar o fixing',
+            },
+            withdrawal: {
+                summary: 'Retirar o fixing de {day} em {value} de {party}',
+                approve: 'Retirar o fixing',
+            },
+            noSubjectRefused:
+                'Este pedido é sobre o fixing de uma parte, e esta conta não pode ler os fixings das partes; por isso o seu assunto não é mostrado aqui. O pedido em si é válido.',
+            noSubjectMissing:
+                'Este pedido é sobre o fixing de uma parte, e o componente de dados de mercado não tem nenhum fixing que esta conta possa ler para ele. Nada foi encontrado para mostrar; nada foi recusado.',
         },
         cutAuthorisation: {
             subject: 'O corpo que este pedido autoriza',

@@ -39,7 +39,7 @@
 
 begin;
 
-select plan(24);
+select plan(29);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -362,6 +362,53 @@ select throws_ok(
     '23514',
     null,
     'a value that is not a number is refused at the write');
+
+-- The platform's value stands beside the party's in the list.
+select is(
+    (select string_agg(right(request_id::text, 4) || '=' || coalesce(platform_value, 'no day'),
+                       ',' order by request_id)
+       from ores_marketdata_party_fixings_fn(ores_utility_system_tenant_id_fn(),
+            '00000000-0000-0000-0000-0000000a0bad')),
+    '7001=no day,7002=0.0425,7003=no day',
+    'each listed fixing states the platform''s value of its day, or that it holds none');
+
+-- What a decider reads of a request: the fixing it is about.
+create or replace function pg_temp.subjects(p_requests uuid[]) returns text as $$
+    select coalesce(
+        string_agg(right(asked_request_id::text, 4) || ':' || kind_code || ' of ' ||
+                   right(request_id::text, 4) || ' ' || fixing_date || ' ' || value ||
+                   ' ' || state || ' platform=' || coalesce(platform_value, 'none') ||
+                   ' reads=' || coalesce(reads_source || ':' || reads_value, 'none') ||
+                   coalesce(' because ' || withdrawal_reason_code, ''),
+                   '; ' order by asked_request_id),
+        'none')
+    from ores_marketdata_party_fixing_subjects_fn(ores_utility_system_tenant_id_fn(), p_requests);
+$$ language sql;
+
+select is(pg_temp.subjects(array['00000000-0000-0000-0000-0000000a7002']::uuid[]),
+    '7002:marketdata.party_fixing of 7002 2031-01-05 0.0419 withdrawn platform=0.0425 reads=platform:0.0425',
+    'a statement''s request is about the fixing it states, beside what the day reads now');
+
+select is(pg_temp.subjects(array['00000000-0000-0000-0000-0000000a8001']::uuid[]),
+    '8001:marketdata.party_fixing_withdrawal of 7003 2031-03-05 0.0433 out_of_force platform=none reads=none because fixing.stated_in_error',
+    'a withdrawal''s request is about the fixing it names, with the withdrawal''s own reason');
+
+select is(
+    (select count(*)::int
+       from ores_marketdata_party_fixing_subjects_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000a7001', '00000000-0000-0000-0000-0000000a8002',
+                  '00000000-0000-0000-0000-0000000a9999']::uuid[])),
+    2,
+    'one read answers a page of requests, and a request of another kind is answered nothing');
+
+select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0cab}', true);
+
+select is(pg_temp.subjects(array['00000000-0000-0000-0000-0000000a7002',
+                                 '00000000-0000-0000-0000-0000000a8001']::uuid[]),
+    'none',
+    'a session that works in another party reads the fixing of neither request');
+
+select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0bad,00000000-0000-0000-0000-0000000a0bee,00000000-0000-0000-0000-0000000a0cab}', true);
 
 select * from finish();
 

@@ -188,6 +188,13 @@ export interface PartyFixingState {
      * @brief The state of that request: waiting, held or approved. Empty when none.
      */
     withdrawal_state: string;
+    /**
+     * @brief The platform's value of the same day, as a decimal string.
+     *
+     * Empty when no series the session sees holds the day, which is a day the party
+     * fixed and the platform did not.
+     */
+    platform_value: string;
 }
 
 /**
@@ -222,10 +229,80 @@ export interface ListPartyFixingStatesResponse {
     message: string;
 }
 
+/**
+ * @brief The fixing an approval request is about, as a decider reads it.
+ *
+ * A statement's request is about the fixing it states. A withdrawal's request is
+ * about the fixing it asks to take out of force, and carries its own reason and
+ * explanation beside that fixing's.
+ */
+export interface PartyFixingSubject {
+    /**
+     * @brief The approval request the subject answers.
+     */
+    request_id: string;
+    /**
+     * @brief The fixing the request is about, as the list states it.
+     *
+     * For a statement its request is the one asked about. For a withdrawal it is
+     * the request that states the fixing the withdrawal names.
+     */
+    fixing: PartyFixingState;
+    /**
+     * @brief The name of the party the fixing belongs to.
+     */
+    party_name: string;
+    /**
+     * @brief What the day reads for the party now. Empty when nothing holds it.
+     */
+    reads_value: string;
+    /**
+     * @brief Whose value that is: party or platform. Empty when nothing holds the day.
+     */
+    reads_source: string;
+    /**
+     * @brief Why the fixing is to leave force. Empty for a statement.
+     */
+    withdrawal_reason_code: string;
+    /**
+     * @brief The withdrawal's explanation. Empty for a statement.
+     */
+    withdrawal_explanation: string;
+}
+
+/**
+ * @brief Asks for the fixing each request of a page is about.
+ *
+ * One read answers a page. A request of another kind, or about a fixing the
+ * session may not read, is answered no row.
+ */
+export interface ListPartyFixingSubjectsRequest {
+    /**
+     * @brief The approval requests to answer.
+     */
+    request_ids: string[];
+}
+
+/**
+ * @brief The fixing of each request that has one.
+ */
+export interface ListPartyFixingSubjectsResponse {
+    /**
+     * @brief One row for every request that is about a party fixing.
+     */
+    subjects: PartyFixingSubject[];
+    success: boolean;
+    /**
+     * @brief The reason the read was refused. Empty on success.
+     */
+    message: string;
+}
+
 export const subjects = {
     state_party_fixing_request: 'marketdata.v1.ops.state_party_fixing',
     withdraw_party_fixing_request: 'marketdata.v1.ops.withdraw_party_fixing',
     list_party_fixing_states_request: 'marketdata.v1.ops.list_party_fixing_states',
+    list_party_fixing_subjects_request: 'marketdata.v1.ops.list_party_fixing_subjects',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -236,4 +313,5 @@ export const requiresSession = {
     state_party_fixing_request: true,
     withdraw_party_fixing_request: true,
     list_party_fixing_states_request: true,
+    list_party_fixing_subjects_request: true,
 } as const;

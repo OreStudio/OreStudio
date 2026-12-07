@@ -404,6 +404,8 @@ export const en: SourceCatalogue = {
             'reporting.engine_settings_change': 'Engine run settings change',
             'reporting.eod_cut_authorisation': 'End of day cut authorisation',
             'reporting.ipv_cut_authorisation': 'Verification cut authorisation',
+            'marketdata.party_fixing': 'Party fixing',
+            'marketdata.party_fixing_withdrawal': 'Party fixing withdrawal',
         },
         bell: {
             label: 'Notifications, {count} unread',
@@ -437,6 +439,43 @@ export const en: SourceCatalogue = {
             row: '{party} · as of {asOf} · {points} points',
             summary: '{curve} of {party}, as of {asOf}',
             approve: 'Approve the publish',
+        },
+        partyFixing: {
+            subject: 'The fixing this request authorises',
+            withdrawalSubject: 'The fixing this request takes out of force',
+            party: 'Party',
+            fixing: 'Fixing',
+            day: 'Day',
+            value: "Party's value",
+            platformValue: "Platform's value",
+            noPlatformDay: 'The platform holds no value for this day',
+            reads: {
+                label: 'What the day reads now',
+                party: "{value}, the party's own",
+                platform: "{value}, the platform's",
+            },
+            readsNothing: 'Nothing: no value is in force for the day',
+            statedBy: 'Stated by',
+            reason: 'Reason',
+            explanation: 'Explanation',
+            withdrawalReason: 'Reason for the withdrawal',
+            withdrawalExplanation: 'Explanation of the withdrawal',
+            effect: "If you approve, this value is what the trades of {party} fix at for the day. The platform's value is not changed, and no other party is affected.",
+            withdrawalEffect:
+                "If you approve, this fixing leaves force. The day then reads what it read before: the party's earlier fixing, the platform's value, or nothing.",
+            row: '{party} · {day} · {value}',
+            statement: {
+                summary: '{party} fixes {day} at {value}',
+                approve: 'Authorise the fixing',
+            },
+            withdrawal: {
+                summary: 'Take the fixing of {day} at {value} out of force for {party}',
+                approve: 'Take the fixing out of force',
+            },
+            noSubjectRefused:
+                "This request is about a party's fixing, and this account may not read party fixings, so its subject is not drawn here. The request itself is sound.",
+            noSubjectMissing:
+                "This request is about a party's fixing, and the market data component holds no fixing this account can read for it. Nothing was found to draw, rather than something being refused.",
         },
         cutAuthorisation: {
             subject: 'The body this request authorises',

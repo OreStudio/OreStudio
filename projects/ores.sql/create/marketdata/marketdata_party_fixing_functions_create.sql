@@ -19,6 +19,42 @@
  */
 
 -- =============================================================================
+-- The platform's fixing of a day
+-- =============================================================================
+
+-- What a publisher stated for an address and a day, found as the fixing-days
+-- function finds it: the series by plain equality on the address, the
+-- installation's series before any other, and row-level security deciding
+-- which series the session sees. No row is returned when no series the session
+-- sees holds the day. The value is read and never written.
+create or replace function ores_marketdata_platform_fixing_fn(
+    p_oresmd_uri  text,
+    p_fixing_date date
+)
+returns table (
+    value     text,
+    series_id uuid
+) as $$
+begin
+    return query
+    select f.value, s.id
+    from ores_marketdata_market_series_tbl s
+    join ores_marketdata_market_fixings_tbl f
+      on f.tenant_id = s.tenant_id
+     and f.party_id = s.party_id
+     and f.series_id = s.id
+     and f.fixing_date = p_fixing_date
+     and f.valid_to = ores_utility_infinity_timestamp_fn()
+    where s.oresmd_uri = p_oresmd_uri
+      and s.valid_to = ores_utility_infinity_timestamp_fn()
+    order by (s.tenant_id = ores_utility_system_tenant_id_fn()) desc,
+             s.valid_from desc,
+             s.id
+    limit 1;
+end;
+$$ language plpgsql stable;
+
+-- =============================================================================
 -- A party's fixings, each with the state it stands in
 -- =============================================================================
 
@@ -59,6 +95,10 @@
 -- The address and the day narrow the list when given, and are how the day's
 -- read asks for one subject.
 --
+-- Each row states the platform's value of its day beside the party's, or null
+-- where no series the session sees holds the day, so a reader sees whether the
+-- party fixed a day the platform did not or stated another value for one it did.
+--
 -- The body is plpgsql so that it is read when it is called: the inbox's tables
 -- are created after this file, and a body read at creation would refuse them.
 create or replace function ores_marketdata_party_fixings_fn(
@@ -80,7 +120,8 @@ returns table (
     state                 text,
     authorised_at         timestamp with time zone,
     withdrawal_request_id uuid,
-    withdrawal_state      text
+    withdrawal_state      text,
+    platform_value        text
 ) as $$
 #variable_conflict use_column
 begin
@@ -163,7 +204,9 @@ begin
            end,
            k.approved_at,
            k.withdrawal_request_id,
-           k.withdrawal_state
+           k.withdrawal_state,
+           (select p.value
+              from ores_marketdata_platform_fixing_fn(k.oresmd_uri, k.fixing_date) p)
     from ranked k
     order by k.fixing_date desc, k.oresmd_uri, k.stated_at desc, k.request_id;
 end;
@@ -185,10 +228,8 @@ $$ language plpgsql stable;
 -- the day reading what it read before: the party's earlier fixing in force,
 -- the platform's value, or nothing.
 --
--- Where the party has none, the platform's answer is returned, found as the
--- fixing-days function finds it: the series by plain equality on the address,
--- the installation's series before any other, and row-level security deciding
--- which series the session sees.
+-- Where the party has none, the platform's answer is returned, as the function
+-- above finds it.
 --
 -- No row is returned when neither holds the day. The platform's fixing is read
 -- and never written here.
@@ -217,19 +258,119 @@ begin
     end if;
 
     return query
-    select f.value, 'platform'::text, null::uuid, s.id
-    from ores_marketdata_market_series_tbl s
-    join ores_marketdata_market_fixings_tbl f
-      on f.tenant_id = s.tenant_id
-     and f.party_id = s.party_id
-     and f.series_id = s.id
-     and f.fixing_date = p_fixing_date
-     and f.valid_to = ores_utility_infinity_timestamp_fn()
-    where s.oresmd_uri = p_oresmd_uri
-      and s.valid_to = ores_utility_infinity_timestamp_fn()
-    order by (s.tenant_id = ores_utility_system_tenant_id_fn()) desc,
-             s.valid_from desc,
-             s.id
-    limit 1;
+    select p.value, 'platform'::text, null::uuid, p.series_id
+    from ores_marketdata_platform_fixing_fn(p_oresmd_uri, p_fixing_date) p;
+end;
+$$ language plpgsql stable;
+
+-- =============================================================================
+-- The fixing an approval request is about
+-- =============================================================================
+
+-- What a decider reads before answering a request of either party fixing kind.
+-- A statement's request is about the fixing it states. A withdrawal's request
+-- is about the fixing it asks to take out of force, and carries its own reason
+-- and explanation beside that fixing's.
+--
+-- Each row names the request that was asked about, and then states the fixing
+-- as the list states it, column for column and under the list's own names, so
+-- request_id is the request that states the fixing. It also states what the
+-- day reads for the party now: the value, and whether it is the party's or the
+-- platform's. A decider therefore sees what an approval would replace, or what
+-- a withdrawal would leave.
+--
+-- The fixing is read through the list, so its scope is the list's: a session
+-- that works in parties is answered for those parties alone, and a request
+-- about another party's fixing returns no row.
+create or replace function ores_marketdata_party_fixing_subjects_fn(
+    p_tenant_id   uuid,
+    p_request_ids uuid[]
+)
+returns table (
+    asked_request_id       uuid,
+    kind_code              text,
+    request_id             uuid,
+    party_id               uuid,
+    party_name             text,
+    oresmd_uri             text,
+    fixing_date            date,
+    value                  text,
+    reason_code            text,
+    explanation            text,
+    stated_by              text,
+    stated_at              timestamp with time zone,
+    state                  text,
+    authorised_at          timestamp with time zone,
+    withdrawal_request_id  uuid,
+    withdrawal_state       text,
+    platform_value         text,
+    reads_value            text,
+    reads_source           text,
+    withdrawal_reason_code text,
+    withdrawal_explanation text
+) as $$
+#variable_conflict use_column
+begin
+    return query
+    with asked as (
+        select pf.request_id as asked_id,
+               'marketdata.party_fixing'::text as kind_code,
+               pf.request_id as fixing_request_id,
+               pf.party_id, pf.oresmd_uri, pf.fixing_date,
+               null::text as withdrawal_reason_code,
+               null::text as withdrawal_explanation
+        from ores_marketdata_party_fixings_tbl pf
+        where pf.tenant_id = p_tenant_id
+          and pf.request_id = any(p_request_ids)
+          and pf.valid_to = ores_utility_infinity_timestamp_fn()
+        union all
+        select pw.request_id,
+               'marketdata.party_fixing_withdrawal'::text,
+               pf.request_id,
+               pf.party_id, pf.oresmd_uri, pf.fixing_date,
+               pw.reason_code,
+               pw.explanation
+        from ores_marketdata_party_fixing_withdrawals_tbl pw
+        join ores_marketdata_party_fixings_tbl pf
+          on pf.tenant_id = pw.tenant_id
+         and pf.request_id = pw.fixing_request_id
+         and pf.valid_to = ores_utility_infinity_timestamp_fn()
+        where pw.tenant_id = p_tenant_id
+          and pw.request_id = any(p_request_ids)
+          and pw.valid_to = ores_utility_infinity_timestamp_fn()
+    )
+    select a.asked_id,
+           a.kind_code,
+           a.fixing_request_id,
+           a.party_id,
+           coalesce((select pt.full_name
+                       from ores_refdata_parties_tbl pt
+                      where pt.tenant_id = p_tenant_id
+                        and pt.id = a.party_id
+                        and pt.valid_to = ores_utility_infinity_timestamp_fn()), ''),
+           a.oresmd_uri,
+           a.fixing_date,
+           l.value,
+           l.reason_code,
+           l.explanation,
+           l.stated_by,
+           l.stated_at,
+           l.state,
+           l.authorised_at,
+           l.withdrawal_request_id,
+           l.withdrawal_state,
+           l.platform_value,
+           now_reads.value,
+           now_reads.source,
+           a.withdrawal_reason_code,
+           a.withdrawal_explanation
+    from asked a
+    join lateral ores_marketdata_party_fixings_fn(p_tenant_id, a.party_id, a.oresmd_uri,
+                                                  a.fixing_date) l
+      on l.request_id = a.fixing_request_id
+    left join lateral ores_marketdata_party_fixing_fn(p_tenant_id, a.party_id, a.oresmd_uri,
+                                                      a.fixing_date) now_reads
+      on true
+    order by a.asked_id;
 end;
 $$ language plpgsql stable;

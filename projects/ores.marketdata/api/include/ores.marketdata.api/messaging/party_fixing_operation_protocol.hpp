@@ -235,6 +235,13 @@ struct party_fixing_state {
      * @brief The state of that request: waiting, held or approved. Empty when none.
      */
     std::string withdrawal_state;
+    /**
+     * @brief The platform's value of the same day, as a decimal string.
+     *
+     * Empty when no series the session sees holds the day, which is a day the party
+     * fixed and the platform did not.
+     */
+    std::string platform_value;
 
     friend bool operator==(const party_fixing_state&, const party_fixing_state&) = default;
 };
@@ -284,6 +291,92 @@ struct list_party_fixing_states_response {
 
     friend bool operator==(const list_party_fixing_states_response&,
                            const list_party_fixing_states_response&) = default;
+};
+
+/**
+ * @brief The fixing an approval request is about, as a decider reads it.
+ *
+ * A statement's request is about the fixing it states. A withdrawal's request is
+ * about the fixing it asks to take out of force, and carries its own reason and
+ * explanation beside that fixing's.
+ */
+struct party_fixing_subject {
+    /**
+     * @brief The approval request the subject answers.
+     */
+    std::string request_id;
+    /**
+     * @brief The fixing the request is about, as the list states it.
+     *
+     * For a statement its request is the one asked about. For a withdrawal it is
+     * the request that states the fixing the withdrawal names.
+     */
+    party_fixing_state fixing;
+    /**
+     * @brief The name of the party the fixing belongs to.
+     */
+    std::string party_name;
+    /**
+     * @brief What the day reads for the party now. Empty when nothing holds it.
+     */
+    std::string reads_value;
+    /**
+     * @brief Whose value that is: party or platform. Empty when nothing holds the day.
+     */
+    std::string reads_source;
+    /**
+     * @brief Why the fixing is to leave force. Empty for a statement.
+     */
+    std::string withdrawal_reason_code;
+    /**
+     * @brief The withdrawal's explanation. Empty for a statement.
+     */
+    std::string withdrawal_explanation;
+
+    friend bool operator==(const party_fixing_subject&, const party_fixing_subject&) = default;
+};
+
+/**
+ * @brief Asks for the fixing each request of a page is about.
+ *
+ * One read answers a page. A request of another kind, or about a fixing the
+ * session may not read, is answered no row.
+ */
+struct list_party_fixing_subjects_request {
+    using response_type = struct list_party_fixing_subjects_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.list_party_fixing_subjects";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The approval requests to answer.
+     */
+    std::vector<std::string> request_ids;
+
+    friend bool operator==(const list_party_fixing_subjects_request&,
+                           const list_party_fixing_subjects_request&) = default;
+};
+
+/**
+ * @brief The fixing of each request that has one.
+ */
+struct list_party_fixing_subjects_response {
+    /**
+     * @brief One row for every request that is about a party fixing.
+     */
+    std::vector<party_fixing_subject> subjects;
+    bool success = false;
+    /**
+     * @brief The reason the read was refused. Empty on success.
+     */
+    std::string message;
+
+    friend bool operator==(const list_party_fixing_subjects_response&,
+                           const list_party_fixing_subjects_response&) = default;
 };
 
 /**
@@ -381,6 +474,7 @@ struct list_party_fixing_states_response {
         ::ores::utility::codec::field{"withdrawal_request_id",
                                       &party_fixing_state::withdrawal_request_id},
         ::ores::utility::codec::field{"withdrawal_state", &party_fixing_state::withdrawal_state},
+        ::ores::utility::codec::field{"platform_value", &party_fixing_state::platform_value},
     };
 }
 
@@ -413,6 +507,59 @@ struct list_party_fixing_states_response {
         ::ores::utility::codec::field{"fixings", &list_party_fixing_states_response::fixings},
         ::ores::utility::codec::field{"success", &list_party_fixing_states_response::success},
         ::ores::utility::codec::field{"message", &list_party_fixing_states_response::message},
+    };
+}
+
+/**
+ * @brief The members of party_fixing_subject, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<party_fixing_subject>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"request_id", &party_fixing_subject::request_id},
+        ::ores::utility::codec::field{"fixing", &party_fixing_subject::fixing},
+        ::ores::utility::codec::field{"party_name", &party_fixing_subject::party_name},
+        ::ores::utility::codec::field{"reads_value", &party_fixing_subject::reads_value},
+        ::ores::utility::codec::field{"reads_source", &party_fixing_subject::reads_source},
+        ::ores::utility::codec::field{"withdrawal_reason_code",
+                                      &party_fixing_subject::withdrawal_reason_code},
+        ::ores::utility::codec::field{"withdrawal_explanation",
+                                      &party_fixing_subject::withdrawal_explanation},
+    };
+}
+
+/**
+ * @brief The members of list_party_fixing_subjects_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_party_fixing_subjects_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"request_ids",
+                                      &list_party_fixing_subjects_request::request_ids},
+    };
+}
+
+/**
+ * @brief The members of list_party_fixing_subjects_response, named as the wire names them and in
+ * the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_party_fixing_subjects_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"subjects", &list_party_fixing_subjects_response::subjects},
+        ::ores::utility::codec::field{"success", &list_party_fixing_subjects_response::success},
+        ::ores::utility::codec::field{"message", &list_party_fixing_subjects_response::message},
     };
 }
 
@@ -509,6 +656,44 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::list_party_fixing_states_response& v);
     static ores::marketdata::messaging::list_party_fixing_states_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::party_fixing_subject> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::party_fixing_subject& v);
+    static ores::marketdata::messaging::party_fixing_subject read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::party_fixing_subject& v);
+    static ores::marketdata::messaging::party_fixing_subject
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_party_fixing_subjects_request& v);
+    static ores::marketdata::messaging::list_party_fixing_subjects_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_party_fixing_subjects_request& v);
+    static ores::marketdata::messaging::list_party_fixing_subjects_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_party_fixing_subjects_response& v);
+    static ores::marketdata::messaging::list_party_fixing_subjects_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_party_fixing_subjects_response& v);
+    static ores::marketdata::messaging::list_party_fixing_subjects_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

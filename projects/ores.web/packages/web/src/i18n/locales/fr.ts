@@ -405,6 +405,8 @@ const fr: SourceCatalogue = {
             'reporting.engine_settings_change': "Modification des réglages d'exécution du moteur",
             'reporting.eod_cut_authorisation': 'Autorisation de coupure de fin de journée',
             'reporting.ipv_cut_authorisation': 'Autorisation de coupure de vérification',
+            'marketdata.party_fixing': "Fixing d'une partie",
+            'marketdata.party_fixing_withdrawal': "Retrait d'un fixing d'une partie",
         },
         bell: {
             label: 'Notifications, {count} non lues',
@@ -439,6 +441,43 @@ const fr: SourceCatalogue = {
             row: '{party} · arrêté au {asOf} · {points} points',
             summary: '{curve} de {party}, arrêté au {asOf}',
             approve: 'Approuver la publication',
+        },
+        partyFixing: {
+            subject: 'Le fixing que cette demande autorise',
+            withdrawalSubject: 'Le fixing que cette demande retire',
+            party: 'Partie',
+            fixing: 'Fixing',
+            day: 'Jour',
+            value: 'Valeur de la partie',
+            platformValue: 'Valeur de la plateforme',
+            noPlatformDay: "La plateforme n'a aucune valeur pour ce jour",
+            reads: {
+                label: 'Ce que le jour lit maintenant',
+                party: '{value}, valeur propre à la partie',
+                platform: '{value}, valeur de la plateforme',
+            },
+            readsNothing: "Rien : aucune valeur n'est en vigueur pour ce jour",
+            statedBy: 'Déclaré par',
+            reason: 'Motif',
+            explanation: 'Explication',
+            withdrawalReason: 'Motif du retrait',
+            withdrawalExplanation: 'Explication du retrait',
+            effect: "Si vous approuvez, les opérations de {party} sont fixées à cette valeur pour ce jour. La valeur de la plateforme ne change pas, et aucune autre partie n'est concernée.",
+            withdrawalEffect:
+                "Si vous approuvez, ce fixing n'est plus en vigueur. Le jour lit alors ce qu'il lisait avant : le fixing précédent de la partie, la valeur de la plateforme, ou rien.",
+            row: '{party} · {day} · {value}',
+            statement: {
+                summary: '{party} fixe le {day} à {value}',
+                approve: 'Autoriser le fixing',
+            },
+            withdrawal: {
+                summary: 'Retirer le fixing du {day} à {value} pour {party}',
+                approve: 'Retirer le fixing',
+            },
+            noSubjectRefused:
+                "Cette demande porte sur le fixing d'une partie, et ce compte ne peut pas lire les fixings des parties ; son sujet n'est donc pas affiché ici. La demande elle-même est valable.",
+            noSubjectMissing:
+                "Cette demande porte sur le fixing d'une partie, et le composant des données de marché n'a aucun fixing que ce compte puisse lire pour elle. Rien n'a été trouvé à afficher ; rien n'a été refusé.",
         },
         cutAuthorisation: {
             subject: 'Le corps que cette demande autorise',

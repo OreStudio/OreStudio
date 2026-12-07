@@ -185,4 +185,76 @@ wire_traits<ores::marketdata::messaging::list_party_fixing_states_response>::rea
         data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::party_fixing_subject>::write_json(
+    const ores::marketdata::messaging::party_fixing_subject& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::party_fixing_subject
+wire_traits<ores::marketdata::messaging::party_fixing_subject>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::party_fixing_subject>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::party_fixing_subject>::write_msgpack(
+    const ores::marketdata::messaging::party_fixing_subject& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::party_fixing_subject
+wire_traits<ores::marketdata::messaging::party_fixing_subject>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::party_fixing_subject>(data);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_request>::write_json(
+    const ores::marketdata::messaging::list_party_fixing_subjects_request& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::list_party_fixing_subjects_request
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::list_party_fixing_subjects_request>(text);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_request>::write_msgpack(
+    const ores::marketdata::messaging::list_party_fixing_subjects_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::list_party_fixing_subjects_request
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::list_party_fixing_subjects_request>(
+        data);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_response>::write_json(
+    const ores::marketdata::messaging::list_party_fixing_subjects_response& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::list_party_fixing_subjects_response
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::list_party_fixing_subjects_response>(
+        text);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_response>::write_msgpack(
+    const ores::marketdata::messaging::list_party_fixing_subjects_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::list_party_fixing_subjects_response
+wire_traits<ores::marketdata::messaging::list_party_fixing_subjects_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::list_party_fixing_subjects_response>(
+        data);
+}
+
 }

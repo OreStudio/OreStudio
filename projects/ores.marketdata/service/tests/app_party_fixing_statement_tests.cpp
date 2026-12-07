@@ -440,6 +440,8 @@ TEST_CASE("a_listed_fixing_states_what_was_stated_and_by_whom", party_fixing_lis
     CHECK(row.request_id == fixing);
     CHECK(row.party_id == boost::uuids::to_string(f.party_id));
     CHECK(row.oresmd_uri == fixing_address);
+    CHECK(row.asset_class == "ir");
+    CHECK(row.platform_value.empty());
     CHECK(row.fixing_date == year{2031} / month{3} / day{5});
     CHECK(row.value == "0.0431");
     CHECK(row.reason_code == "fixing.not_published");
@@ -516,4 +518,57 @@ TEST_CASE("the_list_is_narrowed_to_the_fixings_of_one_asset_class", party_fixing
     const auto refused = listed("fx/%");
     CHECK_FALSE(refused.success);
     CHECK(refused.message.find("asset class") != std::string::npos);
+}
+
+TEST_CASE("a_request_is_answered_the_fixing_it_is_about", party_fixing_list_tags) {
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+    const auto asked = withdraw_party_fixing(*f.party, party_fixture::withdrawal_of(fixing));
+    REQUIRE(asked.success);
+
+    ores::marketdata::messaging::list_party_fixing_subjects_request request;
+    request.request_ids = {
+        fixing, asked.request_id, "not an id", "00000000-0000-0000-0000-0000000a9999"};
+    const auto read = list_party_fixing_subjects(*f.party, request);
+    REQUIRE(read.success);
+    REQUIRE(read.subjects.size() == 2);
+
+    const auto of = [&](const std::string& id) {
+        const auto found = std::ranges::find(
+            read.subjects, id, &ores::marketdata::messaging::party_fixing_subject::request_id);
+        REQUIRE(found != read.subjects.end());
+        return *found;
+    };
+
+    const auto statement = of(fixing);
+    CHECK(statement.fixing.request_id == fixing);
+    CHECK(statement.fixing.oresmd_uri == fixing_address);
+    CHECK(statement.fixing.asset_class == "ir");
+    CHECK(statement.fixing.value == "0.0431");
+    CHECK(statement.fixing.state == "in_force");
+    CHECK(statement.fixing.withdrawal_state == "waiting");
+    CHECK(statement.fixing.platform_value.empty());
+    CHECK(statement.reads_source == "party");
+    CHECK(statement.reads_value == "0.0431");
+    CHECK(statement.withdrawal_reason_code.empty());
+    CHECK_FALSE(statement.party_name.empty());
+
+    const auto withdrawal = of(asked.request_id);
+    CHECK(withdrawal.fixing.request_id == fixing);
+    CHECK(withdrawal.fixing.value == "0.0431");
+    CHECK(withdrawal.fixing.withdrawal_request_id == asked.request_id);
+    CHECK(withdrawal.withdrawal_reason_code == "fixing.stated_in_error");
+    CHECK(withdrawal.withdrawal_explanation == "The value was mistyped.");
+}
+
+TEST_CASE("a_session_of_another_party_reads_the_fixing_of_no_request", party_fixing_list_tags) {
+    party_fixture f;
+    const auto fixing = f.authorised_fixing();
+    party_fixture other;
+
+    ores::marketdata::messaging::list_party_fixing_subjects_request request;
+    request.request_ids = {fixing};
+    const auto read = list_party_fixing_subjects(*other.party, request);
+    CHECK(read.success);
+    CHECK(read.subjects.empty());
 }

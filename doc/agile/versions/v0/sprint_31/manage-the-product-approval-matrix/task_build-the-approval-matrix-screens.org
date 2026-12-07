@@ -8,7 +8,7 @@
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
 #+branch: feature/approval-matrix-prototype
-#+pr:
+#+pr: 5492
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -280,7 +280,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5492][#5492]] | [web] Build the approval matrix screens |
 
 * Review
 

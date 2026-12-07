@@ -93,7 +93,18 @@ export function MarketReadinessPage(): ReactNode {
         <div className="space-y-6">
             <div>
                 <AreaTrail area="marketdata" screen={t(`${FIELD}.title`)} />
-                <PageHeader title={t(`${FIELD}.title`)} description={t(`${FIELD}.lead`)} />
+                <PageHeader
+                    title={t(`${FIELD}.title`)}
+                    description={t(`${FIELD}.lead`)}
+                    actions={
+                        <Link
+                            to={PATHS.marketHealth}
+                            className="text-sm text-accent hover:text-accent-bright"
+                        >
+                            {t('marketdata.health.title')}
+                        </Link>
+                    }
+                />
             </div>
             <MarketReadinessBody />
         </div>

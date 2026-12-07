@@ -21,7 +21,7 @@
 
 import type { IconName } from '../ui/Icon.js';
 import { DEPLOYMENT_READ } from '@ores/contracts';
-import { PERMISSION } from '../access/permissions.js';
+import { PERMISSION, PRODUCED_OBJECT_READS } from '../access/permissions.js';
 import { PATHS } from './paths.js';
 import type { MenuItem } from './areas.js';
 
@@ -207,6 +207,14 @@ export const CARDS = {
         icon: 'chart',
         permission: PERMISSION.marketReadinessRead,
         screenTitleKey: 'marketdata.readiness.title',
+    },
+    marketHealth: {
+        titleKey: 'marketdata.health.title',
+        bodyKey: 'marketdata.health.lead',
+        to: PATHS.marketHealth,
+        icon: 'chart',
+        permission: PRODUCED_OBJECT_READS,
+        screenTitleKey: 'marketdata.health.title',
     },
     synthetic: {
         titleKey: 'marketdata.area.screens.synthetic',
@@ -591,7 +599,7 @@ export interface CardGroup {
  * group and in no other.
  */
 const MARKETDATA_GROUPS = [
-    { nameKey: 'marketdata.area.groups.overview', cards: ['marketReadiness'] },
+    { nameKey: 'marketdata.area.groups.overview', cards: ['marketHealth', 'marketReadiness'] },
     {
         nameKey: 'marketdata.area.groups.produced',
         cards: [

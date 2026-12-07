@@ -36,7 +36,7 @@ A party's operations open the fixings manager, read the party's fixings with the
 * Acceptance
 
 - One read answers a party's fixings with the state of each: waiting, in force, overridden, withdrawn, declined or taken back.
-- The read and the screen split the fixings by asset class, FX and IR, because different desks work them.
+- The read and the screen split the fixings by asset class, with =All asset classes= and one choice per class the party holds, because different desks work them.
 - The server carries a route that lists a party's fixings, a route that states
   one and a route that withdraws one, and each answers the service's refusal in
   its own words.

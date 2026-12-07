@@ -57,7 +57,11 @@ second place to approve is a second place to get the four-eyes rule wrong.
   one overridden, so the history of a day is read on the page and not in an
   audit screen.
 - *The page splits by asset class.* An FX desk and a rates desk each work their
-  own fixings, so the first choice on the page is FX, IR or both. The class is
+  own fixings, so the first choice on the page is =All asset classes= or one class. It is
+  not named =All=, because the state choice beside it already is. The
+  page names no class itself: it offers every class the party's fixings and the
+  platform's series hold, so a commodity or an inflation fixing gets its own
+  choice with no change to the page. The class is
   the address's own, the part after the scheme, and each row states it. The
   choice narrows the list, the fixings the dialog offers and the count of what
   waits, which is stated per class. The owner asked for the split on 2026-12-07.
@@ -129,7 +133,7 @@ The owner decides these at the sign-off.
 * States and addresses
 
 - States :: =ok=, =empty= (a party that stated nothing), each state of a row
-- Address :: =?state=empty=, =?class=fx|ir=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
+- Address :: =?state=empty=, =?class=<class>=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
 - Source :: =doc/prototypes/operations/fixings-manager/index.html=
 
 The prototype holds its own stylesheet, =manager.css=, taken from the fixing

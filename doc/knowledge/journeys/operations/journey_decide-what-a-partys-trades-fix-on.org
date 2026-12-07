@@ -48,8 +48,10 @@ person expected.
    the latest day first: the fixing, the day, the party's value, the platform's
    value for the same day, the state, who stated it and why. A line above the
    list says how many requests wait on a second person, per asset class.
-   The person chooses FX, IR or both, because an FX desk and a rates desk each
-   work their own fixings. The choice narrows the list and the fixings the
+   The person chooses =All asset classes= or one class, because each desk works its own
+   fixings: an FX desk and a rates desk today. The page offers every class the
+   party's fixings and the platform's series hold, so a new class needs no
+   change to it. The choice narrows the list and the fixings the
    dialog offers, and each row states its class.
 2. *Read a row.* The state is one word. =Waits on a second person= and =Held=
    are not in force. =In force= is what the party's trades read. =Overridden=
@@ -115,7 +117,7 @@ acts change the rows in memory, so a person can walk a fixing from stated to in
 force to out of force.
 
 - States :: =ok=, =empty= (a party that stated nothing), each state of a row
-- Address :: =?state=empty=, =?class=fx|ir=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
+- Address :: =?state=empty=, =?class=<class>=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
 - Source :: =doc/prototypes/operations/fixings-manager/index.html=
 - Address in the product :: =/operations/fixings-manager=
 - Note :: [[file:../../../prototypes/operations/fixings-manager.org][Fixings manager prototype]]

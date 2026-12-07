@@ -113,7 +113,8 @@ decided this on 2026-12-07: Operations holds every screen that says how the
 installation or the tenant is running, the actor is the party's operations, and
 the authorisation queue, where the same people decide deals, is already there.
 The second person's decision on a fixing stays in Requests. The page splits its
-rows by asset class, FX and IR, because different desks work them.
+rows by asset class, with =All asset classes= beside one choice per class the party holds,
+because different desks work them.
 
 Two names, two addresses, no collision: the list takes a new one, and the series
 page keeps the address it already has, which is the one a row opens with the

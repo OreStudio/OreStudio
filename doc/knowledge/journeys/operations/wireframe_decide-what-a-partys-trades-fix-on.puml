@@ -27,7 +27,7 @@ salt
   --
   (2 requests wait on a second person: 1 FX, 1 IR. The person who asked cannot approve.)
   --
-  { [FX and IR] | [FX] | [IR] | . | All | Waiting | In force | Ended | "Find an index, a person" }
+  { [All asset classes] | [FX] | [IR] | . | [All] | [Waiting] | [In force] | [Ended] | "Find an index, a person" }
   --
   {#
     Fixing | Class | Day | Party's value | Platform's value | State | Stated | Reason | . | .

@@ -5,7 +5,7 @@
  *
  *   ?state=empty        a party that stated nothing
  *   ?show=<state>       waiting | in_force | ended
- *   ?class=fx|ir        the fixings of one desk
+ *   ?class=<class>      the fixings of one asset class, such as fx or ir
  *   ?find=<text>        ?as=maker|checker
  */
 
@@ -32,10 +32,12 @@ const SERIES = [
       days: { '2026-12-01': '5.412000', '2026-12-02': '5.398000' } }
 ];
 
-/* The class is the address's own: fx or ir. An FX desk and a rates desk each
-   work their own fixings, so the page splits on it. */
-const CLASSES = { fx: 'FX', ir: 'IR' };
-const classOf = (uri) => uri.startsWith('oresmd://fx/') ? 'fx' : 'ir';
+/* The class is the address's own: the part after the scheme. Each desk works
+   its own fixings, so the page splits on it. The page names no class itself:
+   it offers All and every class the party's fixings and the series hold. */
+const classOf = (uri) => uri.slice('oresmd://'.length).split('/')[0];
+const className = (k) => k.length <= 3 ? k.toUpperCase() : k[0].toUpperCase() + k.slice(1);
+const classes = () => [...new Set([...SERIES, ...ROWS].map((x) => classOf(x.uri)))].sort();
 
 /* The seeded change reasons of the fixing category, as the store names them. */
 const REASONS = {
@@ -126,8 +128,8 @@ function draw() {
         `<button aria-checked="${p === me}" data-who="${p}">signed in as ${p}</button>`).join('');
 
     const waiting = ROWS.filter((r) => r.state === 'waiting' || r.withdrawal?.state === 'waiting');
-    const perClass = Object.entries(CLASSES)
-        .map(([k, t]) => [t, waiting.filter((r) => classOf(r.uri) === k).length])
+    const perClass = classes()
+        .map((k) => [className(k), waiting.filter((r) => classOf(r.uri) === k).length])
         .filter(([, n]) => n > 0).map(([t, n]) => `${n} ${t}`).join(', ');
     el('waits').hidden = waiting.length === 0;
     el('waits').innerHTML = `<div class="title">${waiting.length} request${waiting.length === 1 ? ' waits' : 's wait'} on a second person: ${perClass}</div>
@@ -137,7 +139,7 @@ function draw() {
     const rows = ROWS.filter(shown);
     el('sub').textContent = ROWS.length === 0 ? 'this party stated no fixing'
         : `${rows.length} of ${ROWS.length} statements`;
-    el('filters').innerHTML = [['all', 'FX and IR'], ['fx', 'FX'], ['ir', 'IR']]
+    el('filters').innerHTML = [['all', 'All asset classes'], ...classes().map((k) => [k, className(k)])]
         .map(([k, t]) => `<button aria-pressed="${cls === k}" data-cls="${k}">${t}</button>`).join('')
         + '<span class="faint">·</span>'
         + [['all', 'All'], ['waiting', 'Waiting'], ['in_force', 'In force'], ['ended', 'Ended']]
@@ -153,7 +155,7 @@ function draw() {
             if (r.state === 'in_force' && !r.withdrawal) acts.push(`<button data-withdraw="${r.request}">Withdraw</button>`);
             return `<tr class="pick" data-row="${r.request}">
                 <td><b>${esc(label(r.uri))}</b><span class="sub mono">${esc(r.uri)}</span></td>
-                <td><span class="badge">${CLASSES[classOf(r.uri)]}</span></td>
+                <td><span class="badge">${className(classOf(r.uri))}</span></td>
                 <td class="mono">${r.day}</td>
                 <td class="num mono">${r.value}</td>
                 <td class="num mono ${p ? '' : 'faint'}">${p || 'no day'}</td>
@@ -191,7 +193,7 @@ function openRow(request) {
 function stateDialog(refusal = '') {
     const d = el('dialog');
     d.hidden = false;
-    d.innerHTML = `<h2>State ${cls === 'all' ? 'a' : cls === 'fx' ? 'an FX' : 'an IR'} fixing for ${PARTY}</h2>
+    d.innerHTML = `<h2>State a fixing for ${PARTY}${cls === 'all' ? '' : ', ' + className(cls)}</h2>
       <div class="fields">
         <label>Fixing<select id="f-uri">${SERIES.filter((s) => cls === 'all' || classOf(s.uri) === cls).map((s) => `<option value="${esc(s.uri)}">${s.label}</option>`).join('')}</select></label>
         <label>Day<input id="f-day" type="date" value="2026-12-03"></label>

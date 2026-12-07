@@ -435,3 +435,37 @@ TEST_CASE("a ladder and its surface inherit the fault of a curve, with the curve
     CHECK(issue.measure == "forward_floor");
     CHECK(issue.chain.size() == 2);
 }
+
+TEST_CASE("a page counts the objects by health and each measure, whatever health it shows",
+          produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{derived_kind::curve, derived_kind::fx_vol_surface};
+    auto faulty = fx_surface_facts(
+        {{.kind = "butterfly", .expiry = "1W", .description = "negative density"}});
+    faulty.subject_id = "blueprint-a";
+    auto sound = fx_surface_facts();
+    sound.subject_id = "blueprint-b";
+    const std::vector<produced_object_facts> facts{faulty, sound, curve_facts(curve_pillars())};
+
+    const auto page =
+        page_of_produced_objects(produced_objects_of(facts, kinds), {.health = "red"});
+
+    CHECK(page.total == 1);
+    const auto count_of = [&](const std::string& kind, const std::string& health) {
+        std::uint32_t count = 0;
+        for (const auto& entry : page.health_counts)
+            if (entry.kind == kind && entry.health == health)
+                count += entry.count;
+        return count;
+    };
+    CHECK(count_of("fx_vol_surface", "red") == 1);
+    CHECK(count_of("fx_vol_surface", "green") == 1);
+    CHECK(count_of("curve", "green") == 1);
+
+    const auto butterfly = std::ranges::find_if(page.measure_counts, [](const auto& entry) {
+        return entry.code == "butterfly_arbitrage" && entry.asset_class == "fx";
+    });
+    REQUIRE(butterfly != page.measure_counts.end());
+    CHECK(butterfly->stated == 2);
+    CHECK(butterfly->not_green == 1);
+}

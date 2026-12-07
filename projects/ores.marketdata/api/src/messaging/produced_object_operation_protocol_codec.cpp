@@ -134,6 +134,48 @@ wire_traits<ores::marketdata::messaging::produced_object>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::produced_object>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::produced_health_count>::write_json(
+    const ores::marketdata::messaging::produced_health_count& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_health_count
+wire_traits<ores::marketdata::messaging::produced_health_count>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_health_count>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_health_count>::write_msgpack(
+    const ores::marketdata::messaging::produced_health_count& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_health_count
+wire_traits<ores::marketdata::messaging::produced_health_count>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_health_count>(data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_measure_count>::write_json(
+    const ores::marketdata::messaging::produced_measure_count& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_measure_count
+wire_traits<ores::marketdata::messaging::produced_measure_count>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_measure_count>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_measure_count>::write_msgpack(
+    const ores::marketdata::messaging::produced_measure_count& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_measure_count
+wire_traits<ores::marketdata::messaging::produced_measure_count>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_measure_count>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::list_produced_objects_request>::write_json(
     const ores::marketdata::messaging::list_produced_objects_request& v) {
     return object::write_json(v);

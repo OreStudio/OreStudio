@@ -1854,7 +1854,7 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     'marketdata.v1.ops.list_produced_objects': {
         asOf: false,
         filter: [],
-        rows: ['objects'],
+        rows: ['objects', 'health_counts', 'measure_counts'],
     },
     'marketdata.v1.ops.list_published_curves': {
         asOf: false,

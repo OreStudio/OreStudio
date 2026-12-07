@@ -611,6 +611,65 @@ describe('the published curve routes', () => {
         });
     });
 
+    it('reads the produced objects with their health and the counts of the set', async () => {
+        const object = {
+            kind: 'curve',
+            asset_class: 'rates',
+            name: 'USD-SOFR',
+            health: 'amber',
+            own_health: 'amber',
+        };
+        const counts = [{ asset_class: 'rates', kind: 'curve', health: 'amber', count: 1 }];
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.list_produced_objects': {
+                success: true,
+                message: '',
+                objects: [object],
+                total: 1,
+                health_counts: counts,
+                measure_counts: [],
+            },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {
+            kind: 'curve',
+            health: 'amber',
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+            objects: [object],
+            total: 1,
+            health_counts: counts,
+            measure_counts: [],
+        });
+        expect(calls[0]?.body).toEqual({
+            party_id: '',
+            asset_class: '',
+            kind: 'curve',
+            health: 'amber',
+            search: '',
+            offset: 0,
+            limit: 50,
+        });
+    });
+
+    it('refuses a filter the produced objects do not have', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {
+            desk: 'rates',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
+    it('refuses a health the produced objects do not have', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {
+            health: 'blue',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
     it('reads one curve’s last sets with the points each holds', async () => {
         const { server, sessionId, calls } = buildTestServer({
             'marketdata.v1.ops.get_published_curve_sets': {

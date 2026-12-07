@@ -27,6 +27,7 @@ set(files
     "black_derman_toy_process_tests.cpp"
     "black_karasinski_process_tests.cpp"
     "business_day_calendar_set_tests.cpp"
+    "business_day_mask_tests.cpp"
     "calendar_rule_engine_tests.cpp"
     "cox_ingersoll_ross_process_tests.cpp"
     "curve_bootstrap_engine_fomc_tests.cpp"

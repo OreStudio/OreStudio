@@ -21,11 +21,11 @@ The replay of the public history merged with its long provisioning runs unfinish
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Nothing. |
 | Last touched  | 2026-12-06                               |
 
 * Acceptance
@@ -40,10 +40,14 @@ The replay of the public history merged with its long provisioning runs unfinish
 |------+-------+-------+-----+-------------|
 | [[id:D30E0D8C-0DEA-474F-8A37-40FED9766852][Scaffold story: Clean up after the public history replay]] | DONE | 2026-12-06 | 2026-12-06 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:5C8F3706-376C-41A0-A103-FE9392CF1EE7][Refuse a surface by its series, not by its quotes]] | DONE | 2026-12-06 | 2026-12-06 | Initial task for: Clean up after the public history replay |
-| [[id:8A3064A8-03E6-43C6-8350-57E5130AA3D9][Run every provisioning script on a rebuilt database]] | BACKLOG | | | Northwind and Smokehouse after a recreate, a restart that replays nothing, and the times of all four scripts. |
+| [[id:8A3064A8-03E6-43C6-8350-57E5130AA3D9][Run every provisioning script on a rebuilt database]] | DONE | | 2026-12-07 | Northwind and Smokehouse after a recreate, a restart that replays nothing, and the times of all four scripts. |
 
 * Decisions
 
 * Out of scope
 
 -
+
+* Result
+
+Acme, Northwind and Smokehouse each ran on a rebuilt database with return code 0 and no warning, and a restart replayed no fixing. Two things are not as the acceptance states them, and each has a capture. The service logs hold 19 failed engine runs of the scheduled reports. The smoke script takes ten minutes, because the step asks again for three minutes a source whose refusal cannot change. The record is on [[id:8A3064A8-03E6-43C6-8350-57E5130AA3D9][Run every provisioning script on a rebuilt database]].

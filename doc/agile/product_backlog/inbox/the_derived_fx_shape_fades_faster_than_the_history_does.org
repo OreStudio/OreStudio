@@ -42,6 +42,10 @@ A slower decay needs a surface that can hold it. The capture
 states the two routes: a skewness term structure that is consistent with the kurtosis one, or a
 surface model with a correlation for each expiry.
 
+* Outcome
+
+Analysed in [[id:D02CAEC2-A1F5-44A7-85FB-79751792B017][Who sets the decay of the derived smile]]. The decay becomes a stored setting; the work is [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].
+
 * References
 
 - =projects/ores.analytics/quant/include/ores.analytics.quant/math/fx_vol_derivation.hpp=, =fx_derivation_settings::shape_decay=.

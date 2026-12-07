@@ -1,0 +1,78 @@
+:PROPERTIES:
+:ID: 277ABFA7-33B8-4BAC-B7A2-7F400A11D526
+:END:
+#+title: Task: Decide who sets the decay of the derived smile
+#+description: The derived FX smile fades with a decay exponent of 0.85, a constant in the code that is a compromise between the history and what the SSVI surface holds. Analyse it as a setting a person controls.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_volatility_surface_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An analysis states whether the decay exponent, and the settings beside it, are a setting a person controls from a screen: where the value is stored, who may change it, what a change does to the published surfaces, and what limits the range.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The analysis names every derivation setting, where each is stated today, and which of them a person has a reason to change.
+- It states the safe range of the decay exponent from measurement, and what the system does with a value outside it.
+- It recommends one design and names the work as tasks or captures.
+
+* Plan
+
+Read the derivation code for every setting and where it is stated, take the range of the decay from the measurements of the FX blueprint task, find how the platform already stores a described parameter, and write the analysis as an investigation.
+
+* Measurements
+
+The analysis measures nothing new. Its numbers, and the task each comes from, are in [[id:D02CAEC2-A1F5-44A7-85FB-79751792B017][Who sets the decay of the derived smile]].
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The analysis is [[id:D02CAEC2-A1F5-44A7-85FB-79751792B017][Who sets the decay of the derived smile]]. The decay is one of three settings that are judgements and not facts, with the clip and the weight of the prior. The analysis recommends that they are stored as described parameters of the derived source, with a stated range, and that a super admin changes them from a screen that shows what the change does before it is saved. The work is the capture [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]], and the screen is that of [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]].
+

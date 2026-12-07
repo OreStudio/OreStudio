@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-06
 #+updated: 2026-12-06
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The ACME and smoke scripts ran clean on a rebuilt database. Northwind and Smokeh
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
@@ -40,25 +40,29 @@ The ACME and smoke scripts ran clean on a rebuilt database. Northwind and Smokeh
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Run Acme, Northwind and Smokehouse one after the other on one rebuilt database, then stop and start the services and count the fixings written. Then rebuild the database again and run the smoke script. A script, =run_all.sh=, runs each step and prints its return code, its time and the load average.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Acme on a rebuilt database | return code 0, 546 s, no warning | =run_all.sh tenants=; [[file:../clear_the_volatility_surface_snags/evidence/tenants_run_steps.txt][steps]] | e90e1c17e2 |
+| Northwind after Acme | return code 0, 145 s, 3 of 3 and 9 of 9 steps, no warning | the same | e90e1c17e2 |
+| Smokehouse after Northwind | return code 0, 233 s, 3 of 3 and 14 of 14 steps, no warning | the same | e90e1c17e2 |
+| Smoke script on a rebuilt database | return code 0, 629 s, three steps end with warnings | =run_all.sh smoke=; [[file:../clear_the_volatility_surface_snags/evidence/smoke_run_steps.txt][steps]] | e90e1c17e2 |
+| ERROR lines in the service logs after the three tenant runs | 19, all "Engine run failed" of the compute wrappers; no other service logs an ERROR | =grep -c "\[ERROR\]"= on the publish logs; [[file:../clear_the_volatility_surface_snags/evidence/engine_errors.txt][lines]] | e90e1c17e2 |
+| Fixings replayed at the first start | 773,121 from five caches | "Replayed" lines of the official adapter; [[file:../clear_the_volatility_surface_snags/evidence/restart_replays_nothing.txt][lines]] | e90e1c17e2 |
+| Fixings replayed at a restart | 0 of ecb-frankfurter, 0 of boc-fx, 0 of imf-frankfurter | the same | e90e1c17e2 |
+| Fixings in the store before and 3 minutes after the restart | 1,051,686 and 1,051,686; 0 rows written since the restart | =compass sql -f restart_check.sql= | e90e1c17e2 |
 
 * Notes
+
+The machine carried a load average of 16 to 53 from other environments during the runs, so a time here is an upper bound and is not a comparison with an earlier run. The start of the services before the smoke script timed out after 300 s at a load of 53, and the script ran all the same.
+
+- *The engine fails 19 report runs.* The scripts state no error. The compute wrappers log 19 failed engine runs between 08:05:52 and 08:07:30, after the scripts scheduled their reports. ORE cannot build the market: conventions such as =NZD-USD-FX= and =ZAR-ZARONIA-OIS= are not found, and the fallback of an IBOR index does not find its risk-free index. The tenant of each run was not identified, because a restart truncated the logs. This is a fault of the report market and not of the scripts; it is the capture [[file:../../../../product_backlog/inbox/the_engine_fails_the_scheduled_report_runs_after_a_fresh_provisioning.org][The engine fails the scheduled report runs after a fresh provisioning]].
+- *The smoke script ends with warnings.* It defers ten index curves that have no quote for one pillar, imports no legal entity because its starting point names none, and its one FX blueprint, =NZDUSD_SSVI=, is refused: the party's only fixing publisher quotes against more than one base. The last is the capture [[id:9F8C6114-3982-45E6-B5EC-444157BB78B4][The derived source refuses every pair its only publisher quotes across bases]]. The smoke party publishes no surface.
+- *The smoke script waits for a refusal that cannot change.* The step asks the refusing source again for three minutes, twice, which is about six and a half of the script's ten minutes. The wait came with the retry of a refusing source and is right for a pair whose fixings are late; it is wrong for this pair. It is the capture [[file:../../../../product_backlog/inbox/a_refusal_that_cannot_change_is_asked_again_for_three_minutes.org][A refusal that cannot change is asked again for three minutes]].
+- *Two caches were not read again at the restart.* The adapter states a replay of three sources after the restart and of five at the first start. No fixing was written in either case.
 
 * Test Scenarios
 
@@ -84,3 +88,6 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Northwind and Smokehouse each ran on a rebuilt database with return code 0 and no warning, in 145 s and 233 s, after Acme in 546 s. A restart of the services after the three runs replayed no fixing: the store held 1,051,686 fixings before and after. The scripts state no error. The service logs hold 19 failed engine runs of the scheduled reports, which a capture now owns, and the smoke script ends with the warnings the notes name.
+

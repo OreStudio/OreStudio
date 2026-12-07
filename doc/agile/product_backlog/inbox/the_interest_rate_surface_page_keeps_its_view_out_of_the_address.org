@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 5C967541-45B9-47C7-A863-E06D9CA2D568
+:END:
+#+title: The interest rate surface page keeps its view out of the address
+#+description: The prototype of the interest rate surface page states the reading, the level, the yaw and the pitch in the address, so a link opens the cube as its sender saw it. The built page holds them in component state, so a link always opens the ladder at the default angle.
+#+type: capture
+#+level: cross
+#+filetags: :web:marketdata:volatility:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A link to a published interest rate surface opens the reading, the level and the angle its sender
+saw. Today =PublishedIrSurfacePage.tsx= holds the reading and the level in component state, and
+=IrReadings.tsx= holds the yaw and the pitch the same way, so every link opens the ladder at the
+default angle.
+
+* Why
+
+The prototype at =doc/prototypes/market_data/read-an-interest-rate-surface/index.html= reads
+=view=, =level=, =yaw= and =pitch= from the address, and a link such as
+=?yaw=220&pitch=26&view=cube&level=ATM= is how one person shows another what they found. The built
+page has the four readings, the rotation by drag and by key, and the level control; the address is
+the one part of the prototype it does not carry.
+
+* References
+
+- =projects/ores.web/packages/web/src/marketdata/PublishedIrSurfacePage.tsx=
+- =projects/ores.web/packages/web/src/marketdata/IrReadings.tsx=
+
+* See also
+
+- [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Read a party's interest rate surfaces]]

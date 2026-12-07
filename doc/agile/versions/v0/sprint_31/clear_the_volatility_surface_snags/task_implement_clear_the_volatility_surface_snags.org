@@ -1,0 +1,83 @@
+:PROPERTIES:
+:ID: C0130C89-9577-4C39-9BDC-2CE7F1F108AA
+:END:
+#+title: Task: Close the proofs the surface stories owe
+#+description: Initial task for: Clear the volatility surface snags
+#+type: task
+#+level: s1
+#+filetags: :clear_the_volatility_surface_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The surface work of sprint 31 leaves no open proof and no untriaged finding. The two stories that wait for a recorded run are closed on evidence, and each of the three findings of the FX blueprint task is fixed or decided.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The stories Clean up after the public history replay and Put the interest rate surface in front of a party are DONE, each on a recorded run.
+- A party's candidate surfaces are written through the generated set write, and the time of the write is recorded before and after.
+- A fixing the adapter sent and the store did not take is sent again, and a test shows it.
+- An analysis states whether the decay exponent is a setting a person controls, where it is stored and what limits it.
+
+* Plan
+
+Make one timed run on the tree that carries the two fixes, so the run proves the stories and the fixes together. Record the proof of each story on its own open task, close the tasks, and close the stories. The three findings each have a task of this story.
+
+* Measurements
+
+The measurements are on the tasks they prove:
+[[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]],
+[[id:8A3064A8-03E6-43C6-8350-57E5130AA3D9][Run every provisioning script on a rebuilt database]],
+[[id:84A54762-9562-48CC-9B2D-0203B95401B3][Write a party's candidate surfaces as sets]] and
+[[id:4F324A08-D9C0-4127-ADD0-1AF4AF526F37][Send again a fixing the store did not take]]. The raw output is in [[file:evidence/][evidence]].
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+[[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] and [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] are DONE on the run of 2026-12-07. The set write, the resend and the analysis of the decay each closed on their own task. The trace of a quote through its production graph left the first story for [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]].
+

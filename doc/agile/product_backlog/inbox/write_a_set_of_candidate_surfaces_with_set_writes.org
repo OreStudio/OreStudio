@@ -34,6 +34,10 @@ at a load average of 28 on 8 cores:
 The write takes 3.2 to 3.5 s of a party's 9 to 12 s, against 3.2 to 5.4 s for the 35 fits. The code generator has bulk
 support, =:set_write:=; whether the two repositories use it was not checked.
 
+* Outcome
+
+The observations are written as a set by [[id:84A54762-9562-48CC-9B2D-0203B95401B3][Write a party's candidate surfaces as sets]]: 1.7 to 1.8 s fell to 0.28 to 0.40 s for a party. The lineage and the shapes remain as they were.
+
 * References
 
 - =doc/agile/versions/v0/sprint_31/provision_a_fresh_acme_tenant_without_faults/evidence/fx_surfaces_clip_decay_run.txt=, section "marketdata service".

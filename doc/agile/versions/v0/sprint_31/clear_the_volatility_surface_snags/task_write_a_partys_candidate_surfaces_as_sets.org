@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: 84A54762-9562-48CC-9B2D-0203B95401B3
+:END:
+#+title: Task: Write a party's candidate surfaces as sets
+#+description: The write of a party's 35 candidate FX surfaces takes 2 to 3 s, more than the fits. The observation model is the shape the generated set write serves and does not state it.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_volatility_surface_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The observations of a party's candidate surfaces reach the store through the generated set write, and the time of each part of the write is measured before and after.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The market observation model states the set write, and the repository's insert stores a set through it.
+- A fresh Acme provisioning publishes 36 of 36 surfaces for each party, and the log states the time of each part of the write.
+- The parts the set write does not serve are named, with the reason.
+
+* Plan
+
+The market observation is a soft-update-delete entity without audit columns, the shape the generated write function serves, as the market fixing is. State =:set_write: true= and a bound of 100,000 in its model, regenerate, grant the function to the marketdata service, and test it as the fixing write is tested. The calibration service needs no change: its insert goes through the repository, which calls the write function when the entity names one.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Observations of one party, 2,275 rows, before | 1.7 to 1.8 s | log line "Wrote 35 surface(s)" of the marketdata service, recorded on pull request 5463 | b1596664dc |
+| Observations of one party, 2,275 rows, after | 0.28 to 0.40 s | the same log line; [[file:evidence/surface_writes.txt][lines]] | e90e1c17e2 |
+| Lineage of one party, 2,275 rows, after | 1.17 to 1.48 s (before: 1.0 to 1.1 s) | the same | e90e1c17e2 |
+| Shapes of one party, after | 0.22 to 0.48 s (before: 0.3 to 0.6 s) | the same | e90e1c17e2 |
+| Published surfaces of each Acme party | 35 FX and 1 interest rate, 36 of 36 | =compass sql=; [[file:evidence/party_reads.txt][reads]] | e90e1c17e2 |
+| pgTAP test of the write function | 15 of 17 pass under =compass sql= | =compass sql -f projects/ores.sql/test/marketdata_market_observations_write_test.sql= | e90e1c17e2 |
+
+* Notes
+
+The machine carried a load average of 16 to 53 from other environments during the runs, so a time here is an upper bound and is not a comparison with an earlier run.
+
+- *Two parts are not served.* The lineage is an audited entity, and the write function is rendered only for an entity without audit columns. Another environment's story, Generate the set-based write function for every temporal entity, owns that. The shapes are declared for each surface in turn by the series shape writer, which is no repository insert. After this change the lineage is the largest part of the write.
+- *Two pgTAP tests fail under the administrator's role.* Tests 16 and 17 expect the refusal a writer role meets. =compass sql= connects as a role that is no writer, so they fail there, as the same two tests of the fixing write do.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The observations of a party's candidate surfaces reach the store in one call of =ores_marketdata_market_observations_write_fn=. The write of 2,275 observations fell from 1.7 to 1.8 s to 0.28 to 0.40 s, and each Acme party publishes 36 of 36 surfaces. The lineage, now 1.2 to 1.5 s, and the shape declarations are not served, for the reasons the notes state.
+

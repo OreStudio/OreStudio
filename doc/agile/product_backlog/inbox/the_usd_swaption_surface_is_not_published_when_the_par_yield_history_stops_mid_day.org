@@ -42,6 +42,10 @@ was cut short under load is a guess. Two decisions follow from the cause: whethe
 writes a day for every term or for none, and whether the source states the surface at the newest
 day every term reaches, in place of the newest day any term reaches.
 
+* Outcome
+
+The adapter now sends again a fixing the store did not take: [[id:4F324A08-D9C0-4127-ADD0-1AF4AF526F37][Send again a fixing the store did not take]]. A fresh Acme provisioning published the surface for each of the four parties.
+
 * References
 
 - =doc/agile/versions/v0/sprint_31/provision_a_fresh_acme_tenant_without_faults/evidence/fx_surfaces_clip_decay_run.txt=, section "synthetic service".

@@ -24,11 +24,11 @@ shows both kinds without any hand-written step.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                                |
+| State         | DONE                                |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The provisioning step and the party's read are built and their tasks closed; the proof on a fresh provisioning is left. |
+| Now           | Nothing. |
 | Waiting on    | Nothing. |
-| Next          | Prove the two surface kinds on a fresh provisioning. |
+| Next          | Nothing. |
 | Last touched  | 2026-12-03                               |
 
 * Acceptance
@@ -49,7 +49,7 @@ shows both kinds without any hand-written step.
 |------+-------+-------+-----+-------------|
 | [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] | DONE | 2026-11-29 | 2026-12-02 | The provisioning run publishes only the FX surface kind. Add the interest rate derived source to the catalogue, copy the system's IR blueprint to each party, and calibrate and publish through the same lifecycle. |
 | [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Read a party's interest rate surfaces]] | DONE | 2026-12-02 | 2026-12-03 | The delivery read knows no interest rate surface: the list, the surface page with its grid and the acts screen are wired for the FX kind only. |
-| [[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]] | BACKLOG | | | One recreate, one provision, and a party's read shows both an FX and an interest rate surface, with the acts screen naming each. |
+| [[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]] | DONE | | 2026-12-07 | One recreate, one provision, and a party's read shows both an FX and an interest rate surface, with the acts screen naming each. |
 | [[id:227E129A-2D79-4B32-A264-448167D28E24][State the ORE sample data as pseudo market data]] | DONE | 2026-11-30 | 2026-11-30 | The DQ seed of the ORE deposit rate calls ORE's example data real market rates of nature Actual, and ORE's own readmes call that data pseudo market data. |
 | [[id:1849AC4B-1554-4763-B118-55FB988B9B09][Quote the derived swaption volatility a year]] | DONE | 2026-11-30 | 2026-11-30 | projection_factor returns the total deviation over the expiry, not a normal volatility a year, so a derived quote is wrong by the root of the expiry. |
 | [[id:555BDC43-92AB-4153-974E-847D11670ACC][Stop the synthetic service without a core dump]] | DONE | 2026-11-30 | 2026-11-30 | The synthetic service aborts with terminate called without an active exception every time it stops, so a joinable thread is destroyed. |
@@ -67,7 +67,6 @@ shows both kinds without any hand-written step.
 | [[id:D2E8CC05-A420-453E-BB95-4F259BF0433B][Declare the tick store's retention window once]] | DONE | 2026-11-30 | 2026-11-30 | The tick table's own TimescaleDB policy keeps seven days under the Timescale licence and the scheduler's ticks_90d keeps ninety days on every edition, so the licence decides the window. |
 | [[id:43389889-4AD9-4E18-9714-D0657DD0AB39][Own the term history levels]] | DONE | | 2026-11-30 | A term history held a span over levels it did not own, and a test built one over a temporary. |
 | [[id:77D812EA-D833-4A9A-9FFC-86D635AA6791][Backfill the Treasury par yields to 1990]] | DONE | 2026-11-30 | 2026-11-30 | The official adapter backfills every source ten years, so a USD swaption at a 10Y expiry or longer cannot be measured from the Treasury history. |
-| [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | BACKLOG | | | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
 | [[id:B574D597-13BF-4B80-92F8-7BC81BCC416F][State the production chain every derived market object follows]] | DONE | 2026-12-01 | 2026-12-01 | No page states the shape every derived market object follows, from its producer behind a catalogued feed to the party's published set, so the interest rate volatility source took a shape of its own and nothing showed it. |
 
 * Decisions
@@ -101,3 +100,7 @@ shows both kinds without any hand-written step.
 - A licensed swaption dataset. The surface is derived from per-term fixings.
 - A two-factor short-rate model. One displaced factor fits the Treasury term structure within
   an RMSE of about 8 basis points.
+
+* Result
+
+One recreate and one Acme provisioning at commit =e90e1c17e2= leave each of the four parties with 35 published FX surfaces and 1 published interest rate surface, USD-SWAPTION. The tenant administrator lists both kinds through the same delivery read, and the grid read answers the cells. The proof is on [[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]]. The trace of a quote through its production graph left this story for [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]].

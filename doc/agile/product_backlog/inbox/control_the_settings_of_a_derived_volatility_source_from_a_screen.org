@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: F0733BA3-EC35-4E5D-AE06-0227872AD310
+:END:
+#+title: Control the settings of a derived volatility source from a screen
+#+description: The decay exponent, the level multiplier and the prior weight of the derived volatility sources are constants in the code. Store them as described parameters of the derivation kind, give the super admin a screen that previews how many surfaces a proposed value holds before it is saved, and make a derived quote's lineage name the settings that made it.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:synthetic:volatility:web:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A super admin changes the decay exponent, the level multiplier and the prior weight of a derived
+volatility source from a screen, and sees how many surfaces the proposed values hold before the
+change is saved. Today all six settings of the derivation are defaults of a struct, and the
+synthetic service builds the derived FX feed with an empty settings value.
+
+* Why
+
+The decay exponent of 0.85 is a compromise between the history, which asks for 0.3 to 0.4, and the
+SSVI surface, which holds every pair only between 0.775 and 0.90. The level multiplier of 1.0 stands
+for a volatility risk premium nobody has stated. Both are judgements, and neither can change
+without a release. A plain edit is not enough, because a value outside the narrow window costs
+parties their surfaces at the next publish.
+
+The investigation recommends three tasks, in this order:
+
+1. Definitions and one value set for each derivation kind, on the pattern of the process parameter
+   definitions; the read in the synthetic service; and =derivation_config_id= of a derived
+   observation naming the version of the value set.
+2. A preview operation that fits every pair at proposed settings and writes nothing.
+3. The screen, beside the synthetic feeds, with the preview before the save.
+
+* References
+
+- =projects/ores.analytics/quant/include/ores.analytics.quant/math/fx_vol_derivation.hpp=, =fx_derivation_settings=.
+- =projects/ores.synthetic/service/src/derived_fx_vol_adapter.cpp=, the constructor.
+
+* See also
+
+- [[id:D02CAEC2-A1F5-44A7-85FB-79751792B017][Investigation: Who sets the decay of the derived smile]]
+- [[id:7694E663-8402-4DBE-9E9B-23BC804407F4][The derived FX shape fades faster than the history does]]
+- [[id:41A9EA3A-75C6-43DE-8C18-528187AE80C8][Derive FX smiles whose term structure the SSVI surface can hold]]
+- [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]], the story whose screen carries these settings.

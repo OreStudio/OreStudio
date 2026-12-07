@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/sign-an-oauth-client-in-through-the-authorization-server
-#+pr: 5490
+#+pr: 5493
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-22
@@ -204,6 +204,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5493][#5493]] | [agile] Close the external identity story |
 | [[https://github.com/OreStudio/OreStudio/pull/5490][#5490]] | [agile] Prove the authorization server with real clients |
 
 * Review

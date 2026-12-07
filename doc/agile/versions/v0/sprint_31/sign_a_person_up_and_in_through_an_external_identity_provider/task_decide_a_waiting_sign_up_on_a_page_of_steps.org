@@ -83,7 +83,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Important. A waiting session is limited only by holding no permission, so it reaches every operation that asks for none, the image upload included. A person no one admitted can write to the tenant's image store. | auth_handler.hpp, request_context.cpp | Decline here | The limit is a change to the shared request context. Filed as the capture =bound_what_a_waiting_session_may_write=. |
+| 2 | Minor. The step that reads and stores the provider's picture has a test for its address rule only. The read, the upload and the write have no automated test, because the route tests hold no provider. | browser_session.cpp | Decline | Proven by a real provider sign-in. Stated as a limitation on the PR. |
+| 3 | Minor. The picture is read during the sign-in request, so a slow provider adds up to five seconds to it. | browser_session.cpp | Decline | The read has a five second bound and never refuses the sign-in. |
+| 4 | Minor. Two commit messages and the result said the waiting session reads the sign-up "and nothing else", which finding 1 contradicts. | commit messages, task | Accept | Reworded to state the limit that holds. |
+| 5 | Minor. Seven changed C++ files did not match clang-format. | several | Accept | Formatted. |
+| 6 | Minor. =jwt_claims= and =login_response= rose one field past their recorded ceilings. | wide_types.org | Accept | Ceilings raised with the reason, as the rule allows for a field the record must carry. |
 
 * Result
 
@@ -104,7 +109,7 @@ in, which is the truth about that tenant rather than a failure of the screen.
 
 *The session the waiting person holds.* A person who waits is given a session
 that states it waits, and a screen that says so in place of the application. The
-session reads their own sign-up and nothing else, so the screen states who they
+session holds no permission and reads their own sign-up, so the screen states who they
 are, which tenant they wait in, and that a decider has the request. The wait is
 decided before any rail, because the first run showed the setup wizard to a person
 no one had admitted.

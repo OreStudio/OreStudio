@@ -48,6 +48,30 @@ using ores::nats::service::nats_client;
 namespace {
 
 /**
+ * @brief Split a comma-separated token into the elements of a list field.
+ *
+ * The token __none__ states the empty list, because the command line cannot
+ * carry an empty argument: the tokenizer drops one, and a command whose list
+ * field should be empty has no other way to say so.
+ */
+std::vector<std::string> fx_vol_surface_operation_split_list_token(const std::string& value) {
+    if (value == "__none__")
+        return {};
+    std::vector<std::string> parts;
+    std::string current;
+    for (const char c : value) {
+        if (c == ',') {
+            parts.push_back(current);
+            current.clear();
+        } else {
+            current.push_back(c);
+        }
+    }
+    parts.push_back(current);
+    return parts;
+}
+
+/**
  * @brief Read a boolean token, which the shell spells out as a word.
  */
 bool parse_fx_vol_surface_operation_flag(const std::string& value, bool& out) {
@@ -103,8 +127,8 @@ void fx_vol_surface_operation_operations_commands::register_commands(cli::Menu& 
             process_list_published_fx_vol_surfaces(
                 std::ref(out), std::ref(session), std::move(args));
         },
-        "list-published-fx-vol-surfaces [--party_id <v>] [--search <v>] [--include_ended <v>] "
-        "[--publication_id <v>] [--offset <v>] [--limit <v>]");
+        "list-published-fx-vol-surfaces <publish_id_one_of> [--party_id <v>] [--search <v>] "
+        "[--include_ended <v>] [--publication_id <v>] [--offset <v>] [--limit <v>]");
 
     ores::shell::app::insert_menu(root_menu, std::move(menu));
 }
@@ -384,7 +408,7 @@ void fx_vol_surface_operation_operations_commands::process_list_published_fx_vol
         return;
     }
 
-    constexpr std::size_t positional_count = 0;
+    constexpr std::size_t positional_count = 1;
     if (parsed->positionals.size() != positional_count) {
         fail(out) << "Expected " << positional_count << " arguments, got "
                   << parsed->positionals.size() << "." << std::endl;
@@ -392,7 +416,10 @@ void fx_vol_surface_operation_operations_commands::process_list_published_fx_vol
     }
 
     request_type req;
+    std::size_t next = 0;
     try {
+        req.publish_id_one_of =
+            fx_vol_surface_operation_split_list_token(parsed->positionals[next++]);
         if (const auto& raw_party_id = parsed->flag("party_id"); !raw_party_id.empty()) {
             req.party_id = raw_party_id;
         }

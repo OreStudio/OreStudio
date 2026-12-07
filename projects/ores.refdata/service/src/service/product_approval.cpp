@@ -141,6 +141,12 @@ book_product_approvals(const ores::database::context& ctx,
         requested += boost::uuids::to_string(book_id);
     }
 
+    /*
+     * The two reads are two statements, so a write between them can answer a set
+     * and an inherited set that disagree. The answer is advice to a screen and
+     * never the rule: the write path resolves the chain again and refuses a type
+     * the book cannot take.
+     */
     const auto permitted =
         read_rows(ctx, permitted_query, requested, "Reading the product types each book permits.");
     const auto inherited =

@@ -1478,8 +1478,9 @@ private:
      * express, is asked again for three minutes and then named with the
      * refusal: a source refuses a pair whose fixings have not all arrived,
      * and the service learns that it no longer does only at the source's
-     * next announce, a minute after the last. A second run writes no row
-     * twice.
+     * next announce. The source sets the time between two announces, a
+     * minute for the derived source today, and the three minutes are not
+     * read from it. A second run writes no row twice.
      *
      * The deadline is the step's and not each party's: what every party waits
      * for is the derived source's first send, which follows the public FX
@@ -1521,9 +1522,7 @@ private:
         result.kind = command.kind;
         std::vector<ores::workflow::messaging::step_log_entry> step_log;
         std::vector<std::string> waiting;
-        const auto started = std::chrono::steady_clock::now();
-        const auto deadline = started + quote_patience;
-        const auto refusal_deadline = started + refusal_patience;
+        const auto deadline = std::chrono::steady_clock::now() + quote_patience;
         for (const auto& party_name : parties) {
             const auto party = read_party_named(service_ctx, party_name);
             if (!party)
@@ -1542,8 +1541,19 @@ private:
             auto plan = ores::marketdata::messaging::plan_party_surfaces(
                 catalogue, read_party_surface_holdings(party_ctx, party->id), refused_series());
             std::size_t waits = 0;
-            while (ores::marketdata::messaging::worth_planning_again(
-                plan, std::chrono::steady_clock::now(), refusal_deadline, deadline)) {
+            // The time a refusal is asked again runs from the instant this party first met one:
+            // it measures the source's next announce, which a wait of the party before it does
+            // not bring nearer. A wait that ends past it is followed by one more plan, so the
+            // freshest answer of the source decides.
+            std::optional<std::chrono::steady_clock::time_point> refusal_deadline;
+            const auto worth_another = [&] {
+                const auto now = std::chrono::steady_clock::now();
+                if (!refusal_deadline && !plan.refused.empty())
+                    refusal_deadline = now + refusal_patience;
+                return ores::marketdata::messaging::worth_planning_again(
+                    plan, now, refusal_deadline.value_or(deadline), deadline);
+            };
+            while (worth_another()) {
                 const auto wait = quote_backoff.after(++waits);
                 const auto wait_seconds =
                     std::chrono::duration_cast<std::chrono::seconds>(wait).count();

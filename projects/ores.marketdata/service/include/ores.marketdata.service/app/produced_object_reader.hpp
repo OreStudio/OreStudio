@@ -106,6 +106,10 @@ produced_objects_of(std::span<const produced_object_facts> facts,
 /**
  * @brief The page a request asks for, of objects already read and graded.
  *
+ * The answer also counts the objects by asset class, kind and health, and each
+ * measure by asset class. The counts are of the set every filter but the
+ * health selects.
+ *
  * The objects are filtered by asset class, kind, health and name, ordered red
  * first, then amber, then none, then green, and by name, party and publish
  * within a health, so two reads page alike. The total is the size of the

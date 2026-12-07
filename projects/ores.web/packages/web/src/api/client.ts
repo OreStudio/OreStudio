@@ -392,6 +392,134 @@ export type FxForwardLadder = z.infer<typeof fxForwardLadderSchema>;
 export type PublishedCurvePoint = z.infer<typeof publishedCurvePointSchema>;
 export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
 
+const producedHealthSchema = z.enum(['green', 'amber', 'red', 'none']);
+const producedGradeSchema = z.enum(['green', 'amber', 'red']);
+const producedKindSchema = z.enum(['curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface']);
+const producedAssetClassSchema = z.enum(['fx', 'rates']);
+
+/** One thing a build measures of itself: a value against a limit, with a grade. */
+const producedMeasureSchema = z.object({
+    code: z.string(),
+    value: z.number().default(0),
+    limit: z.number().default(0),
+    sense: z.string().default(''),
+    unit: z.string().default(''),
+    grade: producedGradeSchema,
+    where: z.array(z.string()).default([]),
+});
+
+/** The name of another produced object, with what a screen needs to open it. */
+const producedRefSchema = z
+    .object({
+        kind: producedKindSchema,
+        subject_id: z.string().default(''),
+        party_id: z.string().default(''),
+        name: z.string().default(''),
+        in_use: z.boolean().default(false),
+    })
+    .transform((r) => ({
+        kind: r.kind,
+        subjectId: r.subject_id,
+        partyId: r.party_id,
+        name: r.name,
+        inUse: r.in_use,
+    }));
+
+/** One curve, ladder or surface in use, with its health and what it inherits. */
+const producedObjectSchema = z
+    .object({
+        kind: producedKindSchema,
+        asset_class: producedAssetClassSchema,
+        name: z.string().default(''),
+        subject_id: z.string().default(''),
+        publish_id: z.string().default(''),
+        party_id: z.string().default(''),
+        party: z.string().default(''),
+        as_of: z.string().default(''),
+        built_at: z.string().default(''),
+        health: producedHealthSchema,
+        own_health: producedHealthSchema,
+        measures: z.array(producedMeasureSchema).default([]),
+        inputs: z.array(producedRefSchema).default([]),
+        inherited: z
+            .array(
+                z.object({
+                    source: producedRefSchema,
+                    measure: z.string().default(''),
+                    grade: producedGradeSchema,
+                    chain: z.array(producedRefSchema).default([]),
+                }),
+            )
+            .default([]),
+    })
+    .transform((o) => ({
+        kind: o.kind,
+        assetClass: o.asset_class,
+        name: o.name,
+        subjectId: o.subject_id,
+        publishId: o.publish_id,
+        partyId: o.party_id,
+        party: o.party,
+        asOf: o.as_of,
+        builtAt: o.built_at,
+        health: o.health,
+        ownHealth: o.own_health,
+        measures: o.measures,
+        inputs: o.inputs,
+        inherited: o.inherited,
+    }));
+
+/** A page of produced objects, with the counts of the whole set the filters select. */
+const producedObjectsSchema = z
+    .object({
+        objects: z.array(producedObjectSchema).default([]),
+        total: z.number().default(0),
+        health_counts: z
+            .array(
+                z.object({
+                    asset_class: producedAssetClassSchema,
+                    kind: producedKindSchema,
+                    health: producedHealthSchema,
+                    count: z.number().default(0),
+                }),
+            )
+            .default([]),
+        measure_counts: z
+            .array(
+                z.object({
+                    code: z.string(),
+                    asset_class: producedAssetClassSchema,
+                    stated: z.number().default(0),
+                    not_green: z.number().default(0),
+                }),
+            )
+            .default([]),
+    })
+    .transform((a) => ({
+        objects: a.objects,
+        total: a.total,
+        healthCounts: a.health_counts.map((c) => ({
+            assetClass: c.asset_class,
+            kind: c.kind,
+            health: c.health,
+            count: c.count,
+        })),
+        measureCounts: a.measure_counts.map((c) => ({
+            code: c.code,
+            assetClass: c.asset_class,
+            stated: c.stated,
+            notGreen: c.not_green,
+        })),
+    }));
+
+export type ProducedHealth = z.infer<typeof producedHealthSchema>;
+export type ProducedKind = z.infer<typeof producedKindSchema>;
+export type ProducedAssetClass = z.infer<typeof producedAssetClassSchema>;
+export type ProducedMeasure = z.infer<typeof producedMeasureSchema>;
+export type ProducedRef = z.infer<typeof producedRefSchema>;
+export type ProducedObject = z.infer<typeof producedObjectSchema>;
+export type ProducedObjects = z.infer<typeof producedObjectsSchema>;
+
 /** One published volatility surface as the list draws it. */
 const publishedSurfaceSchema = z.object({
     publish_id: z.string().default(''),
@@ -3959,6 +4087,39 @@ export const api = {
                 }),
             );
         return { sets: answer.sets, total: answer.total };
+    },
+
+    /**
+     * The curves, the ladders and the surfaces in use, the least healthy first,
+     * with the counts of the whole set. The counts ignore the health asked for,
+     * so a screen states each health beside the one it shows.
+     */
+    async producedObjects(
+        query: {
+            readonly partyId?: string;
+            readonly assetClass?: ProducedAssetClass;
+            readonly kind?: ProducedKind;
+            readonly health?: ProducedHealth;
+            readonly search?: string;
+            readonly offset?: number;
+            readonly limit?: number;
+        } = {},
+    ): Promise<ProducedObjects> {
+        return producedObjectsSchema.parse(
+            await request('/api/marketdata/produced-objects', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    party_id: query.partyId ?? '',
+                    asset_class: query.assetClass ?? '',
+                    kind: query.kind ?? '',
+                    health: query.health ?? '',
+                    search: query.search ?? '',
+                    offset: query.offset ?? 0,
+                    limit: query.limit ?? 50,
+                }),
+            }),
+        );
     },
 
     /** The acts of publishing, newest first, and the size of the list. */

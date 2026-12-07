@@ -32,6 +32,7 @@
 #include <map>
 #include <optional>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 namespace ores::marketdata::service::app {
@@ -493,10 +494,38 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
             return true;
         if (!request.kind.empty() && object.kind != request.kind)
             return true;
-        if (!request.health.empty() && object.health != request.health)
-            return true;
         return !search.empty() &&
                produced_objects::lowered(object.name).find(search) == std::string::npos;
+    });
+
+    // The counts are taken before the health filter, so a screen that shows one
+    // health still states how many objects have each of the others.
+    messaging::list_produced_objects_response response;
+    std::map<std::tuple<std::string, std::string, std::string>, std::uint32_t> by_health;
+    std::map<std::pair<std::string, std::string>, std::pair<std::uint32_t, std::uint32_t>>
+        by_measure;
+    for (const auto& object : objects) {
+        ++by_health[{object.asset_class, object.kind, object.health}];
+        for (const auto& measure : object.measures) {
+            auto& [stated, not_green] = by_measure[{measure.code, object.asset_class}];
+            ++stated;
+            if (measure.grade != "green")
+                ++not_green;
+        }
+    }
+    for (const auto& [key, count] : by_health)
+        response.health_counts.push_back({.asset_class = std::get<0>(key),
+                                          .kind = std::get<1>(key),
+                                          .health = std::get<2>(key),
+                                          .count = count});
+    for (const auto& [key, counts] : by_measure)
+        response.measure_counts.push_back({.code = key.first,
+                                           .asset_class = key.second,
+                                           .stated = counts.first,
+                                           .not_green = counts.second});
+
+    std::erase_if(objects, [&](const messaging::produced_object& object) {
+        return !request.health.empty() && object.health != request.health;
     });
 
     std::ranges::sort(objects, [](const auto& a, const auto& b) {
@@ -511,7 +540,6 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
         return a.publish_id < b.publish_id;
     });
 
-    messaging::list_produced_objects_response response;
     response.total = static_cast<std::uint32_t>(objects.size());
     const auto first = std::min<std::size_t>(request.offset, objects.size());
     const auto asked = std::clamp(request.limit, 1U, produced_objects::most_rows);

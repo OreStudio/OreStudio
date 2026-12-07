@@ -400,6 +400,66 @@ issue names the object in which the fault arose.
  */
 #+end_src
 
+** produced_health_count
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many objects of one asset class and kind have one health.
+ */
+#+end_src
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** health
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** count
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+** produced_measure_count
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many objects of one asset class state a measure, and how many are not green
+ * on it.
+ */
+#+end_src
+
+*** code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** stated
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** not_green
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
 ** list_produced_objects_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_produced_objects
@@ -506,6 +566,30 @@ issue names the object in which the fault arose.
 :cpp_type: std::uint32_t
 :default: 0
 :END:
+
+*** health_counts
+:PROPERTIES:
+:cpp_type: std::vector<produced_health_count>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The objects by asset class, kind and health. The counts are of the set every
+ * filter but the health selects, so a screen states each health beside the one it shows.
+ */
+#+end_src
+
+*** measure_counts
+:PROPERTIES:
+:cpp_type: std::vector<produced_measure_count>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Each measure by asset class, over the same set as the health counts: the objects
+ * that state it and the ones not green on it.
+ */
+#+end_src
 
 *** success
 :PROPERTIES:

@@ -192,6 +192,31 @@ struct produced_object {
 };
 
 /**
+ * @brief How many objects of one asset class and kind have one health.
+ */
+struct produced_health_count {
+    std::string asset_class;
+    std::string kind;
+    std::string health;
+    std::uint32_t count = 0;
+
+    friend bool operator==(const produced_health_count&, const produced_health_count&) = default;
+};
+
+/**
+ * @brief How many objects of one asset class state a measure, and how many are not green
+ * on it.
+ */
+struct produced_measure_count {
+    std::string code;
+    std::string asset_class;
+    std::uint32_t stated = 0;
+    std::uint32_t not_green = 0;
+
+    friend bool operator==(const produced_measure_count&, const produced_measure_count&) = default;
+};
+
+/**
  * @brief The produced objects in use that the filters select, the least healthy first.
  *
  * The total is the size of the whole filtered set and not of the page, so a
@@ -241,6 +266,16 @@ struct list_produced_objects_request {
 struct list_produced_objects_response {
     std::vector<produced_object> objects;
     std::uint32_t total = 0;
+    /**
+     * @brief The objects by asset class, kind and health. The counts are of the set every
+     * filter but the health selects, so a screen states each health beside the one it shows.
+     */
+    std::vector<produced_health_count> health_counts;
+    /**
+     * @brief Each measure by asset class, over the same set as the health counts: the objects
+     * that state it and the ones not green on it.
+     */
+    std::vector<produced_measure_count> measure_counts;
     bool success = false;
     /**
      * @brief The reason a read was refused. Empty on success.
@@ -350,6 +385,40 @@ struct list_produced_objects_response {
 }
 
 /**
+ * @brief The members of produced_health_count, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_health_count>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"asset_class", &produced_health_count::asset_class},
+        ::ores::utility::codec::field{"kind", &produced_health_count::kind},
+        ::ores::utility::codec::field{"health", &produced_health_count::health},
+        ::ores::utility::codec::field{"count", &produced_health_count::count},
+    };
+}
+
+/**
+ * @brief The members of produced_measure_count, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_measure_count>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"code", &produced_measure_count::code},
+        ::ores::utility::codec::field{"asset_class", &produced_measure_count::asset_class},
+        ::ores::utility::codec::field{"stated", &produced_measure_count::stated},
+        ::ores::utility::codec::field{"not_green", &produced_measure_count::not_green},
+    };
+}
+
+/**
  * @brief The members of list_produced_objects_request, named as the wire names them and in the
  * order the type declares them.
  *
@@ -381,6 +450,10 @@ struct list_produced_objects_response {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"objects", &list_produced_objects_response::objects},
         ::ores::utility::codec::field{"total", &list_produced_objects_response::total},
+        ::ores::utility::codec::field{"health_counts",
+                                      &list_produced_objects_response::health_counts},
+        ::ores::utility::codec::field{"measure_counts",
+                                      &list_produced_objects_response::measure_counts},
         ::ores::utility::codec::field{"success", &list_produced_objects_response::success},
         ::ores::utility::codec::field{"message", &list_produced_objects_response::message},
     };
@@ -439,6 +512,26 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produ
     static ores::marketdata::messaging::produced_object read_json(std::string_view text);
     static std::string write_msgpack(const ores::marketdata::messaging::produced_object& v);
     static ores::marketdata::messaging::produced_object
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_health_count> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_health_count& v);
+    static ores::marketdata::messaging::produced_health_count read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_health_count& v);
+    static ores::marketdata::messaging::produced_health_count
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_measure_count> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_measure_count& v);
+    static ores::marketdata::messaging::produced_measure_count read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_measure_count& v);
+    static ores::marketdata::messaging::produced_measure_count
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

@@ -164,6 +164,27 @@ export interface ProducedObject {
 }
 
 /**
+ * @brief How many objects of one asset class and kind have one health.
+ */
+export interface ProducedHealthCount {
+    asset_class: string;
+    kind: string;
+    health: string;
+    count: number;
+}
+
+/**
+ * @brief How many objects of one asset class state a measure, and how many are not green
+ * on it.
+ */
+export interface ProducedMeasureCount {
+    code: string;
+    asset_class: string;
+    stated: number;
+    not_green: number;
+}
+
+/**
  * @brief The produced objects in use that the filters select, the least healthy first.
  *
  * The total is the size of the whole filtered set and not of the page, so a
@@ -201,6 +222,16 @@ export interface ListProducedObjectsRequest {
 export interface ListProducedObjectsResponse {
     objects: ProducedObject[];
     total: number;
+    /**
+     * @brief The objects by asset class, kind and health. The counts are of the set every
+     * filter but the health selects, so a screen states each health beside the one it shows.
+     */
+    health_counts: ProducedHealthCount[];
+    /**
+     * @brief Each measure by asset class, over the same set as the health counts: the objects
+     * that state it and the ones not green on it.
+     */
+    measure_counts: ProducedMeasureCount[];
     success: boolean;
     /**
      * @brief The reason a read was refused. Empty on success.

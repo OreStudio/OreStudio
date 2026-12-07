@@ -345,6 +345,11 @@ export interface ListPublishedIrVolSurfacesRequest {
      * call.
      */
     publication_id: string;
+    /**
+     * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+     * objects of one health reads their surfaces in one call. Empty asks for every surface.
+     */
+    publish_id_one_of: string[];
     offset: number;
     limit: number;
 }

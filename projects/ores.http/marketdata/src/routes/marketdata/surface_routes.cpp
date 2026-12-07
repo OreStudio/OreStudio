@@ -55,6 +55,9 @@ namespace surfaces {
 /// The most rows one read returns, which bounds a page of the screen.
 constexpr std::uint32_t most_rows = 200;
 
+/// The most surfaces one read names, which is a page of the produced objects.
+constexpr std::size_t most_set_ids = 500;
+
 /// What a read states when the body is not the shape the screen sends.
 constexpr std::string_view malformed =
     "A published surface read names a party, a search, whether ended sets are drawn, an act, an "
@@ -82,6 +85,7 @@ struct published_list_body {
     std::string search;
     bool include_ended{};
     std::string publication_id;
+    std::vector<std::string> publish_id_one_of;
     int offset{};
     int limit{50};
 };
@@ -117,6 +121,7 @@ struct published_list_body {
         field{"search", &published_list_body::search},
         field{"include_ended", &published_list_body::include_ended},
         field{"publication_id", &published_list_body::publication_id},
+        field{"publish_id_one_of", &published_list_body::publish_id_one_of},
         field{"offset", &published_list_body::offset},
         field{"limit", &published_list_body::limit}};
 }
@@ -141,6 +146,21 @@ std::string id_of(const std::string& value, std::string_view sentence) {
     if (value.size() != 36)
         rr::invalid(std::string(sentence));
     return boost::uuids::to_string(boost::uuids::string_generator{}(value));
+}
+
+/// The surfaces the body names, refused when one is not an id or there are too many.
+std::vector<std::string> set_ids_of(const std::vector<std::string>& values) {
+    if (values.size() > most_set_ids)
+        rr::invalid(std::string(malformed));
+    std::vector<std::string> ids;
+    ids.reserve(values.size());
+    for (const auto& value : values) {
+        const auto text = rr::trimmed(value);
+        if (!rr::is_uuid(text))
+            rr::invalid(std::string(malformed));
+        ids.push_back(text);
+    }
+    return ids;
 }
 
 }
@@ -173,6 +193,7 @@ void surface_routes::register_routes(
                              "search",
                              "include_ended",
                              "publication_id",
+                             "publish_id_one_of",
                              "offset",
                              "limit"},
                             std::string(surfaces::malformed));
@@ -183,6 +204,7 @@ void surface_routes::register_routes(
                             rr::invalid(std::string(surfaces::malformed));
                         msg.search = search;
                         msg.include_ended = body.include_ended;
+                        msg.publish_id_one_of = surfaces::set_ids_of(body.publish_id_one_of);
                         msg.publication_id =
                             surfaces::id_of(body.publication_id, surfaces::malformed);
                         if (body.offset < 0 || body.limit < 1 ||
@@ -252,6 +274,7 @@ void surface_routes::register_routes(
                              "search",
                              "include_ended",
                              "publication_id",
+                             "publish_id_one_of",
                              "offset",
                              "limit"},
                             std::string(surfaces::malformed));
@@ -262,6 +285,7 @@ void surface_routes::register_routes(
                             rr::invalid(std::string(surfaces::malformed));
                         msg.search = search;
                         msg.include_ended = body.include_ended;
+                        msg.publish_id_one_of = surfaces::set_ids_of(body.publish_id_one_of);
                         msg.publication_id =
                             surfaces::id_of(body.publication_id, surfaces::malformed);
                         if (body.offset < 0 || body.limit < 1 ||

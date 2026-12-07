@@ -1043,6 +1043,18 @@ refusal is a reply with =success= false and a message that names what failed.
  */
 #+end_src
 
+*** publish_id_one_of
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The surfaces wanted, by their own ids, so a screen that holds the produced
+ * objects of one health reads their surfaces in one call. Empty asks for every surface.
+ */
+#+end_src
+
 *** offset
 :PROPERTIES:
 :cpp_type: std::uint32_t

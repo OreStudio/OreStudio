@@ -4060,6 +4060,8 @@ export const api = {
         readonly publishedTo?: string;
         /** The act whose sets are wanted: one row, so its sets are a join. */
         readonly publicationId?: string;
+        /** The sets wanted, by their own ids. None asks for every set. */
+        readonly publishIds?: readonly string[];
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly sets: readonly PublishedCurveSet[]; readonly total: number }> {
@@ -4081,6 +4083,7 @@ export const api = {
                         published_from: query.publishedFrom ?? null,
                         published_to: query.publishedTo ?? null,
                         publication_id: query.publicationId ?? '',
+                        publish_id_one_of: query.publishIds ?? [],
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),
@@ -4156,6 +4159,8 @@ export const api = {
         readonly search?: string;
         readonly includeEnded?: boolean;
         readonly publicationId?: string;
+        /** The sets wanted, by their own ids. None asks for every set. */
+        readonly publishIds?: readonly string[];
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedSurface[]; readonly total: number }> {
@@ -4173,6 +4178,7 @@ export const api = {
                         search: query.search ?? '',
                         include_ended: query.includeEnded ?? false,
                         publication_id: query.publicationId ?? '',
+                        publish_id_one_of: query.publishIds ?? [],
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),
@@ -4213,6 +4219,8 @@ export const api = {
         readonly search?: string;
         readonly includeEnded?: boolean;
         readonly publicationId?: string;
+        /** The sets wanted, by their own ids. None asks for every set. */
+        readonly publishIds?: readonly string[];
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedIrSurface[]; readonly total: number }> {
@@ -4230,6 +4238,7 @@ export const api = {
                         search: query.search ?? '',
                         include_ended: query.includeEnded ?? false,
                         publication_id: query.publicationId ?? '',
+                        publish_id_one_of: query.publishIds ?? [],
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),

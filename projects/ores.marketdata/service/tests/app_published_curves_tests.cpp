@@ -320,6 +320,16 @@ TEST_CASE("the_list_filters_by_party_and_by_the_requests_a_screen_holds", publis
     REQUIRE(rows.success);
     REQUIRE(rows.total == 1);
     CHECK(rows.sets.front().request_id == request_id);
+
+    // The health filter's read: the sets of the produced objects of one health.
+    auto by_set = scoped(f);
+    by_set.publish_id_one_of = {rows.sets.front().publish_id};
+    const auto wanted = list_published_curves(decider.ctx, by_set);
+    REQUIRE(wanted.total == 1);
+    CHECK(wanted.sets.front().publish_id == rows.sets.front().publish_id);
+
+    by_set.publish_id_one_of = {boost::uuids::to_string(boost::uuids::random_generator{}())};
+    CHECK(list_published_curves(decider.ctx, by_set).total == 0);
 }
 
 TEST_CASE("the_list_answers_the_sets_a_publication_run_published", published_curve_tags) {

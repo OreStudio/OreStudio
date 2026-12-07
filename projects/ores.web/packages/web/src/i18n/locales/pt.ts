@@ -5632,6 +5632,10 @@ const pt: SourceCatalogue = {
             clear: 'Mostrar vermelho e âmbar',
             inherited: 'herdado',
             thisObject: 'este objeto',
+            anyHealth: 'Qualquer saúde',
+            cut: 'Esta lista contém os primeiros {shown} dos {total} conjuntos que têm esta saúde.',
+            from: 'de {sources}',
+            strip: 'Saúde dos conjuntos em uso',
             col: {
                 measure: 'Medida',
                 object: 'Objeto',

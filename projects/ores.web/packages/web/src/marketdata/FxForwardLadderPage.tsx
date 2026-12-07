@@ -56,6 +56,7 @@ import {
     type LadderRow,
     type LadderStart,
 } from './fxForwardLadder.js';
+import { NamedObjectHealth } from './listHealth.js';
 import { asOfInstant, todayIso } from './readScreen.js';
 import { LineChart, SERIES_COLOURS, type ChartSeries } from './LineChart.js';
 
@@ -528,6 +529,13 @@ export function FxForwardLadderPage(): ReactNode {
                 />
                 <RefreshQueries keys={[key]} />
             </div>
+            {ladder.data !== undefined && (
+                <NamedObjectHealth
+                    kind="fx_forward"
+                    name={pair}
+                    publishId={ladder.data.publish_id}
+                />
+            )}
             <section className="flex flex-wrap items-end gap-4 rounded-md border border-line p-4">
                 <Field label={t('marketdata.fxForwards.pair')}>
                     <Select

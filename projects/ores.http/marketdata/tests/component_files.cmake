@@ -39,4 +39,5 @@ set(files
     "series_routes_tests.cpp"
     "shape_fields_routes_tests.cpp"
     "subscription_routes_tests.cpp"
+    "surface_routes_tests.cpp"
 )

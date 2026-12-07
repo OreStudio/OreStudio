@@ -606,6 +606,7 @@ describe('the published curve routes', () => {
             include_candidates: true,
             include_ended: false,
             request_id_one_of: [],
+            publish_id_one_of: [],
             offset: 0,
             limit: 25,
         });

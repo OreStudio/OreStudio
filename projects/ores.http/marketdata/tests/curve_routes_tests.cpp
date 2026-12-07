@@ -153,6 +153,11 @@ TEST_CASE("curves_refuse_a_page_that_asks_for_nothing", "[curve]") {
     CHECK(curve_status("/api/curves/published", R"({"offset":-1})") == http_status::bad_request);
     CHECK(curve_status("/api/curves/published", R"({"request_id_one_of":["not-an-id"]})") ==
           http_status::bad_request);
+    CHECK(curve_status("/api/curves/published", R"({"publish_id_one_of":["not-an-id"]})") ==
+          http_status::bad_request);
+    CHECK(curve_status("/api/curves/published",
+                       R"({"publish_id_one_of":["00000000-0000-7000-8000-0000000000a1"]})") ==
+          http_status::bad_gateway);
     CHECK(curve_status("/api/curves/published", "{}") == http_status::bad_gateway);
     CHECK(curve_status("/api/curves/published-sets", R"({"series_id":""})") ==
           http_status::bad_request);

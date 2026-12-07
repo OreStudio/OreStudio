@@ -31,6 +31,14 @@ import {
 } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { ReadFailure } from '../operations/GridJobs.js';
+import {
+    HEALTHS,
+    HEALTH_SWATCH,
+    HEALTH_TONE,
+    healthCountsOf,
+    healthOf,
+    type HealthCounts,
+} from './listHealth.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import {
     PATHS,
@@ -50,9 +58,6 @@ export function marketHealthKey(health: ProducedHealth | ''): readonly string[] 
     return ['produced-objects', 'market-health', health];
 }
 
-/** The healths in the order a ring draws them and a line states them. */
-const HEALTHS: readonly ProducedHealth[] = ['green', 'amber', 'red', 'none'];
-
 const ASSET_CLASSES: readonly ProducedAssetClass[] = ['fx', 'rates'];
 
 /** The kinds of each asset class, and the list that holds each kind. */
@@ -68,48 +73,23 @@ const LIST_OF: Readonly<Record<ProducedKind, string>> = {
     ir_vol_surface: PATHS.publishedIrSurfaces,
 };
 
-const SWATCH: Readonly<Record<ProducedHealth, string>> = {
-    green: 'text-up',
-    amber: 'text-warn',
-    red: 'text-down',
-    none: 'text-ink-faint',
-};
-
-const TONE: Readonly<Record<ProducedHealth, 'up' | 'warn' | 'down' | 'muted'>> = {
-    green: 'up',
-    amber: 'warn',
-    red: 'down',
-    none: 'muted',
-};
-
-type Counts = Readonly<Record<ProducedHealth, number>>;
-
-/** The counts of the objects one test selects, by health. */
-function countsOf(
-    view: ProducedObjects,
-    selects: (entry: ProducedObjects['healthCounts'][number]) => boolean,
-): Counts {
-    const counts = { green: 0, amber: 0, red: 0, none: 0 };
-    for (const entry of view.healthCounts) {
-        if (selects(entry)) counts[entry.health] += entry.count;
-    }
-    return counts;
-}
-
-function sumOf(counts: Counts): number {
+function sumOf(counts: HealthCounts): number {
     return counts.green + counts.amber + counts.red + counts.none;
 }
 
 /** The health a set of objects has as a whole: its worst, and none when nothing is graded. */
-function worstOf(counts: Counts): ProducedHealth {
+function worstOf(counts: HealthCounts): ProducedHealth {
     if (counts.red > 0) return 'red';
     if (counts.amber > 0) return 'amber';
     return counts.green > 0 ? 'green' : 'none';
 }
 
-/** The health the address names, or none of them for the objects to open. */
-function healthOf(text: string | null): ProducedHealth | '' {
-    return HEALTHS.find((one) => one === text) ?? '';
+/**
+ * The list of a kind with one health selected. The forward ladders have no list:
+ * their screen draws one pair, so a count opens it as it is.
+ */
+function listOfHealth(kind: ProducedKind, health: ProducedHealth): string {
+    return kind === 'fx_forward' ? LIST_OF[kind] : `${LIST_OF[kind]}?f.health=${health}`;
 }
 
 /** The page of one produced object. */
@@ -205,7 +185,7 @@ function Health({
     readonly health: ProducedHealth | '';
 }): ReactNode {
     const { t } = useTranslation();
-    const all = countsOf(view, () => true);
+    const all = healthCountsOf(view, () => true);
     if (sumOf(all) === 0) {
         return <Notice tone="info">{t(`${FIELD}.empty`)}</Notice>;
     }
@@ -220,7 +200,10 @@ function Health({
                         <Ring
                             key={assetClass}
                             name={t(`${FIELD}.assetClass.${assetClass}`)}
-                            counts={countsOf(view, (entry) => entry.assetClass === assetClass)}
+                            counts={healthCountsOf(
+                                view,
+                                (entry) => entry.assetClass === assetClass,
+                            )}
                         >
                             <ul className="space-y-1">
                                 {KINDS[assetClass].map((kind) => (
@@ -232,8 +215,11 @@ function Health({
                                             {t(`${FIELD}.kinds.${kind}`)}
                                         </Link>
                                         <CountLine
-                                            counts={countsOf(view, (entry) => entry.kind === kind)}
-                                            to={(one) => `${LIST_OF[kind]}?health=${one}`}
+                                            counts={healthCountsOf(
+                                                view,
+                                                (entry) => entry.kind === kind,
+                                            )}
+                                            to={(one) => listOfHealth(kind, one)}
                                         />
                                     </li>
                                 ))}
@@ -258,7 +244,7 @@ function Ring({
     children,
 }: {
     readonly name: string;
-    readonly counts: Counts;
+    readonly counts: HealthCounts;
     readonly children: ReactNode;
 }): ReactNode {
     const { t, plural } = useTranslation();
@@ -269,7 +255,7 @@ function Ring({
         <div className="space-y-3 rounded-md border border-line px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-sm font-medium">{name}</h2>
-                <Tag tone={TONE[worst]}>{t(`${FIELD}.grade.${worst}`)}</Tag>
+                <Tag tone={HEALTH_TONE[worst]}>{t(`${FIELD}.grade.${worst}`)}</Tag>
             </div>
             <div className="flex items-center gap-4">
                 <svg
@@ -294,7 +280,7 @@ function Ring({
                                     strokeWidth="5"
                                     strokeDasharray={`${share.toFixed(3)} ${(100 - share).toFixed(3)}`}
                                     strokeDashoffset={offset.toFixed(3)}
-                                    className={SWATCH[one]}
+                                    className={HEALTH_SWATCH[one]}
                                 />
                             );
                         })}
@@ -315,7 +301,7 @@ function CountLine({
     counts,
     to,
 }: {
-    readonly counts: Counts;
+    readonly counts: HealthCounts;
     readonly to: (health: ProducedHealth) => string;
 }): ReactNode {
     const { t } = useTranslation();
@@ -326,7 +312,7 @@ function CountLine({
     return (
         <div className="flex flex-wrap gap-x-3 text-xs tabular-nums">
             {stated.map((one) => (
-                <Link key={one} to={to(one)} className={`${SWATCH[one]} hover:underline`}>
+                <Link key={one} to={to(one)} className={`${HEALTH_SWATCH[one]} hover:underline`}>
                     {t(`${FIELD}.count.${one}`, { count: counts[one] })}
                 </Link>
             ))}
@@ -414,7 +400,7 @@ function Objects({
 }: {
     readonly view: ProducedObjects;
     readonly health: ProducedHealth | '';
-    readonly counts: Counts;
+    readonly counts: HealthCounts;
 }): ReactNode {
     const { t, plural } = useTranslation();
     const rows =
@@ -517,7 +503,7 @@ function ObjectRow({
             <td className="py-2 pr-4">{t(`${FIELD}.assetClass.${one.assetClass}`)}</td>
             <td className="py-2 pr-4">{t(`${FIELD}.kind.${one.kind}`)}</td>
             <td className="py-2 pr-4">
-                <Tag tone={TONE[one.health]}>{t(`${FIELD}.grade.${one.health}`)}</Tag>
+                <Tag tone={HEALTH_TONE[one.health]}>{t(`${FIELD}.grade.${one.health}`)}</Tag>
                 {one.health !== one.ownHealth && (
                     <span className="ml-2 text-xs text-ink-faint">{t(`${FIELD}.inherited`)}</span>
                 )}

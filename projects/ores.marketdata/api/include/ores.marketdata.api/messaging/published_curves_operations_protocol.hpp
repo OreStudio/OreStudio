@@ -136,6 +136,7 @@ struct list_published_curves_request {
     std::string publication_id = "";
     std::optional<std::chrono::system_clock::time_point> published_from;
     std::optional<std::chrono::system_clock::time_point> published_to;
+    std::vector<std::string> publish_id_one_of;
     std::uint32_t offset = 0;
     std::uint32_t limit = 50;
 
@@ -407,6 +408,8 @@ struct withdraw_curve_response {
         ::ores::utility::codec::field{"published_from",
                                       &list_published_curves_request::published_from},
         ::ores::utility::codec::field{"published_to", &list_published_curves_request::published_to},
+        ::ores::utility::codec::field{"publish_id_one_of",
+                                      &list_published_curves_request::publish_id_one_of},
         ::ores::utility::codec::field{"offset", &list_published_curves_request::offset},
         ::ores::utility::codec::field{"limit", &list_published_curves_request::limit},
     };

@@ -157,10 +157,10 @@ describe('MarketHealthPage', () => {
     it('opens the list of a kind from its count, with the health in the address', () => {
         const html = render(market);
 
-        expect(html).toContain('href="/market-data/published-curves?health=amber"');
-        expect(html).toContain('href="/market-data/published-surfaces?health=green"');
-        expect(html).toContain('href="/market-data/fx-forwards?health=none"');
-        expect(html).not.toContain('href="/market-data/published-curves?health=red"');
+        expect(html).toContain('href="/market-data/published-curves?f.health=amber"');
+        expect(html).toContain('href="/market-data/published-surfaces?f.health=green"');
+        expect(html).toContain('href="/market-data/fx-forwards"');
+        expect(html).not.toContain('href="/market-data/published-curves?f.health=red"');
     });
 
     it('says that a kind with no object has none in use', () => {

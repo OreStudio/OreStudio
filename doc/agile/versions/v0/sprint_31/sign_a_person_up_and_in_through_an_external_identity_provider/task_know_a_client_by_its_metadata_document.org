@@ -32,11 +32,11 @@ authorize endpoint of the next task asks this registry who a client is.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Built and unit-tested; no caller yet. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the check gate and raise the pull request. |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance

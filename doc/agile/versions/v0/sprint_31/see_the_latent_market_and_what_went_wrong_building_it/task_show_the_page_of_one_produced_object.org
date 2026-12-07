@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 9A0C64E2-786B-43B5-A926-DF8F76C22820
+:END:
+#+title: Task: Show the page of one produced object
+#+description: A line of the latent market list opens nothing. Build the page of one object of the signed-off prototype: the Dashboard of its measures, and the Shape tab with the plot beside the raw values and the doubtful cells marked, each value a link to its series.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person opens one produced object and reads its dashboard, its shape and its values, as the signed-off prototype draws them.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | The task Show the health view and the lists of the latent market. |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The Dashboard tab draws the health and one tile for each measure.
+- The Shape tab draws an FX surface as a surface or as smiles, a swaption surface as its cube or a grid, a curve and a forward ladder, beside a table of the values with the doubtful cells marked.
+- Every value and the series of the object link to the stored data.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

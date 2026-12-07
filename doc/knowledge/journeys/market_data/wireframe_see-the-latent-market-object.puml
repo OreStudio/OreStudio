@@ -1,0 +1,65 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+salt
+{
+  Market data > Synthetic > Latent market > USDTRY_SSVI
+  <b>USDTRY_SSVI</b> | [ Refresh ]
+  FX volatility surface . red . built with warnings . built 08:01:18
+  {/ <b>Dashboard (2)</b> | Shape | Building it (1) | Made from }
+  { {+ Health
+       <b>red</b>
+       the worst grade of 10 measures } | 8 green | 1 amber | 1 red }
+  {
+    {+ Fit error, RMS | green
+       0.068 vol pt
+       limit: under 0.100 } | {+ Butterfly arbitrage | red
+       1 pillar
+       none allowed . 1W } | {+ Pillars in the fit | amber
+       5 of 6
+       wanted: all . 1W left out }
+  }
+  --
+  <b>Shape</b>
+  { {+ ( Surface ) | Smiles
+       .
+       (the surface in a frame: expiry, delta, volatility)
+       . } | {#
+       Expiry | 10P | 25P | ATM | 25C | 10C
+       <b>1W</b> | <b>18.41</b> | <b>13.81</b> | <b>12.40</b> | <b>14.19</b> | <b>19.17</b>
+       1M | 19.61 | 14.58 | 13.02 | 14.95 | 20.36 } }
+  5 cells: left out of the fit: butterfly arbitrage at this pillar
+  <b>Settings of the derived source</b>
+  { Decay of the smile | "0.850" | range 0.775 to 0.900 }
+  { 3 surfaces have a warning now, 0 with the change | [ Save... ] | [ Discard the change ] }
+  --
+  <b>Building it</b>
+  {#
+    Severity | When | Step | Message | Code
+    warning | 08:01:17 | fit the smile | Butterfly arbitrage at the 1W pillar. The pillar is left out. | ssvi_butterfly
+  }
+  --
+  <b>Made from</b>
+  {#
+    Publishers | Inputs | This object | Read by
+    ecb-frankfurter | derived option quotes | USDTRY_SSVI | ACMCOR
+    imf-frankfurter | USD/TRY, USD-SOFR | . | ACCOUK
+  }
+}
+@enduml

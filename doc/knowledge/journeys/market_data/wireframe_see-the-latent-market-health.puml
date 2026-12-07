@@ -1,0 +1,51 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+salt
+{
+  Market data > Synthetic > Latent market
+  <b>Latent market</b> | [ Refresh ]
+  What the platform produces, with the state of each build.
+  {/ <b>Health</b> | FX (45) | Interest rates (23) }
+  {
+    {+ <b>All asset classes</b> | red
+       (ring) 68 objects
+       57 green | 5 amber | 6 red } | {+ <b>FX</b> | red
+       (ring) 45 objects
+       39 green | 1 amber | 5 red } | {+ <b>Interest rates</b> | red
+       (ring) 23 objects
+       18 green | 4 amber | 1 red }
+  }
+  <b>Which measure fails, and where</b>
+  {#
+    Measure | FX | Interest rates | Not green
+    Built | red 42 of 45 | red 22 of 23 | NZDUSD_SSVI, USDZAR_SSVI, USD/ZAR, ZAR-ZARONIA
+    Butterfly arbitrage | red 31 of 33 | - | USDTRY_SSVI, USDMXN_SSVI
+    Pillars with a quote | - | amber 19 of 21 | EUR-EURIBOR-12M, HKD-HIBOR-1M
+  }
+  12 more measures are green in every asset class and are not listed.
+  <b>Objects to open</b>
+  {#
+    Object | Asset class | Kind | Health | Not green on
+    NZDUSD_SSVI | FX | Volatility surface | red | not built
+    USDTRY_SSVI | FX | Volatility surface | red | butterfly arbitrage, pillars in the fit
+    EUR-ESTR | Interest rates | Curve | amber | age of the newest input
+  }
+}
+@enduml

@@ -114,7 +114,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A set that names one identifier twice gives wrong grades without notice | =health_propagation.cpp= | Accepted | Round 1 of pull request 5473. Such a set is refused, and a test covers it. |
+| 2 | The walk costs the square of the set, and no comment states the size it is meant for | =health_propagation.hpp= | Accepted | The header states the size. A walk in topological order is left until a set is large. |
+| 3 | The rule depends on the order of the grades and does not state it | =health_propagation.cpp= | Accepted | A compile-time check states the order. |
+| 4 | A cycle of one object must have a test | =app_health_propagation_tests.cpp= | No change | The test exists: an object that reads itself is a cycle of one. |
+| 5 | The name of the not built measure stands below the type that refers to it | =health_propagation.hpp= | Accepted | Moved above. |
+| 6 | The helpers stand in a named namespace | =health_propagation.cpp= | No change | The review found the reason stated. |
 
 * Result
 
@@ -137,8 +142,9 @@ each state their measures and the produced objects they read.
 - *Cycles.* The walk visits each object once, so a cycle ends where it closes.
   Each group of objects that read one another is reported.
 
-The unit tests pass: 10 cases of the propagation, among 57 cases and 319
-assertions of the four health suites. They cover a chain of three levels, two
+The unit tests pass: 11 cases of the propagation, among 58 cases and 320
+assertions of the four health suites. A set that names one identifier twice is
+refused. They cover a chain of three levels, two
 faulty inputs, two failing measures of one source, two chains to one source,
 an input that was not built, an input the set does not hold, a cycle of three
 and a cycle of one.

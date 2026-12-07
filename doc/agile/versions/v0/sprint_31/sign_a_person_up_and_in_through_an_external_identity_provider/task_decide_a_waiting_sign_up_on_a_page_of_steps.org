@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/decide-a-waiting-sign-up-on-a-page-of-steps
-#+pr:
+#+pr: 5464
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -77,7 +77,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5464][#5464]] | [iam] Decide a waiting sign-up on a page of steps |
 
 * Review
 

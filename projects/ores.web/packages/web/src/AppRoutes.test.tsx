@@ -271,6 +271,27 @@ describe('the route table once the flag is clear', () => {
         expect(html).toContain('/signup');
     });
 
+    it('offers the sign-in form at the consent address to a visitor', () => {
+        const html = render('/consent?request=abc', readyAnonymous, anonymous);
+
+        expect(html).toContain('type="password"');
+        expect(html).not.toContain('Approve');
+    });
+
+    it('opens the consent page to a signed-in person', () => {
+        const html = render('/consent?request=abc', ready, authenticated);
+
+        expect(html).toContain('A client asks for access');
+        expect(html).toContain('Sign out');
+    });
+
+    it('states a refusal of the authorization endpoint without a session', () => {
+        const html = render('/consent?refused=unknown-client', readyAnonymous, anonymous);
+
+        expect(html).toContain('could not read who the client is');
+        expect(html).not.toContain('type="password"');
+    });
+
     it('does not render the application to a visitor', () => {
         const html = render('/', readyAnonymous, anonymous);
 

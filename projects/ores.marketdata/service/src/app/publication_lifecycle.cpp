@@ -22,6 +22,7 @@
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.marketdata.core/repository/publication_repository.hpp"
+#include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -98,6 +99,16 @@ publication_raise raise_publication(const ores::database::context& ctx,
     // publishable member refuses the whole raise in the first member's words.
     publication_raise out;
     std::vector<publication_subject> accepted;
+    const auto refuse = [&](const publication_request& subject, const std::string& why) {
+        record_build_attempt(ctx,
+                             {.kind = kind,
+                              .party_id = party ? *party : boost::uuids::uuid{},
+                              .subject_key = subject.subject_key,
+                              .as_of = subject.as_of,
+                              .outcome = build_outcome::raise_refused,
+                              .text = why});
+        out.refused.emplace_back(subject.subject_key, why);
+    };
     for (const auto& subject : subjects) {
         try {
             auto resolved = kind_act.resolve_subject(
@@ -105,14 +116,16 @@ publication_raise raise_publication(const ores::database::context& ctx,
             if (const auto why = kind_act.refusal_of_raise(ctx, resolved)) {
                 if (policy == set_raise::whole_set)
                     throw std::invalid_argument(*why);
-                out.refused.emplace_back(subject.subject_key, *why);
+                refuse(subject, *why);
                 continue;
             }
             accepted.push_back(std::move(resolved));
         } catch (const std::exception& e) {
+            // The member a whole set is refused for is recorded too: the set
+            // was not raised because of it.
+            refuse(subject, e.what());
             if (policy == set_raise::whole_set)
                 throw;
-            out.refused.emplace_back(subject.subject_key, e.what());
         }
     }
     if (accepted.empty()) {
@@ -141,8 +154,23 @@ publication_raise raise_publication(const ores::database::context& ctx,
     const auto& tx = uow.ctx();
     const auto raised = ores::inbox::service::approval_lifecycle(tx).raise_under(
         approval_policy, *kind_row, reason, *me);
-    for (const auto& subject : accepted)
-        kind_act.write_publish(tx, raised.id, subject);
+    for (const auto& subject : accepted) {
+        try {
+            kind_act.write_publish(tx, raised.id, subject);
+        } catch (const std::exception& e) {
+            // A kind that computes its set here refuses a missing input here.
+            // The transaction of the raise is lost with the fault, so the
+            // reason is recorded outside it.
+            record_build_attempt(ctx,
+                                 {.kind = kind,
+                                  .party_id = subject.party_id,
+                                  .subject_key = subject.subject_key,
+                                  .as_of = subject.as_of,
+                                  .outcome = build_outcome::raise_refused,
+                                  .text = e.what()});
+            throw;
+        }
+    }
     uow.commit();
 
     out.request_id = boost::uuids::to_string(raised.id);
@@ -187,9 +215,21 @@ publication_result apply_publication_in(const ores::database::context& tx,
     auto verdict = kind_act.verdict_on_publish(tx, request_id, attempted);
     publication_result out;
     out.state_code = verdict.state_code;
+    // An attempt that moves no set leaves no set to state it, so its reason is
+    // recorded with the object, in the transaction of the attempt.
+    const auto note = [&](build_outcome outcome, const std::string& why) {
+        record_build_attempt(tx,
+                             {.kind = kind,
+                              .party_id = attempted.party_id,
+                              .subject_key = attempted.subject_key,
+                              .as_of = attempted.as_of,
+                              .outcome = outcome,
+                              .text = why});
+    };
     if (!verdict.approved || !verdict.facts) {
         out.status = publication_status::refused;
         out.message = verdict.message;
+        note(build_outcome::apply_refused, out.message);
         return out;
     }
 
@@ -200,6 +240,7 @@ publication_result apply_publication_in(const ores::database::context& tx,
     if (const auto deferral = kind_act.prepare_with(tx, verdict.facts->subject, prepared)) {
         out.status = publication_status::deferred;
         out.message = *deferral;
+        note(build_outcome::apply_deferred, out.message);
         return out;
     }
 

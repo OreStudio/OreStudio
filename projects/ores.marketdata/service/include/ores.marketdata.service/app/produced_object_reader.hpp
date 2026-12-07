@@ -49,8 +49,7 @@ struct produced_object_facts final {
     std::string subject_id;
     std::string publish_id;
     std::string party_id;
-    std::string output_series_id;
-    std::string series_uri;
+    messaging::produced_series series;
     std::chrono::system_clock::time_point as_of;
     std::chrono::system_clock::time_point built_at;
     bool converged = false;
@@ -59,7 +58,13 @@ struct produced_object_facts final {
     std::string violations;
     std::string missing;
     std::vector<input> inputs;
+    /// The messages of the last attempt to build the object, when that attempt
+    /// came after the set in use and moved no set.
+    std::vector<messaging::produced_build_message> messages;
 };
+
+/// The measure an object states when its last build moved no set.
+inline constexpr std::string_view last_build_measure = "last_build";
 
 /**
  * @brief The word a kind is named by on the wire.
@@ -80,6 +85,27 @@ ORES_MARKETDATA_SERVICE_EXPORT std::string_view produced_asset_class(derived_kin
  * cannot be read make the object red: a build whose record is not legible is
  * not one to trust.
  */
+/// A message of an attempt as the store holds it: with the market instant the
+/// attempt built at.
+struct recorded_build_message final {
+    messaging::produced_build_message message;
+    std::chrono::system_clock::time_point as_of;
+};
+
+/**
+ * @brief The messages of an object's last attempt that are still about it.
+ *
+ * An attempt before the set in use was followed by a build that published, so
+ * its messages are not about the set a reader sees. An attempt at an older
+ * market instant than the set in use asked for a set the object has passed.
+ * Only an attempt after the set in use, at its market instant or a later one,
+ * is kept.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_build_message>
+messages_after(std::span<const recorded_build_message> last_attempt,
+               std::chrono::system_clock::time_point built_at,
+               std::chrono::system_clock::time_point as_of);
+
 ORES_MARKETDATA_SERVICE_EXPORT messaging::produced_object
 produced_object_of(const produced_object_facts& facts);
 

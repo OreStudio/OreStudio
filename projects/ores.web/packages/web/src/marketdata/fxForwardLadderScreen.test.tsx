@@ -87,6 +87,7 @@ const ladder: FxForwardLadder = {
     ],
 };
 
+/** The page at an address, on its Shape tab: the ladder, which is what these tests read. */
 function draw(address: string, set: FxForwardLadder = ladder): string {
     const client = new QueryClient();
     client.setQueryData(['currency-pair-conventions', 'pairs'], ['EUR/GBP', 'EUR/USD']);
@@ -94,7 +95,7 @@ function draw(address: string, set: FxForwardLadder = ladder): string {
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
             <TranslationProvider>
-                <MemoryRouter initialEntries={[address]}>
+                <MemoryRouter initialEntries={[`${address}&tab=shape`]}>
                     <FxForwardLadderPage />
                 </MemoryRouter>
             </TranslationProvider>

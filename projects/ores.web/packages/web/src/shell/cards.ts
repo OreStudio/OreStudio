@@ -315,14 +315,6 @@ export const CARDS = {
         permission: 'marketdata::market_observations:read',
         screenTitleKey: 'marketdata.fxMontage.title',
     },
-    curveAnalytics: {
-        titleKey: 'marketdata.curveAnalytics.title',
-        bodyKey: 'marketdata.curveAnalytics.lead',
-        to: PATHS.curveAnalytics,
-        icon: 'chart',
-        permission: 'marketdata::curve_snapshots:read',
-        screenTitleKey: 'marketdata.curveAnalytics.title',
-    },
     publishedCurves: {
         titleKey: 'marketdata.published.title',
         bodyKey: 'marketdata.published.lead',
@@ -410,6 +402,14 @@ export const CARDS = {
         icon: 'record',
         permission: 'trading::trade_summaries:read',
         screenTitleKey: 'operations.authorisationQueue.title',
+    },
+    fixingsManager: {
+        titleKey: 'operations.screens.fixingsManager',
+        bodyKey: 'operations.screens.fixingsManagerBody',
+        to: PATHS.fixingsManager,
+        icon: 'record',
+        permission: 'marketdata::party_fixings:read',
+        screenTitleKey: 'operations.fixingsManager.title',
     },
     services: {
         titleKey: 'operations.screens.services',
@@ -609,7 +609,6 @@ const MARKETDATA_GROUPS = [
             'publishedIrSurfaces',
             'publications',
             'curveEvolution',
-            'curveAnalytics',
         ],
     },
     {
@@ -656,6 +655,7 @@ export const AREA_CARDS = {
     marketdata: MARKETDATA_GROUPS.flatMap((group): readonly CardId[] => group.cards),
     operations: [
         'authorisationQueue',
+        'fixingsManager',
         'services',
         'grid',
         'bus',

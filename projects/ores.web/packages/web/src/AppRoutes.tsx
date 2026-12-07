@@ -20,7 +20,15 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import {
+    Navigate,
+    Route,
+    Routes,
+    useLocation,
+    useNavigate,
+    useParams,
+    useSearchParams,
+} from 'react-router';
 import { CardScreen } from './shell/CardScreen.js';
 import { MOVED, PATHS, takeCutPath } from './shell/paths.js';
 import { useQuery } from '@tanstack/react-query';
@@ -79,6 +87,7 @@ import { ServicesPage } from './operations/ServicesPage.js';
 import { ConnectivityPage } from './marketdata/ConnectivityPage.js';
 import { IdentityShapePage, IdentityShapesPage } from './marketdata/IdentityShapesPage.js';
 import { FixingObservationsPage } from './marketdata/FixingObservationsPage.js';
+import { FixingsManagerPage } from './operations/FixingsManagerPage.js';
 import { FixingSeriesPage } from './marketdata/FixingSeriesPage.js';
 import { MarketDataFeedsPage } from './operations/MarketDataFeedsPage.js';
 import { PublicRatesPage } from './marketdata/PublicRatesPage.js';
@@ -192,6 +201,8 @@ import { TenantRunPage } from './pages/TenantRunPage.js';
 import { SetupReportPage } from './shell/SetupReport.js';
 import { TenantsPage } from './pages/TenantsPage.js';
 import { SignInPage, type SignInPageProps } from './pages/SignInPage.js';
+import { CONSENT_PATH, ConsentPage, ConsentRefused } from './pages/ConsentPage.js';
+import { oauthConsent } from './api/oauthConsent.js';
 import { AwaitingAuthorisation } from './access/AwaitingAuthorisation.js';
 import { Button, Notice } from './ui/Primitives.js';
 import type { Account, PartySummary, SessionView } from '@ores/wire-protocol/browser';
@@ -536,6 +547,36 @@ export function AppRoutes({
                     )
                 }
             />
+            {/*
+             * A client that asks to act for a person sends the browser here.
+             * A visitor signs in at this address, so the request is still in
+             * it when the session opens.
+             */}
+            <Route
+                path="/consent"
+                element={
+                    <ConsentGate
+                        authenticated={session.status === 'authenticated'}
+                        refusal={(code) => (
+                            <PublicShell serverVersion={gate.version} environment={environment}>
+                                <ConsentRefused code={code} />
+                            </PublicShell>
+                        )}
+                        visitor={
+                            <PublicShell serverVersion={gate.version} environment={environment}>
+                                <SignInPage
+                                    onSignIn={onSignIn}
+                                    onChooseParty={onChooseParty}
+                                    sessionEnded={sessionEnded}
+                                />
+                            </PublicShell>
+                        }
+                        decide={signedIn(gate.version, session, shell, () => (
+                            <ConsentPage />
+                        ))}
+                    />
+                }
+            />
             <Route
                 path="/signup"
                 element={
@@ -550,16 +591,20 @@ export function AppRoutes({
             />
             <Route
                 path="/"
-                element={signedIn(gate.version, session, shell, (view) => (
-                    <HomePage
-                        username={view.username}
-                        email={view.email}
-                        tenantName={view.tenantName}
-                        partyName={view.party.name}
-                        mode={view.mode}
-                        self={shell.self}
-                    />
-                ))}
+                element={
+                    <ResumeConsent authenticated={session.status === 'authenticated'}>
+                        {signedIn(gate.version, session, shell, (view) => (
+                            <HomePage
+                                username={view.username}
+                                email={view.email}
+                                tenantName={view.tenantName}
+                                partyName={view.party.name}
+                                mode={view.mode}
+                                self={shell.self}
+                            />
+                        ))}
+                    </ResumeConsent>
+                }
             />
             {/*
              * The roster is a table, so it takes the room it is given: a list
@@ -995,6 +1040,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <AuthorisationQueuePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.fixingsManager}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <FixingsManagerPage />
                     ),
                     'workspace',
                 )}
@@ -2628,6 +2685,46 @@ function NewTenantScreen({ children }: { readonly children: ReactNode }): ReactN
 
 function Centred({ children }: { readonly children: ReactNode }): ReactNode {
     return <div className="grid min-h-full place-items-center bg-bg-primary px-5">{children}</div>;
+}
+
+/**
+ * The consent page's address, for whoever arrives at it. A refusal of the
+ * authorization endpoint needs no session. A request does: a visitor gets the
+ * sign-in form here, and the request is kept for the tab in case the sign-in
+ * leaves the application for a provider.
+ */
+function ConsentGate({
+    authenticated,
+    refusal,
+    visitor,
+    decide,
+}: {
+    readonly authenticated: boolean;
+    readonly refusal: (code: string) => ReactNode;
+    readonly visitor: ReactNode;
+    readonly decide: ReactNode;
+}): ReactNode {
+    const [params] = useSearchParams();
+    const refused = params.get('refused');
+    const request = params.get('request') ?? '';
+    useEffect(() => {
+        if (!authenticated && refused === null && request !== '') oauthConsent.remember(request);
+    }, [authenticated, refused, request]);
+    if (refused !== null) return refusal(refused);
+    return authenticated ? decide : visitor;
+}
+
+/** Sends a person who signed in to decide a client's request back to it. */
+function ResumeConsent({
+    authenticated,
+    children,
+}: {
+    readonly authenticated: boolean;
+    readonly children: ReactNode;
+}): ReactNode {
+    const pending = authenticated ? oauthConsent.pending() : null;
+    if (pending === null) return children;
+    return <Navigate to={`${CONSENT_PATH}?request=${encodeURIComponent(pending)}`} replace />;
 }
 
 /** The first build's address for one list, kept so a saved link still opens it. */

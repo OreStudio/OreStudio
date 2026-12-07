@@ -40,13 +40,13 @@ std::string read_document_string(const json::object& object, std::string_view na
     return {};
 }
 
+}
+
 std::string random_token() {
     std::array<unsigned char, 32> bytes{};
     if (RAND_bytes(bytes.data(), static_cast<int>(bytes.size())) != 1)
         return {};
     return base64url::encode(std::span<const std::uint8_t>(bytes.data(), bytes.size()));
-}
-
 }
 
 std::expected<provider_metadata, std::string> parse_discovery(std::string_view text) {

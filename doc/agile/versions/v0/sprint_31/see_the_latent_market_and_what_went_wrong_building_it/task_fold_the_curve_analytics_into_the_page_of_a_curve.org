@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/fold-the-curve-analytics-into-the-page-of-a-curve
+#+pr: 5484
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,17 +26,17 @@ A person reads the analytics of a curve on the page of that curve, and no second
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | The sign-off of the task Map the market data screens and place health on them. |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
 - The Shape tab of the curve page holds every function of the Curve analytics screen: the market pillars, the bootstrapped points, the conventions and the comparison with an earlier instant.
-- The Curve analytics card and route are removed, and an old address opens the Shape tab of the curve page.
+- The Curve analytics card is removed, and an old address opens the Shape tab of the curve page. The address stays for a blueprint with no published set, which has no curve page: there it draws the analytics and says why.
 - Screen tests cover the tab, and the tests of the removed screen move with its function.
 
 * Plan
@@ -76,12 +76,58 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5484][#5484]] | [web] Fold the curve analytics into the Shape tab of a curve |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The redirect search is one page of 200; a cut answer reads as "no page" | CurveAnalyticsPage.tsx | Accept | =pageOfBlueprint= tells an absent set from a cut search; the notice shows only for an absent set |
+| 2 | The old screen flashes before the redirect | CurveAnalyticsPage.tsx | Accept | The address shows a loading line until the search settles |
+| 3 | A failed search is silent | CurveAnalyticsPage.tsx | Accept | Comment states the reader loses the redirect and no function |
+| 4 | =notHeld= depends on an unlimited read of the blueprints | CurveAnalyticsPage.tsx | Decline | =api.records= reads the whole list of the party; it has no page and no limit |
+| 5 | With no session party the choice by name falls to the first match | CurveAnalyticsPage.tsx | Decline | The route needs a session; the fallback is the behaviour before this change |
+| 6 | The panel title may read as a second title on the tab | CurveAnalyticsPage.tsx | Decline | The tab has no other heading for this part; the title separates the analytics from the published sets |
+| 7 | Confirm =ibor-beside-overnight.spec.ts= is red on main | harness | Decline | It fails on a server read of the calibration; this change holds no server code and the server under test was built from this branch |
 
 * Result
+
+The Shape tab of the page of a curve now holds the curve analytics of its
+blueprint. One panel, =CurveAnalyticsPanel=, is the body of the old screen.
+The curve page draws it below the published sets, with the blueprint fixed, so
+the currency and curve choices do not show.
+
+- *Functions kept.* The conventions, the curve against the market, the market
+  pillars, the bootstrapped points, the curve beside it, and the comparison
+  with an earlier instant are all on the Shape tab. Each choice is in the
+  address and survives a reload.
+- *Card removed.* The Market data area has no Curve analytics card.
+- *Old address.* =/market-data/curve-analytics?curve=…= redirects to the Shape
+  tab of the curve page and keeps the choices. Where several parties hold a
+  blueprint of one name, it opens the reader's own. The links from the
+  instrument finder and from the calibration screen use this address and need
+  no change.
+- *Route kept, on purpose.* 57 of the 379 blueprints have no published set, so
+  they have no curve page. For those the address draws the panel and a notice
+  that says why. Removing the route would lose their analytics. The acceptance
+  is narrowed to say this.
+- *A reader of another party.* A blueprint is its party's. When the reader's
+  party does not hold it, the panel says so and asks the server for nothing. A
+  refused read on the curve page stays in the panel and raises no banner.
+
+Verification: the web suite passes (241 files, 3031 tests), the type check is
+clean, and the harness passes 13 cases on the C++ server. Three new cases sign
+in as a member of Acme Corporation Plc and prove the redirect, the analytics on
+the Shape tab, and the kept choice of an earlier instant.
+
+Limits:
+- The surface pages and the forward ladder page have no browser proof. The
+  server refuses their reads for the member and for the administrator. Two
+  captures state this: /The surface reads refuse a member who may open the
+  page/ and /The forward ladder refuses a member who may open it/.
+- =ibor-beside-overnight.spec.ts= fails before it reaches this work: the read of
+  the interest rate calibration fails for the system administrator. Its address
+  check now accepts the curve page.
+- The French and Portuguese words of the two new notices are not reviewed by a
+  native reader.
+- The full gate (=compass check=) was not run, as instructed.

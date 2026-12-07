@@ -1,0 +1,195 @@
+:PROPERTIES:
+:ID: 9961D9A2-DADB-4155-909C-4F73132D338E
+:END:
+#+title: Task: Show a party's fixings on a screen, and state and withdraw one from it
+#+description: A party states and withdraws a fixing through the shell alone: no HTTP route carries either act, no read lists a party's fixings with their state, and no screen shows them.
+#+type: task
+#+level: s1
+#+filetags: :fixing:operations:ui:a-partys-fixings-manager:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-a-partys-fixings-and-state-one-from-a-screen
+#+pr: 5485
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party's operations open the fixings manager, read the party's fixings with the state of each, state a fixing for a day and ask for an authorised one to leave force. The second person decides in the inbox, where the request states the fixing it details.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- One read answers a party's fixings with the state of each: waiting, in force, overridden, withdrawn, declined or taken back.
+- The read and the screen split the fixings by asset class, with =All asset classes= and one choice per class the party holds, because different desks work them.
+- The server carries a route that lists a party's fixings, a route that states
+  one and a route that withdraws one, and each answers the service's refusal in
+  its own words.
+- The screen lists the party's fixings, takes a statement and a withdrawal, and opens the request of each row.
+- The inbox shows the fixing a party_fixing request details, and the fixing a withdrawal names, so the decider reads what they authorise.
+- The screen offers no act on the platform's observation.
+
+* Plan
+
+The predicate: a person who works in a party opens the fixings manager, reads the
+party's fixings with the state of each, states one and asks for an authorised one
+to leave force, and a second person reads in the inbox what they decide. Nothing
+on the screen writes the platform's observation.
+
+What exists, measured on main at =0898eac8d0=:
+
+- The two acts are messages, =marketdata.v1.ops.state_party_fixing= and
+  =marketdata.v1.ops.withdraw_party_fixing=, and only the shell reaches them.
+- A party's fixings are read row by row through the entity's own reads, which
+  state no state: whether a row waits, is in force, was overridden or was
+  withdrawn is a join to the inbox that only =ores_marketdata_party_fixing_fn=
+  makes, and that function answers one day.
+- The days a party's trades fix on are =ores_trading_swap_fixing_days_fn=, which
+  no message reads, and which lists no day for the provisioned corpus because no
+  leg states a fixing schedule. The screen does not wait on it: its rows are the
+  fixings the party stated, and the days the trades require join them when the
+  schedule engine stores days.
+- The browser's =/api= is answered by the C++ server, and the BFF is the
+  comparison copy of the routes that were ported from it. A route that is new
+  goes on the C++ server alone, as =/api/published-sets/withdraw= did. The first
+  draft of this plan put each route on both servers, and that was wrong.
+
+The work, in units that each end in something checkable:
+
+1. *The read.* One function lists a party's fixings with the state of each, and
+   one message carries it. The state is derived where the day's read derives
+   it, so the list and the day cannot disagree: =waiting= and =held= from the
+   request; =in_force= for the approved statement the day reads; =overridden=
+   for an approved statement a later one replaced; =withdrawn= where an approved
+   withdrawal names it, with =withdrawal_waiting= beside a state where one
+   waits; and the request's own closing state otherwise. Proved by pgTAP over
+   every state, with a probe that breaks the rule each case guards.
+2. *The routes.* =GET /api/party-fixings=, =POST /api/party-fixings= and
+   =POST /api/party-fixings/withdraw= on the C++ server, after the form of
+   =/api/published-sets/withdraw=. A refusal of the service travels as its own
+   words. Proved by the route tests, and by the three calls against a running
+   service.
+3. *The inbox.* The request page of a =marketdata.party_fixing= request states
+   the fixing it details, and that of a withdrawal the fixing it names, through
+   the kind's extras, as a curve publish request does. Without it the second
+   person approves a title.
+4. *The journey and the prototype.* The fixing observations screen was argued
+   as a journey and a prototype and signed off before its build, and the
+   manager is the larger screen. The prototype decides the rows and the two
+   acts. The owner placed the screen under Operations on 2026-12-07, at
+   =/operations/fixings-manager=, beside the authorisation queue; the first
+   draft and the knowledge page had it under the party's trades. The owner
+   asked for the split by asset class and signed the prototype off the same
+   day.
+5. *The screen.* Built from the signed prototype, over the routes of unit 2.
+
+What follows and is not this task: the tab of the trades a fixing affects and
+the tab of the control reports; the days the trades require, which wait on the
+schedule engine; and the knowledge page [[id:B5CA0D8F-D9C5-4F09-ABD7-7ED6F0FEF1A5][Fixing management and its controls]],
+whose last section still says a stated day carries no authorisation. That page
+is corrected in this task, because the two merged tasks made it false.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| pgTAP cases of the party fixing suite | 24, 7 of them the list's, all passing on a database rebuilt from the branch | =run_tests.sh test/marketdata_party_fixing_test.sql= | ffbccc4c8d |
+| Whether the list's cases bite | four probes, each a copy of the function with one rule removed: no approval ordering fails cases 14, 15, 18 and 19; no party scope fails 16 and 17; an approved withdrawal ignored fails 20 to 22; no day filter fails 8, 10 and 13 | the same suite against each probe | 6f324706a6 |
+| C++ cases of the party fixing acts and list | 16 cases and 147 assertions, 4 cases the list's, all passing | =ores.marketdata.service.tests "[party_fixing_list],[party_fixing_statement],[party_fixing_withdrawal]"= | ffbccc4c8d |
+| Route cases | 4 cases and 99 assertions, all passing | =ores.http.marketdata.tests "[party_fixing_routes]"= | 71053ba23e |
+| The routes against the running service, as the tenant administrator in ACME Corporation UK plc | list empty, 200; two statements of one day, 200 each; list reads the later =in_force= and the earlier =overridden=; withdrawal of the later, 200; list reads it =out_of_force= and the earlier =in_force=; a second withdrawal, 422 with the service's sentence; a value that is not a number, 422 with the service's sentence; no explanation, 400; another party's id, an empty list | =curl= with the session cookie, =X-Ores-Request= and =Origin= | ffbccc4c8d |
+| How those requests were approved | by policy, because the calls ran while the Acme provisioning was still running: the provisioning sets =system.approvals.mode= to =auto_approved= as it starts and back to =enforced= as it ends. The finished tenant enforces approvals, and the two statements made after it finished wait on a second person | =select= on the requests, and on the setting's versions | ffbccc4c8d |
+| The list split by asset class, over HTTP against the running service | one FX and one IR statement, 200 each and both =waiting=; no class lists both with the earlier IR rows; =asset_class=fx= lists the FX row alone; =asset_class=ir= lists the IR rows alone; =commodity= lists nothing; a class that is not a word, 422 with the service's sentence | =curl= with the session cookie | 33f63295a7 |
+| C++ cases after the split | 17 cases and 162 assertions for the acts and the list; 4 route cases and 104 assertions; all passing | the two suites above | 33f63295a7 |
+| pgTAP cases with the platform's value and the request subject | 29, all passing: the platform's value beside each listed fixing, the fixing a statement's request and a withdrawal's request is about, a page of requests in one read, and nothing for a session of another party | =run_tests.sh test/marketdata_party_fixing_test.sql= | working tree after c5d0bd80f5 |
+| C++ cases with the request subject | 19 cases and 193 assertions for the acts, the list and the subject; 6 inbox route cases and 62 assertions; 4 fixing route cases and 104 assertions; all passing | the service suite, =ores.http.workflow.tests "[workflow_inbox]"=, =ores.http.marketdata.tests "[party_fixing_routes]"= | working tree after c5d0bd80f5 |
+| Web cases of the request panel | 7 cases in =partyFixing.test.tsx=; 70 in the inbox and i18n folders, all passing; =tsc --build= clean | =vitest run src/inbox src/i18n= | working tree after c5d0bd80f5 |
+| The request page read, over HTTP against the running service | =GET /api/requests/:id= of a waiting FX statement answers =fixingSubject= with the party's name, the address, the class, the day, the value, the state, and null for the platform's value and for what the day reads | =curl= with the session cookie | working tree after c5d0bd80f5 |
+| Whether the C++ server joined any kind's subject into one request's read before this task | it did not: only the page read joined the curve publish and the cut subjects, so an opened request of those kinds stated that the component held nothing. The read of one request now joins all three kinds through one helper | reading =request_routes.cpp= against =bff/src/inbox.ts= | c5d0bd80f5 |
+| What a fresh database made of the first list function | refused: a body in SQL is read at creation, before the inbox's tables exist | =compass db recreate= | 71053ba23e |
+| pgTAP cases with the rule that approved a fixing | 30, all passing | =run_tests.sh test/marketdata_party_fixing_test.sql= | 0722946078 |
+| C++ cases after the list carries the approval rule | 19 cases and 193 assertions for the acts, the list and the subject; 6 inbox route cases and 62 assertions; 4 fixing route cases and 104 assertions; 55 codec cases and 196 assertions; all passing | the four suites above | 0722946078 |
+| Web cases of the screen | 15 cases in =fixingsManager.test.tsx=, 8 of them the page's; the whole web suite passes; =tsc --build= clean | =vitest run= | 13fc53de0e |
+| The screen in a browser against the running service, as the tenant administrator in ACME Corporation UK plc | the list shows the party's rows with their states, among them one in force by the tenant's policy; the notice counts what waits per class; the class choice narrows the list; the dialog states an IR fixing named by its address and the row appears as waiting; a row opens its request with the fixing panel; the withdrawal dialog offers its two reasons | a headless Chromium script, removed after the run | 13fc53de0e |
+| What that person may read of the platform's series | nothing: the series read answers 403, so the dialog offers the party's own fixings and an address, and a row shows its address | the same script | 13fc53de0e |
+| Diagnostics the branch adds | 0 | =compass-ng check --ratchet origin/main= | 13fc53de0e |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5485][#5485]] | [marketdata] Give a party's operations the fixings manager screen |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: the filter helper cleared any field whose value was =all=, so the find box lost that word | =FixingsManagerPage.tsx= | Accepted | Fixed in 0fc050ecd4 |
+| 2 | Local review: the page reads the change reasons three times, once per act and once for the rows | =FixingsManagerPage.tsx= | Declined | The reads are cached per key and the list is short; one shared read would couple the two dialogs to the page |
+| 3 | Live run: the tenant administrator may not read the platform's series (403), so the dialog offered no fixing | =FixingsManagerPage.tsx= | Accepted | Fixed in 13fc53de0e: the dialog offers the party's own fixings and an address |
+| 4 | Misspell check over the branch's files | all changed files | No finding | =misspell-fixer= exit 0 |
+| 5 | PR review: =_= is a wildcard in =LIKE=, so the class =f_= would list the =fx= fixings | =party_fixing_list.cpp= | Accepted | The filter now compares the class of the address exactly; a test asks for =f_= and expects nothing |
+| 6 | PR review: the class parameter has no stated type | =party_fixing_list.cpp= | Accepted | Cast to text, with the fix of comment 5 |
+| 7 | PR review: a row with too few columns is skipped without a word | =party_fixing_list.cpp= | Declined | The same file states the column list and the count, so a mismatch empties every list and fails every list test; it cannot reach a running service unseen |
+| 8 | PR review: say that the length check is what holds an id to the hyphenated form | =party_fixing_routes.cpp= | Accepted | Comment added |
+| 9 | PR review: the subjects function reads a party's fixings once per asked request | =marketdata_party_fixing_functions_create.sql= | Declined | The requests page is paged, as the review says; revisit if a party holds many fixings |
+| 10 | PR review: rebuild the database once after the rebase and run the fixing pgTAP suite | none | Accepted | Rebuilt from the rebased branch without error; pgTAP 30 of 30; service suite 19 cases and 194 assertions; routes 4 and 104; inbox routes 6 and 62 |
+
+* Result
+
+The fixings manager is built under Operations at =/operations/fixings-manager=.
+
+- One read lists a party's fixings with the state of each, the platform's value
+  of the same day, the withdrawal that waits and the rule that approved a
+  fixing without a second person. The read takes an asset class.
+- Three routes list, state and withdraw a fixing. Each answers the service's
+  refusal in its own words.
+- The screen lists the fixings, splits them by =All asset classes= and one
+  choice per class, filters by state and by text, states a fixing, asks for one
+  in force to leave force, and opens the request of each row. It offers no act
+  on the platform's observation.
+- The requests show the fixing a statement or a withdrawal is about, in the
+  queue and on the request page. The request page of the C++ server now joins
+  the subject of every kind, which it did not before this task.
+
+Every acceptance point is met. The Measurements table holds the evidence.
+
+Not in this task: the trades a fixing affects, the control reports, the days a
+party's trades require, a permission per asset class, and the older route
+=POST /api/marketdata/fixings= that takes no approval.

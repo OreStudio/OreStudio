@@ -48,7 +48,7 @@ function object(over: Partial<ProducedObject>): ProducedObject {
         subjectId: 'c0000000-0000-4000-8000-000000000002',
         publishId: 'p0000000-0000-4000-8000-000000000002',
         partyId: PARTY,
-        party: 'Acme Corporation Plc',
+        party: 'ACMCOR',
         asOf: '2026-12-07 00:00:00Z',
         builtAt: '2026-12-07 09:00:00Z',
         health: 'green',
@@ -157,10 +157,10 @@ describe('MarketHealthPage', () => {
     it('opens the list of a kind from its count, with the health in the address', () => {
         const html = render(market);
 
-        expect(html).toContain('href="/market-data/published-curves?health=amber"');
-        expect(html).toContain('href="/market-data/published-surfaces?health=green"');
-        expect(html).toContain('href="/market-data/fx-forwards?health=none"');
-        expect(html).not.toContain('href="/market-data/published-curves?health=red"');
+        expect(html).toContain('href="/market-data/published-curves?f.health=amber"');
+        expect(html).toContain('href="/market-data/published-surfaces?f.health=green"');
+        expect(html).toContain('href="/market-data/fx-forwards"');
+        expect(html).not.toContain('href="/market-data/published-curves?f.health=red"');
     });
 
     it('says that a kind with no object has none in use', () => {
@@ -182,7 +182,8 @@ describe('MarketHealthPage', () => {
     it('lists the red and the amber objects, and no green one', () => {
         const html = render(market);
 
-        expect(html).toContain('href="/market-data/published-curves/COP-IBR?party=');
+        // The page of a curve reads the party by its code, so the link names the code.
+        expect(html).toContain('href="/market-data/published-curves/COP-IBR?party=ACMCOR"');
         expect(html).toContain('EURTRY_SSVI');
         expect(html).not.toContain('USD-SOFR');
         expect(html).toContain('18 more are not listed.');
@@ -192,7 +193,7 @@ describe('MarketHealthPage', () => {
         const html = render(market);
 
         expect(html).toContain('inherited');
-        expect(html).toContain('href="/market-data/published-curves/TRY-TLREF?party=');
+        expect(html).toContain('href="/market-data/published-curves/TRY-TLREF?party=ACMCOR"');
         expect(html).toContain('this object');
     });
 
@@ -209,8 +210,8 @@ describe('MarketHealthPage', () => {
         const html = render({ ...market, objects: [copCurve, other] });
 
         expect(html).toContain('Acme Bank');
-        expect(html).toContain('Acme Corporation Plc');
-        expect(render(market)).not.toContain('Acme Corporation Plc');
+        expect(html).toContain('>ACMCOR</td>');
+        expect(render(market)).not.toContain('>ACMCOR</td>');
     });
 
     it('links to Market readiness', () => {

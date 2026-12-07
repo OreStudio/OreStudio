@@ -22,7 +22,7 @@ installation keeps, the policy that bounds each store, and the log of what the
 sweeps did. *Who reaches the screens* sets out
 what each of the three signed-in contexts sees. Almost every journey here only
 reads: samples, summaries or lines that the installation writes about itself.
-The exception is the market data feeds journey, which starts and stops a feed. That is also what keeps them cheap to build: the server
+The exceptions are the market data feeds journey, which starts and stops a feed, and the fixings manager. The fixings manager is the one journey here that belongs to a party's operations and not to the system administrator: it says how the tenant is running, and it writes the party's own fixings. That is also what keeps them cheap to build: the server
 already stores everything they show, with the gaps recorded below.
 
 * Journeys
@@ -39,6 +39,7 @@ already stores everything they show, with the gaps recorded below.
 | [[id:F7C1E75E-9F08-437B-80C0-7D50B945CA52][See what the system keeps]] | system administrator | Every store the installation keeps, one row each: what bounds it, its size and its growth, with the unbounded ones stated as such |
 | [[id:C647D403-BFF0-4910-83E4-4EFEBD4F39C4][Change what is kept, and for how long]] | system administrator | A policy turned on or off and its period changed, with the change a person can look up afterwards |
 | [[id:F6622109-4F52-4DE9-9C06-6B0EAA7C8D2E][Read the housekeeping log]] | system administrator | What each sweep did: the policy, what it freed, and why a run failed or was skipped |
+| [[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] | a party's operations | State the fixing a day requires, have a second person authorise it, and take an authorised one out of force |
 
 * Who reaches the screens
 

@@ -23,9 +23,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import type { CurveAnalytics } from '../api/client.js';
+import type { CurveAnalytics, PublishedCurveSet } from '../api/client.js';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { CurveAnalyticsPage } from './CurveAnalyticsPage.js';
+import {
+    CurveAnalyticsPage,
+    CurveAnalyticsPanel,
+    pageOfBlueprint,
+    shapeTabOf,
+} from './CurveAnalyticsPage.js';
 
 const CONFIG_ID = 'c0000000-0000-0000-0000-000000000001';
 const PROJECTION_ID = 'c0000000-0000-0000-0000-000000000002';
@@ -220,6 +225,9 @@ function draw(
 ): string {
     const client = new QueryClient();
     client.setQueryData(['records', 'ir-curve-bootstrap-configs'], configs);
+    for (const config of configs) {
+        client.setQueryData(['published-curves', 'of-blueprint', config['id']], 'none');
+    }
     const asOf = address.includes('asof=2026-11-13') ? '2026-11-13' : '';
     const compare = address.includes('compare=') ? '2026-11-12' : '';
     client.setQueryData(['curve-analytics', set.instrument_id, asOf, compare], set);
@@ -489,5 +497,122 @@ describe('the curve analytics page', () => {
         );
         expect(page).not.toContain('data-differential');
         expect(page).not.toContain('Pillar by pillar');
+    });
+});
+
+describe('the curve analytics on the page of a curve', () => {
+    function panel(configs: readonly Record<string, unknown>[]): string {
+        const queries = new QueryClient();
+        queries.setQueryData(['records', 'ir-curve-bootstrap-configs'], configs);
+        queries.setQueryData(['curve-analytics', CONFIG_ID, '2026-11-13', ''], analytics);
+        return renderToStaticMarkup(
+            <QueryClientProvider client={queries}>
+                <TranslationProvider>
+                    <MemoryRouter
+                        initialEntries={[
+                            '/market-data/published-curves/USD-SOFR?tab=shape&asof=2026-11-13',
+                        ]}
+                    >
+                        <CurveAnalyticsPanel fixed={{ id: CONFIG_ID, name: 'USD-SOFR' }} />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+    }
+
+    it('draws the analytics of the blueprint of the page, with no heading and no other curve to open', () => {
+        const page = panel([{ id: CONFIG_ID, name: 'USD-SOFR' }]);
+
+        expect(page).toContain('A365F');
+        expect(page).toContain('flat_forward_then_log_linear');
+        expect(page).not.toContain('<h1');
+        expect(page).not.toContain('>Currency<');
+        expect(page).toContain('Beside');
+        expect(page).toContain('As of');
+    });
+
+    it("says the blueprint is not the party's, and reads nothing, when its list does not hold it", () => {
+        const page = panel([]);
+
+        expect(page).toContain('Your party does not hold the blueprint of this curve');
+        expect(page).not.toContain('A365F');
+        expect(page).not.toContain('Beside');
+    });
+});
+
+describe('the old address of the curve analytics', () => {
+    const set = { curve: 'USD-SOFR', party: 'ACMCOR' } as PublishedCurveSet;
+
+    it('opens the Shape tab of the page of the curve, and keeps the choices of the panel', () => {
+        const search = new URLSearchParams(
+            `curve=${CONFIG_ID}&ccy=USD&asof=2026-11-13&m=forward&compare=2026-11-12&against=none`,
+        );
+
+        expect(shapeTabOf(set, search)).toBe(
+            '/market-data/published-curves/USD-SOFR?party=ACMCOR&tab=shape&asof=2026-11-13&compare=2026-11-12&m=forward&against=none',
+        );
+    });
+
+    it('opens the Shape tab alone when the address holds no choice', () => {
+        expect(shapeTabOf(set, new URLSearchParams())).toBe(
+            '/market-data/published-curves/USD-SOFR?party=ACMCOR&tab=shape',
+        );
+    });
+
+    it('finds the set of the blueprint, and tells an absent set from a cut search', () => {
+        const mine = { derivation: { config_id: CONFIG_ID } } as PublishedCurveSet;
+        const other = { derivation: { config_id: 'other' } } as PublishedCurveSet;
+
+        expect(pageOfBlueprint({ sets: [other, mine], total: 2 }, CONFIG_ID)).toBe(mine);
+        expect(pageOfBlueprint({ sets: [other], total: 1 }, CONFIG_ID)).toBe('none');
+        expect(pageOfBlueprint({ sets: [other], total: 9 }, CONFIG_ID)).toBe('cut');
+    });
+
+    it('waits for the search of the published set and does not draw the old screen first', () => {
+        const queries = new QueryClient();
+        queries.setQueryData(
+            ['records', 'ir-curve-bootstrap-configs'],
+            [{ id: CONFIG_ID, name: 'USD-SOFR' }],
+        );
+        const page = renderToStaticMarkup(
+            <QueryClientProvider client={queries}>
+                <TranslationProvider>
+                    <MemoryRouter
+                        initialEntries={[`/market-data/curve-analytics?curve=${CONFIG_ID}`]}
+                    >
+                        <CurveAnalyticsPage />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(page).toContain('Loading');
+        expect(page).not.toContain('Currency');
+    });
+
+    it('draws the analytics itself, and says why, for a blueprint with no published set', () => {
+        const queries = new QueryClient();
+        queries.setQueryData(
+            ['records', 'ir-curve-bootstrap-configs'],
+            [{ id: CONFIG_ID, name: 'USD-SOFR' }],
+        );
+        queries.setQueryData(['curve-analytics', CONFIG_ID, '2026-11-13', ''], analytics);
+        queries.setQueryData(['published-curves', 'of-blueprint', CONFIG_ID], 'none');
+        const page = renderToStaticMarkup(
+            <QueryClientProvider client={queries}>
+                <TranslationProvider>
+                    <MemoryRouter
+                        initialEntries={[
+                            `/market-data/curve-analytics?curve=${CONFIG_ID}&asof=2026-11-13`,
+                        ]}
+                    >
+                        <CurveAnalyticsPage />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(page).toContain('This blueprint has no published set, so it has no page.');
+        expect(page).toContain('A365F');
     });
 });

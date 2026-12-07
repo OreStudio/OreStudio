@@ -19,11 +19,12 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
-import { api, type CurveAnalytics } from '../api/client.js';
+import { Navigate, useSearchParams } from 'react-router';
+import { api, type CurveAnalytics, type PublishedCurveSet } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { show } from '../refdata/records.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
+import { publishedCurvePath } from '../shell/paths.js';
 import { Fact, Field, Input, Notice, PageHeader, Select, Tag, cx } from '../ui/Primitives.js';
 import {
     besideChoices,
@@ -36,7 +37,15 @@ import {
     type CurveOption,
 } from './curveChoice.js';
 import { LineChart, SERIES_COLOURS, type ChartSeries } from './LineChart.js';
-import { HEAD_CELL, DATA_CELL, asOfInstant, oneOf, todayIso, useReadParty } from './readScreen.js';
+import {
+    HEAD_CELL,
+    DATA_CELL,
+    asOfInstant,
+    oneOf,
+    todayIso,
+    useReadParty,
+    useReadPartyId,
+} from './readScreen.js';
 
 /**
  * One curve's analytics, from
@@ -47,6 +56,12 @@ import { HEAD_CELL, DATA_CELL, asOfInstant, oneOf, todayIso, useReadParty } from
  * made of it. The zero rate is continuously compounded, the implied forward is
  * the rate the segment ending at the pillar implies, and the shift is the zero
  * rate less the market rate, not a parallel shift somebody applied.
+ *
+ * The analytics of a published curve are a part of the Shape tab of its page,
+ * which draws the panel for the blueprint the set was built by. This address
+ * is kept for the links that name a blueprint: it opens that tab when the
+ * blueprint has a published set, and draws the panel itself only for a
+ * blueprint that has none, because such a blueprint has no page.
  */
 
 const CONFIGS = 'ir-curve-bootstrap-configs';
@@ -81,9 +96,58 @@ function basisPoints(value: number): string {
     return `${value >= 0 ? '+' : ''}${value.toFixed(1)}`;
 }
 
+/** The choices of the panel the address holds, which a move to the page of the curve keeps. */
+const PANEL_CHOICES = ['asof', 'compare', 'm', 'axis', 'view', 'against', 'across'] as const;
+
+/**
+ * The Shape tab of the page of the curve a set names, with the choices the
+ * address of the panel holds.
+ */
+/**
+ * The published set that gives a blueprint its page. The search is by name and
+ * its answer is one page, so a set that is not in a cut answer is not known to
+ * be absent.
+ */
+export function pageOfBlueprint(
+    answer: { readonly sets: readonly PublishedCurveSet[]; readonly total: number },
+    blueprintId: string,
+): PublishedCurveSet | 'none' | 'cut' {
+    const found = answer.sets.find((one) => one.derivation.config_id === blueprintId);
+    if (found !== undefined) return found;
+    return answer.total > answer.sets.length ? 'cut' : 'none';
+}
+
+export function shapeTabOf(set: PublishedCurveSet, search: URLSearchParams): string {
+    const query = new URLSearchParams({ tab: 'shape' });
+    for (const name of PANEL_CHOICES) {
+        const value = search.get(name);
+        if (value !== null) query.set(name, value);
+    }
+    const page = publishedCurvePath(set.curve, set.party);
+    return `${page}${page.includes('?') ? '&' : '?'}${query.toString()}`;
+}
+
 export function CurveAnalyticsPage(): ReactNode {
+    return <CurveAnalyticsPanel />;
+}
+
+/**
+ * The analytics of one curve blueprint.
+ *
+ * With a blueprint stated the panel is a part of another page: it draws no
+ * heading and offers no other curve to open, and the curve beside it, the
+ * as-of and the comparison stay the reader's to choose. With none it is the
+ * screen of the old address.
+ */
+export function CurveAnalyticsPanel({
+    fixed,
+}: {
+    /** The blueprint the page of a curve draws, which the reader does not change here. */
+    readonly fixed?: { readonly id: string; readonly name: string };
+}): ReactNode {
     const { t, language } = useTranslation();
     const party = useReadParty();
+    const partyId = useReadPartyId();
     const [search, setSearch] = useSearchParams();
     const set = (values: Readonly<Record<string, string | undefined>>): void => {
         const next = new URLSearchParams(search);
@@ -115,13 +179,30 @@ export function CurveAnalyticsPage(): ReactNode {
      * A curve is read within its currency, so the currency is chosen first: the one
      * the address names, else the one of the curve it names, else the first.
      */
-    const stated = search.get('curve') ?? '';
-    const statedCurve = options.find((option) => option.id === stated || option.name === stated);
+    const stated = fixed?.id ?? search.get('curve') ?? '';
+    // Each party holds a blueprint of one name. An address that names a
+    // blueprint by its name means the reader's own, and one that names an id
+    // means that blueprint.
+    const ownerOf = new Map(
+        (configs.data ?? []).map((row) => [show(row['id']), show(row['party_id'])]),
+    );
+    const sameName = options.filter((option) => option.id === stated || option.name === stated);
+    const statedCurve =
+        sameName.find((option) => option.id === stated) ??
+        sameName.find((option) => partyId !== '' && ownerOf.get(option.id) === partyId) ??
+        sameName[0];
+    // A blueprint is its party's. A reader of another party opens the page of
+    // the curve and cannot read the blueprint, so the panel says so and asks
+    // for nothing the server must refuse.
+    const notHeld = fixed !== undefined && configs.isSuccess && statedCurve === undefined;
     const currencies = currenciesOf(options);
     const statedCurrency = search.get('ccy') ?? '';
-    const currency = currencies.includes(statedCurrency)
-        ? statedCurrency
-        : (statedCurve?.currency ?? currencies[0] ?? '');
+    const currency =
+        fixed !== undefined
+            ? (statedCurve?.currency ?? '')
+            : currencies.includes(statedCurrency)
+              ? statedCurrency
+              : (statedCurve?.currency ?? currencies[0] ?? '');
     const ofCurrency = curvesOf(options, currency);
     const chosen =
         statedCurve !== undefined && statedCurve.currency === currency
@@ -174,6 +255,9 @@ export function CurveAnalyticsPage(): ReactNode {
             }),
         enabled: chosen !== undefined,
         retry: false,
+        // On the page of a curve the panel states a refused read itself: a
+        // reader of another party opens the page and may not read its blueprint.
+        meta: { quiet: fixed !== undefined },
     });
     const besideAnalytics = useQuery({
         // The empty fourth slot is "no prior set": the second curve is read at
@@ -185,9 +269,26 @@ export function CurveAnalyticsPage(): ReactNode {
                 asOf: asOfInstant(asOf),
                 compareAt: null,
             }),
-        enabled: beside !== undefined,
+        enabled: beside !== undefined && !(fixed !== undefined && analytics.isError),
         retry: false,
+        meta: { quiet: fixed !== undefined },
     });
+
+    // A blueprint with a published set has a page, and its analytics are there.
+    const published = useQuery({
+        queryKey: ['published-curves', 'of-blueprint', chosen?.id ?? ''],
+        queryFn: async () =>
+            pageOfBlueprint(
+                await api.publishedCurves({ search: chosen?.name ?? '', limit: 200 }),
+                chosen?.id ?? '',
+            ),
+        enabled: fixed === undefined && chosen !== undefined,
+        retry: false,
+        // A failed or cut search leaves the analytics here, with no notice:
+        // the reader loses the redirect and no function.
+        meta: { quiet: true },
+    });
+    const page = published.data;
 
     const data: CurveAnalytics | undefined = analytics.data;
     const besideData: CurveAnalytics | undefined = besideAnalytics.data;
@@ -213,62 +314,90 @@ export function CurveAnalyticsPage(): ReactNode {
     const head = HEAD_CELL;
     const cell = DATA_CELL;
 
+    if (notHeld) {
+        return (
+            <section className="space-y-2">
+                <h2 className="text-sm font-semibold">{t('marketdata.curveAnalytics.title')}</h2>
+                <Notice tone="info">{t('marketdata.health.object.notHeld')}</Notice>
+            </section>
+        );
+    }
+    if (fixed === undefined && chosen !== undefined && published.isPending) {
+        return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;
+    }
+    if (page !== undefined && page !== 'none' && page !== 'cut') {
+        return <Navigate replace to={shapeTabOf(page, search)} />;
+    }
+
     return (
         <div className="space-y-4">
-            <AreaTrail area="marketdata" screen={t('marketdata.curveAnalytics.title')} />
-            <div className="flex items-start justify-between gap-3">
-                <PageHeader
-                    title={t('marketdata.curveAnalytics.title')}
-                    description={t('marketdata.curveAnalytics.lead')}
-                />
-                {party !== '' && (
-                    <p className="text-xs text-ink-faint">
-                        {t('marketdata.curveAnalytics.readingFor', { party })}
-                    </p>
-                )}
-            </div>
+            {fixed === undefined ? (
+                <>
+                    <AreaTrail area="marketdata" screen={t('marketdata.curveAnalytics.title')} />
+                    <div className="flex items-start justify-between gap-3">
+                        <PageHeader
+                            title={t('marketdata.curveAnalytics.title')}
+                            description={t('marketdata.curveAnalytics.lead')}
+                        />
+                        {party !== '' && (
+                            <p className="text-xs text-ink-faint">
+                                {t('marketdata.curveAnalytics.readingFor', { party })}
+                            </p>
+                        )}
+                    </div>
+                    {page === 'none' && (
+                        <Notice tone="info">{t('marketdata.health.object.noPage')}</Notice>
+                    )}
+                </>
+            ) : (
+                <h2 className="text-sm font-semibold">{t('marketdata.curveAnalytics.title')}</h2>
+            )}
             <section className="flex flex-wrap items-end gap-4 rounded-md border border-line p-4">
-                <Field label={t('marketdata.curveAnalytics.currency')}>
-                    <Select
-                        value={currency}
-                        onChange={(event) => {
-                            // A new currency starts from its own funding curve, alone or
-                            // beside what it discounts, never from the last currency's pair.
-                            set({
-                                ccy: event.target.value,
-                                curve: undefined,
-                                against: undefined,
-                                across: undefined,
-                            });
-                        }}
-                    >
-                        {currencies.map((code) => (
-                            <option key={code} value={code}>
-                                {code}
-                            </option>
-                        ))}
-                    </Select>
-                </Field>
-                <Field label={t('marketdata.curveAnalytics.curve')}>
-                    <Select
-                        value={chosen?.id ?? ''}
-                        onChange={(event) => {
-                            // The pair belongs to the curve, so a new curve starts from
-                            // its own funding curve rather than carrying the last one.
-                            set({
-                                curve: event.target.value,
-                                against: undefined,
-                                across: undefined,
-                            });
-                        }}
-                    >
-                        {ofCurrency.map((option) => (
-                            <option key={option.id} value={option.id}>
-                                {labelOf(option)}
-                            </option>
-                        ))}
-                    </Select>
-                </Field>
+                {fixed === undefined && (
+                    <>
+                        <Field label={t('marketdata.curveAnalytics.currency')}>
+                            <Select
+                                value={currency}
+                                onChange={(event) => {
+                                    // A new currency starts from its own funding curve, alone or
+                                    // beside what it discounts, never from the last currency's pair.
+                                    set({
+                                        ccy: event.target.value,
+                                        curve: undefined,
+                                        against: undefined,
+                                        across: undefined,
+                                    });
+                                }}
+                            >
+                                {currencies.map((code) => (
+                                    <option key={code} value={code}>
+                                        {code}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field label={t('marketdata.curveAnalytics.curve')}>
+                            <Select
+                                value={chosen?.id ?? ''}
+                                onChange={(event) => {
+                                    // The pair belongs to the curve, so a new curve starts from
+                                    // its own funding curve rather than carrying the last one.
+                                    set({
+                                        curve: event.target.value,
+                                        against: undefined,
+                                        across: undefined,
+                                    });
+                                }}
+                            >
+                                {ofCurrency.map((option) => (
+                                    <option key={option.id} value={option.id}>
+                                        {labelOf(option)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                    </>
+                )}
                 <Field label={t('marketdata.curveAnalytics.besideCurve')}>
                     <Select
                         value={beside?.id ?? NO_SECOND_CURVE}
@@ -373,7 +502,7 @@ export function CurveAnalyticsPage(): ReactNode {
                     </>
                 )}
             </section>
-            {configs.isSuccess && options.length === 0 && (
+            {fixed === undefined && configs.isSuccess && options.length === 0 && (
                 <Notice tone="info">{t('marketdata.curveAnalytics.noCurves')}</Notice>
             )}
             {analytics.isError && <Notice tone="error">{analytics.error.message}</Notice>}

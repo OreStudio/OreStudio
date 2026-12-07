@@ -24,6 +24,7 @@ import type { InboxRequestView, RequestChange } from '@ores/wire-protocol/browse
 import type { InterpolationValues } from '../i18n/translate.js';
 import { CurvePublishExtras } from './CurvePublishExtras.js';
 import { CutAuthorisationExtras } from './CutAuthorisationExtras.js';
+import { PartyFixingExtras } from './PartyFixingExtras.js';
 import { AgentWriteExtras } from './AgentWriteExtras.js';
 import { RoleRequestExtras } from './RoleRequestExtras.js';
 import { AccountSignUpExtras } from './AccountSignUpExtras.js';
@@ -51,6 +52,7 @@ export type Translate = (key: string, values?: InterpolationValues) => string;
 export type Summarised = Pick<InboxRequestView, 'kindCode' | 'roles'> & {
     readonly publishedSubject?: InboxRequestView['publishedSubject'];
     readonly cutSubject?: InboxRequestView['cutSubject'];
+    readonly fixingSubject?: InboxRequestView['fixingSubject'];
 };
 
 export interface KindDescriptor {
@@ -284,6 +286,70 @@ function cutAuthorisation(code: string): KindDescriptor {
 }
 
 /**
+ * The subject of a party fixing request, as the queue draws it: the kind beside
+ * the fixing's address, and the party, the day and the value under it.
+ *
+ * The fixing is the market data component's read and not the request's own
+ * words; a reader who may not read it sees the kind alone, which is still the
+ * truth.
+ */
+function partyFixingSubject(t: Translate, request: InboxRequestView): ReactNode {
+    const subject = request.fixingSubject ?? null;
+    return (
+        <span className="block">
+            <span className="flex flex-wrap items-center gap-2">
+                <Tag tone="accent" small>
+                    <span className="font-mono">{request.kindCode}</span>
+                </Tag>
+                {subject !== null && <span className="font-mono">{subject.oresmd_uri}</span>}
+            </span>
+            {subject !== null && (
+                <span className="mt-0.5 block text-xs text-ink-muted">
+                    {t('inbox.partyFixing.row', {
+                        party: subject.party,
+                        day: subject.fixing_date,
+                        value: subject.value,
+                    })}
+                </span>
+            )}
+        </span>
+    );
+}
+
+/**
+ * A party's fixing, and the withdrawal of one.
+ *
+ * Both kinds are about one fixing, so one descriptor draws them. They differ in
+ * what an approval does, which the name, the summary and the approve button
+ * each say: a statement puts the value into force, and a withdrawal takes it
+ * out.
+ */
+function partyFixing(code: string, words: 'statement' | 'withdrawal'): KindDescriptor {
+    return {
+        code,
+        label: (t) => kindLabel(t, code),
+        summary: (t, request) => {
+            const subject = request.fixingSubject ?? null;
+            if (subject === null || subject.oresmd_uri === '') {
+                return kindLabel(t, code);
+            }
+            return t(`inbox.partyFixing.${words}.summary`, {
+                party: subject.party,
+                day: subject.fixing_date,
+                value: subject.value,
+            });
+        },
+        approveLabel: (t) => t(`inbox.partyFixing.${words}.approve`),
+        subjectCell: partyFixingSubject,
+        wideSubject: true,
+        subjectRoute: () => null,
+        fieldLabel: fieldLabelUnder(code),
+        drawsDelta: false,
+        Extras: PartyFixingExtras,
+    };
+}
+
+/**
  * An LLM agent's write, held for the person it acts for: they alone decide it,
  * on the call the agent made, which the review section draws.
  */
@@ -307,6 +373,11 @@ const KINDS: Readonly<Record<string, KindDescriptor>> = {
     [ENGINE_SETTINGS_CHANGE.code]: ENGINE_SETTINGS_CHANGE,
     'reporting.eod_cut_authorisation': cutAuthorisation('reporting.eod_cut_authorisation'),
     'reporting.ipv_cut_authorisation': cutAuthorisation('reporting.ipv_cut_authorisation'),
+    'marketdata.party_fixing': partyFixing('marketdata.party_fixing', 'statement'),
+    'marketdata.party_fixing_withdrawal': partyFixing(
+        'marketdata.party_fixing_withdrawal',
+        'withdrawal',
+    ),
 };
 
 /** The descriptor of a kind, or a plain one for a kind this build does not know. */

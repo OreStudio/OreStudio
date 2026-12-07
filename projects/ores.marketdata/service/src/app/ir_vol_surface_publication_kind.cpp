@@ -34,6 +34,7 @@
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/publication_refusals.hpp"
+#include "ores.marketdata.service/app/published_curve_reader.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
@@ -752,16 +753,22 @@ list_published_ir_vol_surfaces(const context& ctx,
                         "   and ($2::uuid is null or sp.party_id = $2::uuid)"
                         "   and ($3::boolean or sp.superseded_at is null)"
                         "   and ($4::uuid is null or sp.publication_id = $4::uuid)"
-                        "   and ($5::uuid[] is null or sp.blueprint_id = any($5::uuid[]))";
+                        "   and ($5::uuid[] is null or sp.blueprint_id = any($5::uuid[]))"
+                        "   and (cardinality($6::uuid[]) = 0 or sp.id = any($6::uuid[]))";
     const std::vector<std::optional<std::string>> filter_params{
-        tenant, party, request.include_ended ? "true" : "false", publication, matching};
+        tenant,
+        party,
+        request.include_ended ? "true" : "false",
+        publication,
+        matching,
+        id_array_of(request.publish_id_one_of)};
 
     // The set in use comes first and the superseded sets follow it, each newest
     // first, so a set nobody can price from never stands above the live one.
     const auto page_sql = std::string("select") + ir_surface_columns + ir_surface_from + filter +
                           " order by (sp.superseded_at is not null), sp.published_at desc,"
                           " sp.as_of desc, sp.blueprint_id::text"
-                          " offset $6::bigint limit $7::bigint";
+                          " offset $7::bigint limit $8::bigint";
     auto page_params = filter_params;
     page_params.push_back(std::to_string(request.offset));
     page_params.push_back(std::to_string(std::max(1U, request.limit)));

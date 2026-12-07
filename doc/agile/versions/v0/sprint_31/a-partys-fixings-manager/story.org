@@ -26,12 +26,12 @@ to what the platform observed.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The party's fixing is stated, authorised, overridden, undone and withdrawn. The statement is merged as #5462, and the withdrawal is in review. |
-| Waiting on    | The review of the withdrawal; and the schedule engine for the days a rule implies, which the screen does not wait on. |
-| Next          | Break out the screen and the HTTP routes that state and withdraw a fixing. |
-| Last touched  | 2026-12-06                               |
+| Now           | Done. The party's fixing is stated, authorised, overridden, undone and withdrawn, and the fixings manager screen under Operations lists, states and withdraws one. |
+| Waiting on    | Nothing. The days a rule implies wait on the schedule engine, outside this story. |
+| Next          | Nothing. |
+| Last touched  | 2026-12-07 |
 
 * Acceptance
 
@@ -54,6 +54,7 @@ to what the platform observed.
 | [[id:098BCAE8-0BE4-44D6-956F-DFCA231FDD92][List the days a party's trades fix on, and the ones no series holds]] | DONE | 2026-12-05 | 2026-12-05 | A floating leg names its item by an oresmd address and states a fixing schedule; nothing joined the two, so no caller could list the days a trade requires or tell which of them no series holds. |
 | [[id:4A017E5E-568E-4872-88EE-64102E1C68BD][State a party's fixing, and authorise it by a second person]] | DONE | 2026-12-07 | 2026-12-07 | A party cannot state the fixing a day requires: the platform's observation is read-only, and no record holds the party's own value, its reason and its explanation, or says who authorised it. |
 | [[id:296B1467-E296-4BFB-854B-52833290811A][Take an authorised party fixing out of force]] | DONE | 2026-12-07 | 2026-12-07 | An authorised party fixing cannot be taken out of force: the inbox seeds a reverse decision and performs none, so a value a second person approved fixes the day until another statement overrides it. |
+| [[id:9961D9A2-DADB-4155-909C-4F73132D338E][Show a party's fixings on a screen, and state and withdraw one from it]] | DONE | 2026-12-07 | 2026-12-07 | A party states and withdraws a fixing through the shell alone: no HTTP route carries either act, no read lists a party's fixings with their state, and no screen shows them. |
 
 * Decisions
 

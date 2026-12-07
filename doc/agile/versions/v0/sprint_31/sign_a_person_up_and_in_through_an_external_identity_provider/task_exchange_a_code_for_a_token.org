@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/exchange-a-code-for-a-token
+#+pr: 5487
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -20,28 +20,60 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A client that holds a code exchanges it at =POST /oauth/token= for an access
+token and a refresh token, and later exchanges the refresh token for a new
+pair. After this task a client can complete the whole flow and call =/mcp= with
+the token it was given.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
--
+- A code is exchanged once, by the client it was given to, at the redirect address it was given for, with the verifier its S256 challenge answers. Any other request is refused with =invalid_grant=.
+- The answer carries an access token that =/mcp= accepts, the seconds it lasts, and a refresh token.
+- A refresh token is exchanged for a new access token and a new refresh token, and the old refresh token stops working.
+- A refresh token presented a second time ends the grant: no refresh token of the grant gives a token again. An access token that was already given lasts until its own expiry, five minutes at most.
+- A request for another kind of grant is refused with =unsupported_grant_type=, and a request that is not a form with =invalid_request=.
+- No answer is stored by a cache, and no token or key is logged.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Written on 2026-12-07, when the task started.
+
+*What exists.* An approval keeps the request and the first key of the agent
+grant under a code (=oauth_authorizations::redeem=). IAM's =exchange_agent_key=
+turns a key into a session token, and the gateway already accepts that token,
+or the key itself, as a bearer credential on =/mcp=.
+
+*The shape.* No new record. The access token is the session token IAM issues
+for the grant's key. The refresh token is the key. IAM stores a key as a hash,
+so the refresh token is stored as a hash, and it outlives a restart of the
+gateway.
+
+*Rotation.* One new IAM operation, =rotate_agent_key=: it checks a key as the
+exchange does, makes a new key of the same grant, and revokes the one
+presented. A key that is already revoked is a replay, and the operation revokes
+the grant, which ends every key and session made from it.
+
+*The route.* =POST /oauth/token=, a form, no credential:
+
+1. =grant_type=authorization_code=: spend the code, compare the client, the
+   redirect address and the resource, check the verifier, exchange the key.
+2. =grant_type=refresh_token=: rotate the key, exchange the new one.
+
+*Limits taken knowingly.* The refresh token is not bound to the client beyond
+the grant, whose agent name carries the client's mark: a public client proves
+no identity at the token endpoint. The token's audience is the gateway, which
+is the one resource this server gives tokens for.
 
 * Measurements
 
@@ -74,12 +106,47 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5487][#5487]] | [http] Exchange a code for a token |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: any revoked key presented for rotation ended the grant, so a client with a stale key could end the grant a later consent made. | agent_grant_operations_service.cpp | Accepted | Only a key that a rotation spent ends the grant. A test covers the replaced key. |
+| 2 | Local review: the acceptance said every token stops working when the grant ends. An access token that was already given is verified without IAM and lasts to its expiry. | task, knowledge page | Accepted | The acceptance and the knowledge page state the five-minute bound. |
+| 3 | Local review: file-local names collided with profile_routes.cpp in the unity build. | oauth_token_routes.cpp | Accepted | The names carry a token_ prefix. |
+| 4 | Local review: when IAM replaces a key and then cannot issue its token, the client gets 503 and never sees the new key. | oauth_token_routes.cpp | Accepted | Declined at first, then accepted with comment 6 of the PR review. |
+| 5 | Local review: the access token is about 32 000 characters, because it lists every permission of the role. | agent_grant_operations_service.cpp | Declined | The token's shape is IAM's and older than this task. Recorded for the client proof in the next task. |
+| 6 | PR review 1: a failure between the rotation and the exchange costs the client its grant. | oauth_token_routes.cpp | Accepted | IAM issues the token with the new key in one operation. The gateway exchanges only when the token is absent. |
+| 7 | PR review 2: the rotation is not atomic; two requests can make two successors. | agent_grant_operations_service.cpp | Accepted | The revocation and the new key share a transaction, and the revocation claims the version it read. A test shows that the store refuses a stale claim. The first version of that test failed: a plain save replaces any version. |
+| 8 | PR review 3: replay detection depends on a commentary string. | agent_grant_operations_service.cpp | Declined | A typed column is a schema change, and a later task can add it. One constant writes and reads the text, no code saves a revoked key again, and the replay test fails if the two diverge. |
+| 9 | PR review 4: a request without client_id gets invalid_grant. | token_request.cpp | Accepted | A missing client, redirect address or verifier gets invalid_request. |
+| 10 | PR review 5: a refresh token is not tied to a client, and a refresh with another resource is not tested. | oauth_token_routes.cpp | Declined | A public client proves no identity here, and the token's audience is fixed. Stated in the plan's limits. |
+| 11 | PR review 6: an access token outlives its grant by up to five minutes. | knowledge page | Declined | Already stated as a limit. |
 
 * Result
+
+=POST /oauth/token= is served. A code is exchanged for an access token and a
+refresh token, and a refresh token for a new pair.
+
+- IAM has a new operation, =rotate_agent_key=. It replaces a key with a new one of the same grant. A key that a rotation spent ends the grant when it is presented again.
+- =create_agent_grant= takes =replace_active=. A person who approves a client a second time replaces the first grant, and the keys and sessions of the first grant end.
+- The route builder has =form_body()=, for a body that a protocol outside ORE fixes as a form.
+- The knowledge page states the rotation rule and the lifetime of an access token.
+
+*Evidence.* Four suites pass: =ores.http.api.tests=, =ores.http.iam.tests=,
+=ores.iam.api.tests=, =ores.iam.core.tests=. =compass-ng check --ratchet
+origin/main= reports 0 new diagnostics. The web workspace typechecks. Against
+the running gateway, with the client document of Claude Code: a wrong verifier
+got =invalid_grant=; a code gave a token once (=expires_in= 296, =Cache-Control:
+no-store=); =/mcp= answered =initialize= with the access token and 401 without;
+a refresh gave a new pair; the spent refresh token got =invalid_grant= and the
+newest refresh token stopped working after it. The gateway and IAM logs of the
+run hold no token, key or verifier. The same run passed again after the review
+fixes.
+
+*Limits.* An access token that was given before its grant ended serves until
+its expiry, five minutes at most. Two installations of one client share one
+grant per person and party, so an approval on the second replaces the first.
+The access token is about 32 000 characters. No real client ran the flow; the
+next task does that.

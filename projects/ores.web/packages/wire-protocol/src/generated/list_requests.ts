@@ -1414,6 +1414,28 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'marketdata.v1.build_messages.list': {
+        asOf: true,
+        filter: [
+            'party_id',
+            'kind_code',
+            'subject_key',
+            'as_of',
+            'id_one_of',
+            'party_id_one_of',
+            'kind_code_one_of',
+            'subject_key_one_of',
+            'as_of_one_of',
+            'as_of_from',
+            'as_of_to',
+        ],
+        rows: ['messages'],
+    },
+    'marketdata.v1.build_messages_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'marketdata.v1.composite_inputs.list': {
         asOf: true,
         filter: [
@@ -1850,6 +1872,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         asOf: false,
         filter: [],
         rows: ['instruments'],
+    },
+    'marketdata.v1.ops.list_party_fixing_states': {
+        asOf: false,
+        filter: [],
+        rows: ['fixings'],
+    },
+    'marketdata.v1.ops.list_party_fixing_subjects': {
+        asOf: false,
+        filter: [],
+        rows: ['subjects'],
     },
     'marketdata.v1.ops.list_produced_objects': {
         asOf: false,

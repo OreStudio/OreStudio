@@ -119,7 +119,7 @@ describe('the published interest rate surface page', () => {
                 <TranslationProvider>
                     <MemoryRouter
                         initialEntries={[
-                            `/market-data/published-ir-surfaces/${blueprint}/${encodeURIComponent(asOf)}`,
+                            `/market-data/published-ir-surfaces/${blueprint}/${encodeURIComponent(asOf)}?tab=shape`,
                         ]}
                     >
                         <Routes>

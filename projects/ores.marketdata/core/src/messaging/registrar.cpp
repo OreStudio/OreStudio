@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.marketdata.core/messaging/build_message_registrar.hpp"
 #include "ores.marketdata.core/messaging/registrar.hpp"
 #include "ores.history.core/messaging/registrar.hpp"
 #include "ores.history.core/service/dispatch_registry.hpp"
@@ -174,6 +175,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     fold(register_series_identity_shape_entry_handlers(nats, ctx, verifier));
     fold(register_market_series_asset_class_handlers(nats, ctx, verifier));
     fold(register_publication_handlers(nats, ctx, verifier));
+    fold(register_build_message_handlers(nats, ctx, verifier));
     fold(register_curve_publish_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_point_handlers(nats, ctx, verifier));

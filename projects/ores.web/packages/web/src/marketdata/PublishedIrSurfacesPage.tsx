@@ -34,6 +34,7 @@ import {
 import { useAreaRoot } from '../shell/AreaTrail.js';
 import { publishedIrSurfacePath } from '../shell/paths.js';
 import { formatDateTime } from '../ui/Time.js';
+import { healthColumn, healthFilterOf, readWithHealth, type WithHealth } from './listHealth.js';
 import { usePartyName } from './PublicationsPage.js';
 
 /**
@@ -57,7 +58,7 @@ function columnsOf(
     t: Translate,
     language: string,
     partyName: (id: string) => string,
-): readonly ListColumn<PublishedIrSurface>[] {
+): readonly ListColumn<WithHealth<PublishedIrSurface>>[] {
     return [
         {
             id: 'asOf',
@@ -106,6 +107,7 @@ function columnsOf(
             header: t('marketdata.surfaces.columns.publishedAt'),
             cell: (row) => formatDateTime(row.published_at, language),
         },
+        healthColumn(t),
         {
             id: 'state',
             header: t('marketdata.surfaces.columns.state'),
@@ -118,19 +120,22 @@ function notesOf(t: Translate): readonly ListNote[] {
     return [{ tone: 'info', text: t('marketdata.irSurfaces.readOnly') }];
 }
 
-function sourceOf(): ListSource<PublishedIrSurface> {
+function sourceOf(t: Translate): ListSource<WithHealth<PublishedIrSurface>> {
     return {
         key: 'published-ir-surfaces',
-        read: async (page) => {
-            const answer = await api.publishedIrSurfaces({
-                offset: page.offset,
-                limit: page.limit,
-                search: page.search,
-            });
-            return { rows: answer.surfaces, total: answer.total };
-        },
+        read: (page) =>
+            readWithHealth('ir_vol_surface', page, '', t, async (publishIds) => {
+                const answer = await api.publishedIrSurfaces({
+                    offset: page.offset,
+                    limit: page.limit,
+                    search: page.search,
+                    ...(publishIds === undefined ? {} : { publishIds }),
+                });
+                return { rows: answer.surfaces, total: answer.total };
+            }),
         search: true,
         sortable: [],
+        filters: [healthFilterOf(t)],
         mayAdd: false,
     };
 }
@@ -141,7 +146,7 @@ export function PublishedIrSurfacesPage(): ReactNode {
     const trail = [...useAreaRoot('marketdata'), { label: t('marketdata.irSurfaces.title') }];
     return (
         <RecordList
-            source={sourceOf()}
+            source={sourceOf(t)}
             title={t('marketdata.irSurfaces.title')}
             lead={t('marketdata.irSurfaces.lead')}
             crumbs={trail}

@@ -28,6 +28,7 @@ set(files
     "main.cpp"
     "market_reads_routes_tests.cpp"
     "oresmd_routes_tests.cpp"
+    "party_fixing_routes_tests.cpp"
     "produced_object_routes_tests.cpp"
     "public_rate_routes_tests.cpp"
     "public_rates_views_tests.cpp"
@@ -39,4 +40,5 @@ set(files
     "series_routes_tests.cpp"
     "shape_fields_routes_tests.cpp"
     "subscription_routes_tests.cpp"
+    "surface_routes_tests.cpp"
 )

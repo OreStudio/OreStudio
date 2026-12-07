@@ -166,6 +166,36 @@ constexpr const char* ir_vol_surface_sql =
     "   and ($2::uuid is null or sp.party_id = $2::uuid)"
     " limit $3::bigint";
 
+/**
+ * @brief The messages of the last attempt to build each subject.
+ *
+ * An attempt writes one row for a subject, so the last attempt of a subject is
+ * the row that carries its latest instant. The newest rows come first: only a
+ * row newer than the set in use is shown, so the limit drops the rows that no
+ * object would show.
+ */
+constexpr const char* build_message_sql =
+    "select m.kind_code, m.party_id::text, m.subject_key, m.valid_from::text, m.code, m.message,"
+    " m.as_of::text"
+    " from ores_marketdata_build_messages_tbl m"
+    " where m.tenant_id = $1::uuid"
+    "   and m.valid_to = ores_utility_infinity_timestamp_fn()"
+    "   and ($2::uuid is null or m.party_id = $2::uuid)"
+    "   and m.valid_from = (select max(l.valid_from) from ores_marketdata_build_messages_tbl l"
+    "     where l.tenant_id = m.tenant_id and l.party_id = m.party_id"
+    "       and l.kind_code = m.kind_code and l.subject_key = m.subject_key"
+    "       and l.valid_to = ores_utility_infinity_timestamp_fn())"
+    " order by m.valid_from desc"
+    " limit $3::bigint";
+
+constexpr std::size_t msg_kind = 0;
+constexpr std::size_t msg_party = 1;
+constexpr std::size_t msg_subject = 2;
+constexpr std::size_t msg_at = 3;
+constexpr std::size_t msg_code = 4;
+constexpr std::size_t msg_text = 5;
+constexpr std::size_t msg_as_of = 6;
+
 constexpr const char* sql_of(derived_kind kind) {
     switch (kind) {
         case derived_kind::curve:
@@ -235,8 +265,7 @@ produced_object_facts facts_of(derived_kind kind, const row& r) {
             .subject_id = text_at(r, col_subject_id),
             .publish_id = text_at(r, col_publish_id),
             .party_id = text_at(r, col_party_id),
-            .output_series_id = text_at(r, col_series_id),
-            .series_uri = series_uri,
+            .series = {.id = text_at(r, col_series_id), .uri = series_uri},
             .as_of = instant_at(r, col_as_of),
             .built_at = instant_at(r, col_built_at),
             .converged = converged == "t" || converged == "true",
@@ -250,6 +279,29 @@ produced_object_facts facts_of(derived_kind kind, const row& r) {
 /// The name a produced object is known by among the objects of a tenant.
 std::string key_of(derived_kind kind, const std::string& party_id, const std::string& subject_id) {
     return std::string(produced_kind_code(kind)) + "|" + party_id + "|" + subject_id;
+}
+
+/// The messages of the last attempts, each as the protocol states it, by the
+/// name of the object it is about.
+std::map<std::string, std::vector<recorded_build_message>>
+messages_by_object(const std::vector<row>& rows) {
+    std::map<std::string, std::vector<recorded_build_message>> by_object;
+    for (const auto& r : rows) {
+        const auto key =
+            text_at(r, msg_kind) + "|" + text_at(r, msg_party) + "|" + text_at(r, msg_subject);
+        // A stored code names the step and what it did, as in apply_refused.
+        const auto stored = text_at(r, msg_code);
+        const auto cut = stored.find('_');
+        const auto did = cut == std::string::npos ? stored : stored.substr(cut + 1);
+        by_object[key].push_back(
+            {.message = {.severity = did == "deferred" ? "warning" : "error",
+                         .at = instant_at(r, msg_at),
+                         .step = cut == std::string::npos ? std::string{} : stored.substr(0, cut),
+                         .code = did,
+                         .text = text_at(r, msg_text)},
+             .as_of = instant_at(r, msg_as_of)});
+    }
+    return by_object;
 }
 
 build_measure measure_of(const messaging::produced_measure& measure) {
@@ -416,6 +468,17 @@ std::string_view produced_asset_class(derived_kind kind) {
     return fx ? "fx" : "rates";
 }
 
+std::vector<messaging::produced_build_message>
+messages_after(std::span<const recorded_build_message> last_attempt,
+               std::chrono::system_clock::time_point built_at,
+               std::chrono::system_clock::time_point as_of) {
+    std::vector<messaging::produced_build_message> out;
+    for (const auto& recorded : last_attempt)
+        if (recorded.message.at > built_at && recorded.as_of >= as_of)
+            out.push_back(recorded.message);
+    return out;
+}
+
 messaging::produced_object produced_object_of(const produced_object_facts& facts) {
     messaging::produced_object object;
     object.kind = std::string(produced_kind_code(facts.kind));
@@ -424,16 +487,38 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
     object.subject_id = facts.subject_id;
     object.publish_id = facts.publish_id;
     object.party_id = facts.party_id;
-    object.series = {.id = facts.output_series_id, .uri = facts.series_uri};
+    object.series = facts.series;
     object.as_of = facts.as_of;
     object.built_at = facts.built_at;
 
-    const auto health = produced_objects::health_of(facts);
+    auto health = produced_objects::health_of(facts);
+    // A build that moved no set leaves the object on an older set, and that is a
+    // fact of its health: red when the build was refused, amber when it waits.
+    if (!facts.messages.empty()) {
+        const bool refused = std::ranges::any_of(
+            facts.messages, [](const auto& message) { return message.severity == "error"; });
+        const auto grade = refused ? health_grade::red : health_grade::amber;
+        if (!health)
+            health = build_health{};
+        health->grade = std::max(health->grade, grade);
+        health->measures.push_back({.code = std::string(last_build_measure),
+                                    .value = 0.0,
+                                    .limit = 1.0,
+                                    .sense = measure_sense::at_least,
+                                    .unit = "",
+                                    .grade = grade,
+                                    .where = {}});
+    }
     object.own_health =
         health ? std::string(to_string(health->grade)) : std::string(produced_objects::health_none);
     object.health = object.own_health;
     if (health)
         object.measures = produced_objects::measures_of(*health);
+    const auto graded = std::ranges::find_if(object.measures, [](const auto& measure) {
+        return measure.code == last_build_measure;
+    });
+    if (graded != object.measures.end())
+        graded->messages = facts.messages;
     return object;
 }
 
@@ -597,6 +682,20 @@ list_produced_objects(const ores::database::context& ctx,
                                      " sets in use than one read grades; name a party");
         for (const auto& r : rows)
             facts.push_back(produced_objects::facts_of(kind, r));
+    }
+
+    const auto messages = produced_objects::messages_by_object(
+        ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx,
+            produced_objects::build_message_sql,
+            params,
+            produced_objects::produced_object_reader_lg(),
+            "Reading the messages of the last builds"));
+    for (auto& fact : facts) {
+        const auto found =
+            messages.find(produced_objects::key_of(fact.kind, fact.party_id, fact.subject_id));
+        if (found != messages.end())
+            fact.messages = messages_after(found->second, fact.built_at, fact.as_of);
     }
 
     auto objects = produced_objects_of(facts, readable_kinds);

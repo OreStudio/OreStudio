@@ -48,3 +48,41 @@ TEST_CASE("ores::marketdata::messaging::withdraw_party_fixing_response",
     ores::testing::check_wire_roundtrip<
         ores::marketdata::messaging::withdraw_party_fixing_response>();
 }
+
+TEST_CASE("ores::marketdata::messaging::party_fixing_withdrawal_state",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::party_fixing_withdrawal_state>();
+}
+
+TEST_CASE("ores::marketdata::messaging::party_fixing_state", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::party_fixing_state>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_party_fixing_states_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_party_fixing_states_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_party_fixing_states_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_party_fixing_states_response>();
+}
+
+TEST_CASE("ores::marketdata::messaging::party_fixing_subject", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::party_fixing_subject>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_party_fixing_subjects_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_party_fixing_subjects_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_party_fixing_subjects_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_party_fixing_subjects_response>();
+}

@@ -1,0 +1,82 @@
+/* -*- mode: typescript; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+ * Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * The page of one produced object against the running services: it opens on
+ * the Dashboard, and its tabs hold the health, the shape, the build and what
+ * the object is made from.
+ */
+
+async function expectSelected(page: Page, name: string): Promise<void> {
+    await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute(
+        'aria-selected',
+        'true',
+    );
+}
+
+async function openFirstOf(page: Page, list: string): Promise<void> {
+    await page.goto(list);
+    await page.getByRole('table').getByRole('row').nth(1).getByRole('link').first().click();
+    await expect(page).not.toHaveURL(new RegExp(`${list}$`));
+}
+
+test('an amber curve of Market health opens on its Dashboard, and its tabs open', async ({
+    page,
+}) => {
+    await page.goto('/market-data/health?health=amber');
+    await page
+        .getByRole('table')
+        .last()
+        .locator('a[href^="/market-data/published-curves/"]')
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/market-data\/published-curves\//);
+    await expect(page).toHaveURL(/\?party=[A-Z]+$/);
+    await expectSelected(page, 'Dashboard');
+    await expect(page.getByText('Effective health')).toBeVisible();
+    await expect(page.getByText('Own health')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Measures' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Made from', exact: true }).click();
+    await expect(page).toHaveURL(/party=.*tab=madeFrom|tab=madeFrom.*party=/);
+    await expect(page.getByRole('heading', { name: 'Reads', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Read by', exact: true })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Building it', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Messages of the last build' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Shape', exact: true }).click();
+    await expectSelected(page, 'Shape');
+});
+
+test('an address that names the Points tab of a curve opens its Shape tab', async ({ page }) => {
+    await openFirstOf(page, '/market-data/published-curves');
+    const address = new URL(page.url());
+    address.searchParams.set('tab', 'points');
+    await page.goto(address.pathname + address.search);
+    await expectSelected(page, 'Shape');
+});
+
+test('the Market data area offers no card of the curve analytics', async ({ page }) => {
+    await page.goto('/market-data');
+    await expect(page.getByRole('link', { name: /Published curves/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Curve analytics/ })).toHaveCount(0);
+});

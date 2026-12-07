@@ -253,6 +253,17 @@ BEGIN
     );
 
     PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'system.build_message',
+        'A message of an attempt to build a produced object was recorded: the row states the step, the severity and the text',
+        'system',
+        true,   -- for new (a message is a new row and never edited)
+        false,  -- not for amend
+        false,  -- not for delete
+        false,  -- no commentary required
+        67      -- display order
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
         'system.curve_published',
         'A curve publish applied the approved set: the record stamps who published it and when',
         'system',

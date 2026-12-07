@@ -160,6 +160,8 @@ std::string braced(const std::vector<std::string>& values) {
     return out;
 }
 
+}
+
 /**
  * @brief The curve's name: the curve id its output series carries.
  *
@@ -180,6 +182,8 @@ std::string curve_name_of(const std::string& series_uri) {
             return datum::text_of(field.held);
     return series_uri;
 }
+
+namespace {
 
 /**
  * @brief One stored point as a reader draws it: where it stands and what its

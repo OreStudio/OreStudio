@@ -22,6 +22,7 @@
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp"
 #include "ores.marketdata.service/app/health_propagation.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
+#include "ores.marketdata.service/app/published_curve_reader.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include "ores.utility/codec/json_codec.hpp"
@@ -225,13 +226,17 @@ std::vector<produced_object_facts::input> inputs_of(derived_kind kind, const row
 produced_object_facts facts_of(derived_kind kind, const row& r) {
     const auto max_error = text_at(r, col_max_error);
     const auto converged = text_at(r, col_converged);
+    const auto series_uri = text_at(r, col_series_uri);
+    // A curve is named as the list of published curves names it, so the name
+    // opens its page.
+    const auto curve = kind == derived_kind::curve && !series_uri.empty();
     return {.kind = kind,
-            .name = text_at(r, col_name),
+            .name = curve ? curve_name_of(series_uri) : text_at(r, col_name),
             .subject_id = text_at(r, col_subject_id),
             .publish_id = text_at(r, col_publish_id),
             .party_id = text_at(r, col_party_id),
             .output_series_id = text_at(r, col_series_id),
-            .series_uri = text_at(r, col_series_uri),
+            .series_uri = series_uri,
             .as_of = instant_at(r, col_as_of),
             .built_at = instant_at(r, col_built_at),
             .converged = converged == "t" || converged == "true",
@@ -295,7 +300,25 @@ std::optional<std::vector<T>> list_of(const std::string& text) {
     return std::move(*read);
 }
 
+/**
+ * @brief Whether the read returned no calibration record for a surface.
+ *
+ * The record is isolated by party and the publish by tenant, so a session of
+ * another party reads the publish and not its record. That is no fault of the
+ * surface, so the object states no health.
+ *
+ * The three columns of a record are not null, so a record the read returned
+ * has text in each. All three are empty only when the join found no row.
+ */
+bool record_unseen(const produced_object_facts& facts) {
+    return facts.fits.empty() && facts.violations.empty() && facts.missing.empty();
+}
+
 std::optional<build_health> health_of(const produced_object_facts& facts) {
+    const auto surface =
+        facts.kind == derived_kind::fx_vol_surface || facts.kind == derived_kind::ir_vol_surface;
+    if (surface && record_unseen(facts))
+        return std::nullopt;
     if (facts.kind == derived_kind::fx_vol_surface) {
         const auto pillars = list_of<messaging::fx_vol_pillar_fit>(facts.fits);
         const auto violations = list_of<messaging::fx_vol_violation>(facts.violations);

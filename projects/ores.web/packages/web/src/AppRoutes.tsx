@@ -141,6 +141,7 @@ import { InstrumentFinderPage } from './marketdata/InstrumentFinderPage.js';
 import { RateLadderPage } from './marketdata/RateLadderPage.js';
 import { FxMontagePage } from './marketdata/FxMontagePage.js';
 import { QuotesPage } from './marketdata/QuotesPage.js';
+import { MarketHealthPage } from './marketdata/MarketHealthPage.js';
 import { MarketReadinessPage } from './marketdata/MarketReadinessPage.js';
 import { CurveAnalyticsPage } from './marketdata/CurveAnalyticsPage.js';
 import { PublishedCurvePage } from './marketdata/PublishedCurvePage.js';
@@ -1823,6 +1824,20 @@ export function AppRoutes({
                     shell,
                     (view) => (
                         <MarketDataPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.marketHealth}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <Requires needs={NEEDS.marketHealth} screen={t('marketdata.health.title')}>
+                            <MarketHealthPage />
+                        </Requires>
                     ),
                     'workspace',
                 )}

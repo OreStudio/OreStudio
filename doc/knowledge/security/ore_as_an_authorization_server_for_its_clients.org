@@ -82,6 +82,16 @@ the person revoked, or one that a later consent to the same client replaced, is
 refused without ending the grant that serves, because its presentation shows a
 stale client and not a second holder.
 
+Rotation has a cost that the practice accepts: a client that never receives the
+answer to a refresh holds a spent token, and its retry is indistinguishable from
+a replay, so it ends the grant and the person consents again. ORE narrows the
+window in which that can happen to the loss of the answer itself. IAM revokes
+the key presented, makes its successor and issues the access token in one
+operation, so no failure between two steps can leave the client with a spent
+token and nothing in its place; and the revocation is conditional on the version
+of the key that the operation read, so two simultaneous uses of one token yield
+one successor and not two.
+
 ** Why ORE serves the protocol rather than running a server**
 
 An external authorization server — Keycloak, ORY Hydra, or a hosted service —

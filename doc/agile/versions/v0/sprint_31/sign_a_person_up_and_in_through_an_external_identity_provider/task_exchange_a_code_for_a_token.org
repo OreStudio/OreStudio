@@ -115,8 +115,14 @@ via its "Verifies task" field.
 | 1 | Local review: any revoked key presented for rotation ended the grant, so a client with a stale key could end the grant a later consent made. | agent_grant_operations_service.cpp | Accepted | Only a key that a rotation spent ends the grant. A test covers the replaced key. |
 | 2 | Local review: the acceptance said every token stops working when the grant ends. An access token that was already given is verified without IAM and lasts to its expiry. | task, knowledge page | Accepted | The acceptance and the knowledge page state the five-minute bound. |
 | 3 | Local review: file-local names collided with profile_routes.cpp in the unity build. | oauth_token_routes.cpp | Accepted | The names carry a token_ prefix. |
-| 4 | Local review: when IAM replaces a key and then cannot issue its token, the client gets 503 and never sees the new key. | oauth_token_routes.cpp | Declined | The two calls go to the same service a moment apart. A lost answer has the same effect in any rotation, and the person can approve again. |
+| 4 | Local review: when IAM replaces a key and then cannot issue its token, the client gets 503 and never sees the new key. | oauth_token_routes.cpp | Accepted | Declined at first, then accepted with comment 6 of the PR review. |
 | 5 | Local review: the access token is about 32 000 characters, because it lists every permission of the role. | agent_grant_operations_service.cpp | Declined | The token's shape is IAM's and older than this task. Recorded for the client proof in the next task. |
+| 6 | PR review 1: a failure between the rotation and the exchange costs the client its grant. | oauth_token_routes.cpp | Accepted | IAM issues the token with the new key in one operation. The gateway exchanges only when the token is absent. |
+| 7 | PR review 2: the rotation is not atomic; two requests can make two successors. | agent_grant_operations_service.cpp | Accepted | The revocation and the new key share a transaction, and the revocation claims the version it read. A test shows that the store refuses a stale claim. The first version of that test failed: a plain save replaces any version. |
+| 8 | PR review 3: replay detection depends on a commentary string. | agent_grant_operations_service.cpp | Declined | A typed column is a schema change, and a later task can add it. One constant writes and reads the text, no code saves a revoked key again, and the replay test fails if the two diverge. |
+| 9 | PR review 4: a request without client_id gets invalid_grant. | token_request.cpp | Accepted | A missing client, redirect address or verifier gets invalid_request. |
+| 10 | PR review 5: a refresh token is not tied to a client, and a refresh with another resource is not tested. | oauth_token_routes.cpp | Declined | A public client proves no identity here, and the token's audience is fixed. Stated in the plan's limits. |
+| 11 | PR review 6: an access token outlives its grant by up to five minutes. | knowledge page | Declined | Already stated as a limit. |
 
 * Result
 
@@ -136,7 +142,8 @@ got =invalid_grant=; a code gave a token once (=expires_in= 296, =Cache-Control:
 no-store=); =/mcp= answered =initialize= with the access token and 401 without;
 a refresh gave a new pair; the spent refresh token got =invalid_grant= and the
 newest refresh token stopped working after it. The gateway and IAM logs of the
-run hold no token, key or verifier.
+run hold no token, key or verifier. The same run passed again after the review
+fixes.
 
 *Limits.* An access token that was given before its grant ended serves until
 its expiry, five minutes at most. Two installations of one client share one

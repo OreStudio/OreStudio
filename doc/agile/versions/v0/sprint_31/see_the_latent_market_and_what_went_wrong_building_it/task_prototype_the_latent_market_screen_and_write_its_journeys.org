@@ -82,7 +82,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The page builds its DOM with =innerHTML=; check that a value of the address is not echoed unescaped | =index.html= | No change needed | Round 1 of pull request 5467. The object is looked up in the mock set, and the search value and every name pass through =esc=. |
+| 2 | The bar at the foot is one long template string | =index.html= | Declined | The bar is a tool of the prototype and is not carried into the product. |
+| 3 | The surface quad out of paint order and the untested drag should be stated as limits of the mock | =see-the-latent-market.org= | Accepted | The section What is fake states both. |
+| 4 | The tasks all say they wait on nothing | the five task files | Accepted | Each task after the first names the task it waits on. |
+| 5 | The journey and the design note had no academic review | =journey_see-the-latent-market.org= | Accepted | Both were read layer by layer: claim, spine, paragraph, sentence, term, evidence and honesty. No finding beyond the limits now stated. |
+| 6 | Check that the PNGs are rendered from the final wireframe sources | the three wireframes | No change needed | All three were rendered after the last edit of their sources and viewed. |
 
 * Result
 

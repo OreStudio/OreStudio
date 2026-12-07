@@ -29,7 +29,7 @@ One request answers the produced objects of the caller's party: the curves, the 
 | State        | BACKLOG                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
+| Waiting on   | The task Grade the health of a built surface. |
 | Next         | Begin implementation.                  |
 | Last touched | 2026-12-07                               |
 

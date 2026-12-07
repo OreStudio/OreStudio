@@ -206,6 +206,10 @@ warnings is invented; the ranges and the defaults of the three settings are
 those the analysis of the decay states. No read the platform has today answers
 this list; the journey names what is missing.
 
+Two limits are faults of the drawing and no part of the design. One quad of
+the FX surface is painted out of order at the default angle. The drag that
+turns a surface was not tested; the arrow keys and the address were.
+
 ** Where the code lives
 
 =doc/prototypes/market_data/see-the-latent-market/index.html=, one file of

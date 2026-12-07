@@ -580,8 +580,8 @@ against the answer the BFF gives.
 | resource | analytics | get | =/api/analytics/sensitivity-templates/{code}/history= | ores.http | projects/ores.http/analytics/src/routes/analytics/sensitivity_template_routes.cpp:407 | A sensitivity template key, answered by ores.http at the address and in the shape the BFF answered: a page of the tenant's keys, the two lookups a key names, one key, its history, and the create, correct and remove writes. |
 | resource | workflow | get | =/api/approvals-mode= | bff | projects/ores.web/packages/bff/src/inbox.ts:579 | Whether auto-approval is on, its scope, and who set it, when and why, read from the one subject the inbox answers it on. |
 | resource | workflow | get | =/api/approvals-mode= | ores.http | projects/ores.http/workflow/src/routes/workflow/lookup_routes.cpp:72 | Whether the tenant enforces approvals at the address and in the shape the BFF answered: the mode read as whether it auto-approves, with its scope and the person who set it, when and why. |
-|  |  | get | =/api/assistant= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:152 |  |
-|  |  | post | =/api/assistant/answer= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:165 |  |
+|  |  | get | =/api/assistant= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:164 |  |
+|  |  | post | =/api/assistant/answer= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:177 |  |
 | resource | auth | get | =/api/auth-events= | bff | projects/ores.web/packages/bff/src/audit.ts:114 | The tenant's authentication events, newest first, with the account filter the read takes though the screen does not offer it. |
 | resource | auth | get | =/api/auth-events= | ores.http | projects/ores.http/iam/src/routes/iam/audit_routes.cpp:161 | An audit screen's read or an administrator's end of a session, at the address and in the shape the BFF answered, forwarded to IAM as the caller. |
 |  |  | get | =/api/auth/links= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:327 |  |

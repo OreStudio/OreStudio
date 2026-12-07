@@ -26,11 +26,11 @@ A party's operations take an authorised fixing out of force through a request of
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -96,10 +96,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| pgTAP cases the read carries | 17, all passing; 4 are the withdrawal's | =run_tests.sh test/marketdata_party_fixing_test.sql= | this task's feature commit |
-| Whether the withdrawal cases bite | the read altered to ignore the withdrawal's state fails case 13 and no other | the suite against a =pg_temp= copy of the function without the state filter | this task's feature commit |
-| The withdrawal act | 5 cases and 43 assertions, all passing, on a database rebuilt from this branch | =ores.marketdata.service.tests "[party_fixing_withdrawal]"= | this task's feature commit |
-| The suites of the components touched | marketdata service 431 cases, core 526, api 1,324, shell 515; IAM core 322; inbox core 88, all passing | the six suites run one after another | this task's feature commit |
+| pgTAP cases the read carries | 17, all passing; 4 are the withdrawal's | =run_tests.sh test/marketdata_party_fixing_test.sql= | c7dc507907 |
+| Whether the withdrawal cases bite | the read altered to ignore the withdrawal's state fails case 13 and no other | the suite against a =pg_temp= copy of the function without the state filter | c7dc507907 |
+| The withdrawal act | 5 cases and 43 assertions, all passing, on a database rebuilt from this branch | =ores.marketdata.service.tests "[party_fixing_withdrawal]"= | c7dc507907 |
+| The suites of the components touched | marketdata service 431 cases, core 526, api 1,324, shell 515; IAM core 322; inbox core 88, all passing | the six suites run one after another | c7dc507907 |
+| The local check gate | 22 of 23 checks pass. ctest fails on two suites that hit a duplicate key in tenant provisioning when run in parallel (=ores.dq.api.tests=, =ores.shell.vault.tests=); each passes alone, 872 and 34 cases. The run before failed two other suites on the same key | =compass check=, then the two suites alone | 9f7de2012d |
 
 * Notes
 
@@ -124,6 +125,33 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Check gate. The generated read handler checks =marketdata::party_fixing_withdrawals:read=, and nothing seeded it. | =iam_permissions_populate.sql= | Fixed | Seeded and granted to Operations in 9f7de2012d. |
+| 2 | Build. Two existing sources compiled only through their unity neighbours, and the new sources regrouped them. | =manual_point_service.cpp=, =market_series_identity_projector.cpp= | Fixed | Each got the include or the using-directive it used, in a73a0b75bb. |
+| 3 | Local review. A withdrawal whose request later leaves =approved= puts the fixing back in force. | =marketdata_party_fixing_functions_create.sql= | Accepted | It follows from the form the plan states, and no act moves an approved request. |
+| 4 | Local review. The act has no HTTP route or shell command, as the statement has none. | =party_fixing_operations_handler.hpp= | Deferred | The route belongs with the screen that calls it. |
+| 5 | Check gate. Suites that provision a tenant at the same instant fail on =tenants_registration_default_tenant_uniq_idx=; five different suites across three runs. | =ores_iam_tenants_nominate_registration_default_fn= | Not this task | A defect of trunk, present before this branch; it needs a bug task of its own. |
 
 * Result
+
+A party's operations take an authorised fixing out of force through
+=marketdata.v1.ops.withdraw_party_fixing=. The act raises a
+=marketdata.party_fixing_withdrawal= request and writes the withdrawal it
+details in one transaction. The read no longer answers a fixing an approved
+withdrawal names, and nothing else is written.
+
+Against the acceptance:
+
+- The withdrawal names the fixing by its request, with a reason of the =fixing=
+  category and an explanation, and the handler asks the permission the kind
+  names for a raise.
+- A withdrawal that waits leaves the fixing in force, and the person who asked
+  cannot approve it.
+- Once it is approved, the day reads the party's earlier fixing, the platform's
+  value, or nothing.
+- A fixing that is not in force, that an approved withdrawal ended, or that a
+  withdrawal waits on is refused, and the refusal says which.
+- The fixing's row and request are not written, and the withdrawal's request
+  holds who asked, who decided, when and why.
+
+Left for later: the HTTP route and the screen. No client drove the act against
+live services, because no route reaches it yet.

@@ -26,19 +26,18 @@ ORE's consent page, where a person who is signed in approves or refuses. An
 approval creates the agent grant a key creates and sends the browser back to
 the client with a one-use code; a refusal sends it back with the reason. This
 task builds the gateway's half: the endpoint, the request it keeps, and the two
-operations a consent page calls. The page itself is
-[[id:55F16CAC-7529-4E35-89F9-475D392ADB51][Approve a client on a consent screen]],
-in the screens story.
+operations a consent page calls, with a minimal page that calls them. The
+finished page is [[id:55F16CAC-7529-4E35-89F9-475D392ADB51][Approve a client on a consent screen]], in the screens story.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Grounded and planned; no code yet. |
-| Waiting on   | The product owner, on the two open points of the plan. |
-| Next         | Build the kept request and the authorize endpoint. |
+| Now          | Done: the endpoint, the two operations and a minimal page. |
+| Waiting on   | Nothing. |
+| Next         | Exchange a code for a token. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -54,8 +53,7 @@ in the screens story.
 
 * Plan
 
-Written on 2026-12-07, when the task started. Not yet agreed with the product
-owner; the open points are at the end.
+Written on 2026-12-07, when the task started.
 
 *What exists.* =create_agent_grant= takes a name, a role and a number of days
 from a person's session, and answers the grant and its first key.
@@ -83,11 +81,12 @@ key is its first key.
 3. =POST /api/oauth/requests/{id}/decision=, a person's session: approve with a
    role and a number of days, or refuse. Answers the address to go to.
 
-*Open, and the owner's to settle.*
+*Settled with the product owner on 2026-12-07.*
 
-- Where the browser goes for consent while the consent page is not built.
-- Which role an approval grants: the person's choice on the page, as the agent
-  grant screen does today, or one the deployment fixes.
+- This task builds a minimal consent page in the web client, at =/consent=, so
+  a person can complete the flow by hand. The screens story restyles it.
+- The person chooses the role on the page, as the agent grant screen does, and
+  IAM's own rule decides whether that person may grant it.
 
 * Measurements
 
@@ -134,6 +133,45 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review. A session that has chosen no party made the decision route drop the connection: the forwarding refuses in its own type, which the handler did not catch. Found by the proof against the running gateway. | oauth_authorization_routes.cpp | Accept | The refusal is answered and the request is given back. =a_session_that_cannot_act_yet_is_refused_and_the_request_waits= proves it. |
+| 2 | Local review. The route check could not read the authentication position of routes built through a helper. | oauth_authorization_routes.cpp | Accept | Each route is built under its own name, as the other route files do. |
+| 3 | Local review. A session that has chosen no party can read a kept request. | oauth_authorization_routes.cpp | No change | The read shows what the client's own public document states and the host the code goes to. A decision needs a party. |
+| 4 | Local review. A person cannot approve a client a second time while its first grant is active: IAM refuses a second grant of the same agent name. | oauth_authorization_routes.cpp | Not changed here | The page states IAM's sentence. What a second approval should do is a decision for the proof task, where a real client asks twice. |
 
 * Result
+
+A client can now ask a person for access, and the person can decide.
+=GET /oauth/authorize= checks the request against the client's own document and
+keeps it in the gateway's memory for ten minutes. The browser goes to =/consent=
+in the web client. A person who is signed in reads who asks and where the code
+goes, and approves under a role or refuses. An approval creates the agent grant
+a key creates and sends the browser back to the client with a code that lasts
+sixty seconds. A refusal sends it back with =access_denied=.
+
+*Decisions the code takes.* A request whose client or redirect address is not
+trusted is never answered at the address it names: the browser goes to
+=/consent?refused=<code>= and the page states the reason. Every other fault is an
+OAuth error at the client's redirect address. The request must state the
+=resource=, and it must be this gateway's MCP endpoint. The agent is named from
+the client's name, with every character an agent name cannot hold turned into a
+hyphen. The authorize route runs under the =credential= rate policy. A visitor
+signs in at =/consent= itself, and the request is kept for the tab so a sign-in
+through a provider comes back to it.
+
+*Not delivered.* Nothing exchanges the code yet: the token endpoint is the next
+task, and it reads the approval with =oauth_authorizations::redeem=. The kept
+requests and codes live in one gateway process. A second approval of the same
+client is refused while its first grant is active. The role is a text field, as
+on the agent grant screen. The page was not opened in a browser by a person.
+
+*Verified.* Seven cases in =ores.http.api.tests= and sixteen in
+=ores.http.iam.tests= under =[oauth][authorize]=; both suites pass whole. Five
+cases for the page and three for its route in the web suite, which passes whole
+(3019 tests). Against the running gateway, with the Acme tenant administrator:
+a request that names the public client document of Claude Code was read and
+kept; an unknown client and an address the document does not state went to the
+refusal page; a plain challenge was answered at the client; an unknown role
+was refused in IAM's words and the request stayed open; an approval answered a
+code and the grant =Claude-Code= appeared among the person's grants; a second
+decision was refused; a refusal answered =access_denied=. The grant the proof
+made was revoked.

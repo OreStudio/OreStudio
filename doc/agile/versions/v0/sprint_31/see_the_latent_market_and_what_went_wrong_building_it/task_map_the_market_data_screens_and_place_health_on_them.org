@@ -91,6 +91,7 @@ via its "Verifies task" field.
 | 4 | The fold task does not say which tab an old address opens | the fold task | Accepted | It opens the Shape tab. |
 | 5 | The columns of the Status table are not aligned | the three task files | Declined | The generator writes the table. |
 | 6 | The trace of a quote is stated as last again | =story.org= | No change | The order of that task did not change. |
+| 7 | The wireframe of a curve states nine measures, and the task of the curve health states a first set of seven | =wireframe_see-the-latent-market-object.puml= | Accepted | Round 1 of pull request 5474. The grading of a curve states eleven measures since its review. The wireframe states eleven, and says that it draws three of the tiles. |
 
 * Result
 

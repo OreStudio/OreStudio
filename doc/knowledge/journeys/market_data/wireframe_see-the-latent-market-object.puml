@@ -25,7 +25,8 @@ salt
   {/ <b>Dashboard (1)</b> | Shape | Compare | Building it (1) | Made from | Details | History }
   { {+ Health
        <b>amber</b>
-       the worst grade of 9 measures } | 8 green | 1 amber | 0 red | own: amber . effective: amber }
+       the worst grade of 11 measures } | 10 green | 1 amber | 0 red | own: amber . effective: amber }
+  Three of the eleven tiles are drawn.
   {
     {+ Forward floor | green
        0 pillars

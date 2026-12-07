@@ -20,6 +20,8 @@
 # Template: cmake_component_files_src.mustache
 # To modify, update the template and regenerate.
 set(files
+    "assistant/answer.cpp"
+    "assistant/llama.cpp"
     "domain/catalogue_rules.cpp"
     "domain/http_request.cpp"
     "domain/http_response.cpp"
@@ -56,6 +58,8 @@ set(files
 
 # The headers are listed for the install and IDE targets.
 set(HEADERS
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/answer.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/llama.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/awaitable_body_source.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/bearer_exchange.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/body_sink.hpp"

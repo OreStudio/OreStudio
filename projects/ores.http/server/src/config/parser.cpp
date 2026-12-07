@@ -52,6 +52,10 @@ const std::string site_env_arg("site-env");
 const std::string web_session_name_arg("web-session-name");
 const std::string web_session_path_arg("web-session-path");
 const std::string http_base_url_arg("http-base-url");
+const std::string assistant_host_arg("assistant-host");
+const std::string assistant_port_arg("assistant-port");
+const std::string assistant_model_arg("assistant-model");
+const std::string assistant_context_tokens_arg("assistant-context-tokens");
 
 using boost::program_options::value;
 using boost::program_options::variables_map;
@@ -154,12 +158,26 @@ options_description make_options_description() {
                       "HTTP base URL advertised via service discovery. "
                       "Defaults to 'http://localhost:{port}'.");
 
+    options_description aod("Assistant");
+    aod.add_options()(assistant_host_arg.c_str(),
+                      value<std::string>()->default_value("127.0.0.1"),
+                      "Host of the llama.cpp server the assistant asks. This server starts none.")(
+        assistant_port_arg.c_str(),
+        value<std::uint16_t>()->default_value(8081),
+        "Port of the llama.cpp server. Defaults to 8081.")(
+        assistant_model_arg.c_str(),
+        value<std::string>()->default_value("model.gguf"),
+        "Model file the llama.cpp server was started with, named in the assistant's status.")(
+        assistant_context_tokens_arg.c_str(),
+        value<std::uint32_t>()->default_value(65536),
+        "Context window, in tokens, the llama.cpp server was started with.");
+
     const auto natsd(nats_configuration::make_options_description());
     nats_configuration::register_shared_domain();
     const auto dod(database_configuration::make_options_description());
 
     options_description r;
-    r.add(god).add(lod).add(sod).add(rod).add(nod).add(natsd).add(cod).add(dod);
+    r.add(god).add(lod).add(sod).add(rod).add(nod).add(natsd).add(cod).add(aod).add(dod);
     return r;
 }
 
@@ -260,6 +278,10 @@ std::optional<options> parse_arguments(const std::vector<std::string>& arguments
     r.database = database_configuration::read_options(vm);
     r.nats = nats_configuration::read_options(vm);
     r.http_base_url = vm[http_base_url_arg].as<std::string>();
+    r.assistant_host = vm[assistant_host_arg].as<std::string>();
+    r.assistant_port = vm[assistant_port_arg].as<std::uint16_t>();
+    r.assistant_model = vm[assistant_model_arg].as<std::string>();
+    r.assistant_context_tokens = vm[assistant_context_tokens_arg].as<std::uint32_t>();
     r.storage_dir = vm[storage_dir_arg].as<std::string>();
     r.web_dir = vm[web_dir_arg].as<std::string>();
     r.site_config = vm[site_config_arg].as<std::string>();

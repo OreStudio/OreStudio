@@ -42,6 +42,39 @@ td.flag{background:color-mix(in oklab,var(--color-warn) 18%,transparent);color:v
 .raw td,.raw th{padding:5px 10px;text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.82rem}.raw th:first-child,.raw td:first-child{text-align:left;color:var(--color-ink-muted)}
 a.ext.val{color:inherit}a.ext.val:hover{color:var(--color-accent)}a.ext.mono{font-size:.78rem;word-break:break-all}.fields.one{grid-template-columns:1fr}
 .toast{position:fixed;top:44px;right:18px;z-index:70;max-width:560px;background:var(--color-surface-overlay);border:1px solid var(--color-accent-line);border-radius:var(--radius-card);padding:10px 14px;font-size:.84rem;color:var(--color-ink-muted);box-shadow:0 8px 30px rgba(0,0,0,.6)}.toast .mono{color:var(--color-ink);word-break:break-all}
+.rag{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--color-ink-muted);white-space:nowrap}
+.rag i{width:10px;height:10px;border-radius:50%}.rag.ok i{background:var(--color-up)}.rag.warn i{background:var(--color-warn)}.rag.fail i{background:var(--color-down)}
+.health{margin-bottom:14px}.q-bar.thin{height:6px}.q-counts a{color:var(--color-ink-muted);text-decoration:none}.q-counts a:hover{color:var(--color-ink)}
+.strip{display:flex;align-items:center;gap:16px;border:1px solid var(--color-line);border-radius:10px;padding:8px 14px;margin:12px 0 4px;background:var(--color-surface-raised)}
+.strip .q-bar{flex:1;min-width:120px}.strip-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-ink-faint)}
+.strip a.rag{text-decoration:none;padding:2px 8px;border-radius:999px;border:1px solid transparent}.strip a.rag b{color:var(--color-ink);font-weight:600}
+.strip a.rag:hover,.strip a.rag.on{border-color:var(--color-line);background:var(--color-surface-overlay)}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(190px,230px)) 1fr;gap:14px;margin:14px 0 6px;align-items:stretch}
+.ring{border:1px solid var(--color-line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;justify-items:center;background:var(--color-surface-raised);color:var(--color-ink);text-decoration:none}
+.ring:hover{border-color:var(--color-accent-line)}.ring svg{width:132px;height:132px}
+.ring-head{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;font-weight:600}.ring-head .dot{margin-right:6px}.ring-head .rag{margin-left:auto;font-weight:400}
+.ring-counts{display:flex;gap:12px}.ring-counts b{color:var(--color-ink);font-weight:600}
+.ring-note{display:grid;gap:10px;align-content:start}
+h2.sec{margin:22px 0 8px}.matrix td:last-child{white-space:normal;line-height:1.9}
+.chip{border:1px solid var(--color-line);border-radius:6px;padding:1px 6px;font-size:.76rem;text-decoration:none}.chip.fail{border-color:#5a2320}.chip.warn{border-color:#4a3a17}
+.q-top{display:flex;gap:18px;align-items:stretch;margin-bottom:14px;flex-wrap:wrap}
+.q-grade{border:1px solid var(--color-line);border-radius:10px;padding:12px 18px;display:grid;gap:2px;min-width:210px;background:var(--color-bg-primary)}
+.q-grade label,.tile label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-ink-faint)}
+.q-grade b{font-size:30px;font-weight:600;line-height:1.1}.q-grade span{font-size:12px;color:var(--color-ink-muted)}
+.q-grade.ok b{color:var(--color-up)}.q-grade.warn b{color:var(--color-warn)}.q-grade.fail b{color:var(--color-down)}
+.q-sum{flex:1;min-width:260px;display:grid;align-content:center;gap:10px}
+.q-bar{display:flex;gap:3px;height:12px}.q-bar i{border-radius:3px}
+.q-bar i.ok,.meter i.ok{background:var(--color-up)}.q-bar i.warn,.meter i.warn{background:var(--color-warn)}.q-bar i.fail,.meter i.fail{background:var(--color-down)}
+.q-counts{display:flex;gap:22px;color:var(--color-ink-muted);font-size:13px}.q-counts b{color:var(--color-ink);font-size:18px;font-weight:600;margin-right:3px}
+.dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:12px}
+.tile{border:1px solid var(--color-line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;background:var(--color-bg-primary)}
+.tile-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile-value{font-size:20px;color:var(--color-ink)}
+.meter{position:relative;height:6px;border-radius:3px;background:var(--color-surface-overlay)}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;min-width:2px}
+.meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--color-ink-muted);margin-left:-1px}
+.tile-foot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--color-ink-faint)}
+.settings{display:grid;gap:10px;border-top:1px solid var(--color-line-subtle);padding-top:14px;scroll-margin-top:50px}
 .plot-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.seg{display:inline-flex;gap:2px;background:var(--color-surface-overlay);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:2px}.seg a{padding:3px 10px;border-radius:var(--radius-chip);font-size:.78rem;color:var(--color-ink-muted)}.seg a:hover{color:var(--color-ink);text-decoration:none}.seg a.on{background:var(--color-accent-dim);color:var(--color-ink)}
 .chart.host{cursor:grab;user-select:none;touch-action:none}.chart.host:active{cursor:grabbing}.chart.host:focus-visible{outline:1px solid var(--color-accent);outline-offset:2px}
 .split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}.split>div{display:grid;gap:8px}
@@ -260,34 +293,40 @@ const builtAt = o => o.state === "starved" ? "—" : o.state === "fail" ? "—" 
 const crumbs = extra => `<div class="crumbs"><a href="#">Market data</a> › <a href="#">Synthetic</a> › ${extra}</div>`;
 
 function listPage() {
+  if (!q.get("tab") || q.get("tab") === "health") return healthPage();
   const tab = CLASSES.find(c => c.key === q.get("tab")) || CLASSES[0];
-  const search = (q.get("q") || "").toLowerCase(), fKind = q.get("f.kind") || "", fState = q.get("f.state") || "", faults = q.get("faults") === "1";
+  const search = (q.get("q") || "").toLowerCase(), fKind = q.get("f.kind") || "", fState = q.get("f.state") || "", fHealth = q.get("f.health") || "", faults = q.get("faults") === "1";
   const state = q.get("state") || "";
-  const keep = {tab: tab.key, q: q.get("q"), "f.kind": fKind, "f.state": fState, faults: faults ? "1" : "", state};
+  const keep = {tab: tab.key, q: q.get("q"), "f.kind": fKind, "f.state": fState, "f.health": fHealth, faults: faults ? "1" : "", state};
   const mine = state === "none" ? [] : OBJECTS.filter(o => tab.kinds.includes(o.kind));
-  const rows = mine.filter(o => (!search || o.name.toLowerCase().includes(search)) && (!fKind || o.kind === fKind) && (!fState || o.state === fState) && (!faults || o.state !== "ok"))
-    .sort((a, b) => RANK[a.state] - RANK[b.state] || a.name.localeCompare(b.name));
+  const rows = mine.filter(o => (!search || o.name.toLowerCase().includes(search)) && (!fKind || o.kind === fKind) && (!fState || o.state === fState) && (!fHealth || gradeOf(o) === fHealth) && (!faults || o.state !== "ok"))
+    .sort((a, b) => GRADE_RANK[gradeOf(a)] - GRADE_RANK[gradeOf(b)] || RANK[a.state] - RANK[b.state] || a.name.localeCompare(b.name));
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE)), page = Math.min(pages, Math.max(1, Number(q.get("page")) || 1));
   const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const n = s => mine.filter(o => o.state === s).length;
   const shapes = true;
-  const filtered = search || fKind || fState || faults;
+  const filtered = search || fKind || fState || fHealth || faults;
   let body;
   if (state === "error") body = `<div class="notice error">The synthetic service did not answer: request timed out after 30 s. <a href="${href({...keep, state: ""})}">Retry</a></div>`;
   else if (!mine.length) body = `<div class="notice">There are no produced objects yet. A synthetic collection that is enabled and started produces them.</div>`;
   else if (!rows.length) body = `<div class="notice">No produced objects match the search. <a href="${href({tab: tab.key})}">Clear it</a></div>`;
-  else body = `<div class="card"><table><thead><tr><th>Object</th><th>Kind</th>${shapes ? "<th>Shape</th>" : ""}<th>State</th><th>What went wrong</th><th>Built</th></tr></thead><tbody>${shown.map(o =>
-      `<tr class="open" tabindex="0" data-href="${href({object: o.name})}"><td class="mono"><a href="${href({object: o.name})}">${esc(o.name)}</a></td><td class="muted">${KIND_NAME[o.kind]}</td>${shapes ? `<td class="shape">${mini(o).replace(/<text.*?<\/text>/g, "")}</td>` : ""}<td>${tag(o)}</td><td class="why" title="${esc(o.msgs[0] ? o.msgs[0].text : "")}">${o.msgs[0] ? esc(o.msgs[0].text) : '<span class="faint">—</span>'}</td><td class="mono muted">${builtAt(o)}</td></tr>`).join("")}</tbody></table></div>
+  else body = `<div class="card"><table><thead><tr><th>Object</th><th>Kind</th>${shapes ? "<th>Shape</th>" : ""}<th>Health</th><th>State</th><th>Built</th></tr></thead><tbody>${shown.map(o =>
+      `<tr class="open" tabindex="0" data-href="${href({object: o.name})}"><td class="mono"><a href="${href({object: o.name})}">${esc(o.name)}</a></td><td class="muted">${KIND_NAME[o.kind]}</td>${shapes ? `<td class="shape">${mini(o).replace(/<text.*?<\/text>/g, "")}</td>` : ""}<td>${gradeTag(gradeOf(o))}</td><td>${tag(o)}</td><td class="mono muted">${builtAt(o)}</td></tr>`).join("")}</tbody></table></div>
     <div class="pager"><span>${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + shown.length} of ${rows.length}</span><span class="row">${[["« First", 1], ["‹ Previous", page - 1], ["Next ›", page + 1], ["Last »", pages]].map(([l, p]) => p >= 1 && p <= pages && p !== page ? `<a class="btn" href="${href({...keep, page: p})}">${l}</a>` : `<button class="btn" disabled>${l}</button>`).join("")}<span>Page size</span><select disabled><option>15</option></select></span></div>`;
   $("page").innerHTML = `${crumbs("Latent market")}
     <div class="header"><div><h1>Latent market</h1><p>What the platform produces, with the state of each build.</p></div><a class="btn" href="${location.search || "?"}">↻ Refresh</a></div>
-    <div class="tabs">${CLASSES.map(c => `<a class="${c.key === tab.key ? "on" : ""}" href="${href({tab: c.key})}"><span class="dot" style="background:var(--color-class-${c.key === "fx" ? "fx" : "interest-rates"})"></span>${c.label}<span class="n">${OBJECTS.filter(o => c.kinds.includes(o.kind)).length}</span></a>`).join("")}</div>
+    ${classTabs(tab.key)}
     <form class="filters" id="filters"><input type="hidden" name="tab" value="${tab.key}">${q.get("variant") ? `<input type="hidden" name="variant" value="${esc(q.get("variant"))}">` : ""}
       <input type="search" name="q" placeholder="Search by name…" value="${esc(q.get("q") || "")}">
       <select name="f.kind"><option value="">Kind: all</option>${tab.kinds.map(k => `<option value="${k}" ${fKind === k ? "selected" : ""}>${KIND_NAME[k]}</option>`).join("")}</select>
       <select name="f.state"><option value="">State: all</option>${Object.keys(STATE_LABEL).map(s => `<option value="${s}" ${fState === s ? "selected" : ""}>${STATE_LABEL[s]}</option>`).join("")}</select>
+      <select name="f.health"><option value="">Health: all</option>${Object.keys(GRADE_RANK).map(g => `<option value="${g}" ${fHealth === g ? "selected" : ""}>Health: ${RAG[g]}</option>`).join("")}</select>
       <label><input type="checkbox" name="faults" value="1" ${faults ? "checked" : ""}> Only with faults</label></form>
-    ${mine.length && state !== "error" ? `<p class="note">${n("ok")} built, ${n("warn")} built with warnings, ${n("fail")} not built, ${n("starved")} starved by an input.${filtered ? " The filter shows " + rows.length + " of " + mine.length + "." : " The objects with a fault come first."}</p>` : ""}
+    ${mine.length && state !== "error" ? `<div class="strip"><span class="strip-label">Health</span>${gradeTag(worstOf(mine))}
+      <div class="q-bar thin">${GRADES.map(g => mine.some(o => gradeOf(o) === g) ? `<i class="${GRADE_TAG[g]}" style="flex:${mine.filter(o => gradeOf(o) === g).length}"></i>` : "").join("")}</div>
+      ${GRADES.map(g => `<a class="rag ${GRADE_TAG[g]} ${fHealth === g ? "on" : ""}" href="${href({...keep, "f.health": fHealth === g ? "" : g, page: ""})}"><i></i><b>${mine.filter(o => gradeOf(o) === g).length}</b> ${RAG[g]}</a>`).join("")}
+      <a href="?">All asset classes</a></div>` : ""}
+    ${mine.length && state !== "error" ? `<p class="note">${n("ok")} built, ${n("warn")} built with warnings, ${n("fail")} not built, ${n("starved")} starved by an input.${filtered ? " The filter shows " + rows.length + " of " + mine.length + "." : " The objects that are red come first, then amber."}</p>` : ""}
     ${body}`;
   const form = $("filters"), go = () => { const p = new URLSearchParams(new FormData(form)); [...p.keys()].forEach(k => { if (!p.get(k)) p.delete(k); }); location.search = p.toString(); };
   form.onsubmit = e => { e.preventDefault(); go(); };
@@ -308,19 +347,29 @@ const DATA_OF = {
   publisher_failing: o => ext("Open the publisher ecb-estr", "/market-data/public-rates/ecb-estr"),
   convention_missing: o => ext("Open the conventions", "/reference-data/conventions?q=" + o.name),
 };
-function settingsPane(o) {
+const hasSettings = o => o.kind === "fx_vol" && o.state !== "fail" && o.state !== "starved";
+function previewNote(o) {
   const affected = OBJECTS.filter(x => x.knob);
-  const before = affected.filter(x => x.knob === "clip" ? view.saved.clip < 10 : arbitrage(x, view.saved) > 0).length;
-  const after = affected.filter(x => x.knob === "clip" ? view.knobs.clip < 10 : arbitrage(x, view.knobs) > 0).length;
+  const count = k => affected.filter(x => x.knob === "clip" ? k.clip < 10 : arbitrage(x, k) > 0).length;
+  return isDirty() ? `<b>Not saved.</b> The plot above draws this surface with the change, dashed, over the surface in force. Of ${OBJECTS.filter(x => x.kind === "fx_vol").length} FX volatility surfaces, ${count(view.saved)} have a warning these settings name now, and ${count(view.knobs)} would have one with the change. The source derives every surface again at its next refresh. A surface a party has published stays as published until the party publishes again.`
+    : "Move a setting to see what it does to the plot above, and to the count of warnings, before anything is saved.";
+}
+function settingsPane(o) {
+  return `<div class="settings" id="settings"><h2>Settings of the derived source</h2>
+    <p class="note">One set serves the installation, and every FX volatility surface is derived with it.</p>
+    ${Object.keys(DEFAULTS).map(k => `<div class="knob"><label for="k-${k}">${LABEL[k]}${o.knob === k ? ' <span class="tag warn">a warning here names it</span>' : ""}</label><input id="k-${k}" type="range" min="${LIMITS[k][0]}" max="${LIMITS[k][1]}" step="${LIMITS[k][2]}" value="${view.knobs[k]}"><span class="mono" id="k-val-${k}">${UNIT[k](view.knobs[k])}</span><span class="lim">${HELP[k]} Range ${UNIT[k](LIMITS[k][0])} to ${UNIT[k](LIMITS[k][1])} · default ${UNIT[k](DEFAULTS[k])} · in force ${UNIT[k](view.saved[k])}</span></div>`).join("")}
+    <div class="notice" id="k-note">${previewNote(o)}</div>
+    <div class="actions"><button class="btn primary" id="k-save" ${isDirty() ? "" : "disabled"}>Save…</button><button class="btn" id="k-reset" ${isDirty() ? "" : "disabled"}>Discard the change</button><button class="btn" id="k-default">Set the defaults</button></div></div>`;
+}
+/** Draws the plot again with the settings as they stand, and leaves the sliders in place so a drag goes on. */
+function refreshPreview(o) {
   const [svg, legend] = bigChart(o);
-  return `<p class="note">The settings of the derived FX volatility source. One set serves the installation, and every FX volatility surface is derived with it.</p>
-    ${Object.keys(DEFAULTS).map(k => `<div class="knob"><label for="k-${k}">${LABEL[k]}${o.knob === k ? ' <span class="tag warn">a warning here names it</span>' : ""}</label><input id="k-${k}" type="range" min="${LIMITS[k][0]}" max="${LIMITS[k][1]}" step="${LIMITS[k][2]}" value="${view.knobs[k]}"><span class="mono">${UNIT[k](view.knobs[k])}</span><span class="lim">${HELP[k]} Range ${UNIT[k](LIMITS[k][0])} to ${UNIT[k](LIMITS[k][1])} · default ${UNIT[k](DEFAULTS[k])} · in force ${UNIT[k](view.saved[k])}</span></div>`).join("")}
-    <h2>Preview on this surface</h2><div class="chart">${svg}</div><div class="legend">${legend}</div>
-    <div class="notice">${isDirty() ? `<b>Not saved.</b> Of ${OBJECTS.filter(x => x.kind === "fx_vol").length} FX volatility surfaces, ${before} have a warning these settings name now, and ${after} would have one with the change. The source derives every surface again at its next refresh. A surface a party has published stays as published until the party publishes again.` : "Move a setting to see what it does to this surface, and to the count of warnings, before anything is saved."}</div>
-    <div class="actions"><button class="btn primary" id="k-save" ${isDirty() ? "" : "disabled"}>Save…</button><button class="btn" id="k-reset" ${isDirty() ? "" : "disabled"}>Discard the change</button><button class="btn" id="k-default">Set the defaults</button></div>`;
+  $("plot-slot").innerHTML = plotOf(o, svg, legend); wireCube(o);
+  Object.keys(DEFAULTS).forEach(k => { $("k-val-" + k).textContent = UNIT[k](view.knobs[k]); });
+  $("k-note").innerHTML = previewNote(o); $("k-save").disabled = $("k-reset").disabled = !isDirty();
 }
 function wireSettings(o) {
-  Object.keys(DEFAULTS).forEach(k => $("k-" + k).oninput = e => { view.knobs[k] = Number(e.target.value); objectPage(); $("k-" + k).focus(); });
+  Object.keys(DEFAULTS).forEach(k => $("k-" + k).oninput = e => { view.knobs[k] = Number(e.target.value); refreshPreview(o); });
   $("k-reset").onclick = () => { view.knobs = {...view.saved}; objectPage(); };
   $("k-default").onclick = () => { view.knobs = {...DEFAULTS}; objectPage(); };
   $("k-save").onclick = () => {
@@ -329,6 +378,89 @@ function wireSettings(o) {
     OBJECTS.filter(x => x.knob === "decay").forEach(x => { if (!arbitrage(x, view.saved)) { x.state = "ok"; x.msgs = []; } });
     objectPage();
   };
+}
+/* ---- quality: what each build measures of itself ---------------------------------
+   Each metric has a value, a threshold and a grade; the object takes the worst grade. Mock. */
+const GRADE_RANK = {bad: 0, doubtful: 1, good: 2};
+const GRADE_TAG = {good: "ok", doubtful: "warn", bad: "fail"};
+function quality(o) {
+  if (o.state === "fail" || o.state === "starved") return [];
+  const r = rnd(o.seed + 11), code = c => o.msgs.some(m => m.code === c), m = (name, value, threshold, grade, where) => ({name, value, threshold, grade, where: where || ""});
+  const age = code("publisher_failing") ? m("Age of the newest input", "3 days", "under 1 day", "doubtful", "the fixing of 2026-12-04") : m("Age of the newest input", "2 min", "under 15 min", "good");
+  if (o.kind === "fx_vol") {
+    const left = code("ssvi_butterfly") ? (/1W and 1M/.test(o.msgs[0].text) ? 2 : 1) : 0, clipped = code("returns_clipped") ? 14 : 0, rms = 0.01 + r() * 0.04 + left * 0.03, worst = rms * (2.2 + r());
+    return [m("Fit error, RMS", rms.toFixed(3) + " vol pt", "under 0.100", rms < 0.1 ? "good" : "doubtful"),
+      m("Fit error, worst cell", worst.toFixed(3) + " vol pt", "under 0.250", worst < 0.25 ? "good" : "doubtful", worst < 0.25 ? "" : "1W 10C"),
+      m("Butterfly arbitrage", left + " pillar" + (left === 1 ? "" : "s"), "none", left ? "bad" : "good", left === 2 ? "1W, 1M" : left ? "1W" : ""),
+      m("Calendar arbitrage", "0 strikes", "none", "good"),
+      m("Pillars in the fit", (6 - left) + " of 6", "all", left ? "doubtful" : "good", left === 2 ? "1W, 1M left out" : left ? "1W left out" : ""),
+      m("Coverage of the quotes", "30 of 30", "all", "good"),
+      m("Clipped returns", clipped + " of 2,520 days", "under 5", clipped < 5 ? "good" : "doubtful", clipped ? "1W and 1M, 10P and 10C" : ""),
+      m("History depth", "2,520 of 2,520 days", "the window asked for", "good"), age,
+      m("Change since the last build", (0.02 + r() * 0.1).toFixed(2) + " vol pt", "under 0.50", "good")];
+  }
+  if (o.kind === "ir_vol") {
+    const short = code("term_stops_short");
+    return [m("Fit error, worst cell", "3.5e-18", "under 1.0e-06", "good"), m("Cells beyond tolerance", "0 of 180", "none", "good"), m("Missing cells", "0 of 180", "none", "good"),
+      m("Arbitrage violations", "0", "none", "good"), m("Term histories at the newest day", short ? "10 of 11" : "11 of 11", "all", short ? "doubtful" : "good", short ? "30Y" : ""),
+      m("History depth", "9,216 days", "at least 2,520", "good"), age, m("Change since the last build", (0.1 + r() * 0.4).toFixed(1) + " bp", "under 2.0 bp", "good")];
+  }
+  if (o.kind === "curve") {
+    const held = curve(o).filter(x => x.held).length;
+    return [m("Bootstrap residual, worst pillar", (r() * 3e-10).toExponential(1), "under 1.0e-08", "good"), m("Pillars with a quote", held + " of " + TENORS.length, "all", held < TENORS.length ? "doubtful" : "good", held < TENORS.length ? TENORS.slice(held).join(", ") : ""),
+      m("Negative forwards", "0", "none", "good"), m("Forward smoothness", (0.2 + r() * 0.6).toFixed(2) + " bp per step", "under 2.00", "good"), age];
+  }
+  return [m("Tenors with a forward", "8 of 8", "all", "good"), age, m("Change since the last build", (r() * 0.002).toFixed(4), "under 0.0100", "good")];
+}
+/** Where a metric's bar ends and where its threshold tick stands, both as a share of the track.
+    A limit is read as value over limit with the tick at four fifths; a count wanted in full is read as held over asked. */
+function meter(x) {
+  const num = t => parseFloat(String(t).replace(/,/g, "")), of = x.value.match(/^([\d,]+) of ([\d,]+)/);
+  if (/^under /.test(x.threshold)) return {more: true, mark: 0.8, fill: Math.min(1, 0.8 * num(x.value) / num(x.threshold.slice(6)))};
+  if (x.threshold === "none") return {more: true, mark: 0.8, fill: num(x.value) ? 1 : 0};
+  if (of) return {more: false, mark: 1, fill: num(of[1]) / num(of[2])};
+  return {more: false, mark: 0.8, fill: 1};
+}
+/* Health is red, amber or green. An object that was not built is red; a built one takes the worst grade of its metrics. */
+const RAG = {good: "green", doubtful: "amber", bad: "red"};
+const gradeOf = o => { const g = quality(o); return g.length ? g.reduce((a, b) => GRADE_RANK[b.grade] < GRADE_RANK[a] ? b.grade : a, "good") : "bad"; };
+const gradeTag = g => `<span class="rag ${GRADE_TAG[g]}"><i></i>${RAG[g]}</span>`;
+const GRADES = ["good", "doubtful", "bad"];
+const worstOf = list => GRADES.slice().reverse().find(g => list.some(o => gradeOf(o) === g)) || "good";
+/** A ring of the three colours for a set of objects, with the count of objects at its centre. */
+function donut(list) {
+  const R = 42, C = 2 * Math.PI * R; let at = 0;
+  const arcs = GRADES.map(g => { const n = list.filter(o => gradeOf(o) === g).length, len = n / (list.length || 1) * C, arc = n ? `<circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--color-${g === "good" ? "up" : g === "doubtful" ? "warn" : "down"})" stroke-width="14" stroke-dasharray="${Math.max(0, len - 2).toFixed(1)} ${(C - Math.max(0, len - 2)).toFixed(1)}" stroke-dashoffset="${(-at).toFixed(1)}"/>` : ""; at += len; return arc; }).join("");
+  return `<svg viewBox="0 0 120 120" role="img" aria-label="${GRADES.map(g => list.filter(o => gradeOf(o) === g).length + " " + RAG[g]).join(", ")}"><g transform="rotate(-90 60 60)">${arcs}</g><text x="60" y="58" text-anchor="middle" fill="#e3e3e6" font-size="26" font-weight="600">${list.length}</text><text x="60" y="76" text-anchor="middle" fill="#71717a" font-size="10">objects</text></svg>`;
+}
+const classTabs = active => `<div class="tabs"><a class="${active === "health" ? "on" : ""}" href="?">Health</a>${CLASSES.map(c => `<a class="${c.key === active ? "on" : ""}" href="${href({tab: c.key})}"><span class="dot" style="background:var(--color-class-${c.key === "fx" ? "fx" : "interest-rates"})"></span>${c.label}<span class="n">${OBJECTS.filter(o => c.kinds.includes(o.kind)).length}</span></a>`).join("")}</div>`;
+/* ---- health: every asset class on one page --------------------------------------
+   Three questions in order: how much is healthy, which measure fails where, and which objects to open. */
+function healthPage() {
+  const of = c => OBJECTS.filter(o => c.kinds.includes(o.kind)), count = (list, g) => list.filter(o => gradeOf(o) === g).length;
+  const ring = (label, list, link, dot) => `<a class="ring" href="${link}"><div class="ring-head">${dot ? `<span class="dot" style="background:var(--color-class-${dot})"></span>` : ""}${label}${gradeTag(worstOf(list))}</div>${donut(list)}
+    <div class="ring-counts">${GRADES.map(g => `<span class="rag ${GRADE_TAG[g]}"><i></i><b>${count(list, g)}</b> ${RAG[g]}</span>`).join("")}</div></a>`;
+  const measures = new Map(), cell = (m, c) => m[c.key] || (m[c.key] = {total: 0, off: []});
+  CLASSES.forEach(c => of(c).forEach(o => { const built = cell(measures.get("Built") || measures.set("Built", {}).get("Built"), c); built.total++; if (!quality(o).length) built.off.push({o, grade: "bad"});
+    quality(o).forEach(x => { const k = cell(measures.get(x.name) || measures.set(x.name, {}).get(x.name), c); k.total++; if (x.grade !== "good") k.off.push({o, grade: x.grade}); }); }));
+  const gradeOfCell = k => k.off.some(x => x.grade === "bad") ? "bad" : k.off.length ? "doubtful" : "good", rowGrade = m => GRADES.slice().reverse().find(g => CLASSES.some(c => m[c.key] && gradeOfCell(m[c.key]) === g));
+  const rows = [...measures].sort((a, b) => GRADE_RANK[rowGrade(a[1])] - GRADE_RANK[rowGrade(b[1])] || CLASSES.reduce((n, c) => n + (b[1][c.key] ? b[1][c.key].off.length : 0) - (a[1][c.key] ? a[1][c.key].off.length : 0), 0));
+  const faulty = rows.filter(([, m]) => rowGrade(m) !== "good"), clean = rows.length - faulty.length;
+  const attention = OBJECTS.filter(o => gradeOf(o) !== "good").sort((a, b) => GRADE_RANK[gradeOf(a)] - GRADE_RANK[gradeOf(b)] || a.name.localeCompare(b.name));
+  const why = o => quality(o).length ? quality(o).filter(x => x.grade !== "good").map(x => x.name.toLowerCase()).join(", ") : o.state === "fail" ? "not built" : "starved by an input";
+  const all = worstOf(OBJECTS);
+  $("page").innerHTML = `${crumbs("Latent market")}
+    <div class="header"><div><h1>Latent market</h1><p>What the platform produces, with the state of each build.</p></div><a class="btn" href="${location.search || "?"}">↻ Refresh</a></div>
+    ${classTabs("health")}
+    <div class="rings">${ring("All asset classes", OBJECTS, "?", "")}${CLASSES.map(c => ring(c.label, of(c), href({tab: c.key}), c.key === "fx" ? "fx" : "interest-rates")).join("")}
+      <div class="ring-note"><div class="q-grade ${GRADE_TAG[all]}"><label>Overall health</label><b>${RAG[all]}</b><span>the worst of ${OBJECTS.length} objects</span></div>
+        <p class="note">An object is red when it was not built, or when a measure of its build is red. It is amber when a measure is amber. A ring opens its asset class.</p></div></div>
+    <h2 class="sec">Which measure fails, and where</h2>
+    <div class="card"><table class="matrix"><thead><tr><th>Measure</th>${CLASSES.map(c => `<th>${c.label}</th>`).join("")}<th>Not green</th></tr></thead><tbody>${faulty.map(([name, m]) => `<tr><td>${name}</td>${CLASSES.map(c => { const k = m[c.key]; return k ? `<td><span class="rag ${GRADE_TAG[gradeOfCell(k)]}"><i></i><span class="mono">${k.total - k.off.length} of ${k.total}</span></span></td>` : '<td class="faint">—</td>'; }).join("")}<td>${CLASSES.flatMap(c => m[c.key] ? m[c.key].off : []).map(x => `<a class="mono chip ${GRADE_TAG[x.grade]}" href="${href({object: x.o.name})}">${esc(x.o.name)}</a>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">Each cell counts the objects that are green on the measure. ${clean} more measures are green in every asset class and are not listed.</p>
+    <h2 class="sec">Objects to open</h2>
+    <div class="card"><table><thead><tr><th>Object</th><th>Asset class</th><th>Kind</th><th>Health</th><th>Not green on</th></tr></thead><tbody>${attention.map(o => `<tr class="open" tabindex="0" data-href="${href({object: o.name})}"><td class="mono"><a href="${href({object: o.name})}">${esc(o.name)}</a></td><td class="muted">${classOf(o).label}</td><td class="muted">${KIND_NAME[o.kind]}</td><td>${gradeTag(gradeOf(o))}</td><td class="muted">${why(o)}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">Every object is green.</td></tr>'}</tbody></table></div>`;
+  document.querySelectorAll("tr.open").forEach(r => { r.onclick = e => { if (!e.target.closest("a")) location.search = r.dataset.href.slice(1); }; r.onkeydown = e => { if (e.key === "Enter") location.search = r.dataset.href.slice(1); }; });
 }
 /* ---- links to stored data ----------------------------------------------------
    Every reference to data the platform stores is a link to the screen that shows it. The
@@ -370,9 +502,9 @@ function wireExt() {
 function rawTable(o) {
   if (o.state === "fail" || o.state === "starved") return `<div class="notice">No value was built, so there is no table.</div>`;
   const code = c => o.msgs.some(m => m.code === c);
-  const flags = {};
+  const flags = {}, red = new Set();
   const at = coord => seriesPage(inputUri(o), coord);
-  const cell = (text, why, bad, coord) => { const body = coord && text !== "—" ? ext(text, at(coord), "val") : text; if (!why) return `<td>${body}</td>`; flags[why] = (flags[why] || 0) + 1; return `<td class="flag ${bad ? "bad" : ""}" title="${esc(why)}">${body}</td>`; };
+  const cell = (text, why, bad, coord) => { const body = coord && text !== "—" ? ext(text, at(coord), "val") : text; if (!why) return `<td>${body}</td>`; flags[why] = (flags[why] || 0) + 1; if (bad) red.add(why); return `<td class="flag ${bad ? "bad" : ""}" title="${esc(why)}">${body}</td>`; };
   let head, rows, caption;
   if (o.kind === "fx_vol") {
     const s = smiles(o, view.saved), out = /1W and 1M/.test(o.msgs.map(m => m.text).join(" ")) ? [0, 1] : [0];
@@ -398,7 +530,7 @@ function rawTable(o) {
   const marked = Object.entries(flags);
   return `<div class="card"><table class="raw"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>
     <p class="note">${caption} Each value opens its observation in the series ${ext(esc(inputUri(o)), seriesPage(inputUri(o)), "mono")}.</p>
-    ${marked.length ? `<div class="legend">${marked.map(([why, n]) => `<span><i style="background:color-mix(in oklab,var(--color-warn) 45%,transparent)"></i>${n} cell${n > 1 ? "s" : ""}: ${esc(why.toLowerCase())}</span>`).join("")}</div>` : `<p class="note faint">No cell is marked.</p>`}`;
+    ${marked.length ? `<div class="legend">${marked.map(([why, n]) => `<span><i style="background:color-mix(in oklab,var(--color-${red.has(why) ? "down" : "warn"}) 45%,transparent)"></i>${n} cell${n > 1 ? "s" : ""}: ${esc(why.toLowerCase())}</span>`).join("")}</div>` : `<p class="note faint">No cell is marked.</p>`}`;
 }
 /* ---- the swaption cube, ported from the read-an-interest-rate-surface prototype ----
    A swaption quote has an expiry, a swap term and a strike level, so the object is a cube.
@@ -454,10 +586,47 @@ function cubeSvg(o) {
   return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="swaption volatility cube, turned ${cam.yaw.toFixed(0)} by ${cam.pitch.toFixed(0)} degrees">${out}
     <g font-size="19"><text x="24" y="40" fill="#a1a1aa">every strike level, one sheet each · level ${C_LEVEL[sel]} is lit</text><text x="24" y="66" fill="#71717a">level ↑ · expiry → · term ⤢</text><text x="24" y="92" fill="#71717a">${C_LEVEL.length} × ${R} × ${T} = ${C_LEVEL.length * R * T} points · ${(lo).toFixed(1)} to ${(hi).toFixed(1)} bp</text></g></svg>`;
 }
+/* An FX surface as a surface: expiry along one edge, delta along the other, the volatility
+   upwards. The quads are painted far to near and coloured by their level. */
+function fxSurfaceSvg(o) {
+  const cells = smiles(o, view.saved), flat = cells.flat(), lo = Math.min(...flat), hi = Math.max(...flat), R = EXP.length, C = DELTA.length;
+  const code = c => o.msgs.some(m => m.code === c), out = /1W and 1M/.test(o.msgs.map(m => m.text).join(" ")) ? [0, 1] : [0];
+  const doubt = (i, j) => code("ssvi_butterfly") && out.includes(i) ? "#f85149" : code("returns_clipped") && i < 2 && (j === 0 || j === C - 1) ? "#d29922" : "";
+  const screen = fitter(0.86), norm = v => (v - lo) / (hi - lo || 1), at = (i, j) => screen(i / (R - 1), j / (C - 1), norm(cells[i][j]) * CZ);
+  const ramp = w => { const a = [0x30, 0x3f, 0x8a], m = [0x58, 0xa6, 0xff], b = [0xc0, 0x84, 0xfc], [x, y, k] = w < 0.5 ? [a, m, w / 0.5] : [m, b, (w - 0.5) / 0.5]; return `rgb(${x.map((v, n) => Math.round(v + (y[n] - v) * k)).join(",")})`; };
+  const quads = [];
+  for (let i = 0; i + 1 < R; i++) for (let j = 0; j + 1 < C; j++) {
+    const idx = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+    const d = idx.reduce((a, [u, v]) => a + project(u / (R - 1), v / (C - 1), norm(cells[u][v]) * CZ).depth, 0);
+    const mark = idx.map(([u, v]) => doubt(u, v)).find(Boolean) || "";
+    quads.push({pts: idx.map(([u, v]) => at(u, v)), d, mean: idx.reduce((a, [u, v]) => a + cells[u][v], 0) / 4, mark});
+  }
+  quads.sort((a, b) => b.d - a.d);
+  const wires = [];
+  for (let i = 0; i < R; i++) wires.push(DELTA.map((_, j) => at(i, j)));
+  for (let j = 0; j < C; j++) wires.push(EXP.map((_, i) => at(i, j)));
+  let preview = "";
+  if (isDirty() && o.knob) {
+    const next = smiles(o, view.knobs), pt = (i, j) => screen(i / (R - 1), j / (C - 1), norm(next[i][j]) * CZ), lines = [];
+    for (let i = 0; i < R; i++) lines.push(DELTA.map((_, j) => pt(i, j)));
+    for (let j = 0; j < C; j++) lines.push(EXP.map((_, i) => pt(i, j)));
+    preview = `<g fill="none" stroke="#58a6ff" stroke-width="2" stroke-dasharray="6 5">${lines.map(w => `<polyline points="${poly(w)}"/>`).join("")}</g>`;
+  }
+  const corner = (x, y, z) => screen(x, y, z * CZ), edges = [[[0,0,0],[1,0,0]],[[0,0,0],[0,1,0]],[[0,0,0],[0,0,1]],[[1,0,0],[1,1,0]],[[0,1,0],[1,1,0]],[[1,0,0],[1,0,1]],[[0,1,0],[0,1,1]],[[1,1,0],[1,1,1]],[[0,0,1],[1,0,1]],[[0,0,1],[0,1,1]],[[1,0,1],[1,1,1]],[[0,1,1],[1,1,1]]];
+  const frame = edges.map(([a, b]) => { const p = corner(...a), q2 = corner(...b); return `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q2[0].toFixed(1)}" y2="${q2[1].toFixed(1)}"/>`; }).join("");
+  const near = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([xi, yi]) => ({xi, yi, p: corner(xi, yi, 0)})).reduce((a, b) => b.p[1] > a.p[1] ? b : a);
+  const tick = (p, t) => `<text x="${p[0].toFixed(1)}" y="${(p[1] + 26).toFixed(1)}" text-anchor="middle" fill="#a1a1aa" font-size="17" font-family="ui-monospace,Menlo,monospace">${t}</text>`;
+  const ticks = EXP.map((e, i) => i ? tick(corner(near.xi === 0 ? i / (R - 1) : 1 - i / (R - 1), near.yi, 0), e) : "").join("") + DELTA.map((d, j) => j ? tick(corner(near.xi, near.yi === 0 ? j / (C - 1) : 1 - j / (C - 1), 0), d) : "").join("");
+  return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="FX volatility surface, turned ${cam.yaw.toFixed(0)} by ${cam.pitch.toFixed(0)} degrees">
+    <g stroke="#333c52" fill="none">${frame}</g>
+    ${quads.map(g => `<polygon points="${poly(g.pts)}" fill="${g.mark || ramp(norm(g.mean))}" fill-opacity="${g.mark ? 0.62 : 0.9}" stroke="#0b1020"/>`).join("")}
+    <g fill="none" stroke="#e6edf3" stroke-opacity="0.3">${wires.map(w => `<polyline points="${poly(w)}"/>`).join("")}</g>${preview}${ticks}
+    <g font-size="19"><text x="24" y="40" fill="#a1a1aa">vol ↑ · expiry → · delta ⤢</text><text x="24" y="66" fill="#e3e3e6">${(hi * 100).toFixed(1)}%</text><text x="24" y="92" fill="#71717a">${(lo * 100).toFixed(1)}%</text></g></svg>`;
+}
 function wireCube(o) {
   const host = $("cube-host"); if (!host) return;
   const draw = () => {
-    host.innerHTML = cubeSvg(o); $("angles").textContent = `yaw ${cam.yaw.toFixed(0)}° · pitch ${cam.pitch.toFixed(0)}°`;
+    host.innerHTML = o.kind === "ir_vol" ? cubeSvg(o) : fxSurfaceSvg(o); $("angles").textContent = `yaw ${cam.yaw.toFixed(0)}° · pitch ${cam.pitch.toFixed(0)}°`;
     const u = new URLSearchParams(location.search); u.set("yaw", cam.yaw.toFixed(0)); u.set("pitch", cam.pitch.toFixed(0)); history.replaceState(null, "", "?" + u.toString());
   };
   let drag = null;
@@ -472,7 +641,13 @@ function wireCube(o) {
   draw();
 }
 function plotOf(o, svg, legend) {
-  if (o.kind !== "ir_vol" || o.state === "fail" || o.state === "starved") return `<h2>Plot</h2><div class="chart">${svg}</div><div class="legend">${legend}</div>`;
+  if ((o.kind !== "ir_vol" && o.kind !== "fx_vol") || o.state === "fail" || o.state === "starved") return `<h2>Plot</h2><div class="chart">${svg}</div><div class="legend">${legend}</div>`;
+  if (o.kind === "fx_vol") {
+    const surface = q.get("view") !== "smiles", keep = {object: o.name, tab: "shape", yaw: q.get("yaw"), pitch: q.get("pitch")};
+    const marks = o.msgs.some(m => m.code === "ssvi_butterfly") ? '<span><i style="background:#f85149"></i>a pillar left out of the fit</span>' : o.msgs.some(m => m.code === "returns_clipped") ? '<span><i style="background:#d29922"></i>built from clipped returns</span>' : "";
+    return `<div class="plot-head"><h2>Plot</h2><span class="seg">${[["surface", "Surface"], ["smiles", "Smiles"]].map(([k, l]) => `<a class="${(k === "surface") === surface ? "on" : ""}" href="${href({...keep, view: k})}">${l}</a>`).join("")}</span></div>
+      ${surface ? `<div class="chart host" id="cube-host" tabindex="0"></div><div class="legend"><span>Drag to turn, arrow keys to step, double-click to reset.</span><span class="mono" id="angles"></span>${marks}</div>` : `<div class="chart">${svg}</div><div class="legend">${legend}</div>`}`;
+  }
   const cube = q.get("view") !== "grid", keep = {object: o.name, tab: "shape", level: q.get("level"), yaw: q.get("yaw"), pitch: q.get("pitch")};
   return `<div class="plot-head"><h2>Plot</h2><span class="seg">${[["cube", "Cube"], ["grid", "Grid"]].map(([k, l]) => `<a class="${(k === "cube") === cube ? "on" : ""}" href="${href({...keep, view: k})}">${l}</a>`).join("")}</span>
     <span class="seg">${C_LEVEL.map(l => `<a class="${l === C_LEVEL[levelK()] ? "on" : ""}" href="${href({...keep, view: cube ? "cube" : "grid", level: l})}">${l}</a>`).join("")}</span></div>
@@ -481,36 +656,48 @@ function plotOf(o, svg, legend) {
 }
 function objectPage() {
   const o = byName(q.get("object")), cls = classOf(o);
-  const tabs = [["shape", "Shape"], ["building", "Building it"], ["made-from", "Made from"]].concat(o.kind === "fx_vol" && o.state !== "fail" && o.state !== "starved" ? [["settings", "Settings"]] : []);
+  const tabs = [["dashboard", "Dashboard"], ["shape", "Shape"], ["building", "Building it"], ["made-from", "Made from"]];
+  const metrics = quality(o), notGood = metrics.filter(x => x.grade !== "good").length;
   const tab = (tabs.find(t => t[0] === q.get("tab")) || tabs[0])[0];
-  const repairable = o.msgs.find(m => o.knob && tabs.some(t => t[0] === "settings"));
+  const repairable = o.knob && hasSettings(o);
   let pane;
   if (tab === "shape") {
-    const dirty = view.knobs; view.knobs = {...view.saved};
-    const [svg, legend] = bigChart(o); view.knobs = dirty;
+    const [svg, legend] = bigChart(o);
     pane = `${o.msgs.length ? `<p class="note">${o.state === "warn" ? "Built with " + o.msgs.length + " warning" + (o.msgs.length > 1 ? "s" : "") : o.state === "fail" ? "Not built" : "Starved"}: ${esc(o.msgs[0].text)} <a href="${href({object: o.name, tab: "building"})}">Building it</a></p>` : ""}
-      <div class="split"><div>${plotOf(o, svg, legend)}</div><div><h2>Values</h2>${rawTable(o)}</div></div>
+      <div class="split"><div id="plot-slot">${plotOf(o, svg, legend)}</div><div><h2>Values</h2>${rawTable(o)}</div></div>
       <div class="fields"><div><label>Kind</label><span>${cls.label} ${KIND_NAME[o.kind].toLowerCase()}</span></div><div><label>State</label><span>${STATE_LABEL[o.state]}</span></div><div><label>Built</label><span class="mono">${o.state === "ok" || o.state === "warn" ? "2026-12-07 08:01:18 · 0.4 s" : "—"}</span></div><div><label>Produced by</label><span>${o.kind === "fx_vol" || o.kind === "ir_vol" ? ext("the derived source orestudio", "/market-data/subscriptions?provider=orestudio") : ext("the system collection", "/market-data/synthetic?tab=tree")}</span></div></div>
-      <div class="fields one"><div><label>Series</label><span>${ext(esc(seriesUri(o)), seriesPage(seriesUri(o)), "mono")}</span></div></div>`;
+      <div class="fields one"><div><label>Series</label><span>${ext(esc(seriesUri(o)), seriesPage(seriesUri(o)), "mono")}</span></div></div>
+      ${hasSettings(o) ? settingsPane(o) : ""}`;
+  } else if (tab === "dashboard") {
+    const count = g => metrics.filter(x => x.grade === g).length, grades = ["good", "doubtful", "bad"];
+    pane = metrics.length ? `<div class="q-top"><div class="q-grade ${GRADE_TAG[gradeOf(o)]}"><label>Health</label><b>${RAG[gradeOf(o)]}</b><span>the worst grade of ${metrics.length} metrics</span></div>
+        <div class="q-sum"><div class="q-bar">${grades.map(g => count(g) ? `<i class="${GRADE_TAG[g]}" style="flex:${count(g)}"></i>` : "").join("")}</div>
+          <div class="q-counts">${grades.map(g => `<span><b>${count(g)}</b> ${RAG[g]}</span>`).join("")}</div></div></div>
+      <div class="dash">${metrics.map(x => { const mt = meter(x); return `<div class="tile"><div class="tile-head"><label>${x.name}</label>${gradeTag(x.grade)}</div>
+        <div class="tile-value mono">${x.value}</div>
+        <div class="meter" title="${esc(x.value)} against ${esc(x.threshold)}"><i class="${GRADE_TAG[x.grade]}" style="width:${(mt.fill * 100).toFixed(1)}%"></i><u style="left:${(mt.mark * 100).toFixed(1)}%"></u></div>
+        <div class="tile-foot"><span>${x.threshold === "none" ? "none allowed" : (mt.more ? "limit" : "wanted") + ": " + x.threshold}</span>${x.where ? `<a href="${href({object: o.name, tab: "shape"})}">${esc(x.where)}</a>` : ""}</div></div>`; }).join("")}</div>
+      <p class="note">What the last build measures of itself. The bar of a tile is the value, and the tick is the threshold. A cell that a metric names is marked in the values table of the Shape tab. The thresholds are settings of the installation.</p>`
+      : `<div class="q-top"><div class="q-grade fail"><label>Health</label><b>red</b><span>${o.state === "fail" ? "not built" : "starved by an input"}</span></div>
+        <div class="q-sum"><div>${esc(o.msgs[0] ? o.msgs[0].text : "")}</div><div><a href="${href({object: o.name, tab: "building"})}">Building it</a> states what went wrong. Nothing was built, so nothing is measured.</div></div></div>`;
   } else if (tab === "building") {
     pane = o.msgs.length ? `<div class="card"><table><thead><tr><th>Severity</th><th>When</th><th>Step</th><th>Message</th><th>Code</th></tr></thead><tbody>${o.msgs.map(m =>
-        `<tr><td><span class="tag ${m.sev === "starved" ? "" : m.sev}">${m.sev === "fail" ? "error" : m.sev === "warn" ? "warning" : "starved"}</span></td><td class="mono muted">${m.at}</td><td class="muted">${esc(m.step)}</td><td>${esc(m.text)}${m.fix ? `<div class="note">${esc(m.fix)}${repairable && m.code !== undefined && o.knob ? ` <a href="${href({object: o.name, tab: "settings"})}">Settings</a>` : ""}</div>` : ""}${o.cause ? `<div class="note"><a href="${href({object: o.cause, tab: "building"})}">Open ${esc(o.cause)}</a></div>` : ""}${DATA_OF[m.code] ? `<div class="note">${DATA_OF[m.code](o)}</div>` : ""}</td><td class="mono faint">${m.code || "—"}</td></tr>`).join("")}</tbody></table></div>
+        `<tr><td><span class="tag ${m.sev === "starved" ? "" : m.sev}">${m.sev === "fail" ? "error" : m.sev === "warn" ? "warning" : "starved"}</span></td><td class="mono muted">${m.at}</td><td class="muted">${esc(m.step)}</td><td>${esc(m.text)}${m.fix ? `<div class="note">${esc(m.fix)}${repairable && m.code !== undefined && o.knob ? ` <a href="${href({object: o.name, tab: "shape"})}#settings">Settings</a>` : ""}</div>` : ""}${o.cause ? `<div class="note"><a href="${href({object: o.cause, tab: "building"})}">Open ${esc(o.cause)}</a></div>` : ""}${DATA_OF[m.code] ? `<div class="note">${DATA_OF[m.code](o)}</div>` : ""}</td><td class="mono faint">${m.code || "—"}</td></tr>`).join("")}</tbody></table></div>
         <p class="note">The errors and warnings of the last build${o.state === "fail" ? ", attempted at 08:22:41" : ""}. An earlier build's messages are not kept here.</p>`
       : `<div class="notice">Built with no error and no warning.</div>`;
   } else if (tab === "made-from") {
     pane = `<p class="note">What this object is made from, and what reads it. Each node states its own state. An input the platform produces opens that object.</p><div class="graph">${graphOf(o).replace(/<span class="cap">(.*?)<\/span>/g, "<h2>$1</h2>")}</div>`;
-  } else pane = settingsPane(o);
+  }
   $("page").innerHTML = `${crumbs(`<a href="${href({tab: cls.key})}">Latent market</a> › ${esc(o.name)}`)}
-    <div class="header"><div><h1 class="mono">${esc(o.name)}</h1><p>${cls.label} ${KIND_NAME[o.kind].toLowerCase()} · ${tag(o)} · built ${builtAt(o)}</p></div><a class="btn" href="${location.search}">↻ Refresh</a></div>
-    <div class="tabs">${tabs.map(([k, l]) => `<a class="${k === tab ? "on" : ""}" href="${href({object: o.name, tab: k})}">${l}${k === "building" && o.msgs.length ? `<span class="n">${o.msgs.length}</span>` : ""}</a>`).join("")}</div>
+    <div class="header"><div><h1 class="mono">${esc(o.name)}</h1><p>${cls.label} ${KIND_NAME[o.kind].toLowerCase()} · ${gradeTag(gradeOf(o))} · ${tag(o)} · built ${builtAt(o)}</p></div><a class="btn" href="${location.search}">↻ Refresh</a></div>
+    <div class="tabs">${tabs.map(([k, l]) => `<a class="${k === tab ? "on" : ""}" href="${href({object: o.name, tab: k})}">${l}${k === "building" && o.msgs.length ? `<span class="n">${o.msgs.length}</span>` : k === "dashboard" && notGood ? `<span class="n">${notGood}</span>` : ""}</a>`).join("")}</div>
     <div class="card pad">${pane}</div>`;
-  if (tab === "settings") wireSettings(o);
-  if (tab === "shape") wireCube(o);
+  if (tab === "shape") { wireCube(o); if (hasSettings(o)) wireSettings(o); if (location.hash === "#settings") $("settings").scrollIntoView(); }
   wireExt();
 }
 function bar() {
   const here = k => (q.get("object") || "") === k ? "on" : "";
-  $("bar").innerHTML = `<span class="label">List</span><a class="${!q.get("object") && q.get("tab") !== "rates" && !q.get("state") ? "on" : ""}" href="?tab=fx">FX</a><a class="${!q.get("object") && q.get("tab") === "rates" ? "on" : ""}" href="?tab=rates">Interest rates</a><a href="${href({tab: "fx", state: "none"})}">none</a><a href="${href({tab: "fx", state: "error"})}">error</a><span class="sep">|</span><span class="label">Object</span><a class="${here("USDTRY_SSVI")}" href="${href({object: "USDTRY_SSVI", tab: "building"})}">warnings</a><a class="${here("NZDUSD_SSVI")}" href="${href({object: "NZDUSD_SSVI", tab: "building"})}">failed</a><a class="${here("USDZAR_SSVI")}" href="${href({object: "USDZAR_SSVI", tab: "made-from"})}">starved</a><a class="${here("USD-SWAPTION")}" href="${href({object: "USD-SWAPTION"})}">a rate surface</a><a class="${here("HKD-HIBOR-1M")}" href="${href({object: "HKD-HIBOR-1M"})}">a short curve</a><a class="${here("EURUSD_SSVI")}" href="${href({object: "EURUSD_SSVI"})}">built</a>`;
+  $("bar").innerHTML = `<span class="label">List</span><a class="${!q.get("object") && !q.get("tab") ? "on" : ""}" href="?">Health</a><a class="${!q.get("object") && q.get("tab") === "fx" && !q.get("state") ? "on" : ""}" href="?tab=fx">FX</a><a class="${!q.get("object") && q.get("tab") === "rates" ? "on" : ""}" href="?tab=rates">Interest rates</a><a href="${href({tab: "fx", state: "none"})}">none</a><a href="${href({tab: "fx", state: "error"})}">error</a><span class="sep">|</span><span class="label">Object</span><a class="${here("USDTRY_SSVI")}" href="${href({object: "USDTRY_SSVI", tab: "building"})}">warnings</a><a href="${href({object: "USDTRY_SSVI", tab: "dashboard"})}">dashboard</a><a class="${here("NZDUSD_SSVI")}" href="${href({object: "NZDUSD_SSVI", tab: "building"})}">failed</a><a class="${here("USDZAR_SSVI")}" href="${href({object: "USDZAR_SSVI", tab: "made-from"})}">starved</a><a class="${here("USD-SWAPTION")}" href="${href({object: "USD-SWAPTION"})}">a rate surface</a><a class="${here("HKD-HIBOR-1M")}" href="${href({object: "HKD-HIBOR-1M"})}">a short curve</a><a class="${here("EURUSD_SSVI")}" href="${href({object: "EURUSD_SSVI"})}">built</a>`;
 }
 if (q.get("object") && byName(q.get("object"))) objectPage(); else listPage();
 wireExt();

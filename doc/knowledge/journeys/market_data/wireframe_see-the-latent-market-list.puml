@@ -22,16 +22,18 @@ salt
   Market data > Synthetic > Latent market
   <b>Latent market</b> | [ Refresh ]
   What the platform produces, with the state of each build.
-  {/ <b>FX (45)</b> | Interest rates (23) }
-  { [ Search... ] | ^Kind: all^ | ^State: all^ | [X] Only with faults }
-  35 built, 3 built with warnings, 1 not built, 1 starved.
+  {/ Health | <b>FX (45)</b> | Interest rates (23) }
+  { [ Search... ] | ^Kind: all^ | ^State: all^ | ^Health: all^ | [X] Only with faults }
+  {+ Health | red | (bar of the three colours) | 39 green | 1 amber | 5 red | All asset classes }
+  39 built, 3 built with warnings, 1 not built, 2 starved.
   {#
-    Object | Kind | Shape | State | What went wrong | Built
-    NZDUSD_SSVI | Volatility surface | (none) | not built | The source refuses the pair: no one base cancels | 08:22
-    USDZAR_SSVI | Volatility surface | (none) | starved | Starved by ZAR-ZARONIA | -
-    USDTRY_SSVI | Volatility surface | <&graph> | warnings (1) | Butterfly arbitrage at the 1W pillar | 08:01
-    EURUSD_SSVI | Volatility surface | <&graph> | built | - | 08:01
-    EUR/USD | Spot and forwards | <&graph> | built | - | 08:01
+    Object | Kind | Shape | Health | State | Built
+    NZDUSD_SSVI | Volatility surface | (none) | red | not built | -
+    USDZAR_SSVI | Volatility surface | (none) | red | starved | -
+    USDTRY_SSVI | Volatility surface | <&graph> | red | warnings (1) | 08:01
+    EURCZK_SSVI | Volatility surface | <&graph> | amber | warnings (1) | 08:01
+    EURUSD_SSVI | Volatility surface | <&graph> | green | built | 08:01
+    EUR/USD | Spot and forwards | <&graph> | green | built | 08:01
   }
   1-15 of 45 | [ First ] | [ Previous ] | [ Next ] | [ Last ] | Page size ^15^
 }

@@ -21,21 +21,39 @@ salt
 {
   Market data > Synthetic > Latent market > USDTRY_SSVI
   <b>USDTRY_SSVI</b> | [ Refresh ]
-  FX volatility surface . built with warnings . built 08:01:18
-  {/ <b>Shape</b> | Building it (1) | Made from | Settings }
-  {+
-    The smile of each expiry, 10P to 10C
-    .
-    (one line for each of 1W, 1M, 3M, 6M, 1Y, 2Y)
-    .
+  FX volatility surface . red . built with warnings . built 08:01:18
+  {/ <b>Dashboard (2)</b> | Shape | Building it (1) | Made from }
+  { {+ Health
+       <b>red</b>
+       the worst grade of 10 measures } | 8 green | 1 amber | 1 red }
+  {
+    {+ Fit error, RMS | green
+       0.068 vol pt
+       limit: under 0.100 } | {+ Butterfly arbitrage | red
+       1 pillar
+       none allowed . 1W } | {+ Pillars in the fit | amber
+       5 of 6
+       wanted: all . 1W left out }
   }
+  --
+  <b>Shape</b>
+  { {+ ( Surface ) | Smiles
+       .
+       (the surface in a frame: expiry, delta, volatility)
+       . } | {#
+       Expiry | 10P | 25P | ATM | 25C | 10C
+       <b>1W</b> | <b>18.41</b> | <b>13.81</b> | <b>12.40</b> | <b>14.19</b> | <b>19.17</b>
+       1M | 19.61 | 14.58 | 13.02 | 14.95 | 20.36 } }
+  5 cells: left out of the fit: butterfly arbitrage at this pillar
+  <b>Settings of the derived source</b>
+  { Decay of the smile | "0.850" | range 0.775 to 0.900 }
+  { 3 surfaces have a warning now, 0 with the change | [ Save... ] | [ Discard the change ] }
   --
   <b>Building it</b>
   {#
-    Severity | When | Step | Message
-    warning | 08:01:17 | fit the smile | Butterfly arbitrage at the 1W pillar. The pillar is left out.
+    Severity | When | Step | Message | Code
+    warning | 08:01:17 | fit the smile | Butterfly arbitrage at the 1W pillar. The pillar is left out. | ssvi_butterfly
   }
-  The decay of the derived smile sets this. | [ Open Settings ]
   --
   <b>Made from</b>
   {#
@@ -43,9 +61,5 @@ salt
     ecb-frankfurter | derived option quotes | USDTRY_SSVI | ACMCOR
     imf-frankfurter | USD/TRY, USD-SOFR | . | ACCOUK
   }
-  --
-  <b>Settings</b>
-  { Decay of the smile | "0.850" | range 0.775 to 0.900 }
-  { Preview: 3 warnings now, 0 after the change | [ Save with a reason ] | [ Discard ] }
 }
 @enduml

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prototype-the-latent-market-screen
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The screen is argued on paper before it is built: what a super admin reads on it
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -85,3 +85,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The journey [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]] and the prototype
+[[id:5D012E5D-E2CA-4B14-8922-A6968AC8BF54][See the latent market prototype]] are written, and the product owner signed
+the design off on 2026-12-07.
+
+- *Gap analysis.* The journey's sections /Operations and messages/ and /What
+  is missing/ state what the feed graph, the published surface reads and the
+  published curve reads answer today, and name nine things no read answers.
+- *Journey.* Twelve steps: read the health of every asset class, read a class
+  as a list, open an object on its dashboard, read its shape and its values,
+  read the faults of building it, follow it to what made it, repair a fault
+  with a setting, and open the stored data behind any value.
+- *Prototype.* One page of HTML on mock data. A health view across the asset
+  classes; a list for each class with the plot, the health and the state of
+  each object; a page for one object with the tabs Dashboard, Shape, Building
+  it and Made from. An FX surface is drawn as a surface or as smiles, a
+  swaption surface as its cube or a grid. The settings of the derivation stand
+  under the plot with a preview.
+- *Left out.* Keying a missing input by hand is a capture and not part of the
+  design.
+
+Sixteen addresses of the prototype load with no script error, and a slider
+moved in a headless page draws the dashed preview and enables the save.

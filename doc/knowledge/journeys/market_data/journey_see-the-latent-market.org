@@ -2,7 +2,7 @@
 :ID: 09349DF6-74D5-4D90-8B48-17271C928878
 :END:
 #+title: User Journey: See the latent market
-#+description: A super admin reads what the platform produces, one asset class at a time: each surface and each curve as a line of a list with its state, and behind each line the object's shape, every error and warning of building it, the inputs it was made from, and the settings that repair a fault.
+#+description: A super admin reads the health of what the platform produces across the asset classes, then each surface and each curve as a line of a list, and behind each line the object's dashboard, its shape, every error and warning of building it, the inputs it was made from, and the settings that repair a fault.
 #+type: user_journey
 #+level: cross
 #+filetags: :knowledge:user_journey:marketdata:
@@ -10,7 +10,7 @@
 #+updated: 2026-12-07
 #+startup: inlineimages
 
-This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A super admin reads what the platform produces, one asset class at a time: each surface and each curve as a line of a list with its state, and behind each line the object's shape, every error and warning of building it, the inputs it was made from, and the settings that repair a fault.
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A super admin reads the health of what the platform produces across the asset classes, then each surface and each curve as a line of a list, and behind each line the object's dashboard, its shape, every error and warning of building it, the inputs it was made from, and the settings that repair a fault.
 
 
 * Goal
@@ -38,26 +38,33 @@ forwards, that the platform makes from other data and does not receive.
 
 * Steps
 
-1. *Open the latent market.* The person opens the screen. The system shows one
-   tab for each asset class that has a produced object, FX first, and the count
-   of objects on each tab.
-2. *Read an asset class.* The tab is a list, one line for each object: its name,
-   its kind, a small plot of its shape, its state, the first thing that went
-   wrong, and when it was built. The plot lets a person see an odd object among
-   its neighbours without opening it.
-   The objects with a fault come first. A note above the table counts the
-   states.
-3. *Narrow the list.* The person searches by name, picks a kind or a state, or
-   keeps only the objects with a fault. The address holds the tab, the search,
-   the filters and the page.
+1. *Open the latent market.* The person opens the screen on its first tab,
+   /Health/. The system shows one ring for all asset classes and one for each
+   class, each with the count of green, amber and red objects. Below, a table
+   states each measure that is not green, the count of green objects in each
+   asset class, and the objects at fault. A last table lists the red and amber
+   objects with the measures each one fails.
+2. *Read an asset class.* The person opens the tab of an asset class. The tab
+   is a list, one line for each object: its name, its kind, a small plot of its
+   shape, its health, its state, and when it was built. The plot lets a person
+   see an odd object among its neighbours without opening it. The red objects
+   come first, then the amber. A strip above the table states the health of
+   the class and its three counts.
+3. *Narrow the list.* The person searches by name, picks a kind, a state or a
+   health, selects a count of the strip, or keeps only the objects with a
+   fault. The address holds the tab, the search, the filters and the page.
 4. *Open an object.* The person selects a line. The system opens the object's
-   page on its first tab, /Shape/: a volatility surface as the smile of each
-   expiry, an interest rate surface as the cube of its strike levels,
-   expiries and terms, which the person turns, or as the grid of one level, a
-   curve as its rate at each pillar, a spot as its forward ladder. An object
-   that is not built draws no shape and says why; it never shows an earlier
-   build in its place.
-5. *Read the values beside the plot.* Beside the plot stands a table of the raw
+   page on its first tab, /Dashboard/: the health of the object and one tile
+   for each measure of its build, with the value, the grade, the threshold and
+   the cells the measure names. An object that was not built has no measure;
+   the tab is red and states why.
+5. *Read the shape.* The /Shape/ tab draws the object: an FX volatility surface
+   as a surface in a frame, which the person turns, or as the smile of each
+   expiry; an interest rate surface as the cube of its strike levels, expiries
+   and terms, or as the grid of one level; a curve as its rate at each pillar;
+   a spot as its forward ladder. An object that is not built draws no shape and
+   says why; it never shows an earlier build in its place.
+6. *Read the values beside the plot.* Beside the plot stands a table of the raw
    values the object is built from: the pillar quotes of a volatility surface by
    expiry and delta, the cells of an interest rate surface by expiry and term,
    the rate of a curve at each pillar. The system marks each cell a person
@@ -65,57 +72,65 @@ forwards, that the platform makes from other data and does not receive.
    of the fit, a cell built from a short history or a pillar with no quote. The
    cell states its reason, and a line under the table counts the marked cells
    by reason.
-6. *Read what went wrong.* The /Building it/ tab lists every error and warning
+7. *Read what went wrong.* The /Building it/ tab lists every error and warning
    of the last build, newest first: the severity, the instant, the step of the
    build, the message, and the code that classes it. A message that a setting
    can repair says which setting. A message that no setting can repair says so.
-7. *Follow the object to what made it.* The /Made from/ tab draws the object
+8. *Follow the object to what made it.* The /Made from/ tab draws the object
    between its inputs and its readers: the publishers, the inputs, the object,
    and what reads it. Each node states its own state. An input that is itself a
    produced object is a link to that object's page, so a starved object leads to
    the object that starved it.
-8. *Repair a fault with a setting.* For an object of a derived source, the
-   /Settings/ tab shows the settings of the derivation, each with its range, its
-   default and the value in force. The person moves a setting. The system draws
-   the object's shape with the change beside the shape in force, and counts the
-   objects that have a warning the settings name, before and after. Nothing is
-   written.
-9. *Save the setting.* The person saves with a reason. The system stores the
-   value, and the source derives its objects again at its next refresh. This is
-   the one step that needs the server to finish later: the page says that the
-   new value is in force and that the objects are not yet built with it.
-10. *Open the stored data.* At any step, a reference to data the platform
+9. *Repair a fault with a setting.* For a built object of a derived source,
+   the /Shape/ tab shows the settings of the derivation under the plot, each
+   with its range, its default and the value in force. The person moves a
+   setting. The system draws the object's shape with the change over the shape
+   in force, and counts the objects that have a warning the settings name,
+   before and after. Nothing is written.
+10. *Save the setting.* The person saves with a reason. The system stores the
+    value, and the source derives its objects again at its next refresh. This
+    is the one step that needs the server to finish later: the page says that
+    the new value is in force and that the objects are not yet built with it.
+11. *Open the stored data.* At any step, a reference to data the platform
     stores is a link: a value of the table to its observation, a publisher to
     its page, a history to its fixing series, a reader to its published
     surface or curve, a message to the data it is about. The person opens the
     series and reads the numbers the object was built from.
-11. *Leave.* The address holds the object and its tab, so a link reopens the
-   page there.
+12. *Leave.* The address holds the object and its tab, so a link reopens the
+    page there.
 
 * Screens and wireframes
 
-Two screens of the [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]]: a list, with one tab for each
-asset class, and a page for one object, with its own tabs. The produced object
+Two screens of the [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]]: a list, with a health tab and one
+tab for each asset class, and a page for one object, with its own tabs. The produced object
 is a read-only record, so the list has no Add and the page has no Edit and no
 Delete.
 
 | Step | Shape on the screen | Judgement |
 |------+---------------------+-----------|
 | Open the latent market | Breadcrumb, title, one sentence, Refresh | The standard draws it, RS-LIST-01 to RS-LIST-03 |
+| Open the latent market | The Health tab: rings, a table of measures by asset class, a table of objects to open | A view no rule draws yet |
 | Read an asset class | Tabs above the list, one for each asset class | An exception: the standard gives tabs to the record page, not to the list |
+| Read an asset class | A strip above the table with the health of the class and three counts that filter | A view no rule draws yet |
+| Read an asset class | A health cell: a dot and the word green, amber or red | A cell no rule draws yet |
 | Read an asset class | The table and the note above it | The standard draws it, RS-LIST-06 and RS-LIST-09 |
 | Read an asset class | A plot of the object in a cell of its line | A cell no rule draws yet |
-| Narrow the list | Search, two filter selects and a toggle, held in the address | The standard draws it, RS-LIST-04, RS-LIST-05 and RS-LIST-20 |
+| Narrow the list | Search, three filter selects and a toggle, held in the address | The standard draws it, RS-LIST-04, RS-LIST-05 and RS-LIST-20 |
 | Open an object | Row opens the object's page | The standard draws it, RS-LIST-10 |
-| Open an object | The Shape tab | A view no rule draws yet; each kind has its own drawing |
+| Open an object | The Dashboard tab, one tile for each measure | A view no rule draws yet |
+| Read the shape | The Shape tab | A view no rule draws yet; each kind has its own drawing |
 | Read the values | A table of the raw values beside the plot, with marked cells | A view no rule draws yet |
 | Open the stored data | A link on every value, node and message that names stored data | The related-records links of the standard |
 | Read what went wrong | The Building it tab, a table of messages | A related-records panel of the standard |
 | Follow the object | The Made from tab, four columns of nodes | A view no rule draws yet |
-| Repair a fault | The Settings tab, with a preview | An exception: the form is in the tab, not in a dialog, because the preview is the shape beside it |
+| Repair a fault | The settings under the plot of the Shape tab, with a preview | An exception: the form is on the page, not in a dialog, because the preview is the plot above it |
 | Save the setting | A change reason before the write | The standard draws it, the change reason of a write |
 
-#+caption: The list of one asset class: each produced object is a line with its state and the first thing that went wrong.
+#+caption: The health of every asset class: the count of each colour, the measures that are not green, and the objects to open.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/journeys/market_data/wireframe_see-the-latent-market-health.png]]
+
+#+caption: The list of one asset class: each produced object is a line with its plot, its health and its state.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/journeys/market_data/wireframe_see-the-latent-market-list.png]]
 
@@ -130,8 +145,8 @@ The prototype is the visual record:
 
 - Source :: =doc/prototypes/market_data/see-the-latent-market/index.html=
 - Note :: =doc/prototypes/market_data/see-the-latent-market.org=
-- Variants :: none; the address selects the asset class, the object and the tab
-- States :: =built=, =warnings=, =failed=, =starved= on an object; =none= and =error= on the list
+- Variants :: none; the address selects the health view, the asset class, the object and the tab
+- States :: =built=, =warnings=, =failed=, =starved= on an object; =none= and =error= on the list of a class
 
 * Entities composed
 
@@ -153,6 +168,7 @@ build. /What is missing/ states both.
 |------+-----------+---------+--------|
 | Read an asset class | the produced objects of an asset class, paged, with state | none | missing |
 | Read an asset class | the nodes of the synthetic feed graph, with state, reason and cause | =synthetic.v1.feed_graph.get= | partial |
+| Open the latent market | the measures of the last build of each object, with value, threshold and grade | none | missing |
 | Open an object | the shape of a published curve | =marketdata.v1.ops.list_published_curves= | exists, for a party's published curve only |
 | Open an object | the shape of a published surface | the published surface reads of the two surface kinds | exists, for a party's published surface only |
 | Open an object | the shape of an object in the source, before any party publishes | none | missing |
@@ -202,8 +218,14 @@ surfaces, and its state is that of a feed and not of a build.
    publishers and the histories of a derived object as nodes. The lineage of an
    observation is stored and names its inputs, and no read walks it for a
    screen.
-
-8. *A key for a missing value.* A person cannot key the value of a pillar that
+8. *The measures of a build.* A published surface stores some of them: whether
+   the fit converged, its largest error, the count of pillars or cells beyond
+   tolerance, the count of violations, and for an interest rate surface the
+   count of missing cells. They are stored for a party's published surface
+   only. No build states the age of its inputs, the depth of its history, the
+   count of clipped returns or the change since the last build, and no
+   threshold or grade is stored for any measure.
+9. *A key for a missing value.* A person cannot key the value of a pillar that
    has no quote from this screen. The capture
    [[file:../../../agile/product_backlog/inbox/key_a_missing_input_by_hand_to_unblock_a_produced_object.org][Key a missing input by hand to unblock a produced object]]
    states what the server has and what it lacks.

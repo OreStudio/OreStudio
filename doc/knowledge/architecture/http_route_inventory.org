@@ -903,7 +903,7 @@ against the answer the BFF gives.
 |  |  | post | =/api/marketdata/fixings= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:392 |  |
 |  |  | post | =/api/marketdata/fixings/clear= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:439 |  |
 |  |  | post | =/api/marketdata/produced-objects= | bff | projects/ores.web/packages/bff/src/curves.ts:440 |  |
-|  |  | post | =/api/marketdata/produced-objects= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/produced_object_routes.cpp:114 |  |
+|  |  | post | =/api/marketdata/produced-objects= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/produced_object_routes.cpp:113 |  |
 | composed view | market-data | get | =/api/marketdata/public-rates= | bff | projects/ores.web/packages/bff/src/public-rates.ts:228 | Every public publisher with its terms, its feeds with their suppliers and asset classes, and the fixing series it fills, six collections read together. |
 | composed view | market-data | get | =/api/marketdata/public-rates= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/public_rates_views.cpp:293 | The public publishers answered by ores.http at the address and in the shape the BFF answered: each publisher that states a terms page, with its feeds, the supplier behind each session, the asset classes its scopes name, and the series it fills as pairs. |
 | resource | market-data | post | =/api/marketdata/public-rates/:code/accept-terms= | bff | projects/ores.web/packages/bff/src/public-rates.ts:494 | Records the acceptance of a publisher's terms as the service holds them, or withdraws it so the adapter no longer fetches the publisher. |

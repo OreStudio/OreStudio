@@ -132,6 +132,45 @@ TEST_CASE("a mask holds one bit per day and no bit past its last day", "[busines
     CHECK(mask.words()[0] == 0b0111110010U);
 }
 
+TEST_CASE("the scans agree with a day-by-day walk where a horizon ends on a word boundary",
+          "[business_day_mask]") {
+    const auto calendars = three_quantlib_calendars();
+    const auto first = sys_days{year{2026} / March / 1};
+
+    // 64 days fill one word exactly, 65 put one day alone in a second word,
+    // and 128 fill two.
+    for (const auto day_count : {64, 65, 128}) {
+        const date_horizon horizon{first, first + days{day_count - 1}};
+        const auto mask = business_day_mask::from_calendar(calendars, target_mask_index, horizon);
+        REQUIRE(mask.words().size() == static_cast<std::size_t>((day_count + 63) / 64));
+
+        const auto open = [&](sys_days d) {
+            return calendars.is_business_day(target_mask_index, year_month_day{d});
+        };
+        std::size_t disagreements = 0;
+        for (const auto d : every_day_of(horizon)) {
+            auto forwards = d;
+            while (forwards <= horizon.last && !open(forwards))
+                forwards += days{1};
+            auto backwards = d;
+            while (backwards >= horizon.first && !open(backwards))
+                backwards -= days{1};
+
+            if (forwards > horizon.last) {
+                CHECK_THROWS_AS(mask.next_business_day(d), horizon_exceeded);
+            } else if (mask.next_business_day(d) != forwards) {
+                ++disagreements;
+            }
+            if (backwards < horizon.first) {
+                CHECK_THROWS_AS(mask.previous_business_day(d), horizon_exceeded);
+            } else if (mask.previous_business_day(d) != backwards) {
+                ++disagreements;
+            }
+        }
+        CHECK(disagreements == 0);
+    }
+}
+
 TEST_CASE("a joint calendar is open only where every member is open", "[business_day_mask]") {
     const auto calendars = three_quantlib_calendars();
     const std::array members = {

@@ -113,7 +113,8 @@ template <typename Next, typename Previous>
  * An algorithm in the form of @c std::ranges::transform: it reads a range,
  * writes through an iterator the caller owns, allocates nothing, and returns
  * where it stopped in both. The dates are @c std::chrono::sys_days, so a date
- * that is already a business day costs one bit test.
+ * that is already a business day costs one check against the horizon and one
+ * bit test.
  *
  * @p calendar may be a joint calendar. It is built once, before the call, and
  * not once per date.

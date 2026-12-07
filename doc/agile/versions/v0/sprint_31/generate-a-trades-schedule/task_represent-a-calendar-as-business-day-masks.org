@@ -81,7 +81,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| New mask cases | 10 cases, 92 assertions, all pass | =ores.analytics.quant.tests "[business_day_mask]"= | working tree on =c0da0c8245= |
+| New mask cases | 11 cases, 104 assertions, all pass | =ores.analytics.quant.tests "[business_day_mask]"= | working tree on =c0da0c8245= |
 | Whole quant suite | 845 cases, 2282538 assertions, all pass | =ores.analytics.quant.tests= | as above |
 | Suites of the callers of the single-date =adjust= | refdata core 568 cases; synthetic api 1167 cases; marketdata ladder 16 cases; all pass | =ores.refdata.core.tests=, =ores.synthetic.api.tests=, =ores.marketdata.service.tests "*ladder*"= | as above |
 | Days compared between the batch and the single-date form | 5113 days, 3 calendars, 7 conventions | the case "a batch adjusted against a mask matches the single-date arithmetic for every convention" | as above |
@@ -123,7 +123,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The nearest convention refuses a date whose far side leaves the horizon | business_day_adjustment.hpp | Decline | The behaviour is documented, and a caller builds the horizon wider than its dates. Catching the far side would put an exception in the batch path. |
+| 2 | "One bit test" omits the range check | business_day_adjustment.hpp | Accept | The comment now names both. An unchecked path waits for the task that measures the cost. |
+| 3 | Assert equal word counts in joint | business_day_mask.cpp | Decline | Equal horizons give equal word counts by construction, and joint already refuses unequal horizons. |
+| 4 | No cap on the size of a horizon | business_day_mask.cpp | Decline | A horizon comes from the materialised calendar and not from user input. |
+| 5 | Cases at word boundaries | business_day_mask_tests.cpp | Accept | One case compares both scans with a day-by-day walk over horizons of 64, 65 and 128 days. |
 
 * Result
 

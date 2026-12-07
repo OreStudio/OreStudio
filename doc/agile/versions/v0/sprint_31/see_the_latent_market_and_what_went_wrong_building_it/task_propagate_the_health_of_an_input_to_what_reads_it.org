@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/propagate-the-health-of-an-input-to-what-reads-it
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A produced object takes the worse of its own grade and the grade of each produce
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -117,3 +117,37 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The rule is one pure function, =propagate_health=, over a set of objects that
+each state their measures and the produced objects they read.
+
+- *Two grades.* Each object keeps its own grade and takes an effective grade:
+  the worse of its own and of every issue it inherits.
+- *The source.* An inherited issue names the object in which the fault arose,
+  the measure of that object that is not green, its grade, and the shortest
+  chain from the reader to the source.
+- *Any depth.* The walk follows the inputs to the end, so a surface that reads
+  a ladder that reads a curve takes the fault of the curve with the ladder in
+  the chain.
+- *An input that was not built* is a red source under the measure
+  =not_built=. An input that names no object of the set is read the same way.
+- *Counted once.* =inherited_only= holds for an object whose own grade is
+  green and whose effective grade is not, so a view counts a fault under its
+  source and marks the objects it reaches.
+- *Cycles.* The walk visits each object once, so a cycle ends where it closes.
+  Each group of objects that read one another is reported.
+
+The unit tests pass: 10 cases of the propagation, among 57 cases and 319
+assertions of the four health suites. They cover a chain of three levels, two
+faulty inputs, two failing measures of one source, two chains to one source,
+an input that was not built, an input the set does not hold, a cycle of three
+and a cycle of one.
+
+Two parts of the task as written are not in this change, and one new task
+takes both: [[id:6150BFCF-2E14-489D-87DA-61736FF8E1E6][Store the health of a build and read it]].
+
+- *Nothing calls the rule.* The read of the produced objects must first name
+  the inputs of each object and hold a grade for each kind. A curve and a
+  forward ladder have no stored grade today.
+- *The health view does not count yet.* The count of a fault under its source
+  is a function of the view, which reads =inherited_only=.

@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/know-a-client-by-its-metadata-document
+#+pr: 5477
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -20,28 +20,49 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The authorization server knows a client by the metadata document the client
+publishes. The client's identifier is the https address of that document (OAuth
+Client ID Metadata Document, which MCP's authorization specification of
+2025-11-25 says a server should support). ORE reads the document when a client
+is first named, checks it, and keeps the client's name and redirect addresses
+for as long as the answer allows. ORE stores nothing for a client, and the
+authorize endpoint of the next task asks this registry who a client is.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
--
+- A client identifier is accepted only as an https address with a host and a path beyond =/=, and with no user, fragment or dot segment. Any other value is refused without a read.
+- The document is read from that address within tight bounds: a short wait, a few kilobytes, no redirect, and only from a host on the public internet.
+- The document is refused unless it is a JSON object served as JSON with status 200, states =client_id= equal to the address character for character, a =client_name=, and at least one redirect address that is https or http on the loopback interface.
+- A document that states a secret, or a way to authenticate at the token endpoint other than =none=, is refused, because this server serves public clients.
+- A redirect address is allowed only when the document states it exactly; an http loopback address matches whatever its port.
+- A document is kept for the lifetime its =Cache-Control= states, capped at a day, and for ten minutes when it states none. A failed read and a refused document are not kept.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Two parts, split where the network begins.
+
+- /The rules/ are pure and live in =ores.http.api/oauth/client_document=: what an
+  identifier may be, what a document must state, and which redirect address a
+  client may be sent a code at.
+- /The registry/ lives in =ores.http.iam=, which already links the outbound
+  transport: =oauth_client_registry= reads the document, applies the rules and
+  keeps the result in memory. It sets =public_hosts_only=, the limit the
+  provider picture introduced, so a client cannot make the gateway read a host
+  inside the deployment. The transport follows no redirect.
+
+No route and no stored record: the registry has no caller until the authorize
+endpoint exists.
 
 * Measurements
 
@@ -74,12 +95,45 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5477][#5477]] | [http] Know a client by its metadata document |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR round 1. Concurrent misses for one client each read the document, and failures are not kept, so a caller can make the gateway read a host many times. | oauth_client_registry.cpp | Decline | The bound on that is a rate limit on the authorize route, which is the registry's only caller and the next task's to build. Recorded there. A hold on failures would also delay a client that corrects its document. |
+| 2 | PR round 1. The registry grows without bound: an entry leaves only when its own identifier is asked again after it expires. | oauth_client_registry.cpp | Accept | =most_kept=, 1024 by default. An insert drops what has expired, then what expires soonest. |
+| 3 | PR round 1. =Cache-Control= is read by substring, so =s-maxage= and other tokens match by accident, and a huge =max-age= fell back to ten minutes. | oauth_client_registry.cpp | Accept | Read as whole directives split on commas; a number too large to read is longer than any lifetime kept, so the cap applies. =Age= is not read. |
+| 4 | PR round 1. Drop =localhost= from the loopback hosts, and prove the IPv6 loopback address. | client_document.cpp | Decline, test added | The MCP authorization specification's own example document states =http://localhost:3000/callback=, so a client that follows it must be served. A case for =http://[::1]:PORT= is added. |
+| 5 | PR round 1. An https redirect address may carry a user. | client_document.cpp | Accept | Refused, as the identifier's is. |
+| 6 | PR round 1. The content type is matched by the substring =json=. | oauth_client_registry.cpp | Accept | The media type is =application/json= or ends in =+json=, parameters set aside. |
+| 7 | PR round 1. Confirm the transport checks the address it connects to, against DNS rebinding. | transport.cpp | No change | It judges the resolved endpoints and connects to that same set, and =a_host_inside_the_deployment_is_refused_when_only_public_hosts_are_read= proves it on a loopback server, by address and by name. |
+| 8 | PR round 1. =client_uri= is not validated before a consent screen shows it. | client_document.cpp | Accept | A document that states one that is not an https address is refused. |
 
 * Result
+
+The gateway can now say who a client is from the client's own document.
+=client_identifier_refusal=, =parse_client_document= and =allows_redirect= state
+the rules, and =oauth_client_registry::find= reads a document, checks it and
+keeps it.
+
+*Decisions the code takes.* The document is limited to 5 KB, the size the draft
+recommends, and to a five second wait. A client that authenticates with a key
+(=private_key_jwt=) is refused: the server serves public clients, as its
+metadata states. The loopback exception for redirect addresses covers
+=127.0.0.1=, =[::1]= and =localhost=, and the host must still match.
+
+*Not delivered.* Nothing calls the registry yet, so no request to the running
+gateway exercises it; the authorize endpoint is its first caller. The draft
+lets a development server read a document from a loopback address, and this
+registry does not: a client under test needs a public address or a test
+transport. The registry is in memory, one per gateway process.
+
+*Verified.* Five cases in =ores.http.api.tests= and eight in =ores.http.iam.tests=
+after the review round (four and six before it),
+all under =[oauth][client]=: the identifier rule, a document read and nine ways
+it is refused, the redirect rule with the loopback exception, the bounds of the
+read, the lifetime with a moved clock, and that failures are not kept.
+=ores.http.api=, =ores.http.iam= and =ores.http.server= suites pass. The read has
+not been run against a real client's document.
+

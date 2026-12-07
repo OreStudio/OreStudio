@@ -8,7 +8,7 @@
 #+filetags: :fixing:operations:a-partys-fixings-manager:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-a-partys-fixing-with-its-controls
-#+pr: 5461
+#+pr: 5462
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-06
@@ -171,6 +171,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5462][#5462]] | [marketdata] State a party's fixing, and authorise it by a second person |
 | [[https://github.com/OreStudio/OreStudio/pull/5461][#5461]] | [agile] Split the schedule engine out of the fixings manager |
 
 * Review

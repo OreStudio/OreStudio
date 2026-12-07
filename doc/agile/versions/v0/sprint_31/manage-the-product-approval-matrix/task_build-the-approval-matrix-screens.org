@@ -28,10 +28,10 @@ A person reads and changes both sets on the running web, in English, French and 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | Both screens are live and the harness passes ten of ten checks against the running environment. |
-| Waiting on   | A save that carries a timestamp: it stops on "Not a wire timestamp", which the timestamp work owns. The eleven harness checks pass; the refusal path is the one act no check has driven. |
-| Next         | Drive the refusal once the timestamp check stops refusing the row, then record the sign off sheet and run the gate. |
-| Last touched | 2026-12-05                               |
+| Now          | Both screens are live, a Save writes the rows and the state, a refusal reads in the person's words, and the harness passes fifteen of fifteen checks against the running environment. |
+| Waiting on   | Nothing: the wire timestamp no longer refuses a row, as of PR #5455. |
+| Next         | Record the sign off sheet, run the gate and raise the pull request. |
+| Last touched | 2026-12-07                               |
 
 * Acceptance
 
@@ -100,6 +100,7 @@ task and name that file in the Command column.
 | Checks on the approval screens | 7, each titled with its rule | =grep -c "test('\[RS-" projects/ores.web/packages/harness/tests/approvals.spec.ts= | =e4a5d1ddd8= |
 | Record addresses the generator writes per junction | 6: list, key, by-parent, put, delete, and the published collection | =./compass.sh generate --scope projects/ores.refdata/modeling/ores.refdata.party_product_type_junction.org= | this commit |
 | The refdata library after the generated units | builds clean: 339 targets, 5:01 | =./compass.sh build ores.http.refdata.lib= | this commit |
+| Checks on the approval screens after the drive | 15 passed, on three consecutive runs | =cd projects/ores.web/packages/harness && npx playwright test approvals= | this commit |
 
 * Notes
 
@@ -202,6 +203,65 @@ unproven. A read-only review of the screens is unaffected.
 
 Still to do: drive the refusal once the check stops refusing the row, then
 record the sign off sheet and run the gate.
+
+** 2026-12-07 -- main carries the timestamp fix, and a Save now writes
+
+The branch took main at =2f73a053e5=. A book's set was saved through the
+browser six times, two of them changes of state that write the book record,
+and none stopped on the wire timestamp.
+
+Three things stood between the merge and a green harness, and none was the
+screens':
+
+1. The provisioning handler saved a party without two of its fields, so the
+   logo step cleared the approval flag the dataset publish had set. Every
+   party of a fresh tenant read as permitting every type (=591985b9ca=).
+2. The harness signed in to the first party the chooser offered, which is
+   now the tenant's system party. It names the London entity instead
+   (=5fc16ab61d=).
+3. Three checks counted a button or a link before the panel drew it, and
+   skipped at random (=5fc16ab61d=).
+
+** 2026-12-07 -- the drive found three defects, and all three are fixed
+
+A Save was driven for the first time, and it showed what the read-only
+checks could not.
+
+1. /A book could not take back a type it dropped./ The panel's permitted
+   column read the book's own resolved set, so a dropped type left the table
+   and no control could add it again. The answer of
+   =refdata.v1.ops.get_book_product_approvals= now also states
+   =inherited_product_types=, read from the new
+   =ores_refdata_book_inherited_product_types_fn=, and the panel lists that
+   set. The BFF route and the ores.http route both state it.
+2. /A refusal read as the store reported it./ The panel showed the store's
+   label, the server's ERROR line, the CONTEXT of the function and the
+   statement's parameters. =approvalRefusal.ts= now takes the sentence the
+   database raised and says each refusal of the approval chain in the
+   catalogue's words, in three languages. A refusal nobody wrote a message
+   for reads as the raised sentence alone.
+3. /Another party's tab stated a falsehood./ A session reads the set of the
+   party it acts in and no other, so the tab of another party drew a stated
+   set as permitting nothing. It now says the set is not read from this
+   session, and offers nothing to change.
+
+What the drive observed after the fixes: the party's attempt to drop =Bond=
+is refused with /A desk of this party permits Bond, so the party cannot drop
+it. Take it out of the desk first./, and the party keeps its 120 rows. The
+book drops =Bond= and takes it back.
+
+The acceptance's case of a book widened past its party cannot be attempted
+from the screen: the table offers only the types the level above permits,
+which is decision 4 of the story. The refusal the screen can reach is the
+party's, and its words for the book's case are covered by a unit test.
+
+Two things this task found and did not change:
+
+- The store's wrapping of a refused write reaches every screen, not only
+  these two: the generated handlers reply with the exception's text. The fix
+  here is the panel's, and the wider one belongs to the store.
+- =refdata_book_product_types_seed_test.sql= fails test 11 on a provisioned
+  database, with and without this task's change (have 4, want 8).
 
 * Test Scenarios
 

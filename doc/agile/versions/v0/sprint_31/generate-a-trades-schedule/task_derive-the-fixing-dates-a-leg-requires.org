@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/derive-the-fixing-dates-a-leg-requires
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A leg's schedule yields the days it needs a fixing for, for both kinds of index,
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -42,9 +42,28 @@ A leg's schedule yields the days it needs a fixing for, for both kinds of index,
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The fixing dates are one pass over a schedule that is already built.
+
+1. =service::advance_business_days=: the day-counted branch of QuantLib's
+   =Calendar::advance=, stated once beside =adjust_day=. It takes the two
+   answers a calendar gives, so it serves a walked calendar and a mask. The
+   existing =calendar_arithmetic::advance= calls it for its day case and its
+   zero case.
+2. =domain::fixing_observation=: once per period, or daily.
+3. =service::derive_fixing_dates=: reads the flat dates and end offsets of
+   =construct_schedules= and a struct of arrays of fixing rules, and writes
+   flat fixing dates and one end offset per leg through iterators the caller
+   owns.
+   - Once per period is QuantLib's =FloatingRateCoupon=: the period start, or
+     its end in arrears, walked back by the lag.
+   - Daily is QuantLib's =OvernightIndexedCoupon=: the value dates of a period
+     but the last, each walked back by the lookback.
+
+The value dates of a daily period are the days of the period, each moved by the
+convention and each kept once. QuantLib builds them as a backward daily
+schedule. The two give the same dates because a business-day adjustment never
+reverses the order of two days; this is derived and one test compares the
+result with a count of business days.
 
 * Measurements
 
@@ -58,7 +77,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| New fixing date cases | 13 cases, 109 assertions, all pass | =ores.analytics.quant.tests "[fixing_dates]"= | working tree on =d4c8e1eae5= |
+| Whole quant suite | 904 cases, 2284315 assertions, all pass | =ores.analytics.quant.tests= | as above |
+| Suites of the callers of =advance= | refdata core 568 cases; synthetic api 1167 cases; marketdata ladder 16 cases; all pass | =ores.refdata.core.tests=, =ores.synthetic.api.tests=, =ores.marketdata.service.tests "*ladder*"= | as above |
+| Dates on which the mask form of the lag is compared with =advance= | 4368: 364 period starts, 2 calendars, lags 0 to 5; no disagreement | =fixing_dates_tests.cpp= | as above |
 
 * Notes
 
@@ -94,3 +116,33 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A batch of schedules yields the dates each leg needs a fixing for.
+
+- A term-rate leg yields one fixing date per period: the period start, or the
+  end for a leg that fixes in arrears, less the lag in business days of the
+  fixing calendar.
+- An overnight leg yields every value date of each period but the last, with
+  an optional lookback. Neighbouring periods share no fixing date.
+- Both read the dates and end offsets =construct_schedules= writes. One test
+  builds a leg and derives its fixings from that output.
+- The convention is a column of the batch and has no default. It acts in two
+  places and the documentation states both: it moves the reference date of a
+  term rate when the lag is zero, and it moves each day of an overnight period
+  onto the fixing calendar. A lag above zero walks business days, so it lands
+  on one and no convention applies.
+- The walk has one implementation, and the existing =advance= calls it.
+
+Three limits apply.
+
+- A lockout, the telescopic form of an overnight leg and a fixing date stated
+  on the trade are not derived.
+- QuantLib's suite states no table of fixing dates. The expected dates are
+  derived by hand from the calendar of 2026, and each case names the holiday
+  that decides it. Nothing was executed against QuantLib.
+- =ores.synthetic= =feeds/index_fixing_feed= was read, as the notes ask. It
+  dates the values an index publishes and not the fixings a leg needs, and it
+  shares =add_period= already. Nothing else was common to both.
+
+No throughput was measured.
+

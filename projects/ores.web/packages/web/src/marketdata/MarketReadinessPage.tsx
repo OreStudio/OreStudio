@@ -33,6 +33,7 @@ import { ReadFailure } from '../operations/GridJobs.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { PATHS, tradePath } from '../shell/paths.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
+import { NotSetUpSection } from './notSetUp.js';
 
 const FIELD = 'marketdata.readiness';
 
@@ -107,6 +108,7 @@ export function MarketReadinessPage(): ReactNode {
                 />
             </div>
             <MarketReadinessBody />
+            <NotSetUpSection />
         </div>
     );
 }

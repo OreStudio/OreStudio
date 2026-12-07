@@ -599,6 +599,92 @@ issue names the object in which the fault arose.
 :default: 0
 :END:
 
+** produced_lack
+
+#+begin_src cpp :name comment
+/**
+ * @brief One input a party is not set up with, and the objects that were never built for
+ * the lack of it. Such an object is not a fault, so it is not among the produced objects.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What is missing: `fx_spot` for a spot that was never observed, `funding_curve` for a currency with no funding curve.
+ */
+#+end_src
+
+*** key
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The pair of the spot, or the currency of the funding curve.
+ */
+#+end_src
+
+*** object_kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The kind of the objects the lack stops, such as fx_forward.
+ */
+#+end_src
+
+*** asset_class
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The asset class of those objects.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party that lacks the input.
+ */
+#+end_src
+
+*** party
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The short code of the party.
+ */
+#+end_src
+
+*** objects
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The names of the objects that were never built for the lack of the input, by name.
+ */
+#+end_src
+
 ** list_produced_objects_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_produced_objects
@@ -727,6 +813,17 @@ issue names the object in which the fault arose.
 /**
  * @brief Each measure by asset class, over the same set as the health counts: the objects
  * that state it and the ones not green on it.
+ */
+#+end_src
+
+*** lacks
+:PROPERTIES:
+:cpp_type: std::vector<produced_lack>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The inputs the parties are not set up with, over the set the asset class, the kind and the search select. The health and the page do not narrow them.
  */
 #+end_src
 

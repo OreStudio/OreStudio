@@ -223,20 +223,23 @@ TEST_CASE("the read of produced objects states the data a message is about",
     const std::vector<derived_kind> kinds{derived_kind::fx_forward};
     const auto answer = list_produced_objects(ctx, request, kinds);
 
-    REQUIRE(answer.objects.size() == 2);
-    const auto about_of_pair = [&](const std::string& pair) {
-        const auto found = std::ranges::find(answer.objects, pair, [](const auto& o) { return o.name; });
-        REQUIRE(found != answer.objects.end());
-        REQUIRE(found->measures.size() == 1);
-        REQUIRE(found->measures.front().messages.size() == 1);
-        return found->measures.front().messages.front().about;
-    };
-    const auto of_spot = about_of_pair("EUR/TRY");
-    CHECK(of_spot.kind == "fx_spot");
-    CHECK(of_spot.name == "EUR/TRY");
-    CHECK(of_spot.party_id == boost::uuids::to_string(party));
     // A curve whose configuration the store does not hold has no name to link.
-    const auto of_curve = about_of_pair("USD/TRY");
+    REQUIRE(answer.objects.size() == 1);
+    const auto& object = answer.objects.front();
+    CHECK(object.name == "USD/TRY");
+    REQUIRE(object.measures.size() == 1);
+    REQUIRE(object.measures.front().messages.size() == 1);
+    const auto& of_curve = object.measures.front().messages.front().about;
     CHECK(of_curve.kind == "curve");
     CHECK(of_curve.name.empty());
+
+    // A pair with no spot is a lack of the party and not an object.
+    REQUIRE(answer.lacks.size() == 1);
+    const auto& lack = answer.lacks.front();
+    CHECK(lack.kind == "fx_spot");
+    CHECK(lack.key == "EUR/TRY");
+    CHECK(lack.object_kind == "fx_forward");
+    CHECK(lack.asset_class == "fx");
+    CHECK(lack.party_id == boost::uuids::to_string(party));
+    CHECK(lack.objects == std::vector<std::string>{"EUR/TRY"});
 }

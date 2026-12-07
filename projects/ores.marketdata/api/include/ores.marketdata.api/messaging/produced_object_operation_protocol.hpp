@@ -279,6 +279,44 @@ struct produced_measure_count {
 };
 
 /**
+ * @brief One input a party is not set up with, and the objects that were never built for
+ * the lack of it. Such an object is not a fault, so it is not among the produced objects.
+ */
+struct produced_lack {
+    /**
+     * @brief What is missing: `fx_spot` for a spot that was never observed, `funding_curve` for a
+     * currency with no funding curve.
+     */
+    std::string kind;
+    /**
+     * @brief The pair of the spot, or the currency of the funding curve.
+     */
+    std::string key;
+    /**
+     * @brief The kind of the objects the lack stops, such as fx_forward.
+     */
+    std::string object_kind;
+    /**
+     * @brief The asset class of those objects.
+     */
+    std::string asset_class;
+    /**
+     * @brief The party that lacks the input.
+     */
+    std::string party_id;
+    /**
+     * @brief The short code of the party.
+     */
+    std::string party;
+    /**
+     * @brief The names of the objects that were never built for the lack of the input, by name.
+     */
+    std::vector<std::string> objects;
+
+    friend bool operator==(const produced_lack&, const produced_lack&) = default;
+};
+
+/**
  * @brief The produced objects in use that the filters select, the least healthy first.
  *
  * The total is the size of the whole filtered set and not of the page, so a
@@ -338,6 +376,11 @@ struct list_produced_objects_response {
      * that state it and the ones not green on it.
      */
     std::vector<produced_measure_count> measure_counts;
+    /**
+     * @brief The inputs the parties are not set up with, over the set the asset class, the kind and
+     * the search select. The health and the page do not narrow them.
+     */
+    std::vector<produced_lack> lacks;
     bool success = false;
     /**
      * @brief The reason a read was refused. Empty on success.
@@ -518,6 +561,26 @@ struct list_produced_objects_response {
 }
 
 /**
+ * @brief The members of produced_lack, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_lack>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"kind", &produced_lack::kind},
+        ::ores::utility::codec::field{"key", &produced_lack::key},
+        ::ores::utility::codec::field{"object_kind", &produced_lack::object_kind},
+        ::ores::utility::codec::field{"asset_class", &produced_lack::asset_class},
+        ::ores::utility::codec::field{"party_id", &produced_lack::party_id},
+        ::ores::utility::codec::field{"party", &produced_lack::party},
+        ::ores::utility::codec::field{"objects", &produced_lack::objects},
+    };
+}
+
+/**
  * @brief The members of list_produced_objects_request, named as the wire names them and in the
  * order the type declares them.
  *
@@ -553,6 +616,7 @@ struct list_produced_objects_response {
                                       &list_produced_objects_response::health_counts},
         ::ores::utility::codec::field{"measure_counts",
                                       &list_produced_objects_response::measure_counts},
+        ::ores::utility::codec::field{"lacks", &list_produced_objects_response::lacks},
         ::ores::utility::codec::field{"success", &list_produced_objects_response::success},
         ::ores::utility::codec::field{"message", &list_produced_objects_response::message},
     };
@@ -652,6 +716,15 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produ
     static std::string write_msgpack(const ores::marketdata::messaging::produced_measure_count& v);
     static ores::marketdata::messaging::produced_measure_count
     read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_lack> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_lack& v);
+    static ores::marketdata::messaging::produced_lack read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_lack& v);
+    static ores::marketdata::messaging::produced_lack read_msgpack(std::span<const std::byte> data);
 };
 template <>
 struct ORES_MARKETDATA_API_EXPORT

@@ -49,6 +49,8 @@ using ores::marketdata::service::app::produced_object_facts;
 using ores::marketdata::service::app::produced_object_of;
 using ores::marketdata::service::app::curve_pillar;
 using ores::marketdata::service::app::last_attempt;
+using ores::marketdata::service::app::lacks_of;
+using ores::marketdata::service::app::lacks_setup;
 using ores::marketdata::service::app::never_built_of;
 using ores::utility::codec::json::write;
 
@@ -637,4 +639,83 @@ TEST_CASE("an object that reads one never built takes its fault, and names it as
     CHECK_FALSE(objects.front().inputs.front().in_use);
     REQUIRE(objects.front().inherited.size() == 1);
     CHECK(objects.front().inherited.front().measure == last_build_measure);
+}
+
+namespace {
+
+last_attempt ladder_attempt(std::string party, std::string pair, std::string kind, std::string key) {
+    last_attempt attempt{.kind = derived_kind::fx_forward,
+                         .party_id = std::move(party),
+                         .subject_id = pair,
+                         .name = std::move(pair),
+                         .messages = {}};
+    attempt.messages.push_back(
+        {.message = {.severity = "error",
+                     .at = {},
+                     .step = "raise",
+                     .code = "refused",
+                     .text = "An input is missing.",
+                     .about = {.kind = std::move(kind), .key = std::move(key), .name = {}, .party_id = {}}},
+         .as_of = {}});
+    return attempt;
+}
+
+}
+
+TEST_CASE("a subject that lacks a spot or a funding curve is not set up, and any other is a fault",
+          produced_object_tags) {
+    CHECK(lacks_setup(ladder_attempt("p", "EUR/HUF", "funding_curve", "HUF")));
+    CHECK(lacks_setup(ladder_attempt("p", "XPT/USD", "fx_spot", "XPT/USD")));
+    CHECK_FALSE(lacks_setup(ladder_attempt("p", "EUR/TRY", "curve", "a-config")));
+    CHECK_FALSE(lacks_setup(ladder_attempt("p", "EUR/TRY", "", "")));
+
+    auto mixed = ladder_attempt("p", "EUR/HUF", "funding_curve", "HUF");
+    mixed.messages.push_back(ladder_attempt("p", "EUR/HUF", "", "").messages.front());
+    CHECK_FALSE(lacks_setup(mixed));
+
+    auto silent = ladder_attempt("p", "EUR/HUF", "funding_curve", "HUF");
+    silent.messages.clear();
+    CHECK_FALSE(lacks_setup(silent));
+}
+
+TEST_CASE("the lacks of a party are one line for each missing input, with the objects it stops",
+          produced_object_tags) {
+    const std::vector<last_attempt> not_set_up{
+        ladder_attempt("p", "USD/HUF", "funding_curve", "HUF"),
+        ladder_attempt("p", "EUR/HUF", "funding_curve", "HUF"),
+        ladder_attempt("p", "XPT/USD", "fx_spot", "XPT/USD"),
+        ladder_attempt("q", "EUR/HUF", "funding_curve", "HUF")};
+
+    const auto lacks = lacks_of(not_set_up, {});
+
+    REQUIRE(lacks.size() == 3);
+    CHECK(lacks[0].kind == "funding_curve");
+    CHECK(lacks[0].key == "HUF");
+    CHECK(lacks[0].party_id == "p");
+    CHECK(lacks[0].object_kind == "fx_forward");
+    CHECK(lacks[0].asset_class == "fx");
+    CHECK(lacks[0].objects == std::vector<std::string>{"EUR/HUF", "USD/HUF"});
+    CHECK(lacks[1].party_id == "q");
+    CHECK(lacks[2].kind == "fx_spot");
+    CHECK(lacks[2].objects == std::vector<std::string>{"XPT/USD"});
+}
+
+TEST_CASE("the lacks follow the asset class, the kind and the search of the request", produced_object_tags) {
+    const std::vector<last_attempt> not_set_up{
+        ladder_attempt("p", "EUR/HUF", "funding_curve", "HUF"),
+        ladder_attempt("p", "XPT/USD", "fx_spot", "XPT/USD")};
+    ores::marketdata::messaging::list_produced_objects_request rates;
+    rates.asset_class = "rates";
+    ores::marketdata::messaging::list_produced_objects_request curves;
+    curves.kind = "curve";
+    ores::marketdata::messaging::list_produced_objects_request huf;
+    huf.search = "huf";
+    ores::marketdata::messaging::list_produced_objects_request red;
+    red.health = "red";
+
+    CHECK(lacks_of(not_set_up, rates).empty());
+    CHECK(lacks_of(not_set_up, curves).empty());
+    REQUIRE(lacks_of(not_set_up, huf).size() == 1);
+    CHECK(lacks_of(not_set_up, huf).front().key == "HUF");
+    CHECK(lacks_of(not_set_up, red).size() == 2);
 }

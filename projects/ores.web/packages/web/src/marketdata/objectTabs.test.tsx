@@ -55,7 +55,7 @@ function object(name: string, health: ProducedHealth, own = health): ProducedObj
 }
 
 function answer(objects: readonly ProducedObject[]): ProducedObjects {
-    return { objects, total: objects.length, healthCounts: [], measureCounts: [] };
+    return { objects, total: objects.length, healthCounts: [], measureCounts: [], lacks: [] };
 }
 
 const funding = object('TRY-TLREF', 'amber');

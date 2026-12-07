@@ -506,11 +506,17 @@ std::string lowered(std::string text) {
 }
 
 void name_parties(const ores::database::context& ctx,
-                  std::vector<messaging::produced_object>& objects) {
+                  std::vector<messaging::produced_object>& objects,
+                  std::vector<messaging::produced_lack>& lacks) {
     std::vector<std::string> ids;
+    const auto note = [&](const std::string& id) {
+        if (!id.empty() && std::ranges::find(ids, id) == ids.end())
+            ids.push_back(id);
+    };
     for (const auto& object : objects)
-        if (!object.party_id.empty() && std::ranges::find(ids, object.party_id) == ids.end())
-            ids.push_back(object.party_id);
+        note(object.party_id);
+    for (const auto& lack : lacks)
+        note(lack.party_id);
     if (ids.empty())
         return;
 
@@ -523,6 +529,11 @@ void name_parties(const ores::database::context& ctx,
         const auto found = code_of.find(object.party_id);
         if (found != code_of.end())
             object.party = found->second;
+    }
+    for (auto& lack : lacks) {
+        const auto found = code_of.find(lack.party_id);
+        if (found != code_of.end())
+            lack.party = found->second;
     }
 }
 
@@ -568,6 +579,53 @@ produced_object_facts never_built_of(const last_attempt& attempt) {
         facts.messages.push_back(recorded.message);
     }
     return facts;
+}
+
+bool lacks_setup(const last_attempt& attempt) {
+    return !attempt.messages.empty() &&
+           std::ranges::all_of(attempt.messages, [](const auto& recorded) {
+               const auto& kind = recorded.message.about.kind;
+               return kind == "fx_spot" || kind == "funding_curve";
+           });
+}
+
+std::vector<messaging::produced_lack>
+lacks_of(std::span<const last_attempt> not_set_up,
+         const messaging::list_produced_objects_request& request) {
+    const auto search = produced_objects::lowered(request.search);
+    std::map<std::tuple<std::string, std::string, std::string, std::string>, std::set<std::string>>
+        stopped;
+    for (const auto& attempt : not_set_up) {
+        const auto object_kind = std::string(produced_kind_code(attempt.kind));
+        if (!request.asset_class.empty() && produced_asset_class(attempt.kind) != request.asset_class)
+            continue;
+        if (!request.kind.empty() && object_kind != request.kind)
+            continue;
+        for (const auto& recorded : attempt.messages) {
+            const auto& about = recorded.message.about;
+            const bool found =
+                search.empty() ||
+                produced_objects::lowered(attempt.name).find(search) != std::string::npos ||
+                produced_objects::lowered(about.key).find(search) != std::string::npos;
+            if (found)
+                stopped[{about.kind, about.key, attempt.party_id, object_kind}].insert(
+                    attempt.name);
+        }
+    }
+
+    std::vector<messaging::produced_lack> lacks;
+    for (const auto& [key, names] : stopped) {
+        const auto kind = produced_objects::kind_of_code(std::get<3>(key));
+        lacks.push_back({.kind = std::get<0>(key),
+                         .key = std::get<1>(key),
+                         .object_kind = std::get<3>(key),
+                         .asset_class =
+                             kind ? std::string(produced_asset_class(*kind)) : std::string{},
+                         .party_id = std::get<2>(key),
+                         .party = {},
+                         .objects = {names.begin(), names.end()}});
+    }
+    return lacks;
 }
 
 messaging::produced_object produced_object_of(const produced_object_facts& facts) {
@@ -798,16 +856,24 @@ list_produced_objects(const ores::database::context& ctx,
         if (found != attempts.end())
             fact.messages = messages_after(found->second.messages, fact.built_at, fact.as_of);
     }
+    // A subject with no set in use is a fault, unless the party is not set up
+    // for it: that one is answered as a lack and is no object.
+    std::vector<last_attempt> not_set_up;
     for (const auto& [key, attempt] : attempts) {
         const bool readable =
             std::ranges::find(readable_kinds, attempt.kind) != readable_kinds.end();
-        if (readable && !in_use.contains(key))
+        if (!readable || in_use.contains(key))
+            continue;
+        if (lacks_setup(attempt))
+            not_set_up.push_back(attempt);
+        else
             facts.push_back(never_built_of(attempt));
     }
 
     auto objects = produced_objects_of(facts, readable_kinds);
     auto response = page_of_produced_objects(std::move(objects), request);
-    produced_objects::name_parties(ctx, response.objects);
+    response.lacks = lacks_of(not_set_up, request);
+    produced_objects::name_parties(ctx, response.objects, response.lacks);
     ORES_LOG_SEV(produced_objects::produced_object_reader_lg(), debug)
         << "Read " << response.objects.size() << " produced object(s) of " << response.total;
     return response;

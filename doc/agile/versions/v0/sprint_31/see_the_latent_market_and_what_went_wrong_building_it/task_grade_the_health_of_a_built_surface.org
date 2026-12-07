@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 8D7E0CE8-FE37-4F2D-BBA2-570E41E07A4E
+:END:
+#+title: Task: Grade the health of a built surface
+#+description: A calibration record states its fit error, its arbitrage violations and its missing pillars, and nothing turns them into a grade. State the measures of a build as a type, and derive the measures and the health of an FX and of an interest rate volatility surface from its stored calibration.
+#+type: task
+#+level: s1
+#+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A build has a list of measures, each with a value, a threshold and a grade of green, amber or red, and a health that is the worst grade. The measures of an FX volatility surface and of an interest rate volatility surface are derived from the calibration record the service already stores.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- A type states one measure: its code, its value, its threshold and its grade.
+- A pure function derives the measures of an FX volatility surface calibration and of an interest rate volatility surface calibration, and the health is the worst grade.
+- Unit tests cover a clean surface, a surface with a butterfly violation, a surface with a pillar beyond tolerance and a surface with a missing pillar or cell.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -42,8 +42,33 @@ A super admin opens one screen beside the market board and sees the produced sid
 |------+-------+-------+-----+-------------|
 | [[id:B34861B1-1157-4475-B224-B285C1E474DF][Prototype the latent market screen and write its journeys]] | DONE | 2026-12-07 | 2026-12-07 | No prototype and no journey states the screen. Write the gap analysis of what the market board and the synthetic feed screens show today, the user journeys of the new screen, and a prototype of it on mock data, for sign-off before any screen is built. |
 | [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | BACKLOG | | | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
+| [[id:8D7E0CE8-FE37-4F2D-BBA2-570E41E07A4E][Grade the health of a built surface]] | BACKLOG | | | A calibration record states its fit error, its arbitrage violations and its missing pillars, and nothing turns them into a grade. State the measures of a build as a type, and derive the measures and the health of an FX and of an interest rate volatility surface from its stored calibration. |
+| [[id:6C88AF84-B18E-47A3-9CE2-E783E778276C][Read the produced objects of a party with their health]] | BACKLOG | | | No operation lists what a party's market is made of. Add a read that answers every curve, forward ladder and volatility surface of the party, each with its kind, its asset class, the state and the instant of its last build, its health and its measures, and serve it to the web. |
+| [[id:390EE6DF-640D-4CA3-801C-2BDBB88178CB][Show the health view and the lists of the latent market]] | BACKLOG | | | The web has no screen for the produced side of the market. Build the Latent market screen of the signed-off prototype: the Health tab across the asset classes, and one list for each asset class with the plot, the health and the state of each object. |
+| [[id:9A0C64E2-786B-43B5-A926-DF8F76C22820][Show the page of one produced object]] | BACKLOG | | | A line of the latent market list opens nothing. Build the page of one object of the signed-off prototype: the Dashboard of its measures, and the Shape tab with the plot beside the raw values and the doubtful cells marked, each value a link to its series. |
+| [[id:D84A81A2-6635-4B60-AA0D-9477D4EB950E][Record the messages of a build and show them]] | BACKLOG | | | An error or a warning of a build is a log line and is stored against neither the object nor the build. Record the messages of a build with a severity, a step and a code, and show them on the Building it tab of the object. |
 
 * Decisions
+
+- *The design is the signed-off prototype.* The journey [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]]
+  and its prototype were signed off on 2026-12-07. A screen follows them.
+- *Health is derived from what a build already stores, first.* The calibration
+  of an FX and of an interest rate volatility surface stores its fit error, its
+  violations and its missing pillars or cells. The first measures are derived
+  from those records, so the screen shows real grades before any build records
+  a new fact. The measures no build states yet, the age of the inputs, the
+  depth of the history, the clipped returns and the change since the last
+  build, come after.
+- *The first objects are a party's builds.* The four kinds the publication
+  lifecycle serves, the curve, the FX forward, the FX volatility surface and the
+  interest rate volatility surface, are stored for a party and have a read
+  model. The objects of a derived source before any party publishes have no
+  store, and they follow once the list and the page exist.
+- *The order of the tasks.* The health of a built surface, the read of the
+  produced objects, the health view and the lists, the page of one object, the
+  messages of a build, and then the trace of a quote. The settings of a
+  derivation stay with the capture
+  [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].
 
 * Out of scope
 

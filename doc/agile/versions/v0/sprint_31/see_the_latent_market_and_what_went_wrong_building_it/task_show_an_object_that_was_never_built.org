@@ -8,7 +8,7 @@
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-an-object-that-was-never-built
-#+pr:
+#+pr: 5489
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -88,7 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5489][#5489]] | [marketdata] Show an object that was never built |
 
 * Review
 

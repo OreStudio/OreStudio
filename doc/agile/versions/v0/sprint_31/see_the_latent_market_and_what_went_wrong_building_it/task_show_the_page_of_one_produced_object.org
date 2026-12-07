@@ -61,6 +61,19 @@ task and name that file in the Command column.
 
 * Notes
 
+The story decided on 2026-12-07 that health is a property of the screens that
+exist. This task therefore builds no second page for an object. The page of a
+curve, of a forward ladder and of a surface that exists gains the tabs of the
+prototype, and loses none of its own:
+
+- Dashboard, first: the health and one tile for each measure;
+- Shape: the plot beside the raw values, with the settings under the plot;
+- Building it: the messages of the last build;
+- Made from: the object between its inputs and its readers, each a link.
+
+The acceptance is rewritten from the map of the market data screens that the
+task before this one draws.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

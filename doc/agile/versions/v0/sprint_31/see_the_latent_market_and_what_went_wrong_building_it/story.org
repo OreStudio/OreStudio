@@ -72,6 +72,23 @@ A super admin opens one screen beside the market board and sees the produced sid
   produced input. Each issue that is propagated carries its source: the object
   in which the fault arose, its measure, and the chain the fault followed. The
   task Propagate the health of an input to what reads it builds the rule.
+- *Health is a property of the screens that exist, not a second screen.*
+  Decided on 2026-12-07, after the prototype. The market data area already
+  lists a party's curves and surfaces and already has a page for each object,
+  so a Latent market screen would be a second list and a second page for the
+  same objects. The market board stays about the generator: its feeds, its
+  processes, its decisions and its settings. The published lists gain the
+  Health column and the health strip. The page of an object gains the tabs of
+  the prototype. One view is new: the overall dashboard across the asset
+  classes, whose counts open the lists.
+- *Nothing of the prototype is lost.* The function that was signed off is
+  kept in full and only its place changes. The overall dashboard keeps its
+  ring for all classes, its ring for each class, the measures that are not
+  green, and the objects to open. The page of one object keeps its dashboard
+  of one tile for each measure, its Shape tab with the plot beside the raw
+  values and the settings under the plot, its Building it tab of messages, and
+  its Made from tab that links the object to its inputs and its readers. The
+  tabs an object page has today stay beside them.
 - *The order of the tasks.* The health of a built surface, the read of the
   produced objects, the health view and the lists, the page of one object, the
   messages of a build, and then the trace of a quote. The settings of a

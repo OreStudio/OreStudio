@@ -82,7 +82,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A read that reaches its bound is cut without order, so an object can be missing and the total wrong | =produced_object_reader.cpp= | Accepted | Round 1 of pull request 5470. A kind with as many sets in use as the bound is refused and asks for a party. No flag was added, because an answer in part is the fault. |
+| 2 | A page has no largest size | =produced_object_reader.cpp= | Accepted | A page holds at most 500 objects. A test covers it. |
+| 3 | The paging arithmetic | =produced_object_reader.cpp= | No change | The review found it correct. |
+| 4 | The convergence of an interest rate surface reads as false | =produced_object_reader.cpp= | Declined | The grading of that kind does not take the value, and a comment is not needed to say so. |
+| 5 | A row with no as-of makes the whole read throw | =produced_object_reader.cpp= | No change | The four publish tables declare the column not null. |
+| 6 | Two sets of one name and party have no last key, so two reads can page differently | =produced_object_reader.cpp= | Accepted | The order ends on the publish. A test covers it. |
+| 7 | The scheduled publish test failed once in the gate | =messaging_publish_due_curves_tests.cpp= | Accepted | A capture records it: The scheduled publish test fails at times on the instant of its act. |
 
 * Result
 

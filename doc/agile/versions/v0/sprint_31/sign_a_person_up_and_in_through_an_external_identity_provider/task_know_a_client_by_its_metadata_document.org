@@ -101,7 +101,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR round 1. Concurrent misses for one client each read the document, and failures are not kept, so a caller can make the gateway read a host many times. | oauth_client_registry.cpp | Decline | The bound on that is a rate limit on the authorize route, which is the registry's only caller and the next task's to build. Recorded there. A hold on failures would also delay a client that corrects its document. |
+| 2 | PR round 1. The registry grows without bound: an entry leaves only when its own identifier is asked again after it expires. | oauth_client_registry.cpp | Accept | =most_kept=, 1024 by default. An insert drops what has expired, then what expires soonest. |
+| 3 | PR round 1. =Cache-Control= is read by substring, so =s-maxage= and other tokens match by accident, and a huge =max-age= fell back to ten minutes. | oauth_client_registry.cpp | Accept | Read as whole directives split on commas; a number too large to read is longer than any lifetime kept, so the cap applies. =Age= is not read. |
+| 4 | PR round 1. Drop =localhost= from the loopback hosts, and prove the IPv6 loopback address. | client_document.cpp | Decline, test added | The MCP authorization specification's own example document states =http://localhost:3000/callback=, so a client that follows it must be served. A case for =http://[::1]:PORT= is added. |
+| 5 | PR round 1. An https redirect address may carry a user. | client_document.cpp | Accept | Refused, as the identifier's is. |
+| 6 | PR round 1. The content type is matched by the substring =json=. | oauth_client_registry.cpp | Accept | The media type is =application/json= or ends in =+json=, parameters set aside. |
+| 7 | PR round 1. Confirm the transport checks the address it connects to, against DNS rebinding. | transport.cpp | No change | It judges the resolved endpoints and connects to that same set, and =a_host_inside_the_deployment_is_refused_when_only_public_hosts_are_read= proves it on a loopback server, by address and by name. |
+| 8 | PR round 1. =client_uri= is not validated before a consent screen shows it. | client_document.cpp | Accept | A document that states one that is not an https address is refused. |
 
 * Result
 
@@ -122,7 +129,8 @@ lets a development server read a document from a loopback address, and this
 registry does not: a client under test needs a public address or a test
 transport. The registry is in memory, one per gateway process.
 
-*Verified.* Four cases in =ores.http.api.tests= and six in =ores.http.iam.tests=,
+*Verified.* Five cases in =ores.http.api.tests= and eight in =ores.http.iam.tests=
+after the review round (four and six before it),
 all under =[oauth][client]=: the identifier rule, a document read and nine ways
 it is refused, the redirect rule with the loopback exception, the bounds of the
 read, the lifetime with a moved clock, and that failures are not kept.

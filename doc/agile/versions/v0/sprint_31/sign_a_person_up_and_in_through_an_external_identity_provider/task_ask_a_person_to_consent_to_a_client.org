@@ -59,6 +59,14 @@ task and name that file in the Command column.
 
 * Notes
 
+** Carried from the review of the client registry
+
+The authorize route is the registry's only caller, and a caller chooses the
+client identifier, so each request can make the gateway read a host. The route
+must carry a rate policy. The review of
+[[https://github.com/OreStudio/OreStudio/pull/5477][#5477]] asked for it, and
+the registry leaves it to this route on purpose.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

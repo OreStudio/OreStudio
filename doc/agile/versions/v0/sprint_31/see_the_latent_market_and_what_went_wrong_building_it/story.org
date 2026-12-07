@@ -49,6 +49,9 @@ A super admin opens one screen beside the market board and sees the produced sid
 | [[id:D84A81A2-6635-4B60-AA0D-9477D4EB950E][Record the messages of a build and show them]] | BACKLOG | | | An error or a warning of a build is a log line and is stored against neither the object nor the build. Record the messages of a build with a severity, a step and a code, and show them on the Building it tab of the object. |
 | [[id:10092333-F651-406F-A435-EFE5C1287DC4][Grade the health of a built curve]] | DONE | 2026-12-07 | 2026-12-07 | A built interest rate curve has no measure of its quality, so a curve that is a straight line, that is flat or that did not move reads as healthy. Derive a first set of seven measures of a curve from the curve, its inputs and its earlier builds, and grade each one. |
 | [[id:B63A90D4-1D0C-4ECC-82D1-A79A7111A607][Propagate the health of an input to what reads it]] | BACKLOG | | | Each produced object is graded on its own measures, so a forward ladder on a curve that is amber, or a surface that reads one, still reads green. Propagate the health of each produced input to the objects that read it, and state the source of each inherited issue. |
+| [[id:3032D693-0D25-48F5-B1D3-64C31E628DB4][Map the market data screens and place health on them]] | BACKLOG | | | The market data area is a flat grid of twenty cards, and the signed-off prototype would add a second list and a second page for objects the area already shows. Draw the map of the area in five groups, and redraw the wireframes of the prototype on the screens that exist, so that no function is lost and none is stated twice. |
+| [[id:E04E5D2E-3EEA-4F96-BB81-AFA8D893CA7A][Group the cards of the market data area]] | BACKLOG | | | The market data area page draws twenty cards in one flat grid, so a person cannot tell the screens that watch the market from the screens that show what was built. Draw the cards in the five groups of the map: Overview, What we build, What arrives, How we build, Where it comes from. |
+| [[id:3301DB68-54AC-41DB-A7BC-EBC2358B133B][Fold the curve analytics into the page of a curve]] | BACKLOG | | | Curve analytics and the page of a published curve both show the pillars of one curve, on two screens. Move the analytics onto the Shape tab of the curve page and remove the separate card, so that the function is kept and is stated once. |
 
 * Decisions
 
@@ -89,9 +92,27 @@ A super admin opens one screen beside the market board and sees the produced sid
   values and the settings under the plot, its Building it tab of messages, and
   its Made from tab that links the object to its inputs and its readers. The
   tabs an object page has today stay beside them.
-- *The order of the tasks.* The health of a built surface, the read of the
-  produced objects, the health view and the lists, the page of one object, the
-  messages of a build, and then the trace of a quote. The settings of a
+- *The market data area has five groups.* Decided on 2026-12-07. The area
+  page draws its cards in groups, each for one question. /Overview/: is my
+  market healthy. /What we build/: what did we produce, and can I trust it.
+  /What arrives/: what does the market quote now. /How we build/: what are the
+  rules of a build. /Where it comes from/: who sends data, and how does the
+  generator behave.
+- *No function is stated on two screens.* Decided on 2026-12-07. Where two
+  screens show the same thing, the function is kept and one screen goes. The
+  first case is the curve analytics: they become the Shape tab of the page of
+  a curve, and their separate card goes.
+- *Market readiness and the overall dashboard are both kept.* Decided on
+  2026-12-07. Readiness asks whether a party can value its trades, and the
+  dashboard asks whether the objects are sound. They stand side by side in the
+  Overview group, and each links to the other.
+- *The order of the tasks.* Done: the health of a built surface, the read of
+  the produced objects, and the health of a built curve. Next, on the server:
+  store the health with the build and propagate it with its source, then the
+  messages of a build. For the screens: the map of the market data area, which
+  the user signs off, then the groups of the area page, the overall dashboard
+  and the lists, the page of one object, and the curve analytics folded into
+  the page of a curve. The trace of a quote is last. The settings of a
   derivation stay with the capture
   [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].
 

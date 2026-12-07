@@ -33,13 +33,28 @@
 namespace ores::http::client::net {
 
 /**
- * @brief The bounds of one request: how long it may take, and how large a body it may
- * return.
+ * @brief The bounds of one request: how long it may take, how large a body it may
+ * return, and whether the host may be one inside the deployment.
+ *
+ * A caller that reads an address a person stated, rather than one an administrator
+ * configured, sets public_hosts_only: the address may name a host only the server can
+ * reach, and reading it would make the server that person's way in.
  */
 struct request_limits final {
     std::chrono::milliseconds timeout{std::chrono::seconds(30)};
     std::size_t max_body_bytes = 32 * 1024 * 1024;
+    bool public_hosts_only = false;
 };
+
+/**
+ * @brief Whether @p address, an IPv4 or IPv6 address in its textual form, is one on the
+ * public internet.
+ *
+ * Loopback, private, link-local, shared, unique local, multicast and unspecified
+ * addresses are not, and neither is text that is no address. An IPv6 address that maps
+ * an IPv4 one is judged as the IPv4 address it carries.
+ */
+[[nodiscard]] ORES_HTTP_CLIENT_EXPORT bool is_public_address(std::string_view address);
 
 /**
  * @brief What a server answered.

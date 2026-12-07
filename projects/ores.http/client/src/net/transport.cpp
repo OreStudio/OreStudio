@@ -224,6 +224,13 @@ std::expected<response, failure> beast_transport::send(bool posting,
         return std::unexpected(failed(failure_kind::timeout, url, "the host name took too long"));
     if (resolved)
         return std::unexpected(failed(failure_kind::network, url, resolved.message()));
+    // The addresses judged are the ones connected to, so a name that resolves inside the
+    // deployment is refused whatever the name itself looks like.
+    if (limits.public_hosts_only && !std::ranges::all_of(endpoints, [](const auto& entry) {
+            return is_public_address(entry.endpoint().address().to_string());
+        }))
+        return std::unexpected(
+            failed(failure_kind::bad_url, url, "the host is not one on the public internet"));
 
     if (!secure) {
         beast::tcp_stream stream(io);
@@ -270,6 +277,30 @@ std::expected<response, failure> beast_transport::send(bool posting,
     layer.expires_at(std::min(deadline, std::chrono::steady_clock::now() + goodbye_wait));
     run(io, [&](auto handler) { stream.async_shutdown(std::move(handler)); });
     return out;
+}
+
+bool is_public_address(std::string_view address) {
+    beast::error_code ec;
+    auto parsed = asio::ip::make_address(std::string(address), ec);
+    if (ec)
+        return false;
+    if (parsed.is_v6() && parsed.to_v6().is_v4_mapped())
+        parsed = asio::ip::make_address_v4(asio::ip::v4_mapped, parsed.to_v6());
+    if (parsed.is_unspecified() || parsed.is_loopback() || parsed.is_multicast())
+        return false;
+    if (parsed.is_v6()) {
+        const auto six = parsed.to_v6();
+        const bool unique_local = (six.to_bytes()[0] & 0xfe) == 0xfc;
+        return !six.is_link_local() && !six.is_site_local() && !unique_local;
+    }
+    const auto four = parsed.to_v4().to_bytes();
+    const bool this_network = four[0] == 0;
+    const bool private_use = four[0] == 10 || (four[0] == 172 && (four[1] & 0xf0) == 16) ||
+                             (four[0] == 192 && four[1] == 168);
+    const bool shared = four[0] == 100 && (four[1] & 0xc0) == 64;
+    const bool link_local = four[0] == 169 && four[1] == 254;
+    const bool reserved = four[0] >= 240;
+    return !this_network && !private_use && !shared && !link_local && !reserved;
 }
 
 std::string redacted(std::string_view url) {

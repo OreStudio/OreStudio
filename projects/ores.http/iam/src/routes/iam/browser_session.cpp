@@ -146,10 +146,12 @@ void attach_provider_picture(const ores::http::domain::http_request& req,
         /*
          * The bounds are the upload rule's own size and a wait a sign-in can
          * afford: a picture that is larger or slower is one the account goes
-         * without.
+         * without. The address is one the person's profile at the provider
+         * states, so it is read only from a host on the public internet.
          */
         const ores::http::client::net::request_limits limits{.timeout = std::chrono::seconds(5),
-                                                             .max_body_bytes = 2 * 1024 * 1024};
+                                                             .max_body_bytes = 2 * 1024 * 1024,
+                                                             .public_hosts_only = true};
         const auto read = transport.get(address, limits);
         if (!read || read->status != 200) {
             ORES_LOG_SEV(lg(), ores::logging::warn)

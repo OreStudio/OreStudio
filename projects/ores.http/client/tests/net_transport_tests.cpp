@@ -381,6 +381,45 @@ TEST_CASE("a_trusted_certificate_for_another_host_is_refused", "[net][transport]
     CHECK(out.error().kind == failure_kind::tls);
 }
 
+TEST_CASE("a_host_inside_the_deployment_is_refused_when_only_public_hosts_are_read",
+          "[net][transport]") {
+    local_server server({.body = "inside"});
+    beast_transport sut;
+
+    const auto out = sut.get(server.url("http", "127.0.0.1"), {.public_hosts_only = true});
+
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error().kind == failure_kind::bad_url);
+    CHECK(sut.get(server.url("http", "localhost"), {.public_hosts_only = true}).error().kind ==
+          failure_kind::bad_url);
+}
+
+TEST_CASE("only_an_address_on_the_public_internet_is_public", "[net][transport]") {
+    CHECK(is_public_address("142.250.187.193"));
+    CHECK(is_public_address("2a00:1450:4009:81f::2001"));
+    CHECK(is_public_address("172.32.0.1"));
+
+    for (const auto* inside : {"127.0.0.1",
+                               "10.1.2.3",
+                               "172.16.0.1",
+                               "172.31.255.255",
+                               "192.168.1.1",
+                               "169.254.169.254",
+                               "100.64.0.1",
+                               "0.0.0.0",
+                               "224.0.0.1",
+                               "255.255.255.255",
+                               "::1",
+                               "::",
+                               "fe80::1",
+                               "fd00::1",
+                               "ff02::1",
+                               "::ffff:10.0.0.1",
+                               "::ffff:127.0.0.1",
+                               "not an address"})
+        CHECK_FALSE(is_public_address(inside));
+}
+
 TEST_CASE("an_address_that_is_not_http_or_https_is_refused", "[net][transport]") {
     beast_transport sut;
 

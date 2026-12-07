@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/ask-a-person-to-consent-to-a-client
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -20,28 +20,74 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A client sends a person's browser to =/oauth/authorize=. The gateway checks the
+request against the client's own document, keeps it, and sends the browser to
+ORE's consent page, where a person who is signed in approves or refuses. An
+approval creates the agent grant a key creates and sends the browser back to
+the client with a one-use code; a refusal sends it back with the reason. This
+task builds the gateway's half: the endpoint, the request it keeps, and the two
+operations a consent page calls. The page itself is
+[[id:55F16CAC-7529-4E35-89F9-475D392ADB51][Approve a client on a consent screen]],
+in the screens story.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Grounded and planned; no code yet. |
+| Waiting on   | The product owner, on the two open points of the plan. |
+| Next         | Build the kept request and the authorize endpoint. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
--
+- =GET /oauth/authorize= refuses, on a page and without a redirect, a request whose client is not known or whose redirect address the client's document does not state.
+- Any other fault is answered at the client's redirect address with an OAuth error: a response type other than =code=, no =S256= challenge, or a =resource= that is not this gateway's MCP endpoint.
+- A sound request is kept under an identifier, for a few minutes, and the browser is sent to the consent page with that identifier.
+- A person who is signed in reads what the request asks: the client's name, its own page, and the host the code will go to.
+- An approval creates an agent grant for that person, named for the client, under the role the person chose, and answers the address to send the browser to, with a one-use code and the client's =state=.
+- A refusal answers the client's redirect address with =access_denied= and the =state=, and creates nothing.
+- A kept request is decided once: a second decision, and a decision after it expired, are refused.
+- The authorize route carries a rate policy, because a caller chooses the address the gateway reads.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Written on 2026-12-07, when the task started. Not yet agreed with the product
+owner; the open points are at the end.
+
+*What exists.* =create_agent_grant= takes a name, a role and a number of days
+from a person's session, and answers the grant and its first key.
+=exchange_agent_key= turns a key into a session token. =oauth_client_registry=
+says who a client is and =allows_redirect= says where a code may go. The
+gateway keeps a browser's unfinished sign-in in memory (=pending_sign_in=), and
+the same shape serves here.
+
+*The shape.* One record, in the gateway's memory, with two states:
+
+- /asked/: the client, the redirect address, the =state=, the PKCE challenge and
+  the resource, under an identifier the consent page carries;
+- /approved/: the same, under a one-use code, with the key of the grant the
+  approval created. The token task reads it.
+
+Nothing new is stored in IAM: the grant is the existing agent grant, and the
+key is its first key.
+
+*The routes.*
+
+1. =GET /oauth/authorize=, no credential: checks the request, keeps it, redirects
+   to the consent page.
+2. =GET /api/oauth/requests/{id}=, a person's session: what the consent page
+   shows.
+3. =POST /api/oauth/requests/{id}/decision=, a person's session: approve with a
+   role and a number of days, or refuse. Answers the address to go to.
+
+*Open, and the owner's to settle.*
+
+- Where the browser goes for consent while the consent page is not built.
+- Which role an approval grants: the person's choice on the page, as the agent
+  grant screen does today, or one the deployment fixes.
 
 * Measurements
 

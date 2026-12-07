@@ -2,7 +2,7 @@
 :ID: 3A18A409-66B1-49B5-B0BF-33BC69C750A8
 :END:
 #+title: Task: State one instant for every set an act moves
-#+description: Task for: A publication does not need twenty-eight notices
+#+description: The apply stamped published_at from the clock on every set, so a sweep that crossed a second boundary published sets that disagreed with their own act about when it happened.
 #+type: task
 #+level: s1
 #+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-07
 #+updated: 2026-12-07
-#+environment:
+#+environment: eager_maxwell
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The act states one instant and every set it moves carries that instant. A set th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance

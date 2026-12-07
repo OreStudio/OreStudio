@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/show-the-health-of-each-line-on-the-four-lists
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,19 +26,21 @@ A person opens a list that exists and reads the health of each line, and filters
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
-- The published curves, the FX forwards, the published FX surfaces and the published interest rate surfaces each gain the Health column and the health strip, and keep their own columns.
-- A count of the strip filters the list, and the address holds the filter.
+- The published curves, the published FX surfaces and the published interest rate surfaces each gain the Health column and the health strip, and keep their own columns.
+- A count of the strip filters the list, and the address holds the filter. The server applies the filter, so the page and its total are of the filtered set.
 - A count of a ring of Market health opens the list with the health filter set.
-- Screen tests cover the loaded, the empty and the failed state of the strip.
+- The FX forward ladder draws one pair and is no list. It states the health of the set it draws, and the object a fault comes from.
+- Tests cover the loaded, the empty and the failed state of the strip and of the read behind it.
+- The small plot of each line is the task Draw the small plot of each line on the lists.
 
 * Plan
 
@@ -86,3 +88,43 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Three lists state the health of each line and filter by it, and the forward
+ladder states the health of its pair. Proved in a browser on the provisioned
+Acme tenant.
+
+- *The filter is the server's.* The reads of the published curves, the FX
+  surfaces and the interest rate surfaces take =publish_id_one_of=, the sets
+  wanted by their own ids. A list with a health stated reads the produced
+  objects of that health, then asks for their sets. So the page and its total
+  are of the filtered set.
+- *The lists.* Each gains the Health column, a health filter held in the
+  address as =f.health=, and a strip of the counts of the kind above the
+  table. A count sets the filter and keeps the other filters; the count of the
+  health shown clears it.
+- *Market health.* A count under a class opens the list with =f.health= set.
+- *The forward ladder.* The screen states the health of the set it draws, and
+  names the object an inherited fault comes from.
+- *A person with no read of the produced objects* still reads the list: the
+  rows state no health and no strip is drawn.
+
+Seen on Acme: the list of published curves of one party with the health set
+to amber holds 3 sets of 38, TRY-TLREF, COP-IBR and MXN-TIIE.
+
+Gates: the full build; the list reader suites, 44 cases; the C++ route tests,
+96 cases; the BFF route tests, 47 cases; the web type check; the whole web
+suite, 3009 tests; eight browser cases of the harness on the default server.
+
+Limits.
+
+- The small plot of each line is not built. A row holds no point, so the plot
+  needs a read of its own; it is a task of its own.
+- The map names four lists. The forward screen draws one pair, so it has no
+  strip and no filter.
+- The health line of the forward ladder was not seen in a browser with a
+  ladder drawn: the session of the administrator works for a party with no
+  ladder. Its tests cover it.
+- A list with a health stated names at most 500 sets, the page of the read of
+  produced objects.
+- A session that cannot see the calibration record of a surface reads no
+  health for it, so its lists of surfaces show a dash or No health.

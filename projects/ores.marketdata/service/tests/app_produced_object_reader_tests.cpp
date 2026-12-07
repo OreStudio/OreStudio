@@ -48,6 +48,8 @@ using ores::marketdata::service::app::produced_kind_code;
 using ores::marketdata::service::app::produced_object_facts;
 using ores::marketdata::service::app::produced_object_of;
 using ores::marketdata::service::app::curve_pillar;
+using ores::marketdata::service::app::last_attempt;
+using ores::marketdata::service::app::never_built_of;
 using ores::utility::codec::json::write;
 
 /**
@@ -74,6 +76,7 @@ produced_object_facts curve_facts(const std::vector<curve_pillar>& pillars) {
     return {.kind = derived_kind::curve,
             .name = "USD-SOFR",
             .subject_id = "config-usd",
+            .publish_id = "publish-usd",
             .party_id = "party-1",
             .fits = write(pillars)};
 }
@@ -84,6 +87,7 @@ produced_object_facts fx_surface_facts(const std::vector<fx_vol_violation>& viol
         {.point = "1M_ATM", .expiry = "1M", .label = "ATM", .error = 0.0001}};
     return {.kind = derived_kind::fx_vol_surface,
             .name = "EURUSD_SSVI",
+            .publish_id = "publish-eurusd",
             .converged = true,
             .max_error = 0.0002,
             .fits = write(pillars),
@@ -292,11 +296,13 @@ TEST_CASE("a surface takes the fault of the ladder it reads, and names the surfa
     produced_object_facts curve{.kind = derived_kind::curve,
                                 .name = "USD-SOFR",
                                 .subject_id = "config-usd",
+                                .publish_id = "publish-usd",
                                 .party_id = "party-1"};
     produced_object_facts ladder{
         .kind = derived_kind::fx_forward,
         .name = "EUR/USD",
         .subject_id = "EUR/USD",
+        .publish_id = "publish-eurusd-ladder",
         .party_id = "party-1",
         .inputs = {{.kind = derived_kind::curve, .subject_id = "config-usd"},
                    {.kind = derived_kind::curve, .subject_id = "config-eur"}}};
@@ -574,4 +580,61 @@ TEST_CASE("a refused build makes an object red that states no other measure",
     facts.messages = {attempt("error", set_in_use + 1h)};
 
     CHECK(produced_object_of(facts).own_health == "red");
+}
+
+TEST_CASE("an object that was never built is red, has no publish, and states its last attempt",
+          produced_object_tags) {
+    const auto asked = std::chrono::system_clock::time_point{std::chrono::seconds{1'800'000'000}};
+    const last_attempt attempt{
+        .kind = derived_kind::fx_forward,
+        .party_id = "a-party",
+        .subject_id = "EUR/TRY",
+        .name = "EUR/TRY",
+        .messages = {{.message = {.severity = "warning",
+                                  .at = asked + std::chrono::hours{1},
+                                  .step = "apply",
+                                  .code = "deferred",
+                                  .text = "The quotes of TRY have not arrived."},
+                      .as_of = asked}}};
+
+    const auto object = produced_object_of(never_built_of(attempt));
+
+    CHECK(object.kind == "fx_forward");
+    CHECK(object.name == "EUR/TRY");
+    CHECK(object.subject_id == "EUR/TRY");
+    CHECK(object.publish_id.empty());
+    CHECK(object.as_of == asked);
+    CHECK(object.health == "red");
+    REQUIRE(object.measures.size() == 1);
+    CHECK(object.measures.front().code == last_build_measure);
+    REQUIRE(object.measures.front().messages.size() == 1);
+    CHECK(object.measures.front().messages.front().text == "The quotes of TRY have not arrived.");
+}
+
+TEST_CASE("an object that reads one never built takes its fault, and names it as not in use",
+          produced_object_tags) {
+    const auto asked = std::chrono::system_clock::time_point{std::chrono::seconds{1'800'000'000}};
+    auto surface = fx_surface_facts();
+    surface.inputs = {{.kind = derived_kind::fx_forward, .subject_id = "EUR/TRY"}};
+    const auto ladder = never_built_of({.kind = derived_kind::fx_forward,
+                                        .party_id = surface.party_id,
+                                        .subject_id = "EUR/TRY",
+                                        .name = "EUR/TRY",
+                                        .messages = {{.message = {.severity = "error",
+                                                                  .at = asked,
+                                                                  .step = "raise",
+                                                                  .code = "refused",
+                                                                  .text = "No curve of TRY."},
+                                                      .as_of = asked}}});
+    const std::vector<produced_object_facts> facts{surface, ladder};
+    const std::vector<derived_kind> kinds{derived_kind::fx_forward, derived_kind::fx_vol_surface};
+
+    const auto objects = produced_objects_of(facts, kinds);
+
+    REQUIRE(objects.size() == 2);
+    CHECK(objects.front().health == "red");
+    REQUIRE(objects.front().inputs.size() == 1);
+    CHECK_FALSE(objects.front().inputs.front().in_use);
+    REQUIRE(objects.front().inherited.size() == 1);
+    CHECK(objects.front().inherited.front().measure == last_build_measure);
 }

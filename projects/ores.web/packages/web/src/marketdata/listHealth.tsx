@@ -45,6 +45,32 @@ export const HEALTH_FILTER = 'health';
 /** The most produced objects one read asks for, which is the most the server answers. */
 const MOST_OBJECTS = 500;
 
+/** The most objects with no set that a list names, each in a note of its own. */
+const MOST_NEVER_BUILT = 5;
+
+/**
+ * The objects of a read that have no set in use, as notes above a list. A list
+ * holds sets, so such an object is not a row of it: the note names it and
+ * states why its last build moved no set.
+ */
+export function neverBuiltNotes(objects: readonly ProducedObject[], t: Translate): ListNote[] {
+    const unbuilt = objects.filter((one) => one.publishId === '');
+    const notes: ListNote[] = unbuilt.slice(0, MOST_NEVER_BUILT).map((one) => ({
+        tone: 'warn',
+        text: t(`${FIELD}.neverBuiltNote`, {
+            name: one.party === '' ? one.name : `${one.name} (${one.party})`,
+            reason: one.messages[0]?.text ?? '',
+        }).trim(),
+    }));
+    if (unbuilt.length > MOST_NEVER_BUILT) {
+        notes.push({
+            tone: 'warn',
+            text: t(`${FIELD}.neverBuiltMore`, { count: unbuilt.length - MOST_NEVER_BUILT }),
+        });
+    }
+    return notes;
+}
+
 /** The healths in the order a ring draws them and a line states them. */
 export const HEALTHS: readonly ProducedHealth[] = ['green', 'amber', 'red', 'none'];
 
@@ -131,11 +157,15 @@ export async function readWithHealth<Row extends { readonly publish_id: string }
     const known = new Map(every.objects.map((one) => [one.publishId, one]));
     let wanted: readonly string[] | undefined;
     let cut: ListNote | undefined;
+    let unbuilt = neverBuiltNotes(every.objects, t);
     if (health !== '') {
         const selected = await api.producedObjects({ kind, ...scope, health, limit: MOST_OBJECTS });
         for (const one of selected.objects) known.set(one.publishId, one);
-        wanted = selected.objects.map((one) => one.publishId);
-        if (wanted.length === 0) return { rows: [], total: 0, summary };
+        unbuilt = neverBuiltNotes(selected.objects, t);
+        wanted = selected.objects.map((one) => one.publishId).filter((id) => id !== '');
+        if (wanted.length === 0) {
+            return { rows: [], total: 0, summary, ...(unbuilt.length > 0 && { notes: unbuilt }) };
+        }
         if (selected.total > wanted.length) {
             cut = {
                 tone: 'warn',
@@ -144,13 +174,14 @@ export async function readWithHealth<Row extends { readonly publish_id: string }
         }
     }
     const answer = await read(wanted);
+    const notes = [...(answer.notes ?? []), ...unbuilt, ...(cut === undefined ? [] : [cut])];
     return {
         ...answer,
         rows: answer.rows.map((row) => {
             const produced = known.get(row.publish_id);
             return produced === undefined ? row : { ...row, produced };
         }),
-        ...(cut === undefined ? {} : { notes: [...(answer.notes ?? []), cut] }),
+        ...(notes.length > 0 && { notes }),
         summary,
     };
 }

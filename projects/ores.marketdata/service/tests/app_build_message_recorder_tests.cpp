@@ -21,6 +21,7 @@
 #include "ores.marketdata.core/repository/build_message_repository.hpp"
 #include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
+#include "ores.marketdata.service/app/produced_object_reader.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -29,6 +30,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <string>
+#include <vector>
 
 constexpr const char* build_message_tags = "[build_messages]";
 
@@ -128,4 +130,31 @@ TEST_CASE("a message the store refuses does not stop the act it was written in",
     };
     CHECK(of("EUR/TRY") == 0);
     CHECK(of("USD/TRY") == 1);
+}
+
+TEST_CASE("a subject whose every build was refused is read as an object with no set",
+          build_message_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    record_build_attempt(ctx, refused_ladder(party, "EUR/TRY"));
+
+    ores::marketdata::messaging::list_produced_objects_request request;
+    request.party_id = boost::uuids::to_string(party);
+    const std::vector<derived_kind> kinds{derived_kind::curve, derived_kind::fx_forward};
+    const auto answer = list_produced_objects(ctx, request, kinds);
+
+    REQUIRE(answer.objects.size() == 1);
+    const auto& object = answer.objects.front();
+    CHECK(object.kind == "fx_forward");
+    CHECK(object.name == "EUR/TRY");
+    CHECK(object.publish_id.empty());
+    CHECK(object.health == "red");
+    REQUIRE(object.measures.size() == 1);
+    REQUIRE(object.measures.front().messages.size() == 1);
+    CHECK(object.measures.front().messages.front().text ==
+          "No curve of TRY is published at or before the as-of.");
+
+    const std::vector<derived_kind> curves{derived_kind::curve};
+    CHECK(list_produced_objects(ctx, request, curves).objects.empty());
 }

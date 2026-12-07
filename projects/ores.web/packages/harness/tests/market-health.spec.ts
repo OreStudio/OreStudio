@@ -51,6 +51,22 @@ test('a health in the address lists the objects of that health, and one opens', 
     await expect(page.getByText(name, { exact: false }).first()).toBeVisible();
 });
 
+test('an object that was never built is listed red, with the reason and no link', async ({
+    page,
+}) => {
+    await page.goto('/market-data/health?health=red');
+    await expect(page.getByText('Showing: Red')).toBeVisible();
+    const unbuilt = page
+        .getByRole('table')
+        .last()
+        .getByRole('row')
+        .filter({ hasText: /Never built\. \S/ })
+        .first();
+    await expect(unbuilt).toBeVisible();
+    await expect(unbuilt.getByText('Red', { exact: true })).toBeVisible();
+    await expect(unbuilt.getByRole('link')).toHaveCount(0);
+});
+
 test('Market health and Market readiness each link to the other', async ({ page }) => {
     await page.goto('/market-data/health');
     await page.getByRole('link', { name: 'Market data readiness' }).click();

@@ -93,6 +93,27 @@ struct recorded_build_message final {
 };
 
 /**
+ * @brief The last attempt to build one subject of a party that moved no set.
+ */
+struct last_attempt final {
+    derived_kind kind{derived_kind::curve};
+    std::string party_id;
+    std::string subject_id;
+    /// What the subject is called, or its subject where the store names none.
+    std::string name;
+    std::vector<recorded_build_message> messages;
+};
+
+/**
+ * @brief The facts of an object that has no set in use, from its last attempt.
+ *
+ * Every build of the object was refused or deferred, so it has no publish and
+ * no instant of a build. It is at the market instant its last attempt asked
+ * for, and it states every message of that attempt.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT produced_object_facts never_built_of(const last_attempt& attempt);
+
+/**
  * @brief The messages of an object's last attempt that are still about it.
  *
  * An attempt before the set in use was followed by a build that published, so
@@ -146,7 +167,11 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
                          const messaging::list_produced_objects_request& request);
 
 /**
- * @brief The produced objects in use that a request selects.
+ * @brief The produced objects in use that a request selects, and the objects
+ * that were never built.
+ *
+ * An object with messages of a build and no set in use is answered too, with
+ * no publish, so a reader sees what the party asked for and did not get.
  *
  * Only the kinds the caller may read are read. Every such kind is read whatever
  * the request filters, because an object of one kind inherits from an object

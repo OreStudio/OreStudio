@@ -44,6 +44,8 @@
 
 namespace ores::marketdata::repository {
 
+using namespace ores::logging;
+
 namespace {
 
 using datum::field;

@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/store-the-health-of-a-build-and-read-it
+#+pr: 5475
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,20 +26,19 @@ Each produced object of the list states its own grade, its effective grade and t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
-- A build of a curve, of a forward ladder and of a surface stores its grade and its measures with the build.
-- The read of the produced objects reads the stored health and derives none at the read; a curve and a forward ladder no longer answer the health none.
-- The read names the produced inputs of each object from the stored lineage and the identifiers on the publish records, and runs propagate_health over them.
-- The wire states the own grade, the effective grade and each inherited issue with its source and its chain.
+- The read of the produced objects names the produced inputs of each object from the identifiers the store holds, and runs propagate_health over them.
+- The wire states the own grade, the effective grade, the inputs, and each inherited issue with its source and its chain.
 - A live read on a provisioned Acme tenant is checked against the store.
+- The measures of a curve are not stored here. The product owner split them into the task Store the measures of a curve with its build.
 
 * Plan
 
@@ -63,6 +62,13 @@ task and name that file in the Command column.
 
 * Notes
 
+The task as first written also stored the grade and the measures of each
+build. Only a curve needs that: a surface is graded at the read from its
+stored calibration, and a forward ladder has no measure of its own. The
+product owner split the stored measures of a curve into their own task and
+pull request on 2026-12-07, so this task joins the inputs and the propagation
+to the read.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -78,12 +84,72 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5475][#5475]] | [marketdata] State what each produced object reads and inherits |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Two sets of one subject and party take the health of the first and the name of the last | =produced_object_reader.cpp= | Accepted | Round 1 of pull request 5475. The test with a sound set and a faulty set showed the faulty set reported green. Each set keeps the grade of its own measures; the first states the inputs and is the one a reader inherits from. |
+| 2 | An object reads the set of its input in use now, so the screen must tell the two grades apart | the web tasks | No change | The web task states both grades on the Dashboard tab. |
+| 3 | An input with no set in use is named by its subject, which for a curve is an identifier | =produced_object_reader.cpp= | Declined here | The read holds no name for a subject with no set in use. The screen labels such an input, and the task that stores the measures of a curve looks the name up, because it changes the same read. |
+| 4 | One comment line is too long | =produced_object_reader.hpp= | Accepted | Wrapped. |
+| 5 | The four statements must answer the same columns and nothing says how many | =produced_object_reader.cpp= | Accepted | The comment states the fifteen columns and what the last two are. |
+| 6 | Every kind is read for every request | =produced_object_reader.cpp= | No change | The read is bounded for each kind. |
+| 7 | No test of an amber object with a red input | =app_health_propagation_tests.cpp= | No change | The test exists: an object keeps its own grade beside the worse grade it inherits. |
 
 * Result
+
+The list of the produced objects now states what each object reads and what it
+inherits.
+
+- *The inputs.* A forward ladder reads two curves, which its publish record
+  names. An FX volatility surface reads one forward ladder, which its
+  calibration names. An interest rate volatility surface names no curve in the
+  store, and a curve reads no produced object.
+- *An input is a subject and not a publish.* A ladder names the curve publish
+  it was built from, and a newer publish replaces that one. The read follows
+  the publish to the subject of the curve, so the ladder inherits from the set
+  of the curve that is in use now. A subject with no set in use is a red
+  source under =not_built=.
+- *The read.* Every kind the caller may read is read whatever the request
+  filters, because an object of one kind inherits from an object of another.
+  The objects are then graded, propagated, filtered and paged.
+- *The wire.* An object states =own_health=, =health= as the grade a person
+  can trust it by, =inputs=, and =inherited=: each issue with its source, its
+  measure, its grade and its chain. Health is =none= only when the object
+  states no measure and inherits nothing.
+- *Permissions.* An input of a kind the caller may not read is left out. It is
+  not shown, and it is not read as an input that was not built.
+
+Proved on a provisioned Acme tenant, as its tenant administrator, through the
+shell command, on the rebuilt service:
+
+| Read | Answer |
+|------+--------|
+| every object | 452 |
+| forward ladders | 156; the ladder AUD/CAD names its two curves, AUD-AONIA and CAD-CORRA, both in use |
+| the surface EURUSD_SSVI | green on both grades; it names the ladder EUR/USD, in use |
+| health green | 144 |
+| health none | 308 |
+| health red, health amber | 0 and 0 |
+
+No object is red, so every input the store names resolved to a set in use: an
+input that did not resolve would make its reader red. No fault exists on Acme
+to inherit, so an inherited issue is proved by unit tests only.
+
+The local gate passed on the change as raised: 21 checks of the classes cpp,
+docs, modeling, services and web.
+
+The unit tests pass: 62 cases and 355 assertions of the four health suites.
+Four of them are the join: a chain of three levels through the read, an input
+of another party, an input of a kind the caller may not read, and two sets of
+one subject.
+
+Two limits stand.
+
+- *A curve states no measure*, so nothing can be inherited from a curve until
+  the task Store the measures of a curve with its build lands.
+- *An object reads the set of its input that is in use now*, and not the set
+  it was built from. A ladder built before its curve was republished takes the
+  health of the newer curve.

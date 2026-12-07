@@ -26,6 +26,11 @@ object is read, from what the build stored, and is not stored itself: a change
 of the grading rule then changes every answer at once. A kind whose build
 states no measure yet answers the health =none=.
 
+An object is no healthier than the produced objects it reads. It states two
+grades: its own, from its measures, and the grade a person can trust it by,
+which is the worse of its own and of every fault it inherits. Each inherited
+issue names the object in which the fault arose.
+
 * Includes
 
 #+begin_src cpp :name includes
@@ -112,6 +117,124 @@ states no measure yet answers the health =none=.
  */
 #+end_src
 
+** produced_series
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series a set was written to. Both fields are empty for a kind that writes none.
+ */
+#+end_src
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address of the series.
+ */
+#+end_src
+
+** produced_object_ref
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name of another produced object, with what a screen needs to open it.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** subject_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name a person knows the object by. The subject where the object has no set
+ * in use.
+ */
+#+end_src
+
+*** in_use
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the object has a set in use. An input with none makes its readers red.
+ */
+#+end_src
+
+** produced_inherited_issue
+
+#+begin_src cpp :name comment
+/**
+ * @brief A fault an object takes from an object it reads, with where the fault arose.
+ */
+#+end_src
+
+*** source
+:PROPERTIES:
+:cpp_type: produced_object_ref
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The object in which the fault arose, which is the one to repair.
+ */
+#+end_src
+
+*** measure
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The measure of the source that is not green, or `not_built`.
+ */
+#+end_src
+
+*** grade
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** chain
+:PROPERTIES:
+:cpp_type: std::vector<produced_object_ref>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shortest path from the object to the source: it starts at the input the
+ * object reads and ends at the source.
+ */
+#+end_src
+
 ** produced_object
 
 #+begin_src cpp :name comment
@@ -192,25 +315,14 @@ states no measure yet answers the health =none=.
  */
 #+end_src
 
-*** output_series_id
+*** series
 :PROPERTIES:
-:cpp_type: std::string
+:cpp_type: produced_series
 :END:
 
 #+begin_src cpp :name comment
 /**
- * @brief The series the set was written to. Empty for a kind that writes none.
- */
-#+end_src
-
-*** series_uri
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The address of that series, so a screen links the stored data.
+ * @brief The series the set was written to, so a screen links the stored data.
  */
 #+end_src
 
@@ -243,7 +355,20 @@ states no measure yet answers the health =none=.
 
 #+begin_src cpp :name comment
 /**
- * @brief `green`, `amber` or `red`, the worst grade of the measures. `none` when the build
+ * @brief How far a person can trust the object: `green`, `amber` or `red`, the worse of
+ * its own grade and of every issue it inherits. `none` when the build states no measure
+ * and the object inherits nothing.
+ */
+#+end_src
+
+*** own_health
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The grade of the object's own build, from its measures. `none` when the build
  * states no measure.
  */
 #+end_src
@@ -252,6 +377,28 @@ states no measure yet answers the health =none=.
 :PROPERTIES:
 :cpp_type: std::vector<produced_measure>
 :END:
+
+*** inputs
+:PROPERTIES:
+:cpp_type: std::vector<produced_object_ref>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The produced objects the object reads.
+ */
+#+end_src
+
+*** inherited
+:PROPERTIES:
+:cpp_type: std::vector<produced_inherited_issue>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The faults the object takes from what it reads, at any depth.
+ */
+#+end_src
 
 ** list_produced_objects_request
 :PROPERTIES:

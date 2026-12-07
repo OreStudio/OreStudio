@@ -20,6 +20,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp"
+#include "ores.marketdata.service/app/health_propagation.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
@@ -63,6 +64,8 @@ constexpr std::size_t col_max_error = 9;
 constexpr std::size_t col_fits = 10;
 constexpr std::size_t col_violations = 11;
 constexpr std::size_t col_missing = 12;
+constexpr std::size_t col_first_input = 13;
+constexpr std::size_t col_second_input = 14;
 
 /// The most sets in use one read grades. A read that reaches it is refused,
 /// because a page cut from part of the sets states a total that is not true.
@@ -76,13 +79,15 @@ constexpr std::string_view health_none = "none";
 /**
  * @brief The statement that reads the sets in use of one kind.
  *
- * Every statement answers the same columns. A set is in use when it is
- * published and neither superseded nor withdrawn.
+ * Every statement answers the same fifteen columns, in the order of the column
+ * constants above. The last two are the subjects of the produced objects the
+ * set reads, and a kind that reads none answers them empty. A set is in use
+ * when it is published and neither superseded nor withdrawn.
  */
 constexpr const char* curve_sql =
     "select coalesce(b.name, s.oresmd_uri, ''), cp.bootstrap_config_id::text, cp.id::text,"
     " cp.party_id::text, cp.output_series_id::text, coalesce(s.oresmd_uri, ''),"
-    " cp.as_of::text, cp.published_at::text, '', '', '', '', ''"
+    " cp.as_of::text, cp.published_at::text, '', '', '', '', '', '', ''"
     " from ores_marketdata_curve_publishes_tbl cp"
     " left join ores_marketdata_market_series_tbl s"
     "   on s.tenant_id = cp.tenant_id and s.id = cp.output_series_id"
@@ -99,7 +104,11 @@ constexpr const char* curve_sql =
 
 constexpr const char* fx_forward_sql =
     "select fp.pair_code, fp.pair_code, fp.id::text, fp.party_id::text, '', '',"
-    " fp.as_of::text, fp.published_at::text, '', '', '', '', ''"
+    " fp.as_of::text, fp.published_at::text, '', '', '', '', '',"
+    " coalesce((select c.bootstrap_config_id::text from ores_marketdata_curve_publishes_tbl c"
+    "   where c.tenant_id = fp.tenant_id and c.id = fp.base_curve_publish_id limit 1), ''),"
+    " coalesce((select c.bootstrap_config_id::text from ores_marketdata_curve_publishes_tbl c"
+    "   where c.tenant_id = fp.tenant_id and c.id = fp.quote_curve_publish_id limit 1), '')"
     " from ores_marketdata_fx_forward_publishes_tbl fp"
     " where fp.tenant_id = $1::uuid"
     "   and fp.valid_to = ores_utility_infinity_timestamp_fn()"
@@ -113,7 +122,9 @@ constexpr const char* fx_vol_surface_sql =
     " sp.output_series_id::text, coalesce(s.oresmd_uri, ''), sp.as_of::text,"
     " sp.published_at::text, sp.converged::text, sp.max_abs_error::text,"
     " coalesce(c.pillar_fits::text, ''), coalesce(c.violations::text, ''),"
-    " coalesce(c.missing_pillars::text, '')"
+    " coalesce(c.missing_pillars::text, ''),"
+    " coalesce((select f.pair_code from ores_marketdata_fx_forward_publishes_tbl f"
+    "   where f.tenant_id = sp.tenant_id and f.id = c.forward_publish_id limit 1), ''), ''"
     " from ores_marketdata_fx_vol_surface_publishes_tbl sp"
     " left join ores_refdata_fx_vol_surface_blueprints_tbl b"
     "   on b.tenant_id = sp.tenant_id and b.id = sp.blueprint_id"
@@ -136,7 +147,7 @@ constexpr const char* ir_vol_surface_sql =
     " sp.output_series_id::text, coalesce(s.oresmd_uri, ''), sp.as_of::text,"
     " sp.published_at::text, '', sp.max_cell_error::text,"
     " coalesce(c.cell_fits::text, ''), coalesce(c.violations::text, ''),"
-    " coalesce(c.missing_cells::text, '')"
+    " coalesce(c.missing_cells::text, ''), '', ''"
     " from ores_marketdata_ir_vol_surface_publishes_tbl sp"
     " left join ores_refdata_ir_vol_surface_blueprints_tbl b"
     "   on b.tenant_id = sp.tenant_id and b.id = sp.blueprint_id"
@@ -180,6 +191,36 @@ std::chrono::system_clock::time_point instant_at(const row& r, std::size_t colum
     return ores::platform::time::datetime::from_db_string(value);
 }
 
+/**
+ * The kind of produced object a kind reads: a forward ladder reads curves, and
+ * an FX volatility surface reads a forward ladder. The other kinds store no
+ * produced input.
+ */
+std::optional<derived_kind> input_kind_of(derived_kind kind) {
+    if (kind == derived_kind::fx_forward)
+        return derived_kind::curve;
+    if (kind == derived_kind::fx_vol_surface)
+        return derived_kind::fx_forward;
+    return std::nullopt;
+}
+
+std::vector<produced_object_facts::input> inputs_of(derived_kind kind, const row& r) {
+    std::vector<produced_object_facts::input> inputs;
+    const auto input_kind = input_kind_of(kind);
+    if (!input_kind)
+        return inputs;
+    for (const auto column : {col_first_input, col_second_input}) {
+        auto subject = text_at(r, column);
+        const bool stated = !subject.empty();
+        const bool repeated =
+            std::ranges::find(inputs, subject, &produced_object_facts::input::subject_id) !=
+            inputs.end();
+        if (stated && !repeated)
+            inputs.push_back({.kind = *input_kind, .subject_id = std::move(subject)});
+    }
+    return inputs;
+}
+
 produced_object_facts facts_of(derived_kind kind, const row& r) {
     const auto max_error = text_at(r, col_max_error);
     const auto converged = text_at(r, col_converged);
@@ -196,7 +237,22 @@ produced_object_facts facts_of(derived_kind kind, const row& r) {
             .max_error = max_error.empty() ? 0.0 : std::stod(max_error),
             .fits = text_at(r, col_fits),
             .violations = text_at(r, col_violations),
-            .missing = text_at(r, col_missing)};
+            .missing = text_at(r, col_missing),
+            .inputs = inputs_of(kind, r)};
+}
+
+/// The name a produced object is known by among the objects of a tenant.
+std::string key_of(derived_kind kind, const std::string& party_id, const std::string& subject_id) {
+    return std::string(produced_kind_code(kind)) + "|" + party_id + "|" + subject_id;
+}
+
+build_measure measure_of(const messaging::produced_measure& measure) {
+    health_grade grade = health_grade::green;
+    if (measure.grade == "amber")
+        grade = health_grade::amber;
+    else if (measure.grade == "red")
+        grade = health_grade::red;
+    return {.code = measure.code, .grade = grade};
 }
 
 std::vector<messaging::produced_measure> measures_of(const build_health& health) {
@@ -334,17 +390,88 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
     object.subject_id = facts.subject_id;
     object.publish_id = facts.publish_id;
     object.party_id = facts.party_id;
-    object.output_series_id = facts.output_series_id;
-    object.series_uri = facts.series_uri;
+    object.series = {.id = facts.output_series_id, .uri = facts.series_uri};
     object.as_of = facts.as_of;
     object.built_at = facts.built_at;
 
     const auto health = produced_objects::health_of(facts);
-    object.health =
+    object.own_health =
         health ? std::string(to_string(health->grade)) : std::string(produced_objects::health_none);
+    object.health = object.own_health;
     if (health)
         object.measures = produced_objects::measures_of(*health);
     return object;
+}
+
+std::vector<messaging::produced_object>
+produced_objects_of(std::span<const produced_object_facts> facts,
+                    std::span<const derived_kind> readable_kinds) {
+    std::vector<messaging::produced_object> objects;
+    objects.reserve(facts.size());
+    std::vector<health_node> nodes;
+    std::map<std::string, messaging::produced_object_ref> ref_of;
+    std::map<std::string, std::size_t> node_of;
+    std::vector<std::string> keys;
+
+    for (const auto& fact : facts) {
+        auto object = produced_object_of(fact);
+        auto key = produced_objects::key_of(fact.kind, fact.party_id, fact.subject_id);
+        if (node_of.emplace(key, nodes.size()).second) {
+            ref_of.insert_or_assign(key,
+                                    messaging::produced_object_ref{.kind = object.kind,
+                                                                   .subject_id = fact.subject_id,
+                                                                   .party_id = fact.party_id,
+                                                                   .name = fact.name,
+                                                                   .in_use = true});
+            health_node node{.id = key, .name = fact.name};
+            for (const auto& measure : object.measures)
+                node.measures.push_back(produced_objects::measure_of(measure));
+            for (const auto& input : fact.inputs) {
+                if (std::ranges::find(readable_kinds, input.kind) == readable_kinds.end())
+                    continue;
+                auto input_key =
+                    produced_objects::key_of(input.kind, fact.party_id, input.subject_id);
+                ref_of.try_emplace(input_key,
+                                   messaging::produced_object_ref{
+                                       .kind = std::string(produced_kind_code(input.kind)),
+                                       .subject_id = input.subject_id,
+                                       .party_id = fact.party_id,
+                                       .name = input.subject_id,
+                                       .in_use = false});
+                node.inputs.push_back(std::move(input_key));
+            }
+            nodes.push_back(std::move(node));
+        }
+        keys.push_back(std::move(key));
+        objects.push_back(std::move(object));
+    }
+
+    const auto propagated = propagate_health(nodes);
+    for (std::size_t i = 0; i < objects.size(); ++i) {
+        const auto at = node_of.at(keys[i]);
+        const auto& health = propagated.objects[at];
+        auto& object = objects[i];
+        for (const auto& input : nodes[at].inputs)
+            object.inputs.push_back(ref_of.at(input));
+        for (const auto& issue : health.inherited) {
+            messaging::produced_inherited_issue inherited{.source = ref_of.at(issue.source_id),
+                                                          .measure = issue.measure,
+                                                          .grade =
+                                                              std::string(to_string(issue.grade))};
+            for (const auto& step : issue.chain)
+                inherited.chain.push_back(ref_of.at(step));
+            object.inherited.push_back(std::move(inherited));
+        }
+        health_grade trusted = health_grade::green;
+        for (const auto& measure : object.measures)
+            trusted = std::max(trusted, produced_objects::measure_of(measure).grade);
+        for (const auto& issue : health.inherited)
+            trusted = std::max(trusted, issue.grade);
+        const bool states_nothing = object.measures.empty() && object.inherited.empty();
+        object.health = states_nothing ? std::string(produced_objects::health_none) :
+                                         std::string(to_string(trusted));
+    }
+    return objects;
 }
 
 messaging::list_produced_objects_response
@@ -395,12 +522,8 @@ list_produced_objects(const ores::database::context& ctx,
     const std::vector<std::optional<std::string>> params{
         ctx.tenant_id().to_string(), party, std::to_string(produced_objects::read_bound)};
 
-    std::vector<messaging::produced_object> objects;
+    std::vector<produced_object_facts> facts;
     for (const auto kind : readable_kinds) {
-        if (!request.kind.empty() && request.kind != produced_kind_code(kind))
-            continue;
-        if (!request.asset_class.empty() && request.asset_class != produced_asset_class(kind))
-            continue;
         const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
             ctx,
             produced_objects::sql_of(kind),
@@ -412,9 +535,10 @@ list_produced_objects(const ores::database::context& ctx,
                                      std::string(produced_kind_code(kind)) +
                                      " sets in use than one read grades; name a party");
         for (const auto& r : rows)
-            objects.push_back(produced_object_of(produced_objects::facts_of(kind, r)));
+            facts.push_back(produced_objects::facts_of(kind, r));
     }
 
+    auto objects = produced_objects_of(facts, readable_kinds);
     auto response = page_of_produced_objects(std::move(objects), request);
     produced_objects::name_parties(ctx, response.objects);
     ORES_LOG_SEV(produced_objects::produced_object_reader_lg(), debug)

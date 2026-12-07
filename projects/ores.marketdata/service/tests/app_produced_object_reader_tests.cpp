@@ -225,3 +225,125 @@ TEST_CASE("a page holds at most five hundred objects whatever the request asks",
     CHECK(response.total == 600);
     CHECK(response.objects.size() == 500);
 }
+
+TEST_CASE("a surface takes the fault of the ladder it reads, and names the surface at fault",
+          produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> every_kind{derived_kind::curve,
+                                               derived_kind::fx_forward,
+                                               derived_kind::fx_vol_surface,
+                                               derived_kind::ir_vol_surface};
+    auto faulty = fx_surface_facts(
+        {{.kind = "butterfly", .expiry = "1W", .description = "negative density"}});
+    faulty.subject_id = "blueprint-a";
+    faulty.party_id = "party-1";
+
+    produced_object_facts curve{.kind = derived_kind::curve,
+                                .name = "USD-SOFR",
+                                .subject_id = "config-usd",
+                                .party_id = "party-1"};
+    produced_object_facts ladder{
+        .kind = derived_kind::fx_forward,
+        .name = "EUR/USD",
+        .subject_id = "EUR/USD",
+        .party_id = "party-1",
+        .inputs = {{.kind = derived_kind::curve, .subject_id = "config-usd"},
+                   {.kind = derived_kind::curve, .subject_id = "config-eur"}}};
+    auto surface = fx_surface_facts();
+    surface.name = "EURUSD_SSVI";
+    surface.subject_id = "blueprint-b";
+    surface.party_id = "party-1";
+    surface.inputs = {{.kind = derived_kind::fx_forward, .subject_id = "EUR/USD"}};
+
+    const std::vector<produced_object_facts> facts{faulty, curve, ladder, surface};
+    const auto objects = produced_objects_of(facts, every_kind);
+    REQUIRE(objects.size() == 4);
+
+    CHECK(objects[0].health == "red");
+    CHECK(objects[0].own_health == "red");
+    CHECK(objects[0].inherited.empty());
+
+    CHECK(objects[1].health == "none");
+    CHECK(objects[1].own_health == "none");
+
+    const auto& read_ladder = objects[2];
+    CHECK(read_ladder.own_health == "none");
+    CHECK(read_ladder.health == "red");
+    REQUIRE(read_ladder.inputs.size() == 2);
+    CHECK(read_ladder.inputs[0].name == "USD-SOFR");
+    CHECK(read_ladder.inputs[0].in_use);
+    CHECK(read_ladder.inputs[1].name == "config-eur");
+    CHECK_FALSE(read_ladder.inputs[1].in_use);
+    REQUIRE(read_ladder.inherited.size() == 1);
+    CHECK(read_ladder.inherited.front().measure == "not_built");
+    CHECK(read_ladder.inherited.front().source.subject_id == "config-eur");
+
+    const auto& read_surface = objects[3];
+    CHECK(read_surface.own_health == "green");
+    CHECK(read_surface.health == "red");
+    REQUIRE(read_surface.inherited.size() == 1);
+    const auto& issue = read_surface.inherited.front();
+    CHECK(issue.source.kind == "curve");
+    CHECK(issue.source.subject_id == "config-eur");
+    REQUIRE(issue.chain.size() == 2);
+    CHECK(issue.chain[0].name == "EUR/USD");
+    CHECK(issue.chain[1].subject_id == "config-eur");
+}
+
+TEST_CASE("an input of another party is not the input of an object", produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{derived_kind::curve, derived_kind::fx_forward};
+    const std::vector<produced_object_facts> facts{
+        {.kind = derived_kind::curve,
+         .name = "USD-SOFR",
+         .subject_id = "config-usd",
+         .party_id = "party-2"},
+        {.kind = derived_kind::fx_forward,
+         .name = "EUR/USD",
+         .subject_id = "EUR/USD",
+         .party_id = "party-1",
+         .inputs = {{.kind = derived_kind::curve, .subject_id = "config-usd"}}}};
+    const auto objects = produced_objects_of(facts, kinds);
+
+    CHECK(objects[1].health == "red");
+    REQUIRE(objects[1].inputs.size() == 1);
+    CHECK_FALSE(objects[1].inputs.front().in_use);
+}
+
+TEST_CASE("an input of a kind the caller may not read is left out, and is not read as a fault",
+          produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{derived_kind::fx_forward};
+    const std::vector<produced_object_facts> facts{
+        {.kind = derived_kind::fx_forward,
+         .name = "EUR/USD",
+         .subject_id = "EUR/USD",
+         .party_id = "party-1",
+         .inputs = {{.kind = derived_kind::curve, .subject_id = "config-usd"}}}};
+    const auto objects = produced_objects_of(facts, kinds);
+
+    REQUIRE(objects.size() == 1);
+    CHECK(objects.front().health == "none");
+    CHECK(objects.front().inputs.empty());
+    CHECK(objects.front().inherited.empty());
+}
+
+TEST_CASE("two sets of one subject and party are both answered, each with its own grade",
+          produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{derived_kind::fx_vol_surface};
+    auto first = fx_surface_facts();
+    first.subject_id = "blueprint-a";
+    first.publish_id = "one";
+    auto second = fx_surface_facts(
+        {{.kind = "butterfly", .expiry = "1W", .description = "negative density"}});
+    second.subject_id = "blueprint-a";
+    second.publish_id = "two";
+    const std::vector<produced_object_facts> facts{first, second};
+    const auto objects = produced_objects_of(facts, kinds);
+
+    REQUIRE(objects.size() == 2);
+    CHECK(objects[0].health == "green");
+    CHECK(objects[1].own_health == "red");
+    CHECK(objects[1].health == "red");
+}

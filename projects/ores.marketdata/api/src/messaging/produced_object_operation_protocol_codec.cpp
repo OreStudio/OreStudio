@@ -49,6 +49,70 @@ wire_traits<ores::marketdata::messaging::produced_measure>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::produced_measure>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::produced_series>::write_json(
+    const ores::marketdata::messaging::produced_series& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_series
+wire_traits<ores::marketdata::messaging::produced_series>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_series>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_series>::write_msgpack(
+    const ores::marketdata::messaging::produced_series& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_series
+wire_traits<ores::marketdata::messaging::produced_series>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_series>(data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_object_ref>::write_json(
+    const ores::marketdata::messaging::produced_object_ref& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_object_ref
+wire_traits<ores::marketdata::messaging::produced_object_ref>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_object_ref>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_object_ref>::write_msgpack(
+    const ores::marketdata::messaging::produced_object_ref& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_object_ref
+wire_traits<ores::marketdata::messaging::produced_object_ref>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_object_ref>(data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_inherited_issue>::write_json(
+    const ores::marketdata::messaging::produced_inherited_issue& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_inherited_issue
+wire_traits<ores::marketdata::messaging::produced_inherited_issue>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_inherited_issue>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_inherited_issue>::write_msgpack(
+    const ores::marketdata::messaging::produced_inherited_issue& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_inherited_issue
+wire_traits<ores::marketdata::messaging::produced_inherited_issue>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_inherited_issue>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::produced_object>::write_json(
     const ores::marketdata::messaging::produced_object& v) {
     return object::write_json(v);

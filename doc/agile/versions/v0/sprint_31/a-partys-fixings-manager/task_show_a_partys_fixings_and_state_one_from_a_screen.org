@@ -113,7 +113,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| pgTAP cases of the party fixing suite | 24, 7 of them the list's, all passing on a database rebuilt from the branch | =run_tests.sh test/marketdata_party_fixing_test.sql= | ffbccc4c8d |
+| Whether the list's cases bite | four probes, each a copy of the function with one rule removed: no approval ordering fails cases 14, 15, 18 and 19; no party scope fails 16 and 17; an approved withdrawal ignored fails 20 to 22; no day filter fails 8, 10 and 13 | the same suite against each probe | 6f324706a6 |
+| C++ cases of the party fixing acts and list | 16 cases and 147 assertions, 4 cases the list's, all passing | =ores.marketdata.service.tests "[party_fixing_list],[party_fixing_statement],[party_fixing_withdrawal]"= | ffbccc4c8d |
+| Route cases | 4 cases and 99 assertions, all passing | =ores.http.marketdata.tests "[party_fixing_routes]"= | 71053ba23e |
+| The routes against the running service, as the tenant administrator in ACME Corporation UK plc | list empty, 200; two statements of one day, 200 each; list reads the later =in_force= and the earlier =overridden=; withdrawal of the later, 200; list reads it =out_of_force= and the earlier =in_force=; a second withdrawal, 422 with the service's sentence; a value that is not a number, 422 with the service's sentence; no explanation, 400; another party's id, an empty list | =curl= with the session cookie, =X-Ores-Request= and =Origin= | ffbccc4c8d |
+| How those requests were approved | by policy: the Acme tenant does not enforce approvals, and each request's decision says so | =select= on the requests and their decisions | ffbccc4c8d |
+| What a fresh database made of the first list function | refused: a body in SQL is read at creation, before the inbox's tables exist | =compass db recreate= | 71053ba23e |
 
 * Notes
 

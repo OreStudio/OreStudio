@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fixings manager — what a party's trades fix on</title>
+<link rel="stylesheet" href="manager.css">
+</head>
+<body>
+
+<!--
+  PROTOTYPE. Throwaway. Mock data, no backend, no build step.
+
+  The party's fixings manager, first tab: the fixings a party stated, the state
+  each stands in, and the two acts a person takes from here: state a fixing, and
+  ask for an authorised one to leave force. The second person decides in the
+  inbox, never on this page.
+-->
+
+<div class="proto-bar">
+  <span><b>Prototype</b> · throwaway · mock data, no server</span>
+  <a href="../fixings-manager.org">the design note</a>
+  <a href="../index.org">trades prototypes</a>
+  <span class="seg" id="who"></span>
+  <a href="?state=empty">empty</a>
+  <a href="?">reset</a>
+</div>
+
+<header class="page">
+  <div class="crumbs"><a href="#">Trades</a> / Fixings manager</div>
+  <div class="title-row">
+    <h1>Fixings manager</h1>
+    <span class="lead">what this party decided its trades fix on, where the platform stated no day or the trade's terms name another value</span>
+    <span class="actions">
+      <span class="badge" id="party"></span>
+      <button class="act primary" id="state">State a fixing</button>
+    </span>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true">Fixings <span class="q">what the party stated</span></button>
+    <button role="tab" disabled>Trades affected <span class="q">later</span></button>
+    <button role="tab" disabled>Controls <span class="q">later</span></button>
+  </div>
+</header>
+
+<main>
+  <div class="notice" id="waits" hidden></div>
+  <div class="dialog" id="dialog" hidden></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Fixings</h2>
+      <p id="sub"></p>
+      <span class="filters" id="filters"></span>
+      <input id="search" placeholder="Find an index, a pair, a person">
+    </div>
+    <table class="list" id="rows">
+      <thead><tr>
+        <th>Fixing</th><th>Day</th><th class="num">Party's value</th><th class="num">Platform's value</th>
+        <th>State</th><th>Stated</th><th>Reason</th><th class="acts"></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="card-body legend" id="legend"></div>
+  </section>
+
+  <section class="card" id="one" hidden>
+    <div class="card-head">
+      <h2 id="one-title"></h2><p id="one-sub"></p>
+      <span class="filters"><button class="act" id="one-close">Close</button></span>
+    </div>
+    <div class="card-body two" id="one-body"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>The days your trades require</h2><p>not listed yet</p></div>
+    <div class="card-body muted">
+      This list will name every day a live trade of the party fixes on, and mark the days no
+      fixing answers. It waits on the schedule engine: today no trade states a fixing schedule
+      the platform can read, so a person names the day in <b>State a fixing</b>.
+    </div>
+  </section>
+</main>
+
+<script src="prototype.js"></script>
+</body>
+</html>

@@ -34,6 +34,7 @@ journeys to decide the cards and the workflows on the page.
 | [[id:65B02BD9-4633-490C-B8A3-F5680067054B][Export a portfolio to ORE]] | operations | Write trades out as the portfolio the engine reads |
 | [[id:D763A432-443A-4CE1-BC00-75D4A9970EDF][Record a lifecycle event on a trade]] | operations | Record an exercise, a termination or a novation |
 | [[id:3899F17C-232B-408C-B667-FA5C630BB71B][Group trades into a structure]] | trader | Hold several trades as one deal |
+| [[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] | operations | State the fixing a day requires, have a second person authorise it, and take an authorised one out of force |
 
 * Prototypes
 

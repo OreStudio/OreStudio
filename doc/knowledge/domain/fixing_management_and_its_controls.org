@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :domain:fixing:operations:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-12-07
 
 * Summary
 
@@ -85,26 +85,31 @@ observations, with the publisher and the value of each series' latest day, and
 a page per item that states every day the store holds; see
 [[id:DC6F4D69-5E3E-4562-9503-88C74329FF1E][Show the FX and IR fixings on a fixings screen]].
 
-The party's own statement of a day exists beside it. A day the source never
-stated is the party's to state, with a value, a reason and an explanation, and
-to release again; the day then reads beside the published days under a source
-of its own, so no reader takes it for one the run computed.
+The party fixing exists, with its authorisation. A party's operations state the
+value a day fixes at, with a reason and an explanation, and the statement is the
+detail of an approval request: it is in force while that request is approved,
+and a person who did not state it must approve it. A later statement of the same
+day overrides an earlier one, and an authorised fixing leaves force through a
+withdrawal a second person approves. The platform's observation is read beside
+it and never written. A tenant that does not enforce approvals has its requests
+approved by its policy as they are raised, and the request records that; in such
+a tenant no second person reads a fixing. See
+[[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]].
 
-That statement carries no authorisation, and the difference from the process
-above is the gap this page records rather than a design it endorses. The walk
-of this page asks that an entry a second person has not authorised does not fix
-a trade; the shipped row is written straight to the store, and the read a
-valuation takes selects no approval, so a stated day fixes a trade as soon as
-its writer can write one. The writer is the party's own operations, which now
-holds the fixing write permission; nothing else stands between the two.
+An older statement of a day exists beside it, and it carries no authorisation.
+It writes the day into the series under a source of the party's own, so the day
+reads beside the published days, and the read a valuation takes selects no
+approval: a day stated that way fixes a trade as soon as its writer can write
+one. The two acts answer the same need under different controls, and this page
+records the older one as a gap rather than a design it endorses.
 
-The manager as this page describes it is not yet built. Authorising a fixing,
-keying over a published value, and the control reports all belong to the party
-fixing, which does not exist: the store holds one row per (party, index, day)
-and no status, no override and no record of trades. The listing of the days a
-party's trades float on waits on a join from a leg's fixing schedule, which the
-trading store already holds, to the series of the item it fixes on; today an
-operator names the day from the item's own page.
+The manager's screen is not yet built. Its first tab, the party's statements and
+the state of each, is argued by the journey
+[[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] and its prototype. The trades a fixing
+affects and the control reports are not designed. The listing of the days a
+party's trades float on exists as a read over a leg's fixing schedule, and it
+lists no day for the trades the store holds, because no leg states a fixing
+schedule yet; an operator names the day.
 
 * See also
 

@@ -1,0 +1,133 @@
+:PROPERTIES:
+:ID: 1496EB24-A331-4987-960C-8217E26232C2
+:END:
+#+title: Fixings manager prototype
+#+description: The first tab of a party's fixings manager: the fixings the party stated, the state each stands in, the platform's own value beside it, and the two acts a person takes from the page, with the second person's decision left to the inbox.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:trading:fixings:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+| Item          | Where |
+|---------------+-------|
+| Prototype     | [[file:fixings-manager/][the prototype]] |
+| Design note   | this page |
+| Group         | [[file:index.org][Trades prototypes]] |
+| Journey       | [[id:B1A55B3F-6DC3-49CD-9757-9FB49F2B7295][Decide what a party's trades fix on]] |
+| Screens       | [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] |
+| Review        | none |
+| Sign-off      | waits on the owner |
+
+* Summary
+
+A party can state the fixing a day requires, a second person can authorise it,
+and an authorised fixing can be taken out of force. All of it is reached through
+the shell. This prototype argues the screen: one list of what the party stated,
+the state each statement stands in, and two acts.
+
+It is the first of the three tabs the manager has. The tab of the trades a
+fixing affects and the tab of the control reports are drawn as tabs and not
+built.
+
+#+ATTR_HTML: :class hug-leading
+| Surface | Question | Reads |
+|---------+----------+-------|
+| Fixings (list) | What did this party decide its trades fix on, and is each decision in force? | one row per statement: the fixing, the day, the party's value, the platform's value, the state, who stated it and why |
+| A row | What happened to this statement? | the explanation, what the trades read for the day, and the acts in the order they happened |
+| State a fixing | What value does the party fix this day at? | the fixing, the day, the value, a reason and an explanation |
+| Withdraw | Why does this fixing leave force? | a reason and an explanation |
+
+* What this is not
+
+This is not the system view. *Fixing observations* states what the sources
+published and offers no act. This page is where a party decides, and its
+decision reaches the party's trades alone. The page reads the platform's value
+and shows it beside the party's, and it never writes it.
+
+This is not where the second person decides. The page asks; the inbox answers.
+A person who opens a request from a row lands in the inbox, where the request
+states the fixing it details. The page draws no Approve button, because a
+second place to approve is a second place to get the four-eyes rule wrong.
+
+* What it argues
+
+- *The grain is the statement.* One row is one statement, and the request that
+  states it is its identity. A day stated twice is two rows, one in force and
+  one overridden, so the history of a day is read on the page and not in an
+  audit screen.
+- *The state is one word, and the page says what the trades read.* The word
+  comes from the read the valuation uses, so the page cannot say in force for a
+  value a valuation would not read. The row's detail says in a sentence what
+  the trades read for the day now.
+- *The platform's value sits beside the party's.* A person who overrides the
+  platform sees what they override. A day the platform never stated reads
+  =no day=.
+- *The dialog says what will happen before the person asks.* It states whether
+  the platform holds the day, that the value reaches this party's trades only,
+  and that the platform's value is not changed.
+- *A refusal is the service's sentence.* A day with a statement that waits
+  refuses a second one, and the refusal names the request that waits.
+- *Withdraw is offered on a fixing in force, and nowhere else.* A statement
+  that waits is taken back in the inbox, by the person who made it.
+- *A waiting withdrawal is shown beside a fixing that is still in force.* The
+  fixing does not leave force when a person asks.
+- *Out of force and taken back are two words.* A fixing a withdrawal ended reads
+  =Out of force=. A statement its maker took back before a decision reads
+  =Taken back=. The inbox calls the second one withdrawn, and the page does not
+  use one word for both.
+
+* What it asks
+
+The owner decides these at the sign-off.
+
+1. *Where the screen lives.* The prototype puts it under *Trades*, as
+   [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] says: under the party's own
+   work, beside the trades it fixes. The other candidate is *Operations*, beside
+   the authorisation queue, because the actor is the party's operations.
+2. *Whether the fixing is picked or pasted.* The dialog offers the fixing
+   series the platform holds. A fixing the platform holds no series for needs
+   its address typed, and the prototype does not draw that.
+3. *Whether the page shows statements that never came into force.* Declined and
+   taken-back statements are rows, under the *Ended* filter. They could be left
+   to the inbox.
+
+4. *What the page says in a tenant that does not enforce approvals.* There the
+   system approves a request as it is raised, and the request records that the
+   tenant's policy did so. A statement is in force at once and no second person
+   reads it. The Acme demonstration tenant runs this way. The prototype does
+   not draw the case; the screen should say =In force, by the tenant's policy=
+   so that nobody takes it for a second pair of eyes.
+
+* What is fake
+
+- The rows, the people and the party are mock data. The acts change the rows in
+  memory and nothing leaves the page.
+- *The platform's value beside each row.* The list the service answers does
+  not carry it yet. The read of one day does, so the list needs one column
+  more.
+- *The acts in order.* The row's detail draws who authorised, who replaced and
+  who withdrew. The list carries the instant of the authorisation and the
+  withdrawal's request; the names are the inbox's and are not read yet.
+- *The days the trades require.* The section at the foot of the page is a
+  statement and not a list: no trade states a fixing schedule the platform can
+  read, so the list waits on the schedule engine.
+- The reasons are the seeded change reasons of the fixing category, by their
+  real codes.
+
+* States and addresses
+
+- States :: =ok=, =empty= (a party that stated nothing), each state of a row
+- Address :: =?state=empty=, =?show=waiting|in_force|ended=, =?find==, =?as=maker|checker=
+- Source :: =doc/prototypes/trades/fixings-manager/index.html=
+
+The prototype holds its own stylesheet, =manager.css=, taken from the fixing
+observations prototype so the two fixing screens read alike. It does not use
+the script of mock data the other trades prototypes share, because it draws no
+trade.
+
+* See also
+
+- [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] — the four surfaces and the three tabs.
+- [[id:B5CA0D8F-D9C5-4F09-ABD7-7ED6F0FEF1A5][Fixing management and its controls]] — what the manager lists.
+- [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] — the story this prototype serves.

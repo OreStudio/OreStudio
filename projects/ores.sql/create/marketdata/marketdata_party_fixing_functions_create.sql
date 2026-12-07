@@ -19,6 +19,150 @@
  */
 
 -- =============================================================================
+-- A party's fixings, each with the state it stands in
+-- =============================================================================
+
+-- Every fixing a party stated, with what became of it. This is the one place
+-- that says which statement a day reads, and the day's read below asks it, so
+-- a list and a day never disagree.
+--
+-- The state of a row is:
+--
+--   waiting, held   its request waits on a decider, and the fixing is not in
+--                   force;
+--   in_force        its request is approved, no approved withdrawal names it,
+--                   and it is the statement of its day approved last;
+--   overridden      its request is approved and a later statement of the same
+--                   day replaced it;
+--   out_of_force    its request is approved and an approved withdrawal names
+--                   it;
+--   any other       the state its request closed in, which the inbox names. A
+--                   request its maker took back reads withdrawn, which is why
+--                   a fixing a withdrawal ended reads another word.
+--
+-- "Approved last" is read from the approval's own decision and not from the
+-- request's row, because any later write to an approved request moves the
+-- row's instant and must not change which statement the day reads.
+--
+-- A withdrawal that waits changes nothing, and is stated beside the row so a
+-- reader sees that one was asked for. An overridden row comes back into force
+-- when the statement that replaced it is withdrawn, because the rank is taken
+-- over the statements that still stand.
+--
+-- The fixings table is tenant-scoped, because the person who authorises a
+-- fixing holds a tenant function and must read the subject. This read is not:
+-- a session that works in parties is answered for those parties alone, so one
+-- party's operations do not read another party's value by naming its id. A
+-- session bound to no party, a tenant function or a service, reads any party
+-- of its tenant.
+--
+-- The address and the day narrow the list when given, and are how the day's
+-- read asks for one subject.
+create or replace function ores_marketdata_party_fixings_fn(
+    p_tenant_id   uuid,
+    p_party_id    uuid,
+    p_oresmd_uri  text default null,
+    p_fixing_date date default null
+)
+returns table (
+    request_id            uuid,
+    party_id              uuid,
+    oresmd_uri            text,
+    fixing_date           date,
+    value                 text,
+    reason_code           text,
+    explanation           text,
+    stated_by             text,
+    stated_at             timestamp with time zone,
+    state                 text,
+    authorised_at         timestamp with time zone,
+    withdrawal_request_id uuid,
+    withdrawal_state      text
+) as $$
+    with stated as (
+        select pf.request_id,
+               pf.party_id,
+               pf.oresmd_uri,
+               pf.fixing_date,
+               pf.value,
+               pf.reason_code,
+               pf.explanation,
+               pf.modified_by as stated_by,
+               r.requested_at as stated_at,
+               r.state_code as request_state,
+               r.valid_from as request_valid_from,
+               (select max(d.decided_at)
+                  from ores_inbox_approval_decisions_tbl d
+                 where d.tenant_id = r.tenant_id
+                   and d.request_id = r.id
+                   and d.decision_code = 'approve'
+                   and d.valid_to = ores_utility_infinity_timestamp_fn()) as approved_at,
+               w.request_id as withdrawal_request_id,
+               w.state_code as withdrawal_state
+        from ores_marketdata_party_fixings_tbl pf
+        join ores_inbox_approval_requests_tbl r
+          on r.tenant_id = pf.tenant_id
+         and r.id = pf.request_id
+         and r.kind_code = 'marketdata.party_fixing'
+         and r.valid_to = ores_utility_infinity_timestamp_fn()
+        left join lateral (
+            select pw.request_id, wr.state_code
+            from ores_marketdata_party_fixing_withdrawals_tbl pw
+            join ores_inbox_approval_requests_tbl wr
+              on wr.tenant_id = pw.tenant_id
+             and wr.id = pw.request_id
+             and wr.kind_code = 'marketdata.party_fixing_withdrawal'
+             and wr.state_code in ('approved', 'waiting', 'held')
+             and wr.valid_to = ores_utility_infinity_timestamp_fn()
+            where pw.tenant_id = pf.tenant_id
+              and pw.fixing_request_id = pf.request_id
+              and pw.valid_to = ores_utility_infinity_timestamp_fn()
+            order by (wr.state_code = 'approved') desc, wr.requested_at desc, pw.request_id
+            limit 1) w on true
+        where pf.tenant_id = p_tenant_id
+          and pf.party_id = p_party_id
+          and (ores_iam_visible_party_ids_fn() is null
+               or pf.party_id = any(ores_iam_visible_party_ids_fn()))
+          and (p_oresmd_uri is null or pf.oresmd_uri = p_oresmd_uri)
+          and (p_fixing_date is null or pf.fixing_date = p_fixing_date)
+          and pf.valid_to = ores_utility_infinity_timestamp_fn()
+    ),
+    ranked as (
+        select s.*,
+               (s.request_state = 'approved'
+                and s.withdrawal_state is distinct from 'approved') as stands,
+               row_number() over (
+                   partition by s.oresmd_uri, s.fixing_date,
+                                (s.request_state = 'approved'
+                                 and s.withdrawal_state is distinct from 'approved')
+                   order by s.approved_at desc nulls last,
+                            s.request_valid_from desc,
+                            s.request_id) as standing
+        from stated s
+    )
+    select k.request_id,
+           k.party_id,
+           k.oresmd_uri,
+           k.fixing_date,
+           k.value,
+           k.reason_code,
+           k.explanation,
+           k.stated_by,
+           k.stated_at,
+           case
+               when k.request_state <> 'approved' then k.request_state
+               when not k.stands then 'out_of_force'
+               when k.standing = 1 then 'in_force'
+               else 'overridden'
+           end,
+           k.approved_at,
+           k.withdrawal_request_id,
+           k.withdrawal_state
+    from ranked k
+    order by k.fixing_date desc, k.oresmd_uri, k.stated_at desc, k.request_id;
+$$ language sql stable;
+
+-- =============================================================================
 -- The fixing a party reads for a day: its own where one is in force
 -- =============================================================================
 
@@ -27,34 +171,17 @@
 -- what its own operations stated and a second person authorised, held as the
 -- detail row of a marketdata.party_fixing approval request.
 --
--- The party's answer is in force while its request is approved, and only then.
--- A request that waits, is held, or was withdrawn, refused or expired answers
--- nothing, and so does one whose approval was reversed, because the request
--- then no longer reads approved. Nothing is copied on approval, so there is no
--- second row to fall out of step with the request.
+-- The party's answer is the statement the list above calls in force: its
+-- request is approved, no approved withdrawal names it, and no later statement
+-- of the day replaced it. Nothing is copied on approval, so there is no second
+-- row to fall out of step with the request. A fixing that leaves force leaves
+-- the day reading what it read before: the party's earlier fixing in force,
+-- the platform's value, or nothing.
 --
--- Where the party has an answer in force it is the one returned, and the source
--- says so. Where a party stated the same day twice, the answer is the request
--- approved last: the later statement overrides the earlier one and both stay
--- readable as requests. "Approved last" is read from the approval's own
--- decision and not from the request's row, because any later write to an
--- approved request moves the row's instant and must not change which statement
--- the day reads.
---
--- An authorised fixing leaves force through a withdrawal of its own kind. A
--- fixing an approved withdrawal names is not answered, and the day then reads
--- what it read before: the party's earlier fixing in force, the platform's
--- value, or nothing.
---
--- The fixings table is tenant-scoped, because the person who authorises a
--- fixing holds a tenant function and must read the subject. The read is not:
--- a session that works in parties is answered for those parties alone, so one
--- party's operations do not read another party's value by naming its id. A
--- session bound to no party, a tenant function or a service, reads any party
--- of its tenant. Where the party has none, the platform's answer is
--- returned, found as the fixing-days function finds it: the series by plain
--- equality on the address, the installation's series before any other, and
--- row-level security deciding which series the session sees.
+-- Where the party has none, the platform's answer is returned, found as the
+-- fixing-days function finds it: the series by plain equality on the address,
+-- the installation's series before any other, and row-level security deciding
+-- which series the session sees.
 --
 -- No row is returned when neither holds the day. The platform's fixing is read
 -- and never written here.
@@ -72,41 +199,10 @@ returns table (
 ) as $$
 begin
     return query
-    select pf.value, 'party'::text, pf.request_id, null::uuid
-    from ores_marketdata_party_fixings_tbl pf
-    join ores_inbox_approval_requests_tbl r
-      on r.tenant_id = pf.tenant_id
-     and r.id = pf.request_id
-     and r.kind_code = 'marketdata.party_fixing'
-     and r.state_code = 'approved'
-     and r.valid_to = ores_utility_infinity_timestamp_fn()
-    where pf.tenant_id = p_tenant_id
-      and pf.party_id = p_party_id
-      and (ores_iam_visible_party_ids_fn() is null
-           or pf.party_id = any(ores_iam_visible_party_ids_fn()))
-      and pf.oresmd_uri = p_oresmd_uri
-      and pf.fixing_date = p_fixing_date
-      and pf.valid_to = ores_utility_infinity_timestamp_fn()
-      and not exists (
-          select 1
-          from ores_marketdata_party_fixing_withdrawals_tbl w
-          join ores_inbox_approval_requests_tbl wr
-            on wr.tenant_id = w.tenant_id
-           and wr.id = w.request_id
-           and wr.kind_code = 'marketdata.party_fixing_withdrawal'
-           and wr.state_code = 'approved'
-           and wr.valid_to = ores_utility_infinity_timestamp_fn()
-          where w.tenant_id = pf.tenant_id
-            and w.fixing_request_id = pf.request_id
-            and w.valid_to = ores_utility_infinity_timestamp_fn())
-    order by (select max(d.decided_at)
-                from ores_inbox_approval_decisions_tbl d
-               where d.tenant_id = r.tenant_id
-                 and d.request_id = r.id
-                 and d.decision_code = 'approve'
-                 and d.valid_to = ores_utility_infinity_timestamp_fn()) desc nulls last,
-             r.valid_from desc,
-             pf.request_id
+    select l.value, 'party'::text, l.request_id, null::uuid
+    from ores_marketdata_party_fixings_fn(p_tenant_id, p_party_id, p_oresmd_uri,
+                                          p_fixing_date) l
+    where l.state = 'in_force'
     limit 1;
 
     if found then

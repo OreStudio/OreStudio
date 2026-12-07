@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/group-the-objects-that-were-never-built-by-what-they-lack
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The objects that lack a spot or a funding curve are warnings in their own groups
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -43,9 +43,14 @@ The objects that lack a spot or a funding curve are warnings in their own groups
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The data shape comes first: a lack is one input of one party, with the objects it stops.
+
+- An attempt is "not set up" when every message of it names a spot that was never observed (=fx_spot=) or a currency with no funding curve (=funding_curve=). The reference of the message states this, so the read does not parse the text. An attempt with any other message is a fault and stays a red object.
+- The read of produced objects no longer answers a subject that is not set up as an object. It answers it in a new list of the response, =lacks=. One lack names the kind and the key of the input, the party, the kind and the asset class of the objects, and the names of the objects it stops.
+- The lacks follow the asset class, the kind and the search of the request. The health and the page do not narrow them.
+- Because these subjects are no objects, they are in no health count, so the colour of an asset class does not change. No rule of the grade changes.
+- The Market health view draws one warning line for each kind of input, with the count of the objects it stops and a link to the Market readiness page.
+- The Market readiness page gains the section "Not set up": each missing input, by kind, with the party and the objects it stops.
 
 * Measurements
 
@@ -95,3 +100,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The pairs a party is not set up for are warnings in their own groups, apart from the faults.
+
+- The read of produced objects answers a subject that lacks a spot or a funding curve in the new list =lacks= of the response, and no longer as a red object. One lack is one input of one party with the objects it stops.
+- The Market health view draws one warning line for each kind of input, with the count of the objects it stops and a link to the Market readiness page.
+- The Market readiness page lists the missing inputs in the section "Not set up", by kind, with the party and the objects each one stops.
+- The colour and the counts of an asset class do not include these subjects, because they are no objects.
+- An object that was never built for any other reason stays red, one line.
+
+Proven: 47 C++ cases of the reader, the recorder and the lifecycle, 1363 cases of the wire types, 3080 web tests, 14 browser cases. On the provisioned Acme tenant the Market health view states 36 objects with no funding curve and 524 with no spot, and lists no red object for them. Before the change the view listed 560 red lines.
+
+Not done:
+
+- The section of the Market readiness page lists every lack of every party the session reads, 548 lines for the tenant administrator of the Acme tenant. It has no filter and no closed groups.
+- A red object that was never built is proven by unit tests only, because the tenant now holds none.
+- The lists of the published sets draw no note for a subject that is not set up.

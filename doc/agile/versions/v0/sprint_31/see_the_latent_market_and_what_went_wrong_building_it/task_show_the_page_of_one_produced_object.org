@@ -8,7 +8,7 @@
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-the-page-of-one-produced-object
-#+pr:
+#+pr: 5483
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -89,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5483][#5483]] | [web] Show the tabs of a produced object on its page |
 
 * Review
 

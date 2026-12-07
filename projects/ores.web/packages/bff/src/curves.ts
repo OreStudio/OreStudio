@@ -249,7 +249,11 @@ async function call(
 
 /**
  * The produced objects in use, with the health of each. Every filter is
- * optional, and an empty one asks for all. The server caps the page.
+ * optional, and an empty one asks for all. The server caps the page at the
+ * same five hundred.
+ *
+ * The asset classes, the kinds and the healths are the server's own words. A
+ * word the server adds is refused here until it is added to these lists.
  */
 const producedObjectsBody = z.strictObject({
     party_id: z.union([z.uuid(), z.literal('')]).default(''),

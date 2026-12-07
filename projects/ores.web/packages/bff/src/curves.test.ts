@@ -652,6 +652,15 @@ describe('the published curve routes', () => {
         });
     });
 
+    it('refuses a filter the produced objects do not have', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {
+            desk: 'rates',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
     it('refuses a health the produced objects do not have', async () => {
         const { server, sessionId, calls } = buildTestServer({});
         const response = await send(server, sessionId, 'POST', '/api/marketdata/produced-objects', {

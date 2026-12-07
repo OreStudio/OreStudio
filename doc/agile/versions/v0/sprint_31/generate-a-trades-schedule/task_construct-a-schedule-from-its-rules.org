@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/construct-a-schedule-from-its-rules
+#+pr: 5499
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A leg's rules yield the dates it pays on, and the answer is the one QuantLib's s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -42,9 +42,51 @@ A leg's rules yield the dates it pays on, and the answer is the one QuantLib's s
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A schedule is three passes over the flat columns of a batch, and each pass is a
+function that is tested alone.
+
+1. =generate_schedule_dates=: the generation phase with a calendar. It drops a
+   candidate that adjusts to the day of the last kept date, keeps a stated
+   first date and next-to-last date, and writes one regularity flag per
+   period. It shares one kernel, =detail::generate_leg=, with
+   =generate_unadjusted_dates=, which is the same kernel on a calendar with no
+   holidays. The loop that the third task wrote is removed.
+2. =adjust_schedule_dates=: the adjustment phase, in place, against a
+   =business_day_mask= per leg. It calls =adjust_day=, the one statement of
+   each convention. Its month-end test is the business-day test, which differs
+   from the calendar-day test of generation.
+3. =contract_schedule_dates=: the contraction phase, in place. It reads no rule
+   and no calendar, and it closes the columns up.
+4. =construct_schedules=: the three in order.
+
+A backward leg is generated from its end and then turned round in place.
+Therefore the output is an iterator into storage that the caller owns, and not
+an inserter. =schedule_date_bound= gives the caller the size.
+
+The United States government bond calendar is ported, because eight cases are
+stated on it.
+
+** The cases and where each is ported
+
+| # | Case | Ported in | Note |
+|---+------+-----------+------|
+| 1 | =testDailySchedule= | =schedule_construction_tests.cpp= | Also asserted before adjustment. |
+| 2 | =testEomAdjustment= | =schedule_construction_tests.cpp= | Three conventions. |
+| 3 | =testEndDateWithEomAdjustment= | =schedule_construction_tests.cpp= | On a weekend calendar and not on Japan; see Result. |
+| 4, 5 | =testDatesPastEndDate...=, =testDatesSameAsEndDate...= | =schedule_construction_tests.cpp= | Dates and the regularity of the last period. |
+| 6, 7 | =testForwardDates...=, =testBackwardDates...= | Both test files | |
+| 8 | =testDoubleFirstDateWithEomAdjustment= | =schedule_construction_tests.cpp= | |
+| 9, 10 | =testFirstDate...=, =testNextToLast...= | =schedule_construction_tests.cpp= | |
+| 11 | =testEffectiveDateWithEomAdjustment= | Both test files | |
+| 12 to 19 | The credit rules and =cdsMaturity= | Out of scope | The story generates rates and FX schedules only. |
+| 20 | =testDateConstructor= | Not ported | [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the schedule operations rates and FX legs use]] |
+| 21 | =testFourWeeksTenor= | Both test files | The suite asserts no dates; these are derived. |
+| 22 | =testOnceFrequency= | Both test files | |
+| 23 | =testScheduleAlwaysHasAStartDate= | =unadjusted_dates_tests.cpp= | Unadjusted, so no calendar decides it. |
+| 24 | =testShortEomSchedule= | Both test files | |
+| 25, 26 | =testFirstDateOnMaturity=, =testNextToLastDateOnStart= | =unadjusted_dates_tests.cpp= | Unadjusted. |
+| 27 | =testTruncation= | Not ported | As above. |
+| 28 | =testBackwardRegularFirstPeriodWithFirstDate= | =schedule_construction_tests.cpp= | Four schedules. |
 
 * Measurements
 
@@ -58,7 +100,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Schedule and generator cases | 43 cases, 1650 assertions, all pass | =ores.analytics.quant.tests "[schedule_construction],[unadjusted_dates]"= | working tree on =f412665d66= |
+| Whole quant suite | 891 cases, 2284206 assertions, all pass | =ores.analytics.quant.tests= | as above |
+| QuantLib cases ported | 18 of 28: cases 1 to 11, 21 to 26 and 28 | The table in the Plan | as above |
+| Closing days of the government bond calendar that match QuantLib | 469 of 469, 2020 to 2060 | =ores.analytics.quant.tests "[quantlib_calendar_rulesets]"= | =f412665d66= |
 
 * Notes
 
@@ -88,12 +133,56 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5499][#5499]] | [analytics] Construct the schedules of many legs in three passes |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =contract_schedule_dates= and =adjust_schedule_dates= do not check that =ends= ascends | schedule_construction.hpp | Accept | Both refuse end offsets that do not divide the dates into legs. A test states it. |
+| 2 | The removal of a second date needs a test of a passed date as well as an equal one | schedule_construction_tests.cpp | Accept | The equal date was covered; a case for a date carried before the start is added, with its flags. |
+| 3 | The calendar port does not name the QuantLib version | quantlib_calendar_rulesets.hpp | Accept | The comment names version 1.42.1 and the test to rerun. |
+| 4 | The Good Friday exceptions are built for 205 years on each call | quantlib_calendar_rulesets.cpp | Decline | A rule set is built once per mask build and not per trade. The holiday engine reads the exceptions once per year of the range. |
+| 5 | The doc does not say =regular= cannot be an inserter | schedule_construction.hpp | Accept | Stated. |
+| 6 | The Japan case and the four-weeks dates rest on derivation | task | Accept, no change | The Result states both as derived and not run. |
 
 * Result
+
+A batch of legs yields its payment dates, and the dates are the ones QuantLib's
+suite states for the forward, the backward and the zero rule.
+
+- =construct_schedules= reads two structs of arrays and a span of calendar
+  masks. It writes flat columns that the caller owns: dates, one regularity
+  flag per period, and one end offset per leg. It allocates nothing.
+- The three stages are public functions and each has a test of its own. One
+  test states the dates of the daily case before adjustment, one states dates
+  that adjustment carries past their neighbour, and one states contraction on
+  hand-made columns.
+- Eighteen of the 28 cases pass with the inputs and the dates the suite
+  states. The table in the Plan maps every case, so the ten that are not
+  ported are visible.
+- A leg that passes the horizon of its calendar is refused with
+  =horizon_exceeded=, which names the horizon. No schedule is shortened.
+- =generate_unadjusted_dates= is now the same kernel on a calendar with no
+  holidays, so generation has one implementation.
+
+Four limits apply.
+
+- Ten cases are not ported. Eight assert the credit rules (12 to 19), which
+  the story puts out of scope: it generates the schedules of interest-rate and
+  FX products only. Two assert a schedule from a list of dates (20) and
+  truncation (27), and the task
+  [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the schedule operations rates and FX legs use]] owns them. The first
+  acceptance line of this task is met for 18 cases and not for 28.
+- Case 3 runs on a calendar that closes at weekends alone. The tree holds no
+  Japan calendar for 2009 to 2012, and the rule kinds cannot state Japan's
+  equinox holidays. No date of the case stands within a roll of a Japanese
+  holiday; this was derived from the dates and not run against QuantLib.
+- =advance= is not widened. The construction calls it nowhere: generation
+  steps on a calendar with no holidays, which is =shift_months=. No ported
+  case states a separate month-end convention, so that input is not built.
+- The removal of the first or the last date is not built. No ported case
+  asserts it.
+
+Nothing was executed against QuantLib. No throughput was measured.
+

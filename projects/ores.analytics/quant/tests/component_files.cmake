@@ -78,6 +78,7 @@ set(files
     "run_clock_tests.cpp"
     "run_market_benchmark_tests.cpp"
     "run_market_tests.cpp"
+    "schedule_construction_tests.cpp"
     "scheduler_trace_tests.cpp"
     "service_calendar_arithmetic_tests.cpp"
     "service_fx_expiry_dates_tests.cpp"

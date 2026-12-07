@@ -21,6 +21,7 @@
 #include <deque>
 #include <map>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 
 namespace ores::marketdata::service::app {
@@ -30,6 +31,9 @@ namespace ores::marketdata::service::app {
  * units build into one translation unit.
  */
 namespace health_walk {
+
+/// The worst of two grades is the greater, which the order of the grades states.
+static_assert(health_grade::green < health_grade::amber && health_grade::amber < health_grade::red);
 
 /// A fault that arises in one object: the measure and its grade.
 struct fault final {
@@ -63,7 +67,8 @@ std::vector<vertex> vertices_of(std::span<const health_node> nodes) {
     std::vector<vertex> vertices;
     std::map<std::string, std::size_t> index_of;
     for (const auto& node : nodes) {
-        index_of.emplace(node.id, vertices.size());
+        if (!index_of.emplace(node.id, vertices.size()).second)
+            throw std::invalid_argument("two produced objects state the identifier " + node.id);
         vertices.push_back({.id = node.id, .name = node.name, .faults = faults_of(node)});
     }
     for (std::size_t i = 0; i < nodes.size(); ++i) {

@@ -19,6 +19,7 @@
 #include "ores.marketdata.service/app/health_propagation.hpp"
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -220,4 +221,10 @@ TEST_CASE("an object that reads itself is a cycle of one", health_propagation_ta
     CHECK(result.objects.front().effective == health_grade::green);
     REQUIRE(result.cycles.size() == 1);
     CHECK(result.cycles.front() == id_list{"a"});
+}
+
+TEST_CASE("a set that names one identifier twice is refused", health_propagation_tags) {
+    const std::vector<health_node> nodes{healthy("curve"), healthy("curve")};
+
+    CHECK_THROWS_AS(propagate_health(nodes), std::invalid_argument);
 }

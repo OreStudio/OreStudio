@@ -44,6 +44,11 @@ struct health_node final {
 };
 
 /**
+ * @brief The measure an object that was not built is the source of.
+ */
+inline constexpr std::string_view not_built_measure = "not_built";
+
+/**
  * @brief A fault an object takes from an object it reads, with where it arose.
  *
  * The source is the object in which the fault arose and not the nearest input,
@@ -99,17 +104,21 @@ struct health_propagation final {
 };
 
 /**
- * @brief The measure an object that was not built is the source of.
- */
-inline constexpr std::string_view not_built_measure = "not_built";
-
-/**
  * @brief Carries the faults of each object to every object that reads it.
  *
  * An object is a source when a measure of its own build is not green, or when
  * it was not built, which is red. Every object that reaches a source through
  * its inputs, at any depth, inherits one issue for each such measure. A cycle
  * among the inputs ends the walk where it closes, and is reported.
+ *
+ * The identifier of each node is its own: a set that names one identifier
+ * twice is refused, because a reader of that identifier could mean either.
+ *
+ * The walk starts once from each object, so its cost grows with the square of
+ * the set. It is meant for the produced objects of one tenant, which are
+ * counted in hundreds.
+ *
+ * @throws std::invalid_argument when two nodes state one identifier.
  */
 ORES_MARKETDATA_SERVICE_EXPORT health_propagation
 propagate_health(std::span<const health_node> nodes);

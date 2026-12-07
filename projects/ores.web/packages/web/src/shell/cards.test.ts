@@ -23,7 +23,16 @@ import { describe, expect, it } from 'vitest';
 import { enFlat } from '../i18n/locales/en.js';
 import { frFlat } from '../i18n/locales/fr.js';
 import { ptFlat } from '../i18n/locales/pt.js';
-import { AREA_CARDS, CARDS, areaOfCard, cardOf, workflowsOn, type CardId } from './cards.js';
+import {
+    AREA_CARDS,
+    AREA_GROUPS,
+    CARDS,
+    areaOfCard,
+    cardOf,
+    workflowsOn,
+    type CardArea,
+    type CardId,
+} from './cards.js';
 
 /**
  * A file card leads to one screen and names it word for word, in every
@@ -87,6 +96,25 @@ describe('the cards', () => {
         );
 
         expect(homeless).toEqual(['myAccess', 'security']);
+    });
+
+    it('are each in one group of an area that has groups, and in no other', () => {
+        for (const [area, groups] of Object.entries(AREA_GROUPS)) {
+            const grouped = groups.flatMap((group) => [...group.cards]);
+
+            expect(grouped, area).toEqual([...AREA_CARDS[area as CardArea]]);
+            expect(new Set(grouped).size, area).toBe(grouped.length);
+        }
+    });
+
+    it('name every group of an area in every language', () => {
+        for (const groups of Object.values(AREA_GROUPS)) {
+            for (const group of groups) {
+                for (const catalogue of [enFlat, frFlat, ptFlat]) {
+                    expect(catalogue[group.nameKey], group.nameKey).toBeTruthy();
+                }
+            }
+        }
     });
 
     it('list the workflows after the screens on an area page', () => {

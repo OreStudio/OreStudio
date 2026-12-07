@@ -32,6 +32,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <exception>
 #include <optional>
 #include <string>
 
@@ -114,6 +115,20 @@ struct party_fixture {
         return *rows.front()[0];
     }
 
+    /// The account the statements are made as.
+    [[nodiscard]] boost::uuids::uuid maker() {
+        const auto me = approval_lifecycle(*party).actor_account_id();
+        REQUIRE(me.has_value());
+        return *me;
+    }
+
+    /// The state a request stands in.
+    [[nodiscard]] std::string state_of(const std::string& request_id) {
+        const auto request = approval_lifecycle(*party).request(request_id);
+        REQUIRE(request.has_value());
+        return request->state_code;
+    }
+
     /// The decision a person makes on a request, and the state it leaves.
     std::string decide(const std::string& request_id,
                        const std::string& decision,
@@ -146,6 +161,35 @@ TEST_CASE("a_stated_fixing_fixes_nothing_until_a_second_person_authorises_it", p
 
     REQUIRE(f.decide(stated.request_id, "approve", f.decider) == "approved");
     CHECK(f.reads() == "party:0.0431");
+}
+
+TEST_CASE("the_person_who_stated_a_fixing_cannot_authorise_it", party_fixing_tags) {
+    party_fixture f;
+
+    const auto stated = state_party_fixing(*f.party, f.statement());
+    REQUIRE(stated.success);
+
+    // The inbox refuses the decision, by an answer or by an error, and either
+    // way the request still waits and the day reads nothing.
+    try {
+        f.decide(stated.request_id, "approve", f.maker());
+    } catch (const std::exception&) {
+    }
+
+    CHECK(f.state_of(stated.request_id) == "waiting");
+    CHECK(f.reads() == "none");
+}
+
+TEST_CASE("a_withdrawn_statement_fixes_nothing_and_frees_the_day", party_fixing_tags) {
+    party_fixture f;
+
+    const auto first = state_party_fixing(*f.party, f.statement());
+    REQUIRE(first.success);
+    REQUIRE(f.decide(first.request_id, "withdraw", f.maker()) == "withdrawn");
+    CHECK(f.reads() == "none");
+
+    const auto second = state_party_fixing(*f.party, f.statement("0.0433"));
+    CHECK(second.success);
 }
 
 TEST_CASE("a_stated_fixing_is_recorded_against_the_party_and_the_person", party_fixing_tags) {

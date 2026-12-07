@@ -545,6 +545,20 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                       h.state(std::move(msg));
                                   }));
             subs.push_back(
+                n.queue_subscribe(std::string(mm::list_party_fixing_states_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.list(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::list_party_fixing_subjects_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::party_fixing_operations_handler h(n, c, v);
+                                      h.subjects(std::move(msg));
+                                  }));
+            subs.push_back(
                 n.queue_subscribe(std::string(mm::withdraw_party_fixing_request::nats_subject),
                                   queue,
                                   [&n, c, v](ores::nats::message msg) mutable {

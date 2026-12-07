@@ -444,6 +444,34 @@ export const inboxCutSubjectSchema = z.object({
     applied_at: nullableWireTimestampSchema,
 });
 
+/**
+ * The party fixing a request is about: the fixing a statement states, or the
+ * fixing a withdrawal asks to take out of force.
+ *
+ * The value is the party's and reaches its trades alone. The platform's value of
+ * the same day stands beside it, null where the platform holds none, with what
+ * the day reads for the party now, so a decider sees what an approval replaces or
+ * what a withdrawal leaves.
+ */
+export const inboxFixingSubjectSchema = z.object({
+    fixing_request_id: z.string().default(''),
+    party_id: z.string().default(''),
+    party: z.string().default(''),
+    oresmd_uri: z.string().default(''),
+    asset_class: z.string().default(''),
+    fixing_date: z.string().default(''),
+    value: z.string().default(''),
+    reason_code: z.string().default(''),
+    explanation: z.string().default(''),
+    stated_by: z.string().default(''),
+    state: z.string().default(''),
+    platform_value: z.string().nullable().default(null),
+    reads_value: z.string().nullable().default(null),
+    reads_source: z.enum(['party', 'platform']).nullable().default(null),
+    withdrawal_reason_code: z.string().nullable().default(null),
+    withdrawal_explanation: z.string().nullable().default(null),
+});
+
 export const inboxRequestViewSchema = z.object({
     id: z.string().default(''),
     version: z.int().nonnegative().default(0),
@@ -494,6 +522,10 @@ export const inboxRequestViewSchema = z.object({
     cutSubject: inboxCutSubjectSchema.nullable().optional(),
     /** Why a cut request carries no subject: the same two facts as a publish's. */
     cutSubjectState: z.enum(['refused', 'missing']).optional(),
+    /** The party fixing a statement or a withdrawal is about, for those kinds only. */
+    fixingSubject: inboxFixingSubjectSchema.nullable().optional(),
+    /** Why such a request carries no subject: the same two facts as a publish's. */
+    fixingSubjectState: z.enum(['refused', 'missing']).optional(),
 });
 
 /**
@@ -580,6 +612,7 @@ export type InboxRequestPartView = z.infer<typeof inboxRequestPartViewSchema>;
 export type InboxRequestDecisionView = z.infer<typeof inboxRequestDecisionViewSchema>;
 export type InboxPublishedSubject = z.infer<typeof inboxPublishedSubjectSchema>;
 export type InboxCutSubject = z.infer<typeof inboxCutSubjectSchema>;
+export type InboxFixingSubject = z.infer<typeof inboxFixingSubjectSchema>;
 export type InboxRequestView = z.infer<typeof inboxRequestViewSchema>;
 export type InboxNotificationView = z.infer<typeof inboxNotificationViewSchema>;
 

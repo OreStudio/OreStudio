@@ -1,0 +1,55 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+salt
+{
+  <b>ORE STUDIO - OPERATIONS: FIXINGS MANAGER</b>
+  --
+  { Acme Corporation UK | [ State a fixing ] }
+  --
+  {/ <b>Fixings</b> | Trades affected | Controls }
+  --
+  (2 requests wait on a second person: 1 FX, 1 IR. The person who asked cannot approve.)
+  --
+  { [All asset classes] | [FX] | [IR] | . | [All] | [Waiting] | [In force] | [Ended] | "Find an index, a person" }
+  --
+  {#
+    Fixing | Class | Day | Party's value | Platform's value | State | Stated | Reason | . | .
+    GBP SONIA 1M | IR | 2026-12-03 | 0.041150 | no day | Waits on a second person | m.oduya 09:12 | No publisher stated a value | [Open request] | .
+    GBP SONIA 1M | IR | 2026-12-02 | 0.041180 | no day | In force | m.oduya 16:40 | No publisher stated a value | [Open request] | [Withdraw]
+    USD SOFR 1M | IR | 2026-12-02 | 0.039500 | 0.039441 | In force | p.nakamura 11:20 | The terms name a fallback | [Open request] | [Withdraw]
+    USD SOFR 1M | IR | 2026-12-02 | 0.039480 | 0.039441 | Overridden | p.nakamura 09:02 | The terms name a fallback | [Open request] | .
+    USD/BRL | FX | 2026-12-03 | 5.405000 | no day | Waits on a second person | k.adeyemi 08:55 | No publisher stated a value | [Open request] | .
+    PLN WIBOR 6M | IR | 2026-12-03 | 0.056100 | 0.056010 | Out of force | m.oduya 18:01 | No publisher stated a value | [Open request] | .
+  }
+  --
+  <b>STATE A FIXING</b>
+  {
+    Fixing | ^USD SOFR 1M^
+    Day | "2026-12-03"
+    Value | "0.0412  "
+    Reason | ^No publisher stated a value for the day^
+    Explanation | "Where the value came from          "
+  }
+  The platform states no value for this day. Once authorised, your value
+  is what this party's trades fix at.
+  { [ Cancel ] | [ Ask for authorisation ] }
+}
+
+@enduml

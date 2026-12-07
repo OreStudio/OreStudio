@@ -39,7 +39,7 @@
 
 begin;
 
-select plan(17);
+select plan(30);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -196,6 +196,16 @@ create or replace function pg_temp.reads(p_party uuid, p_day date) returns text 
         'none');
 $$ language sql;
 
+-- Every fixing a party stated, as the last four characters of its request and
+-- the state it stands in, with the state of a withdrawal that names it.
+create or replace function pg_temp.states(p_party uuid) returns text as $$
+    select coalesce(
+        string_agg(right(request_id::text, 4) || '=' || state ||
+                   coalesce('+' || withdrawal_state, ''), ',' order by request_id),
+        'none')
+    from ores_marketdata_party_fixings_fn(ores_utility_system_tenant_id_fn(), p_party);
+$$ language sql;
+
 select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-01-05'),
     'platform:0.0425',
     'a day the platform holds reads the platform''s value');
@@ -211,6 +221,10 @@ select pg_temp.state_fixing('00000000-0000-0000-0000-0000000a7001', 'waiting',
 select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
     'none',
     'a fixing no second person has authorised fixes nothing');
+
+select is(pg_temp.states('00000000-0000-0000-0000-0000000a0bad'),
+    '7001=waiting',
+    'a statement that waits is listed as waiting');
 
 select pg_temp.move_request('00000000-0000-0000-0000-0000000a7001', 'approved');
 
@@ -262,6 +276,18 @@ select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05
     'party:0.0433',
     'of two authorised statements for one day, the one authorised last is read');
 
+select is(pg_temp.states('00000000-0000-0000-0000-0000000a0bad'),
+    '7001=overridden,7002=withdrawn,7003=in_force',
+    'the list says which statement is in force, which one it replaced and which one its maker took back');
+
+select is(
+    (select count(*)::int
+       from ores_marketdata_party_fixings_fn(ores_utility_system_tenant_id_fn(),
+            '00000000-0000-0000-0000-0000000a0bad',
+            'oresmd://ir/TST?type=fixing&index=ibor&name=PGTAPPF&tenor=1M', date '2031-01-05')),
+    1,
+    'an address and a day narrow the list to their statements');
+
 -- The earlier request is written again after the later one was authorised, as
 -- a comment or a metadata touch writes it. Its row is now the newer of the two.
 insert into ores_inbox_approval_requests_tbl (id, tenant_id, version, kind_code,
@@ -277,12 +303,20 @@ select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05
     'party:0.0433',
     'a later write to an authorised request does not change which statement is read');
 
+select is(pg_temp.states('00000000-0000-0000-0000-0000000a0bad'),
+    '7001=overridden,7002=withdrawn,7003=in_force',
+    'a later write to an authorised request does not change which statement the list calls in force');
+
 -- A session that works in another party names this party's id.
 select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0cab}', true);
 
 select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
     'none',
     'a session that works in another party does not read this party''s fixing');
+
+select is(pg_temp.states('00000000-0000-0000-0000-0000000a0bad'),
+    'none',
+    'a session that works in another party is listed none of this party''s fixings');
 
 select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0bad,00000000-0000-0000-0000-0000000a0bee,00000000-0000-0000-0000-0000000a0cab}', true);
 
@@ -294,11 +328,19 @@ select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05
     'party:0.0433',
     'a withdrawal no second person approved leaves the fixing in force');
 
+select is(pg_temp.states('00000000-0000-0000-0000-0000000a0bad'),
+    '7001=overridden,7002=withdrawn,7003=in_force+waiting',
+    'a withdrawal that waits is stated beside the fixing it names, which stays in force');
+
 select pg_temp.move_request('00000000-0000-0000-0000-0000000a8001', 'approved');
 
 select is(pg_temp.reads('00000000-0000-0000-0000-0000000a0bad', date '2031-03-05'),
     'party:0.0431',
     'an approved withdrawal ends the fixing, and the day reads the party''s earlier fixing');
+
+select is(pg_temp.states('00000000-0000-0000-0000-0000000a0bad'),
+    '7001=in_force,7002=withdrawn,7003=out_of_force+approved',
+    'an approved withdrawal puts the fixing out of force, and the statement it replaced is in force again');
 
 select pg_temp.withdraw_fixing('00000000-0000-0000-0000-0000000a8002', 'approved',
     '00000000-0000-0000-0000-0000000a7001');
@@ -320,6 +362,68 @@ select throws_ok(
     '23514',
     null,
     'a value that is not a number is refused at the write');
+
+-- The platform's value stands beside the party's in the list.
+select is(
+    (select string_agg(right(request_id::text, 4) || '=' || coalesce(platform_value, 'no day'),
+                       ',' order by request_id)
+       from ores_marketdata_party_fixings_fn(ores_utility_system_tenant_id_fn(),
+            '00000000-0000-0000-0000-0000000a0bad')),
+    '7001=no day,7002=0.0425,7003=no day',
+    'each listed fixing states the platform''s value of its day, or that it holds none');
+
+-- A request a rule approved without a person says which rule, in the list.
+update ores_inbox_approval_requests_tbl
+   set auto_approval_code = 'tenant'
+ where id = '00000000-0000-0000-0000-0000000a7003'
+   and valid_to = ores_utility_infinity_timestamp_fn();
+
+select is(
+    (select string_agg(right(request_id::text, 4) || '=' ||
+                       coalesce(nullif(auto_approval_code, ''), 'a person'),
+                       ',' order by request_id)
+       from ores_marketdata_party_fixings_fn(ores_utility_system_tenant_id_fn(),
+            '00000000-0000-0000-0000-0000000a0bad')),
+    '7001=a person,7002=a person,7003=tenant',
+    'each listed fixing names the rule that approved it without a person, or none');
+
+-- What a decider reads of a request: the fixing it is about.
+create or replace function pg_temp.subjects(p_requests uuid[]) returns text as $$
+    select coalesce(
+        string_agg(right(asked_request_id::text, 4) || ':' || kind_code || ' of ' ||
+                   right(request_id::text, 4) || ' ' || fixing_date || ' ' || value ||
+                   ' ' || state || ' platform=' || coalesce(platform_value, 'none') ||
+                   ' reads=' || coalesce(reads_source || ':' || reads_value, 'none') ||
+                   coalesce(' because ' || withdrawal_reason_code, ''),
+                   '; ' order by asked_request_id),
+        'none')
+    from ores_marketdata_party_fixing_subjects_fn(ores_utility_system_tenant_id_fn(), p_requests);
+$$ language sql;
+
+select is(pg_temp.subjects(array['00000000-0000-0000-0000-0000000a7002']::uuid[]),
+    '7002:marketdata.party_fixing of 7002 2031-01-05 0.0419 withdrawn platform=0.0425 reads=platform:0.0425',
+    'a statement''s request is about the fixing it states, beside what the day reads now');
+
+select is(pg_temp.subjects(array['00000000-0000-0000-0000-0000000a8001']::uuid[]),
+    '8001:marketdata.party_fixing_withdrawal of 7003 2031-03-05 0.0433 out_of_force platform=none reads=none because fixing.stated_in_error',
+    'a withdrawal''s request is about the fixing it names, with the withdrawal''s own reason');
+
+select is(
+    (select count(*)::int
+       from ores_marketdata_party_fixing_subjects_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000a7001', '00000000-0000-0000-0000-0000000a8002',
+                  '00000000-0000-0000-0000-0000000a9999']::uuid[])),
+    2,
+    'one read answers a page of requests, and a request of another kind is answered nothing');
+
+select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0cab}', true);
+
+select is(pg_temp.subjects(array['00000000-0000-0000-0000-0000000a7002',
+                                 '00000000-0000-0000-0000-0000000a8001']::uuid[]),
+    'none',
+    'a session that works in another party reads the fixing of neither request');
+
+select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000a0bad,00000000-0000-0000-0000-0000000a0bee,00000000-0000-0000-0000-0000000a0cab}', true);
 
 select * from finish();
 

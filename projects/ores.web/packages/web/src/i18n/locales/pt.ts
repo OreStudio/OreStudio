@@ -406,6 +406,8 @@ const pt: SourceCatalogue = {
             'reporting.engine_settings_change': 'Alteração das definições de execução do motor',
             'reporting.eod_cut_authorisation': 'Autorização do corte de fim de dia',
             'reporting.ipv_cut_authorisation': 'Autorização do corte de verificação',
+            'marketdata.party_fixing': 'Fixing de uma parte',
+            'marketdata.party_fixing_withdrawal': 'Retirada de um fixing de uma parte',
         },
         bell: {
             label: 'Notificações, {count} por ler',
@@ -439,6 +441,43 @@ const pt: SourceCatalogue = {
             row: '{party} · com data de referência {asOf} · {points} pontos',
             summary: '{curve} de {party}, com data de referência {asOf}',
             approve: 'Aprovar a publicação',
+        },
+        partyFixing: {
+            subject: 'O fixing que este pedido autoriza',
+            withdrawalSubject: 'O fixing que este pedido retira',
+            party: 'Parte',
+            fixing: 'Fixing',
+            day: 'Dia',
+            value: 'Valor da parte',
+            platformValue: 'Valor da plataforma',
+            noPlatformDay: 'A plataforma não tem valor para este dia',
+            reads: {
+                label: 'O que o dia lê agora',
+                party: '{value}, valor próprio da parte',
+                platform: '{value}, valor da plataforma',
+            },
+            readsNothing: 'Nada: nenhum valor está em vigor para o dia',
+            statedBy: 'Declarado por',
+            reason: 'Motivo',
+            explanation: 'Explicação',
+            withdrawalReason: 'Motivo da retirada',
+            withdrawalExplanation: 'Explicação da retirada',
+            effect: 'Se aprovar, as operações de {party} fixam neste valor para o dia. O valor da plataforma não muda, e nenhuma outra parte é afetada.',
+            withdrawalEffect:
+                'Se aprovar, este fixing deixa de estar em vigor. O dia passa a ler o que lia antes: o fixing anterior da parte, o valor da plataforma, ou nada.',
+            row: '{party} · {day} · {value}',
+            statement: {
+                summary: '{party} fixa {day} em {value}',
+                approve: 'Autorizar o fixing',
+            },
+            withdrawal: {
+                summary: 'Retirar o fixing de {day} em {value} de {party}',
+                approve: 'Retirar o fixing',
+            },
+            noSubjectRefused:
+                'Este pedido é sobre o fixing de uma parte, e esta conta não pode ler os fixings das partes; por isso o seu assunto não é mostrado aqui. O pedido em si é válido.',
+            noSubjectMissing:
+                'Este pedido é sobre o fixing de uma parte, e o componente de dados de mercado não tem nenhum fixing que esta conta possa ler para ele. Nada foi encontrado para mostrar; nada foi recusado.',
         },
         cutAuthorisation: {
             subject: 'O corpo que este pedido autoriza',
@@ -1926,6 +1965,83 @@ const pt: SourceCatalogue = {
         },
     },
     operations: {
+        fixingsManager: {
+            title: 'Gestão de fixings',
+            lead: 'Aquilo em que as operações desta parte fixam quando a parte decidiu: um dia que a plataforma não declarou, ou um valor que os termos da operação indicam. Uma segunda pessoa autoriza cada fixing nos pedidos.',
+            stateFixing: 'Declarar um fixing',
+            waiting: {
+                one: '{count} pedido aguarda uma segunda pessoa: {byClass}. A pessoa que pediu não pode aprovar.',
+                other: '{count} pedidos aguardam uma segunda pessoa: {byClass}. A pessoa que pediu não pode aprovar.',
+            },
+            allAssetClasses: 'Todas as classes de ativos',
+            groups: {
+                all: 'Todos',
+                waiting: 'A aguardar',
+                in_force: 'Em vigor',
+                ended: 'Terminados',
+            },
+            find: 'Procurar um índice, um dia, uma pessoa',
+            none: 'Esta parte não declarou nenhum fixing. As suas operações fixam no que a plataforma declara.',
+            noneShown: 'Nenhum fixing corresponde a estas escolhas.',
+            noPlatformDay: 'sem dia',
+            withdrawalWaits: 'Uma retirada aguarda uma segunda pessoa',
+            openRequest: 'Abrir o pedido',
+            withdraw: 'Retirar',
+            columns: {
+                fixing: 'Fixing',
+                assetClass: 'Classe',
+                day: 'Dia',
+                value: 'Valor da parte',
+                platformValue: 'Valor da plataforma',
+                state: 'Estado',
+                stated: 'Declarado',
+                reason: 'Motivo',
+            },
+            state: {
+                waiting: 'Aguarda uma segunda pessoa',
+                held: 'Suspenso',
+                in_force: 'Em vigor',
+                in_force_by_policy: 'Em vigor, pela política do inquilino',
+                overridden: 'Substituído',
+                out_of_force: 'Fora de vigor',
+                declined: 'Recusado',
+                withdrawn: 'Retomado',
+                expired: 'Expirado',
+            },
+            legendInForce:
+                'Em vigor é o valor que as operações desta parte leem para o dia. Um fixing que aguarda não está em vigor.',
+            legendEnded:
+                'Substituído: uma declaração posterior do mesmo dia substituiu-o. Fora de vigor: uma retirada aprovada terminou-o. Recusado, retomado e expirado nunca entraram em vigor.',
+            legendPlatform:
+                'O valor da plataforma é o que um publicador declarou para o dia. Esta página lê-o e nunca o altera.',
+            stateDialog: {
+                title: 'Declarar um fixing',
+                fixing: 'Fixing',
+                day: 'Dia',
+                value: 'Valor',
+                valueHint: 'Um número decimal, como 0.0425',
+                valueNotDecimal: 'Indique o valor como número decimal, como 0.0425.',
+                reason: 'Motivo',
+                chooseReason: 'Escolher um motivo',
+                explanation: 'Explicação',
+                explanationHint: 'De onde veio o valor',
+                effect: 'Quando uma segunda pessoa aprovar, as operações desta parte fixam neste valor para o dia. Não chega a nenhuma outra parte, e o valor da plataforma não muda.',
+                submit: 'Pedir autorização',
+                another: 'Outro fixing, pelo seu endereço',
+                address: 'Endereço',
+                addressHint:
+                    'Por exemplo oresmd://ir/GBP?type=fixing&index=ibor&name=SONIA&tenor=1M',
+                addressNotOne:
+                    'Escreva o endereço assim: oresmd://, a classe de ativos, e depois o resto.',
+            },
+            withdrawDialog: {
+                title: 'Pedir a retirada de um fixing',
+                reason: 'Motivo',
+                explanation: 'Explicação',
+                effect: 'O fixing fica em vigor até uma segunda pessoa aprovar. O dia passa então a ler o que lia antes: o fixing anterior desta parte, o valor da plataforma, ou nada.',
+                submit: 'Pedir a retirada',
+            },
+        },
         authorisationQueue: {
             title: 'Fila de autorização operacional',
             allStates: 'Todos os estados',
@@ -2404,6 +2520,9 @@ const pt: SourceCatalogue = {
             authorisationQueue: 'Fila de autorização operacional',
             authorisationQueueBody:
                 'As operações que aguardam as operações de mercado, segundo o trabalho que dão e o estado da sua autorização.',
+            fixingsManager: 'Gestão de fixings',
+            fixingsManagerBody:
+                'Os fixings que esta parte declarou para as suas próprias operações, o estado de cada um, e o valor da plataforma ao lado.',
             feeds: 'Fluxos de dados de mercado',
             feedsBody:
                 'Cada fluxo que o serviço de dados de mercado executa, o estado do seu adaptador, e o que serve e recusa.',

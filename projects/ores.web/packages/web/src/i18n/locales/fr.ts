@@ -405,6 +405,8 @@ const fr: SourceCatalogue = {
             'reporting.engine_settings_change': "Modification des réglages d'exécution du moteur",
             'reporting.eod_cut_authorisation': 'Autorisation de coupure de fin de journée',
             'reporting.ipv_cut_authorisation': 'Autorisation de coupure de vérification',
+            'marketdata.party_fixing': "Fixing d'une partie",
+            'marketdata.party_fixing_withdrawal': "Retrait d'un fixing d'une partie",
         },
         bell: {
             label: 'Notifications, {count} non lues',
@@ -439,6 +441,43 @@ const fr: SourceCatalogue = {
             row: '{party} · arrêté au {asOf} · {points} points',
             summary: '{curve} de {party}, arrêté au {asOf}',
             approve: 'Approuver la publication',
+        },
+        partyFixing: {
+            subject: 'Le fixing que cette demande autorise',
+            withdrawalSubject: 'Le fixing que cette demande retire',
+            party: 'Partie',
+            fixing: 'Fixing',
+            day: 'Jour',
+            value: 'Valeur de la partie',
+            platformValue: 'Valeur de la plateforme',
+            noPlatformDay: "La plateforme n'a aucune valeur pour ce jour",
+            reads: {
+                label: 'Ce que le jour lit maintenant',
+                party: '{value}, valeur propre à la partie',
+                platform: '{value}, valeur de la plateforme',
+            },
+            readsNothing: "Rien : aucune valeur n'est en vigueur pour ce jour",
+            statedBy: 'Déclaré par',
+            reason: 'Motif',
+            explanation: 'Explication',
+            withdrawalReason: 'Motif du retrait',
+            withdrawalExplanation: 'Explication du retrait',
+            effect: "Si vous approuvez, les opérations de {party} sont fixées à cette valeur pour ce jour. La valeur de la plateforme ne change pas, et aucune autre partie n'est concernée.",
+            withdrawalEffect:
+                "Si vous approuvez, ce fixing n'est plus en vigueur. Le jour lit alors ce qu'il lisait avant : le fixing précédent de la partie, la valeur de la plateforme, ou rien.",
+            row: '{party} · {day} · {value}',
+            statement: {
+                summary: '{party} fixe le {day} à {value}',
+                approve: 'Autoriser le fixing',
+            },
+            withdrawal: {
+                summary: 'Retirer le fixing du {day} à {value} pour {party}',
+                approve: 'Retirer le fixing',
+            },
+            noSubjectRefused:
+                "Cette demande porte sur le fixing d'une partie, et ce compte ne peut pas lire les fixings des parties ; son sujet n'est donc pas affiché ici. La demande elle-même est valable.",
+            noSubjectMissing:
+                "Cette demande porte sur le fixing d'une partie, et le composant des données de marché n'a aucun fixing que ce compte puisse lire pour elle. Rien n'a été trouvé à afficher ; rien n'a été refusé.",
         },
         cutAuthorisation: {
             subject: 'Le corps que cette demande autorise',
@@ -1934,6 +1973,83 @@ const fr: SourceCatalogue = {
         },
     },
     operations: {
+        fixingsManager: {
+            title: 'Gestion des fixings',
+            lead: 'Ce sur quoi les opérations de cette partie sont fixées quand la partie a décidé : un jour que la plateforme n’a pas déclaré, ou une valeur que les termes de l’opération désignent. Une deuxième personne autorise chaque fixing dans les demandes.',
+            stateFixing: 'Déclarer un fixing',
+            waiting: {
+                one: '{count} demande attend une deuxième personne : {byClass}. La personne qui a demandé ne peut pas approuver.',
+                other: '{count} demandes attendent une deuxième personne : {byClass}. La personne qui a demandé ne peut pas approuver.',
+            },
+            allAssetClasses: 'Toutes les classes d’actifs',
+            groups: {
+                all: 'Tous',
+                waiting: 'En attente',
+                in_force: 'En vigueur',
+                ended: 'Terminés',
+            },
+            find: 'Chercher un indice, un jour, une personne',
+            none: 'Cette partie n’a déclaré aucun fixing. Ses opérations sont fixées sur ce que la plateforme déclare.',
+            noneShown: 'Aucun fixing ne correspond à ces choix.',
+            noPlatformDay: 'aucun jour',
+            withdrawalWaits: 'Un retrait attend une deuxième personne',
+            openRequest: 'Ouvrir la demande',
+            withdraw: 'Retirer',
+            columns: {
+                fixing: 'Fixing',
+                assetClass: 'Classe',
+                day: 'Jour',
+                value: 'Valeur de la partie',
+                platformValue: 'Valeur de la plateforme',
+                state: 'État',
+                stated: 'Déclaré',
+                reason: 'Motif',
+            },
+            state: {
+                waiting: 'Attend une deuxième personne',
+                held: 'Suspendu',
+                in_force: 'En vigueur',
+                in_force_by_policy: 'En vigueur, par la politique du locataire',
+                overridden: 'Remplacé',
+                out_of_force: 'Hors vigueur',
+                declined: 'Refusé',
+                withdrawn: 'Repris',
+                expired: 'Expiré',
+            },
+            legendInForce:
+                'En vigueur est la valeur que les opérations de cette partie lisent pour le jour. Un fixing qui attend n’est pas en vigueur.',
+            legendEnded:
+                'Remplacé : une déclaration ultérieure du même jour l’a remplacé. Hors vigueur : un retrait approuvé y a mis fin. Refusé, repris et expiré ne sont jamais entrés en vigueur.',
+            legendPlatform:
+                'La valeur de la plateforme est ce qu’un éditeur a déclaré pour le jour. Cette page la lit et ne la change jamais.',
+            stateDialog: {
+                title: 'Déclarer un fixing',
+                fixing: 'Fixing',
+                day: 'Jour',
+                value: 'Valeur',
+                valueHint: 'Un nombre décimal, tel que 0.0425',
+                valueNotDecimal: 'Indiquez la valeur sous forme de nombre décimal, tel que 0.0425.',
+                reason: 'Motif',
+                chooseReason: 'Choisir un motif',
+                explanation: 'Explication',
+                explanationHint: 'D’où vient la valeur',
+                effect: 'Une fois qu’une deuxième personne approuve, les opérations de cette partie sont fixées à cette valeur pour le jour. Elle n’atteint aucune autre partie, et la valeur de la plateforme ne change pas.',
+                submit: 'Demander l’autorisation',
+                another: 'Un autre fixing, par son adresse',
+                address: 'Adresse',
+                addressHint:
+                    'Par exemple oresmd://ir/GBP?type=fixing&index=ibor&name=SONIA&tenor=1M',
+                addressNotOne:
+                    'Écrivez l’adresse ainsi : oresmd://, la classe d’actifs, puis le reste.',
+            },
+            withdrawDialog: {
+                title: 'Demander le retrait d’un fixing',
+                reason: 'Motif',
+                explanation: 'Explication',
+                effect: 'Le fixing reste en vigueur jusqu’à ce qu’une deuxième personne approuve. Le jour lit alors ce qu’il lisait avant : le fixing précédent de cette partie, la valeur de la plateforme, ou rien.',
+                submit: 'Demander le retrait',
+            },
+        },
         authorisationQueue: {
             title: 'File d’autorisation opérationnelle',
             allStates: 'Tous les états',
@@ -2413,6 +2529,9 @@ const fr: SourceCatalogue = {
             authorisationQueue: 'File d’autorisation opérationnelle',
             authorisationQueueBody:
                 'Les opérations en attente des opérations de marché, selon la charge de travail et l’état de leur autorisation.',
+            fixingsManager: 'Gestion des fixings',
+            fixingsManagerBody:
+                'Les fixings que cette partie a déclarés pour ses propres opérations, l’état de chacun, et la valeur de la plateforme à côté.',
             feeds: 'Flux de données de marché',
             feedsBody:
                 'Chaque flux que le service de données de marché exécute, l’état de son adaptateur, et ce qu’il sert et refuse.',

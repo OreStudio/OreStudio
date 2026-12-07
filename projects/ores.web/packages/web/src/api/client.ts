@@ -3195,6 +3195,100 @@ export const api = {
         ).fixings;
     },
 
+    /**
+     * Every fixing the session's party stated, with the state each stands in.
+     *
+     * The asset class narrows the list to the fixings of one desk; empty lists
+     * every class. The state is the server's, read where a valuation reads the
+     * day, so the screen never says in force for a value a trade would not use.
+     */
+    async partyFixings(assetClass: string): Promise<readonly PartyFixing[]> {
+        const suffix = assetClass === '' ? '' : `?asset_class=${encodeURIComponent(assetClass)}`;
+        return partyFixingsSchema.parse(
+            await request(`/api/party-fixings${suffix}`, { method: 'GET' }),
+        ).fixings;
+    },
+
+    /**
+     * States a fixing for the session's party, and answers the request raised.
+     *
+     * Nothing is in force until a second person approves the request, unless
+     * the tenant does not enforce approvals, in which case the answer says the
+     * request is already approved.
+     */
+    async statePartyFixing(statement: {
+        readonly oresmdUri: string;
+        readonly fixingDate: string;
+        readonly value: string;
+        readonly reasonCode: string;
+        readonly explanation: string;
+    }): Promise<PartyFixingRaised> {
+        return partyFixingRaisedSchema.parse(
+            await request('/api/party-fixings', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    party_id: '',
+                    oresmd_uri: statement.oresmdUri,
+                    fixing_date: statement.fixingDate,
+                    value: statement.value,
+                    reason_code: statement.reasonCode,
+                    explanation: statement.explanation,
+                }),
+            }),
+        );
+    },
+
+    /** Asks for an authorised fixing to leave force, and answers the request raised. */
+    async withdrawPartyFixing(ask: {
+        readonly fixingRequestId: string;
+        readonly reasonCode: string;
+        readonly explanation: string;
+    }): Promise<PartyFixingRaised> {
+        return partyFixingRaisedSchema.parse(
+            await request('/api/party-fixings/withdraw', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    fixing_request_id: ask.fixingRequestId,
+                    reason_code: ask.reasonCode,
+                    explanation: ask.explanation,
+                }),
+            }),
+        );
+    },
+
+    /**
+     * The reasons of the fixing category: those a statement may carry, or those
+     * a withdrawal may, in display order.
+     */
+    async fixingReasons(
+        act: 'state' | 'withdraw',
+    ): Promise<readonly { readonly code: string; readonly description: string }[]> {
+        const answer = z
+            .object({
+                reasons: z.array(
+                    z.object({
+                        code: z.string(),
+                        description: z.string(),
+                        categoryCode: z.string(),
+                        appliesToNew: z.boolean(),
+                        appliesToDelete: z.boolean(),
+                        displayOrder: z.number(),
+                    }),
+                ),
+            })
+            .parse(await request('/api/change-reasons', { method: 'GET' }));
+        return answer.reasons
+            .filter(
+                (reason) =>
+                    reason.categoryCode === 'fixing' &&
+                    (act === 'state' ? reason.appliesToNew : reason.appliesToDelete),
+            )
+            .sort((a, b) => a.displayOrder - b.displayOrder)
+            .map(({ code, description }) => ({ code, description }));
+    },
+
     /** Every FX and IR fixing series the platform states, with the filters a screen offers. */
     async fixingObservations(filters: {
         readonly assetClass?: string;
@@ -5965,6 +6059,47 @@ const fixingObservationsSchema = z.object({
 
 /** One fixing series as the system view lists it. */
 export type FixingObservation = z.infer<typeof fixingObservationSchema>;
+
+/**
+ * One fixing a party stated, as the fixings manager lists it.
+ *
+ * The request that states the fixing is its identity. The platform's value of
+ * the same day is empty where the platform holds none.
+ */
+const partyFixingSchema = z.object({
+    request_id: z.string().default(''),
+    party_id: z.string().default(''),
+    oresmd_uri: z.string().default(''),
+    asset_class: z.string().default(''),
+    fixing_date: z.string().default(''),
+    value: z.string().default(''),
+    reason_code: z.string().default(''),
+    explanation: z.string().default(''),
+    stated_by: z.string().default(''),
+    stated_at: wireTimestampSchema,
+    state: z.string().default(''),
+    authorised_at: nullableWireTimestampSchema.optional(),
+    /** The request that asks for the fixing to leave force; both empty when none does. */
+    withdrawal: z
+        .object({
+            request_id: z.string().default(''),
+            state: z.string().default(''),
+        })
+        .default({ request_id: '', state: '' }),
+    platform_value: z.string().default(''),
+    /** The rule that approved the request without a person, or empty. */
+    auto_approval_code: z.string().default(''),
+});
+const partyFixingsSchema = z.object({
+    fixings: z.array(partyFixingSchema).default([]),
+});
+const partyFixingRaisedSchema = z.object({
+    request_id: z.string().default(''),
+    state_code: z.string().default(''),
+});
+
+export type PartyFixing = z.infer<typeof partyFixingSchema>;
+export type PartyFixingRaised = z.infer<typeof partyFixingRaisedSchema>;
 
 const fixingSeriesSchema = z.object({
     series: z

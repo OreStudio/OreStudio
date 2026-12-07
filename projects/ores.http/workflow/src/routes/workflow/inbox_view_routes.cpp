@@ -25,6 +25,7 @@
 #include "ores.http/routes/workflow/request_joins.hpp"
 #include "ores.inbox.api/messaging/approval_operations_protocol.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/messaging/party_fixing_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
@@ -85,6 +86,15 @@ constexpr std::string_view ipv_cut_kind = "reporting.ipv_cut_authorisation";
 /// Whether a kind keeps a subject in the market data component.
 bool is_publish_kind(const std::string& kind) {
     return kind == curve_publish_kind;
+}
+
+/// The kinds whose subject is a party's fixing.
+constexpr std::string_view party_fixing_kind = "marketdata.party_fixing";
+constexpr std::string_view party_fixing_withdrawal_kind = "marketdata.party_fixing_withdrawal";
+
+/// Whether a kind is about a party's fixing.
+bool is_fixing_kind(const std::string& kind) {
+    return kind == party_fixing_kind || kind == party_fixing_withdrawal_kind;
 }
 
 /// Whether a kind keeps a subject in the reporting component.
@@ -189,6 +199,33 @@ subject_join cut_subjects_of(const http_request& req,
     return out;
 }
 
+/// The party fixing each request of a page is about, and why one is absent.
+subject_join fixing_subjects_of(const http_request& req,
+                                nats_client& session,
+                                const std::vector<std::string>& request_ids) {
+    subject_join out;
+    if (request_ids.empty())
+        return out;
+    try {
+        marketdata_messaging::list_party_fixing_subjects_request msg;
+        msg.request_ids = request_ids;
+        const auto reply = forwarding::forward(req, session, msg);
+        if (!reply.success) {
+            ORES_LOG_SEV(inbox_lg(), ores::logging::debug)
+                << "The fixing subjects of a page were refused: " << reply.message;
+            return {std::map<std::string, std::string>{}, "refused"};
+        }
+        for (const auto& subject : reply.subjects)
+            out.by_request.emplace(subject.request_id,
+                                   inbox_view_routes::fixing_subject_json(subject));
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(inbox_lg(), ores::logging::warn)
+            << "The fixing subjects of a page were not read: " << e.what();
+        return {std::map<std::string, std::string>{}, "refused"};
+    }
+    return out;
+}
+
 /**
  * One page of requests, each drawn with its joins.
  *
@@ -218,14 +255,18 @@ std::string page_json(const std::vector<ores::inbox::domain::approval_request>& 
 
     std::vector<std::string> publish_ids;
     std::vector<std::string> cut_ids;
+    std::vector<std::string> fixing_ids;
     for (const auto& row : rows) {
         if (is_publish_kind(row.kind_code))
             publish_ids.push_back(rr::as_text(row.id));
         else if (is_cut_kind(row.kind_code))
             cut_ids.push_back(rr::as_text(row.id));
+        else if (is_fixing_kind(row.kind_code))
+            fixing_ids.push_back(rr::as_text(row.id));
     }
     const auto published = published_subjects_of(req, session, publish_ids);
     const auto cuts = cut_subjects_of(req, session, cut_ids);
+    const auto fixings = fixing_subjects_of(req, session, fixing_ids);
 
     std::vector<std::string> written;
     written.reserve(rows.size());
@@ -253,11 +294,37 @@ std::string page_json(const std::vector<ores::inbox::domain::approval_request>& 
             drawn = with_subject(drawn, "publishedSubject", "publishedSubjectState", published, id);
         else if (is_cut_kind(row.kind_code))
             drawn = with_subject(drawn, "cutSubject", "cutSubjectState", cuts, id);
+        else if (is_fixing_kind(row.kind_code))
+            drawn = with_subject(drawn, "fixingSubject", "fixingSubjectState", fixings, id);
         written.push_back(std::move(drawn));
     }
     return rr::array_of(written);
 }
 
+}
+
+std::string inbox_view_routes::with_kind_subject(const std::string& row,
+                                                 const std::string& kind_code,
+                                                 const std::string& request_id,
+                                                 const http_request& req,
+                                                 nats_client& session) {
+    const std::vector<std::string> one{request_id};
+    if (is_publish_kind(kind_code))
+        return with_subject(row,
+                            "publishedSubject",
+                            "publishedSubjectState",
+                            published_subjects_of(req, session, one),
+                            request_id);
+    if (is_cut_kind(kind_code))
+        return with_subject(
+            row, "cutSubject", "cutSubjectState", cut_subjects_of(req, session, one), request_id);
+    if (is_fixing_kind(kind_code))
+        return with_subject(row,
+                            "fixingSubject",
+                            "fixingSubjectState",
+                            fixing_subjects_of(req, session, one),
+                            request_id);
+    return row;
 }
 
 std::string
@@ -294,6 +361,31 @@ inbox_view_routes::cut_subject_json(const reporting_messaging::cut_authorisation
          "\"applied_by\":" + json::write(subject.applied_by),
          "\"applied_at\":" +
              (subject.applied_at.empty() ? std::string("null") : json::write(subject.applied_at))});
+}
+
+std::string
+inbox_view_routes::fixing_subject_json(const marketdata_messaging::party_fixing_subject& subject) {
+    const auto or_null = [](const std::string& text) {
+        return text.empty() ? std::string("null") : json::write(text);
+    };
+    const auto& fixing = subject.fixing;
+    return rr::object_of(
+        {"\"fixing_request_id\":" + json::write(fixing.request_id),
+         "\"party_id\":" + json::write(fixing.party_id),
+         "\"party\":" + json::write(subject.party_name),
+         "\"oresmd_uri\":" + json::write(fixing.oresmd_uri),
+         "\"asset_class\":" + json::write(fixing.asset_class),
+         "\"fixing_date\":" + json::write(datetime::to_iso8601_date(fixing.fixing_date)),
+         "\"value\":" + json::write(fixing.value),
+         "\"reason_code\":" + json::write(fixing.reason_code),
+         "\"explanation\":" + json::write(fixing.explanation),
+         "\"stated_by\":" + json::write(fixing.stated_by),
+         "\"state\":" + json::write(fixing.state),
+         "\"platform_value\":" + or_null(fixing.platform_value),
+         "\"reads_value\":" + or_null(subject.reads_value),
+         "\"reads_source\":" + or_null(subject.reads_source),
+         "\"withdrawal_reason_code\":" + or_null(subject.withdrawal_reason_code),
+         "\"withdrawal_explanation\":" + or_null(subject.withdrawal_explanation)});
 }
 
 http_response inbox_view_routes::inbox_answer(const http_request& req, std::string body) {

@@ -1851,6 +1851,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['instruments'],
     },
+    'marketdata.v1.ops.list_party_fixing_states': {
+        asOf: false,
+        filter: [],
+        rows: ['fixings'],
+    },
+    'marketdata.v1.ops.list_party_fixing_subjects': {
+        asOf: false,
+        filter: [],
+        rows: ['subjects'],
+    },
     'marketdata.v1.ops.list_produced_objects': {
         asOf: false,
         filter: [],

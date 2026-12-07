@@ -1,0 +1,139 @@
+:PROPERTIES:
+:ID: 9961D9A2-DADB-4155-909C-4F73132D338E
+:END:
+#+title: Task: Show a party's fixings on a screen, and state and withdraw one from it
+#+description: A party states and withdraws a fixing through the shell alone: no HTTP route carries either act, no read lists a party's fixings with their state, and no screen shows them.
+#+type: task
+#+level: s1
+#+filetags: :fixing:operations:ui:a-partys-fixings-manager:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-a-partys-fixings-and-state-one-from-a-screen
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party's operations open the fixings manager, read the party's fixings with the state of each, state a fixing for a day and ask for an authorised one to leave force. The second person decides in the inbox, where the request states the fixing it details.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- One read answers a party's fixings with the state of each: waiting, in force, overridden, withdrawn, declined or taken back.
+- Both servers carry a route that states a fixing and a route that withdraws one, and each answers the service's refusal in its own words.
+- The screen lists the party's fixings, takes a statement and a withdrawal, and opens the request of each row.
+- The inbox shows the fixing a party_fixing request details, and the fixing a withdrawal names, so the decider reads what they authorise.
+- The screen offers no act on the platform's observation.
+
+* Plan
+
+The predicate: a person who works in a party opens the fixings manager, reads the
+party's fixings with the state of each, states one and asks for an authorised one
+to leave force, and a second person reads in the inbox what they decide. Nothing
+on the screen writes the platform's observation.
+
+What exists, measured on main at =0898eac8d0=:
+
+- The two acts are messages, =marketdata.v1.ops.state_party_fixing= and
+  =marketdata.v1.ops.withdraw_party_fixing=, and only the shell reaches them.
+- A party's fixings are read row by row through the entity's own reads, which
+  state no state: whether a row waits, is in force, was overridden or was
+  withdrawn is a join to the inbox that only =ores_marketdata_party_fixing_fn=
+  makes, and that function answers one day.
+- The days a party's trades fix on are =ores_trading_swap_fixing_days_fn=, which
+  no message reads, and which lists no day for the provisioned corpus because no
+  leg states a fixing schedule. The screen does not wait on it: its rows are the
+  fixings the party stated, and the days the trades require join them when the
+  schedule engine stores days.
+- The web app is served by two servers, and the answer-shapes check holds them
+  to one shape, so each route is written on both.
+
+The work, in units that each end in something checkable:
+
+1. *The read.* One function lists a party's fixings with the state of each, and
+   one message carries it. The state is derived where the day's read derives
+   it, so the list and the day cannot disagree: =waiting= and =held= from the
+   request; =in_force= for the approved statement the day reads; =overridden=
+   for an approved statement a later one replaced; =withdrawn= where an approved
+   withdrawal names it, with =withdrawal_waiting= beside a state where one
+   waits; and the request's own closing state otherwise. Proved by pgTAP over
+   every state, with a probe that breaks the rule each case guards.
+2. *The routes.* =GET /api/party-fixings=, =POST /api/party-fixings= and
+   =POST /api/party-fixings/withdraw= on the C++ server and on the BFF, after
+   the form of =/api/published-sets/withdraw=. A refusal of the service travels
+   as its own words. Proved by the route tests of both servers and the
+   answer-shapes check.
+3. *The inbox.* The request page of a =marketdata.party_fixing= request states
+   the fixing it details, and that of a withdrawal the fixing it names, through
+   the kind's extras, as a curve publish request does. Without it the second
+   person approves a title.
+4. *The journey and the prototype.* The fixing observations screen was argued
+   as a journey and a prototype and signed off before its build, and the
+   manager is the larger screen. The prototype decides the rows, the two acts
+   and where the screen lives; the knowledge page already places it under the
+   party's own work and gives it three tabs, of which this task builds the
+   first. It waits on the owner's sign-off, and units 1 to 3 do not.
+5. *The screen.* Built from the signed prototype, over the routes of unit 2.
+
+What follows and is not this task: the tab of the trades a fixing affects and
+the tab of the control reports; the days the trades require, which wait on the
+schedule engine; and the knowledge page [[id:B5CA0D8F-D9C5-4F09-ABD7-7ED6F0FEF1A5][Fixing management and its controls]],
+whose last section still says a stated day carries no authorisation. That page
+is corrected in this task, because the two merged tasks made it false.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

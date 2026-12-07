@@ -1,0 +1,21 @@
+sign in 200
+status 200 {"health":"ready","model":"model.gguf","server":"","start":"","detail":"","contextTokens":65536}
+empty question 400 {"code":"invalid-request","message":"State a question of at most 2000 bytes."}
+
+== How do I list the currencies?
+http 200 text/event-stream no-store
+queries ['list currencies']
+passages [(1, 'list_currencies'), (2, 'list_currency_currency_groups'), (3, 'list_currency_calendars'), (4, 'list_currency_countries'), (5, 'list_currency_groups'), (6, 'list_currency_pairs')]
+done {'cited': [1], 'dropped': [], 'finishReason': 'stop', 'firstTokenMs': 44013, 'totalMs': 45419, 'promptTokens': 361, 'generatedTokens': 1932, 'tokensPerSecond': 42.862316649836934, 'contextTokens': 65536}
+thought chars 7918
+answer: To list the currencies, you can call the `list_currencies` operation [1]. This function reads reference data regarding currency information [1]. It does not write any data to the system [1].
+seconds 45.4
+
+== How do I bake sourdough bread?
+http 200 text/event-stream no-store
+queries ['bake sourdough bread', 'sourdough bread', 'bake bread', 'bake sourdough', 'bread', 'bake']
+passages []
+done {'cited': [], 'dropped': [], 'finishReason': 'stop', 'firstTokenMs': 28033, 'totalMs': 29398, 'promptTokens': 95, 'generatedTokens': 1075, 'tokensPerSecond': 37.184970333560614, 'contextTokens': 65536}
+thought chars 4602
+answer: No operation in ORE Studio matched your question about baking sourdough bread, so I cannot assist with this specific request. Please try asking with different words to find a relevant function.
+seconds 29.4

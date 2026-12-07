@@ -26,11 +26,11 @@ A signed-in person posts a question to ores.http and reads the answer as it is w
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                 |
 | Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
-| Now          | Not yet started.                       |
+| Now          | Implemented and proven on the gateway. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Review, then merge.                    |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -43,9 +43,14 @@ A signed-in person posts a question to ores.http and reads the answer as it is w
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The code is a port of compass.http, file for file, with one change of source: the passages are operations of the catalogue, and no document is read.
+
+| compass.http | ores.http | What changed |
+|--------------+-----------+--------------|
+| =ops/agent= | =ores.http.api/assistant/answer= | The search is =operation_catalogue::search=, limited by =catalogue_tools::reaches=. A passage is an operation: its name, area, entity and whether it writes. The relaxed search goes down to one keyword. No history yet. |
+| =agent/llama= | =ores.http.api/assistant/llama= | JSON is Boost.JSON. The status check is a coroutine, so the io thread holds no wait. No turn sink yet. |
+| =routes/agent_routes= | =ores.http.core/routes/assistant_routes= | =GET /api/assistant= and =POST /api/assistant/answer=. The question travels in the body. Two streams at once; one more is refused as busy. |
+| =types::agent_settings= | =assistant_host=, =assistant_port=, =assistant_model=, =assistant_context_tokens= | Declared in the server's options model. |
 
 * Measurements
 
@@ -59,9 +64,16 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Tests of ores.http.api, core and server | 3 suites passed | =ctest --test-dir build/output/linux-clang-release-ninja -R "ores.http.(api\vert{}core\vert{}server).tests"= | 9a3eb6f6ff |
+| New ratchet diagnostics | 0 | =compass-ng check --ratchet origin/main= | 9a3eb6f6ff |
+| Answer to "How do I list the currencies?" | 45.4 s, 1932 tokens, cites [1] | =evidence/assistant_stream_proof.py=, output in =evidence/assistant_stream_proof.txt= | 9a3eb6f6ff |
+| Answer to a question with no match | 29.4 s, says that no operation matched | the same | 9a3eb6f6ff |
 
 * Notes
+
+- The session set its write clock once for a request, so every streamed body ended after 30 seconds. The first live answer was cut there. The clock now bounds each write. The change stream had the same limit, hidden because the browser reconnects.
+- The Qwen3.5 9B model spends most of an answer on reasoning. A question in two parts used all 4096 tokens on reasoning and gave no answer. A stronger model is the subject of its own task.
+- The status names the model as =model.gguf= until the deployment sets =--assistant-model=.
 
 * Test Scenarios
 
@@ -87,3 +99,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A signed-in person posts a question to =/api/assistant/answer= and reads the answer as server-sent events. The model is given only the operations the caller may call, and the answer cites them. =/api/assistant= says whether the model server answers. Conversations, the panel in ores.web and tool calls are the next tasks.

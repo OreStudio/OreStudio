@@ -147,7 +147,8 @@ bool is_class(std::string_view text) {
         ctx,
         "select " + std::string(fixing_columns) +
             "  from ores_marketdata_party_fixings_fn($1::uuid, $2::uuid)"
-            " where $3 = '' or oresmd_uri like 'oresmd://' || $3 || '/%'",
+            " where $3::text = ''"
+            " or split_part(substr(oresmd_uri, length('oresmd://') + 1), '/', 1) = $3::text",
         {ctx.tenant_id().to_string(), boost::uuids::to_string(*party), request.asset_class},
         party_fixing_list_lg(),
         "Listing the fixings a party stated");

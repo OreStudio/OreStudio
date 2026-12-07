@@ -99,6 +99,9 @@ struct withdraw_body {
 }
 
 /// An id a caller states, in its canonical form, or empty when it may be absent.
+///
+/// The length is what holds the caller to the hyphenated form: the parser alone
+/// also takes braces and an id with no hyphens.
 std::string id_of(const std::string& raw, bool required, std::string_view sentence) {
     const auto value = rr::trimmed(raw);
     if (value.empty()) {

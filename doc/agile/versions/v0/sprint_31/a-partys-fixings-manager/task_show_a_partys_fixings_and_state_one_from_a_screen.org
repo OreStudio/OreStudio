@@ -164,6 +164,12 @@ via its "Verifies task" field.
 | 2 | Local review: the page reads the change reasons three times, once per act and once for the rows | =FixingsManagerPage.tsx= | Declined | The reads are cached per key and the list is short; one shared read would couple the two dialogs to the page |
 | 3 | Live run: the tenant administrator may not read the platform's series (403), so the dialog offered no fixing | =FixingsManagerPage.tsx= | Accepted | Fixed in 13fc53de0e: the dialog offers the party's own fixings and an address |
 | 4 | Misspell check over the branch's files | all changed files | No finding | =misspell-fixer= exit 0 |
+| 5 | PR review: =_= is a wildcard in =LIKE=, so the class =f_= would list the =fx= fixings | =party_fixing_list.cpp= | Accepted | The filter now compares the class of the address exactly; a test asks for =f_= and expects nothing |
+| 6 | PR review: the class parameter has no stated type | =party_fixing_list.cpp= | Accepted | Cast to text, with the fix of comment 5 |
+| 7 | PR review: a row with too few columns is skipped without a word | =party_fixing_list.cpp= | Declined | The same file states the column list and the count, so a mismatch empties every list and fails every list test; it cannot reach a running service unseen |
+| 8 | PR review: say that the length check is what holds an id to the hyphenated form | =party_fixing_routes.cpp= | Accepted | Comment added |
+| 9 | PR review: the subjects function reads a party's fixings once per asked request | =marketdata_party_fixing_functions_create.sql= | Declined | The requests page is paged, as the review says; revisit if a party holds many fixings |
+| 10 | PR review: rebuild the database once after the rebase and run the fixing pgTAP suite | none | Accepted | Rebuilt from the rebased branch without error; pgTAP 30 of 30; service suite 19 cases and 194 assertions; routes 4 and 104; inbox routes 6 and 62 |
 
 * Result
 

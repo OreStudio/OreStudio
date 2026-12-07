@@ -514,6 +514,7 @@ TEST_CASE("the_list_is_narrowed_to_the_fixings_of_one_asset_class", party_fixing
     CHECK(only_ir.fixings.front().asset_class == "ir");
 
     CHECK(listed("commodity").fixings.empty());
+    CHECK(listed("f_").fixings.empty());
 
     const auto refused = listed("fx/%");
     CHECK_FALSE(refused.success);

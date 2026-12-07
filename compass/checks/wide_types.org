@@ -36,6 +36,14 @@ account. =login_response= rose to twenty-four: the wire answer states the same
 fact to the client that opens the session. Neither field has a group to join,
 because each is one fact about the session and stands beside no other.
 
+=curve_publish= and its entity rose to twenty-four and twenty-five on
+2026-12-07. One member of that rise was on main with no change of the row.
+The other is =health_pillars=: the facts the health of a curve is graded from,
+which the publish writes in the same act as the record, so a set in use and its
+facts cannot disagree. The surfaces hold the same facts in a calibration record
+of their own; a curve has no such record, and a record of its own for one
+column is the alternative this rise declines.
+
 * Why
 
 A type with many fields usually holds several concepts at once. Grouping the
@@ -220,7 +228,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.workflow/api/include/ores.workflow.api/domain/workflow_step.hpp | workflow_step | 24 |
 | projects/ores.iam/api/include/ores.iam.api/messaging/login_protocol.hpp | login_response | 24 |
 | projects/ores.iam/core/include/ores.iam.core/repository/seed_profile_entity.hpp | seed_profile_entity | 23 |
-| projects/ores.marketdata/core/include/ores.marketdata.core/repository/curve_publish_entity.hpp | curve_publish_entity | 23 |
+| projects/ores.marketdata/core/include/ores.marketdata.core/repository/curve_publish_entity.hpp | curve_publish_entity | 25 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | commodity_average_price_option_data | 23 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | commodity_digital_average_price_option_data | 23 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | corridor_variance_dispersion_swap_data | 23 |
@@ -249,7 +257,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.trading/core/include/ores.trading.core/repository/fx_variance_swap_instrument_entity.hpp | fx_variance_swap_instrument_entity | 23 |
 | projects/ores.utility/tests/codec_sample_tests.cpp | sample_probe_every_member | 23 |
 | projects/ores.iam/api/include/ores.iam.api/domain/seed_profile.hpp | seed_profile | 22 |
-| projects/ores.marketdata/api/include/ores.marketdata.api/domain/curve_publish.hpp | curve_publish | 22 |
+| projects/ores.marketdata/api/include/ores.marketdata.api/domain/curve_publish.hpp | curve_publish | 24 |
 | projects/ores.marketdata/core/include/ores.marketdata.core/repository/fx_forward_publish_entity.hpp | fx_forward_publish_entity | 22 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | base_correlation | 22 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | equity_volatility | 22 |

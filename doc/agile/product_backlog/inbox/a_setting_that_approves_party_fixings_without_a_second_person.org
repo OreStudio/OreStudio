@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 2B31DD77-6046-4DBB-BC35-5F33EBBDEEFE
+:END:
+#+title: A setting that approves a party's fixings without a second person
+#+description: A party's fixing waits on a second person in a tenant that enforces approvals. The owner wants a global setting that allows automatic approval. Start from how automatic approval works elsewhere: the mode system.approvals.mode per installation and per tenant, the grant a provisioning run holds, and the auto_approval_code of an approval kind. Decide whether one of these is enough with a screen to set it, or whether the fixing kinds need a setting of their own.
+#+type: capture
+#+level: cross
+#+filetags: :fixings:approval:auto_approval:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

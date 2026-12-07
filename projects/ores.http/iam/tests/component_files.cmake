@@ -41,6 +41,7 @@ set(files
     "login_info_routes_tests.cpp"
     "login_routes_tests.cpp"
     "main.cpp"
+    "oauth_client_registry_tests.cpp"
     "oidc_provider_tests.cpp"
     "pending_sign_in_tests.cpp"
     "permission_routes_tests.cpp"

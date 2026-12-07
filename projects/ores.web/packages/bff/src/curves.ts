@@ -154,6 +154,11 @@ const publishedListBody = z.strictObject({
     include_ended: z.boolean().default(false),
     request_id_one_of: z.array(z.uuid()).max(100).default([]),
     publish_id_one_of: z.array(z.uuid()).max(500).default([]),
+    // The window a publication run published in, and the act whose sets are
+    // wanted. The screen sends all three with every read, empty when unused.
+    published_from: instant.nullable().default(null),
+    published_to: instant.nullable().default(null),
+    publication_id: z.union([z.uuid(), z.literal('')]).default(''),
     offset: z.int().min(0).default(0),
     limit: z.int().min(1).max(200).default(50),
 });

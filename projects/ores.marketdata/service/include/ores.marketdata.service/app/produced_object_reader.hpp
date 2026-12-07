@@ -121,6 +121,10 @@ ORES_MARKETDATA_SERVICE_EXPORT produced_object_facts never_built_of(const last_a
  * currency with no funding curve. Such a subject is not a build that broke: a
  * party does not trade every pair. An attempt with a message that names
  * neither is a fault.
+ *
+ * The rule reads the kind of the reference alone. It holds because a step
+ * states one of these two kinds only for an input that is missing. A step
+ * that finds such an input stale or wrong must not state them.
  */
 ORES_MARKETDATA_SERVICE_EXPORT bool lacks_setup(const last_attempt& attempt);
 
@@ -132,7 +136,8 @@ ORES_MARKETDATA_SERVICE_EXPORT bool lacks_setup(const last_attempt& attempt);
  * The attempts are those lacks_setup holds for. One lack is one input of one
  * party for one kind of object, and it names every object that was never built
  * for the lack of it. The search reads the name of an object and the key of
- * the input.
+ * the input, one message at a time, so an attempt that lacks two inputs can
+ * be listed under the one the search finds.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_lack>
 lacks_of(std::span<const last_attempt> not_set_up,

@@ -23,6 +23,7 @@ set(files
     "app_adapter_registry_tests.cpp"
     "app_adapter_tick_translator_tests.cpp"
     "app_billing_tests.cpp"
+    "app_build_health_tests.cpp"
     "app_composite_engine_tests.cpp"
     "app_crm_ingest_bridge_tests.cpp"
     "app_curve_analytics_tests.cpp"

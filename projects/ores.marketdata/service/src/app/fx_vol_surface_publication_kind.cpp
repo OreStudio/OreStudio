@@ -37,6 +37,7 @@
 #include "ores.marketdata.service/app/staleness_policy.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.platform/time/datetime.hpp"
+#include "ores.refdata.core/repository/fx_option_convention_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/codec/json_codec.hpp"

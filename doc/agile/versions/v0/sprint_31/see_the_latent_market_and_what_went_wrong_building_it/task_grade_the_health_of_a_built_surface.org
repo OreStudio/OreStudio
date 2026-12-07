@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/grade-the-health-of-a-built-surface
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A build has a list of measures, each with a value, a threshold and a grade of gr
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -85,3 +85,33 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The market data service states the health of a built surface.
+
+- *The type.* =build_measure= is one measure of a build: a code, a value, a
+  limit, the side of the limit the value must stay on, a unit, a grade, and the
+  points of the object the measure names. =build_health= is the measures of one
+  build and the worst grade among them. A grade is green, amber or red.
+- *An FX volatility surface* has six measures: whether the search converged,
+  the worst fit error against the tolerance, the pillars within tolerance, the
+  butterfly arbitrage, the calendar arbitrage, and the pillars quoted.
+- *An interest rate volatility surface* has four: the worst fit error, the
+  cells within tolerance, the arbitrage, and the cells that lack a strike
+  level.
+- *The grading rule.* An arbitrage is a fault of the surface and grades red. A
+  fit beyond its tolerance, a pillar or a cell that is missing, and a search
+  that did not converge are doubts and grade amber. The rule is a judgement of
+  this task and is stated in the header.
+
+The two functions are pure and take the facts a calibration states, so they
+read no store. Nothing calls them yet; the read of the produced objects is the
+next task.
+
+Eleven unit tests pass, 61 assertions, under the tag =[build_health]=. They
+cover a clean surface, a butterfly arbitrage, a pillar beyond tolerance, a
+missing pillar, a search that did not converge, the worst grade of two, and the
+same four cases of an interest rate surface.
+
+One existing file, =fx_vol_surface_publication_kind.cpp=, now includes the
+header of a repository it uses. It had compiled only because another file of
+its unity group included that header.

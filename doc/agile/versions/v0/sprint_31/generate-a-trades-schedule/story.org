@@ -1,0 +1,65 @@
+:PROPERTIES:
+:ID: 9CA898DC-2944-4CB9-9771-BE28B18F26A5
+:END:
+#+title: Story: Generate a trade's schedule in bulk
+#+description: A trade states its schedule as rules: a start, an end, a tenor, a calendar, a convention. Nothing in the tree turns those rules into the dates a party fixes and pays on, so every instrument family waits for them. The rules are QuantLib's and ORE's, and this reproduces them in the store's own code rather than linking a date library, for thousands of legs in one call.
+#+type: story
+#+level: s2
+#+filetags: :schedule:quant:calendar:date:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A trade's stated rules become the dates it fixes and pays on, for many trades at once, computed by the store's own code. No third-party date library is linked, and an answer that disagrees with QuantLib or ORE is a defect in this code rather than a version to accept.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Seven tasks recorded, from the rules QuantLib generates through the calendar masks and the generator to the stored dates and the batch cost. Nothing is implemented yet. |
+| Waiting on    | Nothing.                               |
+| Next          | Start the first task: record the rules and the cases that prove them. |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- A batch of leg descriptors yields the dates each leg's rule generates, in one
+  call, for thousands of legs rather than one trade at a time.
+- The answer matches QuantLib's own schedule test suite case for case. The cases
+  are ported to this code's data-oriented shape and keep the same expectations,
+  so a disagreement is a defect here rather than a behaviour to accept.
+- Business days are the installation's materialised calendar days, and a joint
+  calendar is the intersection of its members.
+- A rule that outruns the materialised calendar horizon is reported with the
+  horizon named. It is never silently truncated.
+- The engine links no third-party date library, and each module is named after
+  the source it reproduces, as =quantlib_calendar_rulesets= already is.
+- What the engine produces can be stored as the rows a fixings manager reads,
+  with the provenance of the schedule and the horizon it was computed over.
+- The batch path is measured and held: a stated number of legs per second,
+  asserted by a performance test that fails when the cost regresses.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:D3A5A84A-C8AC-4131-9904-22C7571DDE08][Record the rules QuantLib generates, and the cases that prove them]] | BACKLOG | | | QuantLib states its schedule behaviour as four files and asserts it in one test suite. Nothing records which rule each case proves, so a port has no map to follow and no oracle to fail against. |
+| [[id:B78BE75C-0191-4FF9-98A0-B3EBBDDE6D3B][Represent a calendar as business-day masks]] | BACKLOG | | | Deciding whether a date is a business day is a lookup today, and one leg's schedule asks it thousands of times. Nothing represents a calendar in a form that answers many dates in one pass. |
+| [[id:4781803B-153E-4B15-8888-A98D66D6B3C5][Generate unadjusted dates in bulk]] | BACKLOG | | | Date generation is arithmetic until a calendar touches it: a start, a tenor and a rule generate every unadjusted date with no calendar read. Nothing generates them for many legs at once. |
+| [[id:99CF9F81-A973-452A-ABD0-E4E91DA72C85][Construct a schedule from its rules]] | BACKLOG | | | A schedule is generation, then adjustment, then contraction: adjusting can break monotonicity near the end and QuantLib contracts the dates back. Nothing in the tree does the three together. |
+| [[id:E0783C8B-5D6A-466E-9FC3-03255A4A1156][Derive the fixing dates a leg requires]] | BACKLOG | | | A fixing date is not a coupon date. A term rate fixes once per period at its start less the index's lag, and an overnight rate compounded in arrears fixes every day of the accrual period. Nothing derives either. |
+| [[id:5944DA10-4FF1-4202-A9B0-8CE59B20EEAE][Store the dates a schedule generates]] | BACKLOG | | | The fixing-days join reads fixing_schedule rows and no layer writes them. A floating leg states its coupon schedule and the fixings follow from it, so the row the manager needs is a derived fact with no home in the store. |
+| [[id:6AF15AC5-4C78-4D7F-BA40-BC86E5019347][Hold the batch cost of a schedule run]] | BACKLOG | | | A bulk engine is only bulk if its cost is held. Nothing states how many legs a second a schedule run must sustain, or that the path stays allocation-free per leg, so a regression would reach a release rather than a test. |
+
+* Decisions
+
+* Out of scope
+
+-

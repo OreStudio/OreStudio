@@ -65,6 +65,7 @@ the provenance is what tells them apart.
 | [[id:D46E4DEF-7431-419B-BA88-476AA7B98D24][Manage market data subscriptions]] | party administrator | The providers a party takes, the source that serves each, the usage and the cost, as a record screen, the same for live and simulated sources |
 | [[id:3888BB1A-F216-46E0-92FA-6C0E6A0CD33C][Run the public sources]] | system administrator | Whether each public provider's fixings arrive, its terms, a pause, a backfill of a range, and where each feed started |
 | [[id:2B8F5C71-4A6D-4E39-9B12-6C7D0E3A5F84][See the fixing observations the platform states]] | system administrator | Every FX and IR series the platform holds, its latest value and day, how many days it holds, and the ones that hold none |
+| [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]] | super admin | Every surface and curve the platform produces, by asset class, with its shape, the faults of building it, what it is made from and the settings that repair a fault |
 
 * Related
 

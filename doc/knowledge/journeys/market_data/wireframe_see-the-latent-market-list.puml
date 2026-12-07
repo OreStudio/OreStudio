@@ -1,0 +1,38 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+salt
+{
+  Market data > Synthetic > Latent market
+  <b>Latent market</b> | [ Refresh ]
+  What the platform produces, with the state of each build.
+  {/ <b>FX (45)</b> | Interest rates (23) }
+  { [ Search... ] | ^Kind: all^ | ^State: all^ | [X] Only with faults }
+  35 built, 3 built with warnings, 1 not built, 1 starved.
+  {#
+    Object | Kind | Shape | State | What went wrong | Built
+    NZDUSD_SSVI | Volatility surface | (none) | not built | The source refuses the pair: no one base cancels | 08:22
+    USDZAR_SSVI | Volatility surface | (none) | starved | Starved by ZAR-ZARONIA | -
+    USDTRY_SSVI | Volatility surface | <&graph> | warnings (1) | Butterfly arbitrage at the 1W pillar | 08:01
+    EURUSD_SSVI | Volatility surface | <&graph> | built | - | 08:01
+    EUR/USD | Spot and forwards | <&graph> | built | - | 08:01
+  }
+  1-15 of 45 | [ First ] | [ Previous ] | [ Next ] | [ Last ] | Page size ^15^
+}
+@enduml

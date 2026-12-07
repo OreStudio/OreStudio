@@ -1,0 +1,170 @@
+:PROPERTIES:
+:ID: 5D012E5D-E2CA-4B14-8922-A6968AC8BF54
+:END:
+#+title: See the latent market prototype
+#+description: The produced side of the market as a list for each asset class, one line for each surface and curve with its plot and its state, and a page for one object with its shape, the faults of building it, what it is made from, and the settings that repair a fault.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:market_data:synthetic:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+| Item          | Where                                            |
+|---------------+--------------------------------------------------|
+| Prototype     | [[file:see-the-latent-market/][the prototype]] |
+| Journey       | [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]] |
+| Gemini review | none                                             |
+| Group         | [[file:index.org][Market data prototypes]]            |
+
+* Summary
+
+The prototype argues that the produced side of the market is a set of records
+and reads best as the product already reads records: a list and a record page,
+as the [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] defines them. Each asset class is a tab of the
+list. Each surface and each curve is one line, with a small plot of its shape,
+its state and the first thing that went wrong. A line opens the page of the
+object, whose tabs hold its shape, the faults of building it, what it is made
+from, and the settings of its derivation.
+
+The market board shows when the market ticks. This screen is its companion and
+shows what the market is made of. The two questions do not share a screen,
+because one is a clock and the other is a list of things.
+
+* Detail
+
+** The list: an asset class is a tab, an object is a line
+
+An earlier draft drew every object as a card on one wall, with the detail of
+the selected object below it. The wall showed every shape at once, and it had
+three faults. The detail was below the fold. Nothing on the screen had an
+address, so a link could not reopen an object. The layout was one the product
+uses nowhere else. The list keeps what the wall did well, the plot of each
+object, as a cell of the line.
+
+The objects with a fault come first, then the names in order, so the top of the
+first page is the work to do. A note above the table counts the four states.
+The search, the kind, the state and the toggle for faults are held in the
+address, and the list pages at 15 lines.
+
+** The plot in the line
+
+A volatility surface is drawn as the smile of each expiry, an interest rate
+surface as its grid of expiries against terms, a curve as its rates by pillar,
+and a spot as its forward ladder. The plot is small and has no axis. It answers
+one question, whether the object looks like what it is, and it lets a person
+see an odd one among its neighbours. An object that is not built draws a dashed
+line and no shape: an earlier build in its place would state a market that is
+not there.
+
+** The swaption cube
+
+A swaption quote has an expiry, a swap term and a strike level, so the object
+is a cube and no grid holds it. The Shape tab of an interest rate volatility
+surface therefore draws the cube of
+[[file:read-an-interest-rate-surface.org][Read an interest rate surface]]: the five strike levels as five stacked
+sheets, turned by a drag or the arrow keys, with the angles held in the
+address. A level picker lights one sheet, and the table beside the plot shows
+the values of that level. The Grid view draws the same level flat. A doubtful
+region is drawn on the cube in the colour of the marked cells, so the 30Y edge
+that is built from a short history reads the same in both.
+
+** The page of one object
+
+| Tab | Holds | Drawn when |
+|-----+-------+------------|
+| /Shape/ | the plot at full size, beside it the table of the raw values with the doubtful cells marked, a line that states the first fault, and four facts of the build | always, first |
+| /Building it/ | every error and warning of the last build: severity, instant, step, message and code | always |
+| /Made from/ | four columns of nodes: publishers, inputs, the object, and what reads it | always |
+| /Settings/ | the settings of the derivation, with a preview on this object | the object comes from a derived source and is built |
+
+A fault that a setting can repair links to /Settings/. A fault that no setting
+can repair says so. A starved object links to the object that starved it, and
+an input the platform produces is a link in /Made from/, so a person walks from
+a surface to the curve under it.
+
+** The values beside the plot
+
+A plot shows that something is odd and a number shows what. The Shape tab
+therefore sets the raw values beside the plot: the pillar quotes of a surface,
+the cells of an interest rate surface, the rates of a curve. A cell a person
+should doubt is tinted and states its reason on hover: a quote built from
+clipped returns, a pillar left out of the fit, a cell built from a short
+history, a pillar with no quote. A line under the table counts the marked
+cells by reason, so the count is read without a pointer.
+
+** Links to the stored data
+
+Every reference to data the platform stores is a link to the screen that shows
+that data. A value of the table opens its observation in the series. The
+Series field of the Shape tab opens the object's own series. A publisher in
+/Made from/ opens the publisher's page, a fixing history opens the fixing
+series, the input quotes open their series, and a party that reads the object
+opens the party's published surface or curve. A message in /Building it/ links
+the data it is about: the fixing history that was clipped, the term history
+that stops short, the quotes of the curve that lacks one. The prototype has no
+such screens, so a link states the address it opens in the product.
+
+** What the screen does not do: key a missing value
+
+A person could key the value of a pillar that has no quote and so unblock the
+curve and what reads it. The prototype does not draw this. The server keys a
+manual point today and the curve build would read it, but the operation
+refuses a series that declares no shape, which the quotes of a feed do not,
+and nothing rebuilds a deferred curve when a point is keyed. The work is the
+capture [[file:../../agile/product_backlog/inbox/key_a_missing_input_by_hand_to_unblock_a_produced_object.org][Key a missing input by hand to unblock a produced object]].
+
+** The preview before the save
+
+/Settings/ is a form in a tab and not a dialog, which the standard would have
+it be. The reason is the preview: the person moves a setting and reads its
+effect on the plot beside it, with the surface in force drawn solid and the
+surface with the change drawn dashed. A count states how many surfaces have a
+warning the settings name, before and after. Nothing is written until the
+person saves with a change reason.
+
+** The states
+
+| State | Where | What the screen shows |
+|-------+-------+-----------------------|
+| =built= | an object | the plot and no message |
+| =warnings= | an object | the plot in the warning colour, and the messages |
+| =failed= | an object | no plot, the error, and whether a setting can repair it |
+| =starved= | an object | no plot, and a link to the input that starved it |
+| =none= | the list | "There are no produced objects yet." and what produces them |
+| =error= | the list | the server's words and Retry in place |
+
+The bar at the foot of the prototype opens each of them.
+
+** What is fake
+
+Every object, state, message, instant and number is mock. The names are those
+of a provisioned Acme tenant, and five of the messages are the words of real
+faults: the pair no one base cancels, the curve with no quote for a pillar, the
+missing convention, the publisher that fails its reads, and the term history
+that stops a day short. The plots are drawn from a formula seeded by the name
+and are no market. The effect of a setting on the plot and on the count of
+warnings is invented; the ranges and the defaults of the three settings are
+those the analysis of the decay states. No read the platform has today answers
+this list; the journey names what is missing.
+
+** Where the code lives
+
+=doc/prototypes/market_data/see-the-latent-market/index.html=, one file of
+HTML, CSS and JavaScript with no dependency. The colours are the dark tokens of
+=projects/ores.web/packages/web/src/styles.css=. The address selects the page:
+=?tab=fx= or =?tab=rates= for a list, with =q=, =f.kind=, =f.state=, =faults=
+and =page=; =?object=<name>&tab=<tab>= for an object, with =view=, =level=, =yaw= and
+=pitch= for a swaption surface; =?state=none= and
+=?state=error= for the two states of the list.
+
+** The verdict
+
+Not yet given. The prototype is offered for sign-off with its journey.
+
+* See also
+
+- [[id:09349DF6-74D5-4D90-8B48-17271C928878][See the latent market]] — the journey this prototype answers.
+- [[file:read-an-interest-rate-surface.org][Read an interest rate surface prototype]] — the published interest rate
+  surface in full, which the Shape tab draws in small.
+- [[id:D02CAEC2-A1F5-44A7-85FB-79751792B017][Who sets the decay of the derived smile]] — the analysis the Settings tab
+  follows.

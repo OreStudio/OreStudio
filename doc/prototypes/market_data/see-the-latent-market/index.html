@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>See the latent market prototype — Market data journeys</title>
+<style>
+/* The design tokens of projects/ores.web/packages/web/src/styles.css, dark palette. */
+:root{color-scheme:dark;--color-bg-primary:#121214;--color-surface-raised:#1a1a1e;--color-surface-overlay:#26262b;--color-surface-hover:#26262b;--color-line-subtle:#21262d;--color-line:#30363d;--color-line-strong:#4a5568;--color-ink:#e3e3e6;--color-ink-muted:#a1a1aa;--color-ink-faint:#71717a;--color-accent:#58a6ff;--color-accent-dim:#202835;--color-accent-line:#26364b;--color-up:#3fb950;--color-down:#f85149;--color-warn:#d29922;--color-class-fx:#58a6ff;--color-class-interest-rates:#d29922;--font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;--radius-chip:.25rem;--radius-card:.5rem;--text-micro:.6875rem;--tracking-label:.05em}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{background:var(--color-bg-primary);color:var(--color-ink)}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:2.75rem 1.5rem 7rem}
+h1,h2{margin:0;font-weight:600}h1{font-size:1.35rem}
+h2{font-size:var(--text-micro);letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--color-ink-faint)}
+p{margin:0}a{color:var(--color-accent);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}.muted{color:var(--color-ink-muted)}.faint{color:var(--color-ink-faint)}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+.crumbs{font-size:.8rem;color:var(--color-ink-faint)}.crumbs a{color:var(--color-ink-muted)}
+.header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.header p{color:var(--color-ink-muted);font-size:.9rem;margin-top:2px}
+.btn{background:var(--color-surface-raised);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:6px 12px;font-size:.84rem}
+.btn:hover{background:var(--color-surface-hover)}.btn.primary{background:var(--color-accent-dim);border-color:var(--color-accent-line);color:var(--color-accent)}.btn:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--color-line)}
+.tabs a{padding:8px 14px;color:var(--color-ink-muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-size:.9rem}
+.tabs a:hover{color:var(--color-ink);text-decoration:none}.tabs a.on{color:var(--color-ink);border-bottom-color:var(--color-accent)}
+.tabs a .n{color:var(--color-ink-faint);font-size:.78rem;margin-left:4px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filters input[type=search],.filters select{background:var(--color-surface-raised);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:6px 10px}
+.filters input[type=search]{min-width:260px}.filters label{font-size:.84rem;color:var(--color-ink-muted);display:flex;gap:6px;align-items:center}
+.note{font-size:.84rem;color:var(--color-ink-muted)}
+.card{background:var(--color-surface-raised);border:1px solid var(--color-line);border-radius:var(--radius-card);overflow:hidden}
+.card.pad{padding:14px;display:grid;gap:12px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--color-line-subtle);vertical-align:middle}
+th{font-size:var(--text-micro);letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--color-ink-faint);font-weight:600}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.open{cursor:pointer}tbody tr.open:hover,tbody tr.open:focus{background:var(--color-surface-hover);outline:none}
+td.shape{width:120px;padding:2px 12px}td.shape svg{display:block;width:108px;height:30px}
+td.flag{background:color-mix(in oklab,var(--color-warn) 18%,transparent);color:var(--color-ink);box-shadow:inset 0 0 0 1px #4a3a17;cursor:help}td.flag.bad{background:color-mix(in oklab,var(--color-down) 16%,transparent);box-shadow:inset 0 0 0 1px #5a2320}
+.raw td,.raw th{padding:5px 10px;text-align:right;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:.82rem}.raw th:first-child,.raw td:first-child{text-align:left;color:var(--color-ink-muted)}
+a.ext.val{color:inherit}a.ext.val:hover{color:var(--color-accent)}a.ext.mono{font-size:.78rem;word-break:break-all}.fields.one{grid-template-columns:1fr}
+.toast{position:fixed;top:44px;right:18px;z-index:70;max-width:560px;background:var(--color-surface-overlay);border:1px solid var(--color-accent-line);border-radius:var(--radius-card);padding:10px 14px;font-size:.84rem;color:var(--color-ink-muted);box-shadow:0 8px 30px rgba(0,0,0,.6)}.toast .mono{color:var(--color-ink);word-break:break-all}
+.plot-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.seg{display:inline-flex;gap:2px;background:var(--color-surface-overlay);border:1px solid var(--color-line);border-radius:var(--radius-card);padding:2px}.seg a{padding:3px 10px;border-radius:var(--radius-chip);font-size:.78rem;color:var(--color-ink-muted)}.seg a:hover{color:var(--color-ink);text-decoration:none}.seg a.on{background:var(--color-accent-dim);color:var(--color-ink)}
+.chart.host{cursor:grab;user-select:none;touch-action:none}.chart.host:active{cursor:grabbing}.chart.host:focus-visible{outline:1px solid var(--color-accent);outline-offset:2px}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}.split>div{display:grid;gap:8px}
+td.why{color:var(--color-ink-muted);max-width:430px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;border:1px solid var(--color-line);border-radius:999px;padding:1px 9px;font-size:.74rem;color:var(--color-ink-muted);white-space:nowrap}
+.tag.ok{color:var(--color-up);border-color:#1f4d29}.tag.fail{color:var(--color-down);border-color:#5a2320}.tag.warn{color:var(--color-warn);border-color:#4a3a17}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.84rem;color:var(--color-ink-muted);flex-wrap:wrap}
+.pager .row{display:flex;gap:6px;align-items:center}
+.notice{border:1px dashed var(--color-line);border-radius:var(--radius-card);padding:12px 14px;color:var(--color-ink-muted);font-size:.88rem}
+.notice.error{border-style:solid;border-color:#5a2320;color:var(--color-down)}
+.chart{max-width:760px;background:var(--color-bg-primary);border:1px solid var(--color-line-subtle);border-radius:var(--radius-card);padding:6px}
+.chart svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.78rem;color:var(--color-ink-muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.fields div{display:grid;gap:2px}.fields label{font-size:var(--text-micro);letter-spacing:var(--tracking-label);text-transform:uppercase;color:var(--color-ink-faint)}
+.graph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.graph .col{display:grid;gap:6px;align-content:start}
+.node{display:block;background:var(--color-bg-primary);border:1px solid var(--color-line);border-left-width:3px;border-radius:var(--radius-chip);padding:5px 9px;font-family:var(--font-mono);font-size:.78rem;color:var(--color-ink);overflow:hidden;text-overflow:ellipsis}
+.node small{display:block;font-family:inherit;color:var(--color-ink-muted);font-size:.7rem}
+a.node:hover{border-color:var(--color-accent);text-decoration:none}.node.here{outline:1px solid var(--color-accent)}
+.s-ok{border-left-color:var(--color-up)}.s-warn{border-left-color:var(--color-warn)}.s-fail{border-left-color:var(--color-down)}.s-starved{border-left-color:var(--color-ink-faint)}
+.knob{display:grid;grid-template-columns:190px 1fr 90px;gap:4px 12px;align-items:center;font-size:.88rem}
+.knob input[type=range]{width:100%}.knob .lim{font-size:.74rem;color:var(--color-ink-faint);grid-column:2/4}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.split{grid-template-columns:1fr}.fields{grid-template-columns:repeat(2,1fr)}.graph{grid-template-columns:repeat(2,1fr)}}
+.proto-note{position:fixed;top:0;left:0;right:0;z-index:60;padding:6px 14px;background:repeating-linear-gradient(45deg,#2a2113,#2a2113 10px,#241d11 10px,#241d11 20px);border-bottom:1px solid #4a3a17;color:var(--color-warn);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.proto-bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:2px;align-items:center;padding:5px 9px;background:#0b0e13;border:1px solid var(--color-line);border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:12px;max-width:95vw;flex-wrap:wrap;justify-content:center}
+.proto-bar a{color:var(--color-ink-muted);padding:6px 10px;border-radius:999px}.proto-bar a:hover{background:var(--color-surface-overlay);color:var(--color-ink);text-decoration:none}
+.proto-bar a.on{background:var(--color-accent-dim);color:var(--color-ink)}.proto-bar .label{padding:0 8px;color:var(--color-ink-faint)}.proto-bar .sep{color:var(--color-line)}
+</style>
+</head>
+<body>
+<div class="proto-note">Prototype · mock data · nothing here reads or writes the platform</div>
+<div class="wrap" id="page"></div>
+<div class="toast" id="toast" hidden></div>
+<div class="proto-bar" id="bar"></div>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search);
+const href = change => {
+  const p = new URLSearchParams();
+  if (q.get("variant")) p.set("variant", q.get("variant"));
+  Object.entries(change).forEach(([k, v]) => { if (v !== undefined && v !== "" && v !== null) p.set(k, v); });
+  return "?" + p.toString();
+};
+
+//DATA
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rnd = seed => { let x = seed * 2654435761 % 4294967296; return () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296; };
+const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100003, 7);
+
+const KINDS = [
+  {key: "fx_vol", label: "FX volatility surfaces"},
+  {key: "ir_vol", label: "Interest rate volatility surfaces"},
+  {key: "curve", label: "Interest rate curves"},
+  {key: "spot", label: "FX spot and forwards"},
+];
+const STATE_LABEL = {ok: "built", warn: "built with warnings", fail: "not built", starved: "starved"};
+const DEFAULTS = {decay: 0.85, clip: 8, prior: 500};
+const LIMITS = {decay: [0.775, 0.90, 0.005], clip: [4, 12, 1], prior: [100, 2000, 50]};
+
+const FAULTS = {
+  "NZDUSD_SSVI": {state: "fail", msgs: [{sev: "fail", step: "derive the pillar quotes", at: "08:22:41",
+    text: "The source refuses the pair: every fixing publisher of this party quotes against more than one base, so no one base cancels (wmr).",
+    code: "fixing_sources_invalid", fix: "No setting repairs this. The party needs a fixing publisher with one base for NZD and USD."}]},
+  "USDZAR_SSVI": {state: "starved", cause: "ZAR-ZARONIA", msgs: [{sev: "starved", step: "read the inputs", at: "08:01:18",
+    text: "Starved by ZAR-ZARONIA: the surface reads the ZAR overnight curve for its forwards, and that curve is not built."}]},
+  "USDTRY_SSVI": {state: "warn", knob: "decay", msgs: [{sev: "warn", step: "fit the smile", at: "08:01:17",
+    text: "Butterfly arbitrage at the 1W pillar: the derived smile fades more slowly than the SSVI model accepts. The 1W pillar is left out of the fit.",
+    code: "ssvi_butterfly", fix: "The decay of the derived smile sets this. A lower decay fades the wings faster."}]},
+  "USDMXN_SSVI": {state: "warn", knob: "decay", msgs: [{sev: "warn", step: "fit the smile", at: "08:01:17",
+    text: "Butterfly arbitrage at the 1W and 1M pillars. Both are left out of the fit.", code: "ssvi_butterfly",
+    fix: "The decay of the derived smile sets this. A lower decay fades the wings faster."}]},
+  "EURCZK_SSVI": {state: "warn", knob: "clip", msgs: [{sev: "warn", step: "derive the pillar quotes", at: "08:01:16",
+    text: "14 daily returns were clipped at 8 standard deviations. The history holds a repeg, and the clip decides how much of it the smile keeps.",
+    code: "returns_clipped", fix: "The clip of the returns sets this."}]},
+  "USD-SWAPTION": {state: "warn", msgs: [{sev: "warn", step: "read the term histories", at: "08:00:49",
+    text: "The 30Y par yield history stops on 2026-12-02, one day short of the newest day the other terms reach. The 30Y column is built from the day before.",
+    code: "term_stops_short", fix: "The official adapter sends the missing day again when the store has not taken it."}]},
+  "ZAR-ZARONIA": {state: "fail", msgs: [{sev: "fail", step: "bootstrap", at: "08:00:31",
+    text: "Convention 'ZAR-ZARONIA-OIS' not found.", code: "convention_missing",
+    fix: "No setting repairs this. The reference data holds no overnight swap convention for ZAR."}]},
+  "HKD-HIBOR-1M": {state: "warn", msgs: [{sev: "warn", step: "bootstrap", at: "08:00:29",
+    text: "Deferred: the curve has no quote for pillar 2Y. The curve is built to 1Y.", code: "pillar_without_quote"}]},
+  "EUR-EURIBOR-12M": {state: "warn", msgs: [{sev: "warn", step: "bootstrap", at: "08:00:29",
+    text: "Deferred: the curve has no quote for pillar 5Y. The curve is built to 3Y.", code: "pillar_without_quote"}]},
+  "EUR-ESTR": {state: "warn", msgs: [{sev: "warn", step: "read the publisher", at: "08:01:10",
+    text: "The publisher ecb-estr failed 3 reads in a row. The curve is built from the fixing of 2026-12-04.", code: "publisher_failing"}]},
+  "USD/ZAR": {state: "starved", cause: "ZAR-ZARONIA", msgs: [{sev: "starved", step: "read the inputs", at: "08:01:02",
+    text: "Starved by ZAR-ZARONIA: the forward points need the ZAR overnight curve."}]},
+};
+const FX = "EURUSD GBPUSD USDJPY AUDUSD USDCAD USDCHF NZDUSD EURGBP EURJPY EURCHF AUDNZD NZDJPY GBPJPY USDSEK USDNOK USDDKK EURSEK EURNOK USDSGD USDHKD USDZAR USDTRY USDMXN USDPLN EURPLN EURCZK USDCZK EURHUF USDHUF USDCNH USDINR USDKRW USDBRL AUDJPY CADJPY".split(" ");
+const CURVES = "USD-SOFR USD-FEDFUNDS EUR-ESTR EUR-EURIBOR-3M EUR-EURIBOR-6M EUR-EURIBOR-12M GBP-SONIA JPY-TONA CHF-SARON AUD-AONIA CAD-CORRA NZD-OCR SEK-SWESTR NOK-NOWA DKK-DESTR HKD-HONIA HKD-HIBOR-1M HKD-HIBOR-3M SGD-SORA ZAR-ZARONIA PLN-POLSTR CZK-CZEONIA".split(" ");
+const SPOTS = "EUR/USD GBP/USD USD/JPY AUD/USD USD/CAD USD/CHF NZD/USD USD/ZAR USD/TRY USD/MXN".split(" ");
+
+const OBJECTS = [];
+const add = (kind, name, inputs) => {
+  const f = FAULTS[name] || {state: "ok", msgs: []};
+  OBJECTS.push({kind, name, inputs: [...new Set(inputs)], seed: hash(name), state: f.state, msgs: f.msgs, cause: f.cause, knob: f.knob});
+};
+FX.forEach(p => add("fx_vol", p + "_SSVI", [p.slice(0, 3) + "/" + p.slice(3), curveOf(p.slice(0, 3)), curveOf(p.slice(3))]));
+add("ir_vol", "USD-SWAPTION", ["USD-SOFR"]);
+CURVES.forEach(c => add("curve", c, []));
+SPOTS.forEach(s => add("spot", s, [curveOf(s.slice(0, 3)), curveOf(s.slice(4))]));
+function curveOf(ccy) { return CURVES.find(c => c.startsWith(ccy + "-")) || "USD-SOFR"; }
+const byName = n => OBJECTS.find(o => o.name === n);
+
+
+//MODEL
+const EXP = ["1W", "1M", "3M", "6M", "1Y", "2Y"], DELTA = ["10P", "25P", "ATM", "25C", "10C"];
+function smiles(o, knobs) {
+  const r = rnd(o.seed), atm = 0.07 + r() * 0.12, rr = (r() - 0.5) * 0.03, bf = 0.006 + r() * 0.012;
+  const steep = o.knob === "decay" ? 1.9 : 1, clip = o.knob === "clip" ? knobs.clip / DEFAULTS.clip : 1;
+  return EXP.map((e, i) => {
+    const fade = Math.pow(knobs.decay, (EXP.length - 1 - i) * -2.2) / Math.pow(knobs.decay, -2.2 * (EXP.length - 1)) ;
+    const wing = bf * steep * clip * (0.45 + 1.4 * Math.pow(knobs.decay, 4 - i * 3.2) / 3);
+    return DELTA.map((d, j) => { const x = j - 2; return atm * (1 + 0.05 * i) + rr * x * 0.5 + wing * x * x * (0.6 + 0.4 * fade); });
+  });
+}
+function arbitrage(o, knobs) { return o.knob === "decay" ? Math.max(0, Math.round((knobs.decay - 0.815) / 0.02)) : 0; }
+function grid(o) { const r = rnd(o.seed); return ["1M","3M","6M","1Y","2Y","3Y","5Y","7Y","10Y"].map((e, i) => ["2Y","5Y","10Y","30Y"].map((t, j) => 62 + 26 * Math.exp(-((i - 3) ** 2) / 9) - j * 3.5 + r() * 2)); }
+const TENORS = ["1M","3M","6M","1Y","2Y","3Y","5Y","7Y","10Y","15Y","20Y","30Y"];
+function curve(o) {
+  const r = rnd(o.seed), base = 0.01 + r() * 0.04, slope = (r() - 0.35) * 0.02, hump = (r() - 0.5) * 0.01;
+  let n = TENORS.length;
+  const m = o.msgs.find(x => x.code === "pillar_without_quote"); if (m) n = TENORS.indexOf(/built to (\w+)/.exec(m.text)[1]) + 1;
+  return TENORS.map((t, i) => ({t, v: base + slope * (1 - Math.exp(-i / 4)) + hump * Math.exp(-((i - 4) ** 2) / 6), held: i < n}));
+}
+function ladder(o) { const r = rnd(o.seed), s = 0.6 + r() * 1.2, c = (r() - 0.5) * 0.04; return TENORS.slice(0, 8).map((t, i) => s * (1 + c * (i + 1) / 8)); }
+
+const stroke = s => ({ok: "var(--color-ink-muted)", warn: "var(--color-warn)", fail: "var(--color-down)", starved: "var(--color-ink-faint)"}[s]);
+function path(vals, x0, x1, y0, y1, lo, hi) {
+  return vals.map((v, i) => (i ? "L" : "M") + (x0 + (x1 - x0) * i / (vals.length - 1)).toFixed(1) + " " + (y1 - (y1 - y0) * (v - lo) / (hi - lo || 1)).toFixed(1)).join(" ");
+}
+function heat(v, lo, hi) { const t = (v - lo) / (hi - lo || 1); return `hsl(${212 - 170 * t} 60% ${22 + 26 * t}%)`; }
+
+
+//MINI
+function mini(o) {
+  if (o.state === "fail" || o.state === "starved")
+    return `<svg viewBox="0 0 120 46"><line x1="8" y1="38" x2="112" y2="8" stroke="var(--color-line)" stroke-dasharray="3 3"/><text x="60" y="27" text-anchor="middle" font-size="9" fill="${stroke(o.state)}">${o.state === "fail" ? "nothing built" : "waits for " + esc(o.cause)}</text></svg>`;
+  if (o.kind === "fx_vol") {
+    const s = smiles(o, view.saved), all = s.flat(), lo = Math.min(...all), hi = Math.max(...all);
+    return `<svg viewBox="0 0 120 46">${s.map((row, i) => `<path d="${path(row, 6, 114, 5, 41, lo, hi)}" fill="none" stroke="${stroke(o.state)}" stroke-width="1" opacity="${0.35 + 0.13 * i}"/>`).join("")}</svg>`;
+  }
+  if (o.kind === "ir_vol") {
+    const g = grid(o), all = g.flat(), lo = Math.min(...all), hi = Math.max(...all);
+    return `<svg viewBox="0 0 120 46">${g.map((row, i) => row.map((v, j) => `<rect x="${6 + i * 12}" y="${4 + j * 9.5}" width="11" height="8.5" fill="${heat(v, lo, hi)}"/>`).join("")).join("")}</svg>`;
+  }
+  const vals = o.kind === "curve" ? curve(o).filter(p => p.held).map(p => p.v) : ladder(o);
+  const lo = Math.min(...vals), hi = Math.max(...vals), full = o.kind === "curve" ? vals.length / TENORS.length : 1;
+  return `<svg viewBox="0 0 120 46"><path d="${path(vals, 6, 6 + 108 * full, 6, 40, lo, hi)}" fill="none" stroke="${stroke(o.state)}" stroke-width="1.4"/>${full < 1 ? `<line x1="${6 + 108 * full}" y1="6" x2="${6 + 108 * full}" y2="40" stroke="var(--color-warn)" stroke-dasharray="2 2"/>` : ""}</svg>`;
+}
+
+
+//BIG
+function bigChart(o) {
+  const W = 620, H = 300, L = 46, R = 14, T = 14, B = 30;
+  const frame = (ticks, lo, hi, fmt) => [0, 0.25, 0.5, 0.75, 1].map(f => { const y = H - B - (H - B - T) * f;
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--color-line-subtle)"/><text x="${L - 6}" y="${y + 3}" text-anchor="end" font-size="10" fill="var(--color-ink-faint)">${fmt(lo + (hi - lo) * f)}</text>`; }).join("")
+    + ticks.map((t, i) => `<text x="${L + (W - R - L) * i / (ticks.length - 1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--color-ink-faint)">${t}</text>`).join("");
+  if (o.state === "fail" || o.state === "starved")
+    return [`<svg viewBox="0 0 ${W} 150"><text x="${W / 2}" y="70" text-anchor="middle" font-size="14" fill="${stroke(o.state)}">${o.state === "fail" ? "Nothing was built" : "Waits for " + esc(o.cause)}</text><text x="${W / 2}" y="94" text-anchor="middle" font-size="11" fill="var(--color-ink-faint)">The reason is in Building it. No earlier build is shown in its place.</text></svg>`, ""];
+  if (o.kind === "fx_vol") {
+    const now = smiles(o, view.saved), next = smiles(o, view.knobs), dirty = isDirty() && o.knob;
+    const all = now.flat().concat(dirty ? next.flat() : []), lo = Math.min(...all) * 0.97, hi = Math.max(...all) * 1.02;
+    const lines = (s, dash) => s.map((row, i) => `<path d="${path(row, L, W - R, T, H - B, lo, hi)}" fill="none" stroke="${dash ? "var(--color-accent)" : `hsl(${30 + i * 34} 55% 62%)`}" stroke-width="${dash ? 1.2 : 1.6}" ${dash ? 'stroke-dasharray="5 4"' : ""}/>`).join("");
+    return [`<svg viewBox="0 0 ${W} ${H}">${frame(DELTA, lo, hi, v => (v * 100).toFixed(1) + "%")}${lines(now)}${dirty ? lines(next, true) : ""}</svg>`,
+      EXP.map((e, i) => `<span><i style="background:hsl(${30 + i * 34} 55% 62%)"></i>${e}</span>`).join("") + (dirty ? `<span><i style="background:var(--color-accent)"></i>with the change, not saved</span>` : "")];
+  }
+  if (o.kind === "ir_vol") {
+    const g = levelGrid(o), all = g.flat(), lo = Math.min(...all), hi = Math.max(...all), ex = ["1M","3M","6M","1Y","2Y","3Y","5Y","7Y","10Y"], tm = ["2Y","5Y","10Y","30Y"];
+    const cw = (W - L - R) / ex.length, ch = (H - T - B) / tm.length;
+    return [`<svg viewBox="0 0 ${W} ${H}">${g.map((row, i) => row.map((v, j) => `<rect x="${L + i * cw}" y="${T + j * ch}" width="${cw - 2}" height="${ch - 2}" fill="${heat(v, lo, hi)}" ${j === 3 ? 'stroke="var(--color-warn)" stroke-dasharray="3 3"' : ""}/><text x="${L + i * cw + cw / 2}" y="${T + j * ch + ch / 2 + 4}" text-anchor="middle" font-size="11" fill="var(--color-ink)">${v.toFixed(1)}</text>`).join("")).join("")}${ex.map((e, i) => `<text x="${L + i * cw + cw / 2}" y="${H - 10}" text-anchor="middle" font-size="10" fill="var(--color-ink-faint)">${e}</text>`).join("")}${tm.map((t, j) => `<text x="${L - 6}" y="${T + j * ch + ch / 2 + 3}" text-anchor="end" font-size="10" fill="var(--color-ink-faint)">${t}</text>`).join("")}</svg>`,
+      `<span>Normal volatility at strike level ${C_LEVEL[levelK()]}, basis points. Expiry across, swap term down.</span><span><i style="border:1px dashed var(--color-warn)"></i>built from a history one day short</span>`];
+  }
+  if (o.kind === "curve") {
+    const c = curve(o), held = c.filter(p => p.held), vals = held.map(p => p.v), lo = Math.min(...vals) * 0.9, hi = Math.max(...vals) * 1.08;
+    const x = i => L + (W - R - L) * i / (TENORS.length - 1), y = v => H - B - (H - B - T) * (v - lo) / (hi - lo);
+    return [`<svg viewBox="0 0 ${W} ${H}">${frame(TENORS, lo, hi, v => (v * 100).toFixed(2) + "%")}<path d="${held.map((p, i) => (i ? "L" : "M") + x(i) + " " + y(p.v)).join(" ")}" fill="none" stroke="var(--color-accent)" stroke-width="1.6"/>${c.map((p, i) => p.held ? `<circle cx="${x(i)}" cy="${y(p.v)}" r="3" fill="var(--color-accent)"/>` : `<circle cx="${x(i)}" cy="${H - B - 12}" r="3.5" fill="none" stroke="var(--color-warn)" stroke-dasharray="2 2"/>`).join("")}</svg>`,
+      `<span><i style="background:var(--color-accent)"></i>zero rate at a pillar with a quote</span>` + (held.length < c.length ? `<span><i style="border:1px dashed var(--color-warn)"></i>pillar with no quote, deferred</span>` : "")];
+  }
+  const v = ladder(o), lo = Math.min(...v) * 0.995, hi = Math.max(...v) * 1.005;
+  return [`<svg viewBox="0 0 ${W} ${H}">${frame(TENORS.slice(0, 8), lo, hi, x => x.toFixed(4))}<path d="${path(v, L, W - R, T, H - B, lo, hi)}" fill="none" stroke="var(--color-accent)" stroke-width="1.6"/></svg>`, `<span>Outright forward by tenor, from spot and the two overnight curves.</span>`];
+}
+
+
+//GRAPH
+function graphOf(o) {
+  const col = (cap, nodes) => `<div class="col"><span class="cap">${cap}</span>${nodes.join("")}</div>`;
+  const obj = n => { const t = byName(n); return t ? `<a class="node s-${t.state}" href="${href({object: n, tab: "made-from"})}">${esc(n)}<small>${STATE_LABEL[t.state]}</small></a>` : plain(n, "ok", ""); };
+  const plain = (n, s, sub) => { const to = addressOf(n, o); return to ? `<a class="node s-${s} ext" href="#" data-to="${esc(to)}" title="${esc(to)}">${esc(n)}<small>${esc(sub)}</small></a>` : `<div class="node s-${s}">${esc(n)}<small>${esc(sub)}</small></div>`; };
+  const here = `<div class="node here s-${o.state}">${esc(o.name)}<small>${STATE_LABEL[o.state]}</small></div>`;
+  const users = OBJECTS.filter(x => x.inputs.includes(o.name)).slice(0, 5).map(x => obj(x.name));
+  const parties = o.state === "fail" || o.state === "starved" ? [plain("no party holds it", "starved", "nothing is published")] : ["ACMCOR", "ACCOUK", "ACCOUS", "ACCOHK"].map(p => plain(p, "ok", "published 08:01"));
+  if (o.kind === "fx_vol") return col("Publishers", [plain("ecb-frankfurter", "ok", "264,295 fixings"), plain("imf-frankfurter", "ok", "237,874 fixings")])
+    + col("Inputs", [plain("derived option quotes", o.state === "fail" ? "fail" : "ok", o.state === "fail" ? "refused" : "65 quotes, 10 years of fixings"), ...o.inputs.map(obj)]) + col("This object", [here]) + col("Read by", parties);
+  if (o.kind === "ir_vol") return col("Publishers", [plain("ustreasury-par-yield", "ok", "97,758 fixings")]) + col("Inputs", [plain("par yield history, 11 terms", "warn", "30Y one day short"), ...o.inputs.map(obj)]) + col("This object", [here]) + col("Read by", parties);
+  if (o.kind === "curve") return col("Publishers", [plain(o.name.startsWith("EUR") ? "ecb-estr" : "simulated source", o.msgs.some(m => m.code === "publisher_failing") ? "warn" : "ok", o.msgs.some(m => m.code === "publisher_failing") ? "3 failed reads" : "running")])
+    + col("Inputs", [plain("pillar quotes", o.state === "ok" ? "ok" : o.state, o.state === "fail" ? "not read" : curve(o).filter(p => p.held).length + " of " + TENORS.length + " pillars")]) + col("This object", [here]) + col("Read by", users.length ? users : [plain("no other object", "ok", "")]);
+  return col("Publishers", [plain("ecb-frankfurter", "ok", "running")]) + col("Inputs", o.inputs.map(obj)) + col("This object", [here]) + col("Read by", users.length ? users : parties);
+}
+
+
+const CLASSES = [{key: "fx", label: "FX", kinds: ["fx_vol", "spot"]}, {key: "rates", label: "Interest rates", kinds: ["ir_vol", "curve"]}];
+const KIND_NAME = {fx_vol: "Volatility surface", ir_vol: "Volatility surface", curve: "Curve", spot: "Spot and forwards"};
+const RANK = {fail: 0, starved: 1, warn: 2, ok: 3};
+const PAGE_SIZE = 15;
+const view = {knobs: {...DEFAULTS}, saved: {...DEFAULTS}};
+const isDirty = () => Object.keys(DEFAULTS).some(k => view.knobs[k] !== view.saved[k]);
+const classOf = o => CLASSES.find(c => c.kinds.includes(o.kind));
+const tag = o => `<span class="tag ${o.state === "starved" ? "" : o.state}">${STATE_LABEL[o.state]}${o.state === "warn" ? " (" + o.msgs.length + ")" : ""}</span>`;
+const builtAt = o => o.state === "starved" ? "—" : o.state === "fail" ? "—" : "08:01:18";
+const crumbs = extra => `<div class="crumbs"><a href="#">Market data</a> › <a href="#">Synthetic</a> › ${extra}</div>`;
+
+function listPage() {
+  const tab = CLASSES.find(c => c.key === q.get("tab")) || CLASSES[0];
+  const search = (q.get("q") || "").toLowerCase(), fKind = q.get("f.kind") || "", fState = q.get("f.state") || "", faults = q.get("faults") === "1";
+  const state = q.get("state") || "";
+  const keep = {tab: tab.key, q: q.get("q"), "f.kind": fKind, "f.state": fState, faults: faults ? "1" : "", state};
+  const mine = state === "none" ? [] : OBJECTS.filter(o => tab.kinds.includes(o.kind));
+  const rows = mine.filter(o => (!search || o.name.toLowerCase().includes(search)) && (!fKind || o.kind === fKind) && (!fState || o.state === fState) && (!faults || o.state !== "ok"))
+    .sort((a, b) => RANK[a.state] - RANK[b.state] || a.name.localeCompare(b.name));
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE)), page = Math.min(pages, Math.max(1, Number(q.get("page")) || 1));
+  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const n = s => mine.filter(o => o.state === s).length;
+  const shapes = true;
+  const filtered = search || fKind || fState || faults;
+  let body;
+  if (state === "error") body = `<div class="notice error">The synthetic service did not answer: request timed out after 30 s. <a href="${href({...keep, state: ""})}">Retry</a></div>`;
+  else if (!mine.length) body = `<div class="notice">There are no produced objects yet. A synthetic collection that is enabled and started produces them.</div>`;
+  else if (!rows.length) body = `<div class="notice">No produced objects match the search. <a href="${href({tab: tab.key})}">Clear it</a></div>`;
+  else body = `<div class="card"><table><thead><tr><th>Object</th><th>Kind</th>${shapes ? "<th>Shape</th>" : ""}<th>State</th><th>What went wrong</th><th>Built</th></tr></thead><tbody>${shown.map(o =>
+      `<tr class="open" tabindex="0" data-href="${href({object: o.name})}"><td class="mono"><a href="${href({object: o.name})}">${esc(o.name)}</a></td><td class="muted">${KIND_NAME[o.kind]}</td>${shapes ? `<td class="shape">${mini(o).replace(/<text.*?<\/text>/g, "")}</td>` : ""}<td>${tag(o)}</td><td class="why" title="${esc(o.msgs[0] ? o.msgs[0].text : "")}">${o.msgs[0] ? esc(o.msgs[0].text) : '<span class="faint">—</span>'}</td><td class="mono muted">${builtAt(o)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="pager"><span>${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + shown.length} of ${rows.length}</span><span class="row">${[["« First", 1], ["‹ Previous", page - 1], ["Next ›", page + 1], ["Last »", pages]].map(([l, p]) => p >= 1 && p <= pages && p !== page ? `<a class="btn" href="${href({...keep, page: p})}">${l}</a>` : `<button class="btn" disabled>${l}</button>`).join("")}<span>Page size</span><select disabled><option>15</option></select></span></div>`;
+  $("page").innerHTML = `${crumbs("Latent market")}
+    <div class="header"><div><h1>Latent market</h1><p>What the platform produces, with the state of each build.</p></div><a class="btn" href="${location.search || "?"}">↻ Refresh</a></div>
+    <div class="tabs">${CLASSES.map(c => `<a class="${c.key === tab.key ? "on" : ""}" href="${href({tab: c.key})}"><span class="dot" style="background:var(--color-class-${c.key === "fx" ? "fx" : "interest-rates"})"></span>${c.label}<span class="n">${OBJECTS.filter(o => c.kinds.includes(o.kind)).length}</span></a>`).join("")}</div>
+    <form class="filters" id="filters"><input type="hidden" name="tab" value="${tab.key}">${q.get("variant") ? `<input type="hidden" name="variant" value="${esc(q.get("variant"))}">` : ""}
+      <input type="search" name="q" placeholder="Search by name…" value="${esc(q.get("q") || "")}">
+      <select name="f.kind"><option value="">Kind: all</option>${tab.kinds.map(k => `<option value="${k}" ${fKind === k ? "selected" : ""}>${KIND_NAME[k]}</option>`).join("")}</select>
+      <select name="f.state"><option value="">State: all</option>${Object.keys(STATE_LABEL).map(s => `<option value="${s}" ${fState === s ? "selected" : ""}>${STATE_LABEL[s]}</option>`).join("")}</select>
+      <label><input type="checkbox" name="faults" value="1" ${faults ? "checked" : ""}> Only with faults</label></form>
+    ${mine.length && state !== "error" ? `<p class="note">${n("ok")} built, ${n("warn")} built with warnings, ${n("fail")} not built, ${n("starved")} starved by an input.${filtered ? " The filter shows " + rows.length + " of " + mine.length + "." : " The objects with a fault come first."}</p>` : ""}
+    ${body}`;
+  const form = $("filters"), go = () => { const p = new URLSearchParams(new FormData(form)); [...p.keys()].forEach(k => { if (!p.get(k)) p.delete(k); }); location.search = p.toString(); };
+  form.onsubmit = e => { e.preventDefault(); go(); };
+  form.querySelectorAll("select,input[type=checkbox]").forEach(el => el.onchange = go);
+  document.querySelectorAll("tr.open").forEach(r => { r.onclick = () => location.search = r.dataset.href; r.onkeydown = e => { if (e.key === "Enter") location.search = r.dataset.href; }; });
+}
+
+const LABEL = {decay: "Decay of the smile", clip: "Clip of the returns", prior: "Weight of the prior"};
+const UNIT = {decay: v => v.toFixed(3), clip: v => v + " sd", prior: v => v + " days"};
+const HELP = {decay: "How fast the wings of the derived smile fade as the expiry shortens.", clip: "The largest daily return, in standard deviations, the history keeps.", prior: "How many days of history the prior weighs against the sample."};
+/** The stored data a message is about, as a link, by the message's code. */
+const DATA_OF = {
+  returns_clipped: o => ext("Open the fixing history of the pair", fixingPage(`oresmd://fx/${pairOf(o)[0]}?type=series&instrument=fx_fixing&ccy=${pairOf(o)[1]}`)),
+  ssvi_butterfly: o => ext("Open the pillar quotes", seriesPage(inputUri(o), "expiry=1W")),
+  fixing_sources_invalid: o => ext("Open the party's subscriptions", "/market-data/subscriptions"),
+  term_stops_short: o => ext("Open the 30Y par yield history", fixingPage(inputUri(o) + "&term=30Y")),
+  pillar_without_quote: o => ext("Open the quotes of the curve", seriesPage(inputUri(o))),
+  publisher_failing: o => ext("Open the publisher ecb-estr", "/market-data/public-rates/ecb-estr"),
+  convention_missing: o => ext("Open the conventions", "/reference-data/conventions?q=" + o.name),
+};
+function settingsPane(o) {
+  const affected = OBJECTS.filter(x => x.knob);
+  const before = affected.filter(x => x.knob === "clip" ? view.saved.clip < 10 : arbitrage(x, view.saved) > 0).length;
+  const after = affected.filter(x => x.knob === "clip" ? view.knobs.clip < 10 : arbitrage(x, view.knobs) > 0).length;
+  const [svg, legend] = bigChart(o);
+  return `<p class="note">The settings of the derived FX volatility source. One set serves the installation, and every FX volatility surface is derived with it.</p>
+    ${Object.keys(DEFAULTS).map(k => `<div class="knob"><label for="k-${k}">${LABEL[k]}${o.knob === k ? ' <span class="tag warn">a warning here names it</span>' : ""}</label><input id="k-${k}" type="range" min="${LIMITS[k][0]}" max="${LIMITS[k][1]}" step="${LIMITS[k][2]}" value="${view.knobs[k]}"><span class="mono">${UNIT[k](view.knobs[k])}</span><span class="lim">${HELP[k]} Range ${UNIT[k](LIMITS[k][0])} to ${UNIT[k](LIMITS[k][1])} · default ${UNIT[k](DEFAULTS[k])} · in force ${UNIT[k](view.saved[k])}</span></div>`).join("")}
+    <h2>Preview on this surface</h2><div class="chart">${svg}</div><div class="legend">${legend}</div>
+    <div class="notice">${isDirty() ? `<b>Not saved.</b> Of ${OBJECTS.filter(x => x.kind === "fx_vol").length} FX volatility surfaces, ${before} have a warning these settings name now, and ${after} would have one with the change. The source derives every surface again at its next refresh. A surface a party has published stays as published until the party publishes again.` : "Move a setting to see what it does to this surface, and to the count of warnings, before anything is saved."}</div>
+    <div class="actions"><button class="btn primary" id="k-save" ${isDirty() ? "" : "disabled"}>Save…</button><button class="btn" id="k-reset" ${isDirty() ? "" : "disabled"}>Discard the change</button><button class="btn" id="k-default">Set the defaults</button></div>`;
+}
+function wireSettings(o) {
+  Object.keys(DEFAULTS).forEach(k => $("k-" + k).oninput = e => { view.knobs[k] = Number(e.target.value); objectPage(); $("k-" + k).focus(); });
+  $("k-reset").onclick = () => { view.knobs = {...view.saved}; objectPage(); };
+  $("k-default").onclick = () => { view.knobs = {...DEFAULTS}; objectPage(); };
+  $("k-save").onclick = () => {
+    if (!prompt("Change reason. The reason is kept with the change.")) return;
+    view.saved = {...view.knobs};
+    OBJECTS.filter(x => x.knob === "decay").forEach(x => { if (!arbitrage(x, view.saved)) { x.state = "ok"; x.msgs = []; } });
+    objectPage();
+  };
+}
+/* ---- links to stored data ----------------------------------------------------
+   Every reference to data the platform stores is a link to the screen that shows it. The
+   prototype has no such screen, so a link states the address it opens in the product. */
+const pairOf = o => o.kind === "fx_vol" ? [o.name.slice(0, 3), o.name.slice(3, 6)] : o.kind === "spot" ? o.name.split("/") : [o.name.slice(0, 3), ""];
+function seriesUri(o) {
+  const [a, b] = pairOf(o);
+  return o.kind === "fx_vol" ? `oresmd://fx/${a}?type=series&instrument=fx_vol_surface&quote=rate_lnvol&ccy=${b}&surface_id=${o.name}`
+    : o.kind === "ir_vol" ? `oresmd://ir/${a}?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-${a}`
+    : o.kind === "curve" ? `oresmd://ir/${a}?type=series&instrument=curve&index=${o.name}`
+    : `oresmd://fx/${a}?type=series&instrument=fx_forward&ccy=${b}`;
+}
+function inputUri(o) {
+  const [a, b] = pairOf(o);
+  return o.kind === "fx_vol" ? `oresmd://fx/${a}?type=series&instrument=fx_option&quote=rate_lnvol&ccy=${b}`
+    : o.kind === "ir_vol" ? `oresmd://ir/${a}?type=series&instrument=par_yield`
+    : o.kind === "curve" ? `oresmd://ir/${a}?type=series&instrument=ois&index=${o.name}`
+    : `oresmd://fx/${a}?type=series&instrument=fx_spot&ccy=${b}`;
+}
+const seriesPage = (uri, extra) => "/market-data/series?uri=" + encodeURIComponent(uri) + (extra ? "&" + extra : "");
+const fixingPage = uri => "/market-data/fixings?uri=" + encodeURIComponent(uri);
+function addressOf(n, o) {
+  if (/^(ecb|imf|boc|tcmb|ustreasury)-/.test(n)) return "/market-data/public-rates/" + n;
+  if (n === "simulated source") return "/market-data/synthetic?tab=tree";
+  if (n === "derived option quotes" || n === "pillar quotes") return seriesPage(inputUri(o));
+  if (n.startsWith("par yield history")) return fixingPage(inputUri(o));
+  if (/^AC[A-Z]{4}$/.test(n)) return (o.kind === "ir_vol" ? "/market-data/published-ir-surfaces/" : o.kind === "fx_vol" ? "/market-data/published-surfaces/" : "/market-data/published-curves/") + o.name + (o.kind === "curve" || o.kind === "spot" ? "" : "/2026-12-07T08:01:29Z") + "?party=" + n;
+  return "";
+}
+const ext = (label, to, cls) => `<a class="ext ${cls || ""}" href="#" data-to="${esc(to)}" title="${esc(to)}">${label}</a>`;
+function wireExt() {
+  document.querySelectorAll("a.ext").forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const toast = $("toast"); toast.innerHTML = `In the product this link opens <span class="mono">${esc(a.dataset.to)}</span>`; toast.hidden = false;
+    clearTimeout(wireExt.timer); wireExt.timer = setTimeout(() => { toast.hidden = true; }, 6000);
+  });
+}
+/** The raw values an object is built from, with the cells a person should doubt marked and counted. */
+function rawTable(o) {
+  if (o.state === "fail" || o.state === "starved") return `<div class="notice">No value was built, so there is no table.</div>`;
+  const code = c => o.msgs.some(m => m.code === c);
+  const flags = {};
+  const at = coord => seriesPage(inputUri(o), coord);
+  const cell = (text, why, bad, coord) => { const body = coord && text !== "—" ? ext(text, at(coord), "val") : text; if (!why) return `<td>${body}</td>`; flags[why] = (flags[why] || 0) + 1; return `<td class="flag ${bad ? "bad" : ""}" title="${esc(why)}">${body}</td>`; };
+  let head, rows, caption;
+  if (o.kind === "fx_vol") {
+    const s = smiles(o, view.saved), out = /1W and 1M/.test(o.msgs.map(m => m.text).join(" ")) ? [0, 1] : [0];
+    caption = "The derived pillar quotes, lognormal volatility in percent. Expiry down, delta across.";
+    head = ["Expiry", ...DELTA];
+    rows = s.map((row, i) => `<tr><td>${EXP[i]}</td>${row.map((v, j) => cell((v * 100).toFixed(2),
+      code("ssvi_butterfly") && out.includes(i) ? "Left out of the fit: butterfly arbitrage at this pillar" :
+      code("returns_clipped") && i < 2 && (j === 0 || j === 4) ? "Built from a history with clipped returns" : "", code("ssvi_butterfly"), `expiry=${EXP[i]}&delta=${DELTA[j]}`)).join("")}</tr>`);
+  } else if (o.kind === "ir_vol") {
+    const g = levelGrid(o), ex = C_EXP, tm = C_TERM;
+    caption = `Normal volatility at strike level ${C_LEVEL[levelK()]}, in basis points. Expiry down, swap term across. The level picker above the plot changes the level.`;
+    head = ["Expiry", ...tm];
+    rows = g.map((row, i) => `<tr><td>${ex[i]}</td>${row.map((v, j) => cell(v.toFixed(1), code("term_stops_short") && j === 3 ? "Built from a term history one day short" : "", false, `expiry=${ex[i]}&term=${tm[j]}&level=${C_LEVEL[levelK()]}`)).join("")}</tr>`);
+  } else if (o.kind === "curve") {
+    caption = "The zero rate at each pillar, in percent.";
+    head = ["Pillar", "Rate", "Quote"];
+    rows = curve(o).map((p, i) => `<tr><td>${p.t}</td>${p.held ? cell((p.v * 100).toFixed(3), code("publisher_failing") && i === 0 ? "From the fixing of 2026-12-04: the publisher fails its reads" : "", false, `term=${p.t}`) : cell("—", "No quote for this pillar: deferred")}<td>${p.held ? "quoted" : "none"}</td></tr>`);
+  } else {
+    caption = "The outright forward at each tenor.";
+    head = ["Tenor", "Forward"];
+    rows = ladder(o).map((v, i) => `<tr><td>${TENORS[i]}</td>${cell(v.toFixed(5), "", false, `term=${TENORS[i]}`)}</tr>`);
+  }
+  const marked = Object.entries(flags);
+  return `<div class="card"><table class="raw"><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>
+    <p class="note">${caption} Each value opens its observation in the series ${ext(esc(inputUri(o)), seriesPage(inputUri(o)), "mono")}.</p>
+    ${marked.length ? `<div class="legend">${marked.map(([why, n]) => `<span><i style="background:color-mix(in oklab,var(--color-warn) 45%,transparent)"></i>${n} cell${n > 1 ? "s" : ""}: ${esc(why.toLowerCase())}</span>`).join("")}</div>` : `<p class="note faint">No cell is marked.</p>`}`;
+}
+/* ---- the swaption cube, ported from the read-an-interest-rate-surface prototype ----
+   A swaption quote has an expiry, a swap term and a strike level, so the object is a cube.
+   The five strike levels are drawn as five stacked sheets; the chosen level is lit. */
+const C_EXP = ["1M","3M","6M","1Y","2Y","3Y","5Y","7Y","10Y"], C_TERM = ["2Y","5Y","10Y","30Y"], C_LEVEL = ["-2","-1","ATM","+1","+2"];
+const CW = 1000, CH = 560, CZ = 0.62, CAM_DEFAULT = {yaw: 220, pitch: 26};
+const num = (name, fallback) => { const v = Number(q.get(name)); return q.get(name) !== null && Number.isFinite(v) ? v : fallback; };
+const cam = {yaw: num("yaw", CAM_DEFAULT.yaw), pitch: num("pitch", CAM_DEFAULT.pitch)};
+const levelK = () => Math.max(0, C_LEVEL.indexOf(q.get("level") || "ATM"));
+function cubeCells(o) { return grid(o).map(row => row.map((atm, j) => C_LEVEL.map((l, k) => atm + (3.0 - 0.3 * j) * (k - 2)))); }
+function levelGrid(o) { const k = levelK(); return cubeCells(o).map(row => row.map(c => c[k])); }
+function project(x, y, z) {
+  const yaw = cam.yaw * Math.PI / 180, pitch = cam.pitch * Math.PI / 180;
+  const x1 = x * Math.cos(yaw) - y * Math.sin(yaw), y1 = x * Math.sin(yaw) + y * Math.cos(yaw);
+  const depth = y1 * Math.cos(pitch) + z * Math.sin(pitch), persp = 1 / (1 + 0.30 * depth);
+  return {sx: x1 * persp, sy: (y1 * Math.sin(pitch) + z * Math.cos(pitch)) * persp, depth};
+}
+function fitter(shrink) {
+  const pts = [];
+  for (const xi of [0, 1]) for (const yi of [0, 1]) for (const zi of [0, 1]) pts.push(project(xi, yi, zi * CZ));
+  const xs = pts.map(p => p.sx), ys = pts.map(p => p.sy), minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const scale = shrink * Math.min((CW - 92) / (maxX - minX || 1), (CH - 92) / (maxY - minY || 1)), cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  return (x, y, z) => { const p = project(x, y, z); return [CW / 2 + (p.sx - cx) * scale, CH / 2 - (p.sy - cy) * scale]; };
+}
+const poly = pts => pts.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+function cubeSvg(o) {
+  const cells = cubeCells(o), flat = cells.flat(2), lo = Math.min(...flat), hi = Math.max(...flat);
+  const R = C_EXP.length, T = C_TERM.length, spacing = 46, half = (C_LEVEL.length - 1) / 2, screen = fitter(0.58), sel = levelK();
+  const short = o.msgs.some(m => m.code === "term_stops_short");
+  const stacked = k => (x, y, z) => { const p = screen(x, y, z); return [p[0], p[1] + (half - k) * spacing]; };
+  let out = "";
+  for (let k = C_LEVEL.length - 1; k >= 0; k--) {
+    const sc = stacked(k), at = (i, j) => sc(i / (R - 1), j / (T - 1), (cells[i][j][k] - lo) / (hi - lo) * CZ), on = k === sel;
+    const quads = [];
+    for (let i = 0; i + 1 < R; i++) for (let j = 0; j + 1 < T; j++) {
+      const d = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].reduce((a, [u, v]) => a + project(u / (R - 1), v / (T - 1), 0).depth, 0);
+      quads.push({pts: [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], d, doubt: short && j + 1 === T - 1});
+    }
+    quads.sort((a, b) => b.d - a.d);
+    out += quads.map(g => `<polygon points="${poly(g.pts)}" fill="${g.doubt ? "#d29922" : on ? "#c084fc" : "#58a6ff"}" fill-opacity="${g.doubt ? (on ? 0.34 : 0.14) : on ? 0.26 : 0.08}"/>`).join("");
+    const wires = [];
+    for (let i = 0; i < R; i++) wires.push(C_TERM.map((_, j) => at(i, j)));
+    for (let j = 0; j < T; j++) wires.push(C_EXP.map((_, i) => at(i, j)));
+    out += `<g fill="none" stroke="${on ? "#e6edf3" : "#58a6ff"}" stroke-opacity="${on ? 0.55 : 0.24}">${wires.map(w => `<polyline points="${poly(w)}"/>`).join("")}</g>`;
+    if (short) out += `<polyline points="${poly(C_EXP.map((_, i) => at(i, T - 1)))}" fill="none" stroke="#d29922" stroke-width="${on ? 2 : 1}" stroke-dasharray="5 4"/>`;
+    const edge = screen(0, 1, 0);
+    out += `<text x="${(edge[0] - 14).toFixed(1)}" y="${(edge[1] + (half - k) * spacing + 6).toFixed(1)}" text-anchor="end" fill="${on ? "#e6edf3" : "#71717a"}" font-size="19">${C_LEVEL[k]}</text>`;
+  }
+  const base = stacked(0), tick = (p, t) => `<text x="${p[0].toFixed(1)}" y="${(p[1] + 24).toFixed(1)}" text-anchor="middle" fill="#71717a" font-size="17" font-family="ui-monospace,Menlo,monospace">${t}</text>`;
+  const near = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([xi, yi]) => ({xi, yi, p: base(xi, yi, 0)})).reduce((a, b) => b.p[1] > a.p[1] ? b : a);
+  out += C_EXP.map((e, i) => i ? tick(base(near.xi === 0 ? i / (R - 1) : 1 - i / (R - 1), near.yi, 0), e) : "").join("")
+    + C_TERM.map((t, j) => j ? tick(base(near.xi, near.yi === 0 ? j / (T - 1) : 1 - j / (T - 1), 0), t) : "").join("");
+  return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="swaption volatility cube, turned ${cam.yaw.toFixed(0)} by ${cam.pitch.toFixed(0)} degrees">${out}
+    <g font-size="19"><text x="24" y="40" fill="#a1a1aa">every strike level, one sheet each · level ${C_LEVEL[sel]} is lit</text><text x="24" y="66" fill="#71717a">level ↑ · expiry → · term ⤢</text><text x="24" y="92" fill="#71717a">${C_LEVEL.length} × ${R} × ${T} = ${C_LEVEL.length * R * T} points · ${(lo).toFixed(1)} to ${(hi).toFixed(1)} bp</text></g></svg>`;
+}
+function wireCube(o) {
+  const host = $("cube-host"); if (!host) return;
+  const draw = () => {
+    host.innerHTML = cubeSvg(o); $("angles").textContent = `yaw ${cam.yaw.toFixed(0)}° · pitch ${cam.pitch.toFixed(0)}°`;
+    const u = new URLSearchParams(location.search); u.set("yaw", cam.yaw.toFixed(0)); u.set("pitch", cam.pitch.toFixed(0)); history.replaceState(null, "", "?" + u.toString());
+  };
+  let drag = null;
+  host.onpointerdown = e => { drag = {x: e.clientX, y: e.clientY}; host.setPointerCapture(e.pointerId); };
+  host.onpointermove = e => { if (!drag) return; cam.yaw = ((cam.yaw + (e.clientX - drag.x) * 0.4) % 360 + 360) % 360; cam.pitch = Math.max(-10, Math.min(80, cam.pitch + (e.clientY - drag.y) * 0.3)); drag = {x: e.clientX, y: e.clientY}; draw(); };
+  host.onpointerup = host.onpointercancel = () => { drag = null; };
+  host.ondblclick = () => { Object.assign(cam, CAM_DEFAULT); draw(); };
+  host.onkeydown = e => { const step = e.shiftKey ? 12 : 3;
+    if (e.key === "ArrowLeft") cam.yaw = (cam.yaw - step + 360) % 360; else if (e.key === "ArrowRight") cam.yaw = (cam.yaw + step) % 360;
+    else if (e.key === "ArrowUp") cam.pitch = Math.min(80, cam.pitch + step); else if (e.key === "ArrowDown") cam.pitch = Math.max(-10, cam.pitch - step); else return;
+    e.preventDefault(); draw(); };
+  draw();
+}
+function plotOf(o, svg, legend) {
+  if (o.kind !== "ir_vol" || o.state === "fail" || o.state === "starved") return `<h2>Plot</h2><div class="chart">${svg}</div><div class="legend">${legend}</div>`;
+  const cube = q.get("view") !== "grid", keep = {object: o.name, tab: "shape", level: q.get("level"), yaw: q.get("yaw"), pitch: q.get("pitch")};
+  return `<div class="plot-head"><h2>Plot</h2><span class="seg">${[["cube", "Cube"], ["grid", "Grid"]].map(([k, l]) => `<a class="${(k === "cube") === cube ? "on" : ""}" href="${href({...keep, view: k})}">${l}</a>`).join("")}</span>
+    <span class="seg">${C_LEVEL.map(l => `<a class="${l === C_LEVEL[levelK()] ? "on" : ""}" href="${href({...keep, view: cube ? "cube" : "grid", level: l})}">${l}</a>`).join("")}</span></div>
+    ${cube ? `<div class="chart host" id="cube-host" tabindex="0"></div><div class="legend"><span>Drag to turn, arrow keys to step, double-click to reset.</span><span class="mono" id="angles"></span><span><i style="background:#c084fc"></i>the chosen strike level</span>${o.msgs.some(m => m.code === "term_stops_short") ? '<span><i style="background:#d29922"></i>the 30Y edge, built from a history one day short</span>' : ""}</div>`
+           : `<div class="chart">${svg}</div><div class="legend">${legend}</div>`}`;
+}
+function objectPage() {
+  const o = byName(q.get("object")), cls = classOf(o);
+  const tabs = [["shape", "Shape"], ["building", "Building it"], ["made-from", "Made from"]].concat(o.kind === "fx_vol" && o.state !== "fail" && o.state !== "starved" ? [["settings", "Settings"]] : []);
+  const tab = (tabs.find(t => t[0] === q.get("tab")) || tabs[0])[0];
+  const repairable = o.msgs.find(m => o.knob && tabs.some(t => t[0] === "settings"));
+  let pane;
+  if (tab === "shape") {
+    const dirty = view.knobs; view.knobs = {...view.saved};
+    const [svg, legend] = bigChart(o); view.knobs = dirty;
+    pane = `${o.msgs.length ? `<p class="note">${o.state === "warn" ? "Built with " + o.msgs.length + " warning" + (o.msgs.length > 1 ? "s" : "") : o.state === "fail" ? "Not built" : "Starved"}: ${esc(o.msgs[0].text)} <a href="${href({object: o.name, tab: "building"})}">Building it</a></p>` : ""}
+      <div class="split"><div>${plotOf(o, svg, legend)}</div><div><h2>Values</h2>${rawTable(o)}</div></div>
+      <div class="fields"><div><label>Kind</label><span>${cls.label} ${KIND_NAME[o.kind].toLowerCase()}</span></div><div><label>State</label><span>${STATE_LABEL[o.state]}</span></div><div><label>Built</label><span class="mono">${o.state === "ok" || o.state === "warn" ? "2026-12-07 08:01:18 · 0.4 s" : "—"}</span></div><div><label>Produced by</label><span>${o.kind === "fx_vol" || o.kind === "ir_vol" ? ext("the derived source orestudio", "/market-data/subscriptions?provider=orestudio") : ext("the system collection", "/market-data/synthetic?tab=tree")}</span></div></div>
+      <div class="fields one"><div><label>Series</label><span>${ext(esc(seriesUri(o)), seriesPage(seriesUri(o)), "mono")}</span></div></div>`;
+  } else if (tab === "building") {
+    pane = o.msgs.length ? `<div class="card"><table><thead><tr><th>Severity</th><th>When</th><th>Step</th><th>Message</th><th>Code</th></tr></thead><tbody>${o.msgs.map(m =>
+        `<tr><td><span class="tag ${m.sev === "starved" ? "" : m.sev}">${m.sev === "fail" ? "error" : m.sev === "warn" ? "warning" : "starved"}</span></td><td class="mono muted">${m.at}</td><td class="muted">${esc(m.step)}</td><td>${esc(m.text)}${m.fix ? `<div class="note">${esc(m.fix)}${repairable && m.code !== undefined && o.knob ? ` <a href="${href({object: o.name, tab: "settings"})}">Settings</a>` : ""}</div>` : ""}${o.cause ? `<div class="note"><a href="${href({object: o.cause, tab: "building"})}">Open ${esc(o.cause)}</a></div>` : ""}${DATA_OF[m.code] ? `<div class="note">${DATA_OF[m.code](o)}</div>` : ""}</td><td class="mono faint">${m.code || "—"}</td></tr>`).join("")}</tbody></table></div>
+        <p class="note">The errors and warnings of the last build${o.state === "fail" ? ", attempted at 08:22:41" : ""}. An earlier build's messages are not kept here.</p>`
+      : `<div class="notice">Built with no error and no warning.</div>`;
+  } else if (tab === "made-from") {
+    pane = `<p class="note">What this object is made from, and what reads it. Each node states its own state. An input the platform produces opens that object.</p><div class="graph">${graphOf(o).replace(/<span class="cap">(.*?)<\/span>/g, "<h2>$1</h2>")}</div>`;
+  } else pane = settingsPane(o);
+  $("page").innerHTML = `${crumbs(`<a href="${href({tab: cls.key})}">Latent market</a> › ${esc(o.name)}`)}
+    <div class="header"><div><h1 class="mono">${esc(o.name)}</h1><p>${cls.label} ${KIND_NAME[o.kind].toLowerCase()} · ${tag(o)} · built ${builtAt(o)}</p></div><a class="btn" href="${location.search}">↻ Refresh</a></div>
+    <div class="tabs">${tabs.map(([k, l]) => `<a class="${k === tab ? "on" : ""}" href="${href({object: o.name, tab: k})}">${l}${k === "building" && o.msgs.length ? `<span class="n">${o.msgs.length}</span>` : ""}</a>`).join("")}</div>
+    <div class="card pad">${pane}</div>`;
+  if (tab === "settings") wireSettings(o);
+  if (tab === "shape") wireCube(o);
+  wireExt();
+}
+function bar() {
+  const here = k => (q.get("object") || "") === k ? "on" : "";
+  $("bar").innerHTML = `<span class="label">List</span><a class="${!q.get("object") && q.get("tab") !== "rates" && !q.get("state") ? "on" : ""}" href="?tab=fx">FX</a><a class="${!q.get("object") && q.get("tab") === "rates" ? "on" : ""}" href="?tab=rates">Interest rates</a><a href="${href({tab: "fx", state: "none"})}">none</a><a href="${href({tab: "fx", state: "error"})}">error</a><span class="sep">|</span><span class="label">Object</span><a class="${here("USDTRY_SSVI")}" href="${href({object: "USDTRY_SSVI", tab: "building"})}">warnings</a><a class="${here("NZDUSD_SSVI")}" href="${href({object: "NZDUSD_SSVI", tab: "building"})}">failed</a><a class="${here("USDZAR_SSVI")}" href="${href({object: "USDZAR_SSVI", tab: "made-from"})}">starved</a><a class="${here("USD-SWAPTION")}" href="${href({object: "USD-SWAPTION"})}">a rate surface</a><a class="${here("HKD-HIBOR-1M")}" href="${href({object: "HKD-HIBOR-1M"})}">a short curve</a><a class="${here("EURUSD_SSVI")}" href="${href({object: "EURUSD_SSVI"})}">built</a>`;
+}
+if (q.get("object") && byName(q.get("object"))) objectPage(); else listPage();
+wireExt();
+bar();
+</script>
+</body>
+</html>

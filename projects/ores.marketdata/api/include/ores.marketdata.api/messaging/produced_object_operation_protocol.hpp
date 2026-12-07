@@ -70,6 +70,19 @@ struct produced_measure {
 };
 
 /**
+ * @brief The series a set was written to. Both fields are empty for a kind that writes none.
+ */
+struct produced_series {
+    std::string id;
+    /**
+     * @brief The address of the series.
+     */
+    std::string uri;
+
+    friend bool operator==(const produced_series&, const produced_series&) = default;
+};
+
+/**
  * @brief The name of another produced object, with what a screen needs to open it.
  */
 struct produced_object_ref {
@@ -143,13 +156,9 @@ struct produced_object {
      */
     std::string party;
     /**
-     * @brief The series the set was written to. Empty for a kind that writes none.
+     * @brief The series the set was written to, so a screen links the stored data.
      */
-    std::string output_series_id;
-    /**
-     * @brief The address of that series, so a screen links the stored data.
-     */
-    std::string series_uri;
+    produced_series series;
     /**
      * @brief The instant the build read its inputs at.
      */
@@ -263,6 +272,21 @@ struct list_produced_objects_response {
 }
 
 /**
+ * @brief The members of produced_series, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<produced_series>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"id", &produced_series::id},
+        ::ores::utility::codec::field{"uri", &produced_series::uri},
+    };
+}
+
+/**
  * @brief The members of produced_object_ref, named as the wire names them and in the order
  * the type declares them.
  *
@@ -314,8 +338,7 @@ struct list_produced_objects_response {
         ::ores::utility::codec::field{"publish_id", &produced_object::publish_id},
         ::ores::utility::codec::field{"party_id", &produced_object::party_id},
         ::ores::utility::codec::field{"party", &produced_object::party},
-        ::ores::utility::codec::field{"output_series_id", &produced_object::output_series_id},
-        ::ores::utility::codec::field{"series_uri", &produced_object::series_uri},
+        ::ores::utility::codec::field{"series", &produced_object::series},
         ::ores::utility::codec::field{"as_of", &produced_object::as_of},
         ::ores::utility::codec::field{"built_at", &produced_object::built_at},
         ::ores::utility::codec::field{"health", &produced_object::health},
@@ -374,6 +397,16 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produ
     static ores::marketdata::messaging::produced_measure read_json(std::string_view text);
     static std::string write_msgpack(const ores::marketdata::messaging::produced_measure& v);
     static ores::marketdata::messaging::produced_measure
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::produced_series> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::produced_series& v);
+    static ores::marketdata::messaging::produced_series read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::produced_series& v);
+    static ores::marketdata::messaging::produced_series
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

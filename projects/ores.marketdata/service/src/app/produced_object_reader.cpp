@@ -390,8 +390,7 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
     object.subject_id = facts.subject_id;
     object.publish_id = facts.publish_id;
     object.party_id = facts.party_id;
-    object.output_series_id = facts.output_series_id;
-    object.series_uri = facts.series_uri;
+    object.series = {.id = facts.output_series_id, .uri = facts.series_uri};
     object.as_of = facts.as_of;
     object.built_at = facts.built_at;
 

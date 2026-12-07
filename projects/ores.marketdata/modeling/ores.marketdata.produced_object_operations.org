@@ -117,6 +117,30 @@ issue names the object in which the fault arose.
  */
 #+end_src
 
+** produced_series
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series a set was written to. Both fields are empty for a kind that writes none.
+ */
+#+end_src
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address of the series.
+ */
+#+end_src
+
 ** produced_object_ref
 
 #+begin_src cpp :name comment
@@ -291,25 +315,14 @@ issue names the object in which the fault arose.
  */
 #+end_src
 
-*** output_series_id
+*** series
 :PROPERTIES:
-:cpp_type: std::string
+:cpp_type: produced_series
 :END:
 
 #+begin_src cpp :name comment
 /**
- * @brief The series the set was written to. Empty for a kind that writes none.
- */
-#+end_src
-
-*** series_uri
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The address of that series, so a screen links the stored data.
+ * @brief The series the set was written to, so a screen links the stored data.
  */
 #+end_src
 

@@ -31,6 +31,10 @@ TEST_CASE("ores::marketdata::messaging::produced_measure", "[codec][roundtrip][p
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_measure>();
 }
 
+TEST_CASE("ores::marketdata::messaging::produced_series", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_series>();
+}
+
 TEST_CASE("ores::marketdata::messaging::produced_object_ref", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::produced_object_ref>();
 }

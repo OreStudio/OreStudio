@@ -51,6 +51,17 @@ export interface ProducedMeasure {
 }
 
 /**
+ * @brief The series a set was written to. Both fields are empty for a kind that writes none.
+ */
+export interface ProducedSeries {
+    id: string;
+    /**
+     * @brief The address of the series.
+     */
+    uri: string;
+}
+
+/**
  * @brief The name of another produced object, with what a screen needs to open it.
  */
 export interface ProducedObjectRef {
@@ -119,13 +130,9 @@ export interface ProducedObject {
      */
     party: string;
     /**
-     * @brief The series the set was written to. Empty for a kind that writes none.
+     * @brief The series the set was written to, so a screen links the stored data.
      */
-    output_series_id: string;
-    /**
-     * @brief The address of that series, so a screen links the stored data.
-     */
-    series_uri: string;
+    series: ProducedSeries;
     /**
      * @brief The instant the build read its inputs at.
      */

@@ -23,9 +23,9 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The rules are recorded, and a calendar has a mask form that a batch of dates is adjusted against. |
+| Now           | The rules are recorded, a calendar has a mask form, and unadjusted dates are generated in bulk. |
 | Waiting on    | Nothing.                               |
-| Next          | Generate unadjusted dates in bulk. |
+| Next          | Construct a schedule from its rules: stubs, the adjustment of each phase, contraction, and the port of the 28 cases. |
 | Last touched  | 2026-12-07                               |
 
 * Acceptance
@@ -55,7 +55,7 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 |------+-------+-------+-----+-------------|
 | [[id:D3A5A84A-C8AC-4131-9904-22C7571DDE08][Record the rules QuantLib generates, and the cases that prove them]] | DONE | 2026-12-07 | 2026-12-07 | QuantLib states its schedule behaviour as four files and asserts it in one test suite. Nothing records which rule each case proves, so a port has no map to follow and no oracle to fail against. |
 | [[id:B78BE75C-0191-4FF9-98A0-B3EBBDDE6D3B][Represent a calendar as business-day masks]] | DONE | 2026-12-07 | 2026-12-07 | Deciding whether a date is a business day is a lookup today, and one leg's schedule asks it thousands of times. Nothing represents a calendar in a form that answers many dates in one pass. |
-| [[id:4781803B-153E-4B15-8888-A98D66D6B3C5][Generate unadjusted dates in bulk]] | BACKLOG | | | Date generation is arithmetic until a calendar touches it: a start, a tenor and a rule generate every unadjusted date with no calendar read. Nothing generates them for many legs at once. |
+| [[id:4781803B-153E-4B15-8888-A98D66D6B3C5][Generate unadjusted dates in bulk]] | DONE | 2026-12-07 | 2026-12-07 | Date generation is arithmetic until a calendar touches it: a start, a tenor and a rule generate every unadjusted date with no calendar read. Nothing generates them for many legs at once. |
 | [[id:99CF9F81-A973-452A-ABD0-E4E91DA72C85][Construct a schedule from its rules]] | BACKLOG | | | A schedule is generation, then adjustment, then contraction: adjusting can break monotonicity near the end and QuantLib contracts the dates back. Nothing in the tree does the three together. |
 | [[id:E0783C8B-5D6A-466E-9FC3-03255A4A1156][Derive the fixing dates a leg requires]] | BACKLOG | | | A fixing date is not a coupon date. A term rate fixes once per period at its start less the index's lag, and an overnight rate compounded in arrears fixes every day of the accrual period. Nothing derives either. |
 | [[id:5944DA10-4FF1-4202-A9B0-8CE59B20EEAE][Store the dates a schedule generates]] | BACKLOG | | | The fixing-days join reads fixing_schedule rows and no layer writes them. A floating leg states its coupon schedule and the fixings follow from it, so the row the manager needs is a derived fact with no home in the store. |

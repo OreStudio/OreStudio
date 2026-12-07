@@ -42,8 +42,10 @@ import { RecordHeader } from '../refdata/records.js';
  * so a decider moving between them keeps their answers.
  *
  * The parts are not a sequence a person must walk: a decider who already knows
- * the roles goes straight to them. What the decision still needs is said beside
- * the buttons, because a control that cannot be used owes the reader a reason.
+ * the roles goes straight to them. The decision itself is taken on the review
+ * alone, so nobody approves or refuses before reading what the decision writes.
+ * What it still needs is said beside the buttons, because a control that cannot
+ * be used owes the reader a reason.
  */
 export function SignOffPage(): ReactNode {
     const { t, language } = useTranslation();
@@ -490,25 +492,29 @@ function Decision({
                         {t('access.signOff.next')}
                     </Button>
                 )}
-                <span className="ml-auto text-sm text-ink-muted">{missing}</span>
-                <Button
-                    variant="ghost"
-                    disabled={!mayRefuse || decide.isPending}
-                    pending={decide.isPending && decide.variables === false}
-                    pendingLabel={t('access.person.waiting.refusing')}
-                    onClick={() => decide.mutate(false)}
-                >
-                    {t('access.person.waiting.refuse')}
-                </Button>
-                <Button
-                    variant="primary"
-                    disabled={!mayApprove || decide.isPending}
-                    pending={decide.isPending && decide.variables === true}
-                    pendingLabel={t('access.person.waiting.approving')}
-                    onClick={() => decide.mutate(true)}
-                >
-                    {t('access.person.waiting.approve')}
-                </Button>
+                {last && (
+                    <>
+                        <span className="ml-auto text-sm text-ink-muted">{missing}</span>
+                        <Button
+                            variant="ghost"
+                            disabled={!mayRefuse || decide.isPending}
+                            pending={decide.isPending && decide.variables === false}
+                            pendingLabel={t('access.person.waiting.refusing')}
+                            onClick={() => decide.mutate(false)}
+                        >
+                            {t('access.person.waiting.refuse')}
+                        </Button>
+                        <Button
+                            variant="primary"
+                            disabled={!mayApprove || decide.isPending}
+                            pending={decide.isPending && decide.variables === true}
+                            pendingLabel={t('access.person.waiting.approving')}
+                            onClick={() => decide.mutate(true)}
+                        >
+                            {t('access.person.waiting.approve')}
+                        </Button>
+                    </>
+                )}
             </div>
         </div>
     );

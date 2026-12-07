@@ -166,7 +166,7 @@ describe('the mode a session is given', () => {
         await server.close();
     });
 
-    it('reads no session while the login waits on a party', async () => {
+    it('reads a session that names no party while the login waits on one', async () => {
         const server = buildTestServer(
             northwindTenant,
             'Northwind Capital',
@@ -187,7 +187,10 @@ describe('the mode a session is given', () => {
             cookies: { [cookie?.name ?? SESSION_COOKIE]: cookie?.value ?? '' },
         });
 
-        expect(session.statusCode).toBe(401);
+        // A provider's door sends the browser back to the application and not
+        // to the form, so this read is where a browser learns a choice is owed.
+        expect(session.statusCode).toBe(200);
+        expect(session.json()).toMatchObject({ party: null, awaitingAuthorisation: false });
 
         await server.close();
     });

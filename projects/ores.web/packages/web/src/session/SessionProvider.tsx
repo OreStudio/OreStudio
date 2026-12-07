@@ -68,6 +68,16 @@ export type SessionState =
 export type SignInOutcome =
     | { readonly outcome: 'active'; readonly passwordResetRequired: boolean }
     | {
+          /**
+           * The identity was accepted and the account waits for a decision.
+           *
+           * The session is open and reaches only the person's own state, so the
+           * app says what is happening rather than returning to the form.
+           */
+          readonly outcome: 'awaiting';
+          readonly passwordResetRequired: boolean;
+      }
+    | {
           readonly outcome: 'party-required';
           readonly parties: readonly PartySummary[];
           readonly passwordResetRequired: boolean;
@@ -128,7 +138,9 @@ export function useAccessLifetimeSeconds(): number | undefined {
  */
 export function useActingPartyId(): string | undefined {
     const value = use(SessionContext);
-    return value?.state.status === 'authenticated' ? value.state.session.party.id : undefined;
+    return value?.state.status === 'authenticated'
+        ? (value.state.session.party?.id ?? undefined)
+        : undefined;
 }
 
 /**
@@ -285,6 +297,20 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
     const signIn = useCallback<SessionContextValue['signIn']>(
         async (credentials) => {
             const result = await api.login(credentials);
+            if (result.outcome === 'awaiting') {
+                /*
+                 * The session is open: the cookie is set and the view states the
+                 * wait. Nothing else is chosen here, because an account that
+                 * waits holds no party to choose.
+                 */
+                queryClient.setQueryData(SESSION_QUERY_KEY, result.session);
+                setEnded(false);
+                setState({ status: 'authenticated', session: result.session });
+                return {
+                    outcome: 'awaiting',
+                    passwordResetRequired: result.session.passwordResetRequired,
+                };
+            }
             if (result.outcome === 'active') {
                 queryClient.setQueryData(SESSION_QUERY_KEY, result.session);
                 setEnded(false);

@@ -271,6 +271,13 @@ export const loginResponseSchema = z
         password_reset_required: flag,
         tenant_bootstrap_mode: flag,
         tenant_bootstrapping: flag,
+        /**
+         * Whether the account waits for a decision and holds nothing.
+         *
+         * The answer states it because a client renders from the answer and
+         * does not read the token, which carries the same fact for services.
+         */
+        awaiting_authorisation: flag.default(false),
         party_setup_required: flag,
         party_setup_warning: text,
         token: text,
@@ -294,6 +301,7 @@ export const loginResponseSchema = z
         passwordResetRequired: row.password_reset_required,
         tenantBootstrapMode: row.tenant_bootstrap_mode,
         tenantBootstrapping: row.tenant_bootstrapping,
+        awaitingAuthorisation: row.awaiting_authorisation,
         partySetupRequired: row.party_setup_required,
         partySetupWarning: row.party_setup_warning,
         token: row.token,

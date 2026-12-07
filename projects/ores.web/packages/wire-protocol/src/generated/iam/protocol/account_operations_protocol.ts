@@ -703,6 +703,62 @@ export interface DecideSignUpResponse {
     account_status: string;
 }
 
+/**
+ * @brief What the signed-in person may know about their own sign-up.
+ *
+ * An account that waits for a decision holds no permission, so it cannot read
+ * an approval request the way a decider does. It must still learn its own
+ * situation -- that its identity was accepted, since when it waits and until
+ * when -- which is the whole of what such an account may see. The read takes no
+ * input because the subject is the session: an operation that named the
+ * account would be an oracle into other people's applications.
+ *
+ * It answers about the account the session names and nothing else, so it needs
+ * no permission. Every other read refuses by the ordinary rule, because the
+ * account holds no role.
+ */
+export interface MySignUpRequest {}
+
+export interface MySignUpResponse {
+    /**
+     * @brief Why the read could not answer, when it could not.
+     *
+     * A person with no sign-up behind them is answered as missing rather than
+     * refused: they are signed in, and the fact that no question was ever asked
+     * about them is the answer to the question they asked.
+     */
+    result: Result;
+    /**
+     * @brief The account's own status: @c pending while it waits, @c active once
+     * a person decided.
+     *
+     * It travels beside the request's state because the two can disagree for as
+     * long as a decision takes to reach the account, and a person whose request
+     * closed as approved reads that they should sign in again.
+     */
+    account_status: string;
+    /**
+     * @brief Where the request stands: @c waiting for as long as nobody answered.
+     */
+    state_code: string;
+    /**
+     * @brief When somebody was asked, as a wire timestamp.
+     *
+     * It is what gives the wait a length: a person told when the question was put
+     * can tell whether they have waited a day or a fortnight.
+     */
+    requested_at: string;
+    /**
+     * @brief When the question lapses unanswered, as a wire timestamp, or empty
+     * when it does not.
+     *
+     * It is what gives the wait an end, and it is the fact that turns a passive
+     * screen into one a person can act on: knowing the window, they may ask the
+     * tenant's administrator or wait.
+     */
+    expires_at: string;
+}
+
 export const subjects = {
     publish_accounts_from_dq_request: 'iam.v1.ops.publish_accounts_from_dq',
     save_account_request: 'iam.v1.accounts.put',
@@ -730,6 +786,7 @@ export const subjects = {
     waiting_accounts_request: 'iam.v1.ops.waiting_accounts',
     sign_up_account_request: 'iam.v1.ops.sign_up_account',
     decide_sign_up_request: 'iam.v1.ops.decide_sign_up',
+    my_sign_up_request: 'iam.v1.ops.my_sign_up',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -762,4 +819,5 @@ export const requiresSession = {
     waiting_accounts_request: true,
     sign_up_account_request: true,
     decide_sign_up_request: true,
+    my_sign_up_request: true,
 } as const;

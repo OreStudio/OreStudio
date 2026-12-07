@@ -180,7 +180,8 @@ constexpr const char* ir_vol_surface_sql =
  * is gone is no longer a subject, so its messages are not read.
  *
  * A message that is about a curve names the curve too, by the output series of
- * its configuration, with the party the curve is of.
+ * its configuration, with the party the curve is of. The join reads the
+ * reference in the form to_stored writes it: the kind, a colon and the key.
  */
 constexpr const char* build_message_sql =
     "select m.kind_code, m.party_id::text, m.subject_key, m.valid_from::text, m.code, m.message,"

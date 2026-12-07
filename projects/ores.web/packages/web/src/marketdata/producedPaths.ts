@@ -63,7 +63,8 @@ export function producedRefPath(ref: ProducedRef, owner: ProducedObject): string
  * The page of the data a message of a build is about. A curve opens its page,
  * under the code of the owner when both are of one party. A spot opens the
  * instruments of its pair, because a spot that was not observed has no page of
- * its own. Data the store no longer names has no page.
+ * its own. Data the store no longer names has no page, and neither has a
+ * funding curve that is not configured.
  */
 export function messageAboutPath(
     about: ProducedMessageAbout | undefined,
@@ -74,7 +75,7 @@ export function messageAboutPath(
         return publishedCurvePath(about.name, about.partyId === owner.partyId ? owner.party : '');
     }
     if (about.kind === 'fx_spot') {
-        return `${PATHS.instruments}?q=${encodeURIComponent(about.name.replace('/', ' '))}`;
+        return `${PATHS.instruments}?q=${encodeURIComponent(about.name.replaceAll('/', ' '))}`;
     }
     return undefined;
 }

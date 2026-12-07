@@ -62,6 +62,14 @@ task and name that file in the Command column.
 
 * Notes
 
+- The code is a standard-library extension in the data-oriented form the
+  story's Decisions state: algorithms over caller-owned ranges of =sys_days=,
+  a struct of arrays in, flat columns out, no allocation per leg.
+- The business-day walk of a fixing lag is =calendar_arithmetic::advance= with
+  a day-counted period. Use it.
+- =ores.synthetic= =feeds/index_fixing_feed= already dates index fixings with
+  the same arithmetic. Read it first, and share what both need.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

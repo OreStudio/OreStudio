@@ -828,9 +828,11 @@ $$ language plpgsql;
  *
  * Only one tenant of an installation receives registrations, because the store
  * admits one marked row and no more. So nominating a tenant takes the mark away
- * from the tenant that held it, which is the deliberate act the provisioning
- * journey names: a later tenant takes the mark over, and the tenant somebody has
- * just created is the one a stranger should join.
+ * from the tenant that held it. The super administrator performs the act: the
+ * First run journey confirms the first tenant as the destination, and New tenant
+ * asks the same question when an installation grows past one. Provisioning a
+ * tenant does not nominate, because a routine act must not take an
+ * installation-wide decision.
  *
  * The mark decides when the address a person arrived at names no tenant. An
  * address that names one of its own decides first, which is the multi-tenant
@@ -847,6 +849,16 @@ declare
     v_tenant ores_iam_tenants_tbl%rowtype;
     v_actor text;
 begin
+    -- Two nominations at once would both find the mark free, both clear the
+    -- holder and both claim the mark, and the second would break the partial
+    -- unique index that admits one marked row. The lock makes them take turns: a
+    -- caller that waits here reads the first caller's commit on its next
+    -- statement, because each statement takes a fresh snapshot under READ
+    -- COMMITTED, the isolation every caller's transaction uses. The shape is the
+    -- one ores_iam_create_initial_admin already uses for the bootstrap flag.
+    perform pg_advisory_xact_lock(
+        hashtextextended('ores_iam_tenants_nominate_registration_default', 0));
+
     select * into v_tenant
     from ores_iam_tenants_tbl
     where id = p_tenant_id

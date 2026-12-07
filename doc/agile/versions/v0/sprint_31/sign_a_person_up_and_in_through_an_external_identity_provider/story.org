@@ -8,7 +8,7 @@
 #+filetags: :oauth:oidc:identity:iam:http:mcp:sprint_31:v0:
 #+created: 2026-11-25
 #+updated: 2026-11-25
-#+environment: brave_hopper
+#+environment: eager_maxwell
 #+todo: BACKLOG STARTED | DONE ABANDONED
 #+predecessor: AD45EAE5-2FC9-4BCA-BD6B-437054135BF7
 
@@ -139,6 +139,7 @@ second consent record beside it.
 | [[id:185C09A5-5DDF-415B-897A-FD3949B8A7BF][Know a client by its metadata document]] | DONE | 2026-12-07 | 2026-12-07 | A client's identifier is the address of a metadata document. ORE reads it from a public host, checks it, and keeps the client's name and redirect addresses. |
 | [[id:9D8AA205-96FD-4F14-8B66-844DE7C533E5][Ask a person to consent to a client]] | DONE | 2026-12-07 | 2026-12-07 | The authorize endpoint sends a person without a session to ORE's sign-in, shows the consent, creates the agent grant, and answers with a one-use code bound to the client, the redirect address, the PKCE challenge and the resource. |
 | [[id:EC3275BA-ED29-47C8-A7BF-CA1049536960][Exchange a code for a token]] | DONE | 2026-12-07 | 2026-12-07 | The token endpoint checks PKCE S256 and the resource, issues an access token whose audience is the resource and a refresh token, and rotates the refresh token, so a replayed one ends its family. /mcp accepts the access token. |
+| [[id:698C32BD-0F05-4D53-9D0F-F674F4DBF152][Stop a tenant provision from deciding where registrations land]] | STARTED | 2026-12-07 | | Provisioning a tenant writes only inside the tenant it creates, and the registration default moves through a serialised operation the super administrator owns. |
 
 * Decisions
 

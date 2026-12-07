@@ -1,0 +1,192 @@
+:PROPERTIES:
+:ID: 698C32BD-0F05-4D53-9D0F-F674F4DBF152
+:END:
+#+title: Task: Stop a tenant provision from deciding where registrations land
+#+description: Provisioning a tenant writes only inside the tenant it creates, so the installation registration default moves through its own serialised operation instead of a routine act taking it.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: feature/stop-the-provisioning-race
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Provisioning a tenant writes only inside the tenant it creates. The installation registration default moves through its own operation, serialised, so two provisions at once both succeed and a second nomination answers with a named outcome rather than a unique violation.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- Two tenants provisioned at the same time on a fresh database both succeed.
+- ores_iam_provision_tenant_fn writes no row outside the tenant it creates.
+- The registration default moves through an operation the system tenant owns.
+- A second nomination reports a named outcome, not a unique violation.
+
+* Plan
+
+*The boundary.* Provisioning a tenant copies a template into the tenant it
+creates, so every write it makes lands inside that tenant. The tenant that
+receives registrations is an installation-wide choice, and
+[[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding Defaults]]
+gives it to the super administrator: [[id:84C231B8-C861-44CF-89FB-D7A840D3EBDE][First run]]
+confirms the first tenant as the destination, and New tenant asks the same
+question for a later one. A provision that nominates therefore writes outside
+the tenant it creates, and the two acts have to be separated.
+
+*What changes.*
+
+1. =ores_iam_provision_tenant_fn= stops nominating. The 425-line function holds
+   no UPDATE and no DELETE; every other write inserts into the new tenant, and
+   the nomination was the one statement that moved a mark the installation owns.
+2. =ores_iam_tenants_nominate_registration_default_fn= becomes safe to call
+   twice at once. It takes =pg_advisory_xact_lock(hashtextextended(...))= on
+   entry, the shape =ores_iam_create_initial_admin= already uses for the
+   bootstrap flag: a waiting caller reads the first caller's commit on its next
+   statement, because every caller's transaction runs READ COMMITTED.
+3. =iam_tenant_provision_contract_test.sql= states the property the parallel
+   case rests on: a provision moves no registration mark.
+
+*Rejected.*
+
+- *An advisory lock inside the provisioner.* It stops the crash and freezes the
+  boundary error: every fixture in a parallel run would serialise on one lock,
+  a per-tenant act would still write cross-tenant state, and no operator would
+  gain the nomination the design gives them.
+- *An installation-scoped policy row.* The design page rejects the analogous
+  =default_party_id= on the tenant row for a reason that still holds: row-level
+  security decides which actor may write a row, so the party and role defaults
+  must stay on tenant-isolated rows. A policy row would also fork the shape of
+  three flags that are deliberately uniform.
+- *Special-casing the tests.* The race is in production provisioning too, so a
+  test-side change would hide it rather than fix it.
+
+*Follow-up.* The First run and New tenant journeys do not call the nomination
+yet: the design page records the registration step as design-only until the
+settings write lands. This task removes the wrong caller and makes the right
+callee correct; wiring the journey is its own task.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Two provisions at once, provisioner nominating | session B failed on =tenants_registration_default_tenant_uniq_idx= | =evidence/race_probe.sh 12= → =evidence/race_probe_before.txt= | bfd9b7e129 |
+| Two provisions at once, provisioner not nominating | both sessions succeeded | =evidence/race_probe.sh 12= → =evidence/race_probe_after.txt= | bfd9b7e129 |
+| Contract test, provisioner nominating | 2 of 5 assertions failed (3 and 4) | =run_tests.sh iam_tenant_provision_contract_test.sql= → =evidence/contract_test_before.txt= | bfd9b7e129 |
+| Contract test, provisioner not nominating | 5 of 5 assertions passed | =run_tests.sh iam_tenant_provision_contract_test.sql= → =evidence/contract_test_after.txt= | bfd9b7e129 |
+| Whole pgTAP suite, fix applied | 145 files, 1363 tests, all passed | =projects/ores.sql/test/run_tests.sh= | bfd9b7e129 |
+| Tenants holding the mark after a provision | 0, unchanged from before it | =iam_tenant_provision_contract_test.sql= assertion 3 | bfd9b7e129 |
+
+* Notes
+
+*How it was found.* CDash for 2026-12-07 showed ten failed tests across five
+builds. Nine of them carried a byte-identical message:
+=duplicate key value violates unique constraint
+"tenants_registration_default_tenant_uniq_idx"=, with
+=DETAIL: Key (tenant_id)=(ffffffff-ffff-ffff-ffff-ffffffffffff)= and a context
+naming =ores_iam_tenants_nominate_registration_default_fn= line 39 called from
+=ores_iam_provision_tenant_fn= line 340. The victims changed every night:
+=ores.database.tests=, =ores.dq.api.tests= and =ores.telemetry.core.tests= on the
+7th, =ores.diff.tests=, =ores.synthetic.api.tests= and =ores.platform.tests= on
+the 6th. The revision under test was the same on every leg, so the difference was
+timing rather than code.
+
+*Already captured.* The defect was recorded in the inbox twice, as
+[[id:A569F1D3-4EEE-451C-B3CA-C61A0805E151][Two tenant provisions race for the
+registration default]] and its duplicate, with local reproductions from the 6th
+and the 7th. This task absorbs both.
+
+*Why the message names the platform tenant.* The insert trigger sets
+=NEW.tenant_id := ores_utility_system_tenant_id_fn()= for every tenant row, so the
+partial unique index on =(tenant_id)= keys on one constant. The rule it enforces
+is "one tenant of an installation receives registrations", which is what we want,
+but the identifier it reports is the owner rather than the tenant that lost.
+
+*Two changes, two effects.* The advisory lock alone removes the crash: with the
+old provisioner and the locked function, a pair of provisions no longer fails,
+because the second waits and then finds the mark taken. Removing the call is what
+makes the act right: a provision stops writing a decision the installation owns.
+Both are needed, and neither substitutes for the other.
+
+*Reproduction is timing-dependent.* A pair run by hand usually passes, because
+the window between the check and the claim is sub-millisecond; a night of CI with
+forty suites sees two or three lose. =evidence/race_probe.sh= therefore states the
+interleaving instead of hoping for it: session A provisions and holds its
+transaction open, and session B provisions while A's claim is uncommitted. That is
+what "at once" means, and it reproduces the CI message exactly.
+
+*What this changes for a fresh deployment.* A tenant no longer becomes the
+registration default by being created, so a deployment that follows provisioning
+and nothing else has no tenant a stranger can join, and =registration_policy=
+answers =no_registration_destination=. That is the documented behaviour rather
+than a regression: the destination is the super administrator's to confirm, and
+the journeys that ask them are the follow-up below.
+
+* What this does not do
+
+- The First run and New tenant journeys do not call the nomination yet, so
+  nothing in the product sets the mark after this change. The design page records
+  the registration step as design-only until the settings write lands.
+- =ores_iam_roles_nominate_default_fn= carries the same check-then-act shape. It
+  is safe today only because a single-threaded seed is its only caller. It wants
+  the same lock before anything else calls it at runtime.
+
+* Result
+
+Provisioning a tenant writes only inside the tenant it creates. The nomination
+takes =pg_advisory_xact_lock(hashtextextended('ores_iam_tenants_nominate_registration_default', 0))=
+on entry, the shape =ores_iam_create_initial_admin= already uses, so two callers
+take turns instead of colliding. =iam_tenant_provision_contract_test.sql= states
+the property that keeps a parallel run safe: a provision moves no registration
+mark. The contract test fails on the old provisioner at assertions 3 and 4 and
+passes on this one, and the whole suite of 145 files and 1363 tests passes.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

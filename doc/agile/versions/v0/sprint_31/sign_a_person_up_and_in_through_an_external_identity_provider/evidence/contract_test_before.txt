@@ -1,0 +1,47 @@
+Running pgTAP tests against ores_dev_eager_maxwell@localhost:5432 as ores_eager_maxwell_test_dml_user
+-------------------------------------------------------------------
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Created tenant: test_provision_contract_a (id: 9f6f1e35-2ca5-4b39-b590-bb0d3373b116)
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 1843 permissions
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 35 roles
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 1746 role-permission assignments
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 4235 role-product type grants
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 144 row(s) from dataset ore.badge_definitions
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 187 row(s) from dataset ore.badge_mappings
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 6 row(s) from dataset ore.badge_severities
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 49 row(s) from dataset ore.code_domains
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Created WRLD business centre for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Created system party for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Seeded system settings for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Stated the door for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant test_provision_contract_a receives the registrations this deployment admits
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant provisioning complete: test_provision_contract_a (id: 9f6f1e35-2ca5-4b39-b590-bb0d3373b116)
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Created tenant: test_provision_contract_b (id: e31ad8e6-2a3e-4b23-94b9-e211ac9388eb)
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 1843 permissions
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 35 roles
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 1746 role-permission assignments
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 4235 role-product type grants
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 144 row(s) from dataset ore.badge_definitions
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 187 row(s) from dataset ore.badge_mappings
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 6 row(s) from dataset ore.badge_severities
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 49 row(s) from dataset ore.code_domains
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Created WRLD business centre for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Created system party for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Seeded system settings for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Stated the door for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant provisioning complete: test_provision_contract_b (id: e31ad8e6-2a3e-4b23-94b9-e211ac9388eb)
+iam_tenant_provision_contract_test.sql .. 
+# Failed test 3: "provisioning two tenants moved no registration mark"
+#         have: 1
+#         want: 0
+# Failed test 4: "neither provisioned tenant became the one that receives registrations"
+#         have: 1
+#         want: 0
+# Looks like you failed 2 tests of 5
+Failed 2/5 subtests 
+
+Test Summary Report
+-------------------
+iam_tenant_provision_contract_test.sql (Wstat: 0 Tests: 5 Failed: 2)
+  Failed tests:  3-4
+Files=1, Tests=5,  6 wallclock secs ( 0.02 usr  0.00 sys +  0.02 cusr  0.00 csys =  0.04 CPU)
+Result: FAIL

@@ -392,26 +392,18 @@ begin
     raise notice 'Stated the door for tenant: %', p_code;
 
     -- =========================================================================
-    -- The tenant receives registrations
+    -- The tenant does not decide where registrations land
     -- =========================================================================
-    -- A person who signs up at a deployment address joins the tenant that
-    -- receives registrations, not the platform: the platform tenant owns
-    -- registers and service accounts, and the people of an installation work in
-    -- a tenant of their own.
-    --
-    -- The mark is taken only while nobody holds it. Provisioning a tenant is a
-    -- routine act, and a routine act that quietly moved the deployment's
-    -- registrations from the tenant that serves people to one that serves
-    -- nothing would be a surprise nobody asked for. An operator moves the mark
-    -- deliberately, on the tenant itself.
-    if not exists (
-        select 1 from ores_iam_tenants_tbl
-        where is_registration_default
-          and valid_to = ores_utility_infinity_timestamp_fn()
-    ) then
-        perform ores_iam_tenants_nominate_registration_default_fn(tenant_id);
-        raise notice 'Tenant % receives the registrations this deployment admits', p_code;
-    end if;
+    -- The tenant that receives registrations is an installation-wide choice, and
+    -- the super administrator makes it: the First run journey confirms the first
+    -- tenant as the destination, and New tenant asks the same question when an
+    -- installation grows past one. Provisioning a tenant is a routine act that
+    -- copies a template into the tenant it creates, so it writes nothing outside
+    -- that tenant. Nominating here would move a mark that belongs to the
+    -- installation, which lets a routine act take a decision nobody made and
+    -- makes two provisions at once contend for the one marked row.
+    -- ores_iam_tenants_nominate_registration_default_fn performs the move for
+    -- the caller that decides it.
 
     -- =========================================================================
     -- Provisioning complete

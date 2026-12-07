@@ -137,6 +137,15 @@ via its "Verifies task" field.
 | 2 | Local review. The route check could not read the authentication position of routes built through a helper. | oauth_authorization_routes.cpp | Accept | Each route is built under its own name, as the other route files do. |
 | 3 | Local review. A session that has chosen no party can read a kept request. | oauth_authorization_routes.cpp | No change | The read shows what the client's own public document states and the host the code goes to. A decision needs a party. |
 | 4 | Local review. A person cannot approve a client a second time while its first grant is active: IAM refuses a second grant of the same agent name. | oauth_authorization_routes.cpp | Not changed here | The page states IAM's sentence. What a second approval should do is a decision for the proof task, where a real client asks twice. |
+| 5 | PR round 1. =validDays= is cast to an int with no range check, so a large number wraps. | oauth_authorization_routes.cpp | Accept | The route refuses anything outside 1 to 90, IAM's own limit, before the cast. =a_grant_serves_a_number_of_days_iam_allows= proves it. |
+| 6 | PR round 1. A request is not bound to a person: any session that learns the identifier can read or decide it. | oauth_authorizations.cpp | Accept | The first person to read a request is the only one who reads or decides it. The redirect host was already the emphasised line of the page. |
+| 7 | PR round 1. Send =Referrer-Policy: no-referrer= on the consent page. | ConsentPage.tsx | Decline | The page links to nothing and loads nothing from another origin, and the request is spent before the browser leaves for the client. A policy for the whole web bundle is a change to every page, not to this one. |
+| 8 | PR round 1. The agent name comes from the client's own name, so two clients of one name collide and a client can take an existing agent's name. | authorization_request.cpp | Accept | The name ends in eight characters derived from the client's identifier. |
+| 9 | PR round 1. A caller without a session can fill the store. | oauth_authorizations.cpp | No change | The route runs under the credential policy, which counts by client address, and the store refuses past 1024 kept requests. A caller with many addresses can still hold the door for ten minutes; that is the rate policy's limit to set. |
+| 10 | PR round 1. =redirect_with= answers an empty address when the redirect does not parse. | oauth_authorization_routes.cpp | Accept | Unreachable after the redirect check; the browser now goes to the refusal page if it ever happens. |
+| 11 | PR round 1. The key sits in memory until the code is exchanged. | oauth_authorizations.cpp | No change | Sixty seconds, never logged, and =redeem= erases it. The token task keeps it so. |
+| 12 | PR round 1. =resource= is mandatory, where RFC 8707 makes it optional. | authorization_request.hpp | Accept | Intended: the MCP specification requires it. The header says so. |
+| 13 | PR round 1. Open the page in a browser in the three languages before the merge. | ConsentPage.tsx | Not done | No person opened it. The page's text is covered by tests in English only; the result states the limit. |
 
 * Result
 
@@ -154,7 +163,9 @@ trusted is never answered at the address it names: the browser goes to
 OAuth error at the client's redirect address. The request must state the
 =resource=, and it must be this gateway's MCP endpoint. The agent is named from
 the client's name, with every character an agent name cannot hold turned into a
-hyphen. The authorize route runs under the =credential= rate policy. A visitor
+hyphen, and the name ends in eight characters derived from the client's
+identifier, so two clients of one name are two agents. The first person to read
+a request is the only one who reads or decides it. The authorize route runs under the =credential= rate policy. A visitor
 signs in at =/consent= itself, and the request is kept for the tab so a sign-in
 through a provider comes back to it.
 
@@ -164,14 +175,14 @@ requests and codes live in one gateway process. A second approval of the same
 client is refused while its first grant is active. The role is a text field, as
 on the agent grant screen. The page was not opened in a browser by a person.
 
-*Verified.* Seven cases in =ores.http.api.tests= and sixteen in
-=ores.http.iam.tests= under =[oauth][authorize]=; both suites pass whole. Five
+*Verified.* Eight cases in =ores.http.api.tests= and nineteen in
+=ores.http.iam.tests= under =[oauth][authorize]=, after the review round; both suites pass whole. Five
 cases for the page and three for its route in the web suite, which passes whole
 (3019 tests). Against the running gateway, with the Acme tenant administrator:
 a request that names the public client document of Claude Code was read and
 kept; an unknown client and an address the document does not state went to the
 refusal page; a plain challenge was answered at the client; an unknown role
 was refused in IAM's words and the request stayed open; an approval answered a
-code and the grant =Claude-Code= appeared among the person's grants; a second
+code and the grant =Claude-Code-Vp6nHsU7= appeared among the person's grants; a second
 decision was refused; a refusal answered =access_denied=. The grant the proof
 made was revoked.

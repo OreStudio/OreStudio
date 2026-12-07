@@ -45,7 +45,7 @@ void state_where_to_sign_in(domain::http_response& refused,
                             const domain::route& matched,
                             const domain::http_request& req) {
     if (matched.oauth_resource)
-        refused.set_header("WWW-Authenticate", oauth::bearer_challenge(oauth::base_address(req)));
+        refused.set_header("WWW-Authenticate", oauth::bearer_challenge_for(req));
 }
 
 /**

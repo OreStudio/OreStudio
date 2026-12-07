@@ -387,7 +387,12 @@ http_response external_sign_in_routes::begin_at_provider(const http_request& req
                            "provider-unreachable",
                            "The provider could not be reached to begin a sign-in.");
 
-    const auto redirect_uri = ores::http::oauth::base_address(req) + callback_path(code);
+    const auto base = ores::http::oauth::base_address(req);
+    if (!base)
+        return rr::refused(http_status::bad_request,
+                           "invalid-request",
+                           "The request names no address the provider can come back to.");
+    const auto redirect_uri = *base + callback_path(code);
     auto request =
         oidc::begin_authorization(*metadata, found->client_id, redirect_uri, found->scopes);
     if (request.url.empty())

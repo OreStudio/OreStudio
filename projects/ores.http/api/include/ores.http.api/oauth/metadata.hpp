@@ -23,6 +23,7 @@
 #include "ores.http.api/domain/http_request.hpp"
 #include "ores.http.api/export.hpp"
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -68,8 +69,14 @@ inline constexpr std::string_view authorization_server_metadata_path =
  * A proxy in front of the gateway states both in =X-Forwarded-Proto= and
  * =X-Forwarded-Host=. Without them the scheme is http and the authority is the
  * =Host= header's.
+ *
+ * Nothing is answered for a request that names no authority, a scheme other
+ * than http or https, or an authority with a character no host and port hold:
+ * the value is written into documents and a quoted header, and a caller chooses
+ * it.
  */
-[[nodiscard]] ORES_HTTP_API_EXPORT std::string base_address(const domain::http_request& req);
+[[nodiscard]] ORES_HTTP_API_EXPORT std::optional<std::string>
+base_address(const domain::http_request& req);
 
 /**
  * @brief The protected resource metadata for the gateway at @p base, as JSON.
@@ -86,6 +93,14 @@ inline constexpr std::string_view authorization_server_metadata_path =
  * names the protected resource metadata of the gateway at @p base.
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT std::string bearer_challenge(std::string_view base);
+
+/**
+ * @brief The =WWW-Authenticate= value for a refusal of @p req at the resource:
+ * the challenge above, or a bare =Bearer= when the request names no address
+ * the gateway will repeat.
+ */
+[[nodiscard]] ORES_HTTP_API_EXPORT std::string
+bearer_challenge_for(const domain::http_request& req);
 
 /**
  * @brief Serves the two documents, the first also at the path the resource's

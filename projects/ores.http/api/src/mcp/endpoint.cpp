@@ -139,7 +139,7 @@ bool endpoint::serves_version(std::string_view version) {
 std::optional<http_response> endpoint::refusal(const http_request& req) const {
     if (!names_an_agent(req)) {
         auto refused = http_response::unauthorized("MCP is served to an LLM agent's key.");
-        refused.set_header("WWW-Authenticate", oauth::bearer_challenge(oauth::base_address(req)));
+        refused.set_header("WWW-Authenticate", oauth::bearer_challenge_for(req));
         return refused;
     }
     const auto origin = req.get_header("origin");

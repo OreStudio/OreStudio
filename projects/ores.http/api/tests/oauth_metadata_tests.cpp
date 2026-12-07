@@ -80,13 +80,14 @@ public:
         return *server_;
     }
 
-    [[nodiscard]] bhttp::response<bhttp::string_body> get(const std::string& target) const {
+    [[nodiscard]] bhttp::response<bhttp::string_body>
+    get(const std::string& target, const std::string& host = "ores.example") const {
         asio::io_context io;
         beast::tcp_stream stream(io);
         stream.expires_after(std::chrono::seconds(5));
         stream.connect(asio::ip::tcp::endpoint(asio::ip::make_address("127.0.0.1"), port_));
         bhttp::request<bhttp::empty_body> req{bhttp::verb::get, target, 11};
-        req.set(bhttp::field::host, "ores.example");
+        req.set(bhttp::field::host, host);
         bhttp::write(stream, req);
         beast::flat_buffer buffer;
         bhttp::response<bhttp::string_body> res;
@@ -124,6 +125,19 @@ TEST_CASE("the_base_address_is_the_one_the_client_saw", "[oauth]") {
     proxied.headers["x-forwarded-proto"] = "https";
     proxied.headers["x-forwarded-host"] = "ores.example";
     CHECK(oauth::base_address(proxied) == "https://ores.example");
+    CHECK(oauth::base_address(oauth_request_at("[::1]:20401")) == "http://[::1]:20401");
+}
+
+TEST_CASE("an_address_the_gateway_will_not_repeat_is_no_base_address", "[oauth]") {
+    CHECK_FALSE(oauth::base_address(domain::http_request{}).has_value());
+    CHECK_FALSE(oauth::base_address(oauth_request_at("a\"b")).has_value());
+    CHECK_FALSE(oauth::base_address(oauth_request_at("ores.example/path")).has_value());
+
+    auto odd_scheme = oauth_request_at("ores.example");
+    odd_scheme.headers["x-forwarded-proto"] = "javascript";
+    CHECK_FALSE(oauth::base_address(odd_scheme).has_value());
+
+    CHECK(oauth::bearer_challenge_for(oauth_request_at("a\"b")) == "Bearer");
 }
 
 TEST_CASE("the_resource_names_itself_and_its_one_authorization_server", "[oauth]") {
@@ -181,4 +195,17 @@ TEST_CASE("only_the_protected_resource_says_where_to_sign_in_when_it_refuses", "
     const auto other = fixture.get("/other");
     CHECK(other.result_int() == 401);
     CHECK(other[bhttp::field::www_authenticate].empty());
+}
+
+TEST_CASE("a_served_document_is_not_cached_and_an_odd_host_is_refused", "[oauth]") {
+    oauth_test_server fixture;
+    oauth::register_routes(fixture.server().get_router(), fixture.server().get_registry());
+
+    const auto served = fixture.get("/.well-known/oauth-authorization-server");
+    CHECK(served.result_int() == 200);
+    CHECK(served[bhttp::field::cache_control] == "no-store");
+    CHECK(json::parse(served.body()).as_object().at("issuer").as_string() == "http://ores.example");
+    CHECK(fixture.get("/.well-known/oauth-protected-resource/mcp").result_int() == 200);
+
+    CHECK(fixture.get("/.well-known/oauth-authorization-server", "a\"b").result_int() == 400);
 }

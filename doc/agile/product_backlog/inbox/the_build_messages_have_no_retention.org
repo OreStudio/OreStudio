@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: EEB37269-72CA-44F2-B720-354878FE9821
+:END:
+#+title: The build messages have no retention
+#+description: The publication lifecycle writes one row for each attempt to build a produced object that moved no set. A subject that cannot be built is tried at each firing of the schedule, every 15 minutes, so it adds 96 rows a day. No retention policy names the table ores_marketdata_build_messages_tbl. Add one, or record a repeat of the same refusal as one row.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

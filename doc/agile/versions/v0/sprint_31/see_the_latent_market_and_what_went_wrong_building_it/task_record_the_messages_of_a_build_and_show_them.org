@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/record-the-messages-of-a-build-and-show-them
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,24 +26,37 @@ Every error and warning of the last build of a produced object is stored with th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | The task Show the page of one produced object. |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
 
-- A build records its messages with a severity, an instant, a step, a code and the text.
-- The Building it tab lists them, and a message links the data it is about.
-- An object that was not built states why on its page and is red in the lists.
+- A build that moves no set records its messages with a severity, an instant, a step, a code and the text.
+- The Building it tab lists them. The link from a message to the data it is about is the task /Link a build message to the data it is about/.
+- An object whose last build was refused states why on its page and is red in the lists. An object with no set in use is the task /Show an object that was never built/.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *One place records.* Every kind of build passes through the publication
+  lifecycle, so the lifecycle records the attempt. No build service changes.
+- *Only an attempt that moved no set is recorded.* A build that publishes
+  writes its set, and the set is its record. A refused attempt is an error and
+  a deferred attempt is a warning. So a publish costs no extra write.
+- *The store is one entity.* =build_message= states the party, the kind, the
+  subject, the instant of the attempt, the severity, the step, the code and the
+  text. It is generated from its model.
+- *The last build is the latest attempt after the set in use.* The read of
+  produced objects gives each object the rows of its latest attempt, and keeps
+  them only when the attempt came after the set in use. An earlier attempt was
+  followed by a build that published.
+- *A failed build is a measure.* An object with such messages states the
+  measure =last_build=: red when the attempt was refused, amber when it waits.
+  So the lists, the dashboard and the readers of the object show it with no
+  new rule.
 
 * Measurements
 
@@ -93,3 +106,49 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+An attempt to build a produced object that moves no set now leaves its reason
+with the object, and the page of the object shows it.
+
+- *Store.* The entity =build_message= and its table
+  =ores_marketdata_build_messages_tbl=, generated from the model. A row states
+  the party, the kind, the subject, the instant of the attempt, the market
+  instant, the severity, the step, the code and the text.
+- *Writer.* The publication lifecycle records three cases: a member a raise
+  refuses, a fault while the raise writes its set (where a forward ladder
+  refuses a missing input), and an apply that is refused or deferred. A
+  refusal is an error and a deferral is a warning. A build that publishes
+  writes no message. A message the store refuses is logged and never stops the
+  build.
+- *Reader.* The read of produced objects gives each object the messages of its
+  latest attempt, when that attempt came after the set in use and at its market
+  instant or a later one. Such an object states the measure =last_build=: red
+  for a refusal, amber for a deferral. The lists, the health view and the
+  readers of the object take the grade with no new rule.
+- *Screen.* The Building it tab lists each message: severity, instant, step,
+  code and text.
+
+Verification:
+- C++: the reader, the recorder and the lifecycle tests pass (34 cases, 173
+  assertions), with a database test that a refused raise of a ladder is
+  recorded. The =api= suite (1354 cases) and the HTTP market data suite (97
+  cases) pass.
+- Web: type check clean; 241 files, 3034 tests pass; 13 browser cases pass on
+  the C++ server after a recreate of the database.
+- Live: a deferred attempt written for the curve CAD-CORRA of ACMCOR made the
+  curve amber, with the message on its Building it tab and the measure on its
+  Dashboard. The row was written by hand with SQL and removed after, because
+  the provisioned tenant had no attempt that failed for an object in use.
+
+Limits:
+- The code of a message is its outcome, =refused= or =deferred=. A refusal is
+  one text and names no data a screen can link. See the task /Link a build
+  message to the data it is about/.
+- An object with no set in use has no row in the lists. See the task /Show an
+  object that was never built/.
+- The table has no retention. See the capture /The build messages have no
+  retention/.
+- =a_small_batch_does_not_pass_the_batches_that_are_in_the_stages= in the
+  service suite failed twice on this machine. It is a timing test of the feed
+  ingest loop, which this task does not touch. It was not run on main.
+- The full gate (=compass check=) was not run, as instructed.

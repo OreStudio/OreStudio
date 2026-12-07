@@ -26,6 +26,7 @@
 #include "ores.utility/codec/member_count.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
@@ -158,11 +159,36 @@ public:
     [[nodiscard]] messaging::adapter_demand_response
     answer(const messaging::adapter_demand_request& request) const;
 
+    /// How long the store has to take what the feed sent before a demand can call it lost: the
+    /// ingest queues what it reads, so the store is behind a fixing that is still on its way.
+    static constexpr std::chrono::seconds settle_time{60};
+    /// How many times the feed sends an id again without the store taking any of it. A fixing
+    /// the store refuses is refused every time, so the feed stops rather than send it for ever.
+    static constexpr int resend_limit = 3;
+
     /**
      * @brief Takes the demand set, so a refresh sends the accepted ids, and the last day the
      * store holds of each, so an id's history starts the day after it.
+     *
+     * The store is the authority on what it holds. The ingest drops a tick it cannot work
+     * through, so a fixing the feed sent is not a fixing the store took. An id is taken as lost
+     * when the store stops short of the last day sent, has not moved since the demand before
+     * this one, and @c settle_time has passed since the feed last sent anything. Such an id is
+     * sent again from where the store stops, at most @c resend_limit times until the store
+     * takes a day of it.
+     *
+     * The settle time runs from the last send of any id, not of the lost one. The ingest works
+     * through one queue, so the store may still be behind on an old id while a new one is sent;
+     * a feed that keeps sending therefore delays a resend and never brings one forward. The
+     * limit counts sends without progress: an id of which the store takes a day starts again
+     * at nought, so it is no cap on the sends of an id in all.
+     *
+     * @return The response, and in @p resent, when given, how many ids are sent again.
      */
-    messaging::adapter_demand_response demand(const messaging::adapter_demand_request& request);
+    messaging::adapter_demand_response
+    demand(const messaging::adapter_demand_request& request,
+           std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now(),
+           std::size_t* resent = nullptr);
 
     /**
      * @brief Sends what is new up to @p today through @p publish, and returns how many ticks
@@ -202,6 +228,10 @@ private:
     /// The last day the store holds of each demanded id, as the last demand stated it.
     std::map<std::string, std::chrono::year_month_day> held_;
     std::map<std::string, std::chrono::year_month_day> last_sent_;
+    /// When the feed last sent a fixing, or nothing when it has sent none.
+    std::optional<std::chrono::steady_clock::time_point> sent_at_;
+    /// How many times each id was sent again since the store last took a day of it.
+    std::map<std::string, int> resends_;
     /// The last day of each demanded id that no later read can change: the cache's horizon, or
     /// the day before the last one the publisher has stated.
     std::map<std::string, std::chrono::year_month_day> read_through_;

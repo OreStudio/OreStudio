@@ -119,16 +119,46 @@ source_feed::answer(const messaging::adapter_demand_request& request) const {
 }
 
 messaging::adapter_demand_response
-source_feed::demand(const messaging::adapter_demand_request& request) {
+source_feed::demand(const messaging::adapter_demand_request& request,
+                    std::chrono::steady_clock::time_point now,
+                    std::size_t* resent) {
     auto response = answer(request);
     demanded_.clear();
     for (const auto& id : response.accepted)
         demanded_.insert(id.external_id);
-    held_.clear();
+    const auto before = std::exchange(held_, {});
     for (const auto& held : request.held_through)
         if (held.id.id_scheme == reader_.id_scheme() && held.id.field == reader_.field() &&
             demanded_.contains(held.id.external_id))
             held_.insert_or_assign(held.id.external_id, held.date);
+
+    const auto day_of = [](const auto& days, const std::string& id) {
+        const auto found = days.find(id);
+        return found == days.end() ? std::nullopt : std::optional{found->second};
+    };
+    const bool settled = sent_at_ && now - *sent_at_ >= settle_time;
+    std::size_t lost = 0;
+    for (auto sent = last_sent_.begin(); sent != last_sent_.end();) {
+        const auto& id = sent->first;
+        const auto held = day_of(held_, id);
+        if (!demanded_.contains(id) || (held && *held >= sent->second)) {
+            resends_.erase(id);
+            ++sent;
+            continue;
+        }
+        if (held != day_of(before, id))
+            resends_.erase(id);
+        else if (settled && resends_[id] < resend_limit) {
+            ++resends_[id];
+            ++lost;
+            read_through_.erase(id);
+            sent = last_sent_.erase(sent);
+            continue;
+        }
+        ++sent;
+    }
+    if (resent)
+        *resent = lost;
     return response;
 }
 
@@ -193,6 +223,8 @@ std::size_t source_feed::send(std::vector<published_fixing> fixings,
         last_sent_.insert_or_assign(fixing.external_id, fixing.date);
         ++sent;
     }
+    if (sent > 0)
+        sent_at_ = std::chrono::steady_clock::now();
     return sent;
 }
 

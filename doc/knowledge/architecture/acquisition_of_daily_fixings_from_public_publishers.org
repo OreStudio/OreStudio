@@ -186,6 +186,15 @@ when their API and format are the same, as the Frankfurter providers are.
   polls each publisher once a day, after its publication time. It does not
   remember what it sent across a restart; the store does, and skips what it
   already holds.
+- *The store decides what was delivered.* A fixing the adapter sent is not a
+  fixing the store took: a tick is sent without an acknowledgement, and the
+  ingest gives up a batch the database refused five times. The adapter therefore
+  reads the demand as the store's account of each id. An id is taken as lost when
+  the store stops short of the last day sent, has not moved since the demand
+  before, and a minute has passed since the adapter last sent anything. The
+  adapter then sends that id again from the day after the store stops. It does
+  so three times at most until the store takes a day of the id, because a
+  fixing the store rejects is rejected every time.
 - *HTTPS.* The only outbound HTTP client today, in =ores.storage=, takes
   =http://= alone. The adapter gets an HTTPS GET built on the Boost.Beast and
   OpenSSL that the build already links.

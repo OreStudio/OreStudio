@@ -94,6 +94,20 @@ void demand_aud(source_feed& feed, std::optional<year_month_day> held = std::nul
     REQUIRE(feed.demand(request).accepted.size() == 1);
 }
 
+/// Demands AUD as demand_aud does, once the store has had its time to take what was sent, and
+/// answers how many ids the feed sends again.
+std::size_t demand_aud_once_settled(source_feed& feed,
+                                    std::optional<year_month_day> held = std::nullopt) {
+    ores::marketdata::messaging::adapter_demand_request request;
+    request.ids.push_back({"currency", "AUD", "fixing"});
+    if (held)
+        request.held_through.push_back({{"currency", "AUD", "fixing"}, *held});
+    std::size_t resent = 0;
+    REQUIRE(feed.demand(request, steady_clock::now() + source_feed::settle_time, &resent)
+                .accepted.size() == 1);
+    return resent;
+}
+
 /// A cache of one answer a day, from the first to the fourth of December, that records the
 /// days it was asked from.
 struct day_cache {
@@ -204,6 +218,82 @@ TEST_CASE("a_replayed_cache_is_not_replayed_on_the_next_poll", "[domain][source_
 
     REQUIRE(sent.has_value());
     CHECK(cache.asked.empty());
+}
+
+TEST_CASE("a_fixing_the_store_did_not_take_is_sent_again_from_where_the_store_stops",
+          "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    day_cache cache;
+    source_feed feed(ecb_source(), fetcher, 10);
+    demand_aud(feed);
+    feed.set_horizon(cache_horizon{"marketdata.public_history_ecb", dec(4)});
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}, cache.reader()) == 4U);
+    // The store took the first two days and dropped the rest. The first demand sees it move,
+    // and the second sees it stand still.
+    CHECK(demand_aud_once_settled(feed, dec(2)) == 0);
+    CHECK(demand_aud_once_settled(feed, dec(2)) == 1);
+    cache.asked.clear();
+
+    std::vector<year_month_day> sent;
+    const auto ticks = feed.refresh(
+        dec(5),
+        [&](const auto& tick) { sent.push_back(year_month_day{floor<days>(tick.vendor_time)}); },
+        cache.reader());
+
+    REQUIRE(ticks.has_value());
+    CHECK(sent == std::vector<year_month_day>{dec(3), dec(4)});
+    REQUIRE_FALSE(cache.asked.empty());
+    CHECK(cache.asked.front() == dec(3));
+}
+
+TEST_CASE("a_store_that_is_still_taking_what_was_sent_is_not_sent_it_again",
+          "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    day_cache cache;
+    source_feed feed(ecb_source(), fetcher, 10);
+    demand_aud(feed);
+    feed.set_horizon(cache_horizon{"marketdata.public_history_ecb", dec(4)});
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}, cache.reader()) == 4U);
+
+    CHECK(demand_aud_once_settled(feed, dec(1)) == 0);
+    CHECK(demand_aud_once_settled(feed, dec(2)) == 0);
+    CHECK(demand_aud_once_settled(feed, dec(4)) == 0);
+    CHECK(demand_aud_once_settled(feed, dec(4)) == 0);
+}
+
+TEST_CASE("a_fixing_sent_a_moment_ago_is_not_taken_as_lost", "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    day_cache cache;
+    source_feed feed(ecb_source(), fetcher, 10);
+    demand_aud(feed);
+    feed.set_horizon(cache_horizon{"marketdata.public_history_ecb", dec(4)});
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}, cache.reader()) == 4U);
+    cache.asked.clear();
+
+    demand_aud(feed);
+    demand_aud(feed);
+    const auto ticks = feed.refresh(dec(5), [](const auto&) {}, cache.reader());
+
+    CHECK(ticks == 0U);
+    CHECK(cache.asked.empty());
+}
+
+TEST_CASE("an_id_the_store_never_takes_is_sent_again_a_bounded_number_of_times",
+          "[domain][source_feed]") {
+    recording_fetcher fetcher;
+    day_cache cache;
+    source_feed feed(ecb_source(), fetcher, 10);
+    demand_aud(feed);
+    feed.set_horizon(cache_horizon{"marketdata.public_history_ecb", dec(4)});
+    REQUIRE(feed.refresh(dec(5), [](const auto&) {}, cache.reader()) == 4U);
+
+    int resends = 0;
+    for (int round = 0; round < source_feed::resend_limit + 3; ++round) {
+        resends += static_cast<int>(demand_aud_once_settled(feed));
+        REQUIRE(feed.refresh(dec(5), [](const auto&) {}, cache.reader()).has_value());
+    }
+
+    CHECK(resends == source_feed::resend_limit);
 }
 
 TEST_CASE("an_uncached_source_starts_the_day_after_the_store_stops", "[domain][source_feed]") {

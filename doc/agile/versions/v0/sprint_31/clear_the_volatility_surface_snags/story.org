@@ -1,0 +1,61 @@
+:PROPERTIES:
+:ID: 3B06ABDD-AE48-46C8-959C-63563053401B
+:END:
+#+title: Story: Clear the volatility surface snags
+#+description: One task per snag the surface work left: the proofs two stories still owe, a set write for a party's candidate surfaces, a fixing the store never took and the adapter never sent again, and the decay exponent as a setting a person can control.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:volatility:surface:snags:sprint_31:v0:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The surface work of sprint 31 leaves no open proof and no untriaged finding. The two stories that wait for a recorded run are closed on evidence, and each of the three findings of the FX blueprint task is fixed or decided.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Nothing. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-07                               |
+
+* Acceptance
+
+- The stories Clean up after the public history replay and Put the interest rate surface in front of a party are DONE, each on a recorded run.
+- A party's candidate surfaces are written through the generated set write, and the time of the write is recorded before and after.
+- A fixing the adapter sent and the store did not take is sent again, and a test shows it.
+- An analysis states whether the decay exponent is a setting a person controls, where it is stored and what limits it.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:A66C9EF7-48CD-4C64-B120-B0105290AAB0][Scaffold story: Clear the volatility surface snags]] | DONE | 2026-12-07 | 2026-12-07 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:C0130C89-9577-4C39-9BDC-2CE7F1F108AA][Close the proofs the surface stories owe]] | DONE | | 2026-12-07 | Initial task for: Clear the volatility surface snags |
+| [[id:84A54762-9562-48CC-9B2D-0203B95401B3][Write a party's candidate surfaces as sets]] | DONE | | 2026-12-07 | The write of a party's 35 candidate FX surfaces takes 2 to 3 s, more than the fits. The observation model is the shape the generated set write serves and does not state it. |
+| [[id:4F324A08-D9C0-4127-ADD0-1AF4AF526F37][Send again a fixing the store did not take]] | DONE | | 2026-12-07 | One Acme run stored a par yield history that ended on two different days and never grew, so the USD swaption surface was not published. The adapter counts a fixing as sent when it publishes the tick, and never sends it again. |
+| [[id:277ABFA7-33B8-4BAC-B7A2-7F400A11D526][Decide who sets the decay of the derived smile]] | DONE | | 2026-12-07 | The derived FX smile fades with a decay exponent of 0.85, a constant in the code that is a compromise between the history and what the SSVI surface holds. Analyse it as a setting a person controls. |
+
+* Decisions
+
+- *The store decides what was delivered.* The official adapter no longer trusts its own record of what it sent. This costs nothing when no fixing is lost and bounds the cost when the store refuses one.
+- *The set write is stated in the model, not written by hand.* The observation takes the generated write function. The lineage waits for the generator to serve audited entities.
+- *The decay is a setting, and its screen is the latent market screen.* The settings are not given a screen of their own.
+- *One run proves the stories and the fixes.* The timed provisioning ran on the tree that carries the fixes.
+
+* Out of scope
+
+-
+
+* Result
+
+The two surface stories are closed on a recorded run. A party's observations are written as a set, in 0.28 to 0.40 s where they took 1.7 to 1.8 s. The official adapter sends again a fixing the store did not take. The decay of the derived smile is analysed as a stored setting, and its screen belongs to [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]].

@@ -285,7 +285,12 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
         taken.swap(s.pending);
     }
     if (taken) {
-        s.feed->demand(*taken);
+        std::size_t resent = 0;
+        s.feed->demand(*taken, now, &resent);
+        if (resent > 0)
+            ORES_LOG_SEV(lg(), warn)
+                << "The store stops short of what '" << name << "' sent for " << resent
+                << " id(s) and has not moved: their fixings are sent again from where it stops";
         // A new demand asks for the quotes at once, unless the publisher is failing: then the
         // wait the failure set stands. The service repeats a demand for every route it sees, and
         // a demand that restarted a failing read would ask a publisher that is refusing us one

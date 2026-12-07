@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: 4F324A08-D9C0-4127-ADD0-1AF4AF526F37
+:END:
+#+title: Task: Send again a fixing the store did not take
+#+description: One Acme run stored a par yield history that ended on two different days and never grew, so the USD swaption surface was not published. The adapter counts a fixing as sent when it publishes the tick, and never sends it again.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_volatility_surface_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A fixing the official adapter sent and the store did not take is sent again, so a history cut short in transit completes without a restart.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-07                               |
+
+* Acceptance
+
+- The cause of the short history is stated from the code, and what is not known is labelled.
+- A test cuts a replay short and shows that the next demand makes the feed send the missing days.
+- A fresh Acme provisioning publishes the USD swaption surface for each party.
+
+* Plan
+
+The adapter takes a demand from the service at each announcement, and the demand states the last day the store holds of each id. Make the store the authority: an id whose store stops short of the last day sent, and has not moved since the demand before, is sent again from where the store stops. Two guards keep a slow store from being taken as a lossy one: a minute must pass since the feed last sent anything, and an id is sent again three times at most until the store takes a day of it.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Tests of the source feed for the resend | 4 added; the suite passes | =ctest -R marketdata.official= | e90e1c17e2 |
+| Parties with a published USD swaption surface after one Acme run | 4 of 4 | =compass sql=; [[file:evidence/party_reads.txt][reads]] | e90e1c17e2 |
+| Resend warnings in the Acme, Northwind and Smokehouse runs | 0 | =grep -c "sent again"= on the official adapter log | e90e1c17e2 |
+| Fixings written by a restart | 0 | [[file:evidence/restart_replays_nothing.txt][lines]] | e90e1c17e2 |
+
+* Notes
+
+- *The cause is inferred.* The log of the run that lost the fixings no longer exists. The code shows the path: a tick is published with no acknowledgement, the ingest gives up a batch the database refused after its attempts, and the adapter then started each id after the last day it sent, whatever the store held. About 644 days of 11 terms were missing, which is the size of one batch at the end of a replay. That the loss was such a batch is not shown.
+- *The live runs lost nothing.* No run of this task dropped a fixing, so the resend did not act in the environment. The tests are its proof: a replay cut short is sent again, a store that still takes is left alone, a fixing sent a moment ago is not taken as lost, and the resend stops at the limit.
+- *A fixing the store always refuses is sent three times more, then left.* The adapter logs a warning each time.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The settle clock is one for the feed and not one for each id; make it per id or say why it is global | =source_feed.hpp= | Accepted, as a statement | Round 1 of pull request 5465. The ingest works through one queue, so the global clock is meant. The header comment says so. |
+| 2 | =demand= takes =now= and =send= reads the clock itself; pass =now= through =send= and =refresh= | =source_feed.cpp= | Declined | A replay takes seconds. The stamp must be the instant the send ended, which is later than the instant the caller's loop began. |
+| 3 | The limit of three is reset when the store takes a day, so it is no cap in all | =source_feed.cpp= | Accepted, as a statement | Meant. The header comment says so. |
+| 4 | The test of a fixing sent a moment ago relies on the real clock and a 60 s window | =domain_source_feed_tests.cpp= | Declined | The test fails only if the machine stalls for a minute between two calls. |
+
+* Result
+
+The official adapter sends again what the store did not take. A demand that shows the store short of the last day sent, and unmoved for two demands and a minute, restarts that id from where the store stops, three times at most. Four tests show it, and a fresh Acme provisioning publishes the USD swaption surface for each of the four parties. The knowledge page on the acquisition of daily fixings states the rule.
+

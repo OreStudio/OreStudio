@@ -169,6 +169,23 @@ struct withdraw_party_fixing_response {
 };
 
 /**
+ * @brief The withdrawal that names a fixing, where one waits or was approved.
+ */
+struct party_fixing_withdrawal_state {
+    /**
+     * @brief The request that asks for the fixing to leave force, or empty.
+     */
+    std::string request_id;
+    /**
+     * @brief The state of that request: waiting, held or approved. Empty when none.
+     */
+    std::string state;
+
+    friend bool operator==(const party_fixing_withdrawal_state&,
+                           const party_fixing_withdrawal_state&) = default;
+};
+
+/**
  * @brief One fixing a party stated, with the state it stands in.
  *
  * The state is the database's, read where the day's own read decides which
@@ -228,13 +245,9 @@ struct party_fixing_state {
      */
     std::optional<std::chrono::system_clock::time_point> authorised_at;
     /**
-     * @brief The request that asks for the fixing to leave force, or empty.
+     * @brief The request that asks for the fixing to leave force, and its state.
      */
-    std::string withdrawal_request_id;
-    /**
-     * @brief The state of that request: waiting, held or approved. Empty when none.
-     */
-    std::string withdrawal_state;
+    party_fixing_withdrawal_state withdrawal;
     /**
      * @brief The platform's value of the same day, as a decimal string.
      *
@@ -242,6 +255,13 @@ struct party_fixing_state {
      * fixed and the platform did not.
      */
     std::string platform_value;
+    /**
+     * @brief The rule that approved the request without a person, or empty.
+     *
+     * A fixing a tenant's policy approved is in force and no second person read
+     * it, so a screen says so.
+     */
+    std::string auto_approval_code;
 
     friend bool operator==(const party_fixing_state&, const party_fixing_state&) = default;
 };
@@ -450,6 +470,21 @@ struct list_party_fixing_subjects_response {
 }
 
 /**
+ * @brief The members of party_fixing_withdrawal_state, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<party_fixing_withdrawal_state>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"request_id", &party_fixing_withdrawal_state::request_id},
+        ::ores::utility::codec::field{"state", &party_fixing_withdrawal_state::state},
+    };
+}
+
+/**
  * @brief The members of party_fixing_state, named as the wire names them and in the order
  * the type declares them.
  *
@@ -471,10 +506,10 @@ struct list_party_fixing_subjects_response {
         ::ores::utility::codec::field{"stated_at", &party_fixing_state::stated_at},
         ::ores::utility::codec::field{"state", &party_fixing_state::state},
         ::ores::utility::codec::field{"authorised_at", &party_fixing_state::authorised_at},
-        ::ores::utility::codec::field{"withdrawal_request_id",
-                                      &party_fixing_state::withdrawal_request_id},
-        ::ores::utility::codec::field{"withdrawal_state", &party_fixing_state::withdrawal_state},
+        ::ores::utility::codec::field{"withdrawal", &party_fixing_state::withdrawal},
         ::ores::utility::codec::field{"platform_value", &party_fixing_state::platform_value},
+        ::ores::utility::codec::field{"auto_approval_code",
+                                      &party_fixing_state::auto_approval_code},
     };
 }
 
@@ -618,6 +653,20 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::withdraw_party_fixing_response& v);
     static ores::marketdata::messaging::withdraw_party_fixing_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::party_fixing_withdrawal_state> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::party_fixing_withdrawal_state& v);
+    static ores::marketdata::messaging::party_fixing_withdrawal_state
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::party_fixing_withdrawal_state& v);
+    static ores::marketdata::messaging::party_fixing_withdrawal_state
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

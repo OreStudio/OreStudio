@@ -49,6 +49,12 @@ TEST_CASE("ores::marketdata::messaging::withdraw_party_fixing_response",
         ores::marketdata::messaging::withdraw_party_fixing_response>();
 }
 
+TEST_CASE("ores::marketdata::messaging::party_fixing_withdrawal_state",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::party_fixing_withdrawal_state>();
+}
+
 TEST_CASE("ores::marketdata::messaging::party_fixing_state", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::party_fixing_state>();
 }

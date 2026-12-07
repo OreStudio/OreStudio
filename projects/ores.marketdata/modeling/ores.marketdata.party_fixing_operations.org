@@ -272,6 +272,36 @@ list with the state of each row through the list message here.
  */
 #+end_src
 
+** party_fixing_withdrawal_state
+
+#+begin_src cpp :name comment
+/**
+ * @brief The withdrawal that names a fixing, where one waits or was approved.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The request that asks for the fixing to leave force, or empty.
+ */
+#+end_src
+
+*** state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The state of that request: waiting, held or approved. Empty when none.
+ */
+#+end_src
+
 ** party_fixing_state
 
 #+begin_src cpp :name comment
@@ -419,25 +449,14 @@ list with the state of each row through the list message here.
  */
 #+end_src
 
-*** withdrawal_request_id
+*** withdrawal
 :PROPERTIES:
-:cpp_type: std::string
+:cpp_type: party_fixing_withdrawal_state
 :END:
 
 #+begin_src cpp :name comment
 /**
- * @brief The request that asks for the fixing to leave force, or empty.
- */
-#+end_src
-
-*** withdrawal_state
-:PROPERTIES:
-:cpp_type: std::string
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The state of that request: waiting, held or approved. Empty when none.
+ * @brief The request that asks for the fixing to leave force, and its state.
  */
 #+end_src
 
@@ -452,6 +471,20 @@ list with the state of each row through the list message here.
  *
  * Empty when no series the session sees holds the day, which is a day the party
  * fixed and the platform did not.
+ */
+#+end_src
+
+*** auto_approval_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The rule that approved the request without a person, or empty.
+ *
+ * A fixing a tenant's policy approved is in force and no second person read
+ * it, so a screen says so.
  */
 #+end_src
 

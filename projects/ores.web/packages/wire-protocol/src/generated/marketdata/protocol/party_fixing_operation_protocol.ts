@@ -122,6 +122,20 @@ export interface WithdrawPartyFixingResponse {
 }
 
 /**
+ * @brief The withdrawal that names a fixing, where one waits or was approved.
+ */
+export interface PartyFixingWithdrawalState {
+    /**
+     * @brief The request that asks for the fixing to leave force, or empty.
+     */
+    request_id: string;
+    /**
+     * @brief The state of that request: waiting, held or approved. Empty when none.
+     */
+    state: string;
+}
+
+/**
  * @brief One fixing a party stated, with the state it stands in.
  *
  * The state is the database's, read where the day's own read decides which
@@ -181,13 +195,9 @@ export interface PartyFixingState {
      */
     authorised_at: string | null;
     /**
-     * @brief The request that asks for the fixing to leave force, or empty.
+     * @brief The request that asks for the fixing to leave force, and its state.
      */
-    withdrawal_request_id: string;
-    /**
-     * @brief The state of that request: waiting, held or approved. Empty when none.
-     */
-    withdrawal_state: string;
+    withdrawal: PartyFixingWithdrawalState;
     /**
      * @brief The platform's value of the same day, as a decimal string.
      *
@@ -195,6 +205,13 @@ export interface PartyFixingState {
      * fixed and the platform did not.
      */
     platform_value: string;
+    /**
+     * @brief The rule that approved the request without a person, or empty.
+     *
+     * A fixing a tenant's policy approved is in force and no second person read
+     * it, so a screen says so.
+     */
+    auto_approval_code: string;
 }
 
 /**

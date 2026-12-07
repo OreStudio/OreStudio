@@ -116,6 +116,28 @@ wire_traits<ores::marketdata::messaging::withdraw_party_fixing_response>::read_m
     return object::read_msgpack<ores::marketdata::messaging::withdraw_party_fixing_response>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::party_fixing_withdrawal_state>::write_json(
+    const ores::marketdata::messaging::party_fixing_withdrawal_state& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::party_fixing_withdrawal_state
+wire_traits<ores::marketdata::messaging::party_fixing_withdrawal_state>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::party_fixing_withdrawal_state>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::party_fixing_withdrawal_state>::write_msgpack(
+    const ores::marketdata::messaging::party_fixing_withdrawal_state& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::party_fixing_withdrawal_state
+wire_traits<ores::marketdata::messaging::party_fixing_withdrawal_state>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::party_fixing_withdrawal_state>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::party_fixing_state>::write_json(
     const ores::marketdata::messaging::party_fixing_state& v) {
     return object::write_json(v);

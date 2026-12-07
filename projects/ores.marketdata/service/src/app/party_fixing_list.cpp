@@ -62,7 +62,8 @@ constexpr std::size_t k_authorised_at = 10;
 constexpr std::size_t k_withdrawal_request_id = 11;
 constexpr std::size_t k_withdrawal_state = 12;
 constexpr std::size_t k_platform_value = 13;
-constexpr std::size_t k_columns = 14;
+constexpr std::size_t k_auto_approval_code = 14;
+constexpr std::size_t k_columns = 15;
 
 std::string text_of(const std::optional<std::string>& value) {
     return value.value_or(std::string{});
@@ -81,7 +82,8 @@ std::string asset_class_of(std::string_view uri) {
 constexpr std::string_view fixing_columns =
     "request_id::text, party_id::text, oresmd_uri, fixing_date::text, value,"
     " reason_code, explanation, stated_by, stated_at::text, state,"
-    " authorised_at::text, withdrawal_request_id::text, withdrawal_state, platform_value";
+    " authorised_at::text, withdrawal_request_id::text, withdrawal_state, platform_value,"
+    " auto_approval_code";
 
 /// One fixing, read from the list's columns at the head of a row.
 ::ores::marketdata::messaging::party_fixing_state
@@ -101,9 +103,10 @@ fixing_of(const std::vector<std::optional<std::string>>& row) {
     fixing.state = text_of(row[k_state]);
     if (row[k_authorised_at])
         fixing.authorised_at = datetime::from_db_string(*row[k_authorised_at]);
-    fixing.withdrawal_request_id = text_of(row[k_withdrawal_request_id]);
-    fixing.withdrawal_state = text_of(row[k_withdrawal_state]);
+    fixing.withdrawal.request_id = text_of(row[k_withdrawal_request_id]);
+    fixing.withdrawal.state = text_of(row[k_withdrawal_state]);
     fixing.platform_value = text_of(row[k_platform_value]);
+    fixing.auto_approval_code = text_of(row[k_auto_approval_code]);
     return fixing;
 }
 

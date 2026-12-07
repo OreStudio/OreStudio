@@ -129,9 +129,9 @@ struct party_fixture {
         REQUIRE(listed.success);
         for (const auto& fixing : listed.fixings)
             if (fixing.request_id == request_id)
-                return fixing.withdrawal_state.empty() ?
+                return fixing.withdrawal.state.empty() ?
                            fixing.state :
-                           fixing.state + "+" + fixing.withdrawal_state;
+                           fixing.state + "+" + fixing.withdrawal.state;
         return "absent";
     }
 
@@ -449,7 +449,7 @@ TEST_CASE("a_listed_fixing_states_what_was_stated_and_by_whom", party_fixing_lis
     CHECK_FALSE(row.stated_by.empty());
     REQUIRE(row.authorised_at.has_value());
     CHECK(*row.authorised_at >= row.stated_at);
-    CHECK(row.withdrawal_request_id.empty());
+    CHECK(row.withdrawal.request_id.empty());
 }
 
 TEST_CASE("a_session_of_another_party_is_listed_nothing", party_fixing_list_tags) {
@@ -546,7 +546,7 @@ TEST_CASE("a_request_is_answered_the_fixing_it_is_about", party_fixing_list_tags
     CHECK(statement.fixing.asset_class == "ir");
     CHECK(statement.fixing.value == "0.0431");
     CHECK(statement.fixing.state == "in_force");
-    CHECK(statement.fixing.withdrawal_state == "waiting");
+    CHECK(statement.fixing.withdrawal.state == "waiting");
     CHECK(statement.fixing.platform_value.empty());
     CHECK(statement.reads_source == "party");
     CHECK(statement.reads_value == "0.0431");
@@ -556,7 +556,7 @@ TEST_CASE("a_request_is_answered_the_fixing_it_is_about", party_fixing_list_tags
     const auto withdrawal = of(asked.request_id);
     CHECK(withdrawal.fixing.request_id == fixing);
     CHECK(withdrawal.fixing.value == "0.0431");
-    CHECK(withdrawal.fixing.withdrawal_request_id == asked.request_id);
+    CHECK(withdrawal.fixing.withdrawal.request_id == asked.request_id);
     CHECK(withdrawal.withdrawal_reason_code == "fixing.stated_in_error");
     CHECK(withdrawal.withdrawal_explanation == "The value was mistyped.");
 }

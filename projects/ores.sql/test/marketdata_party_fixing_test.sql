@@ -39,7 +39,7 @@
 
 begin;
 
-select plan(29);
+select plan(30);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -371,6 +371,21 @@ select is(
             '00000000-0000-0000-0000-0000000a0bad')),
     '7001=no day,7002=0.0425,7003=no day',
     'each listed fixing states the platform''s value of its day, or that it holds none');
+
+-- A request a rule approved without a person says which rule, in the list.
+update ores_inbox_approval_requests_tbl
+   set auto_approval_code = 'tenant'
+ where id = '00000000-0000-0000-0000-0000000a7003'
+   and valid_to = ores_utility_infinity_timestamp_fn();
+
+select is(
+    (select string_agg(right(request_id::text, 4) || '=' ||
+                       coalesce(nullif(auto_approval_code, ''), 'a person'),
+                       ',' order by request_id)
+       from ores_marketdata_party_fixings_fn(ores_utility_system_tenant_id_fn(),
+            '00000000-0000-0000-0000-0000000a0bad')),
+    '7001=a person,7002=a person,7003=tenant',
+    'each listed fixing names the rule that approved it without a person, or none');
 
 -- What a decider reads of a request: the fixing it is about.
 create or replace function pg_temp.subjects(p_requests uuid[]) returns text as $$

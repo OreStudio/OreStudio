@@ -95,6 +95,10 @@ $$ language plpgsql stable;
 -- The address and the day narrow the list when given, and are how the day's
 -- read asks for one subject.
 --
+-- Each row names the rule that approved its request without a person, or
+-- nothing when a person decided it. A fixing a tenant's policy approved is in
+-- force and no second person read it, and a reader must be able to tell.
+--
 -- Each row states the platform's value of its day beside the party's, or null
 -- where no series the session sees holds the day, so a reader sees whether the
 -- party fixed a day the platform did not or stated another value for one it did.
@@ -121,7 +125,8 @@ returns table (
     authorised_at         timestamp with time zone,
     withdrawal_request_id uuid,
     withdrawal_state      text,
-    platform_value        text
+    platform_value        text,
+    auto_approval_code    text
 ) as $$
 #variable_conflict use_column
 begin
@@ -137,6 +142,7 @@ begin
                pf.modified_by as stated_by,
                r.requested_at as stated_at,
                r.state_code as request_state,
+               r.auto_approval_code,
                r.valid_from as request_valid_from,
                (select max(d.decided_at)
                   from ores_inbox_approval_decisions_tbl d
@@ -206,7 +212,8 @@ begin
            k.withdrawal_request_id,
            k.withdrawal_state,
            (select p.value
-              from ores_marketdata_platform_fixing_fn(k.oresmd_uri, k.fixing_date) p)
+              from ores_marketdata_platform_fixing_fn(k.oresmd_uri, k.fixing_date) p),
+           k.auto_approval_code
     from ranked k
     order by k.fixing_date desc, k.oresmd_uri, k.stated_at desc, k.request_id;
 end;
@@ -304,6 +311,7 @@ returns table (
     withdrawal_request_id  uuid,
     withdrawal_state       text,
     platform_value         text,
+    auto_approval_code     text,
     reads_value            text,
     reads_source           text,
     withdrawal_reason_code text,
@@ -360,6 +368,7 @@ begin
            l.withdrawal_request_id,
            l.withdrawal_state,
            l.platform_value,
+           l.auto_approval_code,
            now_reads.value,
            now_reads.source,
            a.withdrawal_reason_code,

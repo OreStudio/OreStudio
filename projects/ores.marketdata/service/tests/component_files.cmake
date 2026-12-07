@@ -50,6 +50,7 @@ set(files
     "app_named_by_tests.cpp"
     "app_pair_levels_tests.cpp"
     "app_party_fixing_statement_tests.cpp"
+    "app_produced_object_reader_tests.cpp"
     "app_publication_lifecycle_tests.cpp"
     "app_publication_refusals_tests.cpp"
     "app_published_curves_tests.cpp"

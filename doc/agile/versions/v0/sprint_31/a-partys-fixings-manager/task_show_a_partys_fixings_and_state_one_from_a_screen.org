@@ -36,7 +36,9 @@ A party's operations open the fixings manager, read the party's fixings with the
 * Acceptance
 
 - One read answers a party's fixings with the state of each: waiting, in force, overridden, withdrawn, declined or taken back.
-- Both servers carry a route that states a fixing and a route that withdraws one, and each answers the service's refusal in its own words.
+- The server carries a route that lists a party's fixings, a route that states
+  one and a route that withdraws one, and each answers the service's refusal in
+  its own words.
 - The screen lists the party's fixings, takes a statement and a withdrawal, and opens the request of each row.
 - The inbox shows the fixing a party_fixing request details, and the fixing a withdrawal names, so the decider reads what they authorise.
 - The screen offers no act on the platform's observation.
@@ -61,8 +63,10 @@ What exists, measured on main at =0898eac8d0=:
   leg states a fixing schedule. The screen does not wait on it: its rows are the
   fixings the party stated, and the days the trades require join them when the
   schedule engine stores days.
-- The web app is served by two servers, and the answer-shapes check holds them
-  to one shape, so each route is written on both.
+- The browser's =/api= is answered by the C++ server, and the BFF is the
+  comparison copy of the routes that were ported from it. A route that is new
+  goes on the C++ server alone, as =/api/published-sets/withdraw= did. The first
+  draft of this plan put each route on both servers, and that was wrong.
 
 The work, in units that each end in something checkable:
 
@@ -75,10 +79,10 @@ The work, in units that each end in something checkable:
    waits; and the request's own closing state otherwise. Proved by pgTAP over
    every state, with a probe that breaks the rule each case guards.
 2. *The routes.* =GET /api/party-fixings=, =POST /api/party-fixings= and
-   =POST /api/party-fixings/withdraw= on the C++ server and on the BFF, after
-   the form of =/api/published-sets/withdraw=. A refusal of the service travels
-   as its own words. Proved by the route tests of both servers and the
-   answer-shapes check.
+   =POST /api/party-fixings/withdraw= on the C++ server, after the form of
+   =/api/published-sets/withdraw=. A refusal of the service travels as its own
+   words. Proved by the route tests, and by the three calls against a running
+   service.
 3. *The inbox.* The request page of a =marketdata.party_fixing= request states
    the fixing it details, and that of a withdrawal the fixing it names, through
    the kind's extras, as a curve publish request does. Without it the second

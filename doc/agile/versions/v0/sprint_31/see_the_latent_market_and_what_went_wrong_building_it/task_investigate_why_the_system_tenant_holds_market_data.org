@@ -8,7 +8,7 @@
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/investigate-why-the-system-tenant-holds-market-data
-#+pr:
+#+pr: 5514
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5514][#5514]] | [agile] Investigate why the system tenant holds market data |
 
 * Review
 

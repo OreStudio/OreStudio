@@ -196,6 +196,7 @@ via its "Verifies task" field.
 | 37 | PR 5512: run the full ctest gate and the web build | - | Declined | The owner said to run the relevant gates only. The trading suites and the fast checks ran. The memory file was made with =compass add memory=. |
 | 38 | Stale trigger, local review: the trigger marks the row before the service does | trading core tests | Accepted | The test of the stale mark of a refused leg now refuses through the calendar port, with the stated schedule unchanged. |
 | 39 | Stale trigger, local review: a write that changes nothing marks the dates stale | trading_generated_schedules_stale_triggers_create.sql | Accepted as is | The trigger does not compare rules. The file comment states why. |
+| 40 | Stale trigger, local check: =entity_writes/sql_writer= refuses a SQL function that writes an entity table | trading_generated_schedules_stale_triggers_create.sql | Excepted | The owner approved the exception on 2026-12-08, over two alternatives: staleness derived at read, and a mark in the C++ write path. The mark must share the transaction of the schedule write. |
 |   |                 |      |          |       |
 
 * Result

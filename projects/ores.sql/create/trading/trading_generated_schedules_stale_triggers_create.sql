@@ -44,6 +44,7 @@
 -- trade that is removed takes its stated schedules with it, and a row cannot
 -- be written for a trade that does not exist.
 
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=marks a generated schedule stale in the transaction that changes its stated schedule, so that no writer of a stated schedule can leave generated dates that read as current
 create or replace function ores_trading_generated_schedules_mark_stale_fn()
 returns trigger as $$
 begin

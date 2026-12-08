@@ -93,6 +93,15 @@ struct date_period final {
     friend bool operator==(const date_period&, const date_period&) = default;
 };
 
+/// How often a floating leg observes its index within one period.
+enum class fixing_observation : std::uint8_t {
+    /// Once: a term rate, fixed for the whole period.
+    per_period,
+    /// On every business day of the period: an overnight rate, compounded or
+    /// averaged over the period.
+    daily,
+};
+
 /**
  * @brief The direction a schedule's dates are generated in -- QuantLib's
  * @c DateGeneration::Rule, restricted to the rules this engine generates.

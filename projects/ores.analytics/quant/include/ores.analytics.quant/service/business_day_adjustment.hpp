@@ -107,6 +107,37 @@ template <typename Next, typename Previous>
 }
 
 /**
+ * @brief One date moved by @p count business days -- the day-counted branch
+ * of QuantLib's @c Calendar::advance, stated once.
+ *
+ * A positive count walks on and a negative count walks back. The walk starts
+ * from @p date as it stands, which need not be a business day, and each step
+ * lands on a business day, so no convention applies to the result. A count of
+ * zero does not walk: the date is moved by @p convention instead, which is
+ * the only use the convention has.
+ *
+ * @param next The first business day at or after its argument.
+ * @param previous The last business day at or before its argument.
+ */
+template <typename Next, typename Previous>
+    requires std::invocable<Next&, std::chrono::sys_days> &&
+             std::invocable<Previous&, std::chrono::sys_days>
+[[nodiscard]] std::chrono::sys_days
+advance_business_days(std::chrono::sys_days date,
+                      int count,
+                      domain::business_day_convention convention,
+                      Next&& next,
+                      Previous&& previous) {
+    if (count == 0)
+        return adjust_day(date, convention, next, previous);
+    for (; count > 0; --count)
+        date = next(date + std::chrono::days{1});
+    for (; count < 0; ++count)
+        date = previous(date - std::chrono::days{1});
+    return date;
+}
+
+/**
  * @brief Moves every date of @p dates by @p convention against @p calendar
  * and writes the results to @p out, in order.
  *

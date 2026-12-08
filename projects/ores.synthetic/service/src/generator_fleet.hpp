@@ -22,6 +22,7 @@
 
 #include "feed_node_halt.hpp"
 #include "generator_runner.hpp"
+#include "latent_monitor.hpp"
 #include "ores.marketdata.api/domain/i_feed.hpp"
 #include "running_set.hpp"
 #include "shared_surfaces.hpp"
@@ -56,6 +57,11 @@ public:
     /** The set every runner of the service claims the feeds it runs in. */
     [[nodiscard]] running_set& running_names() {
         return names_;
+    }
+
+    /** Where every feed of the service states its latent values, and a read takes them. */
+    [[nodiscard]] const std::shared_ptr<latent_monitor>& latent() const {
+        return latent_;
     }
 
     /** The latent surfaces the adapters share, so every vendor quotes one market. */
@@ -219,6 +225,7 @@ private:
     std::vector<generator_runner*> attached_;
     feed_node_halt halt_;
     shared_surfaces surfaces_;
+    std::shared_ptr<latent_monitor> latent_ = std::make_shared<latent_monitor>();
     running_set names_;
     // The runner the operator drives. No generator is offered to it, because a manual run is
     // built from a feed's config by the verb that asks for it.

@@ -548,6 +548,16 @@ std::string fx_spot_feed::tick(const ores::analytics::quant::service::tick_conte
     const auto now = context.observed_at;
     if (board_member_)
         market_.values().publish_spot(*board_member_, price, now);
+    // A spot is a positive number, and no pair trades above ten million.
+    if (watch_ && watch_->due(source_name(), now))
+        watch_->observe(
+            {.object = source_name(),
+             .kind = std::string(latent_spot_kind),
+             .at = now,
+             .values = {{.label = "spot", .value = price}},
+             .low = 1.0e-9,
+             .high = 1.0e7,
+             .stale_after_seconds = latent_stale_after_seconds(arrival_.ticks_per_hour)});
 
     const auto& codec = ores::nats::default_wire_codec();
     // A quote is perishable, so it goes out on core NATS without a wait for an

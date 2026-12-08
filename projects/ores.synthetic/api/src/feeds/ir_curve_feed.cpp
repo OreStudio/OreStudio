@@ -193,9 +193,20 @@ std::string ir_curve_feed::tick(const ores::analytics::quant::service::tick_cont
         if (const auto rate = index_rate())
             market_.values().publish_rate(*index_rate_member_, *rate, now);
 
+    // A rate is between minus five percent and fifty percent.
+    const bool sampled = watch_ && watch_->due(source_name_, now);
+    latent_sample sample{.object = source_name_,
+                         .kind = std::string(latent_curve_kind),
+                         .at = now,
+                         .low = -0.05,
+                         .high = 0.5,
+                         .stale_after_seconds = latent_stale_after_seconds(3600.0 / step_seconds_)};
     for (std::size_t i = 0; i < entries_.size(); ++i) {
         const auto& e = entries_[i];
-        const auto value = std::format("{}", price_ir_curve_entry(*process_, e));
+        const auto price = price_ir_curve_entry(*process_, e);
+        const auto value = std::format("{}", price);
+        if (sampled)
+            sample.values.push_back({.label = e.point_id, .value = price});
 
         // A pillar that serves an adapter publishes the adapter's own tick under the pillar's
         // vendor id, as an adapter of a live provider does. The service maps the id to its datum
@@ -228,6 +239,8 @@ std::string ir_curve_feed::tick(const ores::analytics::quant::service::tick_cont
 
         nats_.publish(nats_subject_, ores::nats::default_wire_codec().encode(tick));
     }
+    if (sampled)
+        watch_->observe(std::move(sample));
     if (n == 1 || n % 100 == 0) {
         // The subject a pillar with an adapter target went out on, taken from the pillar's own
         // target rather than from the producer subject the feed does not use for it. The log is

@@ -39,7 +39,7 @@ message log and on the screens.
 | view | one vendor's noisy quotes of a latent surface | a contributor link row | =synthetic.bloomberg.fx.fx_option.audusd= |
 | source | a vendor's simulated source, the adapter every one of its feeds publishes through | a source of the market data catalogue | =bloomberg-a= |
 | derived | a source that makes its quotes from stored values and from no process of its own | a source of the market data catalogue, in the derived session | =derived-ir-vol= |
-| stored | a series of the market data store that a derived source reads | a market series, named by its address | =oresmd://ir/USD?type=fixing&index=cmb&name=UST&tenor=5Y= |
+| stored | a series of the market data store that a derived source reads | a market series, named by its address and its provider | =oresmd://ir/USD?type=fixing&index=cmb&name=UST&tenor=5Y (ustreasury)= |
 
 The source is a node because a view publishes through it: a stopped source
 stops its views, as it already stops its own spots and curves.
@@ -105,7 +105,9 @@ values the store already holds. The interest rate source reads the term fixing
 series of each currency and the process of the curve that discounts the
 currency; the graph states both as its inputs. The FX source reads the daily
 levels of each pair, composed by the market data service from whichever source
-quotes the pair, so no one series is its input and the graph states none.
+quotes the pair, so no one series is its input and the graph states none. Its
+node says so beside its state, so that a node with no input is not read as a
+source that reads nothing.
 
 The state of a derived source follows the rule of every node. Its diagnostic is
 what stops it from serving: it has not read its universe from the catalogue, or
@@ -113,8 +115,9 @@ the market data service has not accepted its announce. A source that serves
 while a currency waits for a government curve the store does not hold runs,
 and its reason names the currency and the curve.
 
-A stored series is a node so that the trace of a quote can leave the graph: its
-name is its address, and it opens the page of the series, which states what the
+A stored series is a node so that the trace of a quote can leave the graph. Its
+name is its address with its provider in brackets, because several providers
+publish a series of one address. It opens the page of the series, which states what the
 series was made from and the feeds that carry it. A stored series always runs.
 The graph lists a series because the store holds it, and it does not judge the
 age of its values.

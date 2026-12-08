@@ -270,7 +270,8 @@ using ores::synthetic::service::node_of_series;
 
 const std::string ir_vol = "derived-ir-vol";
 const std::string fx_vol = "derived-fx-vol";
-const std::string usd_5y = "oresmd://ir/USD?type=fixing&index=cmb&name=UST&tenor=5Y";
+const std::string usd_5y_uri = "oresmd://ir/USD?type=fixing&index=cmb&name=UST&tenor=5Y";
+const std::string usd_5y = usd_5y_uri + " (ustreasury)";
 const std::string usd_swaptions = "oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol";
 const std::string audusd_options =
     "oresmd://fx/AUD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD";
@@ -379,7 +380,71 @@ TEST_CASE("a series no node makes answers no node", "[feed_graph]") {
     const auto g = with_derived();
 
     CHECK(node_of_series(g, derived_sources(), usd_swaptions, "tradeweb").empty());
-    CHECK(node_of_series(g, derived_sources(), usd_5y, "orestudio").empty());
+    CHECK(node_of_series(g, derived_sources(), usd_5y_uri, "orestudio").empty());
     CHECK(node_of_series(g, derived_sources(), "not an address", "orestudio").empty());
     CHECK(node_of_series(g, derived_sources(), "oresmd://fx", "orestudio").empty());
+}
+
+TEST_CASE("a series two sources read is one stored node, and two providers' series are two",
+          "[feed_graph]") {
+    auto sources = derived_sources();
+    sources.push_back({.name = "derived-ir-vol-b",
+                       .provider_code = "orestudio",
+                       .asset_class = "ir",
+                       .instrument = "swaption",
+                       .inputs = {{.name = usd_5y,
+                                   .role = "term_fixing",
+                                   .stored = true,
+                                   .provider_code = "ustreasury"},
+                                  {.name = usd_5y_uri + " (tradeweb)",
+                                   .role = "term_fixing",
+                                   .stored = true,
+                                   .provider_code = "tradeweb"}}});
+    auto g = build_feed_graph({}, {}, sources);
+    derive_states(g, {});
+
+    CHECK(std::ranges::count(g.nodes, usd_5y, &feed_graph_node::name) == 1);
+    CHECK(node_named(g, usd_5y_uri + " (tradeweb)").provider_code == "tradeweb");
+    CHECK(std::ranges::all_of(g.nodes, [](const auto& n) { return n.state == "running"; }));
+}
+
+TEST_CASE("the derived interest rate source reads its terms and the curve of each currency",
+          "[feed_graph]") {
+    using ores::synthetic::service::derived_ir_graph_source;
+    ores::synthetic::domain::ir_curve_generation_config curve;
+    curve.source_name = usd;
+    curve.currency_code = "USD";
+    curve.role = "discount";
+    curve.rate_source = "process";
+    curve.enabled = true;
+    const std::vector<ores::synthetic::domain::ir_curve_generation_config> curves{curve};
+
+    const auto source = derived_ir_graph_source(
+        {.name = ir_vol,
+         .provider_code = "orestudio",
+         .terms = {{.ccy = "USD", .term = "5Y", .uri = usd_5y_uri, .provider_code = "ustreasury"},
+                   {.ccy = "CHF", .term = "5Y", .uri = "oresmd://ir/CHF?t=5Y", .provider_code = "snb"}},
+         .waiting = {{"JPY", "JGB"}}},
+        curves);
+
+    REQUIRE(source.inputs.size() == 3);
+    CHECK(source.inputs[0].name == usd_5y);
+    CHECK(source.inputs[0].stored);
+    CHECK(source.inputs[1].name == "oresmd://ir/CHF?t=5Y (snb)");
+    CHECK(source.inputs[2].name == usd);
+    CHECK(source.inputs[2].role == "curve_process");
+    CHECK_FALSE(source.inputs[2].stored);
+    CHECK(source.note == "It waits for the JGB fixings of JPY, which the store does not hold yet.");
+    CHECK(source.asset_class == "ir");
+}
+
+TEST_CASE("the derived FX source says that the graph lists none of its inputs", "[feed_graph]") {
+    const auto source =
+        ores::synthetic::service::derived_fx_graph_source("derived-fx-vol", "orestudio");
+    auto g = build_feed_graph({}, {}, {source});
+    derive_states(g, {});
+
+    CHECK(source.inputs.empty());
+    CHECK(node_named(g, "derived-fx-vol").state == "running");
+    CHECK(node_named(g, "derived-fx-vol").reason.starts_with("It reads the daily levels"));
 }

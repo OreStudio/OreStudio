@@ -21,13 +21,16 @@
 #define ORES_SYNTHETIC_SERVICE_FEED_GRAPH_HPP
 
 #include "feed_kind_registry.hpp"
+#include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
+#include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include <algorithm>
 #include <functional>
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -77,9 +80,19 @@ struct graph_source final {
     std::string provider_code;
 };
 
+/**
+ * @brief The name of the node of a stored series: its address and, in brackets, its provider.
+ *
+ * Several providers publish a series of one address, so the address alone would make one node
+ * of two series.
+ */
+inline std::string stored_node_name(std::string_view uri, std::string_view provider_code) {
+    return std::string(uri) + " (" + std::string(provider_code) + ")";
+}
+
 /** @brief One input a derived source reads: a feed of the graph, or a series the store holds. */
 struct derived_graph_input final {
-    /// A feed's source name, or the address of a stored series.
+    /// A feed's source name, or the node name of a stored series.
     std::string name;
     std::string role;
     /// Whether the input is a series the store holds, which becomes a node of its own.
@@ -103,6 +116,57 @@ struct derived_graph_source final {
     std::string note;
     std::vector<derived_graph_input> inputs;
 };
+
+/** @brief What the derived FX source says beside its state: the graph lists none of its inputs. */
+inline constexpr std::string_view derived_fx_note =
+    "It reads the daily levels of each pair from the store, which the graph does not list.";
+
+/** @brief The derived FX source as the graph reads it. */
+inline derived_graph_source derived_fx_graph_source(std::string name, std::string provider_code) {
+    return {.name = std::move(name),
+            .provider_code = std::move(provider_code),
+            .asset_class = "fx",
+            .instrument = "fx_option",
+            .note = std::string(derived_fx_note)};
+}
+
+/** @brief What the derived interest rate source last read of the store, with its names. */
+struct derived_ir_reading final {
+    std::string name;
+    std::string provider_code;
+    std::vector<ores::synthetic::feed::derived_ir_term_source> terms;
+    /// The currencies that wait for a government curve the store does not hold, by curve.
+    std::vector<std::pair<std::string, std::string>> waiting;
+};
+
+/**
+ * @brief The derived interest rate source as the graph reads it: the term fixing series it
+ * reads, the curve whose process each of their currencies moves by, and what it waits for.
+ */
+inline derived_graph_source derived_ir_graph_source(
+    const derived_ir_reading& reading,
+    std::span<const ores::synthetic::domain::ir_curve_generation_config> curves) {
+    derived_graph_source source{.name = reading.name,
+                                .provider_code = reading.provider_code,
+                                .asset_class = "ir",
+                                .instrument = "swaption"};
+    std::set<std::string> currencies;
+    for (const auto& term : reading.terms) {
+        source.inputs.push_back({.name = stored_node_name(term.uri, term.provider_code),
+                                 .role = std::string(edge_role::term_fixing),
+                                 .stored = true,
+                                 .provider_code = term.provider_code});
+        currencies.insert(term.ccy);
+    }
+    for (const auto& ccy : currencies)
+        if (const auto* curve = ores::synthetic::feed::process_curve_of(curves, ccy))
+            source.inputs.push_back(
+                {.name = curve->source_name, .role = std::string(edge_role::curve_process)});
+    for (const auto& [ccy, curve] : reading.waiting)
+        source.note += (source.note.empty() ? "" : " ") + std::string("It waits for the ") +
+                       curve + " fixings of " + ccy + ", which the store does not hold yet.";
+    return source;
+}
 
 /**
  * @brief The graph of the system collections' feeds and the sources that publish them.

@@ -407,14 +407,21 @@ public:
 
     [[nodiscard]] std::string node_of_series(const std::string& uri,
                                              const std::string& provider_code) const override {
+        const auto derived = derived_sources();
         return ores::synthetic::service::node_of_series(
-            build_graph(), derived_sources(), uri, provider_code);
+            build_graph(derived), derived, uri, provider_code);
     }
 
 private:
     // The graph of the system collections' feeds and the sources the service serves, without
     // states.
     [[nodiscard]] feed_graph build_graph() const {
+        return build_graph(derived_sources());
+    }
+
+    // The same graph, over derived sources the caller has read, so that one read of them
+    // serves the graph and what the caller does with them.
+    [[nodiscard]] feed_graph build_graph(const std::vector<derived_graph_source>& derived) const {
         std::vector<graph_source> served;
         {
             const std::lock_guard lock(mu_);
@@ -422,49 +429,32 @@ private:
                 served.push_back({.name = one.name, .provider_code = one.provider_code});
         }
         const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
-        return build_feed_graph(registry_.targets(sys_ctx), served, derived_sources());
+        return build_feed_graph(registry_.targets(sys_ctx), served, derived);
     }
 
-    // The derived sources as the graph reads them: each with the series of the store it reads
-    // and, for interest rates, the curve whose process each currency's rates move by.
+    // The derived sources as the graph reads them. The lock is held to copy what each source
+    // last read, and not while the curves are read from the database.
     [[nodiscard]] std::vector<derived_graph_source> derived_sources() const {
         namespace repo = ores::synthetic::repository;
         std::vector<derived_graph_source> out;
-        const std::lock_guard lock(derived_.mu);
-        for (const auto& one : derived_.fx)
-            out.push_back({.name = one->source_name(),
-                           .provider_code = one->provider_code(),
-                           .asset_class = "fx",
-                           .instrument = "fx_option"});
-        if (derived_.ir.empty())
+        std::vector<derived_ir_reading> readings;
+        {
+            const std::lock_guard lock(derived_.mu);
+            for (const auto& one : derived_.fx)
+                out.push_back(derived_fx_graph_source(one->source_name(), one->provider_code()));
+            for (const auto& one : derived_.ir) {
+                auto inputs = one->inputs();
+                readings.push_back({.name = one->source_name(),
+                                    .provider_code = one->provider_code(),
+                                    .terms = std::move(inputs.terms),
+                                    .waiting = std::move(inputs.waiting)});
+            }
+        }
+        if (readings.empty())
             return out;
         const auto curves = repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_);
-        for (const auto& one : derived_.ir) {
-            derived_graph_source source{.name = one->source_name(),
-                                        .provider_code = one->provider_code(),
-                                        .asset_class = "ir",
-                                        .instrument = "swaption"};
-            const auto inputs = one->inputs();
-            std::set<std::string> currencies;
-            for (const auto& term : inputs.terms) {
-                source.inputs.push_back({.name = term.uri,
-                                         .role = std::string(edge_role::term_fixing),
-                                         .stored = true,
-                                         .provider_code = term.provider_code});
-                currencies.insert(term.ccy);
-            }
-            for (const auto& ccy : currencies)
-                if (const auto* curve = ores::synthetic::feed::process_curve_of(curves, ccy))
-                    source.inputs.push_back({.name = curve->source_name,
-                                             .role = std::string(edge_role::curve_process)});
-            for (const auto& [ccy, curve] : inputs.waiting)
-                source.note += (source.note.empty() ? "" : " ") +
-                               std::format("It waits for the {} fixings of {}, which the store "
-                                           "does not hold yet.",
-                                           curve,
-                                           ccy);
-            out.push_back(std::move(source));
-        }
+        for (const auto& reading : readings)
+            out.push_back(derived_ir_graph_source(reading, curves));
         return out;
     }
 

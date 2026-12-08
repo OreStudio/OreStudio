@@ -61,6 +61,15 @@ function useFeedGraph(node: string) {
 }
 
 /**
+ * The address of a stored series. Its node is named by the address and, in brackets, the
+ * provider, because several providers publish a series of one address.
+ */
+function storedAddress(node: Pick<FeedGraphNode, 'name' | 'provider_code'>): string {
+    const suffix = ` (${node.provider_code})`;
+    return node.name.endsWith(suffix) ? node.name.slice(0, -suffix.length) : node.name;
+}
+
+/**
  * Where a node of the graph opens: a feed's own page, a vendor view's included, a source's
  * provider on the Provider tab, or a stored series' own page.
  */
@@ -69,7 +78,8 @@ export function nodePage(
 ): string | undefined {
     if (node.kind === 'source' || node.kind === 'derived')
         return `${PATHS.synthetic}?tab=provider&provider=${encodeURIComponent(node.provider_code)}`;
-    if (node.kind === 'stored') return fixingSeriesPath(node.name, undefined, node.provider_code);
+    if (node.kind === 'stored')
+        return fixingSeriesPath(storedAddress(node), undefined, node.provider_code);
     if (node.kind === 'view')
         return node.feed_config_id === ''
             ? undefined

@@ -28,6 +28,7 @@ import { nodePage } from './synthetic/feedNode.js';
 
 const SERIES = 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol';
 const TERM = 'oresmd://ir/USD?type=fixing&index=cmb&name=UST&tenor=5Y';
+const TERM_NODE = `${TERM} (ustreasury)`;
 const CURVE = 'synthetic.bloomberg.ir.yield_curve.sofr.usd';
 
 const GRAPH: FeedGraph = {
@@ -43,7 +44,7 @@ const GRAPH: FeedGraph = {
             cause: '',
         },
         {
-            name: TERM,
+            name: TERM_NODE,
             kind: 'stored',
             provider_code: 'ustreasury',
             feed_config_id: '',
@@ -62,7 +63,7 @@ const GRAPH: FeedGraph = {
         },
     ],
     edges: [
-        { node: 'derived-ir-vol', input: TERM, role: 'term_fixing' },
+        { node: 'derived-ir-vol', input: TERM_NODE, role: 'term_fixing' },
         { node: 'derived-ir-vol', input: CURVE, role: 'curve_process' },
     ],
 };
@@ -118,7 +119,12 @@ describe('a derived source and a stored series in the graph', () => {
             }),
         ).toBe('/market-data/synthetic?tab=provider&provider=orestudio');
         expect(
-            nodePage({ kind: 'stored', name: TERM, feed_config_id: '', provider_code: 'ust' }),
-        ).toBe(`/market-data/fixings?uri=${encodeURIComponent(TERM)}&provider=ust`);
+            nodePage({
+                kind: 'stored',
+                name: TERM_NODE,
+                feed_config_id: '',
+                provider_code: 'ustreasury',
+            }),
+        ).toBe(`/market-data/fixings?uri=${encodeURIComponent(TERM)}&provider=ustreasury`);
     });
 });

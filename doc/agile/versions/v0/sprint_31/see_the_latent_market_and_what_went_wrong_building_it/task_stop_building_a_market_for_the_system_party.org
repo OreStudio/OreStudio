@@ -38,6 +38,7 @@ The system tenant holds the catalogue, the public fixings and the latent market,
 - The scheduled job ores.marketdata.curve_republish is removed, and no curve is published in the system tenant.
 - The system party holds no subscription and no route to a simulated vendor, and the catalogue blueprints a party copies are unchanged.
 - Provisioning of a tenant still gives each party its curves, forwards and surfaces.
+- The three reads the investigation did not trace are traced before a job, a route or a subscription is removed: the reader of the derived volatility quotes, the curve the term fixings read, and any browser test on a curve of the system tenant.
 - The reader of the derived volatility quotes of the system tenant is stated, and the quotes stay or move by that answer.
 - The production chain page no longer states that the system party is a party like any other.
 

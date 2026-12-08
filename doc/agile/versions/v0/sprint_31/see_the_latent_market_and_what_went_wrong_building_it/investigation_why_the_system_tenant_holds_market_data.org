@@ -92,8 +92,8 @@ bills or the settings of the generator:
 - =feed_kind_registry.cpp=, =application.cpp=, =derived_ir_vol_adapter.cpp= of the generator: the
   calibration policy, the definitions of the process parameters, the stopped nodes.
 
-No file reads a published curve of the system party, and no file reads a vendor quote of the system
-party except the build of those curves.
+No file was found that reads a published curve of the system party, and none that reads a vendor
+quote of the system party except the build of those curves.
 
 The page [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] states
 the design that produced this: "The system party is a party like any other: it subscribes, routes

@@ -2,7 +2,7 @@
 :ID: 9D84830D-D21E-4504-B70B-D7E34A4678AF
 :END:
 #+title: Task: Investigate why the system tenant holds market data
-#+description: The system tenant holds 38 bootstrapped curves that a scheduled job builds again every 15 minutes, three term fixings, the derived volatility quotes and one surface calibration. The system tenant should hold the latent market and nothing a party would hold. Find each kind of market data the system tenant holds, who writes it and who reads it, and state for each whether it must stay, move or go.
+#+description: The system tenant holds 38 bootstrapped curves that a scheduled job builds again every 15 minutes, three term fixings, 36 series of derived volatility quotes and the output series of surface blueprints that nothing builds. The system tenant should hold the latent market and nothing a party would hold. Find each kind of market data the system tenant holds, who writes it and who reads it, and state for each whether it must stay, move or go.
 #+type: task
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
@@ -57,7 +57,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Current series of the system tenant, by derivation kind and provider | 523 | =compass sql=: count of =ores_marketdata_market_series_tbl= where =valid_to= is infinity, grouped by tenant, =derivation_kind= and =provider_code= | =0c63cd60fa= |
+| Current series of Acme | 1,273 | the same query | =0c63cd60fa= |
+| Fixings of the system tenant | 1,051,806 | =compass sql=: count of =ores_marketdata_market_fixings_tbl= by tenant | =0c63cd60fa= |
+| Observations of the system tenant | 22,044 | =compass sql=: count of =ores_marketdata_market_observations_tbl= by tenant | =0c63cd60fa= |
+| Curve publish rows of the system tenant | 4,332 | =compass sql=: count of =ores_marketdata_curve_publishes_tbl= by tenant, first row 00:30 and last row 09:45 on 2026-12-08 | =0c63cd60fa= |
+| Feeds, routes and subscriptions of the system tenant | 47, 42, 39 | =compass sql=: count of the current rows of each table by tenant | =0c63cd60fa= |
+| Files of the market data service and the generator that read as the system tenant | 9 | =grep -rl with_system_tenant projects/ores.marketdata projects/ores.synthetic=, tests left out | =0c63cd60fa= |
+
+The store is the database of the environment =bright_faraday=, read on 2026-12-08.
 
 * Notes
 

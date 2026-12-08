@@ -103,12 +103,17 @@ enum class fixing_observation : std::uint8_t {
 };
 
 /**
- * @brief The direction a schedule's dates are generated in -- QuantLib's
+ * @brief How a schedule's dates are generated -- QuantLib's
  * @c DateGeneration::Rule, restricted to the rules this engine generates.
  *
  * The direction decides where a period shorter than the tenor falls: at the
  * start when the dates are counted back from the end, and at the end when
  * they are counted on from the start.
+ *
+ * Not here: the credit rules, the two rules that count business days of a
+ * month, and the weekday rules that no ORE document can state, which are
+ * the third Thursday, the third Friday, the Monday and the Tuesday after
+ * it, and the third Wednesday with both ends moved.
  */
 enum class date_generation_rule : std::uint8_t {
     /// Counted back from the termination date; a short period falls first.
@@ -117,6 +122,12 @@ enum class date_generation_rule : std::uint8_t {
     forward,
     /// The effective date and the termination date and nothing between.
     zero,
+    /// Counted on as forward; each date between the two ends is then the
+    /// third Wednesday of its month.
+    third_wednesday,
+    /// Counted on as forward; each date between the two ends is then the
+    /// last Wednesday of its month.
+    last_wednesday,
 };
 
 /**

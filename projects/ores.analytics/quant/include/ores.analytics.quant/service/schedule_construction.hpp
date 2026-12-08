@@ -182,6 +182,7 @@ generate_schedule_dates(const schedule_rule_columns& legs,
             std::reverse(first_date, dates);
             std::reverse(first_flag, regular);
         }
+        detail::move_to_weekdays(rules.rule, first_date, dates);
         *regular = true;
         ++regular;
 
@@ -317,16 +318,17 @@ inline std::size_t contract_schedule_dates(std::span<std::chrono::sys_days> date
  * The three stages of a schedule in one call, each a pass over the whole
  * batch: @c generate_schedule_dates, @c adjust_schedule_dates and
  * @c contract_schedule_dates. The answer is the one QuantLib's @c Schedule
- * gives for the forward, the backward and the zero rule.
+ * gives for the forward, the backward and the zero rule, and for the rules of
+ * the third and the last Wednesday.
  *
  * The caller owns every column and nothing is allocated. @p dates and
  * @p regular must each hold @c schedule_date_bound(legs) entries or more, and
  * @p ends one entry per leg. The answer stands at the front of each: the
  * dates of leg @c i run from @c ends[i-1] to @c ends[i].
  *
- * Not built here: the rules that name a day of the month or a credit roll
- * date, a separate convention for month ends, and the removal of the first
- * or the last date.
+ * Not built here: the rules of a credit roll date or of a business day of
+ * the month, a separate convention for month ends, and the removal of the
+ * first or the last date.
  *
  * @return The count of dates written.
  *

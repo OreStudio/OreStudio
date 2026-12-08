@@ -21,6 +21,7 @@
 #include "ores.analytics.quant/domain/business_day_mask.hpp"
 #include "ores.analytics.quant/domain/calendar_ruleset.hpp"
 #include "ores.analytics.quant/domain/date_convention.hpp"
+#include "ores.analytics.quant/service/calendar_arithmetic.hpp"
 #include "ores.analytics.quant/service/calendar_rule_engine.hpp"
 #include "ores.analytics.quant/service/quantlib_calendar_rulesets.hpp"
 #include "ores.analytics.quant/service/schedule_construction.hpp"
@@ -1187,4 +1188,140 @@ TEST_CASE("a schedule that states no date is refused", "[schedule_construction]"
                         {convention, calendar, keep_duplicates}, schedule_calendars(), dates, ends),
                     std::invalid_argument);
     CHECK(dates == stated);
+}
+
+namespace {
+
+/// A monthly leg on TARGET from Monday 20 January 2025 that ends on
+/// @p termination, under @p rule.
+schedule_leg schedule_wednesday_leg(date_generation_rule rule, year_month_day termination) {
+    return {.effective = year{2025} / January / 20,
+            .termination = termination,
+            .tenor = schedule_months(1),
+            .rule = rule,
+            .end_of_month = false,
+            .convention = business_day_convention::following,
+            .termination_convention = business_day_convention::following,
+            .calendar = schedule_target};
+}
+
+}
+
+// QuantLib's suite has no case for the rules that name a weekday. These
+// follow schedule.cpp: the forward generation, then nthWeekday(3, Wednesday)
+// on each date between the two ends.
+TEST_CASE("a third Wednesday rule moves the dates between the ends", "[schedule_construction]") {
+    const auto schedule = schedule_of(
+        schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / July / 15));
+
+    CHECK(schedule.dates == std::vector<year_month_day>{year{2025} / January / 20,
+                                                        year{2025} / February / 19,
+                                                        year{2025} / March / 19,
+                                                        year{2025} / April / 16,
+                                                        year{2025} / May / 21,
+                                                        year{2025} / June / 18,
+                                                        year{2025} / July / 15});
+    CHECK(schedule.regular == std::vector<bool>{true, true, true, true, true, false});
+}
+
+// schedule.cpp: nextWeekday(endOfMonth + 1, Wednesday) - 7.
+TEST_CASE("a last Wednesday rule moves the dates between the ends", "[schedule_construction]") {
+    const auto schedule = schedule_of(
+        schedule_wednesday_leg(date_generation_rule::last_wednesday, year{2025} / July / 15));
+
+    CHECK(schedule.dates == std::vector<year_month_day>{year{2025} / January / 20,
+                                                        year{2025} / February / 26,
+                                                        year{2025} / March / 26,
+                                                        year{2025} / April / 30,
+                                                        year{2025} / May / 28,
+                                                        year{2025} / June / 25,
+                                                        year{2025} / July / 15});
+    CHECK(schedule.regular == std::vector<bool>{true, true, true, true, true, false});
+}
+
+// The candidate of 20 May is kept beside the end of 21 May and then moved
+// onto it, so the contraction removes it.
+TEST_CASE("a date that a weekday rule moves onto the end is removed", "[schedule_construction]") {
+    const auto schedule = schedule_of(
+        schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / May / 21));
+
+    CHECK(schedule.dates == std::vector<year_month_day>{year{2025} / January / 20,
+                                                        year{2025} / February / 19,
+                                                        year{2025} / March / 19,
+                                                        year{2025} / April / 16,
+                                                        year{2025} / May / 21});
+    CHECK(schedule.regular == std::vector<bool>{true, true, true, true});
+}
+
+TEST_CASE("a third Wednesday rule takes a first date that is a third Wednesday",
+          "[schedule_construction]") {
+    auto leg =
+        schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / July / 15);
+    leg.first_date = year{2025} / February / 19;
+
+    const auto schedule = schedule_of(leg);
+
+    CHECK(schedule.dates == std::vector<year_month_day>{year{2025} / January / 20,
+                                                        year{2025} / February / 19,
+                                                        year{2025} / March / 19,
+                                                        year{2025} / April / 16,
+                                                        year{2025} / May / 21,
+                                                        year{2025} / June / 18,
+                                                        year{2025} / July / 15});
+    CHECK(schedule.regular == std::vector<bool>{false, true, true, true, true, false});
+
+    leg.first_date = year{2025} / February / 20;
+    CHECK_THROWS_AS(schedule_of(leg), std::invalid_argument);
+}
+
+TEST_CASE("a rule that names a weekday refuses what QuantLib refuses", "[schedule_construction]") {
+    auto month_end =
+        schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / July / 15);
+    month_end.end_of_month = true;
+    CHECK_THROWS_AS(schedule_of(month_end), std::invalid_argument);
+
+    auto first =
+        schedule_wednesday_leg(date_generation_rule::last_wednesday, year{2025} / July / 15);
+    first.first_date = year{2025} / February / 26;
+    CHECK_THROWS_AS(schedule_of(first), std::invalid_argument);
+
+    auto next_to_last =
+        schedule_wednesday_leg(date_generation_rule::last_wednesday, year{2025} / July / 15);
+    next_to_last.next_to_last_date = year{2025} / June / 25;
+    CHECK_THROWS_AS(schedule_of(next_to_last), std::invalid_argument);
+
+    auto not_a_wednesday =
+        schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / July / 15);
+    not_a_wednesday.next_to_last_date = year{2025} / June / 19;
+    CHECK_THROWS_AS(schedule_of(not_a_wednesday), std::invalid_argument);
+}
+
+// The scalar function of calendar_arithmetic is the oracle of the batch form.
+TEST_CASE("a weekday rule agrees with the scalar weekday function over ten years",
+          "[schedule_construction]") {
+    auto third =
+        schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / January / 10);
+    auto last =
+        schedule_wednesday_leg(date_generation_rule::last_wednesday, year{2025} / January / 10);
+    third.effective = year{2015} / January / 20;
+    last.effective = year{2015} / January / 20;
+    third.calendar = schedule_no_holidays;
+    last.calendar = schedule_no_holidays;
+
+    const auto schedules = schedules_of({third, last});
+
+    REQUIRE(schedules[0].dates.size() == 121);
+    REQUIRE(schedules[1].dates.size() == 121);
+    for (std::size_t i = 1; i + 1 < 121; ++i) {
+        const auto on_third = schedules[0].dates[i];
+        CHECK(on_third == ores::analytics::quant::service::calendar_arithmetic::nth_weekday(
+                              3, std::chrono::Wednesday, on_third.month(), on_third.year()));
+
+        const sys_days on_last{schedules[1].dates[i]};
+        CHECK(std::chrono::weekday{on_last} == std::chrono::Wednesday);
+        CHECK(year_month_day{on_last + std::chrono::days{7}}.month() !=
+              schedules[1].dates[i].month());
+        CHECK(year_month_day{on_last}.month() == year_month_day{sys_days{third.effective}}.month() +
+                                                     std::chrono::months{static_cast<int>(i)});
+    }
 }

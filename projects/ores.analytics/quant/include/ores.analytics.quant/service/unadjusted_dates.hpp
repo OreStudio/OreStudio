@@ -81,6 +81,36 @@ namespace detail {
     throw std::invalid_argument("Schedule rules of leg " + std::to_string(leg) + ": " + reason);
 }
 
+/// Whether @p rule moves each date between the ends of a leg onto a weekday
+/// of its month.
+[[nodiscard]] constexpr bool names_a_weekday(domain::date_generation_rule rule) noexcept {
+    return rule == domain::date_generation_rule::third_wednesday ||
+           rule == domain::date_generation_rule::last_wednesday;
+}
+
+/// The Wednesday that @p rule names, in the month of @p date.
+[[nodiscard]] inline std::chrono::sys_days wednesday_of(domain::date_generation_rule rule,
+                                                        std::chrono::sys_days date) noexcept {
+    const std::chrono::year_month_day ymd{date};
+    const auto month = ymd.year() / ymd.month();
+    if (rule == domain::date_generation_rule::third_wednesday)
+        return std::chrono::sys_days{month / std::chrono::Wednesday[3]};
+    return std::chrono::sys_days{month / std::chrono::Wednesday[std::chrono::last]};
+}
+
+/// Moves the dates between the two ends of one leg, which stand in order in
+/// [@p first, @p last), onto the weekday its rule names. The ends stay.
+template <std::bidirectional_iterator Dates>
+void move_to_weekdays(domain::date_generation_rule rule, Dates first, Dates last) {
+    if (!names_a_weekday(rule) || first == last)
+        return;
+    --last;
+    if (first == last)
+        return;
+    for (++first; first != last; ++first)
+        *first = wednesday_of(rule, *first);
+}
+
 /// The candidate dates of one leg: the seed moved by a whole multiple of the
 /// tenor. Each candidate is counted from the seed and never from the
 /// candidate before it, so a month-counted tenor clamps once against the
@@ -153,7 +183,7 @@ struct leg_rules final {
 
     /// The date the candidates are counted from.
     [[nodiscard]] std::chrono::sys_days seed() const noexcept {
-        if (rule == domain::date_generation_rule::forward)
+        if (rule != domain::date_generation_rule::backward)
             return first_date != no_date ? first_date : effective;
         return next_to_last_date != no_date ? next_to_last_date : termination;
     }
@@ -205,6 +235,8 @@ inline void check_schedule_rules(const schedule_rule_columns& legs) {
             case date_generation_rule::backward:
             case date_generation_rule::forward:
             case date_generation_rule::zero:
+            case date_generation_rule::third_wednesday:
+            case date_generation_rule::last_wednesday:
                 break;
             default:
                 refuse_leg(leg, "the date generation rule is not one this engine generates");
@@ -212,15 +244,28 @@ inline void check_schedule_rules(const schedule_rule_columns& legs) {
 
         const auto rules = leg_at(legs, leg);
         const bool zero = rules.rule == date_generation_rule::zero;
+        const bool last_wednesday = rules.rule == date_generation_rule::last_wednesday;
+        const bool third_wednesday = rules.rule == date_generation_rule::third_wednesday;
+        if (names_a_weekday(rules.rule) && rules.end_of_month)
+            refuse_leg(leg, "a rule that names a weekday keeps no month end");
         if (rules.first_date != no_date) {
             if (zero)
                 refuse_leg(leg, "a zero rule takes no first date");
+            if (last_wednesday)
+                refuse_leg(leg, "a last Wednesday rule takes no first date");
+            if (third_wednesday && wednesday_of(rules.rule, rules.first_date) != rules.first_date)
+                refuse_leg(leg, "the first date is not a third Wednesday");
             if (!(rules.first_date > rules.effective && rules.first_date <= rules.termination))
                 refuse_leg(leg, "the first date is outside the leg");
         }
         if (rules.next_to_last_date != no_date) {
             if (zero)
                 refuse_leg(leg, "a zero rule takes no next-to-last date");
+            if (last_wednesday)
+                refuse_leg(leg, "a last Wednesday rule takes no next-to-last date");
+            if (third_wednesday &&
+                wednesday_of(rules.rule, rules.next_to_last_date) != rules.next_to_last_date)
+                refuse_leg(leg, "the next-to-last date is not a third Wednesday");
             if (!(rules.next_to_last_date >= rules.effective &&
                   rules.next_to_last_date < rules.termination))
                 refuse_leg(leg, "the next-to-last date is outside the leg");
@@ -256,7 +301,7 @@ void generate_leg(const leg_rules& leg, Adjust&& adjust, Emit&& emit) {
         return;
     }
 
-    const bool forward = leg.rule == date_generation_rule::forward;
+    const bool forward = leg.rule != date_generation_rule::backward;
     const int direction = forward ? 1 : -1;
     const auto start = forward ? leg.effective : leg.termination;
     const auto finish = forward ? leg.termination : leg.effective;
@@ -359,6 +404,10 @@ void generate_leg(const leg_rules& leg, Adjust&& adjust, Emit&& emit) {
  * next-to-last date is kept as it is and becomes the seed on its side. A
  * zero rule, or a tenor of length zero, yields the two end dates alone.
  *
+ * A rule that names a weekday counts on as the forward rule does. Each date
+ * between the two ends is then moved to that weekday of its month, so a
+ * date can come to stand on or past the end beside it.
+ *
  * With @c end_of_month set, a month- or year-counted tenor and a seed on the
  * last calendar day of its month, every generated date is the last calendar
  * day of its month. The end dates and the stubs are never moved.
@@ -377,8 +426,10 @@ void generate_leg(const leg_rules& leg, Adjust&& adjust, Emit&& emit) {
  * @throws std::invalid_argument naming the leg, if the columns differ in
  * length, a leg's effective date is not before its termination date, its
  * tenor has no unit, a negative length or more than @c max_tenor_multiplier
- * units, its rule is not one of the enumeration, or a stub is outside the
- * leg or stated on a zero rule. Every leg is checked before any date is
+ * units, its rule is not one of the enumeration, a stub is outside the leg
+ * or stated on a zero rule, or a rule that names a weekday keeps a month
+ * end, states a stub that is not a third Wednesday, or is the last
+ * Wednesday rule with a stub. Every leg is checked before any date is
  * written, so a refused batch writes nothing.
  */
 template <std::bidirectional_iterator Dates, std::output_iterator<std::size_t> Ends>
@@ -403,6 +454,7 @@ generate_unadjusted_dates(const schedule_rule_columns& legs, Dates dates, Ends e
         detail::generate_leg(rules, unadjusted, emit);
         if (rules.rule == domain::date_generation_rule::backward)
             std::reverse(first, dates);
+        detail::move_to_weekdays(rules.rule, first, dates);
 
         *ends = written;
         ++ends;

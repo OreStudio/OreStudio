@@ -105,6 +105,8 @@ import {
     natsServerSamplesRequestSchema,
     natsStreamSamplesReplySchema,
     natsStreamSamplesRequestSchema,
+    logsHistogramReplySchema,
+    logsHistogramRequestSchema,
     logsListReplySchema,
     logsListRequestSchema,
     registrationPolicyRequestSchema,
@@ -1356,7 +1358,7 @@ export class OresClient {
         readonly startTime: WireTimestamp;
         readonly endTime: WireTimestamp;
         readonly source?: string | null;
-        readonly sourceName?: string | null;
+        readonly sourceNames?: readonly string[];
         readonly sessionId?: string | null;
         readonly accountId?: string | null;
         readonly level?: string | null;
@@ -1377,7 +1379,7 @@ export class OresClient {
                     start_time: input.startTime,
                     end_time: input.endTime,
                     source: input.source ?? null,
-                    source_name: input.sourceName ?? null,
+                    source_names: [...(input.sourceNames ?? [])],
                     session_id: input.sessionId ?? null,
                     account_id: input.accountId ?? null,
                     level: input.level ?? null,
@@ -1396,6 +1398,74 @@ export class OresClient {
             throw new OperationFailedError(SUBJECTS.logsList, reply.message);
         }
         return { entries: reply.entries, totalCount: reply.total_count };
+    }
+
+    /**
+     * The entries a filter selects, counted per time bucket and level.
+     *
+     * The query is the one the list takes, and its limit and offset are
+     * ignored: the reply states every bucket of the range, so a chart reads the
+     * whole filter rather than one page of it. The axis is the start of the
+     * first bucket and the width of every bucket, and every column has one
+     * entry per bucket.
+     */
+    async logHistogram(input: {
+        readonly startTime: WireTimestamp;
+        readonly endTime: WireTimestamp;
+        readonly bucketSeconds: number;
+        readonly source?: string | null;
+        readonly sourceNames?: readonly string[];
+        readonly sessionId?: string | null;
+        readonly accountId?: string | null;
+        readonly level?: string | null;
+        readonly minLevel?: string | null;
+        readonly component?: string | null;
+        readonly tag?: string | null;
+        readonly messageContains?: string | null;
+    }): Promise<{
+        readonly startTime: WireTimestamp;
+        readonly bucketSeconds: number;
+        readonly bucketCount: number;
+        readonly errorCount: readonly number[];
+        readonly warnCount: readonly number[];
+        readonly infoCount: readonly number[];
+        readonly debugCount: readonly number[];
+        readonly otherCount: readonly number[];
+    }> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.logsHistogram,
+            logsHistogramRequestSchema.parse({
+                query: {
+                    start_time: input.startTime,
+                    end_time: input.endTime,
+                    source: input.source ?? null,
+                    source_names: [...(input.sourceNames ?? [])],
+                    session_id: input.sessionId ?? null,
+                    account_id: input.accountId ?? null,
+                    level: input.level ?? null,
+                    min_level: input.minLevel ?? null,
+                    component: input.component ?? null,
+                    tag: input.tag ?? null,
+                    message_contains: input.messageContains ?? null,
+                },
+                bucket_seconds: input.bucketSeconds,
+            }),
+            logsHistogramReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.logsHistogram, reply.message);
+        }
+        return {
+            startTime: reply.start_time,
+            bucketSeconds: reply.bucket_seconds,
+            bucketCount: reply.bucket_count,
+            errorCount: reply.error_count,
+            warnCount: reply.warn_count,
+            infoCount: reply.info_count,
+            debugCount: reply.debug_count,
+            otherCount: reply.other_count,
+        };
     }
 
     /**

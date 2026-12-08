@@ -3159,6 +3159,13 @@ const pt: SourceCatalogue = {
                 label: 'Origem',
                 any: 'Qualquer origem',
             },
+            service: {
+                label: 'Serviço',
+                any: 'Qualquer serviço',
+                selected: '{count} serviços',
+                none: 'Nenhum serviço reportado',
+                clear: 'Limpar serviços',
+            },
             component: {
                 label: 'Componente',
                 placeholder: 'ores.compute.poller',
@@ -3172,6 +3179,15 @@ const pt: SourceCatalogue = {
                 placeholder: 'Pesquisar na mensagem',
             },
             search: 'Pesquisar',
+            chart: {
+                title: 'Distribuição',
+                description:
+                    'Entradas por intervalo de tempo, repartidas por nível. Selecione uma barra para ler apenas esse intervalo.',
+                empty: 'Sem entradas neste intervalo.',
+                entries: '{total} entradas',
+                drilled: 'A ler {range}',
+                clear: 'Mostrar todo o intervalo',
+            },
             columns: {
                 time: 'Hora',
                 level: 'Nível',

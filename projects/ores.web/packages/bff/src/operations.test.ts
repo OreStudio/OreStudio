@@ -30,7 +30,13 @@ import {
 } from '@ores/wire-protocol';
 import type { Config } from './config.js';
 import { MY_ROLES_SUBJECT, myRolesAnswer } from './deployment-roles.testing.js';
-import { busStreamNames, busWindow, logWindow, secondsSinceReport } from './operations.js';
+import {
+    busStreamNames,
+    busWindow,
+    logBucketSeconds,
+    logWindow,
+    secondsSinceReport,
+} from './operations.js';
 import { resolveBroker } from './broker.js';
 import { buildServer, sessionCookieName } from './server.js';
 import { createSessionStore } from './sessions.js';
@@ -275,6 +281,7 @@ function buildTestServer(
     parties: readonly Record<string, unknown>[] = [],
     tenants: readonly Record<string, unknown>[] = [],
     usageByTenant: Readonly<Record<string, Record<string, unknown> | Error>> = {},
+    histogram: Record<string, unknown> = wireLogHistogram(),
 ) {
     const sessions = createSessionStore({ ttlSeconds: 60 });
     const calls: { subject: string; body: unknown }[] = [];
@@ -395,6 +402,10 @@ function buildTestServer(
         },
         async close(): Promise<void> {
             return undefined;
+        },
+        async logHistogram(input: Record<string, unknown>): Promise<Record<string, unknown>> {
+            calls.push({ subject: 'telemetry.v1.logs.histogram', body: input });
+            return histogram;
         },
     } as unknown as OresClient;
     const session = sessions.create({
@@ -1448,6 +1459,34 @@ interface LogsBody {
     readonly offset: number;
 }
 
+/** A log histogram as the wire client answers it. */
+function wireLogHistogram(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+        startTime: '2026-10-04T14:00:00.000000Z',
+        bucketSeconds: 300,
+        bucketCount: 12,
+        errorCount: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        warnCount: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        infoCount: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        debugCount: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        otherCount: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        ...overrides,
+    };
+}
+
+/** The histogram as the browser reads it. */
+interface LogsHistogramBody {
+    readonly read_at: string | null;
+    readonly start_time: string;
+    readonly bucket_seconds: number;
+    readonly bucket_count: number;
+    readonly error_count: readonly number[];
+    readonly warn_count: readonly number[];
+    readonly info_count: readonly number[];
+    readonly debug_count: readonly number[];
+    readonly other_count: readonly number[];
+}
+
 describe('GET /api/operations/logs', () => {
     it('carries every filter to one read, and answers the page with its total', async () => {
         const { server, cookies, calls } = buildTestServer(
@@ -1470,6 +1509,7 @@ describe('GET /api/operations/logs', () => {
             range: '1h',
             level: 'error',
             source: 'server',
+            service: 'ores.compute.a,ores.compute.b',
             component: 'ores.compute.poller',
             tag: 'compute.fetch',
             message: 'fetch',
@@ -1499,6 +1539,7 @@ describe('GET /api/operations/logs', () => {
         expect(calls[0]?.body).toMatchObject({
             level: 'error',
             source: 'server',
+            sourceNames: ['ores.compute.a', 'ores.compute.b'],
             component: 'ores.compute.poller',
             tag: 'compute.fetch',
             messageContains: 'fetch',
@@ -1530,6 +1571,7 @@ describe('GET /api/operations/logs', () => {
         expect(calls[0]?.body).toMatchObject({
             level: null,
             source: null,
+            sourceNames: [],
             component: null,
             tag: null,
             messageContains: null,
@@ -1643,6 +1685,143 @@ describe('GET /api/operations/logs', () => {
         await server.close();
 
         expect(response.statusCode).toBe(401);
+    });
+
+    it('narrows the table to the bucket a click drilled into', async () => {
+        const { server, cookies, calls } = buildTestServer(
+            'system-administration',
+            [wireSlot()],
+            wireGridStats(),
+            [wireHost()],
+            [],
+            [],
+            [wireLogEntry()],
+        );
+
+        const start = '2026-10-04T14:05:00.000000Z';
+        const end = '2026-10-04T14:10:00.000000Z';
+        const query = new URLSearchParams({ range: '1h', start, end });
+        const response = await server.inject({
+            method: 'GET',
+            url: `/api/operations/logs?${query.toString()}`,
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(200);
+        expect(calls[0]?.body).toMatchObject({ startTime: start, endTime: end });
+    });
+
+    it('refuses a drilled window that states only one instant', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url: '/api/operations/logs?range=1h&start=2026-10-04T14:05:00.000000Z',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({ code: 'invalid-request' });
+        expect(calls).toEqual([]);
+    });
+
+    it('refuses a drilled window longer than the widest preset', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url:
+                '/api/operations/logs?range=1h' +
+                '&start=2026-10-01T00:00:00.000000Z' +
+                '&end=2026-10-04T00:00:00.000000Z',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({ code: 'invalid-request' });
+        expect(calls).toEqual([]);
+    });
+});
+
+describe('GET /api/operations/logs/histogram', () => {
+    it('counts the whole filter per bucket, and never a page', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const query = new URLSearchParams({
+            range: '1h',
+            level: 'error',
+            service: 'ores.compute.a',
+            component: 'ores.compute.poller',
+        });
+        const response = await server.inject({
+            method: 'GET',
+            url: `/api/operations/logs/histogram?${query.toString()}`,
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(200);
+        const body = response.json() as LogsHistogramBody;
+        expect(body.bucket_seconds).toBe(300);
+        expect(body.bucket_count).toBe(12);
+        expect(body.error_count[1]).toBe(1);
+        expect(body.warn_count[0]).toBe(2);
+        expect(body.info_count).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        expect(body.read_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/);
+
+        expect(calls).toHaveLength(1);
+        expect(calls[0]?.subject).toBe('telemetry.v1.logs.histogram');
+        expect(calls[0]?.body).toMatchObject({
+            bucketSeconds: 300,
+            level: 'error',
+            sourceNames: ['ores.compute.a'],
+            component: 'ores.compute.poller',
+        });
+        const call = calls[0]?.body as { readonly startTime: string; readonly endTime: string };
+        const windowSeconds =
+            (fromWireTimestamp(call.endTime).getTime() -
+                fromWireTimestamp(call.startTime).getTime()) /
+            1000;
+        expect(windowSeconds).toBe(3600);
+    });
+
+    it('charts each range at a width that divides it into a few dozen bars', () => {
+        expect(logBucketSeconds('15m')).toBe(60);
+        expect(logBucketSeconds('1h')).toBe(300);
+        expect(logBucketSeconds('6h')).toBe(900);
+        expect(logBucketSeconds('24h')).toBe(3600);
+    });
+
+    it('refuses a page, which the count does not take', async () => {
+        const { server, cookies, calls } = buildTestServer('system-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url: '/api/operations/logs/histogram?range=1h&offset=100',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toMatchObject({ code: 'invalid-request' });
+        expect(calls).toEqual([]);
+    });
+
+    it('refuses a session that does not act on the deployment', async () => {
+        const { server, cookies, calls } = buildTestServer('tenant-administration', [wireSlot()]);
+
+        const response = await server.inject({
+            method: 'GET',
+            url: '/api/operations/logs/histogram?range=1h',
+            cookies,
+        });
+        await server.close();
+
+        expect(response.statusCode).toBe(403);
+        expect(calls).toEqual([]);
     });
 });
 

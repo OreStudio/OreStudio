@@ -43,48 +43,62 @@ from the ingest path, which runs without a person.
 * Steps
 
 1. *Open the logs screen.* The administrator opens the logs screen in the
-   *Operations* area. The system shows one screen: a filter bar, a read-only
-   table of log entries and the count of matching rows. The screen starts on
-   a recent range, so it opens useful rather than empty.
+   *Operations* area. The system shows one screen: a filter bar, a chart of the
+   range, a read-only table of log entries and the count of matching rows. The
+   screen starts on a recent range, so it opens useful rather than empty.
 2. *Set the range.* The system takes a start and an end. The start is
    inclusive and the end is exclusive, so adjacent ranges tile without
    overlap and no line lands in two windows. Every other filter works inside
    this range, and the range alone is often enough to shrink a store to a
    morning.
 3. *Narrow the question.* The system takes a level, or a minimum level for
-   "warnings and worse"; a source, client or server; a source name, as the
-   application calls itself; a component; a tag; and free text that must
-   appear in the message. It takes a session and an account too, for the
-   question that is about one person or one sign-in. The filters combine with
-   AND: each one narrows, none widens.
-4. *Read the table.* The system gives each row its emission time, level,
+   "warnings and worse"; a source, client or server; one or more services, by
+   the name each service writes on its lines; a component; a tag; and free
+   text that must appear in the message. It takes a session and an account
+   too, for the question that is about one person or one sign-in. The filters
+   combine with AND: each one narrows, none widens.
+4. *Read the shape.* The system draws the entries of the filter as bars over
+   time, one bar per bucket of the range, and splits each bar by level. A bar
+   is as tall as the entries of its bucket, so a spike is the tall bar among
+   short ones, and the share of the bar a level takes is that level's
+   percentage of the bucket. The legend states each level's count over the
+   whole range. A click on a bar narrows the table to that bucket, and a
+   second click clears the window, so the operator goes from "when" to "which
+   lines" without typing an instant.
+5. *Read the table.* The system gives each row its emission time, level,
    source, source name, component and message. The operator scans the levels
    and the components to find the moment the symptom began, then reads the
    lines around it.
-5. *Open one entry.* A row opens the full entry: its identity, the session
+6. *Open one entry.* A row opens the full entry: its identity, the session
    and account it belongs to when it carries them, its tag, and the server's
    receipt time — which differs from the emission time when a batch of lines
    waited before it was published. The difference is how the operator tells a
    slow system from a slow report.
-6. *Page.* The read answers one page at a time, up to its limit, with a count
+7. *Page.* The read answers one page at a time, up to its limit, with a count
    of everything the filter matches. The screen reads "showing 1-100 of 2,431"
    and pages through the rest; the count settles whether the filter is
-   narrow enough to read.
-7. *Follow one sign-in.* A session filter follows one sign-in across the
+   narrow enough to read. The chart is counted once for the filter, so paging
+   never changes it and never reads it again.
+8. *Follow one sign-in.* A session filter follows one sign-in across the
    components that logged for it. When the lines raise the question of who the
    session was, the path continues in
    [[id:22AC8DD8-A440-4330-9992-47A5E9985473][Audit sign-ins]], which holds the
    session's own record.
-8. *Nothing matches.* The filter is too narrow, the range holds no such
+9. *Nothing matches.* The filter is too narrow, the range holds no such
    event, or the store never received the line. The screen says the filter
    matched nothing and offers the way back: widen the range, drop a filter.
    It does not present the empty page as a failure.
 
 * Screens and wireframes
 
-One screen. The filter bar, the entry table and the paging controls are panels
-of that screen, because the administrator reads them as one answer. The screen
-is read-only: it creates nothing, changes nothing and destroys nothing.
+One screen. The filter bar, the distribution chart, the entry table and the
+paging controls are panels of that screen, because the administrator reads them
+as one answer. The screen is read-only: it creates nothing, changes nothing and
+destroys nothing.
+
+The chart was added after the prototype and follows the History panel's chart:
+stacked bars over time, a legend that names each colour and its count, and a
+click that lands on the entries behind a bar. The wireframe below predates it.
 
 #+caption: Read the telemetry logs: the filter bar, the entry table and the count with the paging controls.
 #+attr_html: :width 100%
@@ -127,6 +141,7 @@ screen keeps the two apart.
 | Before the screen: a wrapper publishes engine logs in batches | Publish a batch of entries | =telemetry.v1.ops.publish_log_entries= | exists |
 | Open the screen | Read the entries a filter selects | =telemetry.v1.logs.list= | exists |
 | Set the range and the filters | Read the entries the query selects | carried by =telemetry.v1.logs.list= | exists |
+| Read the shape of the range | Count the entries the filter selects, per bucket and level | =telemetry.v1.logs.histogram= | exists |
 | Read the table and open one entry | Read every field of each selected entry | carried by =telemetry.v1.logs.list= | exists |
 | Page | Read one page and the total that match | carried by =telemetry.v1.logs.list= | exists |
 | Follow one sign-in | Read the entries of one session | carried by =telemetry.v1.logs.list= | exists |
@@ -134,9 +149,16 @@ screen keeps the two apart.
 
 =telemetry.v1.logs.list= is served by the [[id:F83BEB1B-FD97-4159-887F-B30AFAF64E0E][logs model]]. Its request
 carries a query whose filter fields are all optional and combine with AND: a
-range, a source, a source name, a session, an account, a level, a minimum
-level, a component, a tag and free text for the message. Its reply carries
-=success=, =message=, the entries and the total count.
+range, a source, one or more source names, a session, an account, a level, a
+minimum level, a component, a tag and free text for the message. Its reply
+carries =success=, =message=, the entries and the total count.
+
+=telemetry.v1.logs.histogram= is served by the same model. Its request carries
+the same query and the width of a bucket; its reply carries the start of the
+first bucket, the bucket count and one column per level, so a chart reads the
+whole filter as numbers rather than as rows. The count happens in the service,
+over the indexed time range, and a range that needs more than 5000 buckets is
+refused.
 
 =telemetry.v1.ops.publish_log_entries= is ingested and fire-and-forget. The compute
 wrapper publishes batches of engine lines, and the telemetry service stamps
@@ -155,25 +177,21 @@ which carries the filter from the screen.
    server entries. Nothing publishes client entries today, although the enum
    and the filter both support them. Until a client publisher exists, the
    screen must not offer a filter value that can never match.
-2. *The filters are AND-only.* There is no way to ask for one level or
-   another, and no way to exclude a component. The candidate is a way to
-   express a disjunction inside the otherwise conjunctive query.
-3. *Nothing suggests filter values.* The component, tag, source name and
-   level are typed from memory, and a typo answers an empty page that looks
-   like a quiet system. The candidate is a read of the values present in the
-   range, so the screen offers the real components and tags.
+2. *The filters are mostly AND-only.* The service filter takes a set, but the
+   level takes one value and nothing excludes a component. The candidate is a
+   way to express a disjunction inside the otherwise conjunctive query.
+3. *Some filter values are still typed.* The service list is offered from the
+   deployment's expected services, but the component and tag are typed from
+   memory, and a typo answers an empty page that looks like a quiet system. The
+   candidate is a read of the values present in the range, so the screen offers
+   the real components and tags.
 4. *The message and component filters are built as SQL text.* The query
    interpolates those two filters into LIKE patterns with a hand-written
    escaper, where every other repository binds its values
    ([[id:BBA0A093-C7BC-469A-8E90-7FF29C5542B0][The telemetry log query escapes SQL by hand]]). This is a defect under
    the read, not a missing feature: bind the values before a screen leans on
    them.
-5. *The stored aggregates have no subject.* The database already computes
-   hourly, daily and per-session statistics, and no read serves them
-   ([[id:91EBB242-A9B2-4B09-8DFE-CC440078E4B5][Expose the telemetry stats surface]]). A chart of line counts over time —
-   "when did the errors start" — is the first thing an operator asks after the
-   table.
-6. *The read checks no permission.* The handler authenticates the token and
+5. *The read checks no permission.* The handler authenticates the token and
    then serves any signed-in account. The candidate is a dedicated permission
    the model guards, as the tenant reads guard =iam::tenants:read=. The gap
    is not this read's alone

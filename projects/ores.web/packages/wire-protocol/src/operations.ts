@@ -86,6 +86,8 @@ import {
 } from './generated/telemetry/protocol/nats_samples_protocol.js';
 import {
     subjects as logSubjects,
+    type GetTelemetryLogsHistogramRequest,
+    type GetTelemetryLogsHistogramResponse,
     type GetTelemetryLogsRequest,
     type GetTelemetryLogsResponse,
     type TelemetryLogEntry,
@@ -132,6 +134,7 @@ export const SUBJECTS = {
     natsServerSamples: natsSubjects.get_nats_server_samples_request,
     natsStreamSamples: natsSubjects.get_nats_stream_samples_request,
     logsList: logSubjects.get_telemetry_logs_request,
+    logsHistogram: logSubjects.get_telemetry_logs_histogram_request,
     bootstrapStatus: bootstrapSubjects.bootstrap_status_request,
     createInitialAdmin: bootstrapSubjects.create_initial_admin_request,
     httpInfo: httpInfoSubjects.get_http_info_request,
@@ -2240,7 +2243,7 @@ export const telemetryLogQuerySchema = z.object({
     start_time: wireTimestampSchema,
     end_time: wireTimestampSchema,
     source: z.string().nullable().default(null),
-    source_name: z.string().nullable().default(null),
+    source_names: z.array(z.string()).default([]),
     session_id: z.string().nullable().default(null),
     account_id: z.string().nullable().default(null),
     level: z.string().nullable().default(null),
@@ -2305,3 +2308,56 @@ export const logsViewSchema = z.object({
 });
 
 export type LogsView = z.infer<typeof logsViewSchema>;
+
+/**
+ * The log histogram: the entries a filter selects, counted per time bucket and
+ * level.
+ *
+ * The query is the one the list takes, and its limit and offset are ignored:
+ * the reply states every bucket of the range, so a chart reads the whole filter
+ * rather than the page in front of it. The axis travels once, as the start of
+ * the first bucket and the width of every bucket, so the columns are read
+ * position by position. A bucket with no entry is a zero, not a gap: the store
+ * has a figure for every bucket of the range.
+ */
+export const logsHistogramRequestSchema = z.object({
+    query: telemetryLogQuerySchema,
+    bucket_seconds: z.int().positive().max(86400),
+}) satisfies z.ZodType<GetTelemetryLogsHistogramRequest>;
+
+/** `get_telemetry_logs_histogram_response`, before the BFF dates the read. */
+export const logsHistogramReplySchema = z.object({
+    success: z.boolean().default(false),
+    message: text,
+    start_time: wireTimestampSchema,
+    bucket_seconds: z.int().positive().default(60),
+    bucket_count: z.int().nonnegative().default(0),
+    error_count: z.array(z.int().nonnegative()).default([]),
+    warn_count: z.array(z.int().nonnegative()).default([]),
+    info_count: z.array(z.int().nonnegative()).default([]),
+    debug_count: z.array(z.int().nonnegative()).default([]),
+    other_count: z.array(z.int().nonnegative()).default([]),
+}) satisfies z.ZodType<GetTelemetryLogsHistogramResponse>;
+
+export type LogsHistogramReply = z.infer<typeof logsHistogramReplySchema>;
+
+/**
+ * The histogram as the browser reads it.
+ *
+ * The read time is the deployment's, stamped by the BFF, for the same reason
+ * the log list carries it: a browser's own clock would date the reading by a
+ * time the deployment never measured.
+ */
+export const logsHistogramViewSchema = z.object({
+    read_at: nullableWireTimestampSchema,
+    start_time: wireTimestampSchema,
+    bucket_seconds: z.int().positive(),
+    bucket_count: z.int().nonnegative(),
+    error_count: z.array(z.int().nonnegative()).default([]),
+    warn_count: z.array(z.int().nonnegative()).default([]),
+    info_count: z.array(z.int().nonnegative()).default([]),
+    debug_count: z.array(z.int().nonnegative()).default([]),
+    other_count: z.array(z.int().nonnegative()).default([]),
+});
+
+export type LogsHistogramView = z.infer<typeof logsHistogramViewSchema>;

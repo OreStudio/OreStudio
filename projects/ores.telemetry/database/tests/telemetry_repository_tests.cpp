@@ -237,6 +237,61 @@ TEST_CASE("count_telemetry_entries", "[repository]") {
     CHECK(after == before + 1);
 }
 
+TEST_CASE("histogram_counts_entries_per_bucket_and_level", "[repository]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    telemetry_repository repo;
+
+    const auto tag =
+        "histogram-test-" + boost::uuids::to_string(boost::uuids::random_generator()());
+    const auto base =
+        std::chrono::time_point_cast<std::chrono::minutes>(std::chrono::system_clock::now());
+
+    const auto entry_at =
+        [&](std::chrono::seconds offset, const std::string& level, const std::string& source_name) {
+            auto entry = make_test_entry();
+            entry.timestamp = base + offset;
+            entry.level = level;
+            entry.source_name = source_name;
+            entry.tag = tag;
+            return entry;
+        };
+
+    repo.create(h.context(), entry_at(std::chrono::seconds(10), "error", "service.a"));
+    repo.create(h.context(), entry_at(std::chrono::seconds(20), "warn", "service.a"));
+    repo.create(h.context(), entry_at(std::chrono::seconds(70), "info", "service.b"));
+    repo.create(h.context(), entry_at(std::chrono::seconds(75), "debug", "service.b"));
+    repo.create(h.context(), entry_at(std::chrono::seconds(80), "trace", "service.b"));
+
+    telemetry_query q;
+    q.start_time = base;
+    q.end_time = base + std::chrono::minutes(3);
+    q.tag = tag;
+    // The chart counts the whole filter, so a page of one changes nothing.
+    q.limit = 1;
+
+    const auto all = repo.histogram(h.context(), q, 60);
+    REQUIRE(all.bucket_count == 3);
+    CHECK(all.bucket_seconds == 60);
+    CHECK(all.start == base);
+    CHECK(all.error_count == std::vector<int>{1, 0, 0});
+    CHECK(all.warn_count == std::vector<int>{1, 0, 0});
+    CHECK(all.info_count == std::vector<int>{0, 1, 0});
+    CHECK(all.debug_count == std::vector<int>{0, 1, 0});
+    CHECK(all.other_count == std::vector<int>{0, 1, 0});
+
+    q.source_names = {"service.a"};
+    const auto one = repo.histogram(h.context(), q, 60);
+    CHECK(one.error_count == std::vector<int>{1, 0, 0});
+    CHECK(one.warn_count == std::vector<int>{1, 0, 0});
+    CHECK(one.info_count == std::vector<int>{0, 0, 0});
+    CHECK(one.debug_count == std::vector<int>{0, 0, 0});
+    CHECK(one.other_count == std::vector<int>{0, 0, 0});
+
+    ORES_LOG_SEV(lg, debug) << "Histogram counted " << all.bucket_count << " buckets";
+}
+
 TEST_CASE("get_telemetry_summary", "[repository]") {
     auto lg(make_logger(test_suite));
 

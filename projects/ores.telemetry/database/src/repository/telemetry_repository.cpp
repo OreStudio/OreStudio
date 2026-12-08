@@ -30,6 +30,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <format>
 #include <map>
+#include <stdexcept>
 
 namespace ores::telemetry::database::repository {
 
@@ -119,8 +120,14 @@ std::string build_where_clause(const messaging::telemetry_query& q,
         where_clause += std::format(" AND source = '{}'",
                                     escape_sql_string(std::string(domain::to_string(*q.source))));
     }
-    if (q.source_name.has_value()) {
-        where_clause += std::format(" AND source_name = '{}'", escape_sql_string(*q.source_name));
+    if (!q.source_names.empty()) {
+        std::string names;
+        for (const auto& name : q.source_names) {
+            if (!names.empty())
+                names += ", ";
+            names += std::format("'{}'", escape_sql_string(name));
+        }
+        where_clause += std::format(" AND source_name IN ({})", names);
     }
     if (q.session_id.has_value()) {
         where_clause +=
@@ -166,6 +173,40 @@ std::string build_where_clause(const messaging::telemetry_query& q,
     }
 
     return where_clause;
+}
+
+/// The regular axis of a histogram: whole buckets counted from the Unix epoch.
+struct log_histogram_axis {
+    long long first_s = 0;
+    long long count = 0;
+    long long end_s = 0;
+};
+
+constexpr int max_log_histogram_buckets = 5000;
+
+log_histogram_axis make_log_histogram_axis(std::chrono::system_clock::time_point start,
+                                           std::chrono::system_clock::time_point end,
+                                           int bucket_seconds) {
+    if (bucket_seconds < 1)
+        throw std::invalid_argument("The bucket must be at least one second.");
+    if (end <= start)
+        throw std::invalid_argument("The range must end after it starts.");
+
+    const long long start_s =
+        std::chrono::duration_cast<std::chrono::seconds>(start.time_since_epoch()).count();
+    const long long end_s =
+        std::chrono::duration_cast<std::chrono::seconds>(end.time_since_epoch()).count();
+    log_histogram_axis axis;
+    axis.first_s = start_s - (((start_s % bucket_seconds) + bucket_seconds) % bucket_seconds);
+    axis.count = (end_s - axis.first_s + bucket_seconds - 1) / bucket_seconds;
+    if (axis.count > max_log_histogram_buckets)
+        throw std::invalid_argument(
+            std::format("The range needs {} buckets, and a read returns at most {}. "
+                        "Widen the bucket.",
+                        axis.count,
+                        max_log_histogram_buckets));
+    axis.end_s = axis.first_s + axis.count * bucket_seconds;
+    return axis;
 }
 
 }
@@ -257,6 +298,78 @@ std::uint64_t telemetry_repository::count(const context& ctx, const messaging::t
     const auto count = std::stoull(results[0]);
     ORES_LOG_SEV(lg(), debug) << "Count: " << count;
     return count;
+}
+
+telemetry_log_histogram telemetry_repository::histogram(const context& ctx,
+                                                        const messaging::telemetry_query& q,
+                                                        int bucket_seconds) {
+    ores::telemetry::log::skip_telemetry_guard guard;
+
+    const auto axis = make_log_histogram_axis(q.start_time, q.end_time, bucket_seconds);
+    const auto start_ts = ores::platform::time::datetime::to_db_string(q.start_time);
+    const auto end_ts = ores::platform::time::datetime::to_db_string(q.end_time);
+    const auto where_clause = build_where_clause(q, start_ts, end_ts);
+
+    ORES_LOG_SEV(lg(), debug) << "Counting telemetry logs as " << axis.count << " bucket(s) of "
+                              << bucket_seconds << "s";
+
+    /*
+     * date_bin buckets on timestamp arithmetic, where extract(epoch) divides a
+     * numeric per row; the difference is most of the read's cost at 24 hours.
+     * The origin is the Unix epoch in UTC, which is the axis the reply states,
+     * so a bucket from this query and a bucket index from the caller agree.
+     */
+    const auto sql = std::format(
+        "SELECT (extract(epoch FROM bucket))::bigint AS bucket_s, "
+        "count(*) FILTER (WHERE level = 'error') AS error_count, "
+        "count(*) FILTER (WHERE level = 'warn') AS warn_count, "
+        "count(*) FILTER (WHERE level = 'info') AS info_count, "
+        "count(*) FILTER (WHERE level = 'debug') AS debug_count, "
+        "count(*) FILTER (WHERE level NOT IN ('error', 'warn', 'info', 'debug')) AS other_count "
+        "FROM ("
+        "SELECT date_bin(interval '{} seconds', timestamp, "
+        "timestamptz '1970-01-01 00:00:00+00') AS bucket, level "
+        "FROM ores_telemetry_logs_tbl WHERE {}"
+        ") AS binned "
+        "GROUP BY bucket",
+        bucket_seconds,
+        where_clause);
+
+    ORES_LOG_SEV(lg(), trace) << "Executing histogram: " << sql;
+
+    const auto rows = query_builder::execute_raw_multi_column_query(
+        ctx, sql, lg(), "Counting telemetry logs per bucket");
+
+    const auto zeros = [&axis]() {
+        return std::vector<int>(static_cast<std::size_t>(axis.count), 0);
+    };
+    telemetry_log_histogram result;
+    result.start = std::chrono::system_clock::time_point(std::chrono::seconds(axis.first_s));
+    result.bucket_seconds = bucket_seconds;
+    result.bucket_count = static_cast<int>(axis.count);
+    result.error_count = zeros();
+    result.warn_count = zeros();
+    result.info_count = zeros();
+    result.debug_count = zeros();
+    result.other_count = zeros();
+
+    for (const auto& row : rows) {
+        if (row.size() < 6 || !row[0].has_value())
+            continue;
+        const auto bucket_s = std::stoll(*row[0]);
+        const auto index = (bucket_s - axis.first_s) / bucket_seconds;
+        if (index < 0 || index >= axis.count)
+            continue;
+        const auto at = static_cast<std::size_t>(index);
+        result.error_count[at] = row[1] ? std::stoi(*row[1]) : 0;
+        result.warn_count[at] = row[2] ? std::stoi(*row[2]) : 0;
+        result.info_count[at] = row[3] ? std::stoi(*row[3]) : 0;
+        result.debug_count[at] = row[4] ? std::stoi(*row[4]) : 0;
+        result.other_count[at] = row[5] ? std::stoi(*row[5]) : 0;
+    }
+
+    ORES_LOG_SEV(lg(), debug) << "Histogram returned " << rows.size() << " bucket(s) with entries";
+    return result;
 }
 
 std::vector<messaging::telemetry_log_entry> telemetry_repository::read_by_session(

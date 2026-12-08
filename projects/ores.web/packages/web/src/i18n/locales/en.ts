@@ -3141,6 +3141,13 @@ export const en: SourceCatalogue = {
                 label: 'Source',
                 any: 'Any source',
             },
+            service: {
+                label: 'Service',
+                any: 'Any service',
+                selected: '{count} services',
+                none: 'No service reported',
+                clear: 'Clear services',
+            },
             component: {
                 label: 'Component',
                 placeholder: 'ores.compute.poller',
@@ -3154,6 +3161,15 @@ export const en: SourceCatalogue = {
                 placeholder: 'Search the message',
             },
             search: 'Search',
+            chart: {
+                title: 'Distribution',
+                description:
+                    'Entries per time bucket, split by level. Select a bar to read only that bucket.',
+                empty: 'No entries in this range.',
+                entries: '{total} entries',
+                drilled: 'Reading {range}',
+                clear: 'Show the whole range',
+            },
             columns: {
                 time: 'Time',
                 level: 'Level',

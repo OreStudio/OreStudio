@@ -1,0 +1,29 @@
+@startuml derived_sources_in_the_feed_graph
+title The derived interest rate source and its inputs in the feed graph
+
+skinparam shadowing false
+skinparam defaultFontName Sans
+skinparam componentStyle rectangle
+
+rectangle "Page of a stored series\nof swaption volatility" as page
+rectangle "derived-ir-vol\n(derived)" as derived
+rectangle "Term fixing series of USD\n(stored)" as terms
+rectangle "Curve that discounts USD\n(upstream)" as curve
+rectangle "Simulated source of the\ncurve's provider (source)" as source
+
+page ..> derived : the node that makes the series
+derived --> terms : term_fixing
+derived ..> curve : curve_process\nstarves nothing
+curve --> source : source
+
+note right of terms
+  Opens the page of the series,
+  where the trace goes on in the store.
+end note
+
+note bottom of curve
+  The source reads the parameters of the
+  process from the stored configuration,
+  and not the ticks of the curve.
+end note
+@enduml

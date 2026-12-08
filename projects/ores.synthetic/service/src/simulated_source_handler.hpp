@@ -107,7 +107,18 @@ public:
             return;
         }
         try {
-            auto graph = sources_.graph(req->node_name);
+            // A read that names a series is centred on the node that makes it, and answers no
+            // graph when no node does.
+            auto centre = req->node_name;
+            if (centre.empty() && !req->series_uri.empty()) {
+                centre = sources_.node_of_series(req->series_uri, req->provider_code);
+                if (centre.empty()) {
+                    ores::service::messaging::reply(
+                        nats_, msg, get_feed_graph_response{.success = true});
+                    return;
+                }
+            }
+            auto graph = sources_.graph(centre);
             // A latent surface is the installation's own, under a provider no tenant reads, so a
             // tenant's read leaves out the latent provider's nodes and the edges that touch them.
             if (!feed_kind_registry::is_system_caller(*ctx_expected))
@@ -117,7 +128,8 @@ public:
                 msg,
                 get_feed_graph_response{.success = true,
                                         .nodes = std::move(graph.nodes),
-                                        .edges = std::move(graph.edges)});
+                                        .edges = std::move(graph.edges),
+                                        .node_name = std::move(centre)});
         } catch (const std::exception& e) {
             ORES_LOG_SEV(simulated_source_handler_lg(), ores::logging::error)
                 << msg.subject << " failed: " << e.what();

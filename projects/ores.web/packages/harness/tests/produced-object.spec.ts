@@ -106,6 +106,40 @@ test('a value of a curve leads back to the series it was made from', async ({ pa
     });
 });
 
+test('a series of swaption volatility names the derived source that makes it and what it reads', async ({
+    page,
+}) => {
+    const uri = 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol';
+    await page.goto(`/market-data/fixings?uri=${encodeURIComponent(uri)}`);
+    const generator = page.locator('section', {
+        has: page.getByRole('heading', { name: 'Generator', exact: true }),
+    });
+    await expect(generator).toBeVisible({ timeout: 30_000 });
+    await expect(generator.getByText('Derived source')).toBeVisible();
+    await expect(generator.getByText('Term fixing').first()).toBeVisible();
+    await expect(generator.getByText('Curve process').first()).toBeVisible();
+    await expect(generator.getByText(/^(Running|Stopped|Starved|Failing)$/).first()).toBeVisible();
+    await generator.locator('a[href^="/market-data/fixings?uri="]').first().click();
+    await expect(page.getByRole('heading', { name: 'Made from' })).toBeVisible({
+        timeout: 30_000,
+    });
+});
+
+test('a vendor series of FX option volatility names the view that makes it, with its state', async ({
+    page,
+}) => {
+    const uri = 'oresmd://fx/AUD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD';
+    await page.goto(`/market-data/fixings?uri=${encodeURIComponent(uri)}&provider=ice`);
+    const generator = page.locator('section', {
+        has: page.getByRole('heading', { name: 'Generator', exact: true }),
+    });
+    await expect(generator).toBeVisible({ timeout: 30_000 });
+    // A tenant reads the view and its source. The latent surface the view reads is the
+    // installation's own, so the graph leaves it out of a tenant's read.
+    await expect(generator.getByText('synthetic.ice.fx.fx_option.audusd')).toBeVisible();
+    await expect(generator.getByText(/^(Running|Stopped|Starved|Failing)$/).first()).toBeVisible();
+});
+
 for (const list of [
     '/market-data/published-curves',
     '/market-data/published-surfaces',

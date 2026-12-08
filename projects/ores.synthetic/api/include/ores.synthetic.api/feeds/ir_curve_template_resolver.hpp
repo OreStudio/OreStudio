@@ -35,7 +35,9 @@
 #include <cstddef>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ores::synthetic::feed {
@@ -130,6 +132,16 @@ ir_curve_tenor_convention_code(const ores::synthetic::domain::ir_curve_generatio
  */
 ORES_SYNTHETIC_API_EXPORT bool
 ir_curve_discounts_its_currency(const ores::synthetic::domain::ir_curve_generation_config& cfg);
+
+/**
+ * @brief The curve whose process a currency's rates move by, or null when no curve states one.
+ *
+ * It is the enabled curve that discounts the currency and runs a process: the one that starts
+ * with the service, or any that can, the first by id where two tie.
+ */
+ORES_SYNTHETIC_API_EXPORT const ores::synthetic::domain::ir_curve_generation_config*
+process_curve_of(std::span<const ores::synthetic::domain::ir_curve_generation_config> curves,
+                 std::string_view currency_code);
 
 /**
  * @brief Resolves a Curve Template's raw (tenor code, instrument code) entries into the tick

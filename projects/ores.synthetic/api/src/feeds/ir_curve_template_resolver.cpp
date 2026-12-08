@@ -137,6 +137,23 @@ bool ir_curve_discounts_its_currency(
     return cfg.role != "projection" && cfg.tenor.empty();
 }
 
+const ores::synthetic::domain::ir_curve_generation_config*
+process_curve_of(std::span<const ores::synthetic::domain::ir_curve_generation_config> curves,
+                 std::string_view currency_code) {
+    const ores::synthetic::domain::ir_curve_generation_config* best = nullptr;
+    for (const auto& cfg : curves) {
+        if (cfg.currency_code != currency_code || !cfg.enabled || cfg.rate_source != "process" ||
+            !ir_curve_discounts_its_currency(cfg))
+            continue;
+        const bool first =
+            best == nullptr ||
+            (cfg.auto_start != best->auto_start ? cfg.auto_start : cfg.id < best->id);
+        if (first)
+            best = &cfg;
+    }
+    return best;
+}
+
 std::vector<ir_curve_resolved_entry>
 resolve(const std::vector<ores::synthetic::domain::ir_curve_template_entry>& entries,
         const ir_curve_refdata_context& ctx,

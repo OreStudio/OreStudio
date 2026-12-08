@@ -51,7 +51,9 @@
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/feeds/fx_spot_feed.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
+#include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
 #include "ores.synthetic.core/messaging/registrar.hpp"
+#include "ores.synthetic.core/repository/ir_curve_generation_config_repository.hpp"
 #include "ores.synthetic.core/repository/stopped_feed_node_repository.hpp"
 #include "ores.synthetic.service/app/application_exception.hpp"
 #include "ores.synthetic.service/messaging/event_registrar.hpp"
@@ -232,6 +234,8 @@ struct derived_fleet final {
     std::vector<std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter>> ir;
     /// The derived feeds this run has read, so a catalogue read again serves only what is new.
     std::set<boost::uuids::uuid> attempted;
+    /// Guards the two lists, which the worker fills and the graph's read walks.
+    mutable std::mutex mu;
 };
 
 /// What the simulator knows of the nodes an operator stopped, and of those their stops starve.
@@ -395,14 +399,29 @@ public:
                 if (one.stopped)
                     stopped.insert(one.name);
         }
-        derive_states(whole, stopped, journal_->diagnostics(), stop_reasons());
+        auto diagnostics = journal_->diagnostics();
+        diagnostics.merge(derived_diagnostics());
+        derive_states(whole, stopped, diagnostics, stop_reasons());
         return around_node.empty() ? whole : around(whole, around_node);
+    }
+
+    [[nodiscard]] std::string node_of_series(const std::string& uri,
+                                             const std::string& provider_code) const override {
+        const auto derived = derived_sources();
+        return ores::synthetic::service::node_of_series(
+            build_graph(derived), derived, uri, provider_code);
     }
 
 private:
     // The graph of the system collections' feeds and the sources the service serves, without
     // states.
     [[nodiscard]] feed_graph build_graph() const {
+        return build_graph(derived_sources());
+    }
+
+    // The same graph, over derived sources the caller has read, so that one read of them
+    // serves the graph and what the caller does with them.
+    [[nodiscard]] feed_graph build_graph(const std::vector<derived_graph_source>& derived) const {
         std::vector<graph_source> served;
         {
             const std::lock_guard lock(mu_);
@@ -410,7 +429,48 @@ private:
                 served.push_back({.name = one.name, .provider_code = one.provider_code});
         }
         const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
-        return build_feed_graph(registry_.targets(sys_ctx), served);
+        return build_feed_graph(registry_.targets(sys_ctx), served, derived);
+    }
+
+    // The derived sources as the graph reads them. The lock is held to copy what each source
+    // last read, and not while the curves are read from the database.
+    [[nodiscard]] std::vector<derived_graph_source> derived_sources() const {
+        namespace repo = ores::synthetic::repository;
+        std::vector<derived_graph_source> out;
+        std::vector<derived_ir_reading> readings;
+        {
+            const std::lock_guard lock(derived_.mu);
+            for (const auto& one : derived_.fx)
+                out.push_back(derived_fx_graph_source(one->source_name(), one->provider_code()));
+            for (const auto& one : derived_.ir) {
+                auto inputs = one->inputs();
+                readings.push_back({.name = one->source_name(),
+                                    .provider_code = one->provider_code(),
+                                    .terms = std::move(inputs.terms),
+                                    .waiting = std::move(inputs.waiting)});
+            }
+        }
+        if (readings.empty())
+            return out;
+        const auto curves = repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_);
+        for (const auto& reading : readings)
+            out.push_back(derived_ir_graph_source(reading, curves));
+        return out;
+    }
+
+    // What stops each derived source from serving, by its name.
+    [[nodiscard]] std::map<std::string, std::string> derived_diagnostics() const {
+        std::map<std::string, std::string> out;
+        const std::lock_guard lock(derived_.mu);
+        const auto say = [&out](const auto& one) {
+            if (auto why = one->diagnostic(); !why.empty())
+                out.emplace(one->source_name(), std::move(why));
+        };
+        for (const auto& one : derived_.fx)
+            say(one);
+        for (const auto& one : derived_.ir)
+            say(one);
+        return out;
     }
 
     [[nodiscard]] std::optional<ores::synthetic::messaging::feed_graph_node>
@@ -425,7 +485,9 @@ private:
 
     bool set_node(const std::string& name, bool stopped) {
         const auto found = graph_node(name);
-        if (!found)
+        // A derived source and a stored series are no feed of the simulator, so a stop of one
+        // would be recorded and would stop nothing.
+        if (!found || found->kind == node_kind::derived || found->kind == node_kind::stored)
             return false;
         {
             const std::lock_guard lock(nodes_.mu);
@@ -644,11 +706,13 @@ private:
             auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
             one->start();
+            const std::lock_guard lock(derived_.mu);
             derived_.fx.push_back(std::move(one));
         } else if (notation == ores::synthetic::feed::derived_ir_id_scheme) {
             auto one = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
             one->start();
+            const std::lock_guard lock(derived_.mu);
             derived_.ir.push_back(std::move(one));
         } else {
             ORES_LOG_SEV(lg(), warn) << "The derived source '" << source.name << "' carries items "

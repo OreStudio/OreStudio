@@ -8,7 +8,7 @@
 #+filetags: :web:marketdata:synthetic:lineage:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/trace-a-quote-back-through-its-production-graph
-#+pr: 5509
+#+pr: 5511
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -26,11 +26,11 @@ A super admin opens any produced quote and follows it back through its productio
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -122,6 +122,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5511][#5511]] | [synthetic] Name the generator node that makes a series, with its state |
 | [[https://github.com/OreStudio/OreStudio/pull/5509][#5509]] | [marketdata] State what a series was made from on its page |
 
 * Review
@@ -135,6 +136,14 @@ via its "Verifies task" field.
 | 5 | PR 5509: std::stoul on the count | series_source_reader.cpp | decline | The count is count(*) read as text like the other columns of the row |
 | 6 | PR 5509: last as a name of a CTE | series_source_reader.cpp | accept | Renamed to latest |
 | 7 | PR 5509: a derived series with no lineage must not mislead | seriesSources.tsx | accept | The text says the store names no source; a read that failed has its own text |
+| 8 | PR 5511: a stored node may be pushed twice | feed_graph.hpp | decline | The build sorts the nodes and keeps one of each name; a test now holds it |
+| 9 | PR 5511: a stored node is named by its address alone, so two providers are one node | feed_graph.hpp | accept | The name is the address and the provider in brackets; the web strips the provider for the link |
+| 10 | PR 5511: a database read under the lock of the derived sources | application.cpp | accept | The lock covers the copy of what each source read; the curves are read after it |
+| 11 | PR 5511: the derived FX source has no input and reads as healthy | feed_graph.hpp | accept | Its node says that it reads the daily levels of each pair, which the graph does not list |
+| 12 | PR 5511: the address reader does not decode and drops a repeated key | feed_graph.hpp | decline | An address of the store is not encoded; the tests hold a text that is no address and one with no query |
+| 13 | PR 5511: the series rule reads the graph and the derived sources apart | application.cpp | accept | One read of the derived sources serves both |
+| 14 | PR 5511: an empty provider on the series page | fixing_series_routes.cpp | decline | It keeps the behaviour before the change: the first series the store lists |
+| 15 | PR 5511: the new application methods have no test; the adapter test that fails | feed_graph_tests.cpp | accept | The assembly is a pure function with tests. The adapter test passes with the market data service stopped, so the running service is its cause |
 
 * Result
 
@@ -153,5 +162,61 @@ opens a value of a curve, reads its sources and follows one. The link
 of a curve pillar value, which opened an empty page, now opens the
 series of the set.
 
-Not in this slice: the node of the derived interest rate source in the
-generator graph (slice 2) and the state of each step (slice 3).
+** Slices 2 and 3: the generator node of a series, with its state
+
+One pull request holds both, because the state of a node is part of what
+the graph answers for it.
+
+The generator graph holds two new kinds of node. A /derived/ node is a
+derived source of volatility quotes. A /stored/ node is a series of the
+store that a derived source reads. The derived interest rate source reads
+the term fixing series of each currency and the process of the curve that
+discounts it. The curve is read for its stored parameters and not for its
+ticks, so a stopped curve does not starve the source. A derived source
+that cannot serve is failing, with what stops it. A source that serves
+while a currency waits for a government curve runs, and says which.
+
+The graph answers the node that makes a stored series, from the address
+and the provider. The page of a series shows that node in a Generator
+section: its state and reason, what it reads and what reads it, each a
+link. The page takes a provider, because several providers publish a
+series of one address; the links of the Made from section and of a stored
+node name it.
+
+** Acceptance, line by line
+
+- /Gap analysis before any change./ Met: =** Gap analysis= in =* Notes=.
+- /An FX volatility quote leads back to its latent surface, spot, curves
+  and vendor views./ Met for a system caller: the page of a vendor's
+  series names the vendor's view, the view reads the latent surface, and
+  the page of the surface lists its spot and its curves. A tenant reads
+  the view and its source only, because the graph keeps the latent
+  surface from a tenant. The browser case runs as a tenant and proves
+  that part; the step to the latent surface is proved by the unit tests
+  of the graph and not in the browser.
+- /An IR volatility quote leads back to its term fixings, their sources,
+  and the curve's process and parameters./ Met: the Generator section of
+  a swaption series lists the term fixing series, each opens its own page
+  with its provider and feeds, and the curve opens its feed page, which
+  holds the process and its parameters. A browser case proves it.
+- /Every other produced kind is traced, or the analysis names why not./
+  A curve and a calibrated surface are traced through the stored lineage
+  (slice 1). The derived FX source is a node with no input listed: it
+  reads the daily levels of each pair, which the market data service
+  composes from whichever source quotes the pair, so no one series is its
+  input. A series of a spot or a curve feed names no node: the address of
+  a series does not name the feed that publishes it.
+- /A node that failed, was held back or is starved says so./ Met in the
+  Generator section and on each feed page. Not met for one step: the
+  Made from list states no state for a source series. A first check of
+  the last value of a source was wrong for series kept in the tick store
+  and was removed.
+
+** Limits
+
+- The trace does not show the health of a produced object beside a step;
+  that health stays on the page of the object.
+- One test of the synthetic service suite, =the adapter announces again
+  until the service answers=, fails while the market data service of the
+  environment runs and passes when it is stopped. This task does not
+  touch that adapter.

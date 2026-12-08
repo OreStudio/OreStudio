@@ -92,6 +92,9 @@ public:
     ores::synthetic::service::feed_graph graph(const std::string&) const override {
         return {};
     }
+    std::string node_of_series(const std::string&, const std::string&) const override {
+        return {};
+    }
 
     std::vector<std::string> stops;
     std::vector<std::string> starts;

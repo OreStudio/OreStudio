@@ -6937,6 +6937,20 @@ const pt: SourceCatalogue = {
             curve: 'Os valores de {name} por pilar',
             surface: 'A volatilidade no dinheiro de {name} por vencimento',
         },
+        seriesGenerator: {
+            title: 'Gerador',
+            lead: 'O no do grafo do gerador que faz esta serie, com o seu estado, o que le e o que o le.',
+        },
+        feedGraphDerived: {
+            kind: {
+                derived: 'Fonte derivada',
+                stored: 'Serie guardada',
+            },
+            role: {
+                term_fixing: 'Fixing de prazo',
+                curve_process: 'Processo da curva',
+            },
+        },
         seriesSources: {
             title: 'Feito a partir de',
             lead: 'As séries a partir das quais o último conjunto de pontos foi feito. Abra uma para seguir a cotação para trás.',

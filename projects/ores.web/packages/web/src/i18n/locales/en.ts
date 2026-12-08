@@ -6896,6 +6896,20 @@ export const en: SourceCatalogue = {
             curve: 'The values of {name} by pillar',
             surface: 'The at the money volatility of {name} by expiry',
         },
+        seriesGenerator: {
+            title: 'Generator',
+            lead: 'The node of the generator graph that makes this series, with its state, what it reads and what reads it.',
+        },
+        feedGraphDerived: {
+            kind: {
+                derived: 'Derived source',
+                stored: 'Stored series',
+            },
+            role: {
+                term_fixing: 'Term fixing',
+                curve_process: 'Curve process',
+            },
+        },
         seriesSources: {
             title: 'Made from',
             lead: 'The series the last set of points was made from. Open one to follow the quote back.',

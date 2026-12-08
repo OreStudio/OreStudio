@@ -21,11 +21,11 @@ A super admin opens one screen beside the market board and sees the produced sid
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Nothing. |
 | Last touched  | 2026-12-07                               |
 
 * Acceptance
@@ -41,7 +41,7 @@ A super admin opens one screen beside the market board and sees the produced sid
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:B34861B1-1157-4475-B224-B285C1E474DF][Prototype the latent market screen and write its journeys]] | DONE | 2026-12-07 | 2026-12-07 | No prototype and no journey states the screen. Write the gap analysis of what the market board and the synthetic feed screens show today, the user journeys of the new screen, and a prototype of it on mock data, for sign-off before any screen is built. |
-| [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | STARTED | 2026-12-08 | | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
+| [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | DONE | 2026-12-08 | 2026-12-08 | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
 | [[id:8D7E0CE8-FE37-4F2D-BBA2-570E41E07A4E][Grade the health of a built surface]] | DONE | 2026-12-07 | 2026-12-07 | A calibration record states its fit error, its arbitrage violations and its missing pillars, and nothing turns them into a grade. State the measures of a build as a type, and derive the measures and the health of an FX and of an interest rate volatility surface from its stored calibration. |
 | [[id:6C88AF84-B18E-47A3-9CE2-E783E778276C][Read the produced objects of a party with their health]] | DONE | 2026-12-07 | 2026-12-07 | No operation lists what a party's market is made of. Add a read that answers every curve, forward ladder and volatility surface of the party, each with its kind, its asset class, the state and the instant of its last build, its health and its measures, and serve it to the web. |
 | [[id:390EE6DF-640D-4CA3-801C-2BDBB88178CB][Show the health view and the lists of the latent market]] | DONE | 2026-12-07 | 2026-12-07 | The web has no screen for the produced side of the market. Build the Latent market screen of the signed-off prototype: the Health tab across the asset classes, and one list for each asset class with the plot, the health and the state of each object. |
@@ -128,3 +128,33 @@ A super admin opens one screen beside the market board and sees the produced sid
 * Out of scope
 
 -
+
+* Result
+
+The produced side of the market has its screens. Market health grades every
+produced object and the four lists state the health and the shape of each
+line. The page of one object shows its dashboard, its shape with the cells a
+measure doubts, the messages of its build and what it was made from. An
+object that was never built is listed with the input it lacks.
+
+A quote is followed back. The page of a series states the series its last
+set of points read, from the stored lineage, and the node of the generator
+graph that makes it, with the state and the reason of that node. The
+generator graph holds the derived volatility sources and the series of the
+store the interest rate source reads.
+
+Acceptance, by line:
+
+- /Prototype and journeys signed off before any screen./ Met.
+- /Every kind drawn in its own shape, or named why not./ Met.
+- /Errors and warnings stated where the object is shown./ Met.
+- /A produced quote leads back to its inputs, and a node says its state./
+  Met, with the limits the task
+  [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]]
+  records: a tenant does not read the latent surface, the derived FX source
+  lists no input, and the Made from list states no state for a source
+  series.
+- /The settings of a derivation are changed from the screen, with a
+  preview./ Not met by this story. The decision above leaves it with the
+  capture
+  [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].

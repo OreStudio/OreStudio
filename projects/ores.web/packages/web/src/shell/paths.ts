@@ -438,11 +438,13 @@ export const MOVED: readonly (readonly [from: string, to: string])[] = [
  *
  * The page titles itself with the name the list gave the item, so a reader who
  * arrives from a list keeps the name they clicked; the name is carried in the
- * address because the page cannot derive it from the URI.
+ * address because the page cannot derive it from the URI. Several providers
+ * publish a series of one address, so a link that knows the provider names it.
  */
-export function fixingSeriesPath(uri: string, label?: string): string {
-    const address = `${PATHS.fixingSeries}?uri=${encodeURIComponent(uri)}`;
-    return label === undefined || label === ''
-        ? address
-        : `${address}&label=${encodeURIComponent(label)}`;
+export function fixingSeriesPath(uri: string, label?: string, provider?: string): string {
+    let address = `${PATHS.fixingSeries}?uri=${encodeURIComponent(uri)}`;
+    if (label !== undefined && label !== '') address += `&label=${encodeURIComponent(label)}`;
+    if (provider !== undefined && provider !== '')
+        address += `&provider=${encodeURIComponent(provider)}`;
+    return address;
 }

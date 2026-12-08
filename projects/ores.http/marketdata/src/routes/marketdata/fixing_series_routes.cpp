@@ -194,20 +194,32 @@ void fixing_series_routes::register_routes(
             .tags({"marketdata"})
             .auth_required()
             .query_param("uri", "string", "", true, "The item, as an oresmd URI")
+            .query_param("provider",
+                         "string",
+                         "",
+                         false,
+                         "The provider that publishes the series, where several do")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::list_market_series_request>([&] {
-                    rr::refuse_unknown_params(req, {"uri"});
+                    rr::refuse_unknown_params(req, {"uri", "provider"});
                     const auto uri = req.get_query_param("uri");
                     if (uri.empty())
                         rr::invalid(std::string(fixing_series_refused));
+                    const auto provider = rr::trimmed(req.get_query_param("provider"));
+                    if (rr::characters_of(provider) > 100)
+                        rr::invalid("A provider is named by a code of up to 100 characters.");
 
                     const auto series_rows = forwarding::forward_all(
                         req,
                         session,
                         marketdata_messaging::list_market_series_request{},
                         &marketdata_messaging::list_market_series_response::market_series);
-                    const auto found = std::ranges::find(
-                        series_rows, uri, &marketdata_domain::market_series::oresmd_uri);
+                    // Several providers publish a series of one address. A read that names
+                    // none answers the first the store lists.
+                    const auto found = std::ranges::find_if(series_rows, [&](const auto& row) {
+                        return row.oresmd_uri == uri &&
+                               (provider.empty() || row.provider_code == provider);
+                    });
                     if (found == series_rows.end())
                         return fixing_series_answer(req, "{\"series\":null}");
 

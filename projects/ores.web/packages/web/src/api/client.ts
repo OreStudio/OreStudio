@@ -875,6 +875,8 @@ export type FeedGraphNode = z.infer<typeof feedGraphNodeSchema>;
 export const feedGraphSchema = z.object({
     nodes: z.array(feedGraphNodeSchema).default([]),
     edges: z.array(z.object({ node: z.string(), input: z.string(), role: z.string() })).default([]),
+    /** The node the read is centred on; empty for the whole graph or when none was found. */
+    node: z.string().default(''),
 });
 export type FeedGraph = z.infer<typeof feedGraphSchema>;
 
@@ -3218,6 +3220,18 @@ export const api = {
     },
 
     /**
+     * The synthetic feed graph around the node that makes one stored series, named by its
+     * address and its provider. The answer names that node, and is empty when no node of the
+     * graph makes the series.
+     */
+    async feedGraphOfSeries(uri: string, provider: string): Promise<FeedGraph> {
+        const query = `series=${encodeURIComponent(uri)}&provider=${encodeURIComponent(provider)}`;
+        return feedGraphSchema.parse(
+            await request(`/api/synthetic/feed-graph?${query}`, { method: 'GET' }),
+        );
+    },
+
+    /**
      * Stops a feed node, a simulated source or a vendor view, until someone starts it, with the
      * person's reason.
      */
@@ -3398,9 +3412,13 @@ export const api = {
         ).series;
     },
 
-    /** One stored item, named by its oresmd URI. */
-    async fixingSeries(uri: string): Promise<FixingSeries> {
+    /**
+     * One stored item, named by its oresmd URI. Several providers publish a series of one
+     * address: a provider names which, and none answers the first the store lists.
+     */
+    async fixingSeries(uri: string, provider = ''): Promise<FixingSeries> {
         const query = new URLSearchParams({ uri });
+        if (provider !== '') query.set('provider', provider);
         return fixingSeriesSchema.parse(
             await request(`/api/marketdata/fixing-series?${query.toString()}`, { method: 'GET' }),
         );

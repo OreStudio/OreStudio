@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch: feature/hold-the-batch-cost-of-a-schedule-run
+#+branch: feature/benchmark-the-schedule-engine
 #+pr: 5545
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The cost of a schedule run is measured over thousands of legs and asserted, so a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -80,6 +80,9 @@ task and name that file in the Command column.
 | The same run, when the store holds every date | 2.5 to 2.9 s; 0 dates written; read 24 to 41 ms, period dates 1,037 to 1,161 ms, fixing dates 663 to 958 ms, store 650 to 814 ms | same | working tree on e5d2c04b44 |
 | A set insert of 42,132 date rows with the row trigger off, rolled back | 2,538 ms, which is 60 us a row | =insert ... select= under =session_replication_role = replica= in psql with timing | working tree on e5d2c04b44 |
 | The store of a first run, a row | about 1 ms, from 9,619 rows in about 9 s | the first row of this table | working tree on e5d2c04b44 |
+| The engine over 10,000 floating legs of ten years, quarterly, 41 schedule dates and 40 fixing dates a leg; the fastest of 9 runs, three times | generate 794 to 860 ns a leg, adjust 314 to 326 ns, contract 20 to 22 ns, fixing dates 389 to 399 ns; all stages 1,516 to 1,604 ns a leg, which is 624,000 to 660,000 legs a second | =ores.analytics.quant.tests "[.benchmark][schedule]"= on =linux-clang-release-ninja=, on the development machine with services running | working tree on 299621824a |
+| Output a leg | 705 bytes: 41 dates of 8 bytes with a flag of 1 byte, 40 fixing dates of 8 bytes, two end offsets of 8 bytes | same | working tree on 299621824a |
+| Allocations of the four stages, for 1,000 legs and for 10,000 legs | 0 | =ores.analytics.quant.tests "[cost]"=, which counts every allocation of the test program | working tree on 299621824a |
 
 * Notes
 
@@ -117,20 +120,34 @@ via its "Verifies task" field.
 
 * Result
 
-The task is open. The first pull request delivered steps 1 and 2 of the plan.
+Delivered in two pull requests.
 
 - The stages of a run of the service are measured apart and stated in its
-  log line.
-- A run writes no date the store holds as generated. A rerun of 154 trades
-  went from 10.3 s to 2.5 s on the environment.
+  log line, and a run writes no date the store holds as generated. A rerun
+  of 154 trades went from 10.3 s to 2.5 s on the environment.
+- A benchmark, a cost assertion and an allocation count of the four stages
+  of the engine.
 
-Acceptance, so far:
+Acceptance:
 
-- A benchmark of legs per second and memory per leg: not met.
-- A performance test with a stated margin: not met.
-- The three stages measured apart: met for a run of the service; not met
-  for the engine alone.
-- The batch proved free of allocation per leg: not met.
+- A benchmark states legs per second and memory per leg, on a named preset
+  and machine: met. About 630,000 legs a second and 705 bytes a leg.
+- A performance test fails past a stated margin, and the margin says why it
+  is that wide: met. Each stage must stay under fifty times its measured
+  cost for a leg; the reason is stated above the test.
+- The stages are measured apart: met, for the engine and for a run of the
+  service.
+- The batch is proved free of allocation per leg by a count: met. The count
+  is of every allocation of the test program, because the stages write
+  through iterators and take no allocator.
 
-Open: the write of a first run, about 1 ms a row, waits on a decision of the
-owner between the three ways in the plan.
+Finding: the engine costs about 1.6 us a leg, and a run of the service
+costs milliseconds a leg. The cost of a run is in the write to the database
+and in the read of the calendars, not in the engine.
+
+Left to its own task: the write of a first run, about 1 ms a row, in
+[[id:20961782-4D1D-4DAC-818A-93F22981D5AA][Write the generated dates of a run as a set]]. It waits on a
+decision of the owner.
+
+Not measured: the read of the calendars from the refdata service, about 1 s
+for each of the two stages that ask; the engine on another machine or preset.

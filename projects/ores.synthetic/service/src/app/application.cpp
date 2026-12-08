@@ -175,6 +175,8 @@ struct simulated_adapter final {
     std::string name;
     std::string provider_code;
     std::unique_ptr<generator_runner> runner;
+    /// The runner's place in the generator fleet. Declared after the runner, so it ends first.
+    generator_fleet::attachment held;
     std::unique_ptr<simulator_adapter> adapter;
     std::shared_ptr<input_wait> wait;
     /// An operator stopped it, so it is built but not running.
@@ -286,12 +288,7 @@ public:
             worker_.join();
         for (auto& one : derived_.fx)
             one->stop();
-        for (auto& one : adapters_) {
-            one.wait->end();
-            generators_.detach(*one.runner);
-            one.adapter->stop();
-            one.runner->stop_all();
-        }
+        release_adapters();
     }
 
     adapter_fleet(const adapter_fleet&) = delete;
@@ -582,7 +579,32 @@ private:
 
     // Builds and starts every adapter before any is kept, so a failed start leaves none running.
     // A source an operator stopped is built and kept, but not started.
+    /**
+     * @brief Stops every adapter the fleet keeps and gives its runner back.
+     *
+     * A start that threw after it kept its adapters leaves them served, so the start that
+     * follows releases them before it builds its own.
+     */
+    void release_adapters() {
+        std::vector<simulated_adapter> kept;
+        {
+            const std::lock_guard lock(mu_);
+            kept = std::exchange(adapters_, {});
+        }
+        for (auto& one : kept) {
+            one.wait->end();
+            one.held.release();
+            try {
+                one.adapter->stop();
+                one.runner->stop_all();
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn) << "An adapter did not stop cleanly: " << e.what();
+            }
+        }
+    }
+
     void start_all(const std::vector<ores::marketdata::domain::feed>& sources) {
+        release_adapters();
         // The simulated fixing publisher reads each pair's cut and the days the market holds.
         fixing_inputs_ = read_fixing_offer_inputs(db_ctx_, svc_nats_);
         {
@@ -636,7 +658,7 @@ private:
             adapters_ = std::move(built);
         }
         for (auto& one : adapters_)
-            generators_.attach(*one.runner);
+            one.held = generators_.attach(*one.runner);
         // The stops an operator left read back from the table halt what they starve.
         halt_what_the_stops_starve();
         // A derived source serves what the store already holds, so it runs beside the
@@ -665,7 +687,16 @@ private:
         // once rather than on every re-read of the catalogue.
         if (!derived_.attempted.insert(source.id).second)
             return;
+        try {
+            serve_derived(source);
+        } catch (...) {
+            // A start that threw served nothing, so the next start attempts the feed again.
+            derived_.attempted.erase(source.id);
+            throw;
+        }
+    }
 
+    void serve_derived(const ores::marketdata::domain::feed& source) {
         ores::marketdata::client::market_data_client catalogue(svc_nats_);
         const auto scopes = catalogue.list_feed_scopes(source.id);
         if (!scopes) {
@@ -770,7 +801,7 @@ private:
         for (auto& one : adapters_) {
             if (std::ranges::find(added, one.name) == added.end())
                 continue;
-            generators_.attach(*one.runner);
+            one.held = generators_.attach(*one.runner);
         }
         if (!added.empty())
             halt_what_the_stops_starve();

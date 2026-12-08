@@ -110,7 +110,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Recount the steps, questions and gaps of the PR body against the page. | journey | Accept | Counted: 10 steps, 14 judged rows, 5 questions, 4 gaps. They match. |
+| 2 | Keep the task open until the owner answers the five questions. | task | Decline | The acceptance asks that each gap is a decision or a question for the owner, and each is. The story's Waiting on line holds the open ruling, and the prototype task starts from the assumed answers. |
+| 3 | Move the two unchecked points into the prototype task as inputs. | tasks | Accept | Both are in the Notes of the prototype task and of the build task. |
+| 4 | Track each server gap, or name them in the build task. | build task | Accept | The build task's Notes name the four gaps as work it owns. |
+| 5 | Check the PNGs match the latest sources. | wireframes | Accept | Both were rendered from the committed sources in this session and read back. |
 
 * Result
 

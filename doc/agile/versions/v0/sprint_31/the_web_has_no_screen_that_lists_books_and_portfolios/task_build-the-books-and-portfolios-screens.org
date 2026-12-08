@@ -61,6 +61,23 @@ task and name that file in the Command column.
 
 * Notes
 
+Inputs from the journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]], section /What is missing/. Each is server work
+this task owns, and the sizing of the task counts them.
+
+- A route for one page of books and one for one page of portfolios, with
+  offset, limit, order and total. Only the tree answers today.
+- A filter for the name and the status on =refdata.v1.books.list=, or the
+  list follows RS-LIST-07 until the contract has it.
+- A route that reads one portfolio, and one that reads the books under a
+  portfolio.
+- The close of a book with open activity is not refused. The task does not fix
+  it and does not claim it.
+
+Two facts the journey did not check, to settle before the list is built: what
+the filter of =refdata.v1.portfolios.list= holds, the parent included, and
+whether a list contract orders by a name that lives on another record, such as
+the portfolio's name on the Books list.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

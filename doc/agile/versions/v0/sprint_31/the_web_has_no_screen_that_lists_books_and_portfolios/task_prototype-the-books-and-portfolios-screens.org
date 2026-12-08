@@ -61,6 +61,18 @@ task and name that file in the Command column.
 
 * Notes
 
+Inputs from the journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]].
+
+- The five questions for the owner, each with the answer the journey assumes.
+  The prototype draws the assumed answers and changes with the owner's ruling.
+- Three shapes no rule of the standard draws, which the prototype must settle:
+  a value a book reads from its portfolio, a portfolio's children of its own
+  kind, and a list of a hierarchy.
+- Two facts not checked, which decide what the lists may offer: what the
+  portfolio list's filter holds, and whether a list orders by a name on
+  another record. The prototype marks a sort or a search that depends on
+  either as not yet answered by the server.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

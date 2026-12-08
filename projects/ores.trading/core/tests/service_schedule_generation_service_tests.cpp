@@ -458,6 +458,7 @@ TEST_CASE("schedule_generation_fixing_dates_are_marked_stale_when_the_leg_change
 
     f.float_on(1, schedule_generation_index, 0);
 
+    REQUIRE(f.stored_headers().size() == 2);
     for (const auto& header : f.stored_headers())
         CHECK(header.is_stale == (header.generated_kind == "fixing_dates"));
     CHECK(f.stored_dates_of("fixing_dates").size() == 3);
@@ -483,6 +484,7 @@ TEST_CASE("schedule_generation_leaves_stale_the_fixing_dates_of_a_leg_that_stops
 
     CHECK(result.refusals.empty());
     CHECK(result.schedules_written == 1);
+    REQUIRE(f.stored_headers().size() == 2);
     for (const auto& header : f.stored_headers())
         CHECK(header.is_stale == (header.generated_kind == "fixing_dates"));
 }

@@ -119,6 +119,13 @@ for each statement execute function ores_trading_generated_schedules_mark_stale_
 -- rows, with the rights of the owner, the tenant read from the changed rows,
 -- and no comparison of the old leg with the new one.
 --
+-- A leg is removed by an update that closes its row, so the update trigger
+-- covers a removal and no delete trigger is needed.
+--
+-- Any write to the leg marks its fixing dates stale, also one that changes a
+-- term the fixing dates do not read, such as the notional. The cost is one run
+-- of the engine that was not needed.
+--
 -- The period dates of the leg are not marked. They come from the stated
 -- schedule alone, and the triggers above watch it.
 

@@ -237,6 +237,10 @@ via its "Verifies task" field.
 | 53 | PR 5539: say that a generated schedule and its dates are written together | =trading_fixing_days_functions_create.sql= | Accepted | |
 | 54 | PR 5539: cast =schedule_kind= to text in the union | =trading_fixing_days_functions_create.sql= | Declined | The column is text. |
 | 55 | PR 5539: order the series case and explain the count of five | =trading_fixing_days_test.sql= | Accepted | |
+| 56 | PR 5541: the comment says removed and there is no delete trigger | stale triggers | Accepted | The comment says that a removal is an update that closes the row. |
+| 57 | PR 5541: any write to a leg marks its fixing dates stale | stale triggers | Accepted | The comment states the over-marking and its cost. |
+| 58 | PR 5541: run a schema recreate before merge | stale triggers | Declined in part | The create file was run whole against the environment database with stop on error, and it runs after the tables it names in =trading_create.sql=. A full recreate was not run. |
+| 59 | PR 5541: assert that both headers are stored | trading core tests | Accepted | |
 |   |                 |      |          |       |
 
 * Result

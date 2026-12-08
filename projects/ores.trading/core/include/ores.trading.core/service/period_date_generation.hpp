@@ -69,9 +69,11 @@ struct generated_period_dates final {
  * its calendar, and when the engine refuses it. The refusal of a schedule
  * past the horizon names the horizon.
  *
- * The engine refuses a batch as a whole. When it refuses, each schedule is
- * constructed alone, so that the refusal falls on the schedule that caused
- * it; a batch the engine accepts costs one call.
+ * The engine refuses a batch as a whole, with a @c std::logic_error: an
+ * argument it cannot read, or a date that leaves the horizon of a calendar.
+ * When it refuses, each schedule is constructed alone, so that the refusal
+ * falls on the schedule that caused it; a batch the engine accepts costs one
+ * call. Any other exception is a fault and leaves this function.
  */
 [[nodiscard]] ORES_TRADING_CORE_EXPORT generated_period_dates
 generate_period_dates(std::span<const domain::instrument_schedule> stated,

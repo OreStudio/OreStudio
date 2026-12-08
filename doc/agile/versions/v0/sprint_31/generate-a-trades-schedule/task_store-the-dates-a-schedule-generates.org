@@ -165,6 +165,12 @@ via its "Verifies task" field.
 | 22 | Runner, local review: a leg refused keeps what an earlier run stored | schedule_generation_service.hpp | Accepted, step 6 | The stale triggers of step 6 mark those rows. The class comment states the behaviour. |
 | 23 | Runner, local review: the bus port is not called over the bus | bus_business_days.cpp | Accepted, next PR | The request of step 5 wires the port into the service process. The conversion of an answer has three tests. |
 | 24 | PR 5502 and 5505 carry-over: a shorter recomputation and the first repository round trip | trading core tests | Accepted | =schedule_generation_retires_the_dates_a_shorter_run_does_not_reach= writes, reads and retires rows in the database. |
+| 25 | PR 5510: what an earlier run stored for a leg now refused stays current | schedule_generation_service.cpp | Accepted | The run marks that schedule stale and counts it. A test refuses a leg, then generates it again. This replaces the decision of row 22. A leg that states no schedule any more waits for the triggers of step 6. |
+| 26 | PR 5510: a failure of the bus reads as a permanent refusal; no retry | bus_business_days.cpp | Declined | The reasons already differ for a refused read and a failed read. The stale mark of row 25 is the signal on the rows. The request runs on demand, so the caller repeats it. |
+| 27 | PR 5510: the horizon check reads the two end dates only | period_date_generation.cpp | Accepted | A test ends a leg on the last day of a horizon, a Saturday, under following. The engine throws, and the leg is refused alone. |
+| 28 | PR 5510: the fallback catches every exception | period_date_generation.cpp | Accepted | The fallback catches =std::logic_error=, which is what the engine throws. Another exception leaves the function. No log was added: each refusal carries the text of its exception. |
+| 29 | PR 5510: the actor of the context and the token | schedule_generation_service.hpp | Accepted | The class comment states that both name one actor. |
+| 30 | PR 5510: include =<memory>=; one count per leg | period_date_generation.cpp, schedule_generation_service.cpp | Accepted | Include added; a comment states the dependency. |
 |   |                 |      |          |       |
 
 * Result
@@ -182,7 +188,8 @@ The task is open: four of its six steps are delivered.
   constructs the period dates in one call of the engine and writes them in one
   transaction. A schedule past the horizon of its calendar is refused, and the
   refusal names the horizon. A shorter recomputation retires the dates it does
-  not reach.
+  not reach. What an earlier run stored for a leg that is now refused is
+  marked stale.
 
 Not met yet: the trading-service request that calls the runner, the fixing
 dates, the triggers that mark rows stale, and the rule arm of the fixing-days

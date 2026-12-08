@@ -47,6 +47,9 @@ struct schedule_generation_result final {
     std::size_t dates_written{};
     /// How many dates of an earlier, longer run were retired.
     std::size_t dates_retired{};
+    /// How many schedules of an earlier run were marked stale, because this
+    /// run refused their leg.
+    std::size_t schedules_marked_stale{};
     std::vector<schedule_generation_refusal> refusals;
 };
 
@@ -63,10 +66,15 @@ struct schedule_generation_result final {
  * its dates are written again, and the dates of a longer earlier run that the
  * new run does not reach are retired.
  *
- * A leg that is not generated is named in the result with a reason, and
- * writes nothing; what an earlier run stored for it is left as it is. A leg
- * is refused when it states several schedule blocks, when it states dates and
- * not rules, and for each reason of @c generate_period_dates.
+ * A leg that is not generated is named in the result with a reason. What an
+ * earlier run stored for it stays and is marked stale: its dates no longer
+ * answer the stated schedule, or could not be checked against it. A leg is
+ * refused when it states several schedule blocks, when it states dates and
+ * not rules, and for each reason of @c generate_period_dates. What an earlier
+ * run stored for a leg that states no schedule any more is not touched.
+ *
+ * The rows are stamped with the actor of the context. The caller passes the
+ * token of that same actor, so the calendars are the ones the actor reads.
  */
 class ORES_TRADING_CORE_EXPORT schedule_generation_service {
 public:

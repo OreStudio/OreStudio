@@ -22,8 +22,9 @@
 #include "ores.analytics.quant/service/unadjusted_dates.hpp"
 #include <algorithm>
 #include <cstdint>
-#include <exception>
 #include <format>
+#include <memory>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -147,11 +148,11 @@ generated_period_dates generate_period_dates(std::span<const domain::instrument_
     std::size_t written = 0;
     try {
         written = construct(0, batch.size(), 0);
-    } catch (const std::exception&) {
+    } catch (const std::logic_error&) {
         for (std::size_t leg = 0; leg < batch.size(); ++leg) {
             try {
                 written += construct(leg, 1, written);
-            } catch (const std::exception& e) {
+            } catch (const std::logic_error& e) {
                 result.refusals.push_back({batch.source[leg], e.what()});
             }
         }

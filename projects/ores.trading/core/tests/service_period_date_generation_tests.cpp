@@ -38,15 +38,15 @@ constexpr date_horizon period_date_horizon{sys_days{year{2024} / January / 1},
                                            sys_days{year{2060} / December / 31}};
 
 /// A calendar that closes at weekends alone, over the test horizon.
-business_day_mask period_date_weekday_calendar() {
-    const auto day_count = period_date_horizon.day_count();
+business_day_mask period_date_weekday_calendar(date_horizon horizon) {
+    const auto day_count = horizon.day_count();
     std::vector<std::uint64_t> words((day_count + 63) / 64, 0);
     for (std::size_t bit = 0; bit < day_count; ++bit) {
-        const weekday week_day{period_date_horizon.first + days{static_cast<std::int64_t>(bit)}};
+        const weekday week_day{horizon.first + days{static_cast<std::int64_t>(bit)}};
         if (week_day != Saturday && week_day != Sunday)
             words[bit / 64] |= std::uint64_t{1} << (bit % 64);
     }
-    return business_day_mask::from_words(period_date_horizon, std::move(words));
+    return business_day_mask::from_words(horizon, std::move(words));
 }
 
 /// A port that knows the calendar WEEKDAYS and no other, and records what it
@@ -55,6 +55,7 @@ struct period_date_calendars final : business_day_port {
     mutable std::vector<std::vector<std::string>> asked;
     mutable std::string token;
     bool answers_short = false;
+    date_horizon horizon = period_date_horizon;
 
     [[nodiscard]] std::vector<answer> of(std::span<const std::string> expressions,
                                          std::string_view actor_token) const override {
@@ -63,7 +64,7 @@ struct period_date_calendars final : business_day_port {
         std::vector<answer> answers;
         for (const auto& expression : expressions) {
             if (expression == "WEEKDAYS")
-                answers.emplace_back(period_date_weekday_calendar());
+                answers.emplace_back(period_date_weekday_calendar(horizon));
             else
                 answers.emplace_back(
                     std::unexpected{"calendar '" + expression + "' has no materialised days"});
@@ -274,4 +275,20 @@ TEST_CASE("business_day_answer_that_does_not_fit_its_horizon_is_no_calendar", "[
 
     REQUIRE_FALSE(calendar.has_value());
     CHECK(calendar.error().find("'TARGET'") != std::string::npos);
+}
+
+TEST_CASE("period_dates_refuse_a_leg_whose_adjusted_end_leaves_the_horizon", "[service]") {
+    period_date_calendars calendars;
+    calendars.horizon = {sys_days{year{2024} / January / 1}, sys_days{year{2026} / November / 14}};
+    const std::vector rows{
+        period_date_quarterly_row(),
+        period_date_row(year{2025} / January / 15, year{2026} / January / 15, "6M")};
+
+    const auto generated = generate_period_dates(rows, calendars, "");
+
+    REQUIRE(generated.refusals.size() == 1);
+    CHECK(generated.refusals[0].row == 0);
+    CHECK_FALSE(generated.refusals[0].reason.empty());
+    REQUIRE(generated.source == std::vector<std::size_t>{1});
+    CHECK(generated.dates.size() == 3);
 }

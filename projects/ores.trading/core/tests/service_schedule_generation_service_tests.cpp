@@ -230,3 +230,26 @@ TEST_CASE("schedule_generation_of_a_trade_with_no_schedule_stores_nothing", "[se
     CHECK(result.refusals.empty());
     CHECK(f.stored_dates().empty());
 }
+
+TEST_CASE("schedule_generation_marks_stale_what_it_stored_for_a_leg_it_now_refuses", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2027} / January / 15, year{2029} / January / 15, "1Y");
+    REQUIRE(f.run().schedules_written == 1);
+
+    f.state(1, year{2055} / June / 15, year{2065} / June / 15, "1Y");
+    const auto result = f.run();
+
+    CHECK(result.schedules_written == 0);
+    CHECK(result.schedules_marked_stale == 1);
+    REQUIRE(result.refusals.size() == 1);
+    const auto headers = f.stored_headers();
+    REQUIRE(headers.size() == 1);
+    CHECK(headers.front().is_stale);
+    CHECK(f.stored_dates().size() == 3);
+
+    CHECK(f.run().schedules_marked_stale == 0);
+
+    f.state(1, year{2027} / January / 15, year{2029} / January / 15, "1Y");
+    CHECK(f.run().schedules_written == 1);
+    CHECK_FALSE(f.stored_headers().front().is_stale);
+}

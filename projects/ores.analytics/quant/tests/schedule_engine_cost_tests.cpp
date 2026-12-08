@@ -49,7 +49,8 @@
 
 namespace {
 
-/// The allocations of this thread, counted by the replaced operator new.
+/// The allocations of this thread, counted by the replaced operator new. A
+/// stage that worked on another thread would not be counted here.
 thread_local std::size_t schedule_cost_allocations = 0;
 
 }
@@ -57,7 +58,9 @@ thread_local std::size_t schedule_cost_allocations = 0;
 /*
  * Every allocation of the test binary passes here. A count is the one proof
  * that a stage allocates nothing: the stages write through iterators, so they
- * take no allocator a test could replace.
+ * take no allocator a test could replace. The memory comes from malloc, so a
+ * sanitizer still finds a leak or an overflow, and no longer finds a new that
+ * is freed by the wrong form of delete.
  */
 void* operator new(std::size_t size) {
     ++schedule_cost_allocations;
@@ -161,7 +164,6 @@ public:
         dates_.resize(bound);
         regular_ = std::make_unique<bool[]>(bound);
         fixing_dates_.resize(bound);
-        bound_ = bound;
     }
 
     [[nodiscard]] std::size_t legs() const noexcept {
@@ -180,7 +182,7 @@ public:
         const auto& calendars = schedule_cost_calendars();
         const auto legs = rules();
         const schedule_adjustment_columns adjustments{convention_, convention_, calendar_};
-        const std::span<bool> regular{regular_.get(), bound_};
+        const std::span<bool> regular{regular_.get(), dates_.size()};
         schedule_cost_run result;
 
         const auto allocations_before = schedule_cost_allocations;
@@ -247,11 +249,11 @@ private:
     std::vector<sys_days> dates_, fixing_dates_;
     std::unique_ptr<bool[]> regular_;
     std::vector<std::size_t> ends_, fixing_ends_;
-    std::size_t bound_{};
 };
 
 /// The fastest of several runs, stage by stage: the least disturbed by the
-/// machine.
+/// machine. The allocations are the most of any run, so that one run which
+/// allocates is not hidden.
 schedule_cost_run schedule_cost_best_of(schedule_cost_batch& batch, int runs) {
     auto best = batch.run();
     for (int i = 1; i < runs; ++i) {
@@ -266,6 +268,19 @@ schedule_cost_run schedule_cost_best_of(schedule_cost_batch& batch, int runs) {
 }
 
 constexpr std::size_t schedule_cost_legs = 10'000;
+
+#if !defined(NDEBUG) || defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+constexpr bool schedule_cost_is_optimised = false;
+#elif defined(__has_feature)
+#    if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || \
+        __has_feature(memory_sanitizer)
+constexpr bool schedule_cost_is_optimised = false;
+#    else
+constexpr bool schedule_cost_is_optimised = true;
+#    endif
+#else
+constexpr bool schedule_cost_is_optimised = true;
+#endif
 
 }
 
@@ -310,11 +325,16 @@ TEST_CASE("the schedule engine allocates nothing for a batch of legs", "[schedul
  * The bounds are fifty times the cost measured on the release preset: 860 ns
  * a leg to generate, 320 ns to adjust, 21 ns to contract and 400 ns to derive
  * the fixing dates, for a leg of 41 dates. The margin is that wide because
- * the suite also runs unoptimised, under a sanitizer, and beside other work
- * on the machine. It is narrow enough for its purpose: a read, a lock or a
- * search of a calendar for each leg costs more than these bounds.
+ * the suite runs beside other work on the machine. It is narrow enough for
+ * its purpose: a read, a lock or a search of a calendar for each leg costs
+ * more than these bounds. A build that is not optimised, or that runs under a
+ * sanitizer, has another cost, which was not measured, so the case is
+ * skipped there.
  */
 TEST_CASE("each stage of the schedule engine stays within its cost for a leg", "[schedule][cost]") {
+    if (!schedule_cost_is_optimised)
+        SKIP("the bounds were measured on an optimised build with no sanitizer");
+
     schedule_cost_batch batch(2'000);
     const auto best = schedule_cost_best_of(batch, 5);
     const auto per_leg = [&](nanoseconds taken) {

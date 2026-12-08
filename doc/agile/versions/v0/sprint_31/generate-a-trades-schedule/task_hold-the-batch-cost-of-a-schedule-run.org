@@ -118,6 +118,10 @@ via its "Verifies task" field.
 | 3 | A named key type, or a hash map | =schedule_generation_service.cpp= | Not changed | The key is used in one block of one function. |
 | 4 | Include =optional= | =schedule_generation_service.cpp= | Accepted | |
 | 5 | State the reason for the count in the fixing dates test | =service_schedule_generation_service_tests.cpp= | Accepted | |
+| 6 | The time bounds are not measured on a debug or a sanitizer preset | =schedule_engine_cost_tests.cpp= | Accepted | The case is skipped on a build that is not optimised or that runs under a sanitizer. The bounds state a release cost. |
+| 7 | The replaced operator new hides a mismatch of new and delete from a sanitizer | =schedule_engine_cost_tests.cpp= | Accepted | Stated above the replacement. The replacement stays, so that the allocation count also runs under a sanitizer. |
+| 8 | The counter is of one thread | =schedule_engine_cost_tests.cpp= | Accepted | Stated on the counter. |
+| 9 | Drop the bound member; say why allocations take the most of the runs | =schedule_engine_cost_tests.cpp= | Accepted | |
 
 * Result
 

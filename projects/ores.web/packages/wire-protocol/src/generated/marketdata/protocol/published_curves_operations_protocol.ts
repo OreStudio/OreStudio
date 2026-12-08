@@ -81,7 +81,19 @@ export interface PublishedCurveSet {
     superseded_by_request_id: string;
     superseded_as_of: string | null;
     points: PublishedCurvePoint[];
-    shape: number[];
+}
+
+/**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the value of each
+ * pillar, in the order of the tenors.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+export interface PublishedCurveShape {
+    publish_id: string;
+    values: number[];
 }
 
 /**
@@ -118,6 +130,10 @@ export interface ListPublishedCurvesRequest {
  */
 export interface ListPublishedCurvesResponse {
     sets: PublishedCurveSet[];
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    shapes: PublishedCurveShape[];
     total: number;
     success: boolean;
     message: string;

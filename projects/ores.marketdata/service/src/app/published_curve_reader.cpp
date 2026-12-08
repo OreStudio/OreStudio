@@ -370,13 +370,11 @@ list_published_curves(const ores::database::context& ctx,
     name_parties(ctx, sets);
     std::vector<std::string> publish_ids;
     publish_ids.reserve(sets.size());
-    for (const auto& set : sets)
-        publish_ids.push_back(set.publish_id);
-    auto shapes = read_surface_shapes(
-        ctx, "ores_marketdata_curve_publishes_tbl", shape_axis::term, publish_ids);
-    for (auto& set : sets)
-        if (const auto found = shapes.find(set.publish_id); found != shapes.end())
-            set.shape = std::move(found->second);
+    for (const auto& one : sets)
+        publish_ids.push_back(one.publish_id);
+    for (auto& [publish_id, values] :
+         read_surface_shapes(ctx, "ores_marketdata_curve_publishes_tbl", shape_axis::term, publish_ids))
+        response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.sets = std::move(sets);
 
     // The total is the whole filtered set and not the page, so a screen pages

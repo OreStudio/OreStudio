@@ -405,15 +405,25 @@ struct published_ir_vol_surface {
     std::string state_code;
     std::optional<std::chrono::system_clock::time_point> superseded_at;
     std::string superseded_by_request_id = "";
-    /**
-     * @brief The shape of the surface for the small plot of its line: the at the money
-     * volatility of each expiry at the middle term, in the order of the expiries. Empty
-     * when the points of the set do not read.
-     */
-    std::vector<double> shape;
 
     friend bool operator==(const published_ir_vol_surface&,
                            const published_ir_vol_surface&) = default;
+};
+
+/**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry at the middle term, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+struct published_ir_vol_surface_shape {
+    std::string publish_id;
+    std::vector<double> values;
+
+    friend bool operator==(const published_ir_vol_surface_shape&,
+                           const published_ir_vol_surface_shape&) = default;
 };
 
 /**
@@ -472,6 +482,10 @@ struct list_published_ir_vol_surfaces_request {
  */
 struct list_published_ir_vol_surfaces_response {
     std::vector<published_ir_vol_surface> surfaces;
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    std::vector<published_ir_vol_surface_shape> shapes;
     std::uint32_t total = 0;
     bool success = false;
     /**
@@ -820,7 +834,21 @@ wire_fields(std::type_identity<get_published_ir_vol_surface_response>) {
         ::ores::utility::codec::field{"superseded_at", &published_ir_vol_surface::superseded_at},
         ::ores::utility::codec::field{"superseded_by_request_id",
                                       &published_ir_vol_surface::superseded_by_request_id},
-        ::ores::utility::codec::field{"shape", &published_ir_vol_surface::shape},
+    };
+}
+
+/**
+ * @brief The members of published_ir_vol_surface_shape, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<published_ir_vol_surface_shape>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"publish_id", &published_ir_vol_surface_shape::publish_id},
+        ::ores::utility::codec::field{"values", &published_ir_vol_surface_shape::values},
     };
 }
 
@@ -862,6 +890,7 @@ wire_fields(std::type_identity<list_published_ir_vol_surfaces_response>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"surfaces",
                                       &list_published_ir_vol_surfaces_response::surfaces},
+        ::ores::utility::codec::field{"shapes", &list_published_ir_vol_surfaces_response::shapes},
         ::ores::utility::codec::field{"total", &list_published_ir_vol_surfaces_response::total},
         ::ores::utility::codec::field{"success", &list_published_ir_vol_surfaces_response::success},
         ::ores::utility::codec::field{"message", &list_published_ir_vol_surfaces_response::message},
@@ -1043,6 +1072,20 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::published_ir_vol_surface& v);
     static ores::marketdata::messaging::published_ir_vol_surface
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::published_ir_vol_surface_shape> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::published_ir_vol_surface_shape& v);
+    static ores::marketdata::messaging::published_ir_vol_surface_shape
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::published_ir_vol_surface_shape& v);
+    static ores::marketdata::messaging::published_ir_vol_surface_shape
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

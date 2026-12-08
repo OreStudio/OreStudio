@@ -789,13 +789,11 @@ list_published_ir_vol_surfaces(const context& ctx,
     ir_name_parties(ctx, surfaces);
     std::vector<std::string> publish_ids;
     publish_ids.reserve(surfaces.size());
-    for (const auto& surface : surfaces)
-        publish_ids.push_back(surface.publish_id);
-    auto shapes = read_surface_shapes(
-        ctx, "ores_marketdata_ir_vol_surface_publishes_tbl", shape_axis::expiry_at_the_money, publish_ids);
-    for (auto& surface : surfaces)
-        if (const auto found = shapes.find(surface.publish_id); found != shapes.end())
-            surface.shape = std::move(found->second);
+    for (const auto& one : surfaces)
+        publish_ids.push_back(one.publish_id);
+    for (auto& [publish_id, values] :
+         read_surface_shapes(ctx, "ores_marketdata_ir_vol_surface_publishes_tbl", shape_axis::expiry_at_the_money, publish_ids))
+        response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.surfaces = std::move(surfaces);
 
     // The total is the whole filtered set and not the page, so a screen pages

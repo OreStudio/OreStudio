@@ -337,12 +337,19 @@ export interface PublishedFxVolSurface {
     superseded_at: string | null;
     superseded_by_request_id: string;
     superseded_as_of: string | null;
-    /**
-     * @brief The shape of the surface for the small plot of its line: the at the money
-     * volatility of each expiry, in the order of the expiries. Empty
-     * when the points of the set do not read.
-     */
-    shape: number[];
+}
+
+/**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+export interface PublishedFxVolSurfaceShape {
+    publish_id: string;
+    values: number[];
 }
 
 /**
@@ -387,6 +394,10 @@ export interface ListPublishedFxVolSurfacesRequest {
  */
 export interface ListPublishedFxVolSurfacesResponse {
     surfaces: PublishedFxVolSurface[];
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    shapes: PublishedFxVolSurfaceShape[];
     total: number;
     success: boolean;
     /**

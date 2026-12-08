@@ -32,6 +32,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ores::synthetic::service {
@@ -146,19 +147,69 @@ public:
         return halt_.contains(node_name);
     }
 
-    /** Takes an adapter's runner into the fleet, so its runs are read and stopped here. */
-    void attach(generator_runner& runner) {
+    /**
+     * @brief A runner's place in the fleet, given back when the hold ends.
+     *
+     * The fleet reads a runner through a pointer, so a runner that is destroyed while the
+     * fleet still names it is read after its end. The hold lives with the runner's owner
+     * and ends before the runner does, whatever path replaces or drops that owner.
+     */
+    class attachment final {
+    public:
+        attachment() = default;
+        attachment(const attachment&) = delete;
+        attachment& operator=(const attachment&) = delete;
+        attachment(attachment&& other) noexcept
+            : fleet_(std::exchange(other.fleet_, nullptr))
+            , runner_(std::exchange(other.runner_, nullptr)) {}
+        attachment& operator=(attachment&& other) noexcept {
+            if (this != &other) {
+                release();
+                fleet_ = std::exchange(other.fleet_, nullptr);
+                runner_ = std::exchange(other.runner_, nullptr);
+            }
+            return *this;
+        }
+        ~attachment() {
+            release();
+        }
+
+        /** Gives the runner back now; a hold that holds nothing does nothing. */
+        void release() noexcept {
+            if (fleet_ != nullptr)
+                fleet_->detach(*runner_);
+            fleet_ = nullptr;
+            runner_ = nullptr;
+        }
+
+    private:
+        friend class generator_fleet;
+        attachment(generator_fleet& fleet, generator_runner& runner)
+            : fleet_(&fleet)
+            , runner_(&runner) {}
+
+        generator_fleet* fleet_ = nullptr;
+        generator_runner* runner_ = nullptr;
+    };
+
+    /**
+     * @brief Takes an adapter's runner into the fleet, so its runs are read and stopped here.
+     *
+     * The fleet names the runner for as long as the answer lives, so the answer must not
+     * outlive the runner.
+     */
+    [[nodiscard]] attachment attach(generator_runner& runner) {
         std::lock_guard lock(mu_);
         attached_.push_back(&runner);
+        return attachment(*this, runner);
     }
 
-    /** Gives an adapter's runner back, before the runner is destroyed. */
-    void detach(generator_runner& runner) {
+private:
+    void detach(generator_runner& runner) noexcept {
         std::lock_guard lock(mu_);
         std::erase(attached_, &runner);
     }
 
-private:
     std::vector<generator_runner*> attached() const {
         std::lock_guard lock(mu_);
         return attached_;

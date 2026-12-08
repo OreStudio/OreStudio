@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:services:defect:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/detach-the-runners-a-repeated-start-replaces
+#+pr: 5517
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ A start the adapter fleet repeats leaves no runner of an earlier attempt attache
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -76,12 +76,36 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5517][#5517]] | [synthetic] Detach the runners a repeated start replaces |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The comment of start_all sits above release_adapters. | application.cpp | Accept | Moved back to start_all. |
+| 2 | A throw from the adapter's stop skips the stop of its runner. | application.cpp | Accept | Each stop has its own try. |
+| 3 | A derived start that threw part way may be started twice by the retry. | application.cpp | Decline | A feed has one derived adapter, kept only after its start returned, so a throw keeps nothing. The attempted set is read and written on the worker thread only. |
+| 4 | The attach loop reads the adapters without the lock. | application.cpp | Decline | The start and the re-read run on the one worker thread, which is the only writer. |
+| 5 | No case drives a failed start of the adapter fleet. | generator_fleet_tests.cpp | Decline | The fleet is private to the application and needs a database and a message bus. The hold that removes the fault has its own cases. |
 
 * Result
+
+The generator fleet reads a runner through a pointer. A start of the adapter
+fleet that threw after it attached its runners left them attached, and the
+start that followed destroyed them. The attach now answers a hold that the
+adapter owns, so a runner leaves the fleet when its adapter ends, on every
+path. A start also stops and releases the adapters an earlier start kept, so
+two sets never serve one adapter name.
+
+Acceptance, by line:
+
+- /A start that follows a failed one detaches and stops every adapter the
+  failed one kept./ Met, in =release_adapters=.
+- /A derived source whose start threw is attempted again by the next start./
+  Met: the throw removes the feed from the attempted set.
+- /A test fails a start after the attach, repeats it, and reads the running
+  feeds without an error./ Met in part. Two cases prove the hold: a runner
+  whose hold ended is read no more, and a hold that replaces another gives the
+  first runner back. No case drives the adapter fleet itself through a failed
+  start, because the fleet is private to the application and needs a database
+  and a message bus.

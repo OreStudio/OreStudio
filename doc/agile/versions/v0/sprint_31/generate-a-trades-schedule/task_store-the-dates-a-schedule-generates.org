@@ -171,11 +171,13 @@ via its "Verifies task" field.
 | 28 | PR 5510: the fallback catches every exception | period_date_generation.cpp | Accepted | The fallback catches =std::logic_error=, which is what the engine throws. Another exception leaves the function. No log was added: each refusal carries the text of its exception. |
 | 29 | PR 5510: the actor of the context and the token | schedule_generation_service.hpp | Accepted | The class comment states that both name one actor. |
 | 30 | PR 5510: include =<memory>=; one count per leg | period_date_generation.cpp, schedule_generation_service.cpp | Accepted | Include added; a comment states the dependency. |
+| 31 | Request, local review: a token with no user name writes no row | schedule_generation_handler.cpp | Accepted | The store refuses an empty =modified_by= where a tenant has accounts. The request context takes the actor from the user name of the token, and the test token states one. |
+| 32 | PR 5508 and 5510 carry-over: the first call of the calendar port over the bus | trading core tests | Accepted | =generate_schedules_stores_dates_with_calendars_read_over_the_bus= calls =bus_business_days= over the bus and checks the delegated token. A stand-in answers for refdata; the real refdata handler was not called. |
 |   |                 |      |          |       |
 
 * Result
 
-The task is open: four of its six steps are delivered.
+The task is open: five of its six steps are delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
   with their generated code, wiring and permissions.
@@ -191,7 +193,10 @@ The task is open: four of its six steps are delivered.
   not reach. What an earlier run stored for a leg that is now refused is
   marked stale.
 
-Not met yet: the trading-service request that calls the runner, the fixing
-dates, the triggers that mark rows stale, and the rule arm of the fixing-days
-function. No process calls the runner yet, and the port to refdata was not
-called over the bus.
+- The request =trading.v1.ops.generate_schedules=: it takes at most 1,000
+  trades, needs the permission =trading::generated_schedules:write=, and reads
+  the calendars over the bus as the caller.
+
+Not met yet: the fixing dates, the triggers that mark rows stale, and the rule
+arm of the fixing-days function. The request was not called on running
+services, and the refdata handler was not called by the trading service.

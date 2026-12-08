@@ -24,6 +24,7 @@
 #include "ores.service/messaging/step_command_stream.hpp"
 #include "ores.trading.api/messaging/blotter_protocol.hpp"
 #include "ores.trading.api/messaging/publish_operation_protocol.hpp"
+#include "ores.trading.api/messaging/schedule_generation_protocol.hpp"
 #include "ores.trading.core/messaging/activity_category_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/activity_category_registrar.hpp"
 #include "ores.trading.core/messaging/activity_type_history_provider_registrar.hpp"
@@ -124,6 +125,7 @@
 #include "ores.trading.core/messaging/return_type_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/return_type_registrar.hpp"
 #include "ores.trading.core/messaging/risk_participation_agreement_instrument_history_provider_registrar.hpp"
+#include "ores.trading.core/messaging/schedule_generation_handler.hpp"
 #include "ores.trading.core/messaging/script_calibration_registrar.hpp"
 #include "ores.trading.core/messaging/script_calibration_strike_registrar.hpp"
 #include "ores.trading.core/messaging/script_coarsening_registrar.hpp"
@@ -179,6 +181,7 @@
 #include "ores.trading.core/messaging/trade_state_registrar.hpp"
 #include "ores.trading.core/messaging/trade_summary_registrar.hpp"
 #include "ores.trading.core/service/bus_book_rules.hpp"
+#include "ores.trading.core/service/bus_business_days.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <atomic>
 #include <memory>
@@ -257,6 +260,18 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_trade_portfolio_handlers(nats, ctx, verifier));
     append(register_trade_handlers(nats, ctx, verifier));
     append(register_trade_activity_handlers(nats, ctx, verifier));
+    {
+        // Schedule generation (hand-written handler, not codegen). The engine
+        // asks refdata for the business days over the bus this process
+        // already holds, as the caller. The port has static lifetime because
+        // the handler keeps a reference to it.
+        static const service::bus_business_days calendars(nats);
+        auto sgh = std::make_shared<schedule_generation_handler>(nats, calendars, ctx, verifier);
+        subs.push_back(nats.queue_subscribe(
+            generate_schedules_request::nats_subject, queue_group, [sgh](ores::nats::message msg) {
+                sgh->generate_schedules(std::move(msg));
+            }));
+    }
     {
         // Trade operations (hand-written handler, not codegen).
         // The booking rules ask refdata for the book and the product types it

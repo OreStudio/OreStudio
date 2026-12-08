@@ -90,6 +90,7 @@ set(files
     "market_reference_tests.cpp"
     "message_codec_tests.cpp"
     "messaging_export_portfolio_codec_tests.cpp"
+    "messaging_schedule_generation_handler_tests.cpp"
     "moment_type_eventing_integration_tests.cpp"
     "option_type_eventing_integration_tests.cpp"
     "party_role_type_eventing_integration_tests.cpp"

@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: CA623FE8-C8C2-4464-995B-3595A169C91C
+:END:
+#+title: Task: Grade the health of a spot
+#+description: Market health grades curves, forward ladders and volatility surfaces, and no spot. A spot that is stale, that did not move or that jumped reads as nothing, and every object built on it inherits no fault from it. Grade each FX spot of interest, count it in the health of its asset class, and pass its grade to the objects that read it.
+#+type: task
+#+level: s1
+#+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A spot has a health as the other objects have: Market health counts it, lists it when it is not green, and the objects that read it inherit its grade.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- Each spot has measures and a grade, at least for its age, its motion and a jump out of range.
+- Market health counts the spots in FX, with a pie of their own.
+- A forward ladder or a surface that reads a spot which is not green inherits the issue, with the spot named as the source.
+- A spot that is not green opens its series page.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

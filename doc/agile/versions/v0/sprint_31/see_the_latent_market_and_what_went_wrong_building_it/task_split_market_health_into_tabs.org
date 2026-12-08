@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 626B6D24-D947-442C-9C2D-72A7A1BFAB48
+:END:
+#+title: Task: Split Market health into an overview and a tab for each asset class
+#+description: Market health draws every ring, every measure and every object on one page, which is too much to read. Give the page the tabs the other pages have: an overview of the whole market, and one tab for each asset class with one pie for each kind of object and the list of the errors of that class.
+#+type: task
+#+level: s1
+#+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Market health reads in steps: the overview answers whether the market is sound, and the tab of an asset class shows one pie for each kind of object and lists its errors.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The page uses the tab component, the tab names and the address rules of the other pages.
+- The overview states the health of the whole market and of each asset class, and each one opens its tab.
+- The tab of an asset class draws one pie for each kind of object, such as spots, forward ladders and volatility surfaces.
+- The tab of an asset class lists the errors of its objects, each with a link to the object.
+- The address names the tab, so a person can send the view.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

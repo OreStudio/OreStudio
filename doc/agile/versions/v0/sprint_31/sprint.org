@@ -94,7 +94,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] | DONE | 2026-11-29 | 2026-12-07 | A provisioned party holds a published interest rate volatility surface beside its FX surfaces, and reads both through the same calls. |
 | [[id:994FF7AD-711E-4333-A683-7AE3C35999D7][Clean up after the public history replay]] | DONE | | 2026-12-07 | The findings left when the replay of the public history merged: a surface step that still waits for a refused series, the provisioning runs not yet made on a rebuilt database, and the local check gate. |
 | [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] | DONE | 2026-12-07 | 2026-12-07 | One task per snag the surface work left: the proofs two stories still owe, a set write for a party's candidate surfaces, a fixing the store never took and the adapter never sent again, and the decay exponent as a setting a person can control. |
-| [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] | DONE | | 2026-12-08 | A companion to the market board for the produced side of the market: what each latent and derived object looks like, every error and warning of building it, a quote traced back to its inputs, and the settings that repair a fault. |
+| [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] | STARTED | | | A companion to the market board for the produced side of the market: what each latent and derived object looks like, every error and warning of building it, a quote traced back to its inputs, and the settings that repair a fault. |
 
 * Achievements
 

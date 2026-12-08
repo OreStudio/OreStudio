@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 0F7CE1E1-38FF-458C-B9F8-1B80BCD8E650
+:END:
+#+title: Task: Read the state and the checks of the latent market
+#+description: The latent market lives in the generator and nothing reads how it is doing: a latent surface that is starved, that holds an arbitrage or that no vendor view delivers looks the same as a sound one. Add a read the generator answers on request, with no store: each latent surface, each spot and curve feed and each derived source, with its state, its values now and a grade for each check, and the checks of the last hour held in memory.
+#+type: task
+#+level: s1
+#+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One read of the generator answers every latent object with its state, its values now and a grade for each check, so that a screen can state the health of the latent market with no dependence on a party or on use.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The read answers each latent FX surface, each spot feed, each curve feed and each derived volatility source.
+- Each object states the checks that apply to it, each green, amber or red with its reason: inputs present and fresh, shape free of calendar and butterfly arbitrage, values in range, motion, views that deliver, and the distance of each vendor view from the clean values.
+- The read stores nothing, and no tick carries the latent values.
+- The generator holds the checks of the last hour in memory, and the read answers them.
+- The rule of each check is a pure function with unit tests.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

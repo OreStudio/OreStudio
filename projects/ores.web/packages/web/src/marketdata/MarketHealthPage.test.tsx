@@ -38,6 +38,7 @@ const tryCurve: ProducedRef = {
     partyId: PARTY,
     name: 'TRY-TLREF',
     inUse: true,
+    series: { uri: '', provider: '' },
 };
 
 function object(over: Partial<ProducedObject>): ProducedObject {
@@ -49,6 +50,7 @@ function object(over: Partial<ProducedObject>): ProducedObject {
         publishId: 'p0000000-0000-4000-8000-000000000002',
         partyId: PARTY,
         party: 'ACMCOR',
+        series: { uri: '', provider: '' },
         asOf: '2026-12-07 00:00:00Z',
         builtAt: '2026-12-07 09:00:00Z',
         health: 'green',
@@ -310,6 +312,85 @@ describe('MarketHealthPage', () => {
         expect(html).toContain('271 more are not listed.');
         expect(html).toContain('href="/market-data/health?tab=rates&amp;health=amber"');
         expect(html).toContain('href="/market-data/health?tab=rates"');
+    });
+
+    it('draws a ring of the spots on the FX tab, whose counts list them on the tab', () => {
+        const html = render(
+            {
+                ...market,
+                healthCounts: [
+                    ...market.healthCounts,
+                    { assetClass: 'fx', kind: 'fx_spot', health: 'green', count: 70 },
+                    { assetClass: 'fx', kind: 'fx_spot', health: 'amber', count: 6 },
+                ],
+            },
+            'fx',
+        );
+
+        expect(html).toContain('Spots: 70 green, 6 amber, 0 red, 0 with no health');
+        expect(html).toContain('>6 amber</a>');
+        expect(html).toContain('<h2 class="text-sm font-medium">Spots</h2>');
+    });
+
+    it('opens the series of a spot that is not green, and of a spot a fault comes from', () => {
+        const series = {
+            uri: 'oresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=TRY',
+            provider: 'bloomberg',
+        };
+        const spot = object({
+            kind: 'fx_spot',
+            assetClass: 'fx',
+            name: 'EUR/TRY',
+            subjectId: 's0000000-0000-4000-8000-000000000009',
+            publishId: '',
+            series,
+            health: 'amber',
+            ownHealth: 'amber',
+            measures: [
+                {
+                    code: 'spot_moves',
+                    value: 0,
+                    limit: 1,
+                    sense: 'at_least',
+                    unit: 'moves',
+                    grade: 'amber',
+                    where: [],
+                    messages: [],
+                },
+            ],
+        });
+        const ladder = object({
+            kind: 'fx_forward',
+            assetClass: 'fx',
+            name: 'EUR/TRY',
+            subjectId: 'EUR/TRY',
+            publishId: 'p0000000-0000-4000-8000-000000000010',
+            health: 'amber',
+            ownHealth: 'none',
+            inherited: [
+                {
+                    source: {
+                        kind: 'fx_spot',
+                        subjectId: spot.subjectId,
+                        partyId: PARTY,
+                        name: 'EUR/TRY',
+                        inUse: true,
+                        series,
+                    },
+                    measure: 'spot_moves',
+                    grade: 'amber',
+                    chain: [],
+                },
+            ],
+        });
+        const html = render({ ...market, objects: [spot, ladder] }, 'fx');
+        const page =
+            'href="/market-data/fixings?uri=oresmd%3A%2F%2Ffx%2FEUR%3Ftype%3Dseries%26instrument%3Dfx_spot%26quote%3Drate%26ccy%3DTRY&amp;label=EUR%2FTRY&amp;provider=bloomberg"';
+
+        expect(html.split(page).length - 1).toBe(2);
+        expect(html).toContain('>Spot</td>');
+        expect(html).toContain('Moves among the newest spots');
+        expect(html).not.toContain('Never built');
     });
 
     it('names the party of each object when the list holds more than one party', () => {

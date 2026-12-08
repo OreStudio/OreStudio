@@ -5926,12 +5926,14 @@ const fr: SourceCatalogue = {
             assetClass: { fx: 'Change', rates: 'Taux d’intérêt' },
             kinds: {
                 curve: 'Courbes',
+                fx_spot: 'Cours au comptant',
                 fx_forward: 'Échelles de change à terme',
                 fx_vol_surface: 'Surfaces de volatilité de change',
                 ir_vol_surface: 'Surfaces de volatilité de taux',
             },
             kind: {
                 curve: 'Courbe',
+                fx_spot: 'Cours au comptant',
                 fx_forward: 'Échelle de change à terme',
                 fx_vol_surface: 'Surface de volatilité de change',
                 ir_vol_surface: 'Surface de volatilité de taux',
@@ -5947,8 +5949,9 @@ const fr: SourceCatalogue = {
             noneInUse: 'Aucun en usage',
             ringLabel: '{name} : {green} verts, {amber} orange, {red} rouges, {none} sans santé',
             noHealthReason:
-                "Un objet sans santé n'énonce aucune mesure propre et n'hérite d'aucun défaut de ce qu'il lit. Une échelle à terme en est un : sa santé est celle de ses courbes.",
-            countsHint: 'Un nombre ouvre la liste de son genre avec le filtre de santé.',
+                "Un objet sans santé n'énonce aucune mesure propre et n'hérite d'aucun défaut de ce qu'il lit. Une échelle à terme en est un : sa santé est celle de ses courbes et de ses cours au comptant.",
+            countsHint:
+                'Un nombre ouvre la liste de son genre avec le filtre de santé. Un nombre des cours au comptant les liste ci-dessous.',
             views: 'Vues de la santé du marché',
             overview: 'Vue d’ensemble',
             overviewHint:
@@ -6068,6 +6071,11 @@ const fr: SourceCatalogue = {
                 repricing_error_worst: 'Pire erreur de réévaluation',
                 search_converged: 'Recherche convergée',
                 shapes_without_information: 'Formes sans information',
+                spot_observed: 'Cours au comptant observé',
+                spot_positive: 'Dernier cours au comptant positif',
+                spot_age_hours: 'Âge du dernier cours au comptant',
+                spot_moves: 'Mouvements parmi les derniers cours au comptant',
+                spot_jump_worst: 'Cours récent le plus éloigné de la médiane',
             },
         },
         readiness: {

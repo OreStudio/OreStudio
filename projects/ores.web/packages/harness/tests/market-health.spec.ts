@@ -62,6 +62,7 @@ test('the name of an asset class opens its tab, with a ring for each kind and it
 
     await page.getByRole('tab', { name: 'FX' }).click();
     await expect(page).toHaveURL(/\/market-data\/health\?tab=fx$/);
+    await expect(page.getByRole('img', { name: /^Spots: \d+ green/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /^Forward ladders: / })).toBeVisible();
     await expect(page.getByRole('img', { name: /^FX volatility surfaces: / })).toBeVisible();
 
@@ -134,4 +135,15 @@ test('the lists of surfaces draw the Health column', async ({ page }) => {
     await expect(page.getByRole('columnheader', { name: 'Health' })).toBeVisible();
     await page.goto('/market-data/published-ir-surfaces');
     await expect(page.getByRole('columnheader', { name: 'Health' })).toBeVisible();
+});
+
+test('a spot of the FX tab opens the page of its series', async ({ page }) => {
+    await page.goto('/market-data/health?tab=fx&health=green');
+    await expect(page.getByText('Showing: Green')).toBeVisible();
+    const row = page.getByRole('row').filter({
+        has: page.getByRole('cell', { name: 'Spot', exact: true }),
+    });
+    await expect(row.first()).toBeVisible({ timeout: 30_000 });
+    await row.first().getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/market-data\/fixings\?uri=.*fx_spot/);
 });

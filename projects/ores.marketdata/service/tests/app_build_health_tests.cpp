@@ -17,6 +17,7 @@
  */
 #include "ores.marketdata.service/app/build_health.hpp"
 #include <algorithm>
+#include <chrono>
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 #include <vector>
@@ -215,4 +216,120 @@ TEST_CASE("a violation makes an interest rate surface red", build_health_tags) {
 
     CHECK(health.grade == health_grade::red);
     CHECK(measure_named(health, "arbitrage").where == std::vector<std::string>{"1Y x 5Y"});
+}
+
+namespace {
+
+using ores::marketdata::service::app::spot_health;
+using ores::marketdata::service::app::spot_tick;
+
+const std::chrono::system_clock::time_point spot_now{std::chrono::hours{1000}};
+
+/**
+ * The newest observations of a spot, the newest first and a second apart. The
+ * values are given the newest first.
+ */
+std::vector<spot_tick> spot_ticks(const std::vector<double>& values,
+                                  std::chrono::seconds age_of_newest = std::chrono::seconds{2}) {
+    std::vector<spot_tick> ticks;
+    auto at = spot_now - age_of_newest;
+    for (const auto value : values) {
+        ticks.push_back({.at = at, .value = value});
+        at -= std::chrono::seconds{1};
+    }
+    return ticks;
+}
+
+}
+
+TEST_CASE("a spot that is fresh, moves and stays near its median is green", build_health_tags) {
+    const auto ticks = spot_ticks({1.1602, 1.1601, 1.1603, 1.1600, 1.1604, 1.1602});
+    const auto health = spot_health(ticks, spot_now);
+
+    CHECK(health.grade == health_grade::green);
+    CHECK(measure_named(health, "spot_age_hours").grade == health_grade::green);
+    CHECK(measure_named(health, "spot_moves").value == 5.0);
+    CHECK(measure_named(health, "spot_jump_worst").grade == health_grade::green);
+}
+
+TEST_CASE("a spot with no observation is red, and states no other measure", build_health_tags) {
+    const auto health = spot_health({}, spot_now);
+
+    CHECK(health.grade == health_grade::red);
+    REQUIRE(health.measures.size() == 1);
+    CHECK(health.measures.front().code == "spot_observed");
+}
+
+TEST_CASE("a spot whose latest value is not a positive number is red", build_health_tags) {
+    const auto ticks = spot_ticks({0.0, 1.1601, 1.1603});
+    const auto health = spot_health(ticks, spot_now);
+
+    CHECK(health.grade == health_grade::red);
+    CHECK(measure_named(health, "spot_positive").grade == health_grade::red);
+}
+
+TEST_CASE("a spot whose latest observation is old is amber", build_health_tags) {
+    const auto ticks = spot_ticks({1.1602, 1.1601, 1.1603}, std::chrono::hours{96});
+    const auto health = spot_health(ticks, spot_now);
+
+    CHECK(health.grade == health_grade::amber);
+    const auto& age = measure_named(health, "spot_age_hours");
+    CHECK(age.grade == health_grade::amber);
+    CHECK(age.value == 96.0);
+    CHECK(age.limit == 72.0);
+}
+
+TEST_CASE("a spot whose newest observations state one value is amber", build_health_tags) {
+    const auto ticks = spot_ticks({1.16, 1.16, 1.16, 1.16, 1.16, 1.17});
+    const auto health = spot_health(ticks, spot_now, {.motion_window = 5});
+
+    CHECK(health.grade == health_grade::amber);
+    CHECK(measure_named(health, "spot_moves").value == 0.0);
+    CHECK(measure_named(health, "spot_moves").grade == health_grade::amber);
+}
+
+TEST_CASE("a spot with too few observations to show it stood still states no motion",
+          build_health_tags) {
+    const auto ticks = spot_ticks({1.16, 1.16, 1.16});
+    const auto health = spot_health(ticks, spot_now);
+
+    CHECK(health.grade == health_grade::green);
+    CHECK(std::ranges::none_of(health.measures,
+                               [](const build_measure& m) { return m.code == "spot_moves"; }));
+}
+
+TEST_CASE("a recent observation far from the median of a spot is amber", build_health_tags) {
+    const auto ticks = spot_ticks({1.1602, 1.2500, 1.1603, 1.1600, 1.1604, 1.1602, 1.1601, 1.1603});
+    const auto health = spot_health(ticks, spot_now);
+
+    CHECK(health.grade == health_grade::amber);
+    const auto& jump = measure_named(health, "spot_jump_worst");
+    CHECK(jump.grade == health_grade::amber);
+    CHECK(jump.value > 0.07);
+}
+
+TEST_CASE("an old observation far from the median of a spot is no jump", build_health_tags) {
+    const auto ticks = spot_ticks({1.1602, 1.1601, 1.1603, 1.1600, 1.1604, 1.1602, 1.2500, 1.1603});
+    const auto health = spot_health(ticks, spot_now);
+
+    CHECK(measure_named(health, "spot_jump_worst").grade == health_grade::green);
+}
+
+TEST_CASE("a spot observed two days ago, as after a weekend, is not old", build_health_tags) {
+    const auto ticks = spot_ticks({1.1602, 1.1601, 1.1603}, std::chrono::hours{50});
+
+    CHECK(measure_named(spot_health(ticks, spot_now), "spot_age_hours").grade ==
+          health_grade::green);
+}
+
+TEST_CASE("a spot that trends within the limit across its observations is no jump",
+          build_health_tags) {
+    std::vector<double> values;
+    for (int i = 0; i < 60; ++i)
+        values.push_back(1.20 - 0.0005 * i);
+    const auto health = spot_health(spot_ticks(values), spot_now);
+
+    const auto& jump = measure_named(health, "spot_jump_worst");
+    CHECK(jump.grade == health_grade::green);
+    CHECK(jump.value > 0.01);
 }

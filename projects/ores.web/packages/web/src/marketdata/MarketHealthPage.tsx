@@ -84,11 +84,12 @@ function tabOf(assetClass: ProducedAssetClass, health: ProducedHealth | '' = '')
 
 /** The kinds of each asset class, and the list that holds each kind. */
 const KINDS: Readonly<Record<ProducedAssetClass, readonly ProducedKind[]>> = {
-    fx: ['fx_forward', 'fx_vol_surface'],
+    fx: ['fx_spot', 'fx_forward', 'fx_vol_surface'],
     rates: ['curve', 'ir_vol_surface'],
 };
 
-const LIST_OF: Readonly<Record<ProducedKind, string>> = {
+/** The list that holds each kind. The spots have none: the tab lists them. */
+const LIST_OF: Readonly<Partial<Record<ProducedKind, string>>> = {
     curve: PATHS.publishedCurves,
     fx_forward: PATHS.fxForwards,
     fx_vol_surface: PATHS.publishedSurfaces,
@@ -108,10 +109,17 @@ function worstOf(counts: HealthCounts): ProducedHealth {
 
 /**
  * The list of a kind with one health selected. The forward ladders have no list:
- * their screen draws one pair, so a count opens it as it is.
+ * their screen draws one pair, so a count opens it as it is. A kind with no
+ * screen of its own is listed on the tab of its asset class.
  */
-function listOfHealth(kind: ProducedKind, health: ProducedHealth): string {
-    return kind === 'fx_forward' ? LIST_OF[kind] : `${LIST_OF[kind]}?f.health=${health}`;
+function listOfHealth(
+    assetClass: ProducedAssetClass,
+    kind: ProducedKind,
+    health: ProducedHealth,
+): string {
+    const list = LIST_OF[kind];
+    if (list === undefined) return tabOf(assetClass, health);
+    return kind === 'fx_forward' ? list : `${list}?f.health=${health}`;
 }
 
 /**
@@ -320,7 +328,10 @@ function AssetClassHealth({
                                 to={LIST_OF[kind]}
                                 counts={ofKind}
                             >
-                                <CountLine counts={ofKind} to={(one) => listOfHealth(kind, one)} />
+                                <CountLine
+                                    counts={ofKind}
+                                    to={(one) => listOfHealth(assetClass, kind, one)}
+                                />
                             </Ring>
                         );
                     })}
@@ -347,7 +358,7 @@ function Ring({
 }: {
     readonly name: string;
     /** Where the name leads: the tab or the list of the set. A set with none is not a link. */
-    readonly to?: string;
+    readonly to?: string | undefined;
     readonly counts: HealthCounts;
     readonly children: ReactNode;
 }): ReactNode {
@@ -616,7 +627,8 @@ function Objects({
 /**
  * One object: what it is, its health, the measures it is not green on, and whose
  * fault each is. An object with no set in use has no page, so its name is not a
- * link, and the line states why its last build moved no set.
+ * link, and the line states why its last build moved no set. A spot is observed
+ * and not built, so it states no set and opens the page of its series.
  */
 function ObjectRow({
     one,
@@ -646,7 +658,7 @@ function ObjectRow({
     return (
         <tr>
             <td className="py-2 pr-4">
-                {one.publishId === '' ? (
+                {one.publishId === '' && one.kind !== 'fx_spot' ? (
                     <>
                         <span>{one.name}</span>
                         <p className="text-xs text-ink-muted">

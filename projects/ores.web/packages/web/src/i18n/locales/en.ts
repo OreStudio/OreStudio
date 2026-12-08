@@ -5853,12 +5853,14 @@ export const en: SourceCatalogue = {
             assetClass: { fx: 'FX', rates: 'Interest rates' },
             kinds: {
                 curve: 'Curves',
+                fx_spot: 'Spots',
                 fx_forward: 'Forward ladders',
                 fx_vol_surface: 'FX volatility surfaces',
                 ir_vol_surface: 'Interest rate volatility surfaces',
             },
             kind: {
                 curve: 'Curve',
+                fx_spot: 'Spot',
                 fx_forward: 'Forward ladder',
                 fx_vol_surface: 'FX volatility surface',
                 ir_vol_surface: 'Interest rate volatility surface',
@@ -5874,8 +5876,9 @@ export const en: SourceCatalogue = {
             noneInUse: 'None in use',
             ringLabel: '{name}: {green} green, {amber} amber, {red} red, {none} with no health',
             noHealthReason:
-                'An object with no health states no measure of its own and takes no fault from what it reads. A forward ladder is one: its health is the health of its curves.',
-            countsHint: 'A count opens the list of its kind with the health filter set.',
+                'An object with no health states no measure of its own and takes no fault from what it reads. A forward ladder is one: its health is the health of its curves and its spots.',
+            countsHint:
+                'A count opens the list of its kind with the health filter set. A count of the spots lists them below.',
             views: 'Views of market health',
             overview: 'Overview',
             overviewHint:
@@ -5990,6 +5993,11 @@ export const en: SourceCatalogue = {
                 repricing_error_worst: 'Worst repricing error',
                 search_converged: 'Search converged',
                 shapes_without_information: 'Shapes without information',
+                spot_observed: 'Spot observed',
+                spot_positive: 'Latest spot is a positive number',
+                spot_age_hours: 'Age of the latest spot',
+                spot_moves: 'Moves among the newest spots',
+                spot_jump_worst: 'Farthest recent spot from the median',
             },
         },
         readiness: {

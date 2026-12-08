@@ -117,6 +117,11 @@ export interface ProducedSeries {
      * @brief The address of the series.
      */
     uri: string;
+    /**
+     * @brief The provider of the series, which tells apart the series of one address. Empty
+     * where the read does not state it.
+     */
+    provider: string;
 }
 
 /**
@@ -135,6 +140,10 @@ export interface ProducedObjectRef {
      * @brief Whether the object has a set in use. An input with none makes its readers red.
      */
     in_use: boolean;
+    /**
+     * @brief The series of the object, stated for a spot, whose page is the page of its series.
+     */
+    series: ProducedSeries;
 }
 
 /**
@@ -162,7 +171,7 @@ export interface ProducedInheritedIssue {
  */
 export interface ProducedObject {
     /**
-     * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+     * @brief `curve`, `fx_forward`, `fx_vol_surface`, `ir_vol_surface` or `fx_spot`.
      */
     kind: string;
     /**

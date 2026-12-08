@@ -577,8 +577,6 @@ private:
         return out;
     }
 
-    // Builds and starts every adapter before any is kept, so a failed start leaves none running.
-    // A source an operator stopped is built and kept, but not started.
     /**
      * @brief Stops every adapter the fleet keeps and gives its runner back.
      *
@@ -596,13 +594,20 @@ private:
             one.held.release();
             try {
                 one.adapter->stop();
-                one.runner->stop_all();
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), warn) << "An adapter did not stop cleanly: " << e.what();
+            }
+            // The runner stops whatever the adapter's stop did, so no generator outlives it.
+            try {
+                one.runner->stop_all();
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn) << "A runner did not stop cleanly: " << e.what();
             }
         }
     }
 
+    // Builds and starts every adapter before any is kept, so a failed start leaves none running.
+    // A source an operator stopped is built and kept, but not started.
     void start_all(const std::vector<ores::marketdata::domain::feed>& sources) {
         release_adapters();
         // The simulated fixing publisher reads each pair's cut and the days the market holds.

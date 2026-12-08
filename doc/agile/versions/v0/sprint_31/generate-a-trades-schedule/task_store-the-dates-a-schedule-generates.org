@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-dates-a-schedule-generates
-#+pr: 5535
+#+pr: 5539
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -91,7 +91,11 @@ The work is several pull requests, each a unit that is checked alone.
    states a fixing schedule by rule. Not done: a change to a leg does not mark
    its fixing dates stale; step 9 holds this.
 8. The rule arm of =ores_trading_swap_fixing_days_fn= read from the generated
-   dates.
+   dates. Delivered for the leg that states no fixing schedule, which is every
+   floating leg of the reference tenant: its days are the generated dates of
+   kind =fixing_dates=. =schedule_kind= says =generated=, or why there is no
+   day: =not_generated= or =stale=. A leg that states a fixing schedule by
+   rule still answers =rules= with no day, because the engine refuses it.
 9. The mark on a generated schedule when a calendar it read changes. A
    generated schedule does not store its calendar; the stated schedule does,
    as an expression.
@@ -120,6 +124,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Floating swap legs the fixing-days function answers, before the generated arm | 0 of 490 | =ores_trading_swap_fixing_days_fn= over every floating swap leg of the environment database, all tenants | 10313e780a |
+| The same, after: =not_generated= / =generated= / =stale= | 478 / 9 / 3 | same | working tree on 10313e780a |
 |      |       |         |        |
 
 * Notes
@@ -154,6 +160,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5539][#5539]] | [sql] Answer the fixing days of a leg from its generated dates |
 | [[https://github.com/OreStudio/OreStudio/pull/5535][#5535]] | [trading] Generate and store the fixing dates of floating legs |
 | [[https://github.com/OreStudio/OreStudio/pull/5522][#5522]] | [trading] Mark a generated schedule stale when its schedule changes |
 | [[https://github.com/OreStudio/OreStudio/pull/5512][#5512]] | [trading] Add the request that generates the schedules of trades |
@@ -217,11 +224,15 @@ via its "Verifies task" field.
 | 49 | PR 5535: =index_of= is a generic name | =fixing_date_generation.cpp= | Accepted | Renamed =position_of=. |
 | 50 | PR 5535: state that period dates are stored when fixing dates are refused | =schedule_generation_service.hpp= | Not changed | The header of the service states it. |
 | 51 | PR 5535: test the paging of the list | =bus_index_conventions.hpp= | Accepted | The loop is =all_pages=, tested with a list longer than a page, one of exact pages and an empty one. The bus call itself is still not run. |
+| 52 | PR 5539: the as-of branch has no test | =trading_fixing_days_test.sql= | Accepted | Two cases: as of now a leg answers its generated days, and as of a time before the trade it has no row. |
+| 53 | PR 5539: say that a generated schedule and its dates are written together | =trading_fixing_days_functions_create.sql= | Accepted | |
+| 54 | PR 5539: cast =schedule_kind= to text in the union | =trading_fixing_days_functions_create.sql= | Declined | The column is text. |
+| 55 | PR 5539: order the series case and explain the count of five | =trading_fixing_days_test.sql= | Accepted | |
 |   |                 |      |          |       |
 
 * Result
 
-The task is open: seven of its nine steps are delivered.
+The task is open: eight of its nine steps are delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
   with their generated code, wiring and permissions.
@@ -249,7 +260,10 @@ The task is open: seven of its nine steps are delivered.
   stored for a leg, of a kind the new run does not generate for it, is marked
   stale.
 
-Not met yet: the rule arm of the fixing-days function, and the mark when a
-calendar or a leg changes. The request was not called on running services,
+- The fixing-days function answers a leg that states no fixing schedule from
+  its generated fixing dates. Before, such a leg had no row.
+
+Not met yet: the mark when a calendar or a leg changes, and the days of a leg
+that states a fixing schedule by rule. The request was not called on running services,
 and no refdata handler was called by the trading service: the tests use
 stand-ins for the calendars and the index conventions.

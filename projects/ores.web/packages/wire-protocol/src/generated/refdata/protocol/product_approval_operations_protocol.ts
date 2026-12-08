@@ -36,6 +36,15 @@ import type { Result } from '../../../utility/protocol.js';
 export interface BookProductApproval {
     book_id: string;
     allowed_product_types: string[] | null;
+    /**
+     * @brief The set the book inherits from the level above it: its desk where it
+     * names one, else its party.
+     *
+     * Absent and empty read as they do for the book's own set. A book that states a
+     * set narrows this one, so a caller that draws what the book may still take
+     * reads it here: a type the book dropped is in this set and not in its own.
+     */
+    inherited_product_types: string[] | null;
 }
 
 /**

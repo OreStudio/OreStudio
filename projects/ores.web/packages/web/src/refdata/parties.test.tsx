@@ -19,7 +19,7 @@
  *
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QueryClient } from '@tanstack/react-query';
 import { Route } from 'react-router';
 import type { RecordRow } from '../api/client.js';
@@ -29,6 +29,17 @@ import { PartiesPage, PartyPage, TabPane } from './parties.js';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FIRST_PAGE, pageKey } from './RecordList.js';
 import { accessOf, renderRecords, resourceView } from './testSupport.js';
+
+const acting = vi.hoisted(() => ({ party: undefined as string | undefined }));
+
+vi.mock('../session/SessionProvider.js', async (original) => ({
+    ...(await original<typeof import('../session/SessionProvider.js')>()),
+    useActingPartyId: () => acting.party,
+}));
+
+afterEach(() => {
+    acting.party = undefined;
+});
 
 /**
  * The party screens, rendered from a seeded query cache. They read what a
@@ -49,6 +60,7 @@ const REGISTRY = [
     resourceView('party-countries', ['party_id', 'country_alpha2_code'], { versioned: false }),
     resourceView('party-currencies', ['party_id', 'currency_iso_code'], { versioned: false }),
     resourceView('party-counterparties', ['party_id', 'counterparty_id'], { versioned: false }),
+    resourceView('party-product-types', ['party_id', 'product_type_code'], { versioned: false }),
     resourceView('business-units', ['id']),
 ];
 
@@ -60,6 +72,7 @@ const PART_READS = [
     'party_currencies',
     'business_units',
     'party_counterparties',
+    'party_product_types',
 ].map((name) => `refdata::${name}:read`);
 
 const party: RecordRow = {
@@ -76,6 +89,7 @@ const party: RecordRow = {
     status: 'Active',
     image_id: null,
     is_registration_default: false,
+    restricts_product_types: false,
     modified_by: 'priya',
     performed_by: 'priya',
     change_reason_code: 'common.rectification',
@@ -559,5 +573,117 @@ describe('a party page', () => {
 
         expect(words).toContain('Add');
         expect(words).toContain('Edit');
+    });
+});
+
+/** The product type catalogue the approvals panel names its codes from. */
+const CATALOGUE = [
+    { code: 'FxForward', name: 'FX forward' },
+    { code: 'FxOption', name: 'FX option' },
+    { code: 'Swap', name: 'Interest rate swap' },
+];
+
+describe('the market approvals tab', () => {
+    const tab = (options: {
+        readonly restricts: boolean;
+        readonly set?: readonly string[];
+        readonly codes?: readonly string[];
+    }): string =>
+        page(
+            `/refdata/parties/${ID}?tab=approvals`,
+            [
+                'refdata::parties:read',
+                'refdata::party_product_types:read',
+                ...(options.codes ?? []),
+            ],
+            (client) => {
+                client.setQueryData(['records', 'parties', 'key', ID], {
+                    ...party,
+                    restricts_product_types: options.restricts,
+                });
+                client.setQueryData(
+                    ['records', 'party-product-types'],
+                    (options.set ?? []).map((code) => ({
+                        version: 1,
+                        party_id: ID,
+                        product_type_code: code,
+                    })),
+                );
+                client.setQueryData(['product-types'], CATALOGUE);
+            },
+        );
+
+    it('[RS-PAGE-09] is a tab of the party, and its address draws the set', () => {
+        const words = textOf(tab({ restricts: false }));
+
+        expect(words).toContain('Market approvals');
+        expect(words).toContain('This party permits every product type the catalogue holds.');
+    });
+
+    it('[RS-PAGE-07] draws a party that states no set as permitting every type, with no rows', () => {
+        const words = textOf(tab({ restricts: false }));
+
+        expect(words).toContain('This party permits every product type the catalogue holds.');
+        expect(words).not.toContain('Interest rate swap');
+    });
+
+    it('[RS-PAGE-07] draws an empty stated set as permitting nothing, not as permitting all', () => {
+        const words = textOf(tab({ restricts: true }));
+
+        expect(words).toContain('This party permits nothing.');
+    });
+
+    it('[RS-RELATED-02] lists the stated set by code and name, in code order', () => {
+        const words = textOf(tab({ restricts: true, set: ['Swap', 'FxForward'] }));
+
+        expect(words).toContain('This party permits only the product types listed here.');
+        expect(words).toContain('FxForward');
+        expect(words).toContain('FX forward');
+        expect(words).toContain('Interest rate swap');
+        // The set reads by its codes, so a person finds a type the same way twice.
+        expect(words.indexOf('FxForward')).toBeLessThan(words.indexOf('Swap'));
+    });
+
+    it('[RS-FEEDBACK-02] offers Change to a person who may write the flag and the set', () => {
+        const words = textOf(
+            tab({
+                restricts: false,
+                codes: ['refdata::parties:write', 'refdata::party_product_types:write'],
+            }),
+        );
+
+        expect(words).toContain('Change');
+    });
+
+    it('[RS-FEEDBACK-02] offers no Change to a reader, and names what is missing', () => {
+        const words = textOf(tab({ restricts: false }));
+
+        expect(words).not.toContain('Change');
+        expect(words).toContain('Read only');
+    });
+
+    it('[RS-PAGE-07] draws the set of the party the session acts in', () => {
+        acting.party = ID;
+        const words = textOf(tab({ restricts: true, set: ['Swap'] }));
+
+        expect(words).toContain('This party permits only the product types listed here.');
+        expect(words).toContain('Interest rate swap');
+    });
+
+    it('[RS-PAGE-07] says a set of another party cannot be read here, not that it permits nothing', () => {
+        // The session reads no row of a party it does not act in, so the set
+        // arrives empty whatever the party states.
+        acting.party = PARENT;
+        const words = textOf(
+            tab({
+                restricts: true,
+                codes: ['refdata::parties:write', 'refdata::party_product_types:write'],
+            }),
+        );
+
+        expect(words).toContain('Market approvals');
+        expect(words).toContain('this session does not act in Acme UK Limited');
+        expect(words).not.toContain('This party permits nothing.');
+        expect(words).not.toContain('Change');
     });
 });

@@ -29,6 +29,8 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RecordRow } from '../api/client.js';
 import { api } from '../api/client.js';
+import { productApprovals } from '../api/productApprovals.js';
+import { productPath } from '../api/products.js';
 import { useHolds } from '../access/holds.js';
 import { actorPathFor } from '../access/PeoplePage.js';
 import { useActorPictures, usePeopleDirectory } from '../access/PersonRef.js';
@@ -38,6 +40,7 @@ import { useEntityChanges } from '../events/useEntityChanges.js';
 import { useLoadState } from '../events/useLoadState.js';
 import { RefreshButton } from '../ui/RefreshButton.js';
 import { useChangedRows } from './changedRows.js';
+import { useActingPartyId } from '../session/SessionProvider.js';
 import { Button, Notice } from '../ui/Primitives.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Flag, FlaggedCode } from '../images/flags.js';
@@ -46,10 +49,13 @@ import { PATHS } from '../shell/paths.js';
 import { WorkflowMenu } from '../shell/WorkflowMenu.js';
 import { imageUrl } from '../ui/Images.js';
 import { mailtoLink, webLink } from '../ui/links.js';
+import { ProductSetPanel, writeProductSet } from './ProductSetPanel.js';
 import { RecordList, useRecordSource } from './RecordList.js';
+import { useRecordStore } from './store.js';
 import {
     ClassifiedValue,
     LinkPanel,
+    markStale,
     PartsPanel,
     RecordDetails,
     RecordDialog,
@@ -68,6 +74,10 @@ const PARTIES = 'parties';
 const IDENTIFIERS = 'party-identifiers';
 const CONTACTS = 'party-contacts';
 const UNITS = 'business-units';
+const APPROVALS = 'party-product-types';
+
+/** Why an approval changes: the person corrected what the record states. */
+const RECTIFICATION = 'common.rectification';
 
 /** The address of a party's page. */
 export function partyPath(id: string): string {
@@ -454,6 +464,7 @@ function partyWatches(row: RecordRow): readonly WatchedEntity[] {
         { component: 'refdata', entity: 'party_countries', record: { party_id: id } },
         { component: 'refdata', entity: 'party_currencies', record: { party_id: id } },
         { component: 'refdata', entity: 'party_counterparties', record: { party_id: id } },
+        { component: 'refdata', entity: 'party_product_types', record: { party_id: id } },
     ];
 }
 
@@ -472,6 +483,8 @@ function partyQueries(id: string): readonly (readonly string[])[] {
         ['records', 'party-countries', id],
         ['records', 'party-currencies', id],
         ['records', 'party-counterparties', id],
+        ['records', APPROVALS],
+        ['product-types'],
         ['timeline', 'party', id],
     ];
 }
@@ -647,6 +660,110 @@ function UnitsTab({ partyId }: { readonly partyId: string }): ReactNode {
     );
 }
 
+/**
+ * The product types the party permits, which every desk and book of the party
+ * narrows in turn. The set is staged: /Change/ opens it, and /Save/ writes the
+ * party's state and its set together.
+ */
+function ApprovalsTab({
+    row,
+    partyId,
+}: {
+    readonly row: RecordRow;
+    readonly partyId: string;
+}): ReactNode {
+    const { t } = useTranslation();
+    const store = useRecordStore();
+    const queries = useQueryClient();
+    const mayWriteParty = useRecordPermissions(PARTIES).write;
+    const mayWriteSet = useRecordPermissions(APPROVALS).write;
+    const sets = useRecords(APPROVALS);
+    const rows = (sets.data ?? []).filter((row) => show(row['party_id']) === partyId);
+    const catalogue = useQuery({
+        queryKey: ['product-types'],
+        queryFn: productApprovals.productTypes,
+    });
+    const restricts = show(row['restricts_product_types']) === 'true';
+    const acting = useActingPartyId();
+
+    // A session reads the set of the party it acts in and no other, so the rows
+    // of another party are absent and not empty: the panel says so and does not
+    // draw a party that states a set as one that permits nothing.
+    if (acting !== undefined && acting !== partyId) {
+        return (
+            <section className="rounded-md border border-line">
+                <header className="border-b border-line px-4 py-2">
+                    <h3 className="text-sm font-medium">{t('refdata.parties.approvals.title')}</h3>
+                </header>
+                <div className="space-y-3 px-4 py-3">
+                    <p className="text-sm text-ink-muted">{t('refdata.parties.approvals.lead')}</p>
+                    <Notice>
+                        {t('refdata.parties.approvals.otherParty', {
+                            name: show(row['full_name']),
+                        })}
+                    </Notice>
+                </div>
+            </section>
+        );
+    }
+
+    if (catalogue.isPending) {
+        return (
+            <p className="text-sm text-ink-muted" role="status">
+                {t('common.loading')}
+            </p>
+        );
+    }
+    if (catalogue.isError) {
+        return <Notice tone="error">{catalogue.error.message}</Notice>;
+    }
+    if (sets.isError) {
+        return <Notice tone="error">{sets.error.message}</Notice>;
+    }
+
+    return (
+        <ProductSetPanel
+            title={t('refdata.parties.approvals.title')}
+            lead={t('refdata.parties.approvals.lead')}
+            catalogue={catalogue.data}
+            rows={rows}
+            childField="product_type_code"
+            restricts={restricts}
+            mayWrite={mayWriteParty && mayWriteSet}
+            words={{
+                all: t('refdata.parties.approvals.all'),
+                set: t('refdata.parties.approvals.set'),
+            }}
+            pathOf={productPath}
+            empty={t('refdata.parties.approvals.empty')}
+            hint={t('refdata.parties.approvals.hint')}
+            onSave={async (change) => {
+                await writeProductSet(store, {
+                    junction: APPROVALS,
+                    parentField: 'party_id',
+                    parent: partyId,
+                    childField: 'product_type_code',
+                    reason: { reasonCode: RECTIFICATION, commentary: '' },
+                    change,
+                    flipsFlag: change.restrict !== restricts,
+                    writeFlag: async () => {
+                        await store.save(PARTIES, {
+                            write: { ...row, restricts_product_types: change.restrict },
+                            version: row.version,
+                            reasonCode: RECTIFICATION,
+                            commentary: '',
+                        });
+                    },
+                });
+                markStale(queries, [
+                    ['records', APPROVALS],
+                    ['records', PARTIES, 'key', partyId],
+                ]);
+            }}
+        />
+    );
+}
+
 function PartyBody({ row }: { readonly row: RecordRow }): ReactNode {
     const { t } = useTranslation();
     const id = show(row['id']);
@@ -665,6 +782,7 @@ function PartyBody({ row }: { readonly row: RecordRow }): ReactNode {
             ...(mayRead('party-countries') || mayRead('party-currencies') ? ['memberships'] : []),
             ...(mayRead(UNITS) ? ['centres'] : []),
             ...(mayRead('party-counterparties') ? ['counterparties'] : []),
+            ...(mayRead(APPROVALS) ? ['approvals'] : []),
             'history',
         ],
     });
@@ -723,6 +841,7 @@ function PartyBody({ row }: { readonly row: RecordRow }): ReactNode {
             {pane('memberships', <Memberships partyId={id} />)}
             {pane('centres', <UnitsTab partyId={id} />)}
             {pane('counterparties', <TradingCounterparties partyId={id} />)}
+            {pane('approvals', <ApprovalsTab row={row} partyId={id} />)}
             {pane(
                 'history',
                 <PartyHistory

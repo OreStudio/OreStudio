@@ -4592,6 +4592,25 @@ export const en: SourceCatalogue = {
     },
 
     trading: {
+        product: {
+            title: 'Product',
+            notFound: 'The catalogue holds no such product, or it cannot be described.',
+            back: 'Back to trading',
+            code: 'Code',
+            name: 'Name',
+            construction: 'Construction',
+            element: 'ORE element',
+            fields: 'What its form asks for',
+            noFields: 'The catalogue states no fields for this product.',
+            showing: '{first}–{last} of {total}',
+            field: 'Field',
+            type: 'Type',
+            default: 'Default',
+            means: 'What it means',
+            required: 'required',
+            inputs: 'Script inputs',
+            forms: 'Forms',
+        },
         area: {
             title: 'Trading',
             lead: 'The trades a desk reads and writes, and the books they sit in.',
@@ -4896,6 +4915,20 @@ export const en: SourceCatalogue = {
             costCenter: 'Cost centre',
             glAccount: 'GL account',
             notFound: 'No book has that id.',
+            productTypes: {
+                title: 'Product types',
+                lead: 'What this book may carry. It follows its parent until it states a set of its own.',
+                levelParty: 'its party',
+                levelDesk: 'its desk',
+                permittedByParty: 'Party permits',
+                permittedByDesk: 'Desk permits',
+                carried: 'This book carries',
+                follows: 'This book follows {level} and carries every type it permits.',
+                narrows: 'This book narrows what {level} permits.',
+                empty: 'This book carries no product type, so it may book none.',
+                none: 'This book can carry none, because {level} permits no product type.',
+                hint: 'The table lists only the types {level} permits, so a type outside the approval cannot be added here. A wider set is refused by the database and named under this panel.',
+            },
             backToRefdata: 'Back to reference data',
         },
         crumbs: 'Breadcrumb',
@@ -5169,7 +5202,6 @@ export const en: SourceCatalogue = {
             chooseAll: 'Choose every row',
             clearSearch: 'Clear the search',
             retry: 'Retry',
-            showing: '{first}–{last} of {total}',
             refreshing: '{first}–{last} of {total}, refreshing…',
             required: 'This is required.',
             invalidValue: 'This is not a valid value.',
@@ -5184,7 +5216,37 @@ export const en: SourceCatalogue = {
             modifiedFor: '{modified} for {performed}',
             delete: 'Delete',
             deleteTitle: 'Delete {code}?',
+            showing: '{first}–{last} of {total}',
             removeLink: 'Remove',
+            productSet: {
+                productType: 'Product type',
+                name: 'Name',
+                yes: 'yes',
+                carried: 'Carries',
+                change: 'Change',
+                save: 'Save',
+                discard: 'Discard',
+                add: 'Add',
+                remove: 'Remove',
+                choose: 'Choose a product type',
+                state: 'The set it states',
+                cannotSave: 'The set was not saved.',
+                refusal: {
+                    deskPermits:
+                        'A desk of this party permits {type}, so the party cannot drop it. Take it out of the desk first.',
+                    bookCarries:
+                        'A book of this party carries {type}, so the party cannot drop it. Take it out of the book first.',
+                    deskOutside:
+                        'A desk of this party permits {type}, which this set does not hold. Add it, or take it out of the desk first.',
+                    bookOutside:
+                        'A book of this party carries {type}, which this set does not hold. Add it, or take it out of the book first.',
+                    outsideInherited:
+                        'This book cannot carry {type}. The set it inherits permits only: {set}.',
+                    inheritsNothing:
+                        'This book cannot carry {type}. The set it inherits permits nothing.',
+                },
+                showing: '{first}–{last} of {total}',
+            },
             tabs: {
                 details: 'Details',
                 history: 'History',
@@ -5199,6 +5261,7 @@ export const en: SourceCatalogue = {
                 identifiers: 'Identifiers',
                 contacts: 'Contacts',
                 memberships: 'Memberships',
+                approvals: 'Market approvals',
                 centres: 'Business centres',
                 counterparties: 'Counterparties',
                 calibration: 'Calibration',
@@ -5661,6 +5724,16 @@ export const en: SourceCatalogue = {
             editTitle: 'Edit {name}',
             identifiersLead:
                 'The schemes this party is known by. Changing a value retires the old one and records the new one.',
+            approvals: {
+                title: 'Market approvals',
+                lead: 'The product types this party permits. Every desk and book of the party narrows this set.',
+                all: 'This party permits every product type the catalogue holds.',
+                set: 'This party permits only the product types listed here.',
+                empty: 'This party permits nothing. A party with no rows and the set stated allows no trade.',
+                hint: 'A change that would drop a type a desk or a book carries is refused, and the panel names the level that carries it.',
+                otherParty:
+                    'A session reads the approvals of the party it acts in, and this session does not act in {name}. Switch to {name} to read or change this set.',
+            },
             unitsLead:
                 'The business units of this party, and the business centre each one works from.',
             countries: 'Countries it operates in',
@@ -10198,6 +10271,8 @@ export const en: SourceCatalogue = {
         partiesRead: 'see the parties of the tenant',
         partiesWrite: 'change the parties of the tenant',
         counterpartiesWrite: 'change counterparties',
+        booksRead: 'see the books of the tenant',
+        booksWrite: 'change the books of the tenant',
         accountsLock: 'lock and unlock accounts',
         accountsRead: 'see the accounts of your tenant',
         accountsUpdate: 'change accounts',

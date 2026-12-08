@@ -1,0 +1,52 @@
+:PROPERTIES:
+:ID: A1ABC4F2-13DD-482A-9C7D-819E7775F23E
+:END:
+#+title: The edit hook calls a live exception stale
+#+description: The compass-ng edit hook reports a file-level exception as covering no finding when the gate's ratchet shows that it covers one.
+#+type: capture
+#+level: cross
+#+filetags: :compass:checks:
+#+created: 2026-12-07
+#+updated: 2026-12-07
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The =compass-ng hook= that runs after an edit reports =exception/stale= for a
+file-level exception that the gate's ratchet needs. The file is
+=projects/ores.iam/core/include/ores.iam.core/messaging/tenant_provisioning_handler.hpp=,
+and the exception is =compass:except-file(entity_writes/cpp_writer)= at line
+20. The wish is a hook and a gate that answer alike for one file: an exception
+is stale in both or in neither.
+
+* Why
+
+Observed on 2026-12-07 on =feature/approval-matrix-prototype=, in three steps.
+
+1. An edit to =save_party= in the file made the hook report that the
+   exception /covers no finding/, with the fix /remove the exception/. The
+   edit removed it, in =591985b9ca=.
+2. The gate's =compass-ng check --ratchet= then reported a new
+   =entity_writes/cpp_writer= finding at line 2521 of the file, the raw insert
+   into =ores_iam_account_parties_tbl=. The gate failed on it.
+3. The exception went back as it was, in =baee9e45c0=. The hook reported it
+   stale again on that edit, and the ratchet reported 0 new diagnostics.
+
+So the finding exists for the gate and does not exist for the hook. The cost
+is a failed gate, which here was a run of about fifty minutes, and an agent
+that obeys the hook removes the exception each time it edits the file.
+
+The cause is not known. One reading, a guess from the hook's own message
+(/1 finding the last check recorded on the file is not shown/): the hook
+judges staleness against the findings it computes for the edit, and
+=entity_writes/cpp_writer= is not among the checks it runs on an edit, so the
+exception has nothing to cover there.
+
+* References
+
+- =build/output/local_checks/logs/compass-ng.log= of the failed gate run, line 3.
+
+* See also
+
+- [[id:178ECB01-6FAE-4832-B3A3-F95302AB504D][Build the approval matrix screens]], the task that found it.

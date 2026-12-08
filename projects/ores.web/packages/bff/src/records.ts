@@ -51,6 +51,9 @@ import type { CurrencyPairConventionWrite } from '@ores/wire-protocol/generated/
 import type { CurrencyPairConventionCalendarWrite } from '@ores/wire-protocol/generated/refdata/protocol/currency_pair_convention_calendar_protocol';
 import type { PartyWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_protocol';
 import type { PartyIdentifierWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_identifier_protocol';
+import type { PartyProductTypeWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_product_type_protocol';
+import type { BusinessUnitProductTypeWrite } from '@ores/wire-protocol/generated/refdata/protocol/business_unit_product_type_protocol';
+import type { BookProductTypeWrite } from '@ores/wire-protocol/generated/refdata/protocol/book_product_type_protocol';
 import type { PartyContactInformationWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_contact_information_protocol';
 import type { PartyCountryWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_country_protocol';
 import type { PartyCurrencyWrite } from '@ores/wire-protocol/generated/refdata/protocol/party_currency_protocol';
@@ -295,6 +298,18 @@ const WRITES: Readonly<Record<string, z.ZodType<Record<string, unknown>>>> = {
         id_value: text.min(1),
         description: text,
     }) satisfies z.ZodType<PartyIdentifierWrite>,
+    'party-product-types': z.object({
+        party_id: z.uuid(),
+        product_type_code: code,
+    }) satisfies z.ZodType<PartyProductTypeWrite>,
+    'business-unit-product-types': z.object({
+        business_unit_id: z.uuid(),
+        product_type_code: code,
+    }) satisfies z.ZodType<BusinessUnitProductTypeWrite>,
+    'book-product-types': z.object({
+        book_id: z.uuid(),
+        product_type_code: code,
+    }) satisfies z.ZodType<BookProductTypeWrite>,
     'party-contacts': z.object({
         id: z.uuid(),
         party_id: z.uuid(),

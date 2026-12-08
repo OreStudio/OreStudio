@@ -26,10 +26,13 @@
 #include "ores.refdata.core/messaging/asset_class_registrar.hpp"
 #include "ores.refdata.core/messaging/asset_measure_registrar.hpp"
 #include "ores.refdata.core/messaging/benchmark_rate_registrar.hpp"
+#include "ores.refdata.core/messaging/book_product_type_registrar.hpp"
 #include "ores.refdata.core/messaging/business_process_registrar.hpp"
+#include "ores.refdata.core/messaging/business_unit_product_type_registrar.hpp"
 #include "ores.refdata.core/messaging/cashflow_type_registrar.hpp"
 #include "ores.refdata.core/messaging/entity_classification_registrar.hpp"
 #include "ores.refdata.core/messaging/local_jurisdiction_registrar.hpp"
+#include "ores.refdata.core/messaging/party_product_type_registrar.hpp"
 #include "ores.refdata.core/messaging/party_relationship_registrar.hpp"
 #include "ores.refdata.core/messaging/person_role_registrar.hpp"
 #include "ores.refdata.core/messaging/product_family_code_registrar.hpp"
@@ -490,6 +493,9 @@ registrar::register_handlers(ores::nats::service::client& nats,
             subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
     };
 
+    append(register_book_product_type_handlers(nats, ctx, verifier));
+    append(register_business_unit_product_type_handlers(nats, ctx, verifier));
+    append(register_party_product_type_handlers(nats, ctx, verifier));
     append(register_trading_account_type_handlers(nats, ctx, verifier));
     append(register_asset_class_code_handlers(nats, ctx, verifier));
     append(register_asset_class_handlers(nats, ctx, verifier));

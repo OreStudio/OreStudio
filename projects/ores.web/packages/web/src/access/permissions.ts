@@ -39,6 +39,8 @@ export const PERMISSION = {
     partiesRead: 'refdata::parties:read',
     partiesWrite: 'refdata::parties:write',
     counterpartiesWrite: 'refdata::counterparties:write',
+    booksRead: 'refdata::books:read',
+    booksWrite: 'refdata::books:write',
     curveSnapshotsRead: 'marketdata::curve_snapshots:read',
     observationsWrite: 'marketdata::market_observations:write',
     fixingsWrite: 'marketdata::market_fixings:write',

@@ -171,6 +171,7 @@ import { VolContributorPage } from './marketdata/synthetic/volContributors.js';
 import { SyntheticScreen } from './marketdata/synthetic/SyntheticScreen.js';
 import { TenantAccountPage } from './access/TenantAccountPage.js';
 import { BookPage } from './refdata/BookPage.js';
+import { ProductPage } from './trading/ProductPage.js';
 import { CounterpartyPage } from './refdata/CounterpartyPage.js';
 import { PartiesPage, PartyPage } from './refdata/parties.js';
 import { ConfigurationPage } from './reporting/ConfigurationPage.js';
@@ -2032,6 +2033,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <TradingPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.trading}/products/:code`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <ProductPage />
                     ),
                     'workspace',
                 )}

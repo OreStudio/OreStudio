@@ -4638,6 +4638,25 @@ const fr: SourceCatalogue = {
     },
 
     trading: {
+        product: {
+            title: 'Produit',
+            notFound: 'Le catalogue ne contient pas ce produit, ou il ne peut pas être décrit.',
+            back: 'Retour à la négociation',
+            code: 'Code',
+            name: 'Nom',
+            construction: 'Construction',
+            element: 'Élément ORE',
+            fields: 'Ce que son formulaire demande',
+            noFields: "Le catalogue n'indique aucun champ pour ce produit.",
+            showing: '{first}–{last} sur {total}',
+            field: 'Champ',
+            type: 'Type',
+            default: 'Défaut',
+            means: 'Ce que cela signifie',
+            required: 'obligatoire',
+            inputs: 'Entrées du script',
+            forms: 'Formulaires',
+        },
         area: {
             title: 'Trading',
             lead: 'Les transactions qu’un desk lit et écrit, et les livres où elles se trouvent.',
@@ -4949,6 +4968,20 @@ const fr: SourceCatalogue = {
             costCenter: 'Centre de coût',
             glAccount: 'Compte général',
             notFound: 'Aucun livre ne porte cet identifiant.',
+            productTypes: {
+                title: 'Types de produit',
+                lead: "Ce que ce livre peut porter. Il suit son parent tant qu'il ne déclare pas son propre ensemble.",
+                levelParty: 'sa partie',
+                levelDesk: 'son bureau',
+                permittedByParty: 'La partie autorise',
+                permittedByDesk: 'Le bureau autorise',
+                carried: 'Ce livre porte',
+                follows: 'Ce livre suit {level} et porte tous les types autorisés.',
+                narrows: 'Ce livre restreint ce que {level} autorise.',
+                empty: 'Ce livre ne porte aucun type de produit, il ne peut donc rien réserver.',
+                none: "Ce livre ne peut rien porter, car {level} n'autorise aucun type de produit.",
+                hint: 'Le tableau ne liste que les types que {level} autorise, donc un type hors approbation ne peut pas être ajouté ici. Un ensemble plus large est refusé par la base de données et nommé sous ce panneau.',
+            },
             backToRefdata: 'Retour aux données de référence',
         },
         crumbs: "Fil d'Ariane",
@@ -5233,7 +5266,6 @@ const fr: SourceCatalogue = {
             chooseAll: 'Choisir toutes les lignes',
             clearSearch: 'Effacer la recherche',
             retry: 'Réessayer',
-            showing: '{first}–{last} sur {total}',
             refreshing: '{first}–{last} sur {total}, actualisation…',
             required: 'Ce champ est obligatoire.',
             invalidValue: "Cette valeur n'est pas valide.",
@@ -5248,7 +5280,37 @@ const fr: SourceCatalogue = {
             modifiedFor: '{modified} pour {performed}',
             delete: 'Supprimer',
             deleteTitle: 'Supprimer {code} ?',
+            showing: '{first}–{last} sur {total}',
             removeLink: 'Retirer',
+            productSet: {
+                productType: 'Type de produit',
+                name: 'Nom',
+                yes: 'oui',
+                carried: 'Porte',
+                change: 'Modifier',
+                save: 'Enregistrer',
+                discard: 'Annuler les changements',
+                add: 'Ajouter',
+                remove: 'Retirer',
+                choose: 'Choisir un type de produit',
+                state: "L'ensemble qu'il déclare",
+                cannotSave: "L'ensemble n'a pas été enregistré.",
+                refusal: {
+                    deskPermits:
+                        "Un bureau de cette partie autorise {type}, donc la partie ne peut pas le retirer. Retirez-le d'abord du bureau.",
+                    bookCarries:
+                        "Un livre de cette partie porte {type}, donc la partie ne peut pas le retirer. Retirez-le d'abord du livre.",
+                    deskOutside:
+                        "Un bureau de cette partie autorise {type}, que cet ensemble ne contient pas. Ajoutez-le, ou retirez-le d'abord du bureau.",
+                    bookOutside:
+                        "Un livre de cette partie porte {type}, que cet ensemble ne contient pas. Ajoutez-le, ou retirez-le d'abord du livre.",
+                    outsideInherited:
+                        "Ce livre ne peut pas porter {type}. L'ensemble dont il hérite n'autorise que : {set}.",
+                    inheritsNothing:
+                        "Ce livre ne peut pas porter {type}. L'ensemble dont il hérite n'autorise rien.",
+                },
+                showing: '{first}–{last} sur {total}',
+            },
             tabs: {
                 details: 'Détails',
                 history: 'Historique',
@@ -5263,6 +5325,7 @@ const fr: SourceCatalogue = {
                 identifiers: 'Identifiants',
                 contacts: 'Contacts',
                 memberships: 'Appartenances',
+                approvals: 'Approbations de marché',
                 centres: 'Centres d’affaires',
                 counterparties: 'Contreparties',
                 calibration: 'Calibration',
@@ -5731,6 +5794,16 @@ const fr: SourceCatalogue = {
             editTitle: 'Modifier {name}',
             identifiersLead:
                 'Les schémas sous lesquels cette partie est connue. Changer une valeur retire l’ancienne et enregistre la nouvelle.',
+            approvals: {
+                title: 'Approbations de marché',
+                lead: 'Les types de produit que cette partie autorise. Chaque bureau et chaque livre de la partie restreint cet ensemble.',
+                all: 'Cette partie autorise tous les types de produit du catalogue.',
+                set: 'Cette partie autorise uniquement les types de produit listés ici.',
+                empty: "Cette partie n'autorise rien. Une partie sans ligne et avec l'ensemble déclaré n'autorise aucun échange.",
+                hint: 'Une modification qui retirerait un type porté par un bureau ou par un livre est refusée, et le panneau nomme le niveau qui le porte.',
+                otherParty:
+                    "Une session lit les approbations de la partie pour laquelle elle agit, et cette session n'agit pas pour {name}. Passez à {name} pour lire ou modifier cet ensemble.",
+            },
             unitsLead:
                 'Les unités d’affaires de cette partie, et le centre d’affaires dont dépend chacune.',
             countries: 'Pays où elle opère',
@@ -10343,6 +10416,8 @@ const fr: SourceCatalogue = {
         partiesRead: 'voir les parties du locataire',
         partiesWrite: 'modifier les parties du locataire',
         counterpartiesWrite: 'modifier les contreparties',
+        booksRead: 'voir les livres du locataire',
+        booksWrite: 'modifier les livres du locataire',
         accountsLock: 'verrouiller et déverrouiller les comptes',
         accountsRead: 'voir les comptes de votre locataire',
         accountsUpdate: 'modifier les comptes',

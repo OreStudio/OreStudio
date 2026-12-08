@@ -29,6 +29,8 @@
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/portfolio_protocol.hpp"
 #include "ores.refdata.api/messaging/portfolio_right_protocol.hpp"
+#include "ores.refdata.api/messaging/product_approval_operations_protocol.hpp"
+#include "ores.trading.api/messaging/product_type_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -53,6 +55,7 @@ namespace forwarding = ores::http::forwarding;
 namespace refdata_domain = ores::refdata::domain;
 namespace refdata_messaging = ores::refdata::messaging;
 namespace iam_messaging = ores::iam::messaging;
+namespace trading_messaging = ores::trading::messaging;
 
 using ores::http::domain::http_request;
 using ores::http::domain::http_response;
@@ -374,6 +377,59 @@ void book_routes::register_routes(std::shared_ptr<ores::http::net::router> route
                     }
                     return http_response::json("{\"book\":" + json::write(found.front()) +
                                                ",\"portfolio\":" + portfolio + "}");
+                });
+            }));
+
+    add(router->get("/api/books/{id}/product-approvals")
+            .catalogue("web_get_books_id_product_approvals", "trading", "books", false)
+            .summary("The product types one book may carry")
+            .description("The chain resolves the set from the book's desk and its party, so a "
+                         "screen reads the answer rather than applying the rule itself. A book no "
+                         "level restricts answers null, which is every type; a level that permits "
+                         "nothing answers an empty list. The two are different facts. The answer "
+                         "also states the set the book inherits from the level above it, which a "
+                         "book that narrowed its own set may still take from.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<refdata_messaging::get_book_product_approvals_request>([&] {
+                    const auto raw = req.get_path_param("id");
+                    if (!rr::is_uuid(raw))
+                        rr::invalid("The address does not name a book.");
+                    const auto id = boost::uuids::string_generator()(raw);
+                    refdata_messaging::get_book_product_approvals_request msg;
+                    msg.book_ids = {id};
+                    const auto reply = forwarding::forward(req, session, msg);
+                    rr::require_ok(reply.result);
+                    std::optional<std::string> answer;
+                    for (const auto& approval : reply.approvals)
+                        if (approval.book_id == id)
+                            answer = "{\"allowed_product_types\":" +
+                                     json::write(approval.allowed_product_types) +
+                                     ",\"inherited_product_types\":" +
+                                     json::write(approval.inherited_product_types) + "}";
+                    if (!answer)
+                        rr::refuse(
+                            http_status::not_found, "not-found", "The book names no approval.");
+                    return http_response::json(*answer);
+                });
+            }));
+
+    add(router->get("/api/product-types")
+            .catalogue("web_get_product_types", "trading", "product_types", false)
+            .summary("The product type catalogue the approval panels name")
+            .description("The codes a set names, with the name beside each code, so a set reads as "
+                         "one list. The catalogue belongs to the trading component, so the panels "
+                         "read it here rather than through the reference data.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<trading_messaging::list_product_types_request>([&] {
+                    trading_messaging::list_product_types_request msg;
+                    const auto types = forwarding::forward_all(
+                        req, session, msg, &trading_messaging::list_product_types_response::types);
+                    std::vector<std::string> rows;
+                    rows.reserve(types.size());
+                    for (const auto& type : types)
+                        rows.push_back("{\"code\":" + json::write(type.code) +
+                                       ",\"name\":" + json::write(type.name) + "}");
+                    return http_response::json("{\"rows\":" + rr::array_of(rows) + "}");
                 });
             }));
 

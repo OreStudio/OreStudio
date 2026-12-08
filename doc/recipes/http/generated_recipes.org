@@ -50,6 +50,10 @@ The hand-written recipes that predate the facet are catalogued separately in
 
 - [[id:788B9C8F-08A8-5B70-9794-3447973C6090][How do I call the authorization endpoints over HTTP?]]
 
+* Book Product Types
+
+- [[id:D899F282-F4EF-5C91-94B7-5546BB9147F5][How do I call the book_product_types endpoints over HTTP?]]
+
 * Bootstrap
 
 - [[id:567A34ED-0B68-5C66-A733-77163A4B45F6][How do I call the bootstrap endpoints over HTTP?]]
@@ -57,6 +61,10 @@ The hand-written recipes that predate the facet are catalogued separately in
 * Business Centres
 
 - [[id:0B71D41D-A37C-5094-B7BF-670C74F060D1][How do I call the business_centres endpoints over HTTP?]]
+
+* Business Unit Product Types
+
+- [[id:FD40055F-BF8B-5E56-A180-15603C417F0A][How do I call the business_unit_product_types endpoints over HTTP?]]
 
 * Business Unit Types
 
@@ -193,6 +201,10 @@ The hand-written recipes that predate the facet are catalogued separately in
 * Party Identifiers
 
 - [[id:F760D166-11B7-5C39-BA37-F9A8D8588B5B][How do I call the party_identifiers endpoints over HTTP?]]
+
+* Party Product Types
+
+- [[id:F680F489-C42B-5094-B35B-0F9A77D7B6B3][How do I call the party_product_types endpoints over HTTP?]]
 
 * Permissions
 

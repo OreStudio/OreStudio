@@ -2295,7 +2295,9 @@ private:
                                  .parent_party_id = party.parent_party_id,
                                  .business_center_code = party.business_center_code,
                                  .status = status,
-                                 .image_id = image_id};
+                                 .image_id = image_id,
+                                 .is_registration_default = party.is_registration_default,
+                                 .restricts_product_types = party.restricts_product_types};
         save_req.change.precondition.kind =
             ores::utility::domain::precondition_kind::must_match_version;
         save_req.change.precondition.version = static_cast<std::uint32_t>(party.version);

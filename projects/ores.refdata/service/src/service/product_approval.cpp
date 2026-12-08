@@ -23,8 +23,11 @@
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <map>
+#include <optional>
 #include <span>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace ores::refdata::service {
 
@@ -35,42 +38,92 @@ auto& lg() {
     return instance;
 }
 
-constexpr auto query = R"(select book_id::text,
+constexpr auto permitted_query = R"(select book_id::text,
        permits_every_type::text,
        product_type_code
 from ores_refdata_book_product_approvals_fn(string_to_array($1, ',')::uuid[]))";
 
-}
+constexpr auto inherited_query = R"(select book_id::text,
+       permits_every_type::text,
+       product_type_code
+from ores_refdata_book_inherited_product_types_fn(string_to_array($1, ',')::uuid[]))";
 
-std::vector<ores::refdata::messaging::book_product_approval>
-book_product_approvals_from(std::span<const product_approval_row> rows) {
-    std::vector<ores::refdata::messaging::book_product_approval> approvals;
-    const auto uuid_of = [](const std::string& text) {
-        return boost::uuids::string_generator{}(text);
-    };
-    /*
-     * The rows come in the order of the books asked for, and within a book in the
-     * order of its types, so a book's answer opens on its first row and every row
-     * that names it after that adds a type.
-     */
+using product_type_set = std::optional<std::vector<std::string>>;
+
+/*
+ * The rows come in the order of the books asked for, and within a book in the
+ * order of its types, so a book's set opens on its first row and every row that
+ * names it after that adds a type.
+ */
+std::vector<std::pair<std::string, product_type_set>>
+sets_by_book(std::span<const ores::refdata::service::product_approval_row> rows) {
+    std::vector<std::pair<std::string, product_type_set>> sets;
     std::map<std::string, std::size_t> index_of;
     for (const auto& row : rows) {
         if (row.book_id.empty())
             continue;
         auto entry = index_of.find(row.book_id);
         if (entry == index_of.end()) {
-            entry = index_of.emplace(row.book_id, approvals.size()).first;
-            approvals.push_back(ores::refdata::messaging::book_product_approval{
-                .book_id = uuid_of(row.book_id),
-                .allowed_product_types = std::vector<std::string>{}});
+            entry = index_of.emplace(row.book_id, sets.size()).first;
+            sets.emplace_back(row.book_id, std::vector<std::string>{});
         }
-        auto& approval = approvals[entry->second];
+        auto& set = sets[entry->second].second;
         if (row.permits_every_type) {
-            approval.allowed_product_types = std::nullopt;
+            set = std::nullopt;
             continue;
         }
-        if (!row.product_type_code.empty())
-            approval.allowed_product_types->push_back(row.product_type_code);
+        if (set && !row.product_type_code.empty())
+            set->push_back(row.product_type_code);
+    }
+    return sets;
+}
+
+std::vector<ores::refdata::service::product_approval_row>
+read_rows(const ores::database::context& ctx,
+          const char* query,
+          const std::string& requested,
+          const std::string& what) {
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx, query, {requested}, lg(), what);
+
+    std::vector<ores::refdata::service::product_approval_row> read;
+    read.reserve(rows.size());
+    for (const auto& row : rows) {
+        if (row.size() < 3 || !row[0].has_value())
+            continue;
+        read.push_back(ores::refdata::service::product_approval_row{
+            .book_id = *row[0],
+            .permits_every_type = row[1].has_value() && *row[1] == "true",
+            .product_type_code = row[2].has_value() ? *row[2] : std::string{}});
+    }
+    return read;
+}
+
+}
+
+std::vector<ores::refdata::messaging::book_product_approval>
+book_product_approvals_from(std::span<const product_approval_row> permitted,
+                            std::span<const product_approval_row> inherited) {
+    const auto uuid_of = [](const std::string& text) {
+        return boost::uuids::string_generator{}(text);
+    };
+    std::map<std::string, product_type_set> inherited_by;
+    for (auto& [book_id, set] : sets_by_book(inherited))
+        inherited_by.emplace(book_id, std::move(set));
+
+    std::vector<ores::refdata::messaging::book_product_approval> approvals;
+    for (auto& [book_id, set] : sets_by_book(permitted)) {
+        /*
+         * A book the second read does not name inherits nothing, which is the
+         * shut reading and never the open one.
+         */
+        const auto above = inherited_by.find(book_id);
+        approvals.push_back(ores::refdata::messaging::book_product_approval{
+            .book_id = uuid_of(book_id),
+            .allowed_product_types = std::move(set),
+            .inherited_product_types = above == inherited_by.end() ?
+                                           product_type_set{std::vector<std::string>{}} :
+                                           above->second});
     }
     return approvals;
 }
@@ -88,20 +141,17 @@ book_product_approvals(const ores::database::context& ctx,
         requested += boost::uuids::to_string(book_id);
     }
 
-    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
-        ctx, query, {requested}, lg(), "Reading the product types each book permits.");
-
-    std::vector<product_approval_row> read;
-    read.reserve(rows.size());
-    for (const auto& row : rows) {
-        if (row.size() < 3 || !row[0].has_value())
-            continue;
-        read.push_back(product_approval_row{
-            .book_id = *row[0],
-            .permits_every_type = row[1].has_value() && *row[1] == "true",
-            .product_type_code = row[2].has_value() ? *row[2] : std::string{}});
-    }
-    return book_product_approvals_from(read);
+    /*
+     * The two reads are two statements, so a write between them can answer a set
+     * and an inherited set that disagree. The answer is advice to a screen and
+     * never the rule: the write path resolves the chain again and refuses a type
+     * the book cannot take.
+     */
+    const auto permitted =
+        read_rows(ctx, permitted_query, requested, "Reading the product types each book permits.");
+    const auto inherited =
+        read_rows(ctx, inherited_query, requested, "Reading the product types each book inherits.");
+    return book_product_approvals_from(permitted, inherited);
 }
 
 }

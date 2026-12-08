@@ -1,0 +1,244 @@
+:PROPERTIES:
+:ID: F680F489-C42B-5094-B35B-0F9A77D7B6B3
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: http_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I call the party_product_types endpoints over HTTP?
+#+description: Every endpoint the party_product_types resource answers over HTTP, with the request each one exports into the gateway's recipe library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:http:party_product_types:
+
+This file documents the party_product_types resource over HTTP, one section per endpoint. Every section exports its own Hurl file into =projects/ores.http/scripts/library/=. Running a file sends that one request, so a failure names the endpoint it came from.
+
+* Endpoints
+
+** =GET /api/v1/reference-data/party_product_types=
+:PROPERTIES:
+:ID: 9FC0C4F7-3DCD-5291-843B-C2924945A695
+:END:
+
+List party product types. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.list=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/party_product_types
+#+end_example
+
+#+name: party_product_types-list
+#+begin_src hurl :tangle party_product_types-list.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/party_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/party_product_types/00000000-0000-0000-0000-000000000000/__none__=
+:PROPERTIES:
+:ID: 21A1C65D-E300-5646-9D18-66FA989DADF7
+:END:
+
+Get one party product type. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.get=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/party_product_types/00000000-0000-0000-0000-000000000000/__none__
+#+end_example
+
+#+name: party_product_types-get
+#+begin_src hurl :tangle party_product_types-get.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/party_product_types/00000000-0000-0000-0000-000000000000/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/party_product_types/get-many=
+:PROPERTIES:
+:ID: 7059C7EF-8EB2-5B8B-BC18-6709C823C098
+:END:
+
+Get many party product types. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.get_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/party_product_types/get-many
+#+end_example
+
+#+name: party_product_types-get-many
+#+begin_src hurl :tangle party_product_types-get-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/party_product_types/get-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/party_product_types=
+:PROPERTIES:
+:ID: 9B121AA5-6B2D-5BB3-BA7D-72623BF1299B
+:END:
+
+Create one party product type. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.put=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/party_product_types
+#+end_example
+
+#+name: party_product_types-add
+#+begin_src hurl :tangle party_product_types-add.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/party_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =PUT /api/v1/reference-data/party_product_types=
+:PROPERTIES:
+:ID: E9266342-8224-5245-897C-50AF3297FA4A
+:END:
+
+Replace one party product type. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.put=.
+
+The request is:
+
+#+begin_example
+PUT /api/v1/reference-data/party_product_types
+#+end_example
+
+#+name: party_product_types-set
+#+begin_src hurl :tangle party_product_types-set.hurl :exports none
+PUT {{base_url}}/api/v1/reference-data/party_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/party_product_types/put-many=
+:PROPERTIES:
+:ID: A4B005C8-F903-58EC-9920-F978EDF44F87
+:END:
+
+Write many party product types. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.put_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/party_product_types/put-many
+#+end_example
+
+#+name: party_product_types-put-many
+#+begin_src hurl :tangle party_product_types-put-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/party_product_types/put-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =DELETE /api/v1/reference-data/party_product_types/00000000-0000-0000-0000-000000000000/__none__=
+:PROPERTIES:
+:ID: C758004A-AD59-5367-AA30-7A24FC71649D
+:END:
+
+Delete one party product type. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.delete=.
+
+The request is:
+
+#+begin_example
+DELETE /api/v1/reference-data/party_product_types/00000000-0000-0000-0000-000000000000/__none__
+#+end_example
+
+#+name: party_product_types-delete
+#+begin_src hurl :tangle party_product_types-delete.hurl :exports none
+DELETE {{base_url}}/api/v1/reference-data/party_product_types/00000000-0000-0000-0000-000000000000/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/party_product_types/delete-many=
+:PROPERTIES:
+:ID: F7CC6C3B-4F30-5FE9-A6FC-AD712E6AB8F3
+:END:
+
+Delete many party product types. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.delete_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/party_product_types/delete-many
+#+end_example
+
+#+name: party_product_types-delete-many
+#+begin_src hurl :tangle party_product_types-delete-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/party_product_types/delete-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/party_product_types/by-party-id/00000000-0000-0000-0000-000000000000=
+:PROPERTIES:
+:ID: FB07050C-3D48-5DA1-91E4-206CE5CD5A97
+:END:
+
+List the party product types that reference one party id. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.list_by_party_id=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/party_product_types/by-party-id/00000000-0000-0000-0000-000000000000
+#+end_example
+
+#+name: party_product_types-by-party-id
+#+begin_src hurl :tangle party_product_types-by-party-id.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/party_product_types/by-party-id/00000000-0000-0000-0000-000000000000
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/party_product_types/by-product-type-code/__none__=
+:PROPERTIES:
+:ID: 79B50F3C-9DA2-50C6-9146-C6A13490A4C6
+:END:
+
+List the party product types that reference one product type code. It needs a session.
+
+It forwards to =refdata.v1.party_product_types.list_by_product_type_code=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/party_product_types/by-product-type-code/__none__
+#+end_example
+
+#+name: party_product_types-by-product-type-code
+#+begin_src hurl :tangle party_product_types-by-product-type-code.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/party_product_types/by-product-type-code/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

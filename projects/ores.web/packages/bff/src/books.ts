@@ -30,7 +30,9 @@ import { subjects as businessUnitSubjects } from '@ores/wire-protocol/generated/
 import { subjects as ledgerFeedSubjects } from '@ores/wire-protocol/generated/refdata/protocol/ledger_feed_type_protocol';
 import { subjects as portfolioRightSubjects } from '@ores/wire-protocol/generated/refdata/protocol/portfolio_right_protocol';
 import { subjects as portfolioSubjects } from '@ores/wire-protocol/generated/refdata/protocol/portfolio_protocol';
+import { subjects as approvalSubjects } from '@ores/wire-protocol/generated/refdata/protocol/product_approval_operations_protocol';
 import { subjects as purposeSubjects } from '@ores/wire-protocol/generated/refdata/protocol/purpose_type_protocol';
+import { subjects as productTypeSubjects } from '@ores/wire-protocol/generated/trading/protocol/product_type_protocol';
 import { subjects as regulatoryTypeSubjects } from '@ores/wire-protocol/generated/refdata/protocol/regulatory_book_type_protocol';
 import { notFound } from './errors.js';
 import { invalidRequest } from './errors.js';
@@ -40,6 +42,7 @@ import {
     intentSchema,
     paramId,
     readAll,
+    refusal,
     resultSchema,
     row,
     text,
@@ -170,6 +173,61 @@ export function registerBookRoutes(
                       )
                   )[0] ?? null);
         return { book, portfolio };
+    });
+
+    server.get('/api/books/:id/product-approvals', async (request) => {
+        const session = requireSession(request);
+        const id = paramId(request);
+        const reply = await session.client.callAuthenticated(
+            approvalSubjects.get_book_product_approvals_request,
+            { book_ids: [id] },
+            z.looseObject({
+                result: resultSchema,
+                approvals: z
+                    .array(
+                        z.looseObject({
+                            book_id: idSchema,
+                            allowed_product_types: z.array(z.string()).nullable(),
+                            inherited_product_types: z.array(z.string()).nullable(),
+                        }),
+                    )
+                    .default([]),
+            }),
+        );
+        if (reply.result.outcome !== 'ok') {
+            throw refusal(reply.result);
+        }
+        const found = reply.approvals.find((a) => a.book_id === id);
+        if (found === undefined) {
+            throw notFound('The book names no approval.');
+        }
+        return {
+            allowed_product_types: found.allowed_product_types,
+            inherited_product_types: found.inherited_product_types,
+        };
+    });
+
+    /**
+     * The product type catalogue, as the panels that state a set name it.
+     *
+     * A set names a code and the screen shows the name beside it, so the two
+     * read as one list. The catalogue belongs to the trading component, so the
+     * refdata service never reads it; the page does.
+     */
+    server.get('/api/product-types', async (request) => {
+        const session = requireSession(request);
+        const rows = await readAll(
+            session,
+            productTypeSubjects.list_product_types_request,
+            'types',
+            { filter: null },
+        );
+        return {
+            rows: rows.map((row) => ({
+                code: String(row['code'] ?? ''),
+                name: String(row['name'] ?? ''),
+            })),
+        };
     });
 
     server.get('/api/books/pick-lists', async (request) => {

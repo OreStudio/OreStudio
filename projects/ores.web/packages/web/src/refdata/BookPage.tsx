@@ -19,20 +19,137 @@
  *
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
+import type { Book } from '@ores/wire-protocol/generated/refdata/domain/book';
+import { useHolds } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
 import { books } from '../api/books.js';
+import { productApprovals } from '../api/productApprovals.js';
+import { productPath } from '../api/products.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Crumbs } from './shared.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { useAreaParts } from '../shell/AreaTrail.js';
 import { PATHS } from '../shell/paths.js';
+import { ProductSubsetPanel, writeProductSet } from './ProductSetPanel.js';
+import { markStale, show, useRecordPermissions, useRecords } from './records.js';
+import { useRecordStore } from './store.js';
 import { Fact, Notice, Tag } from '../ui/Primitives.js';
 
+/** Why an approval changes: the person corrected what the book may carry. */
+const RECTIFICATION = 'common.rectification';
+
 /**
- * One book: what it is called, which portfolio it sits in, and the codes that
- * say what it is for. A trade's book link lands here.
+ * What a book may carry: the set its desk or its party permits, and the subset
+ * the book states of it.
+ *
+ * A book that states no set follows its parent, so the table marks every type as
+ * carried. Stating a set narrows it, and the database refuses a type outside its
+ * parent's set, which reaches the panel under the table.
+ */
+function BookProductTypes({ book }: { readonly book: Book }): ReactNode {
+    const { t } = useTranslation();
+    const store = useRecordStore();
+    const queries = useQueryClient();
+    const mayWriteSet = useRecordPermissions('book-product-types').write;
+    const mayWriteBook = useHolds()(PERMISSION.booksWrite);
+    const sets = useRecords('book-product-types');
+    const rows = (sets.data ?? []).filter((row) => show(row['book_id']) === book.id);
+    const catalogue = useQuery({
+        queryKey: ['product-types'],
+        queryFn: productApprovals.productTypes,
+    });
+    const permitted = useQuery({
+        queryKey: ['books', book.id, 'product-approvals'],
+        queryFn: () => productApprovals.inheritedProductTypes(book.id),
+    });
+
+    // The chain resolves the ceiling from the desk where the book names one, and
+    // from the party where it names none. The panel names the level it read.
+    const level =
+        book.owner_unit_id === null
+            ? {
+                  name: t('refdata.books.productTypes.levelParty'),
+                  of: t('refdata.books.productTypes.permittedByParty'),
+              }
+            : {
+                  name: t('refdata.books.productTypes.levelDesk'),
+                  of: t('refdata.books.productTypes.permittedByDesk'),
+              };
+
+    if (catalogue.isPending || permitted.isPending) {
+        return (
+            <p className="text-sm text-ink-muted" role="status">
+                {t('common.loading')}
+            </p>
+        );
+    }
+    if (catalogue.isError) {
+        return <Notice tone="error">{catalogue.error.message}</Notice>;
+    }
+    if (permitted.isError) {
+        return <Notice tone="error">{permitted.error.message}</Notice>;
+    }
+
+    return (
+        <ProductSubsetPanel
+            title={t('refdata.books.productTypes.title')}
+            lead={t('refdata.books.productTypes.lead')}
+            catalogue={catalogue.data}
+            rows={rows}
+            childField="product_type_code"
+            restricts={book.restricts_product_types}
+            permitted={permitted.data}
+            headers={{
+                permitted: level.of,
+                carried: t('refdata.books.productTypes.carried'),
+            }}
+            mayWrite={mayWriteSet && mayWriteBook}
+            words={{
+                all: t('refdata.books.productTypes.follows', { level: level.name }),
+                set: t('refdata.books.productTypes.narrows', { level: level.name }),
+            }}
+            pathOf={productPath}
+            empty={t('refdata.books.productTypes.empty')}
+            hint={t('refdata.books.productTypes.hint', { level: level.name })}
+            onSave={async (change) => {
+                await writeProductSet(store, {
+                    junction: 'book-product-types',
+                    parentField: 'book_id',
+                    parent: book.id,
+                    childField: 'product_type_code',
+                    reason: { reasonCode: RECTIFICATION, commentary: '' },
+                    change,
+                    flipsFlag: change.restrict !== book.restricts_product_types,
+                    writeFlag: async () => {
+                        const written = await books.writeBook(
+                            { ...book, restricts_product_types: change.restrict },
+                            book.version,
+                            { reason_code: RECTIFICATION, commentary: '' },
+                        );
+                        if (!written.success) {
+                            throw new Error(
+                                written.message === '' ? written.code : written.message,
+                            );
+                        }
+                    },
+                });
+                markStale(queries, [
+                    ['records', 'book-product-types'],
+                    ['books', book.id],
+                    ['books', book.id, 'product-approvals'],
+                ]);
+            }}
+        />
+    );
+}
+
+/**
+ * One book: what it is called, which portfolio it sits in, the codes that say
+ * what it is for, and the product types it may carry. A trade's book link lands
+ * here, and the page has no tab bar, so the approval panel sits under the facts.
  */
 export function BookPage(): ReactNode {
     const { t } = useTranslation();
@@ -85,20 +202,26 @@ export function BookPage(): ReactNode {
             title={book.name}
             description={portfolio === null ? '' : portfolio.name}
         >
-            <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                <Fact label={t('refdata.books.name')} value={book.name} />
-                <Fact label={t('refdata.books.portfolio')} value={portfolio?.name ?? ''} />
-                <Fact label={t('refdata.books.status')}>
-                    <Tag tone={book.book_status === 'Active' ? 'up' : 'muted'}>
-                        {book.book_status}
-                    </Tag>
-                </Fact>
-                <Fact label={t('refdata.books.purpose')} value={book.book_purpose_type} />
-                <Fact label={t('refdata.books.regulatoryType')} value={book.regulatory_book_type} />
-                <Fact label={t('refdata.books.currency')} value={book.functional_currency} />
-                <Fact label={t('refdata.books.costCenter')} value={book.cost_center} />
-                <Fact label={t('refdata.books.glAccount')} value={book.gl_account_ref} />
-            </dl>
+            <div className="space-y-4">
+                <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                    <Fact label={t('refdata.books.name')} value={book.name} />
+                    <Fact label={t('refdata.books.portfolio')} value={portfolio?.name ?? ''} />
+                    <Fact label={t('refdata.books.status')}>
+                        <Tag tone={book.book_status === 'Active' ? 'up' : 'muted'}>
+                            {book.book_status}
+                        </Tag>
+                    </Fact>
+                    <Fact label={t('refdata.books.purpose')} value={book.book_purpose_type} />
+                    <Fact
+                        label={t('refdata.books.regulatoryType')}
+                        value={book.regulatory_book_type}
+                    />
+                    <Fact label={t('refdata.books.currency')} value={book.functional_currency} />
+                    <Fact label={t('refdata.books.costCenter')} value={book.cost_center} />
+                    <Fact label={t('refdata.books.glAccount')} value={book.gl_account_ref} />
+                </dl>
+                <BookProductTypes book={book} />
+            </div>
         </ScreenFrame>
     );
 }

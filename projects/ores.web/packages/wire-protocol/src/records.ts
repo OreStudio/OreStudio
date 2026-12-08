@@ -40,6 +40,9 @@ import { subjects as currencyPairConventionSubjects } from './generated/refdata/
 import { subjects as currencyPairConventionCalendarSubjects } from './generated/refdata/protocol/currency_pair_convention_calendar_protocol.js';
 import { subjects as partySubjects } from './generated/refdata/protocol/party_protocol.js';
 import { subjects as partyIdentifierSubjects } from './generated/refdata/protocol/party_identifier_protocol.js';
+import { subjects as partyProductTypeSubjects } from './generated/refdata/protocol/party_product_type_protocol.js';
+import { subjects as businessUnitProductTypeSubjects } from './generated/refdata/protocol/business_unit_product_type_protocol.js';
+import { subjects as bookProductTypeSubjects } from './generated/refdata/protocol/book_product_type_protocol.js';
 import { subjects as partyContactSubjects } from './generated/refdata/protocol/party_contact_information_protocol.js';
 import { subjects as partyCountrySubjects } from './generated/refdata/protocol/party_country_protocol.js';
 import { subjects as partyCurrencySubjects } from './generated/refdata/protocol/party_currency_protocol.js';
@@ -377,6 +380,24 @@ export const REFDATA_RECORDS: readonly RecordResource[] = [
         },
     },
     {
+        key: 'party-product-types',
+        entityType: 'ores.refdata.party_product_type',
+        keyFields: ['party_id', 'product_type_code'],
+        rows: 'party_product_types',
+        versioned: false,
+        writable: true,
+        search: false,
+        sortable: [],
+        asOf: false,
+        listBy: 'party_id',
+        subjects: {
+            list: partyProductTypeSubjects.list_party_product_types_request,
+            put: partyProductTypeSubjects.put_party_product_type_request,
+            remove: partyProductTypeSubjects.delete_party_product_type_request,
+            listBy: partyProductTypeSubjects.list_by_party_id_party_product_types_request,
+        },
+    },
+    {
         key: 'party-contacts',
         entityType: 'ores.refdata.party_contact_information',
         keyFields: ['id'],
@@ -464,6 +485,42 @@ export const REFDATA_RECORDS: readonly RecordResource[] = [
             put: businessUnitSubjects.put_business_unit_request,
             remove: businessUnitSubjects.delete_business_unit_request,
             listBy: businessUnitSubjects.list_by_party_id_business_units_request,
+        },
+    },
+    {
+        key: 'business-unit-product-types',
+        entityType: 'ores.refdata.business_unit_product_type',
+        keyFields: ['business_unit_id', 'product_type_code'],
+        rows: 'business_unit_product_types',
+        versioned: false,
+        writable: true,
+        search: false,
+        sortable: [],
+        asOf: false,
+        listBy: 'business_unit_id',
+        subjects: {
+            list: businessUnitProductTypeSubjects.list_business_unit_product_types_request,
+            put: businessUnitProductTypeSubjects.put_business_unit_product_type_request,
+            remove: businessUnitProductTypeSubjects.delete_business_unit_product_type_request,
+            listBy: businessUnitProductTypeSubjects.list_by_business_unit_id_business_unit_product_types_request,
+        },
+    },
+    {
+        key: 'book-product-types',
+        entityType: 'ores.refdata.book_product_type',
+        keyFields: ['book_id', 'product_type_code'],
+        rows: 'book_product_types',
+        versioned: false,
+        writable: true,
+        search: false,
+        sortable: [],
+        asOf: false,
+        listBy: 'book_id',
+        subjects: {
+            list: bookProductTypeSubjects.list_book_product_types_request,
+            put: bookProductTypeSubjects.put_book_product_type_request,
+            remove: bookProductTypeSubjects.delete_book_product_type_request,
+            listBy: bookProductTypeSubjects.list_by_book_id_book_product_types_request,
         },
     },
     {

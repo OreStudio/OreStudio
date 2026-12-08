@@ -8,7 +8,7 @@
 #+filetags: :serve_compass_inside_ore_studio:sprint_31:v0:
 #+owner: marco
 #+branch: feature/serve-compass-inside-ore-studio
-#+pr:
+#+pr: 5533
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5533][#5533]] | [agile] Add the story that serves compass inside ORE Studio |
 
 * Review
 

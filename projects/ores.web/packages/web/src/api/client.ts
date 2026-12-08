@@ -5474,9 +5474,10 @@ export const api = {
      * reason the bus range does: the window is the deployment's to compute.
      * Every other filter travels only when the person set it, because an empty
      * one means the filter is off and a value the store cannot match is worse
-     * than no filter at all. The services travel as one repeated parameter, so
-     * the read matches any of them. A drilled window replaces the preset with
-     * the two instants the person picked on the chart.
+     * than no filter at all. The services travel as one comma-separated
+     * parameter, so every server reads them from one map entry. A drilled
+     * window replaces the preset with the two instants the person picked on the
+     * chart.
      */
     async logs(query: LogsQuery): Promise<LogsView> {
         const params = new URLSearchParams({
@@ -5490,8 +5491,8 @@ export const api = {
         if (query.source !== '') {
             params.set('source', query.source);
         }
-        for (const service of query.services) {
-            params.append('service', service);
+        if (query.services.length > 0) {
+            params.set('service', query.services.join(','));
         }
         if (query.component !== '') {
             params.set('component', query.component);
@@ -5526,8 +5527,8 @@ export const api = {
         if (query.source !== '') {
             params.set('source', query.source);
         }
-        for (const service of query.services) {
-            params.append('service', service);
+        if (query.services.length > 0) {
+            params.set('service', query.services.join(','));
         }
         if (query.component !== '') {
             params.set('component', query.component);

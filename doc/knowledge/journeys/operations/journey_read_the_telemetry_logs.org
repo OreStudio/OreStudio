@@ -165,10 +165,10 @@ wrapper publishes batches of engine lines, and the telemetry service stamps
 every ingested entry as a server entry and stores it. The message is declared
 with auth =none=, because the publishing node has no session.
 
-The browser reads the list through a hand-written BFF route on the
-[[id:6A63AAC7-4869-493A-97E7-55B919874784][journey runtime]]. No route serves
-the operations screens yet; the prototype adds =GET /api/operations/logs=,
-which carries the filter from the screen.
+Both servers answer =GET /api/operations/logs= and
+=GET /api/operations/logs/histogram= at the same address and in the same
+shape: ores.http serves the browser bundle and the routes, and the BFF answers
+them until it retires. The histogram takes the list's filters without its page.
 
 * What is missing
 

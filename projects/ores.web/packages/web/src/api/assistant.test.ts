@@ -117,14 +117,44 @@ describe('one answer', () => {
         expect(failure).toBeInstanceOf(AssistantRefusal);
         expect(failure).toMatchObject({
             status: 429,
+            kind: 'stated',
             message: 'The assistant is still answering your last question.',
         });
+    });
+
+    it('says a refusal gave no reason when its body states none', async () => {
+        const failure = await eventsOf(streamOf(['<html>'], 502)).catch((error: unknown) => error);
+        expect(failure).toMatchObject({ status: 502, kind: 'unstated' });
+    });
+
+    it('closes the stream of a reader that leaves before the end', async () => {
+        let cancelled = false;
+        const fetchImpl: typeof fetch = () =>
+            Promise.resolve(
+                new Response(
+                    new ReadableStream<Uint8Array>({
+                        start(controller) {
+                            controller.enqueue(
+                                new TextEncoder().encode('event: token\ndata: {"text":"a"}\n\n'),
+                            );
+                        },
+                        cancel() {
+                            cancelled = true;
+                        },
+                    }),
+                ),
+            );
+        for await (const event of askAssistant('q', new AbortController().signal, fetchImpl)) {
+            expect(event.event).toBe('token');
+            break;
+        }
+        expect(cancelled).toBe(true);
     });
 
     it('refuses an event whose data is not the shape its name states', async () => {
         await expect(
             eventsOf(streamOf(['event: token\ndata: {"words":"a"}\n\n'])),
-        ).rejects.toBeInstanceOf(AssistantRefusal);
+        ).rejects.toMatchObject({ kind: 'unreadable' });
     });
 
     it('sends the question as the body of a post this client marks as its own', async () => {

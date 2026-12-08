@@ -321,9 +321,15 @@ function useVisibleBottom(element: RefObject<HTMLElement | null>, active: boolea
             setBottom(Math.max(0, element.current?.getBoundingClientRect().bottom ?? 0));
         };
         measure();
+        // The header also grows without the window changing, when its menu wraps.
+        const resized = new ResizeObserver(measure);
+        if (element.current !== null) {
+            resized.observe(element.current);
+        }
         window.addEventListener('scroll', measure, { passive: true });
         window.addEventListener('resize', measure);
         return () => {
+            resized.disconnect();
             window.removeEventListener('scroll', measure);
             window.removeEventListener('resize', measure);
         };

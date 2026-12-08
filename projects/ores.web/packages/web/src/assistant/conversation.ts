@@ -27,6 +27,7 @@ import {
     type FailureEvent,
     type GivenOperation,
     type PassagesEvent,
+    type RefusalKind,
 } from '../api/assistant.js';
 import type { Translator } from '../i18n/translate.js';
 
@@ -41,7 +42,12 @@ import type { Translator } from '../i18n/translate.js';
 export type TurnEnd =
     | { readonly kind: 'done'; readonly done: DoneEvent }
     | { readonly kind: 'failure'; readonly failure: FailureEvent }
-    | { readonly kind: 'error'; readonly message: string }
+    | {
+          readonly kind: 'error';
+          readonly message: string;
+          readonly refusal?: RefusalKind;
+          readonly status?: number;
+      }
     | { readonly kind: 'cut' }
     | { readonly kind: 'stopped' };
 
@@ -52,6 +58,8 @@ export interface Turn {
     readonly retrieval: PassagesEvent | null;
     readonly text: string;
     readonly thought: string;
+    /** True while the server still holds the place of the answer before this one. */
+    readonly held: boolean;
     readonly end: TurnEnd | null;
 }
 
@@ -59,6 +67,7 @@ export type ConversationAction =
     | { readonly type: 'ask'; readonly turn: Turn }
     | { readonly type: 'event'; readonly id: number; readonly event: AssistantEvent }
     | { readonly type: 'end'; readonly id: number; readonly end: TurnEnd }
+    | { readonly type: 'held'; readonly id: number; readonly held: boolean }
     | { readonly type: 'clear' };
 
 function applyEvent(turn: Turn, event: AssistantEvent): Turn {
@@ -90,9 +99,14 @@ export function conversationReducer(
         if (turn.id !== action.id || turn.end !== null) {
             return turn;
         }
-        return action.type === 'event'
-            ? applyEvent(turn, action.event)
-            : { ...turn, end: action.end };
+        switch (action.type) {
+            case 'event':
+                return applyEvent(turn, action.event);
+            case 'held':
+                return { ...turn, held: action.held };
+            case 'end':
+                return { ...turn, end: action.end };
+        }
     });
 }
 
@@ -171,10 +185,16 @@ export type AnswerBlock =
     | {
           readonly kind: 'list';
           readonly ordered: boolean;
+          /** The number the first item carries, so a list a blank line split keeps its count. */
+          readonly start: number;
           readonly items: readonly (readonly Inline[])[];
       };
 
-const INLINE = /`([^`]+)`|\*\*([^*]+)\*\*|\[(\d+(?:\s*,\s*\d+)*)\]/g;
+/*
+ * A citation is a bracketed number that follows no word character, so the
+ * index in `rows[0]` stays text.
+ */
+const INLINE = /`([^`]+)`|\*\*([^*]+)\*\*|(?<!\w)\[(\d+(?:\s*,\s*\d+)*)\]/g;
 
 function inlines(line: string): Inline[] {
     const out: Inline[] = [];
@@ -204,16 +224,18 @@ function inlines(line: string): Inline[] {
 /** The paragraphs and lists of an answer, with its code, emphasis and citations marked. */
 export function answerBlocks(text: string): AnswerBlock[] {
     const blocks: AnswerBlock[] = [];
-    let open: { lines: Inline[][] } | { ordered: boolean; items: Inline[][] } | null = null;
+    let open:
+        { lines: Inline[][] } | { ordered: boolean; start: number; items: Inline[][] } | null =
+        null;
     for (const line of text.split('\n')) {
-        const item = /^\s*(?:([-*])|\d+\.)\s+(.*)$/.exec(line);
+        const item = /^\s*(?:([-*])|(\d+)\.)\s+(.*)$/.exec(line);
         if (item !== null) {
             const ordered = item[1] === undefined;
             if (open === null || !('items' in open) || open.ordered !== ordered) {
-                open = { ordered, items: [] };
+                open = { ordered, start: Number(item[2] ?? '1'), items: [] };
                 blocks.push({ kind: 'list', ...open });
             }
-            open.items.push(inlines(item[2] ?? ''));
+            open.items.push(inlines(item[3] ?? ''));
         } else if (line.trim() !== '') {
             if (open === null || !('lines' in open)) {
                 open = { lines: [] };
@@ -259,6 +281,9 @@ export function statusText(
     if (turn.text !== '') {
         return t('assistant.writing');
     }
+    if (turn.held) {
+        return t('assistant.held', { seconds });
+    }
     if (turn.thought !== '') {
         return t('assistant.thinkingStatus', { seconds });
     }
@@ -276,6 +301,8 @@ export interface ConversationView {
     readonly owner: string;
     readonly open: boolean;
     readonly busy: boolean;
+    /** The question being typed, kept here so closing the panel does not lose it. */
+    readonly draft: string;
     readonly turns: readonly Turn[];
 }
 
@@ -286,18 +313,27 @@ export interface ConversationView {
  * stream the browser closed: at the next token, or at the next heartbeat when
  * the model is silent. A question that follows a stop is therefore refused for
  * a moment, and it is asked again until the place is free or @p forMs passed,
- * which is longer than the heartbeat.
+ * which is longer than the heartbeat. The wait between two asks starts at
+ * @p firstMs and doubles up to @p mostMs, so a place that stays held costs the
+ * server a dozen requests and not sixty.
  */
 export interface PlaceWait {
-    readonly everyMs: number;
+    readonly firstMs: number;
+    readonly mostMs: number;
     readonly forMs: number;
 }
 
-const PLACE_WAIT: PlaceWait = { everyMs: 300, forMs: 20_000 };
+const PLACE_WAIT: PlaceWait = { firstMs: 300, mostMs: 2000, forMs: 20_000 };
 
 const HELD = 429;
 
-const NOBODY: ConversationView = { owner: '', open: false, busy: false, turns: [] };
+export const NOBODY: ConversationView = {
+    owner: '',
+    open: false,
+    busy: false,
+    draft: '',
+    turns: [],
+};
 
 /**
  * The conversation the signed-in person holds, outside any screen, so it stays
@@ -341,6 +377,12 @@ export class AssistantConversation {
         this.#set({ ...NOBODY, owner });
     }
 
+    setDraft(draft: string): void {
+        if (this.#view.draft !== draft) {
+            this.#set({ ...this.#view, draft });
+        }
+    }
+
     setOpen(open: boolean): void {
         if (this.#view.open !== open) {
             this.#set({ ...this.#view, open });
@@ -364,6 +406,7 @@ export class AssistantConversation {
                 retrieval: null,
                 text: '',
                 thought: '',
+                held: false,
                 end: null,
             },
         });
@@ -388,6 +431,7 @@ export class AssistantConversation {
 
     async #read(id: number, question: string, abort: AbortController): Promise<void> {
         const giveUp = Date.now() + this.#wait.forMs;
+        let pause = this.#wait.firstMs;
         try {
             let last: AssistantEvent['event'] | undefined;
             for (;;) {
@@ -405,10 +449,13 @@ export class AssistantConversation {
                     if (!held || abort.signal.aborted || Date.now() >= giveUp) {
                         throw error;
                     }
-                    await new Promise((resolve) => setTimeout(resolve, this.#wait.everyMs));
+                    this.#dispatch({ type: 'held', id, held: true });
+                    await new Promise((resolve) => setTimeout(resolve, pause));
+                    pause = Math.min(pause * 2, this.#wait.mostMs);
                     if (abort.signal.aborted) {
                         return;
                     }
+                    this.#dispatch({ type: 'held', id, held: false });
                 }
             }
             if (!abort.signal.aborted && last !== 'done' && last !== 'failure') {
@@ -422,6 +469,9 @@ export class AssistantConversation {
                     end: {
                         kind: 'error',
                         message: error instanceof Error ? error.message : String(error),
+                        ...(error instanceof AssistantRefusal
+                            ? { refusal: error.kind, status: error.status }
+                            : {}),
                     },
                 });
             }

@@ -836,6 +836,10 @@ const pt: SourceCatalogue = {
             other: 'A ler {count} operações · {seconds} s',
         },
         noMatch: 'Nenhuma operação correspondeu; a perguntar ao modelo na mesma · {seconds} s',
+        held: 'A aguardar que a última resposta pare · {seconds} s',
+        unreadable:
+            'a resposta não está numa forma que esta página consiga ler. Recarregue a página.',
+        unstated: 'o servidor respondeu {status} e não indicou o motivo.',
         writing: 'A escrever',
         answered: 'Respondido em {seconds} s',
         stopped: 'Parado.',

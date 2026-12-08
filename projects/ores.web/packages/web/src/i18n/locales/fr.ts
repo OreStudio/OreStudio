@@ -836,6 +836,10 @@ const fr: SourceCatalogue = {
         },
         noMatch:
             'Aucune opération ne correspond ; le modèle est interrogé quand même · {seconds} s',
+        held: 'En attente de l’arrêt de la dernière réponse · {seconds} s',
+        unreadable:
+            'la réponse n’est pas sous une forme que cette page sait lire. Rechargez la page.',
+        unstated: 'le serveur a répondu {status} sans donner de raison.',
         writing: 'Rédaction',
         answered: 'Répondu en {seconds} s',
         stopped: 'Arrêté.',

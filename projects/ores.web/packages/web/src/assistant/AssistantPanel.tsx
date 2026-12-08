@@ -35,6 +35,7 @@ import {
     citedOperation,
     clipQuestion,
     contextUsageOf,
+    NOBODY,
     formatSeconds,
     sources,
     statusText,
@@ -68,7 +69,7 @@ export function useAssistant(
     useEffect(() => {
         conversation.claim(owner);
     }, [conversation, owner]);
-    return view.owner === owner ? view : { owner, open: false, busy: false, turns: [] };
+    return view.owner === owner ? view : { ...NOBODY, owner };
 }
 
 /** The key the model server's status is cached under. */
@@ -89,7 +90,6 @@ export function AssistantPanel({
     readonly onClose?: () => void;
 }): ReactNode {
     const { t } = useTranslation();
-    const [draft, setDraft] = useState('');
     const status = useQuery({
         queryKey: ASSISTANT_STATUS_KEY,
         queryFn: assistantStatus,
@@ -196,24 +196,24 @@ export function AssistantPanel({
                 className="flex items-center gap-2 rounded-tile border border-line bg-surface-raised py-2 pr-2 pl-4 focus-within:border-accent-line focus-within:shadow-glow"
                 onSubmit={(event) => {
                     event.preventDefault();
-                    const question = draft.trim();
+                    const question = view.draft.trim();
                     if (question !== '' && !view.busy) {
                         atEnd.current = true;
                         conversation.ask(question);
-                        setDraft('');
+                        conversation.setDraft('');
                     }
                 }}
             >
                 <input
                     name="question"
-                    value={draft}
+                    value={view.draft}
                     aria-label={t('assistant.question')}
                     placeholder={t('assistant.question')}
                     autoComplete="off"
                     autoFocus
                     className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-faint"
                     onChange={(event) => {
-                        setDraft(clipQuestion(event.target.value));
+                        conversation.setDraft(clipQuestion(event.target.value));
                     }}
                 />
                 {view.busy ? (
@@ -406,10 +406,25 @@ function Ending({ turn, end }: { readonly turn: Turn; readonly end: TurnEnd }): 
                     {end.kind === 'failure'
                         ? end.failure.message
                         : end.kind === 'error'
-                          ? t('assistant.failed', { reason: end.message })
+                          ? t('assistant.failed', { reason: reasonOf(end, t) })
                           : t('assistant.cut')}
                 </p>
             );
+    }
+}
+
+/** Why a question got no stream: the server's words, or this page's when it gave none. */
+function reasonOf(
+    end: Extract<TurnEnd, { kind: 'error' }>,
+    t: (key: string, values?: Record<string, string | number>) => string,
+): string {
+    switch (end.refusal) {
+        case 'unreadable':
+            return t('assistant.unreadable');
+        case 'unstated':
+            return t('assistant.unstated', { status: end.status ?? 0 });
+        default:
+            return end.message;
     }
 }
 
@@ -517,7 +532,7 @@ function Answer({ turn }: { readonly turn: Turn }): ReactNode {
                         ))}
                     </p>
                 ) : block.ordered ? (
-                    <ol key={b} className="list-decimal pl-5">
+                    <ol key={b} start={block.start} className="list-decimal pl-5">
                         {block.items.map((parts, i) => (
                             <li key={i}>{line(parts)}</li>
                         ))}

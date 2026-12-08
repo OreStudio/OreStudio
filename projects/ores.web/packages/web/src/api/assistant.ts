@@ -99,18 +99,28 @@ const EVENTS: readonly string[] = ['passages', 'thought', 'token', 'done', 'fail
 /** The bytes the gateway takes in one question. */
 export const QUESTION_BYTES = 2000;
 
-/** The assistant did not answer, in the words the panel shows. */
+/**
+ * Why the assistant did not answer. A refusal the server worded is shown in
+ * its words; the other two have no words of the server's, so the panel states
+ * them in the reader's language.
+ */
+export type RefusalKind = 'stated' | 'unstated' | 'unreadable';
+
 export class AssistantRefusal extends Error {
     readonly status: number;
+    readonly kind: RefusalKind;
 
-    constructor(status: number, message: string) {
+    constructor(status: number, kind: RefusalKind, message: string) {
         super(message);
         this.name = 'AssistantRefusal';
         this.status = status;
+        this.kind = kind;
     }
 }
 
-const UNREADABLE = 'The server answered in a shape this page cannot read. Reload the page.';
+function unreadable(): AssistantRefusal {
+    return new AssistantRefusal(200, 'unreadable', 'The answer is not in a shape this page reads.');
+}
 
 export interface SseFrame {
     readonly event: string;
@@ -162,11 +172,11 @@ export function eventOf(frame: SseFrame): AssistantEvent | undefined {
     try {
         data = JSON.parse(frame.data);
     } catch {
-        throw new AssistantRefusal(200, UNREADABLE);
+        throw unreadable();
     }
     const event = eventSchema.safeParse({ event: frame.event, data });
     if (!event.success) {
-        throw new AssistantRefusal(200, UNREADABLE);
+        throw unreadable();
     }
     return event.data;
 }
@@ -174,10 +184,9 @@ export function eventOf(frame: SseFrame): AssistantEvent | undefined {
 async function refusalOf(response: Response): Promise<AssistantRefusal> {
     const body: unknown = await response.json().catch(() => undefined);
     const stated = z.object({ message: z.string() }).safeParse(body);
-    return new AssistantRefusal(
-        response.status,
-        stated.success ? stated.data.message : `The server answered ${response.status}.`,
-    );
+    return stated.success
+        ? new AssistantRefusal(response.status, 'stated', stated.data.message)
+        : new AssistantRefusal(response.status, 'unstated', `HTTP ${response.status}`);
 }
 
 /** Whether the model server answers, and how to start it for an account that may. */
@@ -209,7 +218,7 @@ export async function* askAssistant(
         throw await refusalOf(response);
     }
     if (response.body === null) {
-        throw new AssistantRefusal(200, UNREADABLE);
+        throw unreadable();
     }
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
     const frames = createFrameReader();
@@ -227,6 +236,8 @@ export async function* askAssistant(
             }
         }
     } finally {
+        // A caller that leaves the loop early must not leave the stream open.
+        await reader.cancel().catch(() => undefined);
         reader.releaseLock();
     }
 }

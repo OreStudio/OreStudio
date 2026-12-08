@@ -78,6 +78,7 @@ const answered: Turn = {
     retrieval,
     text: 'Call `list_roles` [1]. Not [7].',
     thought: 'The person asks about roles.',
+    held: false,
     end: { kind: 'done', done },
 };
 
@@ -120,6 +121,27 @@ describe('a turn of the assistant', () => {
         expect(thinking?.[0]).toContain('The person asks about roles.');
         expect(thinking?.[0]).not.toMatch(/<details[^>]* open/);
         expect(html.match(/data-testid="assistant-thinking"/g)).toHaveLength(1);
+    });
+
+    it("states in the reader's language a refusal the server gave no words for", () => {
+        const html = markup(
+            <TurnView
+                turn={{
+                    ...answered,
+                    text: '',
+                    end: { kind: 'error', message: 'HTTP 502', refusal: 'unstated', status: 502 },
+                }}
+            />,
+        );
+        expect(html).toContain('the server answered 502 and gave no reason.');
+        expect(html).not.toContain('HTTP 502');
+    });
+
+    it('says a turn waits for the answer before it to stop', () => {
+        const html = markup(
+            <TurnView turn={{ ...answered, text: '', thought: '', held: true, end: null }} />,
+        );
+        expect(html).toContain('Waiting for the last answer to stop');
     });
 
     it('shows the words of a failure and no sources', () => {
@@ -192,7 +214,7 @@ describe('the panel', () => {
     it('states the model and its health, and offers the question box', () => {
         const html = markup(
             <AssistantPanel
-                view={{ owner: 'ana', open: true, busy: false, turns: [] }}
+                view={{ owner: 'ana', open: true, busy: false, draft: '', turns: [] }}
                 conversation={quiet}
             />,
             {
@@ -217,6 +239,7 @@ describe('the panel', () => {
                     owner: 'ana',
                     open: true,
                     busy: true,
+                    draft: '',
                     turns: [{ ...answered, text: 'Call', end: null }],
                 }}
                 conversation={quiet}

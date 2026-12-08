@@ -72,6 +72,7 @@ function turn(over: Partial<Turn> = {}): Turn {
         retrieval: null,
         text: '',
         thought: '',
+        held: false,
         end: null,
         ...over,
     };
@@ -178,8 +179,32 @@ describe('the text of an answer', () => {
             {
                 kind: 'list',
                 ordered: false,
+                start: 1,
                 items: [[{ kind: 'strong', text: 'one' }], [{ kind: 'text', text: 'two' }]],
             },
+        ]);
+    });
+
+    it('leaves the index of an array as text', () => {
+        expect(answerBlocks('Read rows[0] and [1].')).toEqual([
+            {
+                kind: 'paragraph',
+                lines: [
+                    [
+                        { kind: 'text', text: 'Read rows[0] and ' },
+                        { kind: 'cite', number: 1 },
+                        { kind: 'text', text: '.' },
+                    ],
+                ],
+            },
+        ]);
+    });
+
+    it('keeps the count of a numbered list that a blank line split', () => {
+        const blocks = answerBlocks('1. one\n\n2. two\n3. three');
+        expect(blocks.map((b) => (b.kind === 'list' ? [b.start, b.items.length] : null))).toEqual([
+            [1, 1],
+            [2, 2],
         ]);
     });
 
@@ -284,12 +309,12 @@ describe('the conversation a person holds', () => {
             async function* () {
                 asked += 1;
                 if (asked < 3) {
-                    throw new AssistantRefusal(429, 'The assistant is still answering.');
+                    throw new AssistantRefusal(429, 'stated', 'The assistant is still answering.');
                 }
                 yield { event: 'token', data: { text: 'Now' } } as const;
                 yield { event: 'done', data: done } as const;
             },
-            { everyMs: 1, forMs: 1000 },
+            { firstMs: 1, mostMs: 2, forMs: 1000 },
         );
         conversation.ask('q');
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -301,15 +326,17 @@ describe('the conversation a person holds', () => {
     it('states the refusal once the place stayed held for the whole wait', async () => {
         const conversation = new AssistantConversation(
             async function* () {
-                throw new AssistantRefusal(429, 'The assistant is still answering.');
+                throw new AssistantRefusal(429, 'stated', 'The assistant is still answering.');
             },
-            { everyMs: 1, forMs: 10 },
+            { firstMs: 1, mostMs: 2, forMs: 10 },
         );
         conversation.ask('q');
         await new Promise((resolve) => setTimeout(resolve, 80));
         expect(conversation.view().turns[0]?.end).toEqual({
             kind: 'error',
             message: 'The assistant is still answering.',
+            refusal: 'stated',
+            status: 429,
         });
         expect(conversation.view().busy).toBe(false);
     });
@@ -319,14 +346,51 @@ describe('the conversation a person holds', () => {
         const conversation = new AssistantConversation(
             async function* () {
                 asked += 1;
-                throw new AssistantRefusal(503, 'Ask again soon.');
+                throw new AssistantRefusal(503, 'stated', 'Ask again soon.');
             },
-            { everyMs: 1, forMs: 1000 },
+            { firstMs: 1, mostMs: 2, forMs: 1000 },
         );
         conversation.ask('q');
         await new Promise((resolve) => setTimeout(resolve, 30));
         expect(asked).toBe(1);
         expect(conversation.view().turns[0]?.end).toMatchObject({ kind: 'error' });
+    });
+
+    it('says a turn waits while the place is held, and no longer once it is free', async () => {
+        let asked = 0;
+        let release: (() => void) | undefined;
+        const conversation = new AssistantConversation(
+            async function* () {
+                asked += 1;
+                if (asked === 1) {
+                    throw new AssistantRefusal(429, 'stated', 'Still answering.');
+                }
+                await new Promise<void>((resolve) => {
+                    release = resolve;
+                });
+                yield { event: 'done', data: done } as const;
+            },
+            { firstMs: 20, mostMs: 20, forMs: 1000 },
+        );
+        conversation.ask('q');
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        expect(conversation.view().turns[0]?.held).toBe(true);
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        expect(conversation.view().turns[0]?.held).toBe(false);
+        release?.();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        expect(conversation.view().turns[0]?.end).toMatchObject({ kind: 'done' });
+    });
+
+    it('keeps a typed question while the panel is closed, and not for the next person', () => {
+        const conversation = new AssistantConversation(async function* () {});
+        conversation.claim('ana');
+        conversation.setDraft('How do I');
+        conversation.setOpen(false);
+        conversation.setOpen(true);
+        expect(conversation.view().draft).toBe('How do I');
+        conversation.claim('rui');
+        expect(conversation.view().draft).toBe('');
     });
 
     it('gives the next person an empty, closed conversation and ends the stream', async () => {
@@ -338,7 +402,13 @@ describe('the conversation a person holds', () => {
         await stream.send({ event: 'token', data: { text: 'For Ana' } });
         conversation.claim('rui');
         expect(stream.signals[0]?.aborted).toBe(true);
-        expect(conversation.view()).toEqual({ owner: 'rui', open: false, busy: false, turns: [] });
+        expect(conversation.view()).toEqual({
+            owner: 'rui',
+            open: false,
+            busy: false,
+            draft: '',
+            turns: [],
+        });
         conversation.claim('rui');
         conversation.setOpen(true);
         expect(conversation.view().open).toBe(true);

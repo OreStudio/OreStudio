@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :refdata:calendars:schedule:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/materialise-the-calendars-schedules-name
+#+pr: 5542
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ Each calendar that a stated schedule or an index convention of the reference ten
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,22 @@ Each calendar that a stated schedule or an index convention of the reference ten
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The calendars have their holidays: each of the 25 that had no days holds
+transcribed exceptions. They had no days because =regenerate_in_use= of the
+calendar materialisation built only the calendars that a currency or a
+currency pair convention names.
+
+1. =regenerate_in_use= also builds each calendar that a calendar name of ORE
+   stands for. A schedule and an index convention name their calendar in
+   ORE's words, so this set holds the calendars the schedule engine can be
+   asked for. A name that stands for a calendar that is not defined adds
+   nothing.
+2. No new step runs it. The refdata service already builds the calendars of
+   the installation at startup, and provisioning builds those of a tenant.
+
+Decision: all calendars that a name stands for, and not only those the index
+conventions name today. A trade can name any of them. The days are held once
+by the installation, so the cost is 25 calendars of 13,515 days.
 
 * Measurements
 
@@ -57,6 +70,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Calendar codes the ORE names stand for, with days, before | 33 of 59 | a query over the calendar names and the calendar dates of the environment database | f2c098ccbe |
+| The same, after the refdata service restarted with the change | 59 of 59, less =NullCalendar=, which is no calendar | same | working tree on f2c098ccbe |
+| Days the startup build wrote | 337,875, which is 25 calendars of 13,515 days, in 205 s | the log of the refdata service | working tree on f2c098ccbe |
+| Calendar codes the index conventions name as fixing calendar, with days, before | 29 of 38 | a query over the two index convention tables, resolved through the names | f2c098ccbe |
+| The same, after | 38 of 38 | same | working tree on f2c098ccbe |
+| Rule schedules of swap legs whose calendar has days, after | 1,091 of 1,091, all tenants | the query of the calendar name task | working tree on f2c098ccbe |
 |      |       |         |        |
 
 * Notes
@@ -76,12 +95,39 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5542][#5542]] | [refdata] Build the calendars that ORE calendar names stand for |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A blank member makes the split drop the members after it | =calendar_materialisation_service.cpp= | Accepted | The member is cut at the comma first and trimmed after. The test has two blank members and a trailing comma. |
+| 2 | Double blank line | =calendar_materialisation_service.cpp= | Accepted | |
+| 3 | The repositories are constructed in two forms | =calendar_materialisation_service.cpp= | Not changed | Each form is the one its repository has. |
+| 4 | Log progress during the startup build | =calendar_materialisation_service.cpp= | Not changed | The service already logs one line per calendar it builds. |
 
 * Result
+
+Delivered in one pull request: =regenerate_in_use= builds the calendars that
+the ORE calendar names stand for.
+
+Acceptance:
+
+- =UnitedKingdom.Exchange= has days, and the schedules that name =London stock
+  exchange= resolve: met on the environment database, after a restart of the
+  refdata service with the change.
+- The fixing calendars of the index conventions, each as materialised or not:
+  the conventions of the installation name 38 calendar codes, and all 38 have
+  days. Six names stand for no calendar, so they resolve to none: =AED= (two
+  conventions), =Colombia Stock Exchange=, =Malaysia Stock Exchange=,
+  =Philippine stock exchange=, =RUONIA= and =Telbor= (one each).
+- The share of swap-leg schedules whose calendar resolves: every rule
+  schedule of the environment database, 1,091 of 1,091. The count before, on
+  the reference tenant, was 669 of 972.
+
+Cost found: the first start of the refdata service after this change builds
+the 25 calendars before it serves, which took 205 s here. A later start
+writes nothing.
+
+Not checked: the holidays of the 25 calendars against QuantLib. The
+exceptions were transcribed before this task.

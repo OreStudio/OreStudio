@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: B5735DE1-FF74-5402-90D6-9F00A9D4B651
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: http_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I call the schedule_generation endpoints over HTTP?
+#+description: Every endpoint the schedule_generation resource answers over HTTP, with the request each one exports into the gateway's recipe library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:http:schedule_generation:
+
+This file documents the schedule_generation resource over HTTP. Its one endpoint is =POST /api/v1/trading/ops/generate_schedules=, and the section below exports it as a Hurl file into =projects/ores.http/scripts/library/=, which the harness runs.
+
+* Endpoints
+
+** =POST /api/v1/trading/ops/generate_schedules=
+:PROPERTIES:
+:ID: B4732045-7DF1-5F6D-87B3-1F2D9197EC45
+:END:
+
+Generate schedules. It needs a session.
+
+It forwards to =trading.v1.ops.generate_schedules=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/trading/ops/generate_schedules
+#+end_example
+
+#+name: schedule_generation-generate-schedules
+#+begin_src hurl :tangle schedule_generation-generate-schedules.hurl :exports none
+POST {{base_url}}/api/v1/trading/ops/generate_schedules
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

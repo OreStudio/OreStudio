@@ -51,7 +51,7 @@ function wordKey(part: 'kind' | 'role', code: string): string {
 }
 
 /** The graph around one node, read again every few seconds while the page is open. */
-function useFeedGraph(node: string) {
+export function useFeedGraph(node: string) {
     return useQuery({
         queryKey: graphKey(node),
         queryFn: () => api.feedGraph(node),
@@ -293,10 +293,12 @@ function Neighbours({
     title,
     graph,
     rows,
+    repair,
 }: {
     readonly title: string;
     readonly graph: FeedGraph;
     readonly rows: readonly { readonly name: string; readonly role: string }[];
+    readonly repair: boolean;
 }): ReactNode {
     const { t } = useTranslation();
     const byName = new Map(graph.nodes.map((n) => [n.name, n] as const));
@@ -309,6 +311,12 @@ function Neighbours({
                     <tbody>
                         {rows.map((row) => {
                             const node = byName.get(row.name);
+                            // A neighbour that has its own page is stopped there. A vendor view
+                            // has none, so its surface's page stops it. A page of repair also
+                            // starts a neighbour that is stopped.
+                            const controlled =
+                                node !== undefined &&
+                                (node.kind === 'view' || (repair && node.state === 'stopped'));
                             return (
                                 <tr
                                     key={`${row.role}|${row.name}`}
@@ -326,8 +334,7 @@ function Neighbours({
                                         )}
                                     </td>
                                     <td className="py-1 text-right">
-                                        {/* A neighbour that has its own page is stopped there; a vendor view has none, so its surface's page stops it. */}
-                                        {node?.kind === 'view' && <NodeControl node={node} />}
+                                        {controlled && <NodeControl node={node} />}
                                     </td>
                                 </tr>
                             );
@@ -344,7 +351,14 @@ function Neighbours({
  * node, the node that starved it; what it reads; and what reads it. A latent surface's readers
  * are its vendor views, each stopped and started on its own.
  */
-export function FeedGraphTab({ name }: { readonly name: string }): ReactNode {
+export function FeedGraphTab({
+    name,
+    repair = false,
+}: {
+    readonly name: string;
+    /** Whether a neighbour that is stopped is started from this page. */
+    readonly repair?: boolean;
+}): ReactNode {
     const { t } = useTranslation();
     const graph = useFeedGraph(name);
     if (graph.error !== null) return <Notice tone="error">{graph.error.message}</Notice>;
@@ -354,7 +368,7 @@ export function FeedGraphTab({ name }: { readonly name: string }): ReactNode {
     return (
         <div className="space-y-4">
             <p className="text-sm text-ink-muted">{t('marketdata.feedGraph.lead')}</p>
-            <NodeInGraph graph={graph.data} name={name} />
+            <NodeInGraph graph={graph.data} name={name} repair={repair} />
         </div>
     );
 }
@@ -367,11 +381,14 @@ export function NodeInGraph({
     graph,
     name,
     named = false,
+    repair = false,
 }: {
     readonly graph: FeedGraph;
     readonly name: string;
     /** Whether the node's name is said, as the way to its own page: a page of another thing needs it. */
     readonly named?: boolean;
+    /** Whether a neighbour that is stopped is started from here, as a page of repair needs. */
+    readonly repair?: boolean;
 }): ReactNode {
     const { t } = useTranslation();
     const me = graph.nodes.find((n) => n.name === name);
@@ -404,8 +421,18 @@ export function NodeInGraph({
                     )}
                 </div>
             </Card>
-            <Neighbours title={t('marketdata.feedGraph.reads')} graph={graph} rows={reads} />
-            <Neighbours title={t('marketdata.feedGraph.readBy')} graph={graph} rows={readBy} />
+            <Neighbours
+                title={t('marketdata.feedGraph.reads')}
+                graph={graph}
+                rows={reads}
+                repair={repair}
+            />
+            <Neighbours
+                title={t('marketdata.feedGraph.readBy')}
+                graph={graph}
+                rows={readBy}
+                repair={repair}
+            />
         </>
     );
 }

@@ -337,6 +337,11 @@ std::string fx_vol_surface_feed::refuse(std::string reason,
     return "no market: " + reason;
 }
 
+bool fx_vol_surface_feed::serves(const sink_map& sinks, const std::string& contributor) {
+    return std::ranges::any_of(
+        sinks, [&](const auto& entry) { return entry.second.contributor == contributor; });
+}
+
 void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at) {
     if (!watch_ || !watch_->due(source_name_, at))
         return;
@@ -366,9 +371,18 @@ void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at)
     // goes farther by chance.
     const std::size_t per_expiry =
         surface.expiries.empty() ? per_contributor : per_contributor / surface.expiries.size();
+    std::shared_ptr<const sink_map> sinks;
+    {
+        const std::lock_guard lock(sinks_mu_);
+        sinks = sinks_;
+    }
     for (std::size_t c = 0; c < emitter_.contributor_count(); ++c) {
+        // A contributor no adapter serves quotes nothing, so it is no view that could deliver.
+        const auto& who = emitter_.contributor_name(c);
+        if (!serves(*sinks, who))
+            continue;
         const auto& profile = emitter_.profile(c);
-        latent_view view{.name = emitter_.contributor_name(c), .expected = per_contributor};
+        latent_view view{.name = who, .expected = per_contributor};
         double worst_excess = -std::numeric_limits<double>::infinity();
         for (std::size_t i = 0; i < per_contributor; ++i) {
             const auto& point = points[c * per_contributor + i];
@@ -439,24 +453,15 @@ std::string fx_vol_surface_feed::tick(const tick_context& context) {
     }
     for (std::size_t c = 0; c < emitter_.contributor_count(); ++c) {
         const auto& who = emitter_.contributor_name(c);
-        // A contributor no adapter serves, such as the clean one no tenant subscribes to, still
-        // records the surface it observed as market ticks, while the vendors quote it.
-        const bool served = std::ranges::any_of(
-            *sinks, [&who](const auto& entry) { return entry.second.contributor == who; });
+        // A contributor no adapter serves, such as the clean one no tenant subscribes to, quotes
+        // nothing: the store names a feed for a vendor's adapter and none for a contributor, so
+        // a tick under the contributor's own name would be made and then dropped.
+        if (!serves(*sinks, who))
+            continue;
         for (std::size_t i = 0; i < per_contributor; ++i) {
             const auto& point = points[c * per_contributor + i];
             if (!point.value)
                 continue;
-            if (!served) {
-                ores::marketdata::messaging::market_tick shown;
-                shown.oresmd_uri = series_uris_[i];
-                shown.value = std::format("{}", *point.value);
-                shown.observation_time = now;
-                shown.source = source_name_ + "." + who;
-                nats_.publish(nats_subject_, codec.encode(shown));
-                ++sent;
-                continue;
-            }
             // Each adapter that serves this contributor gets the point under the vendor's id, as
             // an adapter of a live vendor sends it; the service finds the parties from the id.
             const auto key = std::pair{emitter_.points()[i].expiry_id, emitter_.points()[i].label};

@@ -2187,14 +2187,16 @@ describe('synthetic operations', () => {
             state: 'running',
             health: 'amber',
             observed_at: '2026-12-08T19:00:00Z',
+            watched_since: '2026-12-08T18:00:00Z',
             values: [{ label: 'spot', value: 1.16 }],
             views: [],
             checks: [
-                { code: 'inputs', grade: 'green', reason: '' },
+                { code: 'inputs', grade: 'green', reason: '', where: [] },
                 {
                     code: 'motion',
                     grade: 'amber',
                     reason: 'It did not move over its last 5 samples',
+                    where: [],
                 },
             ],
             changes: [
@@ -2203,6 +2205,7 @@ describe('synthetic operations', () => {
                     code: 'motion',
                     grade: 'amber',
                     reason: 'It did not move over its last 5 samples',
+                    from: 'green',
                 },
             ],
         };

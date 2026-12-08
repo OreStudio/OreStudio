@@ -493,7 +493,11 @@ private:
             else
                 nodes_.stopped.erase(name);
         }
-        halt_what_the_stops_starve();
+        // The halts land now, so the node states nothing from its next tick. The adapters
+        // re-apply their demand on the worker: it takes them minutes on a loaded machine, and
+        // the operator's request must answer before the web server gives up on it.
+        seal_the_halts();
+        reapply_due_.store(true);
         ORES_LOG_SEV(lg(), info) << "Feed node " << name << " (" << found->kind << ")"
                                  << (stopped ? " stopped" : " started");
         return true;
@@ -505,6 +509,15 @@ private:
     // never run again to clear it. Every running adapter then re-applies its demand, so the halts
     // land at once and lift at once.
     void halt_what_the_stops_starve() {
+        seal_the_halts();
+        reapply_adapters();
+    }
+
+    // Works out the halted nodes and gives them to the generators.
+    // One caller at a time: a request thread and the worker both seal, and the set a later
+    // caller derives must be the one that stays.
+    void seal_the_halts() {
+        const std::lock_guard sealing(halts_mu_);
         auto whole = build_graph();
         std::set<std::string> stopped;
         {
@@ -529,10 +542,25 @@ private:
         // A feed reads the set on every tick, so a node a stop starves states nothing from
         // that moment rather than publishing the last value its input left on the board.
         generators_.set_halted(std::move(halted));
-        const std::lock_guard lock(mu_);
-        for (auto& one : adapters_)
-            if (!one.stopped)
-                one.runner->reapply();
+    }
+
+    // Each running adapter applies its last demand against the offers as they are now. The lock
+    // is taken for one adapter at a time, so a read of the graph does not wait for all of them.
+    // An adapter is found again by its name under the lock, so a list that changed in the gap
+    // is safe.
+    void reapply_adapters() {
+        std::vector<std::string> names;
+        {
+            const std::lock_guard lock(mu_);
+            for (const auto& one : adapters_)
+                names.push_back(one.name);
+        }
+        for (const auto& name : names) {
+            const std::lock_guard lock(mu_);
+            auto* one = find(name);
+            if (one != nullptr && !one->stopped)
+                one->runner->reapply();
+        }
     }
 
     // Stopped is what an operator stopped; halted is that and every node it starves, which the
@@ -822,6 +850,16 @@ private:
         });
     }
 
+    // The re-apply a node stop or start asked for. It must not end the worker.
+    void reapply_wanted() {
+        try {
+            reapply_adapters();
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(lg(), warn)
+                << "The adapters did not re-apply their demand after a node change: " << e.what();
+        }
+    }
+
     void run(ores::platform::concurrency::stop_token stop) {
         using namespace std::chrono_literals;
         auto wait = 2s;
@@ -850,10 +888,15 @@ private:
 
         // The catalogue changes while the service runs, so it is read again: a source that
         // appears later is served then.
-        constexpr auto reread = std::chrono::seconds{10};
+        constexpr int reread_seconds = 10;
         while (!stop.stop_requested()) {
-            ores::platform::concurrency::wait_for(
-                stop, std::chrono::duration_cast<std::chrono::milliseconds>(reread));
+            // A stop or a start of a node asks for the adapters to re-apply their demand. The
+            // wait is cut in seconds so the request is served within one.
+            for (int waited = 0; waited < reread_seconds && !stop.stop_requested(); ++waited) {
+                ores::platform::concurrency::wait_for(stop, std::chrono::milliseconds{1000});
+                if (reapply_due_.exchange(false))
+                    reapply_wanted();
+            }
             if (stop.stop_requested())
                 return;
             try {
@@ -884,6 +927,10 @@ private:
     fixing_offer_inputs fixing_inputs_;
     // Guards the adapters against an operator's stop or start while the worker builds them.
     mutable std::mutex mu_;
+    /// Orders the callers that work out the halted nodes. Taken before nodes_.mu and mu_.
+    std::mutex halts_mu_;
+    /// Set by a stop or a start of a node; the worker re-applies the adapters' demand.
+    std::atomic<bool> reapply_due_{false};
     std::vector<simulated_adapter> adapters_;
     /// What an operator left stopped, and what those stops starve.
     node_stops nodes_;

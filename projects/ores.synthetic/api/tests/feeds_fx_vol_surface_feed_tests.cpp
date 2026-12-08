@@ -34,6 +34,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 using namespace ores::analytics::quant::math;
@@ -268,6 +269,17 @@ struct recorded_diagnostics final : ores::synthetic::feed::node_journal {
     std::vector<std::string> cleared;
 };
 
+// Every sample a surface states of itself.
+struct recorded_samples final : ores::synthetic::feed::latent_watch {
+    bool due(const std::string&, std::chrono::system_clock::time_point) override {
+        return true;
+    }
+    void observe(ores::synthetic::feed::latent_sample sample) override {
+        samples.push_back(std::move(sample));
+    }
+    std::vector<ores::synthetic::feed::latent_sample> samples;
+};
+
 TEST_CASE("a tick whose run has not published what the surface reads says which and sends nothing",
           "[fx_vol_surface_feed]") {
     // The gates are the sentences an operator greps for, so they are asserted through the tick
@@ -336,7 +348,7 @@ TEST_CASE("a tick whose run has not published what the surface reads says which 
     CHECK(inputs->spot.spot == 1.0842);
 }
 
-TEST_CASE("a contributor no adapter serves records its points while the vendors quote theirs",
+TEST_CASE("a contributor no adapter serves quotes nothing while the vendors quote theirs",
           "[fx_vol_surface_feed]") {
     using namespace std::chrono;
     using ores::analytics::quant::domain::market_member_kind;
@@ -404,27 +416,27 @@ TEST_CASE("a contributor no adapter serves records its points while the vendors 
     const auto said = std::make_shared<recorded_diagnostics>();
     feed.set_journal(said);
 
+    const auto watch = std::make_shared<recorded_samples>();
+    feed.set_watch(watch);
+
     const std::vector<double> drivers(5, 0.0);
     CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at, .drivers = drivers}) ==
-          "30 point(s)");
+          "15 point(s)");
+
+    // The sample names the vendor as the one view: the clean contributor quotes nothing.
+    REQUIRE(watch->samples.size() == 1);
+    REQUIRE(watch->samples.front().views.size() == 1);
+    CHECK(watch->samples.front().views.front().name == "vendor");
+    CHECK(watch->samples.front().views.front().delivered == per_contributor);
     CHECK(said->cleared == std::vector<std::string>{"synthetic.fx_vol.eurusd"});
 
-    for (int i = 0; i < 50 && (market_ticks.size() < per_contributor ||
-                               adapter_ticks.size() < per_contributor);
-         ++i)
+    for (int i = 0; i < 50 && adapter_ticks.size() < per_contributor; ++i)
         std::this_thread::sleep_for(milliseconds(100));
 
-    // Every one of the clean contributor's points is a market tick under its own name, and none
-    // of the vendor's is: the vendor's go to its adapter alone.
-    const auto shown = market_ticks.snapshot();
-    REQUIRE(shown.size() == per_contributor);
-    for (const auto& message : shown) {
-        const auto tick =
-            ores::nats::default_wire_codec().decode<ores::marketdata::messaging::market_tick>(
-                message.data);
-        REQUIRE(tick);
-        CHECK(tick->source == "synthetic.fx_vol.eurusd.clean");
-    }
+    // The clean contributor quotes nothing: the store names no feed for a contributor, so a
+    // market tick under its name would be dropped. The vendor's points go to its adapter. The
+    // adapter's ticks have arrived, so a market tick sent before them would have arrived too.
+    CHECK(market_ticks.snapshot().empty());
     const auto quoted = adapter_ticks.snapshot();
     REQUIRE(quoted.size() == per_contributor);
     for (const auto& message : quoted) {
@@ -434,6 +446,13 @@ TEST_CASE("a contributor no adapter serves records its points while the vendors 
         REQUIRE(tick);
         CHECK(tick->id_scheme == "test_ticker");
     }
+
+    // With its one adapter gone the vendor quotes nothing either, and the sample has no view.
+    feed.detach("adapter-vendor");
+    CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at + seconds(1), .drivers = drivers}) ==
+          "0 point(s)");
+    REQUIRE(watch->samples.size() == 2);
+    CHECK(watch->samples.back().views.empty());
 }
 
 TEST_CASE("a vendor view of a surface is named in the vendor's namespace",

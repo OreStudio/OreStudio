@@ -34,14 +34,17 @@
 
 namespace ores::synthetic::service {
 
-/// One change of the grade of a check of a latent object.
+/// One change of the grade of a check of a latent object, with the grade it had before.
 struct latent_change final {
     std::chrono::system_clock::time_point at;
     feed::latent_check check;
+    feed::latent_grade from{feed::latent_grade::green};
 };
 
 /// One latent object as the monitor holds it: its last sample, its checks and their changes.
 struct latent_reading final {
+    /// The instant of the first sample the monitor holds of the object.
+    std::chrono::system_clock::time_point since;
     feed::latent_sample sample;
     std::vector<feed::latent_check> checks;
     std::vector<latent_change> changes;
@@ -84,8 +87,11 @@ public:
 
     void observe(feed::latent_sample sample) override {
         const std::lock_guard lock(mu_);
-        auto& held = objects_[sample.object];
         const auto at = sample.at;
+        const auto [entry, fresh] = objects_.try_emplace(sample.object);
+        auto& held = entry->second;
+        if (fresh)
+            held.since = at;
         if (!sample.values.empty()) {
             double level = 0.0;
             for (const auto& value : sample.values)
@@ -133,7 +139,8 @@ public:
             held.checks = std::move(checks);
             while (!held.changes.empty() && now - held.changes.front().at > kept_)
                 held.changes.pop_front();
-            out.push_back({.sample = held.sample,
+            out.push_back({.since = held.since,
+                           .sample = held.sample,
                            .checks = held.checks,
                            .changes = {held.changes.begin(), held.changes.end()}});
         }
@@ -145,23 +152,25 @@ private:
     static constexpr std::size_t levels_kept = 12;
 
     struct held_object final {
+        time_point since;
         feed::latent_sample sample;
         std::vector<feed::latent_check> checks;
         std::deque<double> levels;
         std::deque<latent_change> changes;
     };
 
-    /// Keeps each check whose grade differs from the grade the object held for it.
+    /// Keeps each check whose grade differs from the grade the object held for it. A check
+    /// the object did not hold yet counts as green before, so a first grade is a change only
+    /// when it is not green.
     static void
     note_changes(held_object& held, const std::vector<feed::latent_check>& checks, time_point at) {
         for (const auto& check : checks) {
             const auto before =
                 std::ranges::find(held.checks, check.code, &feed::latent_check::code);
-            const bool first = before == held.checks.end();
-            const bool changed =
-                first ? check.grade != feed::latent_grade::green : before->grade != check.grade;
-            if (changed)
-                held.changes.push_back({.at = at, .check = check});
+            const auto from =
+                before == held.checks.end() ? feed::latent_grade::green : before->grade;
+            if (from != check.grade)
+                held.changes.push_back({.at = at, .check = check, .from = from});
         }
     }
 

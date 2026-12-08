@@ -51,12 +51,15 @@ enum class latent_grade { green, amber, red };
 /**
  * @brief One check of a latent object, with its grade and why it has it.
  *
- * The reason of a green check is empty.
+ * The reason of a green check is empty. Where a check fails on parts of the
+ * object, it names them: the labels of the values out of range, the expiries
+ * of an arbitrage, the views that do not deliver or that are too far.
  */
 struct latent_check final {
     std::string code;
     latent_grade grade{latent_grade::green};
     std::string reason;
+    std::vector<std::string> where;
 
     friend bool operator==(const latent_check&, const latent_check&) = default;
 };

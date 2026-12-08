@@ -19,6 +19,7 @@
 
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import {
     api,
     LATENT_KINDS,
@@ -28,6 +29,7 @@ import {
 } from '../../../api/client.js';
 import { useTranslation } from '../../../i18n/Provider.js';
 import { ReadFailure } from '../../../operations/GridJobs.js';
+import { PATHS } from '../../../shell/paths.js';
 import { Notice, Tag } from '../../../ui/Primitives.js';
 import { CountLine, Ring } from '../../HealthRing.js';
 import { HEALTH_TONE, type HealthCounts } from '../../listHealth.js';
@@ -38,8 +40,13 @@ const FIELD = 'marketdata.health.latent';
 
 export const LATENT_MARKET_KEY = ['latent-market'] as const;
 
+/** The address of the page of one latent object. */
+export function latentObjectPath(name: string): string {
+    return `${PATHS.latentObject}/${encodeURIComponent(name)}`;
+}
+
 /** How often the grades are read again, in milliseconds: the generator samples every ten seconds. */
-const READ_EVERY_MS = 10_000;
+export const READ_EVERY_MS = 10_000;
 
 /** The order of concern: the worst grade is first. */
 const RANK: Readonly<Record<LatentGrade, number>> = { red: 0, amber: 1, green: 2 };
@@ -164,7 +171,7 @@ export function LatentHealth({ market }: { readonly market: LatentMarket }): Rea
  * The word a check or a kind is shown as. A code this build does not know is
  * shown as itself.
  */
-function useCodeName(group: 'check' | 'kind'): (code: string) => string {
+export function useCodeName(group: 'check' | 'kind'): (code: string) => string {
     const { t, has } = useTranslation();
     return (code) => (has(`${FIELD}.${group}.${code}`) ? t(`${FIELD}.${group}.${code}`) : code);
 }
@@ -177,7 +184,14 @@ function LatentRow({ object }: { readonly object: LatentObject }): ReactNode {
     const fails = object.checks.filter((check) => check.grade !== 'green');
     return (
         <tr className="border-t border-line-subtle align-top" data-latent-health={object.health}>
-            <td className="py-1.5 pr-4 font-mono text-xs break-all">{object.name}</td>
+            <td className="py-1.5 pr-4 font-mono text-xs break-all">
+                <Link
+                    className="text-accent hover:text-accent-bright"
+                    to={latentObjectPath(object.name)}
+                >
+                    {object.name}
+                </Link>
+            </td>
             <td className="py-1.5 pr-4 whitespace-nowrap">{kindName(object.kind)}</td>
             <td className="py-1.5 pr-4">
                 <Tag tone={object.state === 'running' ? 'neutral' : 'muted'} small>

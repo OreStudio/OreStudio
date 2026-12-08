@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-dates-a-schedule-generates
-#+pr: 5522
+#+pr: 5541
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -26,11 +26,11 @@ What the engine generates is stored as schedule dates and derived fixing schedul
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -82,12 +82,31 @@ The work is several pull requests, each a unit that is checked alone.
    changes.
 7. The fixing dates, with =derive_fixing_dates=. The fixing calendar and the
    lag a leg does not state come from the index conventions of refdata, read
-   over the bus.
+   over the bus. Delivered: =generate_fixing_dates= derives them from the
+   period dates of the same run, and the service stores them as rows of kind
+   =fixing_dates=. The conventions are read with the list requests refdata
+   already has. A convention answers the address it states, and one of an
+   index family answers each tenor. Not derived, and refused with a reason: an
+   overnight leg that states a lookback or a rate cutoff, and a leg that
+   states a fixing schedule by rule. Not done: a change to a leg does not mark
+   its fixing dates stale; step 9 holds this.
 8. The rule arm of =ores_trading_swap_fixing_days_fn= read from the generated
-   dates.
+   dates. Delivered for the leg that states no fixing schedule, which is every
+   floating leg of the reference tenant: its days are the generated dates of
+   kind =fixing_dates=. =schedule_kind= says =generated=, or why there is no
+   day: =not_generated= or =stale=. A leg that states a fixing schedule by
+   rule still answers =rules= with no day, because the engine refuses it.
 9. The mark on a generated schedule when a calendar it read changes. A
    generated schedule does not store its calendar; the stated schedule does,
-   as an expression.
+   as an expression. Split on 2026-12-08, by the decision of the owner:
+   - Delivered here: a trigger on the swap legs marks the generated fixing
+     dates of a leg stale when the leg is written. The owner approved the
+     exception to =entity_writes/sql_writer= for it.
+   - Moved to the task "Mark generated dates stale when a calendar changes":
+     the mark on calendar change. The calendar materialisation only extends
+     the horizon forward and does not rewrite stored days, so the case is
+     rare. It also needs the resolved calendar codes on each generated
+     schedule, because a schedule can name a calendar by an ORE name.
 
 Two facts of the stored data, measured on the reference tenant on
 2026-12-08 (831 current rule schedules of swap legs):
@@ -113,6 +132,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Floating swap legs the fixing-days function answers, before the generated arm | 0 of 490 | =ores_trading_swap_fixing_days_fn= over every floating swap leg of the environment database, all tenants | 10313e780a |
+| The same, after: =not_generated= / =generated= / =stale= | 478 / 9 / 3 | same | working tree on 10313e780a |
 |      |       |         |        |
 
 * Notes
@@ -147,6 +168,9 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5541][#5541]] | [trading] Mark generated fixing dates stale when their leg changes |
+| [[https://github.com/OreStudio/OreStudio/pull/5539][#5539]] | [sql] Answer the fixing days of a leg from its generated dates |
+| [[https://github.com/OreStudio/OreStudio/pull/5535][#5535]] | [trading] Generate and store the fixing dates of floating legs |
 | [[https://github.com/OreStudio/OreStudio/pull/5522][#5522]] | [trading] Mark a generated schedule stale when its schedule changes |
 | [[https://github.com/OreStudio/OreStudio/pull/5512][#5512]] | [trading] Add the request that generates the schedules of trades |
 | [[https://github.com/OreStudio/OreStudio/pull/5510][#5510]] | [trading] Generate and store the period dates of a batch of trades |
@@ -203,11 +227,25 @@ via its "Verifies task" field.
 | 43 | PR 5522: =create or replace trigger= needs PostgreSQL 14 | - | Confirmed | The generated create files of the schema use the same statement. |
 | 44 | PR 5522: pin the set-based behaviour | trading core tests | Accepted in part | A test saves two legs of three in one statement and pins the mark on each. No case removes a trade: the guard keeps that removal from failing, and no test of this suite removes a trade that has generated rows. |
 | 45 | PR 5522: track the follow-up and the expiry of the exception | this task | Accepted | Plan steps 7 to 9 hold the follow-up. The exception expires on 2027-05-18; the check fails on that day, which is the reminder. |
+| 46 | PR 5535: confirm that the settlement days of a convention are the fixing days | =bus_index_conventions.hpp= | Accepted | ORE constructs the index with the settlement days of its convention (OREData, =indexparser.cpp=). The header says so. |
+| 47 | PR 5535: the whole convention tables are read on each call | =bus_index_conventions.cpp= | Declined | The tables hold a few hundred rows. A filtered request needs a filter by address that refdata does not have. |
+| 48 | PR 5535: say that an exception other than a logic error leaves the function | =fixing_date_generation.hpp= | Accepted | |
+| 49 | PR 5535: =index_of= is a generic name | =fixing_date_generation.cpp= | Accepted | Renamed =position_of=. |
+| 50 | PR 5535: state that period dates are stored when fixing dates are refused | =schedule_generation_service.hpp= | Not changed | The header of the service states it. |
+| 51 | PR 5535: test the paging of the list | =bus_index_conventions.hpp= | Accepted | The loop is =all_pages=, tested with a list longer than a page, one of exact pages and an empty one. The bus call itself is still not run. |
+| 52 | PR 5539: the as-of branch has no test | =trading_fixing_days_test.sql= | Accepted | Two cases: as of now a leg answers its generated days, and as of a time before the trade it has no row. |
+| 53 | PR 5539: say that a generated schedule and its dates are written together | =trading_fixing_days_functions_create.sql= | Accepted | |
+| 54 | PR 5539: cast =schedule_kind= to text in the union | =trading_fixing_days_functions_create.sql= | Declined | The column is text. |
+| 55 | PR 5539: order the series case and explain the count of five | =trading_fixing_days_test.sql= | Accepted | |
+| 56 | PR 5541: the comment says removed and there is no delete trigger | stale triggers | Accepted | The comment says that a removal is an update that closes the row. |
+| 57 | PR 5541: any write to a leg marks its fixing dates stale | stale triggers | Accepted | The comment states the over-marking and its cost. |
+| 58 | PR 5541: run a schema recreate before merge | stale triggers | Declined in part | The create file was run whole against the environment database with stop on error, and it runs after the tables it names in =trading_create.sql=. A full recreate was not run. |
+| 59 | PR 5541: assert that both headers are stored | trading core tests | Accepted | |
 |   |                 |      |          |       |
 
 * Result
 
-The task is open: six of its nine steps are delivered.
+The nine steps are delivered, the last one in part.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
   with their generated code, wiring and permissions.
@@ -230,6 +268,35 @@ The task is open: six of its nine steps are delivered.
 - The trigger that marks a generated schedule stale when its stated schedule
   is written or removed.
 
-Not met yet: the fixing dates, the rule arm of the fixing-days function, and
-the mark when a calendar changes. The request was not called on running
-services, and the refdata handler was not called by the trading service.
+- The fixing dates of floating legs, stored as generated rows of kind
+  =fixing_dates= in the transaction of the period dates. What an earlier run
+  stored for a leg, of a kind the new run does not generate for it, is marked
+  stale.
+
+- The fixing-days function answers a leg that states no fixing schedule from
+  its generated fixing dates. Before, such a leg had no row.
+
+- The trigger that marks the generated fixing dates of a swap leg stale when
+  the leg is written.
+
+Acceptance:
+
+- Generated schedules and dates are stored for period dates and for fixing
+  dates: met.
+- Each row states its source schedule, its horizon and its time: met.
+- Editing the schedule marks the rows stale: met, and so does a change to the
+  leg. A change to a calendar does not: moved to the task "Mark generated
+  dates stale when a calendar changes".
+- A schedule past the horizon is refused and the refusal names the horizon:
+  met.
+
+Not met by this task:
+
+- The days of a leg that states a fixing schedule by rule, and the lookback
+  and rate cutoff of an overnight leg. Each is refused with a reason.
+- The request was not called on running services, and no refdata handler was
+  called by the trading service: the tests use stand-ins for the calendars
+  and the index conventions. No leg of the reference tenant has generated
+  dates yet.
+- A database recreate from the schema files was not run. The triggers and the
+  fixing-days function were applied to the environment database by hand.

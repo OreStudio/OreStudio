@@ -23,6 +23,7 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.trading.core/export.hpp"
 #include "ores.trading.core/service/business_day_port.hpp"
+#include "ores.trading.core/service/index_convention_port.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <cstddef>
 #include <string>
@@ -43,12 +44,13 @@ struct schedule_generation_refusal final {
 struct schedule_generation_result final {
     /// How many generated schedules were written.
     std::size_t schedules_written{};
-    /// How many generated dates were written.
+    /// How many generated dates were written. A date the store already
+    /// holds as generated is not written again.
     std::size_t dates_written{};
     /// How many dates of an earlier, longer run were retired.
     std::size_t dates_retired{};
     /// How many schedules of an earlier run were marked stale, because this
-    /// run refused their leg.
+    /// run did not generate them again.
     std::size_t schedules_marked_stale{};
     std::vector<schedule_generation_refusal> refusals;
 };
@@ -58,42 +60,54 @@ struct schedule_generation_result final {
  *
  * A trade states the schedule of a leg as rules. This service expands the
  * rules of every swap leg of a batch of trades into period dates, in one
- * pass of the schedule engine, and writes them to the generated schedule
- * tables with their provenance: the stated schedule they came from, the
- * horizon of the calendar the engine read, and the time of the run.
+ * pass of the schedule engine. From the period dates of each floating leg it
+ * derives the fixing dates, in one pass of the fixing date engine, with the
+ * rule @c generate_fixing_dates states. It writes both to the generated
+ * schedule tables with their provenance: the stated schedule they came from,
+ * the horizon of the calendar the engine read, and the time of the run.
  *
  * The run of a batch is one transaction. A leg generated before is replaced:
  * its dates are written again, and the dates of a longer earlier run that the
  * new run does not reach are retired.
  *
- * A leg that is not generated is named in the result with a reason. What an
- * earlier run stored for it stays and is marked stale: its dates no longer
- * answer the stated schedule, or could not be checked against it. A leg is
+ * A leg that is not generated is named in the result with a reason. A leg is
  * refused when it states several schedule blocks, when it states dates and
- * not rules, and for each reason of @c generate_period_dates. What an earlier
- * run stored for a leg that states no schedule any more is not touched.
+ * not rules, and for each reason of @c generate_period_dates. A leg with
+ * period dates can still have no fixing dates: its refusal then starts with
+ * @c fixing @c dates and gives a reason of @c generate_fixing_dates, or says
+ * that the leg states a fixing schedule by rule. A leg that states its
+ * fixing days as dates needs none derived and is not refused.
+ *
+ * What an earlier run stored for a leg, of a kind this run did not generate
+ * for it, stays and is marked stale: it no longer answers the trade, or could
+ * not be checked against it. What an earlier run stored for a leg that states
+ * no schedule any more is not touched.
  *
  * The rows are stamped with the actor of the context. The caller passes the
- * token of that same actor, so the calendars are the ones the actor reads.
+ * token of that same actor, so the calendars and the index conventions are
+ * the ones the actor reads.
  */
 class ORES_TRADING_CORE_EXPORT schedule_generation_service {
 public:
     using context = ores::database::context;
 
-    /// @p calendars must outlive the service.
-    schedule_generation_service(const context& ctx, const business_day_port& calendars);
+    /// @p calendars and @p indexes must outlive the service.
+    schedule_generation_service(const context& ctx,
+                                const business_day_port& calendars,
+                                const index_convention_port& indexes);
 
     /**
      * @brief Generates and stores the period dates of the swap legs of
-     * @p trade_ids, asking for calendars as @p actor_token.
+     * @p trade_ids and the fixing dates of the floating ones, asking refdata
+     * as @p actor_token.
      */
     [[nodiscard]] schedule_generation_result
-    generate_period_dates(const std::vector<boost::uuids::uuid>& trade_ids,
-                          std::string_view actor_token) const;
+    generate(const std::vector<boost::uuids::uuid>& trade_ids, std::string_view actor_token) const;
 
 private:
     context ctx_;
     const business_day_port& calendars_;
+    const index_convention_port& indexes_;
 };
 
 } // namespace ores::trading::service

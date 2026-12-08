@@ -104,3 +104,75 @@ create or replace trigger ores_trading_instrument_schedules_stale_update_trg
 after update on ores_trading_instrument_schedules_tbl
 referencing new table as changed_schedules
 for each statement execute function ores_trading_generated_schedules_mark_stale_fn();
+
+-- =============================================================================
+-- Mark generated fixing dates stale when their leg changes
+-- =============================================================================
+-- The fixing dates of a floating leg come from its period dates and from the
+-- leg itself: the index it names, the fixing days it states, whether it fixes
+-- in arrears, and its fixing calendar. A stated schedule that stays the same
+-- does not make them current when one of these changes.
+--
+-- These triggers mark the generated schedule of kind =fixing_dates= of a swap
+-- leg stale when the leg is written or removed. They follow the triggers
+-- above in every other respect: once per statement, driven by the changed
+-- rows, with the rights of the owner, the tenant read from the changed rows,
+-- and no comparison of the old leg with the new one.
+--
+-- A leg is removed by an update that closes its row, so the update trigger
+-- covers a removal and no delete trigger is needed.
+--
+-- Any write to the leg marks its fixing dates stale, also one that changes a
+-- term the fixing dates do not read, such as the notional. The cost is one run
+-- of the engine that was not needed.
+--
+-- The period dates of the leg are not marked. They come from the stated
+-- schedule alone, and the triggers above watch it.
+
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=marks the generated fixing dates of a swap leg stale in the transaction that changes the leg, so that no writer of a leg can leave fixing dates that read as current
+create or replace function ores_trading_generated_fixing_dates_mark_stale_fn()
+returns trigger as $$
+begin
+    insert into ores_trading_generated_schedules_tbl (
+        trade_id, owner_role, owner_number, generated_kind, tenant_id, version,
+        source_schedule_role, source_sequence_number, horizon_first, horizon_last,
+        computed_at, is_stale, modified_by, performed_by,
+        change_reason_code, change_commentary, valid_from, valid_to)
+    select g.trade_id, g.owner_role, g.owner_number, g.generated_kind, g.tenant_id,
+           g.version, g.source_schedule_role, g.source_sequence_number,
+           g.horizon_first, g.horizon_last, g.computed_at, true,
+           c.modified_by, c.modified_by,
+           'system.update', 'The leg changed',
+           clock_timestamp(), ores_utility_infinity_timestamp_fn()
+    from (
+        select l.tenant_id, l.trade_id, l.leg_number,
+               max(l.modified_by) as modified_by
+        from changed_legs l
+        group by l.tenant_id, l.trade_id, l.leg_number
+    ) c
+    join ores_trading_generated_schedules_tbl g
+      on g.tenant_id = c.tenant_id
+     and g.trade_id = c.trade_id
+     and g.owner_role = 'swap'
+     and g.owner_number = c.leg_number
+     and g.generated_kind = 'fixing_dates'
+    where g.valid_to = ores_utility_infinity_timestamp_fn()
+      and not g.is_stale
+      and exists (
+          select 1 from ores_trading_trades_tbl t
+          where t.tenant_id = g.tenant_id
+            and t.id = g.trade_id
+            and t.valid_to = ores_utility_infinity_timestamp_fn());
+    return null;
+end;
+$$ language plpgsql security definer set search_path = public, pg_temp;
+
+create or replace trigger ores_trading_swap_legs_stale_insert_trg
+after insert on ores_trading_swap_legs_tbl
+referencing new table as changed_legs
+for each statement execute function ores_trading_generated_fixing_dates_mark_stale_fn();
+
+create or replace trigger ores_trading_swap_legs_stale_update_trg
+after update on ores_trading_swap_legs_tbl
+referencing new table as changed_legs
+for each statement execute function ores_trading_generated_fixing_dates_mark_stale_fn();

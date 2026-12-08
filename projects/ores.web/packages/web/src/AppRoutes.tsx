@@ -166,6 +166,7 @@ import { SubscriptionsPage } from './marketdata/SubscriptionsPage.js';
 import { FxFeedPage } from './marketdata/synthetic/fxFeeds.js';
 import { IrFeedPage } from './marketdata/synthetic/irFeeds.js';
 import { VolFeedPage } from './marketdata/synthetic/volFeeds.js';
+import { LatentObjectPage } from './marketdata/synthetic/market/LatentObjectPage.js';
 import { VolViewPage } from './marketdata/synthetic/viewFeeds.js';
 import { VolContributorPage } from './marketdata/synthetic/volContributors.js';
 import { SyntheticScreen } from './marketdata/synthetic/SyntheticScreen.js';
@@ -1961,6 +1962,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <VolFeedPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.latentObject}/:name`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <LatentObjectPage />
                     ),
                     'workspace',
                 )}

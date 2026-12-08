@@ -114,9 +114,10 @@ The first pass left three reads open. They were traced on 2026-12-08, before any
 - /A browser case on a curve of the system tenant./ One exists:
   =ibor-beside-overnight.spec.ts= signs in as the system administrator, opens the interest rate
   page of Calibration, and follows a projection curve into the curve analytics. The analytics
-  solve the curve from the vendor quotes of the system party, and a projection reads the
-  published set of its funding curve (=curve_analytics_reader.cpp=, =curve_republish_service.cpp=,
-  =read_discount_curve=).
+  solve the curve when a person opens it: =curve_analytics_reader.cpp= calls
+  =curve_republish_service::compute=, which reads the quotes of the pillars of the system party
+  with =read_pillar_rates=, and reads the published set of the funding curve of a projection with
+  =read_discount_curve=. Both readers are defined in =curve_pillar_reader.cpp=.
 
 * Conclusions
 
@@ -148,9 +149,12 @@ fact that a super admin has no view of the latent market.
 - Decide what the Calibration screen shows before the market of the system party stops. The screen
   is a control of the system, and today it shows the curves the system party bootstraps from
   vendor quotes. Two ways are open. The first keeps the curves and the vendor quotes for that
-  screen, and stops only the 15 minute job, so a curve is solved when a person opens it. The second
-  shows the latent curve of the generator on that screen, and then removes the job, the
-  subscriptions and the routes. The task
+  screen, and stops only the 15 minute job, so a curve is solved when a person opens it. A
+  projection then needs another way to read its funding curve, because no set of that curve is
+  published. The second shows the latent curve of the generator on that screen, and then removes
+  the job, the subscriptions and the routes. The second way works only when the screen reads the
+  latent curve and no vendor quote, because conclusion 4 names the analytics as a reader of those
+  quotes. The task
   [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] waits for this decision.
 - Keep the public fixings, the computed term fixings and the derived volatility quotes where they
   are.

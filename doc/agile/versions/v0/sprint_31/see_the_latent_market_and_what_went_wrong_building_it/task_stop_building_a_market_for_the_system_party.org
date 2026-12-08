@@ -2,7 +2,7 @@
 :ID: E0450859-CFA7-4A36-A0F2-D884E5BCD531
 :END:
 #+title: Task: Stop building a market for the system party
-#+description: The system party subscribes to every simulated vendor, and a scheduled job builds and publishes 38 curves from their quotes each 15 minutes. No tenant can read those curves and no service reads them, so the system tenant holds a market nobody uses and writes about 11,500 publish rows each day. Stop the job and the vendor routes of the system party, keep the configurations as the catalogue, and trace the reader of the derived volatility quotes before they move.
+#+description: The system party subscribes to every simulated vendor, and a scheduled job builds and publishes 38 curves from their quotes each 15 minutes. No tenant can read those curves. Their one reader is the Calibration screen of the system administrator, and the job writes about 11,500 publish rows each day for it. Stop the job and the vendor routes of the system party, keep the configurations as the catalogue, and trace the reader of the derived volatility quotes before they move.
 #+type: task
 #+level: s1
 #+filetags: :marketdata:synthetic:sql:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
@@ -98,6 +98,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | read_discount_curve is defined in curve_pillar_reader.cpp, not where the trace named it. | investigation | Accept | The trace names the file of the definition. |
+| 2 | The trace of the analytics names no member. | investigation | Accept | It names compute and read_pillar_rates. |
+| 3 | The second option and conclusion 4 can be read as a contradiction. | investigation | Accept | The recommendation states when the second option works, and what the first one still needs. |
+| 4 | The task row of the story still states that the curves have no reader. | story.org | Accept | The description of the task and its row are corrected. |
+| 5 | The Now of the story names the next task. | story.org | Decline | Deliberate: this task waits, and the story goes on with the next one. |
+| 6 | Check that the org links resolve. | investigation | Decline | The one link was in the text before this change and is unchanged. |
 
 * Result

@@ -76,6 +76,13 @@ function scale(value: number, low: number, high: number, from: number, to: numbe
  * A price chart puts the values on the right, as a trading screen does, and
  * draws a grid of labelled levels across it with the middle x label too.
  */
+/** One point a chart rings: its place on the x axis, the colour and what it says. */
+export interface ChartMark {
+    readonly at: number;
+    readonly colour: string;
+    readonly title: string;
+}
+
 export function LineChart({
     series,
     xs,
@@ -85,6 +92,7 @@ export function LineChart({
     price = false,
     categories,
     padding = 0,
+    marks,
 }: {
     readonly series: readonly ChartSeries[];
     readonly xs?: readonly number[];
@@ -101,6 +109,12 @@ export function LineChart({
     readonly categories?: readonly string[];
     /** How far past the low and the high values the y axis reaches, as a share of their range. */
     readonly padding?: number;
+    /**
+     * The points to ring, such as the pillars a measure doubts: each by its
+     * place on the x axis, with the colour of the ring and what it says. A
+     * ring is drawn on the last series that holds a point there.
+     */
+    readonly marks?: readonly ChartMark[];
 }): ReactNode {
     const width = useWidth();
     const length = categories?.length ?? xs?.length ?? series[0]?.points.length ?? 0;
@@ -259,6 +273,25 @@ export function LineChart({
                       )
                     : null,
             )}
+            {marks?.map((mark) => {
+                const value = series
+                    .map((one) => one.points[mark.at])
+                    .findLast((point) => point !== null && point !== undefined);
+                return value === null || value === undefined ? null : (
+                    <circle
+                        key={`mark-${String(mark.at)}`}
+                        data-mark={mark.at}
+                        cx={xOf(mark.at)}
+                        cy={yOf(value)}
+                        r={7}
+                        fill="none"
+                        stroke={mark.colour}
+                        strokeWidth={2}
+                    >
+                        <title>{mark.title}</title>
+                    </circle>
+                );
+            })}
         </svg>
     );
 }

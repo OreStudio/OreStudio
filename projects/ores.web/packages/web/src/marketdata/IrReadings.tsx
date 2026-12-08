@@ -21,6 +21,7 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../i18n/Provider.js';
+import { CellSign, marksAt, type CellMarks } from './cellMarks.js';
 import {
     DEFAULT_VIEW,
     boxOf,
@@ -130,9 +131,12 @@ function useTurning() {
 export function LadderReading({
     cube,
     level,
+    marks,
 }: {
     readonly cube: IrCube;
     readonly level: number;
+    /** The cells the measures of the surface doubt, by expiry and term. */
+    readonly marks: CellMarks;
 }): ReactNode {
     const { t } = useTranslation();
     return (
@@ -170,6 +174,9 @@ export function LadderReading({
                                             ) : (
                                                 bp(value)
                                             )}
+                                            <CellSign
+                                                marks={marksAt(marks, `${expiry} x ${term}`)}
+                                            />
                                         </td>
                                     );
                                 })}

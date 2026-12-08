@@ -34,6 +34,7 @@ import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
 import { CurveAnalyticsPanel } from './CurveAnalyticsPage.js';
 import { PublishedCompareTab } from './PublishedCompareTab.js';
+import { marksOf } from './cellMarks.js';
 import { PublishedPointsTab } from './PublishedPointsTab.js';
 import {
     BUILDING_TAB,
@@ -247,6 +248,7 @@ export function PublishedCurvePage(): ReactNode {
                 <PublishedPointsTab
                     sets={loaded}
                     publishedCount={sets.data?.publishedCount ?? publishedSetsOf(loaded).length}
+                    marks={marksOf(found.object)}
                 />
             )}
             {tab === SHAPE_TAB && record.derivation.config_id !== '' && (

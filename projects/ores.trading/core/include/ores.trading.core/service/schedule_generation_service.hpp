@@ -44,7 +44,8 @@ struct schedule_generation_refusal final {
 struct schedule_generation_result final {
     /// How many generated schedules were written.
     std::size_t schedules_written{};
-    /// How many generated dates were written.
+    /// How many generated dates were written. A date the store already
+    /// holds as generated is not written again.
     std::size_t dates_written{};
     /// How many dates of an earlier, longer run were retired.
     std::size_t dates_retired{};

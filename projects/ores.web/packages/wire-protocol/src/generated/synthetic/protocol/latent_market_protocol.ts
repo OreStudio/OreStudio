@@ -32,6 +32,8 @@ export interface LatentCheckState {
     grade: string;
     /** @brief Why the check is not green; empty for a green check. */
     reason: string;
+    /** @brief The parts of the object the check fails on: labels of values, expiries or views; none when the check names no part. */
+    where: string[];
 }
 
 /**
@@ -74,6 +76,8 @@ export interface LatentCheckChange {
     grade: string;
     /** @brief Why, as the check stated it then. */
     reason: string;
+    /** @brief The grade the check had before the change. */
+    from: string;
 }
 
 /**
@@ -90,6 +94,8 @@ export interface LatentObject {
     health: string;
     /** @brief The instant of the last sample the object stated. */
     observed_at: string;
+    /** @brief The instant of the first sample the generator holds of the object; the checks are known from then. */
+    watched_since: string;
     /** @brief The values of the last sample; none when the object produced nothing. */
     values: LatentValuePoint[];
     /** @brief The vendor views of a surface; none for another kind. */

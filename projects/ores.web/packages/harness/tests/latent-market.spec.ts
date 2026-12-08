@@ -99,6 +99,53 @@ test.describe('the latent market, read by a system session', () => {
         await expect(table.getByText('Spot feed').first()).toBeVisible();
     });
 
+    test('a line of the Health tab opens the page of its object', async ({ page }) => {
+        const name = await aSurface(page);
+        await openHealth(page);
+        await page
+            .getByRole('table', { name: 'Latent objects, the worst first' })
+            .getByRole('link', { name, exact: true })
+            .click();
+        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        await expect(page.locator('[data-latent-check]')).toHaveCount(7);
+        await expect(page.getByRole('img', { name: /over the last hour/ })).toHaveCount(7);
+        await expect(
+            page.getByRole('link', { name: 'Open the settings of this object' }),
+        ).toHaveAttribute('href', /\/market-data\/synthetic\/vol\//);
+
+        await page.getByRole('tab', { name: 'Shape' }).click();
+        const values = page.getByRole('table', { name: 'Values now' });
+        await expect(values.getByRole('row').nth(2)).toBeVisible();
+        await expect(page.getByRole('table', { name: 'Vendor views' })).toBeVisible();
+
+        await page.getByRole('tab', { name: 'Messages' }).click();
+        await expect(page.getByRole('tab', { name: 'Messages' })).toHaveAttribute(
+            'aria-selected',
+            'true',
+        );
+    });
+
+    test('the page stops the node of its object and starts it again', async ({ page }) => {
+        // The generator takes about one minute to stop a node, and one more to start it.
+        test.setTimeout(480_000);
+        const name = await aSurface(page);
+        await page.goto(`/market-data/synthetic/latent/${encodeURIComponent(name)}?tab=madeFrom`);
+        await expect(page.getByRole('heading', { level: 2, name: 'Reads' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 2, name: 'Read by' })).toBeVisible();
+
+        await page.getByRole('button', { name: 'Stop node' }).first().click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('textbox').fill('The harness stops this node to prove the page.');
+        await dialog.getByRole('button', { name: 'Stop node' }).click();
+        const start = page.getByRole('button', { name: 'Start node' }).first();
+        await expect(start).toBeVisible({ timeout: 180_000 });
+
+        await start.click();
+        await expect(page.getByRole('button', { name: 'Start node' })).toHaveCount(0, {
+            timeout: 180_000,
+        });
+    });
+
     test('the generator answers its latent objects, each with the checks of its kind', async ({
         page,
     }) => {
@@ -111,6 +158,18 @@ test.describe('the latent market, read by a system session', () => {
         await oneKind(page);
     });
 });
+
+/** The name of a latent surface that runs and has views. */
+async function aSurface(page: Page): Promise<string> {
+    const answer = await page.request.get('/api/synthetic/latent-market?kind=fx_vol_surface');
+    expect(answer.status(), await answer.text()).toBe(200);
+    const body = (await answer.json()) as { objects: LatentObject[] };
+    const surface = body.objects.find(
+        (object) => object.state === 'running' && object.views.length > 0,
+    );
+    expect(surface).toBeDefined();
+    return surface?.name ?? '';
+}
 
 async function latentObjects(page: Page): Promise<void> {
     const answer = await page.request.get('/api/synthetic/latent-market');

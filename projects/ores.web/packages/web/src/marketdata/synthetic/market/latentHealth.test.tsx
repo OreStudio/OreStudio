@@ -34,10 +34,11 @@ function latent(over: Partial<LatentObject>): LatentObject {
         observedAt: '2026-12-08T19:00:00Z',
         values: [{ label: 'spot', value: 1.16 }],
         views: [],
+        watchedSince: '2026-12-08T17:00:00Z',
         checks: [
-            { code: 'inputs', grade: 'green', reason: '' },
-            { code: 'range', grade: 'green', reason: '' },
-            { code: 'motion', grade: 'green', reason: '' },
+            { code: 'inputs', grade: 'green', reason: '', where: [] },
+            { code: 'range', grade: 'green', reason: '', where: [] },
+            { code: 'motion', grade: 'green', reason: '', where: [] },
         ],
         changes: [],
         ...over,
@@ -54,9 +55,9 @@ const SURFACE = latent({
         { name: 'b', expected: 65, delivered: 0, stale: 0, distance: 0, allowed: 0.02 },
     ],
     checks: [
-        { code: 'inputs', grade: 'red', reason: 'It produced nothing: curve:zaronia' },
-        { code: 'views', grade: 'red', reason: 'No point from b' },
-        { code: 'range', grade: 'green', reason: '' },
+        { code: 'inputs', grade: 'red', reason: 'It produced nothing: curve:zaronia', where: [] },
+        { code: 'views', grade: 'red', reason: 'No point from b', where: ['b'] },
+        { code: 'range', grade: 'green', reason: '', where: [] },
     ],
 });
 
@@ -68,7 +69,14 @@ const CURVE = latent({
         { label: '1M', value: 0.036 },
         { label: '10Y', value: 0.041 },
     ],
-    checks: [{ code: 'motion', grade: 'amber', reason: 'It did not move over its last 5 samples' }],
+    checks: [
+        {
+            code: 'motion',
+            grade: 'amber',
+            reason: 'It did not move over its last 5 samples',
+            where: [],
+        },
+    ],
 });
 
 const MARKET: LatentMarket = {
@@ -150,6 +158,11 @@ describe('the health of the latent market', () => {
         expect(html).toContain(
             'aria-label="All latent objects: 1 green, 0 amber, 0 red, 0 with no health"',
         );
+    });
+
+    it('links each object to its page', () => {
+        const html = render(<LatentHealth market={MARKET} />);
+        expect(html).toContain('href="/market-data/synthetic/latent/synthetic.ir.sofr"');
     });
 
     it('says so when no object has stated a sample', () => {

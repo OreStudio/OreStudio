@@ -1,4 +1,5 @@
 :PROPERTIES:
+:ores.cpp.http-route.enabled: true
 :ID: 7C1E5B0A-3F4D-4E86-9B27-6A0D4C8E2F13
 :ores.cpp.wire-codec.enabled: true
 :END:
@@ -76,6 +77,7 @@ What stopped the generation, in words a person reads.
 :PROPERTIES:
 :subject: trading.v1.ops.generate_schedules
 :response: generate_schedules_response
+:http_route: true
 :END:
 
 #+begin_src cpp :name comment

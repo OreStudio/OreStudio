@@ -222,6 +222,10 @@ The hand-written recipes that predate the facet are catalogued separately in
 
 - [[id:62EF06D0-D41D-5D6A-ADD5-6958FF8A43C0][How do I call the roles endpoints over HTTP?]]
 
+* Schedule Generation
+
+- [[id:B5735DE1-FF74-5402-90D6-9F00A9D4B651][How do I call the schedule_generation endpoints over HTTP?]]
+
 * Seed Profiles
 
 - [[id:449D18D1-633D-52B3-85A3-4E2240CA46F0][How do I call the seed_profiles endpoints over HTTP?]]

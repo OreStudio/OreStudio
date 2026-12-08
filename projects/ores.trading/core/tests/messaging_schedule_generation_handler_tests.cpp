@@ -25,11 +25,14 @@
 #include "ores.security/jwt/jwt_claims.hpp"
 #include "ores.testing/database_helper.hpp"
 #include "ores.testing/handler_test_support.hpp"
+#include "ores.testing/make_generation_context.hpp"
 #include "ores.testing/nats_options_helper.hpp"
+#include "ores.trading.api/generators/swap_leg_generator.hpp"
 #include "ores.trading.api/messaging/schedule_generation_protocol.hpp"
 #include "ores.trading.core/messaging/schedule_generation_handler.hpp"
 #include "ores.trading.core/repository/instrument_schedule_repository.hpp"
 #include "ores.trading.core/repository/parent_scoped_queries.hpp"
+#include "ores.trading.core/repository/swap_leg_repository.hpp"
 #include "ores.trading.core/service/bus_business_days.hpp"
 #include "trade_parent_seed.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -166,8 +169,18 @@ struct schedule_generation_handler_fixture final {
         row.tenor = "3M";
         row.calendar = "TARGET";
         row.convention = "F";
-        ores::trading::repository::instrument_schedule_repository().write(
-            h.context().with_party(h.tenant_id(), party_id, {party_id}, h.db_user()), row);
+        const auto as_party =
+            h.context().with_party(h.tenant_id(), party_id, {party_id}, h.db_user());
+        ores::trading::repository::instrument_schedule_repository().write(as_party, row);
+
+        auto gen = ores::testing::make_generation_context(h);
+        auto leg = ores::trading::generators::generate_synthetic_swap_leg(gen);
+        leg.identity.trade_id = row.trade_id;
+        leg.identity.leg_number = row.owner_number;
+        leg.identity.trade_activity_id = row.trade_activity_id;
+        leg.identity.party_id = party_id;
+        leg.floating_index_code.clear();
+        ores::trading::repository::swap_leg_repository().write(as_party, leg);
     }
 
     [[nodiscard]] ores::nats::message send(const generate_schedules_request& request,

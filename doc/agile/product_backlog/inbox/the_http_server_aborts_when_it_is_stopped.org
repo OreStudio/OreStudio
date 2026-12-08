@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID: 0BAB9987-89D2-41AA-A985-0890549A6FE4
+:END:
+#+title: The HTTP server aborts when it is stopped
+#+description: ores.http.server ended a stop with std::terminate and a core dump instead of a clean exit.
+#+type: capture
+#+level: cross
+#+filetags: :http:services:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=ores.http.server= ended a =compass services stop= with =std::terminate=,
+signal 6 and a core dump, where a stop must end in a clean exit. systemd
+recorded the unit as failed with the result =core-dump=. The wish is a server
+that stops cleanly, or a stated reason why this stop could not.
+
+* Why
+
+Seen once, on 2026-12-08 at 00:30:52 in the environment =jolly_knuth=. The
+process had run for 1 h 16 min. The stack systemd printed is short: =abort=,
+two frames of =libstdc++=, =std::terminate=, then one frame in
+=libores.http.core.so.0.0.31= at offset =0x23d2b=.
+
+The cause is not known. One condition of the run may matter, and it is a guess
+that it does: the build had been run again while the server was up, so the
+library the process had mapped was replaced on disk, and the stack names it as
+deleted. A stop of a server whose libraries were not replaced was not tried.
+
+An abort at stop loses nothing the server holds, since it keeps no state of its
+own. It does leave a unit marked failed and a core file after every such stop,
+and it hides a real fault at stop behind an expected one.
+
+* References
+
+- =journalctl --user -u ores.http.server-jolly_knuth.service= at the time above.
+- =projects/ores.http/core=, the library the last frame names.
+
+* See also
+
+- [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]], the task that found it.

@@ -932,7 +932,7 @@ values
      current_user, current_user, 'system.initial_load', 'Initial population of calendar names'),
     (ores_utility_system_tenant_id_fn(), 'Tel Aviv stock exchange', null, null, 0,
      current_user, current_user, 'system.initial_load', 'Initial population of calendar names'),
-    (ores_utility_system_tenant_id_fn(), 'Bucharest stock exchange', null, null, 0,
+    (ores_utility_system_tenant_id_fn(), 'Bucharest stock exchange', null, 'Romania', 0,
      current_user, current_user, 'system.initial_load', 'Initial population of calendar names'),
     (ores_utility_system_tenant_id_fn(), 'Singapore exchange', null, 'Singapore', 0,
      current_user, current_user, 'system.initial_load', 'Initial population of calendar names'),

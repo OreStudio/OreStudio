@@ -330,8 +330,8 @@
     },
     {
       "name": "Bucharest stock exchange",
-      "expression": null,
-      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+      "expression": "Romania",
+      "source": "QuantLib/ql/time/calendars/romania.hpp"
     },
     {
       "name": "Buenos Aires stock exchange",

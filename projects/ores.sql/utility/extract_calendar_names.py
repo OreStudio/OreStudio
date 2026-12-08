@@ -58,6 +58,7 @@ import glob
 import json
 import os
 import re
+import sys
 
 DEFAULT_ORE = os.environ.get("ORES_ORE_ENGINE", "/home/marco/Vault/Development/ORE/Engine")
 PARSER = "OREData/ored/utilities/calendarparser.cpp"
@@ -85,7 +86,7 @@ DEFAULT_MARKET = r"\(Market(?: \w+)? = (\w+)\)"
 MARKET_CASE = re.compile(r"((?:case \w+:\s*)+)impl_ = (\w+);")
 CASE_LABEL = re.compile(r"case (\w+):")
 IMPLEMENTATION_VARIABLE = re.compile(
-    r"(\w+)(?:\(\s*new| = ext::make_shared<)\s*\w+::(\w*)Impl\b")
+    r"(\w+)(?:\(\s*new|\s*=\s*ext::make_shared<)\s*\w+::(\w*)Impl\b")
 CONSTRUCTION = re.compile(r"(QuantLib::|QuantExt::)?(\w+)\((?:[\w:]+::)?(\w*)\)")
 
 
@@ -240,6 +241,12 @@ def main():
     with open(OUT, "w", encoding="utf-8") as out:
         json.dump({"names": entries}, out, indent=2, ensure_ascii=False)
         out.write("\n")
+
+    # The business-day request splits an expression on commas and reads a
+    # joint calendar in brackets, so a name that holds either cannot be found.
+    unreadable = [e["name"] for e in entries if any(c in e["name"] for c in ",()")]
+    if unreadable:
+        sys.exit(f"names the business-day request cannot read as one member: {unreadable}")
 
     render_seed(entries)
 

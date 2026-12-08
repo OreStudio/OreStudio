@@ -99,19 +99,18 @@ publication_raise raise_publication(const ores::database::context& ctx,
     // publishable member refuses the whole raise in the first member's words.
     publication_raise out;
     std::vector<publication_subject> accepted;
-    const auto refuse = [&](const publication_request& subject,
-                            const std::string& why,
-                            data_ref about = {}) {
-        record_build_attempt(ctx,
-                             {.kind = kind,
-                              .party_id = party ? *party : boost::uuids::uuid{},
-                              .subject_key = subject.subject_key,
-                              .as_of = subject.as_of,
-                              .outcome = build_outcome::raise_refused,
-                              .text = why,
-                              .about = std::move(about)});
-        out.refused.emplace_back(subject.subject_key, why);
-    };
+    const auto refuse =
+        [&](const publication_request& subject, const std::string& why, data_ref about = {}) {
+            record_build_attempt(ctx,
+                                 {.kind = kind,
+                                  .party_id = party ? *party : boost::uuids::uuid{},
+                                  .subject_key = subject.subject_key,
+                                  .as_of = subject.as_of,
+                                  .outcome = build_outcome::raise_refused,
+                                  .text = why,
+                                  .about = std::move(about)});
+            out.refused.emplace_back(subject.subject_key, why);
+        };
     for (const auto& subject : subjects) {
         try {
             auto resolved = kind_act.resolve_subject(

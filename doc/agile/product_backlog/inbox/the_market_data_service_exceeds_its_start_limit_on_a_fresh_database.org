@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 95727320-51B0-44F7-97C1-C70E7606419D
+:END:
+#+title: The market data service exceeds its start limit on a fresh database
+#+description: After a recreate of the database on 2026-12-08 the first start of ores.marketdata.service did not report ready within TimeoutStartSec=300, so systemd ended it with 'start operation timed out' and the start of the fleet failed. A second start passed in 376 seconds for the whole fleet. The readying recipe then needs a second start that it does not state. Find what the service does before it reports ready on a fresh database, and either report ready sooner or raise the limit.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:services:systemd:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

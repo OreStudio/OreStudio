@@ -342,7 +342,7 @@ describe('the Synthetic Provider screen', () => {
     }
 
     it('lists the feeds of a provider with the columns the prototype signs off', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) =>
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),
         );
         expect(html).toContain('>State<');
@@ -365,18 +365,43 @@ describe('the Synthetic Provider screen', () => {
         expect(html).toContain('href="/market-data/synthetic/ir/usdsofr"');
     });
 
+    it('opens on every provider when the address names none, and states the provider of each feed', () => {
+        const html = render('/market-data/synthetic?tab=provider', (client) => {
+            client.setQueryData(['my-access'], access(['synthetic::*']));
+            client.setQueryData([...FEEDS_KEY, '{}', 0, 15], {
+                total: 3,
+                feeds: [EURUSD, GBPUSD, SOFR],
+            });
+        });
+        expect(html).toMatch(/<option value="" selected="">[^<]+<\/option>/);
+        const header = html.slice(html.indexOf('<thead>'), html.indexOf('<tbody>'));
+        expect(header.indexOf('Provider')).toBeGreaterThan(-1);
+        expect(header.indexOf('Provider')).toBeLessThan(header.indexOf('Underlying'));
+        expect(html).toContain('EUR/USD');
+        expect(html).toContain('USD SOFR');
+        expect(html).not.toContain('>Start feeds<');
+    });
+
+    it('states no provider column when one provider is chosen', () => {
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
+            seeded(client, ['synthetic::*']),
+        );
+        const header = html.slice(html.indexOf('<thead>'), html.indexOf('<tbody>'));
+        expect(header).not.toContain('Provider');
+        expect(html).toMatch(/<option value="bloomberg" selected="">/);
+    });
+
     it('has no oresmd URI column, no search and no folder tree', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) =>
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),
         );
         expect(html).not.toContain('oresmd URI');
         expect(html).not.toContain('Search every provider');
         expect(html).not.toContain('role="tree"');
-        expect(html).not.toContain('All providers');
     });
 
     it('offers the whole list or one asset class', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) =>
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),
         );
         expect(html).toContain('Asset class');
@@ -385,7 +410,7 @@ describe('the Synthetic Provider screen', () => {
     });
 
     it('lists the underlying first and no asset class separators', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) =>
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),
         );
         const header = html.slice(html.indexOf('<thead>'), html.indexOf('<tbody>'));
@@ -394,11 +419,11 @@ describe('the Synthetic Provider screen', () => {
     });
 
     it('shows the collection filter only for a provider that holds several collections', () => {
-        const one = render('/market-data/synthetic?tab=provider', (client) =>
+        const one = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),
         );
         expect(one).not.toContain('All collections');
-        const two = render('/market-data/synthetic?tab=provider', (client) => {
+        const two = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) => {
             client.setQueryData(['my-access'], access(['synthetic::*']));
             client.setQueryData(
                 [...FOLDERS_KEY, 'collections', ['r']],
@@ -414,21 +439,24 @@ describe('the Synthetic Provider screen', () => {
     });
 
     it('reads each feed as running from its own run, not from its provider source', () => {
-        const running = render('/market-data/synthetic?tab=provider', (client) => {
-            seeded(client, ['synthetic::*']);
-            client.setQueryData(ADAPTERS_KEY, [adapter('bloomberg', 'serving', 13)]);
-            client.setQueryData([...FEEDS_KEY, '{"provider":"bloomberg"}', 0, 15], {
-                total: 3,
-                feeds: [{ ...EURUSD, running: true }, { ...GBPUSD, running: false }, SOFR],
-            });
-        });
+        const running = render(
+            '/market-data/synthetic?tab=provider&provider=bloomberg',
+            (client) => {
+                seeded(client, ['synthetic::*']);
+                client.setQueryData(ADAPTERS_KEY, [adapter('bloomberg', 'serving', 13)]);
+                client.setQueryData([...FEEDS_KEY, '{"provider":"bloomberg"}', 0, 15], {
+                    total: 3,
+                    feeds: [{ ...EURUSD, running: true }, { ...GBPUSD, running: false }, SOFR],
+                });
+            },
+        );
         expect(running).toContain('>Serving<');
         expect(running).toContain('>Running<');
         expect(running).toContain('>Stopped<');
     });
 
     it('reads a feed as stopped while the source of its provider serves', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) => {
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) => {
             seeded(client, ['synthetic::*']);
             client.setQueryData(ADAPTERS_KEY, [adapter('bloomberg', 'serving', 13)]);
             client.setQueryData([...FEEDS_KEY, '{"provider":"bloomberg"}', 0, 15], {
@@ -442,7 +470,7 @@ describe('the Synthetic Provider screen', () => {
     });
 
     it('offers start and stop in the header to a person who holds the run permission', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) =>
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),
         );
         expect(html).toContain('>Start feeds<');
@@ -450,7 +478,7 @@ describe('the Synthetic Provider screen', () => {
     });
 
     it('shows the provider simulated source above its feeds, with a Stop for an operator', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) => {
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) => {
             seeded(client, ['synthetic::*']);
             client.setQueryData(
                 ['simulated-sources'],
@@ -472,7 +500,7 @@ describe('the Synthetic Provider screen', () => {
     });
 
     it('offers a reader the rows and no start or stop', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) =>
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::fx_spot_generation_configs:read']),
         );
         expect(html).toContain('EUR/USD');
@@ -481,7 +509,7 @@ describe('the Synthetic Provider screen', () => {
     });
 
     it('pages with the standard pager', () => {
-        const html = render('/market-data/synthetic?tab=provider', (client) =>
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),
         );
         expect(html).toContain('1 to 3 of 3');

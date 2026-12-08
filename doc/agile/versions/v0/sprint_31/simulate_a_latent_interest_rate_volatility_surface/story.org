@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: 018E6E3E-006A-433C-A154-4C80209C59E9
+:END:
+#+title: Story: Simulate a latent interest rate volatility surface
+#+description: The simulated market holds a latent FX volatility surface for 14 pairs, and vendors quote it through views. It holds no interest rate volatility surface: no generator kind exists for one, and the swaption quotes of a party come only from the derived source, which reads history. Give interest rates the architecture FX has: a latent swaption surface the generator steps, vendor views that quote it with their own noise, and quotes that reach a party through the common tick pipeline.
+#+type: story
+#+level: s2
+#+filetags: :synthetic:marketdata:volatility:rates:sprint_31:v0:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The simulated market publishes interest rate volatility as it publishes FX volatility: a latent surface for each currency, vendor views of it, and ticks that a party builds its surface from.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-08                               |
+
+* Acceptance
+
+- A generator kind steps a latent interest rate volatility surface for a currency, on the latent curve of that currency.
+- Vendor views quote the surface as swaption quotes, each with its own noise, through the adapter port.
+- The quotes take the common tick pipeline, with the arrival laws the other feeds take.
+- A party builds its interest rate surface from vendor quotes, and the derived source stays as a second source.
+- The Simulated market screens and the health of the latent market show the surface as they show an FX surface.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+|      |       |       |     |             |
+
+* Decisions
+
+* Out of scope
+
+-

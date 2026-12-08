@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :web:synthetic:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/show-all-providers-by-default-on-the-simulated-market
+#+pr: 5516
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ The Simulated market screen opens on all providers, and the provider box narrows
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -76,12 +76,33 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5516][#5516]] | [web] Show all providers by default on the simulated market |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A person must select a provider before start or stop. | ProviderTab.tsx | Decline | Start and stop act on one source, so they have no meaning for all providers. |
+| 2 | The doc comment of ProviderTab has a short, hard-wrapped line. | ProviderTab.tsx | Accept | Wrapped again, and it no longer names a group-by control the screen does not have. |
+| 3 | The All label comes from the rate ladder namespace. | ProviderTab.tsx | Decline | The text is the same in the three languages, and a second key would repeat it. |
+| 4 | The browser case assumes bloomberg is provisioned. | market-regime.spec.ts | Decline | The catalogue seeds bloomberg in every installation. |
+| 5 | The accessible name Provider of the box must stay unique on the page. | market-regime.spec.ts | Decline | It is unique, and the case fails with a clear message if that changes. |
+| 6 | The full check gate was not run. | - | Decline | The owner asked for the relevant gates only. |
 
 * Result
+
+The Provider tab of the Simulated market opens on all providers. The provider
+box has an All entry, and it is selected when the address names no provider.
+With All selected the table has a Provider column, and the controls that act
+on one provider, its source and its start and stop, are not drawn.
+
+Acceptance, by line:
+
+- /An All entry, selected when the address names no provider./ Met.
+- /With All selected the screen shows the feeds of every provider, each with
+  its provider stated./ Met.
+- /The address names the provider a person selects./ Met: the address already
+  held the provider, and All removes it.
+
+The label of the All entry is the one the rate ladder uses, so no word was
+added to the catalogues.

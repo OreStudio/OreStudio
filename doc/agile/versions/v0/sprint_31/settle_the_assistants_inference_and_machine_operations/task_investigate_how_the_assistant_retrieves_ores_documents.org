@@ -34,18 +34,18 @@ Questions to answer:
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
-| Now          | The relation of compass and ORE is read and written in Notes; the prototype answers from a document and an operation in one answer. |
-| Waiting on   | The product owner, for the four decisions in Notes. |
-| Next         | Add the tasks that build the chosen design to the story. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
 
 - A page states the options for each question above, with a recommendation and its cost.
 - A prototype answers "what is ORE Studio" from a document, with a citation, on the local model.
-- The story gains the tasks that build the chosen design.
+- The story gains the tasks that build the chosen design. The product owner widened the design on 2026-12-08 from the assistant's retrieval to the whole place of compass in a deployment, so the tasks are a story of their own, [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]].
 
 * Plan
 
@@ -117,7 +117,14 @@ Option 1 now, because it is the only one that gives one answer from both, and it
 
 Stated as one rule: compass owns the documents, their search and the pick of passages; ORE owns the conversation, the person, the permissions and the operations. ORE asks compass for passages and never for an answer, and compass never sees a role, only a view.
 
-** Decisions that are the product owner's
+** What the product owner decided on 2026-12-08
+
+- ORE works without compass and is meant to be set up with it, because the manual, the knowledge pages, the sprint and the test scenarios in production all come from compass.
+- A release of ORE packages all its org files.
+- Compass's pages reach =ores.web= as the package each compass release carries. Read on 2026-12-08: =compass-pages-0.0.17.tgz= is an asset of release v0.0.17, public, with a checksum, and its peer dependencies fit the versions =ores.web= has (react 19.3.0, react-router 8.5.1, @tanstack/react-query 5.103.1). The install was not run.
+- Compass has the same need for its own shipped pages, so the loading of a packaged tree is one task in compass's repository (MASD-Project/compass pull request 295).
+
+** Decisions that were the product owner's when this was written
 
 1. *Whether a deployment of ORE needs compass.* Recommended: no. With no compass address in its settings, the assistant answers from operations alone and says so, as it does today.
 2. *Who sees which documents.* The hand-off recommends two permissions, =compass::team:read= and =compass::knowledge:read=. A third view is needed for a person who uses ORE and does not develop it: the manual, the journeys and the pages that state the audience user. This also answers the first open question of compass's hand-off.
@@ -148,3 +155,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The task answers how the assistant retrieves documents by first settling how the two products relate. Compass owns the documents, their search and the pick of passages; ORE owns the conversation, the person, the permissions and the operations. The gateway asks compass for passages inside the person's view and joins them with the operations in one prompt.
+
+- *Proved.* A throwaway joined the two retrievals on the local model: "what is ORE Studio" was answered from =readme.org= and cited, and "How do I list the currencies?" cited a recipe and =list_currencies= in one answer. Output: =evidence/assistant_document_retrieval_prototype.txt=.
+- *Found.* Compass offers its passages only inside an answer and without their text, so it needs a route that gives them with no model. The view must apply inside compass: four of its five passages for the currencies question were pages a reader may not see. ORE has built none of the five steps compass handed it on 2026-12-01.
+- *Not proved.* The prototype read a developer's environment through the team view and dropped pages afterwards; no view was declared. That compass's sync needs a git repository is read from its code and was not run. The pages package was not installed in =ores.web=.
+- *What follows.* The story [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]] holds the six tasks that build it, and compass gains the task that loads a packaged tree of documents. The route for passages is not yet raised in compass's repository.
+

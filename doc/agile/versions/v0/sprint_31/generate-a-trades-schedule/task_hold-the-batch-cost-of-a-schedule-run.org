@@ -116,3 +116,21 @@ via its "Verifies task" field.
 | 5 | State the reason for the count in the fixing dates test | =service_schedule_generation_service_tests.cpp= | Accepted | |
 
 * Result
+
+The task is open. The first pull request delivered steps 1 and 2 of the plan.
+
+- The stages of a run of the service are measured apart and stated in its
+  log line.
+- A run writes no date the store holds as generated. A rerun of 154 trades
+  went from 10.3 s to 2.5 s on the environment.
+
+Acceptance, so far:
+
+- A benchmark of legs per second and memory per leg: not met.
+- A performance test with a stated margin: not met.
+- The three stages measured apart: met for a run of the service; not met
+  for the engine alone.
+- The batch proved free of allocation per leg: not met.
+
+Open: the write of a first run, about 1 ms a row, waits on a decision of the
+owner between the three ways in the plan.

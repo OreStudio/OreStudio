@@ -27,11 +27,25 @@
 -- in different tables and nothing joined them, so no caller could list the days
 -- a party's trades require or tell which of them no series holds.
 --
--- The schedule's date arm states its days as rows and those are returned. The
--- rule arm states a tenor a calendar expands, and nothing expands it yet, so a
--- schedule in that arm yields one row with no date, and =has_fixing= is null
--- rather than false: a day that was never worked out is not a day the store
--- failed to hold, and a caller counting missing days must not count it.
+-- A leg takes its days from one of two places, and =schedule_kind= says which:
+--
+-- - =dates=: the leg states a fixing schedule in the date arm. Its days are
+--   rows and those are returned.
+-- - =generated=: the leg states no fixing schedule, and the schedule engine
+--   derived its days from its period dates. The days are the generated dates
+--   of kind =fixing_dates=.
+--
+-- A leg whose days are not worked out yields one row with no date, and
+-- =has_fixing= is null rather than false: a day that was never worked out is
+-- not a day the store failed to hold, and a caller counting missing days must
+-- not count it. =schedule_kind= says why there is no day:
+--
+-- - =rules=: the leg states a fixing schedule as a tenor a calendar expands,
+--   and nothing expands it yet.
+-- - =not_generated=: the leg states no fixing schedule and the engine has not
+--   derived its days. Generating the schedules of the trade fills them.
+-- - =stale=: the engine derived the days, and the trade changed after. The
+--   stored days may be wrong, so none is returned. Generating again fills them.
 --
 -- A day is covered when the series the address names holds a fixing for it. The
 -- series is found by plain equality on the address, because an address is the
@@ -71,10 +85,79 @@ returns table (
 ) as $$
 begin
     return query
-    select l.trade_id,
-           l.leg_number,
-           l.floating_index_code,
-           sc.schedule_kind,
+    with legs as (
+        select l.tenant_id, l.trade_id, l.leg_number, l.floating_index_code
+        from ores_trading_swap_legs_tbl l
+        where l.tenant_id = p_tenant_id
+          and l.trade_id = any(p_trade_ids)
+          and l.floating_index_code is not null
+          and (case when p_as_of is null
+                    then l.valid_to = ores_utility_infinity_timestamp_fn()
+                    else l.valid_from <= p_as_of and l.valid_to > p_as_of end)
+    ),
+    stated as (
+        select l.tenant_id, l.trade_id, l.leg_number, l.floating_index_code,
+               sc.schedule_kind, sc.sequence_number
+        from legs l
+        join ores_trading_instrument_schedules_tbl sc
+          on sc.tenant_id = l.tenant_id
+         and sc.trade_id = l.trade_id
+         and sc.owner_role = 'swap'
+         and sc.owner_number = l.leg_number
+         and sc.schedule_role = 'fixing_schedule'
+         and (case when p_as_of is null
+                   then sc.valid_to = ores_utility_infinity_timestamp_fn()
+                   else sc.valid_from <= p_as_of and sc.valid_to > p_as_of end)
+    ),
+    days as (
+        select st.trade_id, st.leg_number, st.floating_index_code,
+               st.schedule_kind, d.schedule_date
+        from stated st
+        left join ores_trading_instrument_schedule_dates_tbl d
+          on d.tenant_id = st.tenant_id
+         and d.trade_id = st.trade_id
+         and d.owner_role = 'swap'
+         and d.owner_number = st.leg_number
+         and d.schedule_role = 'fixing_schedule'
+         and d.schedule_sequence_number = st.sequence_number
+         and (case when p_as_of is null
+                   then d.valid_to = ores_utility_infinity_timestamp_fn()
+                   else d.valid_from <= p_as_of and d.valid_to > p_as_of end)
+        union all
+        select l.trade_id, l.leg_number, l.floating_index_code,
+               case when g.trade_id is null then 'not_generated'
+                    when g.is_stale then 'stale'
+                    else 'generated'
+               end,
+               gd.schedule_date
+        from legs l
+        left join ores_trading_generated_schedules_tbl g
+          on g.tenant_id = l.tenant_id
+         and g.trade_id = l.trade_id
+         and g.owner_role = 'swap'
+         and g.owner_number = l.leg_number
+         and g.generated_kind = 'fixing_dates'
+         and (case when p_as_of is null
+                   then g.valid_to = ores_utility_infinity_timestamp_fn()
+                   else g.valid_from <= p_as_of and g.valid_to > p_as_of end)
+        left join ores_trading_generated_schedule_dates_tbl gd
+          on not g.is_stale
+         and gd.tenant_id = g.tenant_id
+         and gd.trade_id = g.trade_id
+         and gd.owner_role = g.owner_role
+         and gd.owner_number = g.owner_number
+         and gd.generated_kind = g.generated_kind
+         and (case when p_as_of is null
+                   then gd.valid_to = ores_utility_infinity_timestamp_fn()
+                   else gd.valid_from <= p_as_of and gd.valid_to > p_as_of end)
+        where not exists (
+            select 1 from stated st
+            where st.trade_id = l.trade_id and st.leg_number = l.leg_number)
+    )
+    select d.trade_id,
+           d.leg_number,
+           d.floating_index_code,
+           d.schedule_kind,
            d.schedule_date,
            (array_agg(s.id
                       order by (s.tenant_id = ores_utility_system_tenant_id_fn()) desc,
@@ -83,28 +166,9 @@ begin
            case when d.schedule_date is null then null
                 else bool_or(f.series_id is not null)
            end
-    from ores_trading_swap_legs_tbl l
-    join ores_trading_instrument_schedules_tbl sc
-      on sc.tenant_id = l.tenant_id
-     and sc.trade_id = l.trade_id
-     and sc.owner_role = 'swap'
-     and sc.owner_number = l.leg_number
-     and sc.schedule_role = 'fixing_schedule'
-     and (case when p_as_of is null
-               then sc.valid_to = ores_utility_infinity_timestamp_fn()
-               else sc.valid_from <= p_as_of and sc.valid_to > p_as_of end)
-    left join ores_trading_instrument_schedule_dates_tbl d
-      on d.tenant_id = l.tenant_id
-     and d.trade_id = l.trade_id
-     and d.owner_role = 'swap'
-     and d.owner_number = l.leg_number
-     and d.schedule_role = 'fixing_schedule'
-     and d.schedule_sequence_number = sc.sequence_number
-     and (case when p_as_of is null
-               then d.valid_to = ores_utility_infinity_timestamp_fn()
-               else d.valid_from <= p_as_of and d.valid_to > p_as_of end)
+    from days d
     left join ores_marketdata_market_series_tbl s
-      on s.oresmd_uri = l.floating_index_code
+      on s.oresmd_uri = d.floating_index_code
      and (case when p_as_of is null
                then s.valid_to = ores_utility_infinity_timestamp_fn()
                else s.valid_from <= p_as_of and s.valid_to > p_as_of end)
@@ -116,14 +180,8 @@ begin
      and (case when p_as_of is null
                then f.valid_to = ores_utility_infinity_timestamp_fn()
                else f.valid_from <= p_as_of and f.valid_to > p_as_of end)
-    where l.tenant_id = p_tenant_id
-      and l.trade_id = any(p_trade_ids)
-      and l.floating_index_code is not null
-      and (case when p_as_of is null
-                then l.valid_to = ores_utility_infinity_timestamp_fn()
-                else l.valid_from <= p_as_of and l.valid_to > p_as_of end)
-    group by l.trade_id, l.leg_number, l.floating_index_code,
-             sc.schedule_kind, d.schedule_date
-    order by l.trade_id, l.leg_number, d.schedule_date;
+    group by d.trade_id, d.leg_number, d.floating_index_code,
+             d.schedule_kind, d.schedule_date
+    order by d.trade_id, d.leg_number, d.schedule_date;
 end;
 $$ language plpgsql stable;

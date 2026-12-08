@@ -27,6 +27,10 @@
  * the day find the fixing, and a day with no fixing is the one a party's
  * operations must fill.
  *
+ * A leg that states no fixing schedule takes its days from the fixing dates the
+ * schedule engine generated for it. The cases cover a leg with generated days,
+ * one whose generated days are stale, and one the engine has not generated.
+ *
  * Every row is this test's own -- the publisher, both parties, the series and
  * the fixings -- so the suite says the same thing on a seeded installation, on
  * a provisioned one, and on one where another suite has run. The rollback
@@ -40,7 +44,7 @@
 
 begin;
 
-select plan(8);
+select plan(13);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -230,6 +234,101 @@ select is(
       where fixing_date is null),
     'rules',
     'the row says the schedule is unexpanded, so a caller is not misled');
+
+-- Three trades whose leg states no fixing schedule: the engine generated the
+-- days of the first, those of the second are stale, and the third has none.
+insert into ores_trading_trades_tbl (id, tenant_id, party_id, trade_type,
+    counterparty_scope, booking_nature, entry_channel, origin, external_version,
+    modified_by, performed_by, change_reason_code, change_commentary)
+select ('00000000-0000-0000-0000-0000000f100' || n)::uuid, ores_utility_system_tenant_id_fn(),
+    '00000000-0000-0000-0000-0000000f0bad', 'Swap', 'intra_entity', 'actual',
+    'manual', 'api', 0, current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'
+from generate_series(3, 5) as n;
+
+insert into ores_trading_trade_activities_tbl (id, tenant_id, party_id,
+    activity_type_code, actor, occurred_at, comment, modified_by, performed_by,
+    change_reason_code, change_commentary)
+select ('00000000-0000-0000-0000-0000000f200' || n)::uuid, ores_utility_system_tenant_id_fn(),
+    '00000000-0000-0000-0000-0000000f0bad', 'new_booking', current_user, now(),
+    'booked by test', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'
+from generate_series(3, 5) as n;
+
+insert into ores_trading_swap_legs_tbl (trade_id, tenant_id, version, party_id,
+    trade_activity_id, leg_number, leg_type_code, currency, floating_index_code,
+    modified_by, performed_by, change_reason_code, change_commentary)
+select ('00000000-0000-0000-0000-0000000f100' || n)::uuid, ores_utility_system_tenant_id_fn(), 0,
+    '00000000-0000-0000-0000-0000000f0bad',
+    ('00000000-0000-0000-0000-0000000f200' || n)::uuid, 1, 'Floating', 'TST',
+    'oresmd://ir/TST?type=fixing&index=ibor&name=PGTAP&tenor=1M', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'
+from generate_series(3, 5) as n;
+
+insert into ores_trading_generated_schedules_tbl (trade_id, owner_role,
+    owner_number, generated_kind, tenant_id, version, source_schedule_role,
+    source_sequence_number, horizon_first, horizon_last, computed_at, is_stale,
+    modified_by, performed_by, change_reason_code, change_commentary)
+values
+    ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_dates',
+     ores_utility_system_tenant_id_fn(), 0, 'schedule', 1, date '2024-01-01', date '2060-12-31', now(),
+     false, current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
+    ('00000000-0000-0000-0000-0000000f1004', 'swap', 1, 'fixing_dates',
+     ores_utility_system_tenant_id_fn(), 0, 'schedule', 1, date '2024-01-01', date '2060-12-31', now(),
+     true, current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
+
+-- The first day is one the series holds and the second is not. The stale
+-- schedule keeps its day, which must not be returned.
+insert into ores_trading_generated_schedule_dates_tbl (trade_id, owner_role,
+    owner_number, generated_kind, sequence_number, tenant_id, version,
+    schedule_date, modified_by, performed_by, change_reason_code,
+    change_commentary)
+values
+    ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_dates', 1,
+     ores_utility_system_tenant_id_fn(), 0, date '2031-01-05', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
+    ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_dates', 2,
+     ores_utility_system_tenant_id_fn(), 0, date '2031-04-05', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
+    ('00000000-0000-0000-0000-0000000f1004', 'swap', 1, 'fixing_dates', 1,
+     ores_utility_system_tenant_id_fn(), 0, date '2031-01-05', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
+
+select is(
+    (select string_agg(schedule_kind || ' ' || fixing_date || ' ' || has_fixing, ', '
+                       order by fixing_date)
+       from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1003']::uuid[])),
+    'generated 2031-01-05 true, generated 2031-04-05 false',
+    'a leg that states no fixing schedule takes its days from the generated dates');
+
+select is(
+    (select series_id
+       from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1003']::uuid[])
+      limit 1),
+    '00000000-0000-0000-0000-0000000f3001'::uuid,
+    'a generated day finds the series the leg names');
+
+select is(
+    (select count(*)::int || ' ' || min(schedule_kind) || ' ' ||
+            coalesce(bool_or(has_fixing)::text, 'null') || ' ' ||
+            count(fixing_date)::int
+       from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1004']::uuid[])),
+    '1 stale null 0',
+    'a stale generated schedule yields one row with no day, and is not counted as missing');
+
+select is(
+    (select count(*)::int || ' ' || min(schedule_kind) || ' ' ||
+            coalesce(bool_or(has_fixing)::text, 'null') || ' ' ||
+            count(fixing_date)::int
+       from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1005']::uuid[])),
+    '1 not_generated null 0',
+    'a leg the engine has not generated yields one row that says so');
+
+select is(
+    (select count(*)::int
+       from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1001',
+                  '00000000-0000-0000-0000-0000000f1003']::uuid[])),
+    5,
+    'a leg that states its days is not also answered from generated dates');
 
 -- A second series under the same address, this time owned by the party that
 -- books the trade. One day must still be answered once, and the day the

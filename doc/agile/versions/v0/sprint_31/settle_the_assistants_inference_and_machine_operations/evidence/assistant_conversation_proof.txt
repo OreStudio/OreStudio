@@ -5,14 +5,14 @@ create 201
   passages [(1, 'list_currencies'), (2, 'list_currency_currency_groups'), (3, 'list_currency_calendars'), (4, 'list_currency_countries'), (5, 'list_currency_groups'), (6, 'list_currency_pairs')]
   done {'cited': [1, 5, 6], 'promptTokens': 373, 'generatedTokens': 156, 'historyBudget': 24000, 'historyTurns': 0, 'historyBytes': 0, 'droppedTurns': 0}
   answer: Use `list_currencies`, the operation that lists currencies from reference-data / currencies; it is a read operation, so it changes nothing [1]. It simply forwards to the refdata.v1.currencies.list operation [1]. I can't call it for you or tell you which currencies come back — I hold none of ORE's data. If you need related breakdowns rather than plain currencies, `list_currency_groups` and `list_currency_pairs` are also reads available to you [5][6].
-  seconds 25.5
+  seconds 14.5
 
 == and why?
   queries ['list currencies']
   passages [(1, 'list_currencies'), (2, 'list_currency_currency_groups'), (3, 'list_currency_calendars'), (4, 'list_currency_countries'), (5, 'list_currency_groups'), (6, 'list_currency_pairs')]
   done {'cited': [1, 5, 6, 4], 'promptTokens': 499, 'generatedTokens': 213, 'historyBudget': 24000, 'historyTurns': 1, 'historyBytes': 532, 'droppedTurns': 0}
   answer: Your "why" isn't clear enough for me to act on, and none of the numbered operations answer it: they only list reference data, with no field explaining reasons or provenance. `list_currencies` [1] returns currencies but not why any given currency exists in your setup. If you meant which related listings might help, `list_currency_groups` [5], `list_currency_pairs` [6], and `list_currency_countries` [4] are the reads available to you — all read-only. Tell me what you're trying to find out and I'll point at the right one.
-  seconds 20.8
+  seconds 13.3
 
 == How do I give a person a role? (the client leaves)
   queries ['give person role']
@@ -42,13 +42,12 @@ owner still reads it 200
 owner deletes it 204
 owner reads it again 404
 owner deletes it again 404
-conversation id for the database check: 9deb5531-95e9-48a2-89e8-e5727c0e2926
+conversation id for the database check: 62ec5aa8-18b2-4fd0-9abf-1c92a67140f2
 
 == A separate check: super_admin, of the system tenant, on a conversation an Acme person keeps
 sign in 200 active
 an administrator of another tenant: show 404 delete 404 ask 404
 list 200 {"conversations":[]}
-the conversation is still kept: 1 row
 
 == The database after the proof
 rows of ores_iam_assistant_turns_tbl for the deleted conversation: 0

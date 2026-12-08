@@ -39,10 +39,14 @@ turn_writer::turn_writer(store write,
                          std::function<void(const std::string&, const std::string&)> failed)
     : write_(std::move(write))
     , failed_(std::move(failed))
-    , worker_([this](const std::stop_token& stop) { run(stop); }) {}
+    , worker_([this](const ores::platform::concurrency::stop_token& stop) { run(stop); }) {}
 
 turn_writer::~turn_writer() {
-    worker_.request_stop();
+    {
+        // Under the mutex, so the stop cannot fall between the writer's check and its wait.
+        const std::lock_guard lock(mutex_);
+        worker_.request_stop();
+    }
     ready_.notify_all();
     if (worker_.joinable())
         worker_.join();
@@ -72,6 +76,11 @@ void turn_writer::record(turn_write w) noexcept {
         failed_(lost, "the queue of the assistant's writes is full");
 }
 
+void turn_writer::wait_stored(std::chrono::milliseconds most) {
+    std::unique_lock lock(mutex_);
+    ready_.wait_for(lock, most, [this] { return queue_.empty() && !writing_; });
+}
+
 void turn_writer::flush() {
     std::unique_lock lock(mutex_);
     ready_.wait(lock, [this] { return queue_.empty() && !writing_; });
@@ -82,7 +91,7 @@ std::uint64_t turn_writer::dropped() const noexcept {
     return dropped_;
 }
 
-void turn_writer::run(const std::stop_token& stop) {
+void turn_writer::run(const ores::platform::concurrency::stop_token& stop) {
     for (;;) {
         turn_write w;
         {

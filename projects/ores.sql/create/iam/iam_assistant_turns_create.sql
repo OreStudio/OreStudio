@@ -42,10 +42,10 @@
  */
 
 create table if not exists "ores_iam_assistant_turns_tbl" (
+    "tenant_id" text not null,
     "id" text not null,
     "conversation_id" text not null default '',
     "ord" integer not null default 0,
-    "tenant_id" text not null default '',
     "question" text not null default '',
     "asked_at" timestamp with time zone not null,
     "retrieval" text not null default '',
@@ -56,7 +56,8 @@ create table if not exists "ores_iam_assistant_turns_tbl" (
     "failure" text not null default '',
     "model" text not null default '',
     "updated_at" timestamp with time zone not null,
-    primary key (id),
+    primary key (tenant_id, id),
+    check ("tenant_id" <> ''),
     check ("id" <> '')
 );
 

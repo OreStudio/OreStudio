@@ -19,17 +19,20 @@
  */
 #include "ores.iam.core/repository/assistant_conversation_store.hpp"
 #include "ores.database/query_builder/execute.hpp"
+#include "ores.iam.core/repository/assistant_conversation_repository.hpp"
+#include "ores.iam.core/repository/assistant_turn_repository.hpp"
 #include "ores.iam.core/repository/audit_scope.hpp"
 #include <boost/lexical_cast.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <chrono>
 
 namespace ores::iam::repository {
 
 namespace {
 
-using ores::database::query_builder::execute_parameterized_command;
+using ores::database::query_builder::execute_parameterized_string_query;
 using ores::database::query_builder::execute_parameterized_multi_column_query;
 
 constexpr std::string_view iso =
@@ -55,6 +58,25 @@ std::vector<std::optional<std::string>> owned(const assistant_owner& who,
 
 constexpr std::string_view owner_filter = "tenant_id = $1 and account_id = $2 and party_id = $3";
 
+/// The conversation, when it is the owner's; another owner's is as an absent one.
+std::optional<domain::assistant_conversation>
+owned_conversation(const audit_scope& scope, const assistant_owner& who, const std::string& id) {
+    auto found = assistant_conversation_repository().read_latest(scope.ctx, scope.tenant_id, id);
+    if (found.empty() || found.front().account_id != who.account_id ||
+        found.front().party_id != who.party_id)
+        return std::nullopt;
+    return std::move(found.front());
+}
+
+/// The exchange, while it still streams; a settled or deleted one takes no more.
+std::optional<domain::assistant_turn> streaming_turn(const audit_scope& scope,
+                                                     const std::string& id) {
+    auto found = assistant_turn_repository().read_latest(scope.ctx, scope.tenant_id, id);
+    if (found.empty() || found.front().status != assistant_conversations::streaming)
+        return std::nullopt;
+    return std::move(found.front());
+}
+
 }
 
 assistant_conversation_store::assistant_conversation_store(const context& ctx)
@@ -62,16 +84,15 @@ assistant_conversation_store::assistant_conversation_store(const context& ctx)
 
 std::string assistant_conversation_store::create(const assistant_owner& who) const {
     const auto scope = audit_scope_for(ctx_, who.tenant_id);
-    const auto id = new_id();
-    execute_parameterized_command(
-        scope.ctx,
-        "insert into ores_iam_assistant_conversations_tbl "
-        "(tenant_id, account_id, party_id, id, title, created_at, updated_at) "
-        "values ($1, $2, $3, $4, '', now(), now())",
-        {scope.tenant_id, who.account_id, who.party_id, id},
-        lg(),
-        "Creating a conversation with the assistant");
-    return id;
+    domain::assistant_conversation made;
+    made.tenant_id = scope.tenant_id;
+    made.id = new_id();
+    made.account_id = who.account_id;
+    made.party_id = who.party_id;
+    made.created_at = std::chrono::system_clock::now();
+    made.updated_at = made.created_at;
+    assistant_conversation_repository().write(scope.ctx, made);
+    return made.id;
 }
 
 std::vector<assistant_conversation_summary>
@@ -151,17 +172,21 @@ assistant_conversation_store::find(const assistant_owner& who,
 bool assistant_conversation_store::remove(const assistant_owner& who,
                                           const std::string& conversation) const {
     const auto scope = audit_scope_for(ctx_, who.tenant_id);
-    const auto gone = execute_parameterized_multi_column_query(
+    if (!owned_conversation(scope, who, conversation))
+        return false;
+    const auto turns = execute_parameterized_string_query(
         scope.ctx,
-        "with gone as (delete from ores_iam_assistant_conversations_tbl where " +
-            std::string(owner_filter) +
-            " and id = $4 returning id), turns as (delete from ores_iam_assistant_turns_tbl "
-            "where tenant_id = $1 and conversation_id in (select id from gone)) "
-            "select id from gone",
-        owned({scope.tenant_id, who.account_id, who.party_id}, {conversation}),
+        "select id from ores_iam_assistant_turns_tbl where tenant_id = $1 and "
+        "conversation_id = $2",
+        {scope.tenant_id, conversation},
         lg(),
-        "Deleting a conversation with the assistant");
-    return !gone.empty();
+        "Reading the exchanges of a conversation to delete");
+    // The exchanges go first, so a delete that stops half-way leaves a
+    // conversation that can be deleted again and no exchange without one.
+    for (const auto& turn : turns)
+        assistant_turn_repository().remove(scope.ctx, scope.tenant_id, turn);
+    assistant_conversation_repository().remove(scope.ctx, scope.tenant_id, conversation);
+    return true;
 }
 
 std::optional<assistant_conversation_state> assistant_conversation_store::state(
@@ -205,27 +230,38 @@ assistant_conversation_store::begin_turn(const assistant_owner& who,
                                          const std::string& retrieval,
                                          const std::string& model) const {
     const auto scope = audit_scope_for(ctx_, who.tenant_id);
-    const auto id = new_id();
+    auto kept = owned_conversation(scope, who, conversation);
+    if (!kept)
+        return std::nullopt;
+    const auto last = execute_parameterized_string_query(
+        scope.ctx,
+        "select coalesce(max(ord), 0)::text from ores_iam_assistant_turns_tbl where "
+        "tenant_id = $1 and conversation_id = $2",
+        {scope.tenant_id, conversation},
+        lg(),
+        "Reading the last place of a conversation with the assistant");
+    const auto now = std::chrono::system_clock::now();
+
     // Two questions asked at once in one conversation may take the same place;
     // the unique index on the place refuses the second, which then fails.
-    const auto rows = execute_parameterized_multi_column_query(
-        scope.ctx,
-        "with conv as (update ores_iam_assistant_conversations_tbl set updated_at = now(), "
-        "title = case when title = '' then $6 else title end where " +
-            std::string(owner_filter) +
-            " and id = $4 returning id) insert into ores_iam_assistant_turns_tbl "
-            "(id, conversation_id, ord, tenant_id, question, asked_at, retrieval, status, model, "
-            "updated_at) select $5, conv.id, coalesce((select max(ord) from "
-            "ores_iam_assistant_turns_tbl t where t.tenant_id = $1 and "
-            "t.conversation_id = conv.id), 0) + 1, $1, $7, now(), $8, 'streaming', $9, now() "
-            "from conv returning ord::text",
-        owned({scope.tenant_id, who.account_id, who.party_id},
-              {conversation, id, title, question, retrieval, model}),
-        lg(),
-        "Opening an exchange with the assistant");
-    if (rows.empty() || rows.front().empty())
-        return std::nullopt;
-    return assistant_begun_turn{id, std::stoi(rows.front()[0].value_or("0"))};
+    domain::assistant_turn turn;
+    turn.tenant_id = scope.tenant_id;
+    turn.id = new_id();
+    turn.conversation_id = conversation;
+    turn.ord = (last.empty() ? 0 : std::stoi(last.front())) + 1;
+    turn.question = question;
+    turn.asked_at = now;
+    turn.retrieval = retrieval;
+    turn.status = std::string(streaming);
+    turn.model = model;
+    turn.updated_at = now;
+    assistant_turn_repository().write(scope.ctx, turn);
+
+    if (kept->title.empty())
+        kept->title = title;
+    kept->updated_at = now;
+    assistant_conversation_repository().write(scope.ctx, *kept);
+    return assistant_begun_turn{turn.id, turn.ord};
 }
 
 void assistant_conversation_store::save_partial(const std::string& tenant_id,
@@ -233,13 +269,13 @@ void assistant_conversation_store::save_partial(const std::string& tenant_id,
                                                 const std::string& answer,
                                                 const std::string& thought) const {
     const auto scope = audit_scope_for(ctx_, tenant_id);
-    execute_parameterized_command(
-        scope.ctx,
-        "update ores_iam_assistant_turns_tbl set answer = $3, thought = $4, updated_at = now() "
-        "where tenant_id = $1 and id = $2 and status = 'streaming'",
-        {scope.tenant_id, turn, answer, thought},
-        lg(),
-        "Saving a snapshot of an answer of the assistant");
+    auto kept = streaming_turn(scope, turn);
+    if (!kept)
+        return;
+    kept->answer = answer;
+    kept->thought = thought;
+    kept->updated_at = std::chrono::system_clock::now();
+    assistant_turn_repository().write(scope.ctx, *kept);
 }
 
 void assistant_conversation_store::finish(const std::string& tenant_id,
@@ -250,14 +286,16 @@ void assistant_conversation_store::finish(const std::string& tenant_id,
                                           const std::string& done_event,
                                           const std::string& failure_event) const {
     const auto scope = audit_scope_for(ctx_, tenant_id);
-    execute_parameterized_command(
-        scope.ctx,
-        "update ores_iam_assistant_turns_tbl set status = $3, answer = $4, thought = $5, "
-        "done = $6, failure = $7, updated_at = now() "
-        "where tenant_id = $1 and id = $2 and status = 'streaming'",
-        {scope.tenant_id, turn, std::string(status), answer, thought, done_event, failure_event},
-        lg(),
-        "Settling an exchange with the assistant");
+    auto kept = streaming_turn(scope, turn);
+    if (!kept)
+        return;
+    kept->status = std::string(status);
+    kept->answer = answer;
+    kept->thought = thought;
+    kept->done = done_event;
+    kept->failure = failure_event;
+    kept->updated_at = std::chrono::system_clock::now();
+    assistant_turn_repository().write(scope.ctx, *kept);
 }
 
 }

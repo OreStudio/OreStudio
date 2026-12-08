@@ -31,10 +31,10 @@
  * See the sibling protocol module for the messages that carry this type.
  */
 export interface AssistantTurn {
+    tenant_id: string;
     id: string;
     conversation_id: string;
     ord: number;
-    tenant_id: string;
     question: string;
     asked_at: string;
     retrieval: string;

@@ -52,6 +52,13 @@ namespace ores::iam::domain {
  */
 struct assistant_turn final {
     /**
+     * @brief The tenant the conversation belongs to.
+     *
+     * It begins the key, so a row's tenant is part of what identifies it.
+     */
+    std::string tenant_id;
+
+    /**
      * @brief The exchange's id, a uuid in its text form.
      */
     std::string id;
@@ -65,11 +72,6 @@ struct assistant_turn final {
      * @brief The place of the exchange in its conversation, from 1.
      */
     int ord = 0;
-
-    /**
-     * @brief The tenant the conversation belongs to.
-     */
-    std::string tenant_id;
 
     /**
      * @brief The question as it was asked.

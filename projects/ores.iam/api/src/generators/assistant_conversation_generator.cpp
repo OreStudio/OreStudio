@@ -39,8 +39,8 @@ domain::assistant_conversation generate_synthetic_assistant_conversation(
 
     domain::assistant_conversation r;
     const auto idx = counter.fetch_add(1, std::memory_order_relaxed);
-    r.id = std::string(faker::word::noun()) + "-" + std::to_string(idx);
-    r.tenant_id = std::string(faker::word::noun());
+    r.tenant_id = std::string(faker::word::noun()) + "-" + std::to_string(idx);
+    r.id = std::string(faker::word::noun());
     r.party_id = std::string(faker::word::noun());
     r.account_id = std::string(faker::word::noun());
     r.title = std::string(faker::word::noun());

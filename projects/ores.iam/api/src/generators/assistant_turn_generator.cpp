@@ -39,9 +39,9 @@ generate_synthetic_assistant_turn([[maybe_unused]] utility::generation::generati
 
     domain::assistant_turn r;
     const auto idx = counter.fetch_add(1, std::memory_order_relaxed);
-    r.id = std::string(faker::word::noun()) + "-" + std::to_string(idx);
+    r.tenant_id = std::string(faker::word::noun()) + "-" + std::to_string(idx);
+    r.id = std::string(faker::word::noun());
     r.conversation_id = std::string(faker::word::noun());
-    r.tenant_id = std::string(faker::word::noun());
     r.question = std::string(faker::word::noun());
     r.retrieval = std::string(faker::word::noun());
     r.answer = std::string(faker::word::noun());

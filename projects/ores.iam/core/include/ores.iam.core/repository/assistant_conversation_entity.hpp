@@ -49,8 +49,8 @@ struct assistant_conversation_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_iam_assistant_conversations_tbl";
 
-    std::string id;
     std::string tenant_id;
+    std::string id;
     std::string party_id;
     std::string account_id;
     std::string title;
@@ -63,9 +63,8 @@ struct assistant_conversation_entity {
     static constexpr auto columns() {
         using e = assistant_conversation_entity;
         namespace query_builder = ores::database::query_builder;
-        return query_builder::columns<e>() | query_builder::key("id", &e::id) |
-               query_builder::bind("tenant_id", &e::tenant_id) |
-               query_builder::bind("party_id", &e::party_id) |
+        return query_builder::columns<e>() | query_builder::key("tenant_id", &e::tenant_id) |
+               query_builder::key("id", &e::id) | query_builder::bind("party_id", &e::party_id) |
                query_builder::bind("account_id", &e::account_id) |
                query_builder::bind("title", &e::title) |
                query_builder::bind("created_at", &e::created_at) |

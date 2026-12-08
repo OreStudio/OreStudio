@@ -37,6 +37,18 @@ The reads and the changes stay hand-written in =assistant_conversation_store=.
 
 * Columns
 
+** tenant_id
+:PROPERTIES:
+:type:            text
+:cpp_type:        std::string
+:primary_key:     true
+:skip_uuid_check: true
+:END:
+
+The tenant the conversation belongs to.
+
+It begins the key, so a row's tenant is part of what identifies it.
+
 ** id
 :PROPERTIES:
 :type:            text
@@ -46,16 +58,6 @@ The reads and the changes stay hand-written in =assistant_conversation_store=.
 :END:
 
 The conversation's id, a uuid in its text form.
-
-** tenant_id
-:PROPERTIES:
-:type:            text
-:cpp_type:        std::string
-:nullable:        false
-:default:         ''
-:END:
-
-The tenant the conversation belongs to.
 
 ** party_id
 :PROPERTIES:

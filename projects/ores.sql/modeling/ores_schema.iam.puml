@@ -564,9 +564,9 @@ package "iam" #E8F4FD {
     end note
 
     entity ores_iam_assistant_conversations_tbl  #F7E5FF {
+        * tenant_id : text <<PK, FK>>
         * id : text <<PK>>
         --
-        * tenant_id : text <<FK>>
         * party_id : text <<FK>>
         * account_id : text <<FK>>
         * title : text
@@ -591,11 +591,11 @@ package "iam" #E8F4FD {
     end note
 
     entity ores_iam_assistant_turns_tbl  #F7E5FF {
+        * tenant_id : text <<PK, FK>>
         * id : text <<PK>>
         --
         * conversation_id : text <<FK>>
         * ord : integer
-        * tenant_id : text <<FK>>
         * question : text
         * asked_at : timestamptz
         * retrieval : text

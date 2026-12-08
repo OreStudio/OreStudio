@@ -45,7 +45,7 @@ A person's conversations with the assistant belong to the server. A reload resto
 
 The data shape comes first: a conversation, owned by a tenant, an account and the party the account acts for, and its exchanges, each with a place, the events its stream sent and a status of =streaming=, =done=, =failed=, =stopped= or =cut=.
 
-1. *Storage.* Two internal entities of =ores.iam=, modelled as the agent call log and the held writes are: plain tables, a text =tenant_id= column isolated by a row policy, and a hand-written store, =assistant_conversation_store=, in which every statement that names an owner filters by the three owner columns. The store implements an interface, =assistant_conversations=, so that the routes are tested without a database.
+1. *Storage.* Two internal entities of =ores.iam=, modelled as the agent call log and the held writes are: plain tables, a text =tenant_id= column that begins the key and is isolated by a row policy, and a hand-written store, =assistant_conversation_store=. Every read of the store filters by the three owner columns, and every write goes through a generated repository after a read that checks the owner. The store implements an interface, =assistant_conversations=, so that the routes are tested without a database.
 2. *History.* Pure functions in =ores.http.api/assistant=, copied from compass: the window of the newest whole exchanges (at most eight, within a byte budget), the budget a context leaves after the question and the answer's cap, the neutralised citations of a stored answer, and the search of a follow-up without content words by the question before it.
 3. *Settling a turn.* The stream hands its writes to a =turn_sink=. The =turn_writer= is the one thread that stores them; its queue is bounded, and a snapshot replaces a waiting snapshot of the same exchange, so a slow store costs snapshots and never the record that settles. The exchange settles itself as =stopped= when it is destroyed unsettled, which is what a client that leaves causes.
 4. *Routes.* Create, list, show and delete a conversation, and ask in one. =POST /api/assistant/answer= goes: its only caller, the panel, moves to the conversation route in the same change.
@@ -65,7 +65,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Unit tests of the gateway and of =ores.iam.core= | 4 programs pass | =ctest --test-dir build/output/linux-clang-release-ninja -R "ores.http.(api¦core¦server).tests¦ores.iam.core.tests"= (¦ stands for the bar) | working tree on 1f6b1aae79 |
+| Unit tests of the gateway and of =ores.iam= | 5 programs pass | =ctest --test-dir build/output/linux-clang-release-ninja -R "ores.http.(api¦core¦server).tests¦ores.iam.(core¦api).tests"= (¦ stands for the bar) | working tree on 1f6b1aae79 |
 | Web tests | 3176 pass in 254 files | =npm run test --workspace @ores/web= | working tree on 1f6b1aae79 |
 | Browser check of the panel, on the deployed bundle | 2 of 2 pass | =npx playwright test tests/assistant.spec.ts= | working tree on 1f6b1aae79 |
 | Proof on the live gateway and model | every line as expected | =evidence/assistant_conversation_proof.py=, output in =evidence/assistant_conversation_proof.txt= | working tree on 1f6b1aae79 |
@@ -74,6 +74,9 @@ task and name that file in the Command column.
 * Notes
 
 - A client that leaves cancels the read from the model server, and the stream took the cancelled read for a failure of that server. The exchange was then stored as =failed=. The test of a leaving client caught it; the exchange now settles as =stopped= whenever its stream was told to leave.
+- A question asked as the answer before it ends raced the writer thread: the second run of the proof asked "and why?" before the first answer was stored, and the model read no history. A question now waits, at most two seconds, for the writes before it to be stored. A test with a slow store covers it.
+- The ratchet refused four things, and each was changed and not excused. The writer thread uses the portable thread type and no =std::jthread=. The store writes through the two generated repositories; only its reads are SQL. The primary key of each table begins with =tenant_id=. The stream's inner struct keeps what it was asked with and where it is stored in two types of their own.
+- The stop of the writer thread is requested under its mutex, so it cannot fall between the thread's check and its wait.
 - Two questions asked at once in one conversation may take the same place. The unique index on the place refuses the second, which then fails. One person holds one stream on a gateway, so this needs two gateways or two sessions.
 - A session acts for one party. The proof therefore signs in a second time to act for another party.
 - The new source files changed the grouping of the unity build of =ores.iam.core=, which showed that =account_operations_service.hpp= used =database::context= without its header. The header now includes it.
@@ -115,4 +118,4 @@ The gateway keeps each conversation with the assistant for its tenant, its perso
 
 =POST /api/assistant/answer= is gone; a question is asked at =POST /api/assistant/conversations/{conversation}/answer=.
 
-Not proven: the row policies alone, apart from the store's own filters, because every statement of the store also filters by tenant. No native speaker read the Portuguese and French strings. The full gate was not run; the checks above are the relevant ones.
+Not proven: the row policies alone, apart from the store's own filters, because every statement of the store also states the tenant. No native speaker read the Portuguese and French strings. The full gate was not run; the checks above are the relevant ones.

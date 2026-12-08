@@ -183,8 +183,10 @@ public:
 /**
  * @brief The conversations, in the database.
  *
- * Every statement filters by the owner. Each statement is one short
- * transaction in the owner's tenant, and none runs while the model answers.
+ * Every read filters by the owner, and every write is preceded by a read of
+ * the row that checks the owner. The writes go through the two generated
+ * repositories. Each statement is one short transaction in the owner's
+ * tenant, and none runs while the model answers.
  */
 class ORES_IAM_CORE_EXPORT assistant_conversation_store final : public assistant_conversations {
 private:

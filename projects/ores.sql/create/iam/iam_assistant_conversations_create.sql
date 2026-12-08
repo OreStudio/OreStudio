@@ -38,14 +38,15 @@
  */
 
 create table if not exists "ores_iam_assistant_conversations_tbl" (
+    "tenant_id" text not null,
     "id" text not null,
-    "tenant_id" text not null default '',
     "party_id" text not null default '',
     "account_id" text not null default '',
     "title" text not null default '',
     "created_at" timestamp with time zone not null,
     "updated_at" timestamp with time zone not null,
-    primary key (id),
+    primary key (tenant_id, id),
+    check ("tenant_id" <> ''),
     check ("id" <> '')
 );
 

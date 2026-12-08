@@ -47,10 +47,10 @@ namespace ores::iam::domain {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<assistant_turn>) {
     return ::ores::utility::codec::field_list{
+        utility::codec::field{"tenant_id", &assistant_turn::tenant_id},
         utility::codec::field{"id", &assistant_turn::id},
         utility::codec::field{"conversation_id", &assistant_turn::conversation_id},
         utility::codec::field{"ord", &assistant_turn::ord},
-        utility::codec::field{"tenant_id", &assistant_turn::tenant_id},
         utility::codec::field{"question", &assistant_turn::question},
         utility::codec::field{"asked_at", &assistant_turn::asked_at},
         utility::codec::field{"retrieval", &assistant_turn::retrieval},

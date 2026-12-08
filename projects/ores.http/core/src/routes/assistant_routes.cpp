@@ -36,6 +36,9 @@ namespace {
 /// How many operations one search hands back.
 constexpr std::size_t hits_per_search = 6;
 
+/// How long a question waits for the writes before it to be stored.
+constexpr auto stored_wait = std::chrono::seconds(2);
+
 /*
  * The address of the model server and the command that starts it are for
  * whoever runs the deployment, so only an administrator is told them.
@@ -235,6 +238,9 @@ domain::http_response assistant_routes::ask(const domain::http_request& req) {
         held->holders.erase(person);
     });
 
+    // The answer before this question may have ended a moment ago, and it is
+    // stored by the writer's thread: the history must hold it.
+    sink_->wait_stored(stored_wait);
     const auto state = kept_->state(*who, conversation, assistant::history_turn_limit);
     if (!state)
         return assistant_no_conversation();

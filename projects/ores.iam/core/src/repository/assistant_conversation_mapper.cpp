@@ -42,8 +42,8 @@ assistant_conversation_mapper::map(const assistant_conversation_entity& v) {
     ORES_LOG_SEV(lg(), trace) << "Mapping db entity: " << v;
 
     domain::assistant_conversation r;
-    r.id = v.id;
     r.tenant_id = v.tenant_id;
+    r.id = v.id;
     r.party_id = v.party_id;
     r.account_id = v.account_id;
     r.title = v.title;
@@ -59,8 +59,8 @@ assistant_conversation_mapper::map(const domain::assistant_conversation& v) {
     ORES_LOG_SEV(lg(), trace) << "Mapping domain entity: " << v;
 
     assistant_conversation_entity r;
-    r.id = v.id;
     r.tenant_id = v.tenant_id;
+    r.id = v.id;
     r.party_id = v.party_id;
     r.account_id = v.account_id;
     r.title = v.title;

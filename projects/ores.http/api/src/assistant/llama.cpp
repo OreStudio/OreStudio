@@ -225,6 +225,54 @@ struct answer_tally final {
     std::string finish_reason;
 };
 
+/// What an answer was asked with, which its last event states or uses.
+struct answer_terms final {
+    std::size_t passages = 0;
+    std::chrono::steady_clock::time_point asked;
+    bool names_server = false;
+    history_usage usage;
+};
+
+/**
+ * @brief Where an exchange of a conversation is stored, and whether it was.
+ * Without a sink it stores nothing, which is an answer outside a conversation.
+ */
+struct turn_keeper final {
+    std::shared_ptr<turn_sink> sink;
+    std::string tenant_id;
+    std::string turn;
+    std::chrono::milliseconds every{};
+    std::chrono::steady_clock::time_point last;
+    bool settled = false;
+    std::atomic<bool> left = false;
+
+    /// Stores what was written so far, at most once in each interval.
+    void snapshot(const std::string& answer, const std::string& thought) {
+        if (!sink || (answer.empty() && thought.empty()))
+            return;
+        const auto now = std::chrono::steady_clock::now();
+        if (now - last < every)
+            return;
+        last = now;
+        sink->record({tenant_id, turn, answer, thought, std::nullopt, {}});
+    }
+
+    void settle(turn_end how,
+                const std::string& answer,
+                const std::string& thought,
+                std::string event_json) noexcept {
+        if (!sink || settled)
+            return;
+        settled = true;
+        // A read that the leaving client cancelled looks like a failure of
+        // the model server, and is not one.
+        if (left)
+            sink->record({tenant_id, turn, answer, thought, turn_end::stopped, {}});
+        else
+            sink->record({tenant_id, turn, answer, thought, how, std::move(event_json)});
+    }
+};
+
 struct answer_stream::exchange {
     exchange(const asio::any_io_executor& on,
              settings s,
@@ -236,15 +284,12 @@ struct answer_stream::exchange {
         , stream(on)
         , server(std::move(s))
         , body(std::move(chat))
-        , passages(passages_given)
-        , asked(asked_at)
-        , names_server(options.names_server)
-        , usage(options.usage)
-        , sink(options.sink)
-        , tenant_id(options.tenant_id)
-        , turn(options.turn)
-        , snapshot_every(options.snapshot_every)
-        , last_snapshot(asked_at) {}
+        , given{passages_given, asked_at, options.names_server, options.usage}
+        , kept{.sink = options.sink,
+               .tenant_id = options.tenant_id,
+               .turn = options.turn,
+               .every = options.snapshot_every,
+               .last = asked_at} {}
 
     // A client that leaves cancels the exchange before it settles, and the
     // exchange is the last to know what the model had written by then.
@@ -256,15 +301,7 @@ struct answer_stream::exchange {
     exchange& operator=(const exchange&) = delete;
 
     void settle(turn_end how, std::string event_json) noexcept {
-        if (!sink || settled)
-            return;
-        settled = true;
-        // A read that the leaving client cancelled looks like a failure of
-        // the model server, and is not one.
-        if (left)
-            sink->record({tenant_id, turn, answer, thought, turn_end::stopped, {}});
-        else
-            sink->record({tenant_id, turn, answer, thought, how, std::move(event_json)});
+        kept.settle(how, answer, thought, std::move(event_json));
     }
 
     asio::awaitable<void> run();
@@ -281,23 +318,14 @@ struct answer_stream::exchange {
     bhttp::response_parser<bhttp::string_body> parser;
     settings server;
     std::string body;
-    std::size_t passages;
-    std::chrono::steady_clock::time_point asked;
-    bool names_server;
+    answer_terms given;
     bool told_done = false;
     bool ended = false;
     std::string out;
     std::string answer;
     std::string thought;
     answer_tally tally;
-    history_usage usage;
-    std::shared_ptr<turn_sink> sink;
-    std::string tenant_id;
-    std::string turn;
-    std::chrono::milliseconds snapshot_every;
-    std::chrono::steady_clock::time_point last_snapshot;
-    bool settled = false;
-    std::atomic<bool> left = false;
+    turn_keeper kept;
 };
 
 answer_stream::answer_stream(settings server,
@@ -315,7 +343,7 @@ answer_stream::answer_stream(settings server,
 
 answer_stream::~answer_stream() {
     if (exchange_) {
-        exchange_->left = true;
+        exchange_->kept.left = true;
         exchange_->leaving.emit(asio::cancellation_type::terminal);
     } else if (!started_ && options_.sink)
         options_.sink->record({options_.tenant_id, options_.turn, {}, {}, turn_end::stopped, {}});
@@ -497,7 +525,7 @@ void answer_stream::exchange::take_lines() {
                     if (answer.empty())
                         tally.first_token_ms = static_cast<std::uint32_t>(
                             std::chrono::duration_cast<std::chrono::milliseconds>(
-                                std::chrono::steady_clock::now() - asked)
+                                std::chrono::steady_clock::now() - given.asked)
                                 .count());
                     answer += content;
                     out += event("token",
@@ -524,23 +552,18 @@ void answer_stream::exchange::take_lines() {
         }
     }
     text.erase(0, start);
-    if (!ended && sink && (!answer.empty() || !thought.empty())) {
-        const auto now = std::chrono::steady_clock::now();
-        if (now - last_snapshot >= snapshot_every) {
-            last_snapshot = now;
-            sink->record({tenant_id, turn, answer, thought, std::nullopt, {}});
-        }
-    }
+    if (!ended)
+        kept.snapshot(answer, thought);
     if (!ended && text.size() > line_limit)
         fail(health::failing,
              "llama-server at " + address(server) + " sent a line longer than ORE reads.");
 }
 
 void answer_stream::exchange::finish() {
-    const auto named = cite(answer, passages);
+    const auto named = cite(answer, given.passages);
     const auto total_ms =
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                       std::chrono::steady_clock::now() - asked)
+                                       std::chrono::steady_clock::now() - given.asked)
                                        .count());
     auto done = boost::json::serialize(
         boost::json::object{{"cited", boost::json::value_from(named.cited)},
@@ -554,10 +577,10 @@ void answer_stream::exchange::finish() {
                             {"generatedTokens", tally.generated_tokens},
                             {"tokensPerSecond", tally.tokens_per_second},
                             {"contextTokens", server.context_tokens},
-                            {"historyBudget", usage.budget},
-                            {"historyTurns", usage.turns},
-                            {"historyBytes", usage.bytes},
-                            {"droppedTurns", usage.dropped}});
+                            {"historyBudget", given.usage.budget},
+                            {"historyTurns", given.usage.turns},
+                            {"historyBytes", given.usage.bytes},
+                            {"droppedTurns", given.usage.dropped}});
     out += event("done", done);
     settle(turn_end::done, std::move(done));
     ended = true;
@@ -566,7 +589,7 @@ void answer_stream::exchange::finish() {
 void answer_stream::exchange::fail(health code, std::string message) {
     auto failure = boost::json::serialize(boost::json::object{
         {"code", to_string(code)},
-        {"message", names_server ? std::move(message) : failure_without_server(code)}});
+        {"message", given.names_server ? std::move(message) : failure_without_server(code)}});
     out += event("failure", failure);
     settle(turn_end::failed, std::move(failure));
     ended = true;

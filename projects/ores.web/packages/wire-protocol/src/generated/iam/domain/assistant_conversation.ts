@@ -31,8 +31,8 @@
  * See the sibling protocol module for the messages that carry this type.
  */
 export interface AssistantConversation {
-    id: string;
     tenant_id: string;
+    id: string;
     party_id: string;
     account_id: string;
     title: string;

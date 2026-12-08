@@ -106,10 +106,12 @@ public:
      */
     /**@{*/
     std::vector<domain::assistant_conversation> read_latest(const context& ctx);
-    std::vector<domain::assistant_conversation> read_latest(const context& ctx,
-                                                            const std::string& id);
-    std::vector<domain::assistant_conversation> read_latest(const context& ctx,
-                                                            const std::vector<std::string>& ids);
+    std::vector<domain::assistant_conversation>
+    read_latest(const context& ctx, const std::string& tenant_id, const std::string& id);
+    std::vector<domain::assistant_conversation>
+    read_latest(const context& ctx,
+                const std::vector<std::string>& tenant_ids,
+                const std::vector<std::string>& ids);
     /**@}*/
 
 
@@ -119,7 +121,8 @@ public:
      * A current-state table holds one row per key, so this is the single
      * current row, not a version history.
      */
-    std::vector<domain::assistant_conversation> read_all(const context& ctx, const std::string& id);
+    std::vector<domain::assistant_conversation>
+    read_all(const context& ctx, const std::string& tenant_id, const std::string& id);
 
 
     /**
@@ -157,7 +160,7 @@ public:
      * A current-state table has no history, so the row is removed, not
      * soft-closed.
      */
-    void remove(const context& ctx, const std::string& id);
+    void remove(const context& ctx, const std::string& tenant_id, const std::string& id);
 
     /**
      * @brief What a removal did, so a caller reports a conflict as an outcome
@@ -179,13 +182,17 @@ public:
      * version removes whatever is current, which is what a caller that stated
      * no version asked for.
      */
-    remove_status
-    remove(const context& ctx, const std::string& id, std::optional<std::uint32_t> version);
+    remove_status remove(const context& ctx,
+                         const std::string& tenant_id,
+                         const std::string& id,
+                         std::optional<std::uint32_t> version);
 
     /**
      * @brief Deletes assistant conversations permanently.
      */
-    void remove(const context& ctx, const std::vector<std::string>& ids);
+    void remove(const context& ctx,
+                const std::vector<std::string>& tenant_ids,
+                const std::vector<std::string>& ids);
 };
 
 }

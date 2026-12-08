@@ -209,6 +209,7 @@ public:
         const std::lock_guard lock(mutex_);
         writes_.push_back(std::move(w));
     }
+    void wait_stored(std::chrono::milliseconds) override {}
     std::vector<turn_write> writes() const {
         const std::lock_guard lock(mutex_);
         return writes_;

@@ -32,6 +32,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -186,6 +187,7 @@ public:
         t->done = done_event;
         t->failure = failure_event;
     }
+    void wait_stored(std::chrono::milliseconds) override {}
     void record(ores::http::assistant::turn_write w) noexcept override {
         if (!w.end) {
             save_partial(w.tenant_id, w.turn, w.answer, w.thought);
@@ -503,6 +505,29 @@ TEST_CASE("the_model_is_given_the_newest_answered_exchanges_and_told_how_many_we
     CHECK(page->turns.back().answer == "Call list_currencies [1].");
     CHECK(page->turns.back().model == "qwen.gguf");
     CHECK_THAT(page->turns.back().done, ContainsSubstring(R"("cited":[1])"));
+}
+
+TEST_CASE("a_question_asked_as_the_answer_before_it_ends_reads_that_answer", "[assistant_routes]") {
+    using ores::http::assistant::tests::llama_stub;
+    llama_stub stub(llama_stub::mode::ready, {"Call list_currencies [1]."});
+    const auto book = std::make_shared<assistant_test_book>();
+    // A store that is slow, as a database is, behind the thread that writes to it.
+    const auto writer = std::make_shared<ores::http::assistant::turn_writer>(
+        [book](const ores::http::assistant::turn_write& w) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(150));
+            book->record(w);
+        });
+    assistant_routes routes(stub.settings(), assistant_test_catalogue(), book, writer);
+    const assistant_test_person me{.permissions = {"refdata::currencies:read"}};
+    const auto made = routes.create(assistant_test_request(me));
+    const std::string mine(boost::json::parse(made.body).as_object().at("id").as_string());
+
+    const auto first = assistant_test_drain(routes.ask(assistant_test_question(me, mine)));
+    REQUIRE_THAT(first, ContainsSubstring("event: done"));
+    const auto second =
+        assistant_test_drain(routes.ask(assistant_test_question(me, mine, "and why?")));
+
+    CHECK_THAT(second, ContainsSubstring(R"("historyTurns":1)"));
 }
 
 TEST_CASE("only_an_administrator_is_told_where_the_model_server_is", "[assistant_routes]") {

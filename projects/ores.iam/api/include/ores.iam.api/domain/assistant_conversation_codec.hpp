@@ -47,8 +47,8 @@ namespace ores::iam::domain {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<assistant_conversation>) {
     return ::ores::utility::codec::field_list{
-        utility::codec::field{"id", &assistant_conversation::id},
         utility::codec::field{"tenant_id", &assistant_conversation::tenant_id},
+        utility::codec::field{"id", &assistant_conversation::id},
         utility::codec::field{"party_id", &assistant_conversation::party_id},
         utility::codec::field{"account_id", &assistant_conversation::account_id},
         utility::codec::field{"title", &assistant_conversation::title},

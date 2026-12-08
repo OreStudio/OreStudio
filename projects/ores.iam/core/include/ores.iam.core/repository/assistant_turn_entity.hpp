@@ -49,10 +49,10 @@ struct assistant_turn_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_iam_assistant_turns_tbl";
 
+    std::string tenant_id;
     std::string id;
     std::string conversation_id;
     int ord = 0;
-    std::string tenant_id;
     std::string question;
     db_timestamp asked_at;
     std::string retrieval;
@@ -70,11 +70,10 @@ struct assistant_turn_entity {
     static constexpr auto columns() {
         using e = assistant_turn_entity;
         namespace query_builder = ores::database::query_builder;
-        return query_builder::columns<e>() | query_builder::key("id", &e::id) |
+        return query_builder::columns<e>() | query_builder::key("tenant_id", &e::tenant_id) |
+               query_builder::key("id", &e::id) |
                query_builder::bind("conversation_id", &e::conversation_id) |
-               query_builder::bind("ord", &e::ord) |
-               query_builder::bind("tenant_id", &e::tenant_id) |
-               query_builder::bind("question", &e::question) |
+               query_builder::bind("ord", &e::ord) | query_builder::bind("question", &e::question) |
                query_builder::bind("asked_at", &e::asked_at) |
                query_builder::bind("retrieval", &e::retrieval) |
                query_builder::bind("answer", &e::answer) |

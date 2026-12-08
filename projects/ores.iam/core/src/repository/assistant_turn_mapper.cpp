@@ -41,10 +41,10 @@ domain::assistant_turn assistant_turn_mapper::map(const assistant_turn_entity& v
     ORES_LOG_SEV(lg(), trace) << "Mapping db entity: " << v;
 
     domain::assistant_turn r;
+    r.tenant_id = v.tenant_id;
     r.id = v.id;
     r.conversation_id = v.conversation_id;
     r.ord = v.ord;
-    r.tenant_id = v.tenant_id;
     r.question = v.question;
     r.asked_at = v.asked_at;
     r.retrieval = v.retrieval;
@@ -64,10 +64,10 @@ assistant_turn_entity assistant_turn_mapper::map(const domain::assistant_turn& v
     ORES_LOG_SEV(lg(), trace) << "Mapping domain entity: " << v;
 
     assistant_turn_entity r;
+    r.tenant_id = v.tenant_id;
     r.id = v.id;
     r.conversation_id = v.conversation_id;
     r.ord = v.ord;
-    r.tenant_id = v.tenant_id;
     r.question = v.question;
     r.asked_at = v.asked_at;
     r.retrieval = v.retrieval;

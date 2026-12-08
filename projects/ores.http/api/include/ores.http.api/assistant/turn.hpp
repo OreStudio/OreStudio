@@ -21,6 +21,8 @@
 #define ORES_HTTP_API_ASSISTANT_TURN_HPP
 
 #include "ores.http.api/export.hpp"
+#include "ores.platform/concurrency/stoppable_thread.hpp"
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +32,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <thread>
 
 namespace ores::http::assistant {
 
@@ -65,6 +66,14 @@ class ORES_HTTP_API_EXPORT turn_sink {
 public:
     virtual ~turn_sink() = default;
     virtual void record(turn_write w) noexcept = 0;
+
+    /**
+     * @brief Waits, at most @p most, until every write recorded so far is
+     * stored. A question asked as the answer before it ends must read that
+     * answer, and the answer is stored by another thread. Never call it on
+     * the io thread.
+     */
+    virtual void wait_stored(std::chrono::milliseconds most) = 0;
 };
 
 /**
@@ -94,6 +103,7 @@ public:
     turn_writer& operator=(const turn_writer&) = delete;
 
     void record(turn_write w) noexcept override;
+    void wait_stored(std::chrono::milliseconds most) override;
 
     /// Waits until nothing is queued or being written; a test seam.
     void flush();
@@ -104,16 +114,16 @@ public:
     static constexpr std::size_t most_queued = 64;
 
 private:
-    void run(const std::stop_token& stop);
+    void run(const ores::platform::concurrency::stop_token& stop);
 
     store write_;
     std::function<void(const std::string&, const std::string&)> failed_;
     mutable std::mutex mutex_;
-    std::condition_variable_any ready_;
+    std::condition_variable ready_;
     std::deque<turn_write> queue_;
     bool writing_ = false;
     std::uint64_t dropped_ = 0;
-    std::jthread worker_;
+    ores::platform::concurrency::jthread worker_;
 };
 
 }

@@ -49,14 +49,16 @@ namespace ores::iam::domain {
  */
 struct assistant_conversation final {
     /**
+     * @brief The tenant the conversation belongs to.
+     *
+     * It begins the key, so a row's tenant is part of what identifies it.
+     */
+    std::string tenant_id;
+
+    /**
      * @brief The conversation's id, a uuid in its text form.
      */
     std::string id;
-
-    /**
-     * @brief The tenant the conversation belongs to.
-     */
-    std::string tenant_id;
 
     /**
      * @brief The party the person acted for. An answer names the operations that party may call.

@@ -38,10 +38,12 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace ores::iam::repository {
@@ -73,11 +75,11 @@ assistant_conversation_list_order(const ores::utility::domain::order& order,
                                   bool default_descending) {
     if (order.field.empty())
         return query_builder::make_order(
-            default_columns, default_descending != order.descending, {"id"});
+            default_columns, default_descending != order.descending, {"tenant_id", "id"});
     if (!assistant_conversation_repository::is_sortable(order.field))
         throw std::invalid_argument("A list of assistant conversations cannot be ordered by " +
                                     order.field + ".");
-    return query_builder::make_order({order.field}, order.descending, {"id"});
+    return query_builder::make_order({order.field}, order.descending, {"tenant_id", "id"});
 }
 
 }
@@ -94,7 +96,7 @@ bool assistant_conversation_claim_reads_current(const ores::utility::domain::pre
 }
 
 using assistant_conversation_rows_by_key =
-    std::map<std::tuple<std::string>, std::vector<domain::assistant_conversation>>;
+    std::map<std::tuple<std::string, std::string>, std::vector<domain::assistant_conversation>>;
 
 /**
  * @brief The current rows the objects name, by the text form of their key.
@@ -106,14 +108,17 @@ assistant_conversation_rows_by_key
 assistant_conversation_current_rows(assistant_conversation_repository& repo,
                                     const ores::database::context& ctx,
                                     const std::vector<domain::assistant_conversation>& of) {
+    std::vector<std::string> tenant_ids;
+    tenant_ids.reserve(of.size());
     std::vector<std::string> ids;
     ids.reserve(of.size());
     for (const auto& row : of) {
+        tenant_ids.push_back(row.tenant_id);
         ids.push_back(row.id);
     }
     assistant_conversation_rows_by_key current;
-    for (auto& item : repo.read_latest(ctx, ids))
-        current[std::make_tuple(item.id)].push_back(std::move(item));
+    for (auto& item : repo.read_latest(ctx, tenant_ids, ids))
+        current[std::make_tuple(item.tenant_id, item.id)].push_back(std::move(item));
     return current;
 }
 
@@ -124,7 +129,7 @@ const std::vector<domain::assistant_conversation>&
 assistant_conversation_rows_of(const assistant_conversation_rows_by_key& current,
                                const domain::assistant_conversation& item) {
     static const std::vector<domain::assistant_conversation> none;
-    const auto found = current.find(std::make_tuple(item.id));
+    const auto found = current.find(std::make_tuple(item.tenant_id, item.id));
     return found == current.end() ? none : found->second;
 }
 
@@ -168,7 +173,7 @@ assistant_conversation_apply_claim(const domain::assistant_conversation& v,
 
 void assistant_conversation_repository::write(const context& ctx,
                                               const domain::assistant_conversation& v) {
-    write(ctx, v, assistant_conversation_replace_claim(read_latest(ctx, v.id)));
+    write(ctx, v, assistant_conversation_replace_claim(read_latest(ctx, v.tenant_id, v.id)));
 }
 
 void assistant_conversation_repository::write(
@@ -185,12 +190,13 @@ void assistant_conversation_repository::write(
 void assistant_conversation_repository::write(const context& ctx,
                                               const domain::assistant_conversation& v,
                                               const ores::utility::domain::precondition& claim) {
-    ORES_LOG_SEV(lg(), debug) << "Writing conversation. " << "id: " << v.id;
+    ORES_LOG_SEV(lg(), debug) << "Writing conversation. " << "tenant_id: " << v.tenant_id
+                              << " id: " << v.id;
     const auto t =
         assistant_conversation_apply_claim(v,
                                            claim,
                                            assistant_conversation_claim_reads_current(claim) ?
-                                               read_latest(ctx, v.id) :
+                                               read_latest(ctx, v.tenant_id, v.id) :
                                                std::vector<domain::assistant_conversation>{});
     query_builder::execute_write_op(
         ctx,
@@ -228,7 +234,7 @@ void assistant_conversation_repository::write(
 std::vector<domain::assistant_conversation>
 assistant_conversation_repository::read_latest(const context& ctx) {
     const auto query = query_builder::read<std::vector<assistant_conversation_entity>> |
-                       query_builder::order_by("id"_c);
+                       query_builder::order_by("tenant_id"_c, "id"_c);
 
     return query_builder::execute_read_query<assistant_conversation_entity,
                                              domain::assistant_conversation>(
@@ -239,11 +245,12 @@ assistant_conversation_repository::read_latest(const context& ctx) {
         "Reading latest assistant conversations");
 }
 
-std::vector<domain::assistant_conversation>
-assistant_conversation_repository::read_latest(const context& ctx, const std::string& id) {
-    ORES_LOG_SEV(lg(), debug) << "Reading latest conversation. " << "id: " << id;
+std::vector<domain::assistant_conversation> assistant_conversation_repository::read_latest(
+    const context& ctx, const std::string& tenant_id, const std::string& id) {
+    ORES_LOG_SEV(lg(), debug) << "Reading latest conversation. " << "tenant_id: " << tenant_id
+                              << " id: " << id;
     const auto query = query_builder::read<std::vector<assistant_conversation_entity>> |
-                       query_builder::where("id"_c == id);
+                       query_builder::where("tenant_id"_c == tenant_id && "id"_c == id);
 
     return query_builder::execute_read_query<assistant_conversation_entity,
                                              domain::assistant_conversation>(
@@ -251,15 +258,17 @@ assistant_conversation_repository::read_latest(const context& ctx, const std::st
         query,
         [](const auto& entities) { return assistant_conversation_mapper::map(entities); },
         lg(),
-        "Reading latest conversation by id.");
+        "Reading latest conversation by tenant_id.");
 }
 
 
-std::vector<domain::assistant_conversation>
-assistant_conversation_repository::read_all(const context& ctx, const std::string& id) {
-    ORES_LOG_SEV(lg(), debug) << "Reading all conversation versions. " << "id: " << id;
+std::vector<domain::assistant_conversation> assistant_conversation_repository::read_all(
+    const context& ctx, const std::string& tenant_id, const std::string& id) {
+    ORES_LOG_SEV(lg(), debug) << "Reading all conversation versions. " << "tenant_id: " << tenant_id
+                              << " id: " << id;
     const auto query = query_builder::read<std::vector<assistant_conversation_entity>> |
-                       query_builder::where("id"_c == id) | query_builder::order_by("id"_c);
+                       query_builder::where("tenant_id"_c == tenant_id && "id"_c == id) |
+                       query_builder::order_by("tenant_id"_c, "id"_c);
 
     return query_builder::execute_read_query<assistant_conversation_entity,
                                              domain::assistant_conversation>(
@@ -267,29 +276,35 @@ assistant_conversation_repository::read_all(const context& ctx, const std::strin
         query,
         [](const auto& entities) { return assistant_conversation_mapper::map(entities); },
         lg(),
-        "Reading all conversation versions by id.");
+        "Reading all conversation versions by tenant_id.");
 }
 
 
-assistant_conversation_repository::remove_status assistant_conversation_repository::remove(
-    const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
-    ORES_LOG_SEV(lg(), debug) << "Removing conversation. " << "id: " << id;
+assistant_conversation_repository::remove_status
+assistant_conversation_repository::remove(const context& ctx,
+                                          const std::string& tenant_id,
+                                          const std::string& id,
+                                          std::optional<std::uint32_t> version) {
+    ORES_LOG_SEV(lg(), debug) << "Removing conversation. " << "tenant_id: " << tenant_id
+                              << " id: " << id;
     // The store keeps no version column, so a caller that stated a version
     // asked a question this table cannot answer.
     if (version)
         return remove_status::unsupported;
-    const auto current = read_latest(ctx, id);
+    const auto current = read_latest(ctx, tenant_id, id);
     if (current.empty())
         return remove_status::missing;
     const auto query = query_builder::delete_from<assistant_conversation_entity> |
-                       query_builder::where("id"_c == id);
+                       query_builder::where("tenant_id"_c == tenant_id && "id"_c == id);
 
     query_builder::execute_delete_query(ctx, query, lg(), "Removing conversation from database.");
     return remove_status::removed;
 }
 
-void assistant_conversation_repository::remove(const context& ctx, const std::string& id) {
-    static_cast<void>(remove(ctx, id, std::nullopt));
+void assistant_conversation_repository::remove(const context& ctx,
+                                               const std::string& tenant_id,
+                                               const std::string& id) {
+    static_cast<void>(remove(ctx, tenant_id, id, std::nullopt));
 }
 
 std::vector<domain::assistant_conversation>
@@ -306,7 +321,7 @@ assistant_conversation_repository::read_latest(const context& ctx,
                                                      domain::assistant_conversation>(
         ctx,
         query,
-        assistant_conversation_list_order(order, {"id"}, false),
+        assistant_conversation_list_order(order, {"tenant_id", "id"}, false),
         std::nullopt,
         [](const auto& entities) { return assistant_conversation_mapper::map(entities); },
         lg(),
@@ -324,18 +339,24 @@ std::uint32_t assistant_conversation_repository::get_total__count(const context&
 
 std::vector<domain::assistant_conversation>
 assistant_conversation_repository::read_latest(const context& ctx,
+                                               const std::vector<std::string>& tenant_ids,
                                                const std::vector<std::string>& ids) {
-    if (ids.empty())
+    if (tenant_ids.empty() || ids.empty())
         return {};
+    if (ids.size() != tenant_ids.size())
+        throw std::invalid_argument("assistant_conversation_repository::read_latest: key column "
+                                    "vectors must be the same length");
     // Every key is a bind and the store's bind count is finite, so a larger
     // key set is read one chunk at a time.
     constexpr std::size_t chunk_size = 1000;
-    if (ids.size() > chunk_size) {
+    if (tenant_ids.size() > chunk_size) {
         std::vector<domain::assistant_conversation> all;
-        for (std::size_t begin = 0; begin < ids.size(); begin += chunk_size) {
-            const auto end = std::min(begin + chunk_size, ids.size());
-            auto part =
-                read_latest(ctx, std::vector<std::string>(ids.begin() + begin, ids.begin() + end));
+        for (std::size_t begin = 0; begin < tenant_ids.size(); begin += chunk_size) {
+            const auto end = std::min(begin + chunk_size, tenant_ids.size());
+            auto part = read_latest(
+                ctx,
+                std::vector<std::string>(tenant_ids.begin() + begin, tenant_ids.begin() + end),
+                std::vector<std::string>(ids.begin() + begin, ids.begin() + end));
             all.insert(all.end(),
                        std::make_move_iterator(part.begin()),
                        std::make_move_iterator(part.end()));
@@ -343,7 +364,7 @@ assistant_conversation_repository::read_latest(const context& ctx,
         return all;
     }
     const auto query = query_builder::read<std::vector<assistant_conversation_entity>> |
-                       query_builder::where("id"_c.in(ids));
+                       query_builder::where("tenant_id"_c.in(tenant_ids) && "id"_c.in(ids));
     auto result = query_builder::execute_read_query<assistant_conversation_entity,
                                                     domain::assistant_conversation>(
         ctx,
@@ -351,23 +372,32 @@ assistant_conversation_repository::read_latest(const context& ctx,
         [](const auto& entities) { return assistant_conversation_mapper::map(entities); },
         lg(),
         "Reading latest assistant conversations by ids.");
-    return result;
+    // Compound key: the query above is a per-column .in() cross-product
+    // over-fetch (the query builder has no tuple IN), so filter down to the
+    // exact requested key-tuples here.
+    std::set<std::tuple<std::string, std::string>> requested;
+    for (std::size_t i = 0; i < tenant_ids.size(); ++i)
+        requested.emplace(tenant_ids[i], ids[i]);
+    std::vector<domain::assistant_conversation> filtered;
+    filtered.reserve(result.size());
+    for (auto& item : result) {
+        if (requested.contains(std::make_tuple(item.tenant_id, item.id)))
+            filtered.push_back(std::move(item));
+    }
+    return filtered;
 }
 
 void assistant_conversation_repository::remove(const context& ctx,
+                                               const std::vector<std::string>& tenant_ids,
                                                const std::vector<std::string>& ids) {
-    // A batch of nothing addresses no row, so there is nothing to delete. The
-    // query builder renders an empty key list as an empty IN (), which the
-    // server refuses as a syntax error; the read overloads answer the empty
-    // case the same way. The compound branch above is left alone: it loops, so
-    // it already removes nothing, and its length check still refuses an
-    // asymmetric pair.
-    if (ids.empty())
-        return;
-    const auto query = query_builder::delete_from<assistant_conversation_entity> |
-                       query_builder::where("id"_c.in(ids));
-    query_builder::execute_delete_query(
-        ctx, query, lg(), "Batch removing assistant conversations.");
+    // Compound key: a per-column .in() DELETE would be a cross-product
+    // over-delete (rows outside the requested tuples), and a DELETE can't
+    // be filtered after the fact like a read -- remove one tuple at a time.
+    if (ids.size() != tenant_ids.size())
+        throw std::invalid_argument("assistant_conversation_repository::remove: key column vectors "
+                                    "must be the same length");
+    for (std::size_t i = 0; i < tenant_ids.size(); ++i)
+        remove(ctx, tenant_ids[i], ids[i]);
 }
 
 

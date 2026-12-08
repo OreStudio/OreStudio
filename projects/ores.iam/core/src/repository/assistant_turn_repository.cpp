@@ -38,10 +38,12 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace ores::iam::repository {
@@ -72,11 +74,11 @@ query_builder::order assistant_turn_list_order(const ores::utility::domain::orde
                                                bool default_descending) {
     if (order.field.empty())
         return query_builder::make_order(
-            default_columns, default_descending != order.descending, {"id"});
+            default_columns, default_descending != order.descending, {"tenant_id", "id"});
     if (!assistant_turn_repository::is_sortable(order.field))
         throw std::invalid_argument("A list of assistant turns cannot be ordered by " +
                                     order.field + ".");
-    return query_builder::make_order({order.field}, order.descending, {"id"});
+    return query_builder::make_order({order.field}, order.descending, {"tenant_id", "id"});
 }
 
 }
@@ -93,7 +95,7 @@ bool assistant_turn_claim_reads_current(const ores::utility::domain::preconditio
 }
 
 using assistant_turn_rows_by_key =
-    std::map<std::tuple<std::string>, std::vector<domain::assistant_turn>>;
+    std::map<std::tuple<std::string, std::string>, std::vector<domain::assistant_turn>>;
 
 /**
  * @brief The current rows the objects name, by the text form of their key.
@@ -105,14 +107,17 @@ assistant_turn_rows_by_key
 assistant_turn_current_rows(assistant_turn_repository& repo,
                             const ores::database::context& ctx,
                             const std::vector<domain::assistant_turn>& of) {
+    std::vector<std::string> tenant_ids;
+    tenant_ids.reserve(of.size());
     std::vector<std::string> ids;
     ids.reserve(of.size());
     for (const auto& row : of) {
+        tenant_ids.push_back(row.tenant_id);
         ids.push_back(row.id);
     }
     assistant_turn_rows_by_key current;
-    for (auto& item : repo.read_latest(ctx, ids))
-        current[std::make_tuple(item.id)].push_back(std::move(item));
+    for (auto& item : repo.read_latest(ctx, tenant_ids, ids))
+        current[std::make_tuple(item.tenant_id, item.id)].push_back(std::move(item));
     return current;
 }
 
@@ -123,7 +128,7 @@ const std::vector<domain::assistant_turn>&
 assistant_turn_rows_of(const assistant_turn_rows_by_key& current,
                        const domain::assistant_turn& item) {
     static const std::vector<domain::assistant_turn> none;
-    const auto found = current.find(std::make_tuple(item.id));
+    const auto found = current.find(std::make_tuple(item.tenant_id, item.id));
     return found == current.end() ? none : found->second;
 }
 
@@ -166,7 +171,7 @@ assistant_turn_apply_claim(const domain::assistant_turn& v,
 }
 
 void assistant_turn_repository::write(const context& ctx, const domain::assistant_turn& v) {
-    write(ctx, v, assistant_turn_replace_claim(read_latest(ctx, v.id)));
+    write(ctx, v, assistant_turn_replace_claim(read_latest(ctx, v.tenant_id, v.id)));
 }
 
 void assistant_turn_repository::write(const context& ctx,
@@ -182,11 +187,12 @@ void assistant_turn_repository::write(const context& ctx,
 void assistant_turn_repository::write(const context& ctx,
                                       const domain::assistant_turn& v,
                                       const ores::utility::domain::precondition& claim) {
-    ORES_LOG_SEV(lg(), debug) << "Writing turn. " << "id: " << v.id;
+    ORES_LOG_SEV(lg(), debug) << "Writing turn. " << "tenant_id: " << v.tenant_id
+                              << " id: " << v.id;
     const auto t = assistant_turn_apply_claim(v,
                                               claim,
                                               assistant_turn_claim_reads_current(claim) ?
-                                                  read_latest(ctx, v.id) :
+                                                  read_latest(ctx, v.tenant_id, v.id) :
                                                   std::vector<domain::assistant_turn>{});
     query_builder::execute_write_op(ctx,
                                     query_builder::insert_or_replace(assistant_turn_mapper::map(t)),
@@ -221,8 +227,8 @@ void assistant_turn_repository::write(
 }
 
 std::vector<domain::assistant_turn> assistant_turn_repository::read_latest(const context& ctx) {
-    const auto query =
-        query_builder::read<std::vector<assistant_turn_entity>> | query_builder::order_by("id"_c);
+    const auto query = query_builder::read<std::vector<assistant_turn_entity>> |
+                       query_builder::order_by("tenant_id"_c, "id"_c);
 
     return query_builder::execute_read_query<assistant_turn_entity, domain::assistant_turn>(
         ctx,
@@ -232,55 +238,63 @@ std::vector<domain::assistant_turn> assistant_turn_repository::read_latest(const
         "Reading latest assistant turns");
 }
 
-std::vector<domain::assistant_turn> assistant_turn_repository::read_latest(const context& ctx,
-                                                                           const std::string& id) {
-    ORES_LOG_SEV(lg(), debug) << "Reading latest turn. " << "id: " << id;
+std::vector<domain::assistant_turn> assistant_turn_repository::read_latest(
+    const context& ctx, const std::string& tenant_id, const std::string& id) {
+    ORES_LOG_SEV(lg(), debug) << "Reading latest turn. " << "tenant_id: " << tenant_id
+                              << " id: " << id;
     const auto query = query_builder::read<std::vector<assistant_turn_entity>> |
-                       query_builder::where("id"_c == id);
+                       query_builder::where("tenant_id"_c == tenant_id && "id"_c == id);
 
     return query_builder::execute_read_query<assistant_turn_entity, domain::assistant_turn>(
         ctx,
         query,
         [](const auto& entities) { return assistant_turn_mapper::map(entities); },
         lg(),
-        "Reading latest turn by id.");
+        "Reading latest turn by tenant_id.");
 }
 
 
-std::vector<domain::assistant_turn> assistant_turn_repository::read_all(const context& ctx,
-                                                                        const std::string& id) {
-    ORES_LOG_SEV(lg(), debug) << "Reading all turn versions. " << "id: " << id;
+std::vector<domain::assistant_turn> assistant_turn_repository::read_all(
+    const context& ctx, const std::string& tenant_id, const std::string& id) {
+    ORES_LOG_SEV(lg(), debug) << "Reading all turn versions. " << "tenant_id: " << tenant_id
+                              << " id: " << id;
     const auto query = query_builder::read<std::vector<assistant_turn_entity>> |
-                       query_builder::where("id"_c == id) | query_builder::order_by("id"_c);
+                       query_builder::where("tenant_id"_c == tenant_id && "id"_c == id) |
+                       query_builder::order_by("tenant_id"_c, "id"_c);
 
     return query_builder::execute_read_query<assistant_turn_entity, domain::assistant_turn>(
         ctx,
         query,
         [](const auto& entities) { return assistant_turn_mapper::map(entities); },
         lg(),
-        "Reading all turn versions by id.");
+        "Reading all turn versions by tenant_id.");
 }
 
 
-assistant_turn_repository::remove_status assistant_turn_repository::remove(
-    const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
-    ORES_LOG_SEV(lg(), debug) << "Removing turn. " << "id: " << id;
+assistant_turn_repository::remove_status
+assistant_turn_repository::remove(const context& ctx,
+                                  const std::string& tenant_id,
+                                  const std::string& id,
+                                  std::optional<std::uint32_t> version) {
+    ORES_LOG_SEV(lg(), debug) << "Removing turn. " << "tenant_id: " << tenant_id << " id: " << id;
     // The store keeps no version column, so a caller that stated a version
     // asked a question this table cannot answer.
     if (version)
         return remove_status::unsupported;
-    const auto current = read_latest(ctx, id);
+    const auto current = read_latest(ctx, tenant_id, id);
     if (current.empty())
         return remove_status::missing;
-    const auto query =
-        query_builder::delete_from<assistant_turn_entity> | query_builder::where("id"_c == id);
+    const auto query = query_builder::delete_from<assistant_turn_entity> |
+                       query_builder::where("tenant_id"_c == tenant_id && "id"_c == id);
 
     query_builder::execute_delete_query(ctx, query, lg(), "Removing turn from database.");
     return remove_status::removed;
 }
 
-void assistant_turn_repository::remove(const context& ctx, const std::string& id) {
-    static_cast<void>(remove(ctx, id, std::nullopt));
+void assistant_turn_repository::remove(const context& ctx,
+                                       const std::string& tenant_id,
+                                       const std::string& id) {
+    static_cast<void>(remove(ctx, tenant_id, id, std::nullopt));
 }
 
 std::vector<domain::assistant_turn>
@@ -296,7 +310,7 @@ assistant_turn_repository::read_latest(const context& ctx,
     return query_builder::execute_ordered_read_query<assistant_turn_entity, domain::assistant_turn>(
         ctx,
         query,
-        assistant_turn_list_order(order, {"id"}, false),
+        assistant_turn_list_order(order, {"tenant_id", "id"}, false),
         std::nullopt,
         [](const auto& entities) { return assistant_turn_mapper::map(entities); },
         lg(),
@@ -313,18 +327,25 @@ std::uint32_t assistant_turn_repository::get_total__count(const context& ctx) {
 }
 
 std::vector<domain::assistant_turn>
-assistant_turn_repository::read_latest(const context& ctx, const std::vector<std::string>& ids) {
-    if (ids.empty())
+assistant_turn_repository::read_latest(const context& ctx,
+                                       const std::vector<std::string>& tenant_ids,
+                                       const std::vector<std::string>& ids) {
+    if (tenant_ids.empty() || ids.empty())
         return {};
+    if (ids.size() != tenant_ids.size())
+        throw std::invalid_argument(
+            "assistant_turn_repository::read_latest: key column vectors must be the same length");
     // Every key is a bind and the store's bind count is finite, so a larger
     // key set is read one chunk at a time.
     constexpr std::size_t chunk_size = 1000;
-    if (ids.size() > chunk_size) {
+    if (tenant_ids.size() > chunk_size) {
         std::vector<domain::assistant_turn> all;
-        for (std::size_t begin = 0; begin < ids.size(); begin += chunk_size) {
-            const auto end = std::min(begin + chunk_size, ids.size());
-            auto part =
-                read_latest(ctx, std::vector<std::string>(ids.begin() + begin, ids.begin() + end));
+        for (std::size_t begin = 0; begin < tenant_ids.size(); begin += chunk_size) {
+            const auto end = std::min(begin + chunk_size, tenant_ids.size());
+            auto part = read_latest(
+                ctx,
+                std::vector<std::string>(tenant_ids.begin() + begin, tenant_ids.begin() + end),
+                std::vector<std::string>(ids.begin() + begin, ids.begin() + end));
             all.insert(all.end(),
                        std::make_move_iterator(part.begin()),
                        std::make_move_iterator(part.end()));
@@ -332,28 +353,39 @@ assistant_turn_repository::read_latest(const context& ctx, const std::vector<std
         return all;
     }
     const auto query = query_builder::read<std::vector<assistant_turn_entity>> |
-                       query_builder::where("id"_c.in(ids));
+                       query_builder::where("tenant_id"_c.in(tenant_ids) && "id"_c.in(ids));
     auto result = query_builder::execute_read_query<assistant_turn_entity, domain::assistant_turn>(
         ctx,
         query,
         [](const auto& entities) { return assistant_turn_mapper::map(entities); },
         lg(),
         "Reading latest assistant turns by ids.");
-    return result;
+    // Compound key: the query above is a per-column .in() cross-product
+    // over-fetch (the query builder has no tuple IN), so filter down to the
+    // exact requested key-tuples here.
+    std::set<std::tuple<std::string, std::string>> requested;
+    for (std::size_t i = 0; i < tenant_ids.size(); ++i)
+        requested.emplace(tenant_ids[i], ids[i]);
+    std::vector<domain::assistant_turn> filtered;
+    filtered.reserve(result.size());
+    for (auto& item : result) {
+        if (requested.contains(std::make_tuple(item.tenant_id, item.id)))
+            filtered.push_back(std::move(item));
+    }
+    return filtered;
 }
 
-void assistant_turn_repository::remove(const context& ctx, const std::vector<std::string>& ids) {
-    // A batch of nothing addresses no row, so there is nothing to delete. The
-    // query builder renders an empty key list as an empty IN (), which the
-    // server refuses as a syntax error; the read overloads answer the empty
-    // case the same way. The compound branch above is left alone: it loops, so
-    // it already removes nothing, and its length check still refuses an
-    // asymmetric pair.
-    if (ids.empty())
-        return;
-    const auto query =
-        query_builder::delete_from<assistant_turn_entity> | query_builder::where("id"_c.in(ids));
-    query_builder::execute_delete_query(ctx, query, lg(), "Batch removing assistant turns.");
+void assistant_turn_repository::remove(const context& ctx,
+                                       const std::vector<std::string>& tenant_ids,
+                                       const std::vector<std::string>& ids) {
+    // Compound key: a per-column .in() DELETE would be a cross-product
+    // over-delete (rows outside the requested tuples), and a DELETE can't
+    // be filtered after the fact like a read -- remove one tuple at a time.
+    if (ids.size() != tenant_ids.size())
+        throw std::invalid_argument(
+            "assistant_turn_repository::remove: key column vectors must be the same length");
+    for (std::size_t i = 0; i < tenant_ids.size(); ++i)
+        remove(ctx, tenant_ids[i], ids[i]);
 }
 
 

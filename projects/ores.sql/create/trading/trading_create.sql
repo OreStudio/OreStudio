@@ -349,6 +349,12 @@
 \ir ./trading_instrument_schedule_dates_create.sql
 \ir ./trading_instrument_schedule_dates_notify_trigger_create.sql
 
+\ir ./trading_generated_schedules_create.sql
+\ir ./trading_generated_schedules_notify_trigger_create.sql
+
+\ir ./trading_generated_schedule_dates_create.sql
+\ir ./trading_generated_schedule_dates_notify_trigger_create.sql
+
 \ir ./trading_instrument_options_create.sql
 \ir ./trading_instrument_options_notify_trigger_create.sql
 

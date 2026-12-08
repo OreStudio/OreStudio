@@ -7102,6 +7102,36 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'trading.v1.generated_schedule_dates.list': {
+        asOf: true,
+        filter: ['trade_id', 'trade_id_one_of'],
+        rows: ['generated_schedule_dates'],
+    },
+    'trading.v1.generated_schedule_dates.list_by_trade_id': {
+        asOf: false,
+        filter: ['trade_id', 'trade_id_one_of'],
+        rows: ['generated_schedule_dates'],
+    },
+    'trading.v1.generated_schedule_dates_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'trading.v1.generated_schedules.list': {
+        asOf: true,
+        filter: ['trade_id', 'trade_id_one_of'],
+        rows: ['generated_schedules'],
+    },
+    'trading.v1.generated_schedules.list_by_trade_id': {
+        asOf: false,
+        filter: ['trade_id', 'trade_id_one_of'],
+        rows: ['generated_schedules'],
+    },
+    'trading.v1.generated_schedules_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'trading.v1.index_credit_default_swap_instruments.list': {
         asOf: true,
         filter: ['trade_id_one_of'],

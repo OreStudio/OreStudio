@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-dates-a-schedule-generates
-#+pr: 5505
+#+pr: 5508
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -67,11 +67,32 @@ The work is several pull requests, each a unit that is checked alone.
    the engine. It reads a schedule as ORE's =makeSchedule= reads it. A
    schedule the engine cannot generate is left out and named with a reason,
    and the other schedules of the batch are still read.
-3. The runner that reads a batch of trades, loads their calendars, calls
-   =construct_schedules= and =derive_fixing_dates=, and writes the rows. A
-   schedule that passes the calendar horizon is refused at the write.
-4. The triggers that mark rows stale, and the rule arm of
-   =ores_trading_swap_fixing_days_fn= read from the generated dates.
+3. A refdata request that answers the business days of a list of calendar
+   expressions, each as a horizon and one bit per day. Refdata owns what a
+   business day is for a party: the materialised days, the days a tenant
+   authors over a shared code, and the exceptions of the party. Trading core
+   cannot link refdata core, and no request answered the days of a calendar,
+   so the runner asks for them over the bus and writes no second reader.
+4. The runner, a trading core service. It reads the stated schedules of a
+   batch of trades, maps them, asks refdata for the calendars, calls
+   =construct_schedules= and writes the rows. A schedule that passes the
+   horizon of its calendar is refused and the refusal names the horizon.
+5. The trading-service request that calls the runner.
+6. The fixing dates, with =derive_fixing_dates=; the triggers that mark rows
+   stale; and the rule arm of =ores_trading_swap_fixing_days_fn= read from the
+   generated dates.
+
+Two facts of the stored data, measured on the reference tenant on
+2026-12-08 (831 current rule schedules of swap legs):
+
+- A schedule names its calendar as ORE names it: =UK=, =US,UK=, =HKD=,
+  =London stock exchange=. The materialised calendars carry QuantLib names,
+  such as =UnitedKingdom.Settlement=. Only =TARGET= is both. No table maps one
+  to the other, so the request of step 3 resolves a name that is a calendar
+  code and refuses the others by name. The map from the 471 ORE names to
+  calendars is a task of its own.
+- The materialised horizon is 2024-01-01 to 2060-12-31, and every stored
+  schedule lies inside it.
 
 * Measurements
 
@@ -111,6 +132,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5508][#5508]] | [refdata] Answer the business days of calendar expressions |
 | [[https://github.com/OreStudio/OreStudio/pull/5505][#5505]] | [trading] Read the rule text of a schedule into engine columns |
 | [[https://github.com/OreStudio/OreStudio/pull/5502][#5502]] | [trading] Add the tables that hold generated schedule dates |
 
@@ -132,6 +154,12 @@ via its "Verifies task" field.
 | 12 | PR 5505: linear scan of calendar codes | schedule_rule_mapping.cpp | Declined | A batch holds few distinct calendars; the scan reads a small contiguous vector. |
 | 13 | PR 5505: public columns on the batch | schedule_rule_mapping.hpp | Declined | The runner reads the columns; one function fills them. |
 | 14 | PR 5505: missing includes | schedule_rule_mapping.cpp | Accepted | Added. |
+| 15 | PR 5508: no cap on the size of a request | business_day_service.cpp | Accepted | At most 1,000 expressions; a test pins the cap. |
+| 16 | PR 5508: only spaces are trimmed | business_day_service.cpp | Accepted | All white space around a code is trimmed. |
+| 17 | PR 5508: one test per bit over the members | business_day_service.cpp | Declined | An expression joins two or three calendars; no cost was measured. |
+| 18 | PR 5508: the text of an exception reaches the client | business_day_handler.cpp | Declined | The sibling handlers of refdata reply the same way; a change belongs to all of them. |
+| 19 | PR 5508: handler and day read not tested | refdata core tests | Accepted, next PR | The runner is the first caller over the bus. |
+| 20 | PR 5508: state the size of a NullCalendar answer | business_day_messages model | Accepted | The request comment states the years and the word count. |
 |   |                 |      |          |       |
 
 * Result

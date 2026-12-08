@@ -1,0 +1,143 @@
+:PROPERTIES:
+:ID: 14A9FB74-AE63-4CDB-A9E5-5DF0EA5DE5B3
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.refdata.business_day_messages
+#+description: Codegen operation model for the business day query protocol, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: refdata
+#+subcomponent: api
+#+entity_singular: business_day
+#+namespace: ores::refdata::messaging
+#+brief: Business day query protocol messages.
+#+filetags: :model:operation:refdata:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+The query that answers which days of a calendar are business days.
+
+A service that computes dates in bulk, such as the schedule engine, reads
+calendars as one bit per day. Refdata owns what a business day is for a
+party: the days the installation materialises, the days a tenant authors over
+a shared code, and the exceptions of the party. This query answers the days
+of several calendars in that form, so the caller holds no second copy of
+those rules. It is a query, not a row: no entity backs it, and its messages
+are message-only.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <cstdint>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** business_day_calendar
+
+#+begin_src cpp :name comment
+/**
+ * @brief The business days of one calendar expression over a horizon.
+ *
+ * A set bit is a business day. Day horizon_first is bit zero of the first
+ * word, and the bits past horizon_last are zero: the layout of the quant
+ * component's business_day_mask, so a caller builds one with no conversion.
+ *
+ * An expression that could not be resolved has resolved false, a reason that
+ * names what failed, and no words.
+ */
+#+end_src
+
+*** expression
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The calendar expression, as the request wrote it.
+
+*** resolved
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the expression was not resolved; empty when it was.
+
+*** horizon_first
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+First day the words answer for.
+
+*** horizon_last
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+Last day the words answer for.
+
+*** words
+:PROPERTIES:
+:cpp_type: std::vector<std::uint64_t>
+:END:
+
+One bit per day of the horizon, sixty-four days to a word.
+
+** get_business_days_request
+:PROPERTIES:
+:subject: refdata.v1.ops.get_business_days
+:response: get_business_days_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for the business days of several calendar expressions, as the
+ * party of the caller sees them.
+ *
+ * An expression is one calendar code, or several joined by commas. A day of
+ * a join is a business day when it is one in every member. The code
+ * NullCalendar names the calendar that never closes; alone, it answers over
+ * the years 1900 to 2199, which is about 1,700 words.
+ *
+ * A request holds at most 1,000 expressions.
+ *
+ * The answer of one expression does not depend on the others: an expression
+ * that cannot be resolved is answered as such, and the rest are still
+ * answered.
+ */
+#+end_src
+
+*** expressions
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+The calendar expressions to answer, each once.
+
+** get_business_days_response
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** calendars
+:PROPERTIES:
+:cpp_type: std::vector<business_day_calendar>
+:END:
+
+One answer per expression of the request, in its order.

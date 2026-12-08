@@ -58,6 +58,7 @@ set(files
     "business_centre_protocol_codec_roundtrip_tests.cpp"
     "business_day_convention_type_codec_roundtrip_tests.cpp"
     "business_day_convention_type_protocol_codec_roundtrip_tests.cpp"
+    "business_day_protocol_codec_roundtrip_tests.cpp"
     "business_process_codec_roundtrip_tests.cpp"
     "business_process_protocol_codec_roundtrip_tests.cpp"
     "business_unit_codec_roundtrip_tests.cpp"

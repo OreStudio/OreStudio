@@ -50,7 +50,7 @@ has no forward set, and is already stated as a lack.
 
 - *Grading.* =spot_health= grades the newest 60 observations of the series, the
   ticks and the stored observations together. A spot with no observation and a
-  latest value that is not positive are red. An old latest observation (36
+  latest value that is not positive are red. An old latest observation (72
   hours), newest observations that all state one value (20, with at least 5),
   and a recent observation more than 5% from the median of the window are
   amber. The median is the reference of a jump because one wild observation
@@ -106,7 +106,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A series two parties read is one spot of the first party only | produced_object_reader.cpp | Accept | A series is of one party in the store. The read now keys a spot by party and series, so it holds either way. |
+| 2 | An age limit of 36 hours is amber over every weekend | build_health.hpp | Accept | The limit is 72 hours, with a test of a spot two days old. |
+| 3 | The read of the spots can be cut with no word | produced_object_reader.cpp | Accept | A read that reaches the bound is refused, as a read of a kind is. |
+| 4 | A value that is no number fails the whole read | produced_object_reader.cpp | Accept | Such a value is read as not a number, which the grading states as a fault of the spot. |
+| 5 | Comments: the key overloads, the statement of the ticks, a spot given as in use | produced_object_reader.cpp | Accept | Rewritten. |
+| 6 | A future observation passes the age check; a trend can read as a jump | build_health.hpp | Accept | Both are stated in the comment, with a test of a trend within the limit. |
 
 * Result
 
@@ -125,7 +130,7 @@ because it did not name the party that the index of the observation table
 starts with.
 
 Limits. The age is measured at the instant of the read, so every spot turns
-amber 36 hours after the feeds stop. The limits are a first judgement and are
+amber 72 hours after the feeds stop. The limits are a first judgement and are
 constants of the code. A spot is known only through a forward set in use, so a
 spot no set read is not graded; a pair whose spot was never observed is stated
 as a lack, as before. The read does not check the entitlement of the party to

@@ -141,8 +141,9 @@ struct spot_tick final {
  * The defaults are a first judgement and not a calibrated set.
  */
 struct spot_health_limits final {
-    /// The oldest latest observation a spot may have, in hours.
-    double age_hours = 36.0;
+    /// The oldest latest observation a spot may have, in hours. The limit is
+    /// longer than a weekend, when no market states a spot.
+    double age_hours = 72.0;
     /// The observations the motion of a spot is read over.
     std::size_t motion_window = 20;
     /// The fewest observations that can show a spot did not move.
@@ -164,7 +165,10 @@ struct spot_health_limits final {
  *
  * The median is the reference of a jump because one wild observation does not
  * move it. The motion needs the fewest observations the limits state and the
- * jump needs three, and a measure that lacks them is left out.
+ * jump needs three, and a measure that lacks them is left out. An observation
+ * after the instant given has a negative age, which is within the limit. A
+ * spot that trends by more than the limit across the observations given is
+ * read as a jump.
  *
  * @param now The instant the age of the latest observation is measured at.
  */

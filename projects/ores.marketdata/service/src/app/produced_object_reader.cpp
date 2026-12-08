@@ -31,6 +31,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <cctype>
 #include <map>
 #include <optional>
@@ -263,15 +264,18 @@ constexpr std::size_t spot_uri = 5;
 /**
  * @brief The newest observations of each series of a list, the newest first.
  *
- * The second, third and fourth parameters are the series, the stream and the
- * party of each, in one order. An observation is a tick of the stream or a row
- * of the observation table. The party is stated because the index of the
- * observation table that orders a series by time starts with it. The ticks are read one coordinate at a time, so the index
- * of the tick table gives the newest without a sort of the stream. A row of
- * the observation table whose value is no number is left out.
+ * The first parameter is the tenant. The second, third and fourth are the
+ * series, the stream and the party of each spot, in one order. The fifth is
+ * the most observations answered for one spot.
+ *
+ * An observation is a tick of the stream or a row of the observation table.
+ * The party is stated because the index of the observation table that orders
+ * a series by time starts with it. The ticks are read one coordinate at a
+ * time, so the index of the tick table gives the newest without a sort of the
+ * stream. A row of the observation table whose value is no number is left out.
  */
 constexpr const char* spot_tick_sql =
-    "select u.series_id::text, x.ts::text, x.value::text"
+    "select u.series_id::text, x.ts::text, x.value::text, u.party_id::text"
     " from unnest($2::uuid[], $3::uuid[], $4::uuid[]) as u(series_id, stream_id, party_id)"
     " cross join lateral ("
     "   select p.ts, p.value from ("
@@ -384,14 +388,26 @@ produced_object_facts facts_of(derived_kind kind, const row& r) {
             .inputs = inputs_of(kind, r)};
 }
 
-/// The name a produced object is known by among the objects of a tenant.
+/// The name an object is known by among the objects of a tenant, from the word
+/// of its kind. A spot has a word and no kind of the lifecycle.
 std::string
 key_of(std::string_view kind_code, const std::string& party_id, const std::string& subject_id) {
     return std::string(kind_code) + "|" + party_id + "|" + subject_id;
 }
 
+/// The name a produced object is known by among the objects of a tenant.
 std::string key_of(derived_kind kind, const std::string& party_id, const std::string& subject_id) {
     return key_of(produced_kind_code(kind), party_id, subject_id);
+}
+
+/// The number a text states. A text that states none is no number, which the
+/// grading reads as a fault of the value and not of the read.
+double number_of(const std::string& text) {
+    try {
+        return std::stod(text);
+    } catch (const std::exception&) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
 }
 
 /// A list of identifiers as the text of an array the store reads.
@@ -409,13 +425,17 @@ std::string array_of(const std::vector<std::string>& ids) {
  * @brief The spots the forward ladders read, with their newest observations.
  *
  * Each ladder of the facts is told the series of its spots. A spot is one
- * series of one party, whatever number of ladders read it.
+ * series of one party, whatever number of ladders read it. A read that reaches
+ * the bound is refused, as a read of a kind is.
  */
 std::vector<produced_spot_facts> read_spots(const ores::database::context& ctx,
                                             const std::vector<std::optional<std::string>>& params,
                                             std::vector<produced_object_facts>& facts) {
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx, forward_spot_sql, params, produced_object_reader_lg(), "Reading the spots in use");
+    if (rows.size() >= read_bound)
+        throw std::runtime_error(
+            "the tenant holds more spots in use than one read grades; name a party");
 
     std::map<std::string, std::vector<std::string>> series_of_ladder;
     std::vector<produced_spot_facts> spots;
@@ -428,7 +448,7 @@ std::vector<produced_spot_facts> read_spots(const ores::database::context& ctx,
         const auto id = text_at(r, spot_series);
         series_of_ladder[key_of(derived_kind::fx_forward, party, text_at(r, spot_ladder))]
             .push_back(id);
-        if (!spot_of_series.emplace(id, spots.size()).second)
+        if (!spot_of_series.emplace(key_of(spot_kind_code, party, id), spots.size()).second)
             continue;
         const auto uri = text_at(r, spot_uri);
         const auto provider = text_at(r, spot_provider);
@@ -464,10 +484,10 @@ std::vector<produced_spot_facts> read_spots(const ores::database::context& ctx,
         produced_object_reader_lg(),
         "Reading the newest observations of the spots in use");
     for (const auto& r : ticks) {
-        const auto found = spot_of_series.find(text_at(r, 0));
+        const auto found = spot_of_series.find(key_of(spot_kind_code, text_at(r, 3), text_at(r, 0)));
         if (found != spot_of_series.end())
             spots[found->second].ticks.push_back(
-                {.at = instant_at(r, 1), .value = std::stod(text_at(r, 2))});
+                {.at = instant_at(r, 1), .value = number_of(text_at(r, 2))});
     }
     return spots;
 }
@@ -857,6 +877,7 @@ produced_objects_of(std::span<const produced_object_facts> facts,
     std::map<std::string, std::size_t> node_of;
     std::vector<std::string> keys;
 
+    // A spot is given graded. It is observed, so it is in use as it stands.
     for (const auto& spot : spots) {
         auto key = produced_objects::key_of(spot.kind, spot.party_id, spot.subject_id);
         if (!node_of.emplace(key, nodes.size()).second)

@@ -76,6 +76,8 @@ void schedule_generation_handler::generate_schedules(ores::nats::message msg) {
         error_reply(nats_, msg, ores::service::error_code::bad_request);
         return;
     }
+    // The bus bounds the size of a message, so the decode above is bounded
+    // too; the cap bounds the work of the engine and of the store.
     if (req->trade_ids.size() > max_schedule_generation_trades) {
         reply(nats_,
               msg,

@@ -174,6 +174,11 @@ via its "Verifies task" field.
 | 30 | PR 5510: include =<memory>=; one count per leg | period_date_generation.cpp, schedule_generation_service.cpp | Accepted | Include added; a comment states the dependency. |
 | 31 | Request, local review: a token with no user name writes no row | schedule_generation_handler.cpp | Accepted | The store refuses an empty =modified_by= where a tenant has accounts. The request context takes the actor from the user name of the token, and the test token states one. |
 | 32 | PR 5508 and 5510 carry-over: the first call of the calendar port over the bus | trading core tests | Accepted | =generate_schedules_stores_dates_with_calendars_read_over_the_bus= calls =bus_business_days= over the bus and checks the delegated token. A stand-in answers for refdata; the real refdata handler was not called. |
+| 33 | PR 5512: the text of an exception reaches the client | schedule_generation_handler.cpp | Declined | The same decision as row 18: the sibling handlers reply the same way, and a change belongs to all of them. |
+| 34 | PR 5512: the cap is checked after the decode | schedule_generation_handler.cpp | Accepted | A comment states that the bus bounds the size of a message. |
+| 35 | PR 5512: a trade id named twice | trading core tests | Accepted | The read of the stated schedules takes a set of ids, so a trade is read once. A test names a trade twice and pins one schedule. |
+| 36 | PR 5512: narrowing casts; no error code past the cap | schedule_generation_handler.cpp | Declined | The counts are bounded by the cap, and the reply matches the failure path. |
+| 37 | PR 5512: run the full ctest gate and the web build | - | Declined | The owner said to run the relevant gates only. The trading suites and the fast checks ran. The memory file was made with =compass add memory=. |
 |   |                 |      |          |       |
 
 * Result

@@ -253,3 +253,16 @@ TEST_CASE("schedule_generation_marks_stale_what_it_stored_for_a_leg_it_now_refus
     CHECK(f.run().schedules_written == 1);
     CHECK_FALSE(f.stored_headers().front().is_stale);
 }
+
+TEST_CASE("schedule_generation_of_a_trade_named_twice_generates_it_once", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 14, year{2026} / November / 14, "3M");
+
+    const auto result = schedule_generation_service(f.ctx, f.calendars)
+                            .generate_period_dates({f.trade_id, f.trade_id}, "");
+
+    CHECK(result.schedules_written == 1);
+    CHECK(result.dates_written == 4);
+    CHECK(result.refusals.empty());
+    CHECK(f.stored_dates().size() == 4);
+}

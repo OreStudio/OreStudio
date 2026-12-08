@@ -47,6 +47,9 @@
 -- - =stale=: the engine derived the days, and the trade changed after. The
 --   stored days may be wrong, so none is returned. Generating again fills them.
 --
+-- A generated schedule and its dates are read by the same key and the same
+-- time. That is sound because the engine writes both in one transaction.
+--
 -- A day is covered when the series the address names holds a fixing for it. The
 -- series is found by plain equality on the address, because an address is the
 -- identity of the series that answers it, and the fixing by the series and the

@@ -224,6 +224,10 @@ via its "Verifies task" field.
 | 49 | PR 5535: =index_of= is a generic name | =fixing_date_generation.cpp= | Accepted | Renamed =position_of=. |
 | 50 | PR 5535: state that period dates are stored when fixing dates are refused | =schedule_generation_service.hpp= | Not changed | The header of the service states it. |
 | 51 | PR 5535: test the paging of the list | =bus_index_conventions.hpp= | Accepted | The loop is =all_pages=, tested with a list longer than a page, one of exact pages and an empty one. The bus call itself is still not run. |
+| 52 | PR 5539: the as-of branch has no test | =trading_fixing_days_test.sql= | Accepted | Two cases: as of now a leg answers its generated days, and as of a time before the trade it has no row. |
+| 53 | PR 5539: say that a generated schedule and its dates are written together | =trading_fixing_days_functions_create.sql= | Accepted | |
+| 54 | PR 5539: cast =schedule_kind= to text in the union | =trading_fixing_days_functions_create.sql= | Declined | The column is text. |
+| 55 | PR 5539: order the series case and explain the count of five | =trading_fixing_days_test.sql= | Accepted | |
 |   |                 |      |          |       |
 
 * Result

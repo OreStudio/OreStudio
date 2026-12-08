@@ -44,7 +44,7 @@
 
 begin;
 
-select plan(13);
+select plan(15);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -300,6 +300,7 @@ select is(
     (select series_id
        from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
             array['00000000-0000-0000-0000-0000000f1003']::uuid[])
+      order by fixing_date
       limit 1),
     '00000000-0000-0000-0000-0000000f3001'::uuid,
     'a generated day finds the series the leg names');
@@ -322,6 +323,26 @@ select is(
     '1 not_generated null 0',
     'a leg the engine has not generated yields one row that says so');
 
+-- Read as of a time, the function answers what was current then: the same
+-- days just after the rows were written, and no leg before the trade existed.
+select is(
+    (select string_agg(schedule_kind || ' ' || fixing_date, ', ' order by fixing_date)
+       from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1003']::uuid[],
+            clock_timestamp())),
+    'generated 2031-01-05, generated 2031-04-05',
+    'read as of now, a leg answers its generated days');
+
+select is(
+    (select count(*)::int
+       from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1003']::uuid[],
+            timestamptz '2000-01-01')),
+    0,
+    'read as of a time before the trade, a leg has no row');
+
+-- Three days the first trade states, and two the engine generated for the
+-- third.
 select is(
     (select count(*)::int
        from ores_trading_swap_fixing_days_fn(ores_utility_system_tenant_id_fn(),

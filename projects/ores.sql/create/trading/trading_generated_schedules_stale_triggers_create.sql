@@ -40,6 +40,18 @@
 -- trigger does not compare the old rules with the new ones: a run that was not
 -- needed costs less than a stale answer that reads as current.
 --
+-- A save of a new version closes the old row and inserts the new one, so both
+-- triggers fire for one save. The second finds the row already stale and
+-- writes nothing.
+--
+-- The function runs with the rights of its owner, because the writer of a
+-- stated schedule need not hold the right to write a generated one. It reads
+-- the tenant from the changed rows and not from the session, and joins on it,
+-- so it marks rows of the tenant whose schedule changed and of no other.
+--
+-- The mark is stamped with a user who changed the schedule. When one statement
+-- changes a schedule as several users, it names one of them.
+--
 -- A generated schedule of a trade that is no longer current is not marked. A
 -- trade that is removed takes its stated schedules with it, and a row cannot
 -- be written for a trade that does not exist.

@@ -82,13 +82,13 @@ struct schedule_generation_fixture final {
         h.context().with_party(h.tenant_id(), party_id, {party_id}, h.db_user());
     schedule_generation_calendars calendars;
 
-    /// Writes the stated schedule of one leg, or replaces it.
-    void state(int leg,
-               year_month_day start,
-               year_month_day end,
-               const std::string& tenor,
-               int sequence_number = 1,
-               const std::string& kind = "rules") {
+    /// The stated schedule of one leg.
+    [[nodiscard]] instrument_schedule stated(int leg,
+                                             year_month_day start,
+                                             year_month_day end,
+                                             const std::string& tenor,
+                                             int sequence_number = 1,
+                                             const std::string& kind = "rules") {
         instrument_schedule row;
         row.tenant_id = h.tenant_id();
         row.modified_by = h.db_user();
@@ -107,8 +107,20 @@ struct schedule_generation_fixture final {
         row.tenor = tenor;
         row.calendar = "TARGET";
         row.convention = "F";
+        return row;
+    }
+
+    /// Writes the stated schedule of one leg, or replaces it.
+    void state(int leg,
+               year_month_day start,
+               year_month_day end,
+               const std::string& tenor,
+               int sequence_number = 1,
+               const std::string& kind = "rules") {
         instrument_schedule_repository().write(
-            ctx, row, {ores::utility::domain::precondition_kind::any, std::nullopt});
+            ctx,
+            stated(leg, start, end, tenor, sequence_number, kind),
+            {ores::utility::domain::precondition_kind::any, std::nullopt});
     }
 
     [[nodiscard]] auto run() const {
@@ -291,4 +303,24 @@ TEST_CASE("schedule_generation_is_marked_stale_when_the_stated_schedule_changes"
     REQUIRE(f.run().schedules_written == 2);
     for (const auto& header : f.stored_headers())
         CHECK_FALSE(header.is_stale);
+}
+
+TEST_CASE("schedule_generation_is_marked_stale_for_each_leg_of_a_bulk_save", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2027} / January / 15, year{2029} / January / 15, "1Y");
+    f.state(2, year{2026} / February / 14, year{2026} / November / 14, "3M");
+    f.state(3, year{2027} / January / 15, year{2028} / January / 15, "6M");
+    REQUIRE(f.run().schedules_written == 3);
+
+    const std::vector rows{
+        f.stated(1, year{2027} / January / 15, year{2030} / January / 15, "1Y"),
+        f.stated(2, year{2026} / February / 14, year{2027} / February / 14, "3M")};
+    const ores::utility::domain::precondition replace{ores::utility::domain::precondition_kind::any,
+                                                      std::nullopt};
+    instrument_schedule_repository().write(f.ctx, rows, {replace, replace});
+
+    const auto headers = f.stored_headers();
+    REQUIRE(headers.size() == 3);
+    for (const auto& header : headers)
+        CHECK(header.is_stale == (header.owner_number != 3));
 }

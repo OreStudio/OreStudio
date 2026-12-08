@@ -198,6 +198,11 @@ via its "Verifies task" field.
 | 38 | Stale trigger, local review: the trigger marks the row before the service does | trading core tests | Accepted | The test of the stale mark of a refused leg now refuses through the calendar port, with the stated schedule unchanged. |
 | 39 | Stale trigger, local review: a write that changes nothing marks the dates stale | trading_generated_schedules_stale_triggers_create.sql | Accepted as is | The trigger does not compare rules. The file comment states why. |
 | 40 | Stale trigger, local check: =entity_writes/sql_writer= refuses a SQL function that writes an entity table | trading_generated_schedules_stale_triggers_create.sql | Excepted | The owner approved the exception on 2026-12-08, over two alternatives: staleness derived at read, and a mark in the C++ write path. The mark must share the transaction of the schedule write. |
+| 41 | PR 5522: the close of the old row also fires the update trigger | trading core tests | Accepted, no change | The test already saves a new version through the insert trigger of the table, which closes the old row. The file comment now states that the second run writes nothing. |
+| 42 | PR 5522: =max(modified_by)=; the rights of the function | trading_generated_schedules_stale_triggers_create.sql | Accepted | The file comment states both. |
+| 43 | PR 5522: =create or replace trigger= needs PostgreSQL 14 | - | Confirmed | The generated create files of the schema use the same statement. |
+| 44 | PR 5522: pin the set-based behaviour | trading core tests | Accepted in part | A test saves two legs of three in one statement and pins the mark on each. No case removes a trade: the guard keeps that removal from failing, and no test of this suite removes a trade that has generated rows. |
+| 45 | PR 5522: track the follow-up and the expiry of the exception | this task | Accepted | Plan steps 7 to 9 hold the follow-up. The exception expires on 2027-05-18; the check fails on that day, which is the reminder. |
 |   |                 |      |          |       |
 
 * Result

@@ -19,10 +19,14 @@
  */
 #include "ores.analytics.quant/domain/business_day_calendar_set.hpp"
 #include "ores.analytics.quant/domain/business_day_mask.hpp"
+#include "ores.platform/filesystem/file.hpp"
+#include "ores.testing/project_root.hpp"
 #include "ores.trading.core/service/schedule_rule_mapping.hpp"
+#include <boost/json.hpp>
 #include <array>
 #include <bitset>
 #include <catch2/catch_test_macros.hpp>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -74,6 +78,26 @@ std::string schedule_rule_refusal_of(const instrument_schedule& row) {
     return batch.refusals.front().reason;
 }
 
+/// One family of the renderings ORE accepts: each canonical form, and every
+/// rendering that means it.
+using schedule_rule_family = std::map<std::string, std::vector<std::string>>;
+
+/// A family as the repository states it once, in ore_renderings.json.
+schedule_rule_family schedule_rule_family_of(const std::string& name) {
+    const auto path =
+        ores::testing::project_root::resolve("projects/ores.sql/utility/ore_renderings.json");
+    const auto text = ores::platform::filesystem::file::read_content(path);
+    const auto document = boost::json::parse(text);
+
+    schedule_rule_family family;
+    for (const auto& [form, renderings] : document.at("tables").at(name).as_object()) {
+        auto& texts = family[std::string{form}];
+        for (const auto& rendering : renderings.as_array())
+            texts.emplace_back(rendering.as_string());
+    }
+    return family;
+}
+
 bool schedule_rule_names(const std::string& reason, const std::string& text) {
     return reason.find(text) != std::string::npos;
 }
@@ -116,6 +140,53 @@ TEST_CASE("schedule_rule_convention_reads_every_spelling_of_ore", "[service]") {
     }
     CHECK_FALSE(parse_ore_business_day_convention("following"));
     CHECK_FALSE(parse_ore_business_day_convention(""));
+}
+
+TEST_CASE("schedule_rule_convention_reads_every_rendering_the_repository_states", "[service]") {
+    using enum business_day_convention;
+    const std::map<std::string, business_day_convention> canonical = {
+        {"Following", following},
+        {"ModifiedFollowing", modified_following},
+        {"Preceding", preceding},
+        {"ModifiedPreceding", modified_preceding},
+        {"HalfMonthModifiedFollowing", half_month_modified_following},
+        {"NEAREST", nearest},
+        {"Unadjusted", unadjusted},
+    };
+
+    const auto family = schedule_rule_family_of("business_day_conventions");
+    CHECK(family.size() == canonical.size());
+    for (const auto& [form, renderings] : family) {
+        REQUIRE(canonical.contains(form));
+        for (const auto& rendering : renderings) {
+            INFO(rendering);
+            CHECK(parse_ore_business_day_convention(rendering) == canonical.at(form));
+        }
+    }
+}
+
+TEST_CASE("schedule_rule_rule_reads_three_of_the_rules_the_repository_states", "[service]") {
+    const std::map<std::string, date_generation_rule> generated = {
+        {"Backward", date_generation_rule::backward},
+        {"Forward", date_generation_rule::forward},
+        {"Zero", date_generation_rule::zero},
+    };
+
+    const auto family = schedule_rule_family_of("date_rules");
+    std::size_t read = 0;
+    for (const auto& [form, renderings] : family) {
+        for (const auto& rendering : renderings) {
+            INFO(rendering);
+            const auto rule = parse_ore_date_generation_rule(rendering);
+            if (!generated.contains(form)) {
+                CHECK_FALSE(rule);
+                continue;
+            }
+            CHECK(rule == generated.at(form));
+            ++read;
+        }
+    }
+    CHECK(read == generated.size());
 }
 
 TEST_CASE("schedule_rule_rule_reads_the_rules_the_engine_generates", "[service]") {
@@ -265,6 +336,11 @@ TEST_CASE("schedule_rule_mapping_refuses_a_schedule_that_lacks_a_value", "[servi
     no_tenor.tenor = "";
     CHECK(schedule_rule_names(schedule_rule_refusal_of(no_tenor), "no tenor"));
 
+    auto zero = schedule_rule_semi_annual_row();
+    zero.rule = "Zero";
+    zero.tenor.reset();
+    CHECK(schedule_rule_names(schedule_rule_refusal_of(zero), "no tenor"));
+
     auto no_period = schedule_rule_semi_annual_row();
     no_period.end_date = no_period.start_date;
     CHECK(schedule_rule_names(schedule_rule_refusal_of(no_period), "does not end after"));
@@ -282,6 +358,10 @@ TEST_CASE("schedule_rule_mapping_names_the_text_it_cannot_read", "[service]") {
     auto termination = schedule_rule_semi_annual_row();
     termination.term_convention = "Upwards";
     CHECK(schedule_rule_names(schedule_rule_refusal_of(termination), "'Upwards'"));
+
+    auto padded = schedule_rule_semi_annual_row();
+    padded.convention = "MF ";
+    CHECK(schedule_rule_names(schedule_rule_refusal_of(padded), "'MF '"));
 
     auto flag = schedule_rule_semi_annual_row();
     flag.end_of_month = "maybe";

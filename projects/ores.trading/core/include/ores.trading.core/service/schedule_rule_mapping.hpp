@@ -141,7 +141,10 @@ public:
  * that is not stated is modified following. A termination convention that is
  * not stated is the convention. A rule that is not stated is forward. A
  * schedule that names no calendar takes @c null_calendar_code. A text that
- * is present and empty is not stated.
+ * is present and empty is not stated. A text is read exactly as it is
+ * stored, as ORE's parsers read it: no space is trimmed and no case is
+ * folded. A rule of every kind needs a tenor, the zero rule included,
+ * because ORE reads the tenor before it reads the rule.
  *
  * A schedule the engine cannot generate is left out and named in
  * @c refusals, and the other schedules are still read. The mapping refuses:

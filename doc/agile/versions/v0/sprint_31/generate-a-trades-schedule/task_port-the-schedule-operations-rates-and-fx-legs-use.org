@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/port-the-schedule-operations-rates-and-fx-legs-use
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A schedule from a list of dates, truncation and the weekday rules that rate legs
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Nothing. |
+| Waiting on   | Review.                                |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -42,9 +42,27 @@ A schedule from a list of dates, truncation and the weekday rules that rate legs
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The work extends the engine in =ores.analytics.quant= =service/schedule_construction=
+and =service/unadjusted_dates=. It adds no second kernel.
+
+1. /A schedule from stated dates./ =construct_schedules_from_dates= works in
+   place on the flat columns. It follows ORE's =makeSchedule= for a block of
+   dates (=OREData/ored/portfolio/schedule.cpp:403=), which does more than
+   QuantLib's constructor: each date is adjusted, the dates of a leg are put in
+   order, and a day that stands twice is kept once unless the leg keeps
+   duplicates. A leg with the unadjusted convention is QuantLib's case 20.
+2. /Truncation./ =truncate_schedules_until= and =truncate_schedules_after=
+   transcribe =Schedule::until= and =Schedule::after=
+   (=QuantLib/ql/time/schedule.cpp:485= and =:519=) for the date and the
+   regular columns.
+3. /The weekday rules./ The rule enumeration gains =third_wednesday= and
+   =last_wednesday=. Both run the forward kernel. A pass at the end of the
+   generation stage then moves each date between the two ends onto the
+   Wednesday of its month, which is where QuantLib does it: after generation
+   and before adjustment. Contraction, which exists, removes a date that the
+   move carries onto an end.
+4. /Trading./ The mapping reads the spellings =ThirdWednesday= and
+   =LastWednesday=.
 
 * Measurements
 
@@ -58,9 +76,39 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Quant suite | 921 cases pass, 2,284,914 assertions | =ores.analytics.quant.tests -r compact= on =linux-clang-release-ninja= | The commit that generates the Wednesday rules |
+| Trading core suite | 389 cases pass, 2,583 assertions | =ores.trading.core.tests -r compact= | The same |
+| Engine cost after the change | 1,534 ns a leg in all; generate 807 ns; 0 allocations | =ores.analytics.quant.tests "[.benchmark][schedule]"=, 10,000 legs | The same |
+| Rules that ORE parses | 12: Backward, Forward, Zero, ThirdWednesday, LastWednesday, five credit rules, NthBusinessDay, EighthBusinessDay | =OREData/ored/utilities/parsers.cpp:365= | Engine =a092efc5b= |
 
 * Notes
+
+- /Which weekday rules are generated./ =ThirdWednesday= and =LastWednesday=,
+  because they are the two that ORE's parser accepts, so they are the two a
+  trade document can state. QuantLib's suite has no case for them. The tests
+  are derived from =schedule.cpp=: dates worked out by hand for one leg of
+  each rule, the refusals of the constructor, and a comparison with the scalar
+  =calendar_arithmetic::nth_weekday= over ten years.
+- /Which are not, and why./ =ThirdThursday=, =ThirdFriday=,
+  =MondayAfterThirdFriday=, =TuesdayAfterThirdFriday= and
+  =ThirdWednesdayInclusive= exist in QuantLib, but ORE's parser does not read
+  them, so no document reaches them. =NthBusinessDay= and =EighthBusinessDay=
+  count business days of a month and are not weekday rules; no rate or FX
+  sample in this tree states them. The mapping in trading refuses each of
+  these by its name. The credit rules stay out, as the story states.
+- /One refusal is stricter than QuantLib./ QuantLib checks only that a stub of
+  a third Wednesday rule is a third Wednesday. The engine also keeps its check
+  that the stub is inside the leg.
+- /Japan./ The weekend calendar stays. Case 27 passes on it with the dates
+  QuantLib states, as case 3 does. The dates of both cases are ends of March
+  and of September and one day in June. The Japan calendar in QuantLib has no
+  holiday within a roll of those days in 2009 to 2020, so a weekend decides
+  each expected date. A Japan calendar is then work with no case that needs
+  it.
+- /The regular flags of a schedule from dates./ Such a schedule states no
+  period as regular, so =construct_schedules_from_dates= has no flag column.
+  The store does not call it yet: no stated block of dates is read by the
+  generation service.
 
 * Test Scenarios
 
@@ -86,3 +134,18 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The engine builds a schedule from stated dates, truncates a schedule at a date
+from either side, and generates the third and the last Wednesday rules. All
+work on the flat columns in place and allocate nothing.
+
+- Cases 20 and 27 of QuantLib's suite pass on the batch form.
+- The two weekday rules an ORE document can state are generated, with tests
+  derived from the source. The Notes name the rules that are not and the
+  reason.
+- The weekend calendar stays for the cases stated on Japan; the Notes record
+  why.
+- The credit rules stay out.
+
+Not done here: the generation service does not yet read a stated block of
+dates, and no service calls truncation.

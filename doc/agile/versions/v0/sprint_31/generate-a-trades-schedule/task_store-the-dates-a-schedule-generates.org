@@ -64,10 +64,13 @@ The work is several pull requests, each a unit that is checked alone.
    generated schedule with its source, its horizon, when it was computed and
    whether it is stale; and =generated_schedule_date=, one row per date.
 2. The mapping from the stored rule text of a schedule row to the columns of
-   the engine, and the runner that reads a batch of trades, calls
+   the engine. It reads a schedule as ORE's =makeSchedule= reads it. A
+   schedule the engine cannot generate is left out and named with a reason,
+   and the other schedules of the batch are still read.
+3. The runner that reads a batch of trades, loads their calendars, calls
    =construct_schedules= and =derive_fixing_dates=, and writes the rows. A
    schedule that passes the calendar horizon is refused at the write.
-3. The triggers that mark rows stale, and the rule arm of
+4. The triggers that mark rows stale, and the rule arm of
    =ores_trading_swap_fixing_days_fn= read from the generated dates.
 
 * Measurements
@@ -125,7 +128,7 @@ via its "Verifies task" field.
 
 * Result
 
-The task is open: the first of its three pull requests is delivered.
+The task is open: the first of its four pull requests is delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
   with their generated code, wiring and permissions. Nothing writes to them

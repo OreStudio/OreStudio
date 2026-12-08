@@ -97,6 +97,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:3B06ABDD-AE48-46C8-959C-63563053401B][Clear the volatility surface snags]] | DONE | 2026-12-07 | 2026-12-07 | One task per snag the surface work left: the proofs two stories still owe, a set write for a party's candidate surfaces, a fixing the store never took and the adapter never sent again, and the decay exponent as a setting a person can control. |
 | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] | STARTED | | | A companion to the market board for the produced side of the market: what each latent and derived object looks like, every error and warning of building it, a quote traced back to its inputs, and the settings that repair a fault. |
 | [[id:018E6E3E-006A-433C-A154-4C80209C59E9][Simulate a latent interest rate volatility surface]] | BACKLOG | | | The simulated market holds a latent FX volatility surface and no interest rate one: give interest rates a latent swaption surface, vendor views of it, and quotes on the common tick pipeline. |
+| [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]] | BACKLOG | | | A deployment of ORE Studio runs compass behind the gateway, so a person browses the manual, the knowledge pages, the sprint and the test scenarios in ores.web under ORE's sign-in, and the assistant answers from the documents and the operations together. |
 
 * Achievements
 

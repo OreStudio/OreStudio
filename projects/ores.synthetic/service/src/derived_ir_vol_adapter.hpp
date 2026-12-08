@@ -125,8 +125,8 @@ public:
 
     /// The term fixing series the source reads and the currencies that wait. Safe from any thread.
     [[nodiscard]] store_inputs inputs() const {
-        const std::lock_guard lock(inputs_mu_);
-        return inputs_;
+        const std::lock_guard lock(terms_.shared_mu);
+        return terms_.shared;
     }
 
 private:
@@ -166,11 +166,11 @@ private:
         std::vector<term_series> series;
         /// Whether a currency found no term series, so the next refresh lists the store again.
         bool missing = false;
+        /// A copy of what the last listing selected, which a thread other than the loop reads.
+        mutable std::mutex shared_mu;
+        store_inputs shared;
     };
     term_list terms_;
-    /// A copy of what the last listing selected, which a thread other than the loop reads.
-    mutable std::mutex inputs_mu_;
-    store_inputs inputs_;
     /// Touched by the loop alone, but for its universe, which is set once before ready_.
     feed::derived_ir_vol_feed feed_;
     std::optional<marketdata::messaging::adapter_demand_request> pending_;

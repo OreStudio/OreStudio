@@ -169,8 +169,8 @@ bool derived_ir_vol_adapter::load_term_series(
     terms_.series = selection.sources;
     terms_.missing = false;
     {
-        const std::lock_guard lock(inputs_mu_);
-        inputs_ = {.terms = selection.sources, .waiting = selection.waiting};
+        const std::lock_guard lock(terms_.shared_mu);
+        terms_.shared = {.terms = selection.sources, .waiting = selection.waiting};
     }
     return true;
 }

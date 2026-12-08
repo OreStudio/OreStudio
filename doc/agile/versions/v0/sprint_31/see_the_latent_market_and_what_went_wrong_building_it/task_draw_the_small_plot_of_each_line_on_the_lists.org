@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/draw-the-small-plot-of-each-line-on-the-lists
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A person reads the shape of each curve and surface in its line of the list, befo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -41,9 +41,20 @@ A person reads the shape of each curve and surface in its line of the list, befo
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The data shape is one list of numbers for each line: =shape=, a field of
+the list row. The list call itself carries it, so a page reads the points
+of its rows in one call and the web page asks for nothing more.
+
+- The points of a published set are the observations of its output series
+  at its own instant. =read_surface_shapes= reads them for every set of
+  the page in one statement, joined from the publish records.
+- =surface_shape_of= is pure: it orders the points by tenor. A surface is
+  read at the money along its expiries; an interest rate surface at its
+  middle term; a curve along its pillars.
+- A point that does not read gives the set no shape, and a failure of the
+  read gives the page no shapes. The list is whole in both cases.
+- The web draws the existing =Sparkline= in a new Shape column through
+  =shapeColumn=, which the three lists share.
 
 * Measurements
 
@@ -85,3 +96,15 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The lists of published curves, FX surfaces and interest rate surfaces draw
+a small plot in each line. The list row carries the numbers of the plot
+in a new =shape= field, read for the whole page in one statement. A line
+whose points do not read draws no plot and keeps its other columns.
+
+Limits. The plot of an interest rate surface shows one term, the middle
+one. No browser case covers a line with no shape; unit tests cover it.
+
+Checks: web unit tests 249 files, 3110 tests pass; typecheck clean;
+service tests of the shapes and the grid 7 cases pass; wire tests 1363
+cases pass; browser cases =produced-object= and =market-health= 18 pass.

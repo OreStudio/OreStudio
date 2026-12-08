@@ -141,6 +141,11 @@ struct produced_series {
      * @brief The address of the series.
      */
     std::string uri;
+    /**
+     * @brief The provider of the series, which tells apart the series of one address. Empty
+     * where the read does not state it.
+     */
+    std::string provider;
 
     friend bool operator==(const produced_series&, const produced_series&) = default;
 };
@@ -161,6 +166,10 @@ struct produced_object_ref {
      * @brief Whether the object has a set in use. An input with none makes its readers red.
      */
     bool in_use = false;
+    /**
+     * @brief The series of the object, stated for a spot, whose page is the page of its series.
+     */
+    produced_series series;
 
     friend bool operator==(const produced_object_ref&, const produced_object_ref&) = default;
 };
@@ -193,7 +202,7 @@ struct produced_inherited_issue {
  */
 struct produced_object {
     /**
-     * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+     * @brief `curve`, `fx_forward`, `fx_vol_surface`, `ir_vol_surface` or `fx_spot`.
      */
     std::string kind;
     /**
@@ -535,6 +544,7 @@ struct list_series_sources_response {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"id", &produced_series::id},
         ::ores::utility::codec::field{"uri", &produced_series::uri},
+        ::ores::utility::codec::field{"provider", &produced_series::provider},
     };
 }
 
@@ -553,6 +563,7 @@ struct list_series_sources_response {
         ::ores::utility::codec::field{"party_id", &produced_object_ref::party_id},
         ::ores::utility::codec::field{"name", &produced_object_ref::name},
         ::ores::utility::codec::field{"in_use", &produced_object_ref::in_use},
+        ::ores::utility::codec::field{"series", &produced_object_ref::series},
     };
 }
 

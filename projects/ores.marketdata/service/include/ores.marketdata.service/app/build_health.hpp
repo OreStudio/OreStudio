@@ -128,6 +128,51 @@ ir_vol_surface_health(double max_cell_error,
                       std::span<const ores::marketdata::messaging::ir_vol_missing_cell> missing);
 
 /**
+ * @brief One observation of a spot: when it was observed, and its value.
+ */
+struct spot_tick final {
+    std::chrono::system_clock::time_point at;
+    double value{};
+};
+
+/**
+ * @brief The limits a spot is graded against.
+ *
+ * The defaults are a first judgement and not a calibrated set.
+ */
+struct spot_health_limits final {
+    /// The oldest latest observation a spot may have, in hours.
+    double age_hours = 36.0;
+    /// The observations the motion of a spot is read over.
+    std::size_t motion_window = 20;
+    /// The fewest observations that can show a spot did not move.
+    std::size_t motion_fewest = 5;
+    /// The newest observations a jump is looked for in.
+    std::size_t jump_window = 5;
+    /// The farthest an observation may be from the median, as a fraction of it.
+    double jump = 0.05;
+};
+
+/**
+ * @brief The health of a spot, from its newest observations.
+ *
+ * The observations are given newest first. A spot with none, and a latest
+ * value that is not a positive number, are faults and grade red. The other
+ * measures are doubts and grade amber: a latest observation that is old, a
+ * spot whose newest observations all state one value, and a recent observation
+ * far from the median of the observations given.
+ *
+ * The median is the reference of a jump because one wild observation does not
+ * move it. The motion needs the fewest observations the limits state and the
+ * jump needs three, and a measure that lacks them is left out.
+ *
+ * @param now The instant the age of the latest observation is measured at.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT build_health spot_health(std::span<const spot_tick> newest_first,
+                                                        std::chrono::system_clock::time_point now,
+                                                        const spot_health_limits& limits = {});
+
+/**
  * @brief What a build states of one pillar of a curve.
  *
  * A fact the build does not hold is left empty, and the measure that needs it

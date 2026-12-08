@@ -281,6 +281,18 @@ issue names the object in which the fault arose.
  */
 #+end_src
 
+*** provider
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The provider of the series, which tells apart the series of one address. Empty
+ * where the read does not state it.
+ */
+#+end_src
+
 ** produced_object_ref
 
 #+begin_src cpp :name comment
@@ -325,6 +337,17 @@ issue names the object in which the fault arose.
 #+begin_src cpp :name comment
 /**
  * @brief Whether the object has a set in use. An input with none makes its readers red.
+ */
+#+end_src
+
+*** series
+:PROPERTIES:
+:cpp_type: produced_series
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series of the object, stated for a spot, whose page is the page of its series.
  */
 #+end_src
 
@@ -390,7 +413,7 @@ issue names the object in which the fault arose.
 
 #+begin_src cpp :name comment
 /**
- * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+ * @brief `curve`, `fx_forward`, `fx_vol_surface`, `ir_vol_surface` or `fx_spot`.
  */
 #+end_src
 

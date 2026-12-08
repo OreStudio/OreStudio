@@ -20,6 +20,7 @@
 
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.api/messaging/produced_object_operation_protocol.hpp"
+#include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include <chrono>
@@ -58,10 +59,44 @@ struct produced_object_facts final {
     std::string violations;
     std::string missing;
     std::vector<input> inputs;
+    /// The series of each spot the set read. Only a forward ladder states any.
+    std::vector<std::string> spot_series;
     /// The messages of the last attempt to build the object, when that attempt
     /// came after the set in use and moved no set.
     std::vector<messaging::produced_build_message> messages;
 };
+
+/**
+ * @brief What the store states of one spot a forward ladder in use read.
+ *
+ * A spot is observed and not built, so it has no publish. It is one series of
+ * one party: the series the ladder read the pair from.
+ */
+struct produced_spot_facts final {
+    std::string pair_code;
+    std::string party_id;
+    messaging::produced_series series;
+    /// The newest observations of the series, the newest first.
+    std::vector<spot_tick> ticks;
+};
+
+/// The word a spot is named by on the wire. A spot is no kind of the
+/// lifecycle, because no publish puts it in use.
+inline constexpr std::string_view spot_kind_code = "fx_spot";
+
+/// The most observations of a spot one read grades.
+inline constexpr std::size_t spot_window = 60;
+
+/**
+ * @brief One spot as the wire states it, with the health of its observations.
+ *
+ * The subject is the series, and the name is the pair. The object states no
+ * publish. It is at the instant of its latest observation.
+ *
+ * @param now The instant the age of the latest observation is measured at.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT messaging::produced_object
+produced_spot_of(const produced_spot_facts& facts, std::chrono::system_clock::time_point now);
 
 /// The measure an object states when its last build moved no set.
 inline constexpr std::string_view last_build_measure = "last_build";
@@ -175,10 +210,15 @@ produced_object_of(const produced_object_facts& facts);
  * Where two sets in use state one subject and party, both are answered. Each
  * keeps the grade of its own measures. The first states the inputs of both,
  * and is the one an object that reads the subject inherits from.
+ *
+ * The spots are answered with the sets, and a forward ladder inherits from
+ * each spot given that it read. A spot the ladder read that is not given is
+ * left out, as an input the caller may not read is.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<messaging::produced_object>
 produced_objects_of(std::span<const produced_object_facts> facts,
-                    std::span<const derived_kind> readable_kinds);
+                    std::span<const derived_kind> readable_kinds,
+                    std::span<const messaging::produced_object> spots = {});
 
 /**
  * @brief The page a request asks for, of objects already read and graded.
@@ -209,11 +249,19 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
  * the order are applied after the read, on every set in use of the tenant. A
  * kind with more sets in use than one read grades is refused by a throw, and
  * never answered in part.
+ *
+ * The spots are those the forward ladders in use read, so they are read only
+ * for a caller that may read the ladders and the series. Each is graded on its
+ * newest observations, whoever the party is: the ladder of the party read the
+ * series, so the party is entitled to it.
+ *
+ * @param spots_readable Whether the caller may read market series.
  */
 ORES_MARKETDATA_SERVICE_EXPORT messaging::list_produced_objects_response
 list_produced_objects(const ores::database::context& ctx,
                       const messaging::list_produced_objects_request& request,
-                      std::span<const derived_kind> readable_kinds);
+                      std::span<const derived_kind> readable_kinds,
+                      bool spots_readable = false);
 
 }
 

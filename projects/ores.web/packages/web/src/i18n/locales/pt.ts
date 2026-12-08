@@ -5889,12 +5889,14 @@ const pt: SourceCatalogue = {
             assetClass: { fx: 'Câmbio', rates: 'Taxas de juro' },
             kinds: {
                 curve: 'Curvas',
+                fx_spot: 'Câmbios à vista',
                 fx_forward: 'Escadas de câmbio a prazo',
                 fx_vol_surface: 'Superfícies de volatilidade de câmbio',
                 ir_vol_surface: 'Superfícies de volatilidade de taxas',
             },
             kind: {
                 curve: 'Curva',
+                fx_spot: 'Câmbio à vista',
                 fx_forward: 'Escada de câmbio a prazo',
                 fx_vol_surface: 'Superfície de volatilidade de câmbio',
                 ir_vol_surface: 'Superfície de volatilidade de taxas',
@@ -5910,8 +5912,9 @@ const pt: SourceCatalogue = {
             noneInUse: 'Nenhum em uso',
             ringLabel: '{name}: {green} verdes, {amber} âmbar, {red} vermelhos, {none} sem saúde',
             noHealthReason:
-                'Um objeto sem saúde não declara nenhuma medida própria e não herda nenhuma falha do que lê. Uma escada a prazo é um deles: a sua saúde é a das suas curvas.',
-            countsHint: 'Uma contagem abre a lista do seu género com o filtro de saúde.',
+                'Um objeto sem saúde não declara nenhuma medida própria e não herda nenhuma falha do que lê. Uma escada a prazo é um deles: a sua saúde é a das suas curvas e dos seus câmbios à vista.',
+            countsHint:
+                'Uma contagem abre a lista do seu género com o filtro de saúde. Uma contagem dos câmbios à vista lista-os abaixo.',
             views: 'Vistas da saúde do mercado',
             overview: 'Visão geral',
             overviewHint:
@@ -6028,6 +6031,11 @@ const pt: SourceCatalogue = {
                 repricing_error_worst: 'Pior erro de reavaliação',
                 search_converged: 'Pesquisa convergiu',
                 shapes_without_information: 'Formas sem informação',
+                spot_observed: 'Câmbio à vista observado',
+                spot_positive: 'Último câmbio à vista positivo',
+                spot_age_hours: 'Idade do último câmbio à vista',
+                spot_moves: 'Movimentos entre os últimos câmbios à vista',
+                spot_jump_worst: 'Câmbio recente mais afastado da mediana',
             },
         },
         readiness: {

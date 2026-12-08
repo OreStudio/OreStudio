@@ -106,6 +106,10 @@ Seven rules keep every kind on the chain. Each closes a way a kind could leave i
    account of its market's health, and a subject it holds a blueprint of that
    has no set in use is a failure the party is told of. The two are never
    told apart by reading the health of an object.
+   A delivered input a set in use read is in the account too: the spot a
+   forward set read is graded on its newest observations, and the set
+   inherits a fault of that spot as it inherits one of a curve. A spot is
+   observed and not built, so it holds no blueprint and no set of its own.
 5. /The kinds are built in dependency order./ A kind is built after every kind
    whose published sets it reads, as the next section draws.
 6. /A kind departs from the chain only where it states why./ The table of kinds

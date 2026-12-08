@@ -418,7 +418,18 @@ export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
 
 const producedHealthSchema = z.enum(['green', 'amber', 'red', 'none']);
 const producedGradeSchema = z.enum(['green', 'amber', 'red']);
-const producedKindSchema = z.enum(['curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface']);
+const producedKindSchema = z.enum([
+    'curve',
+    'fx_forward',
+    'fx_vol_surface',
+    'ir_vol_surface',
+    'fx_spot',
+]);
+
+/** The series of an object: its address, and the provider that tells apart the series of one address. */
+const producedSeriesSchema = z
+    .object({ uri: z.string().default(''), provider: z.string().default('') })
+    .default({ uri: '', provider: '' });
 const producedAssetClassSchema = z.enum(['fx', 'rates']);
 
 /** The data a message of a build is about: a curve or a spot. */
@@ -461,6 +472,7 @@ const producedRefSchema = z
         party_id: z.string().default(''),
         name: z.string().default(''),
         in_use: z.boolean().default(false),
+        series: producedSeriesSchema,
     })
     .transform((r) => ({
         kind: r.kind,
@@ -468,9 +480,10 @@ const producedRefSchema = z
         partyId: r.party_id,
         name: r.name,
         inUse: r.in_use,
+        series: r.series,
     }));
 
-/** One curve, ladder or surface in use, with its health and what it inherits. */
+/** One curve, ladder, surface or spot in use, with its health and what it inherits. */
 const producedObjectSchema = z
     .object({
         kind: producedKindSchema,
@@ -480,6 +493,7 @@ const producedObjectSchema = z
         publish_id: z.string().default(''),
         party_id: z.string().default(''),
         party: z.string().default(''),
+        series: producedSeriesSchema,
         as_of: z.string().default(''),
         built_at: z.string().default(''),
         health: producedHealthSchema,
@@ -505,6 +519,7 @@ const producedObjectSchema = z
         publishId: o.publish_id,
         partyId: o.party_id,
         party: o.party,
+        series: o.series,
         asOf: o.as_of,
         // An object with no set in use was never built, so it states no instant of a build.
         builtAt: o.publish_id === '' ? '' : o.built_at,

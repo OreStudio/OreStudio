@@ -719,3 +719,142 @@ TEST_CASE("the lacks follow the asset class, the kind and the search of the requ
     CHECK(lacks_of(not_set_up, huf).front().key == "HUF");
     CHECK(lacks_of(not_set_up, red).size() == 2);
 }
+
+namespace {
+
+using ores::marketdata::service::app::produced_spot_facts;
+using ores::marketdata::service::app::produced_spot_of;
+using ores::marketdata::service::app::spot_tick;
+
+const std::chrono::system_clock::time_point reader_now{std::chrono::hours{1000}};
+
+/// A spot of a party with observations a second apart, the newest given first.
+produced_spot_facts spot_facts(const std::string& series, const std::vector<double>& values) {
+    produced_spot_facts facts{.pair_code = "EUR/USD",
+                              .party_id = "party-1",
+                              .series = {.id = series,
+                                         .uri = "oresmd://fx/EUR",
+                                         .provider = "bloomberg"},
+                              .ticks = {}};
+    auto at = reader_now - std::chrono::seconds{2};
+    for (const auto value : values) {
+        facts.ticks.push_back({.at = at, .value = value});
+        at -= std::chrono::seconds{1};
+    }
+    return facts;
+}
+
+}
+
+TEST_CASE("a spot is an FX object named by its pair, with its series and no publish",
+          produced_object_tags) {
+    const auto spot =
+        produced_spot_of(spot_facts("series-1", {1.1602, 1.1601, 1.1603, 1.1600, 1.1604}), reader_now);
+
+    CHECK(spot.kind == "fx_spot");
+    CHECK(spot.asset_class == "fx");
+    CHECK(spot.name == "EUR/USD");
+    CHECK(spot.subject_id == "series-1");
+    CHECK(spot.publish_id.empty());
+    CHECK(spot.series.id == "series-1");
+    CHECK(spot.health == "green");
+    CHECK(spot.as_of == reader_now - std::chrono::seconds{2});
+}
+
+TEST_CASE("a ladder and the surface that reads it take the fault of a spot, and name the spot",
+          produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{derived_kind::fx_forward, derived_kind::fx_vol_surface};
+    produced_object_facts ladder{.kind = derived_kind::fx_forward,
+                                 .name = "EUR/USD",
+                                 .subject_id = "EUR/USD",
+                                 .publish_id = "publish-ladder",
+                                 .party_id = "party-1",
+                                 .spot_series = {"series-1"}};
+    auto surface = fx_surface_facts();
+    surface.subject_id = "blueprint-b";
+    surface.party_id = "party-1";
+    surface.inputs = {{.kind = derived_kind::fx_forward, .subject_id = "EUR/USD"}};
+    const std::vector<produced_object_facts> facts{ladder, surface};
+    const std::vector<produced_object> spots{
+        produced_spot_of(spot_facts("series-1", {1.16, 1.16, 1.16, 1.16, 1.16}), reader_now)};
+
+    const auto objects = produced_objects_of(facts, kinds, spots);
+    REQUIRE(objects.size() == 3);
+
+    CHECK(objects[0].kind == "fx_spot");
+    CHECK(objects[0].health == "amber");
+    CHECK(objects[0].inherited.empty());
+
+    const auto& read_ladder = objects[1];
+    CHECK(read_ladder.own_health == "none");
+    CHECK(read_ladder.health == "amber");
+    REQUIRE(read_ladder.inputs.size() == 1);
+    CHECK(read_ladder.inputs.front().kind == "fx_spot");
+    CHECK(read_ladder.inputs.front().in_use);
+    REQUIRE(read_ladder.inherited.size() == 1);
+    CHECK(read_ladder.inherited.front().source.kind == "fx_spot");
+    CHECK(read_ladder.inherited.front().source.name == "EUR/USD");
+    CHECK(read_ladder.inherited.front().source.subject_id == "series-1");
+    CHECK(read_ladder.inherited.front().source.series.uri == "oresmd://fx/EUR");
+    CHECK(read_ladder.inherited.front().source.series.provider == "bloomberg");
+    CHECK(read_ladder.inherited.front().measure == "spot_moves");
+
+    const auto& read_surface = objects[2];
+    CHECK(read_surface.own_health == "green");
+    CHECK(read_surface.health == "amber");
+    REQUIRE(read_surface.inherited.size() == 1);
+    CHECK(read_surface.inherited.front().source.kind == "fx_spot");
+}
+
+TEST_CASE("a ladder takes nothing from a spot that is green", produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{derived_kind::fx_forward};
+    const std::vector<produced_object_facts> facts{{.kind = derived_kind::fx_forward,
+                                                    .name = "EUR/USD",
+                                                    .subject_id = "EUR/USD",
+                                                    .publish_id = "publish-ladder",
+                                                    .party_id = "party-1",
+                                                    .spot_series = {"series-1"}}};
+    const std::vector<produced_object> spots{produced_spot_of(
+        spot_facts("series-1", {1.1602, 1.1601, 1.1603, 1.1600, 1.1604}), reader_now)};
+
+    const auto objects = produced_objects_of(facts, kinds, spots);
+    REQUIRE(objects.size() == 2);
+    CHECK(objects[1].inherited.empty());
+    CHECK(objects[1].health == "none");
+    REQUIRE(objects[1].inputs.size() == 1);
+}
+
+TEST_CASE("a spot that is not given is no input of the ladder that read it, and no fault",
+          produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<derived_kind> kinds{derived_kind::fx_forward};
+    const std::vector<produced_object_facts> facts{{.kind = derived_kind::fx_forward,
+                                                    .name = "EUR/USD",
+                                                    .subject_id = "EUR/USD",
+                                                    .publish_id = "publish-ladder",
+                                                    .party_id = "party-1",
+                                                    .spot_series = {"series-1"}}};
+
+    const auto objects = produced_objects_of(facts, kinds);
+    REQUIRE(objects.size() == 1);
+    CHECK(objects[0].inputs.empty());
+    CHECK(objects[0].health == "none");
+}
+
+TEST_CASE("the spots are counted as a kind of FX of their own", produced_object_tags) {
+    using ores::marketdata::service::app::produced_objects_of;
+    const std::vector<produced_object> spots{
+        produced_spot_of(spot_facts("series-1", {1.1602, 1.1601, 1.1603, 1.1600, 1.1604}),
+                         reader_now),
+        produced_spot_of(spot_facts("series-2", {}), reader_now)};
+
+    const auto answer =
+        page_of_produced_objects(produced_objects_of({}, {}, spots), list_produced_objects_request{});
+
+    REQUIRE(answer.health_counts.size() == 2);
+    CHECK(answer.health_counts[0].kind == "fx_spot");
+    CHECK(answer.health_counts[0].asset_class == "fx");
+    CHECK(answer.objects.front().health == "red");
+}

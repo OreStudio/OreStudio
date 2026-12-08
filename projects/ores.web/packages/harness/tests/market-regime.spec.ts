@@ -28,7 +28,7 @@ const MARKET = 'The market';
 /** One of the market's own tabs, inside the Synthetic screen's Market tab. */
 async function openMarket(page: Page, view = 'now'): Promise<void> {
     await page.goto(`/market-data/synthetic?tab=regime${view === 'now' ? '' : `&view=${view}`}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Synthetic' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Simulated market' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'The market now' })).toBeVisible();
 }
 

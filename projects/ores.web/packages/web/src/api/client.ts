@@ -556,6 +556,74 @@ const producedLackSchema = z
         objects: o.objects,
     }));
 
+/** The kinds of latent object the generator runs. */
+export const LATENT_KINDS = [
+    'fx_spot',
+    'ir_curve',
+    'fx_vol_surface',
+    'derived_fx_vol',
+    'derived_ir_vol',
+] as const;
+export type LatentKind = (typeof LATENT_KINDS)[number];
+
+const latentGradeSchema = z.enum(['green', 'amber', 'red']);
+export type LatentGrade = z.infer<typeof latentGradeSchema>;
+
+const latentObjectSchema = z
+    .object({
+        name: z.string(),
+        // A kind this build does not know is listed under its own code.
+        kind: z.string(),
+        state: z.enum(['running', 'stopped']),
+        health: latentGradeSchema,
+        observed_at: z.string(),
+        values: z.array(z.object({ label: z.string(), value: z.number() })).default([]),
+        views: z
+            .array(
+                z.object({
+                    name: z.string(),
+                    expected: z.number(),
+                    delivered: z.number(),
+                    stale: z.number(),
+                    distance: z.number(),
+                    allowed: z.number(),
+                }),
+            )
+            .default([]),
+        checks: z
+            .array(z.object({ code: z.string(), grade: latentGradeSchema, reason: z.string() }))
+            .default([]),
+        changes: z
+            .array(
+                z.object({
+                    at: z.string(),
+                    code: z.string(),
+                    grade: latentGradeSchema,
+                    reason: z.string(),
+                }),
+            )
+            .default([]),
+    })
+    .transform((o) => ({
+        name: o.name,
+        kind: o.kind,
+        state: o.state,
+        health: o.health,
+        observedAt: o.observed_at,
+        values: o.values,
+        views: o.views,
+        checks: o.checks,
+        changes: o.changes,
+    }));
+export type LatentObject = z.infer<typeof latentObjectSchema>;
+
+/** The latent objects of the generator, as it graded them at one instant. */
+const latentMarketSchema = z.object({
+    asOf: z.string().default(''),
+    objects: z.array(latentObjectSchema).default([]),
+});
+export type LatentMarket = z.infer<typeof latentMarketSchema>;
+
 /** A page of produced objects, with the counts of the whole set the filters select. */
 const producedObjectsSchema = z
     .object({
@@ -4309,6 +4377,17 @@ export const api = {
                 }),
             );
         return { sets: withShapes(answer.sets, answer.shapes), total: answer.total };
+    },
+
+    /**
+     * Every latent object of the generator with its state, its values now and a
+     * grade for each check. The generator grades, and only a system session
+     * reads it.
+     */
+    async latentMarket(): Promise<LatentMarket> {
+        return latentMarketSchema.parse(
+            await request('/api/synthetic/latent-market', { method: 'GET' }),
+        );
     },
 
     /**

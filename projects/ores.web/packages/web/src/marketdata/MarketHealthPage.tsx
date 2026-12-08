@@ -31,14 +31,8 @@ import {
 } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { ReadFailure } from '../operations/GridJobs.js';
-import {
-    HEALTHS,
-    HEALTH_SWATCH,
-    HEALTH_TONE,
-    healthCountsOf,
-    healthOf,
-    type HealthCounts,
-} from './listHealth.js';
+import { HEALTH_TONE, healthCountsOf, healthOf, type HealthCounts } from './listHealth.js';
+import { CountLine, Ring, sumOf } from './HealthRing.js';
 import { producedPath, producedRefPath } from './producedPaths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import {
@@ -95,17 +89,6 @@ const LIST_OF: Readonly<Partial<Record<ProducedKind, string>>> = {
     fx_vol_surface: PATHS.publishedSurfaces,
     ir_vol_surface: PATHS.publishedIrSurfaces,
 };
-
-function sumOf(counts: HealthCounts): number {
-    return counts.green + counts.amber + counts.red + counts.none;
-}
-
-/** The health a set of objects has as a whole: its worst, and none when nothing is graded. */
-function worstOf(counts: HealthCounts): ProducedHealth {
-    if (counts.red > 0) return 'red';
-    if (counts.amber > 0) return 'amber';
-    return counts.green > 0 ? 'green' : 'none';
-}
 
 /**
  * The list of a kind with one health selected. The forward ladders have no list:
@@ -343,115 +326,6 @@ function AssetClassHealth({
             </section>
             <Measures view={view} assetClasses={[assetClass]} />
             <Objects view={view} assetClass={assetClass} health={health} counts={counts} />
-        </div>
-    );
-}
-
-const RING_RADIUS = 15.915;
-
-/** One set of objects as a ring of its healths, with its worst health named. */
-function Ring({
-    name,
-    to,
-    counts,
-    children,
-}: {
-    readonly name: string;
-    /** Where the name leads: the tab or the list of the set. A set with none is not a link. */
-    readonly to?: string | undefined;
-    readonly counts: HealthCounts;
-    readonly children: ReactNode;
-}): ReactNode {
-    const { t, plural } = useTranslation();
-    const total = sumOf(counts);
-    const worst = worstOf(counts);
-    let before = 0;
-    return (
-        <div className="space-y-3 rounded-md border border-line px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-sm font-medium">
-                    {to === undefined ? (
-                        name
-                    ) : (
-                        <Link to={to} className="text-accent hover:text-accent-bright">
-                            {name}
-                        </Link>
-                    )}
-                </h2>
-                <Tag tone={HEALTH_TONE[worst]}>{t(`${FIELD}.grade.${worst}`)}</Tag>
-            </div>
-            <div className="flex items-center gap-4">
-                <svg
-                    viewBox="0 0 42 42"
-                    role="img"
-                    aria-label={t(`${FIELD}.ringLabel`, { name, ...counts })}
-                    className="h-20 w-20 shrink-0"
-                >
-                    {total > 0 &&
-                        HEALTHS.map((one) => {
-                            const share = (counts[one] / total) * 100;
-                            const offset = 25 - before;
-                            before += share;
-                            return share === 0 ? null : (
-                                <circle
-                                    key={one}
-                                    cx="21"
-                                    cy="21"
-                                    r={RING_RADIUS}
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="5"
-                                    strokeDasharray={`${share.toFixed(3)} ${(100 - share).toFixed(3)}`}
-                                    strokeDashoffset={offset.toFixed(3)}
-                                    className={HEALTH_SWATCH[one]}
-                                />
-                            );
-                        })}
-                </svg>
-                <div className="space-y-2">
-                    <div className="text-lg tabular-nums">
-                        {plural(`${FIELD}.objectCount`, total)}
-                    </div>
-                    {children}
-                </div>
-            </div>
-        </div>
-    );
-}
-
-/**
- * The counts of one set by health, with a health that has no object left out.
- * Each count is a link where the set has a place that lists that health.
- */
-function CountLine({
-    counts,
-    to,
-}: {
-    readonly counts: HealthCounts;
-    readonly to?: (health: ProducedHealth) => string;
-}): ReactNode {
-    const { t } = useTranslation();
-    const stated = HEALTHS.filter((one) => counts[one] > 0);
-    if (stated.length === 0) {
-        return <div className="text-xs text-ink-faint">{t(`${FIELD}.noneInUse`)}</div>;
-    }
-    return (
-        <div className="flex flex-wrap gap-x-3 text-xs tabular-nums">
-            {stated.map((one) =>
-                to === undefined ? (
-                    <span key={one} className={HEALTH_SWATCH[one]}>
-                        {t(`${FIELD}.count.${one}`, { count: counts[one] })}
-                    </span>
-                ) : (
-                    <Link
-                        key={one}
-                        to={to(one)}
-                        className={`${HEALTH_SWATCH[one]} hover:underline`}
-                    >
-                        {t(`${FIELD}.count.${one}`, { count: counts[one] })}
-                    </Link>
-                ),
-            )}
         </div>
     );
 }

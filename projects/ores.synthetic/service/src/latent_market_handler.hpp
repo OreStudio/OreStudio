@@ -100,8 +100,9 @@ latent_objects_of(std::span<const latent_reading> readings,
 /**
  * @brief Answers how every latent object of the generator is doing.
  *
- * The answer depends on no party and on no use of an object. A caller needs to
- * read the feeds of at least one kind. Nothing is stored.
+ * The answer depends on no party and on no use of an object. The latent market
+ * is the installation's, so only the system tenant reads it, and a caller
+ * needs to read the feeds of at least one kind. Nothing is stored.
  */
 class latent_market_handler {
 public:
@@ -131,7 +132,7 @@ public:
         const auto& kinds = registry_.all();
         const bool may = std::ranges::any_of(
             kinds, [&](const auto* k) { return has_permission(*ctx, k->config_permission); });
-        if (!may) {
+        if (!may || !feed_kind_registry::is_system_caller(*ctx)) {
             error_reply(nats_, msg, ores::service::error_code::forbidden);
             return;
         }

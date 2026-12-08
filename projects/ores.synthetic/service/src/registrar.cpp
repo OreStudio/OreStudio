@@ -231,7 +231,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         }));
 
     // Every latent object with its state, its values now and its checks. The read of any
-    // kind's feed configs opens it.
+    // kind's feed configs opens it, for the system tenant only.
     subs.push_back(nats.queue_subscribe(
         std::string(ores::synthetic::messaging::get_latent_market_request::nats_subject),
         queue,

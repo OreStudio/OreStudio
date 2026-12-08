@@ -438,7 +438,8 @@ void feed_operation_routes::register_routes(
             .description("A composed view owned by the synthetic service: every latent object "
                          "the generator runs, or those of one kind, each with its state, its "
                          "values now, a grade for each check and the changes of the checks over "
-                         "the last hour. The service grades, and the answer depends on no party.")
+                         "the last hour. The service grades, and the answer depends on no party. "
+                         "Only the system tenant reads it.")
             .response<latent_market_view>()
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<synthetic_messaging::get_latent_market_request>([&] {

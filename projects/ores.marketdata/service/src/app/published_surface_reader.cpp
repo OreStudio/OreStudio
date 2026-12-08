@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.service/app/published_surface_reader.hpp"
+#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
@@ -266,6 +267,15 @@ list_published_fx_vol_surfaces(const ores::database::context& ctx,
     for (const auto& r : rows)
         surfaces.push_back(published_surfaces::surface_of(r));
     published_surfaces::name_parties(ctx, surfaces);
+    std::vector<std::string> publish_ids;
+    publish_ids.reserve(surfaces.size());
+    for (const auto& surface : surfaces)
+        publish_ids.push_back(surface.publish_id);
+    auto shapes = read_surface_shapes(
+        ctx, "ores_marketdata_fx_vol_surface_publishes_tbl", shape_axis::expiry_at_the_money, publish_ids);
+    for (auto& surface : surfaces)
+        if (const auto found = shapes.find(surface.publish_id); found != shapes.end())
+            surface.shape = std::move(found->second);
     response.surfaces = std::move(surfaces);
 
     // The total is the whole filtered set and not the page, so a screen pages

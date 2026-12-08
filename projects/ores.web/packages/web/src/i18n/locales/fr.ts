@@ -6977,6 +6977,11 @@ const fr: SourceCatalogue = {
                 gap: "Le marché n'avait aucun taux pour {pillar} : la courbe a été construite par-dessus l'écart.",
             },
         },
+        listShape: {
+            column: 'Forme',
+            curve: 'Les valeurs de {name} par pilier',
+            surface: 'La volatilité à la monnaie de {name} par échéance',
+        },
         notSetUp: {
             title: 'Non configuré',
             lead: "Les objets jamais construits parce que la partie ne détient aucune donnée d'entrée pour eux. Ce ne sont pas des défauts : une partie ne traite pas toutes les paires. Chaque ligne est une donnée manquante et les objets qu'elle bloque.",

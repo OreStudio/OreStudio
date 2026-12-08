@@ -439,6 +439,12 @@ struct published_fx_vol_surface {
     std::optional<std::chrono::system_clock::time_point> superseded_at;
     std::string superseded_by_request_id = "";
     std::optional<std::chrono::system_clock::time_point> superseded_as_of;
+    /**
+     * @brief The shape of the surface for the small plot of its line: the at the money
+     * volatility of each expiry, in the order of the expiries. Empty
+     * when the points of the set do not read.
+     */
+    std::vector<double> shape;
 
     friend bool operator==(const published_fx_vol_surface&,
                            const published_fx_vol_surface&) = default;
@@ -884,6 +890,7 @@ wire_fields(std::type_identity<get_published_fx_vol_surface_response>) {
                                       &published_fx_vol_surface::superseded_by_request_id},
         ::ores::utility::codec::field{"superseded_as_of",
                                       &published_fx_vol_surface::superseded_as_of},
+        ::ores::utility::codec::field{"shape", &published_fx_vol_surface::shape},
     };
 }
 

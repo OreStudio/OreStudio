@@ -314,6 +314,15 @@ The as-of the successor was built at, or null.
 The pillars the set holds, in the order the data stores them. Empty in a set
 read from the list.
 
+*** shape
+:PROPERTIES:
+:cpp_type: std::vector<double>
+:END:
+
+The shape of the curve for the small plot of its line: the value of each
+pillar, in the order of the tenors. Filled in a set read from the list, and
+empty when the points of the set do not read.
+
 ** list_published_curves_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_published_curves

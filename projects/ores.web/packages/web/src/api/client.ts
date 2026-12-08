@@ -313,6 +313,8 @@ const publishedCurveSetSchema = z.object({
     superseded_by_request_id: z.string().default(''),
     superseded_as_of: nullableWireTimestampSchema,
     points: z.array(publishedCurvePointSchema).default([]),
+    /** The value of each pillar in the order of the tenors, for the small plot of a line of the list. */
+    shape: z.array(z.number()).default([]),
 });
 
 const fxForwardCurveSourceSchema = z.object({
@@ -593,6 +595,8 @@ const publishedSurfaceSchema = z.object({
     max_abs_error: z.number().default(0),
     pillars_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /** The at the money volatility of each expiry, for the small plot of the line. */
+    shape: z.array(z.number()).default([]),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
     published_at: wireTimestampSchema,
@@ -675,6 +679,8 @@ const publishedIrSurfaceSchema = z.object({
     max_cell_error: z.number().default(0),
     cells_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /** The at the money volatility of each expiry, for the small plot of the line. */
+    shape: z.array(z.number()).default([]),
     missing_cell_count: z.int().nonnegative().default(0),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),

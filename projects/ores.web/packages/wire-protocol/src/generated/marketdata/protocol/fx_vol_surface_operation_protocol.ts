@@ -337,6 +337,12 @@ export interface PublishedFxVolSurface {
     superseded_at: string | null;
     superseded_by_request_id: string;
     superseded_as_of: string | null;
+    /**
+     * @brief The shape of the surface for the small plot of its line: the at the money
+     * volatility of each expiry, in the order of the expiries. Empty
+     * when the points of the set do not read.
+     */
+    shape: number[];
 }
 
 /**

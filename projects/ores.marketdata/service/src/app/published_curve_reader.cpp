@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
+#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.database/domain/context.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
@@ -367,6 +368,15 @@ list_published_curves(const ores::database::context& ctx,
     for (const auto& r : rows)
         sets.push_back(set_of(r));
     name_parties(ctx, sets);
+    std::vector<std::string> publish_ids;
+    publish_ids.reserve(sets.size());
+    for (const auto& set : sets)
+        publish_ids.push_back(set.publish_id);
+    auto shapes = read_surface_shapes(
+        ctx, "ores_marketdata_curve_publishes_tbl", shape_axis::term, publish_ids);
+    for (auto& set : sets)
+        if (const auto found = shapes.find(set.publish_id); found != shapes.end())
+            set.shape = std::move(found->second);
     response.sets = std::move(sets);
 
     // The total is the whole filtered set and not the page, so a screen pages

@@ -911,6 +911,19 @@ message that names what failed.
 :default:  ""
 :END:
 
+*** shape
+:PROPERTIES:
+:cpp_type: std::vector<double>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shape of the surface for the small plot of its line: the at the money
+ * volatility of each expiry at the middle term, in the order of the expiries. Empty
+ * when the points of the set do not read.
+ */
+#+end_src
+
 ** list_published_ir_vol_surfaces_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_published_ir_vol_surfaces

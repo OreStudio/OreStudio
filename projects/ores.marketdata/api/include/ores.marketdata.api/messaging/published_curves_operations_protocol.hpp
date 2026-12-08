@@ -103,6 +103,7 @@ struct published_curve_set {
     std::string superseded_by_request_id;
     std::optional<std::chrono::system_clock::time_point> superseded_as_of;
     std::vector<published_curve_point> points;
+    std::vector<double> shape;
 
     friend bool operator==(const published_curve_set&, const published_curve_set&) = default;
 };
@@ -382,6 +383,7 @@ struct withdraw_curve_response {
                                       &published_curve_set::superseded_by_request_id},
         ::ores::utility::codec::field{"superseded_as_of", &published_curve_set::superseded_as_of},
         ::ores::utility::codec::field{"points", &published_curve_set::points},
+        ::ores::utility::codec::field{"shape", &published_curve_set::shape},
     };
 }
 

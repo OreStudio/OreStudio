@@ -23,6 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api, type PublishedIrSurface } from '../api/client.js';
+import { shapeColumn } from './listShape.js';
 import { useTranslation } from '../i18n/Provider.js';
 import type { Translate } from '../inbox/kinds.js';
 import {
@@ -77,6 +78,11 @@ function columnsOf(
             header: t('marketdata.surfaces.columns.blueprint'),
             cell: (row) => row.blueprint_name,
         },
+        shapeColumn(
+            t,
+            (row) => row.shape,
+            (row) => t('marketdata.listShape.surface', { name: row.blueprint_name }),
+        ),
         {
             id: 'currency',
             header: t('marketdata.irSurfaces.columns.currency'),

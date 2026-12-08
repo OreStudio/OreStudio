@@ -315,6 +315,12 @@ export interface PublishedIrVolSurface {
     state_code: string;
     superseded_at: string | null;
     superseded_by_request_id: string;
+    /**
+     * @brief The shape of the surface for the small plot of its line: the at the money
+     * volatility of each expiry at the middle term, in the order of the expiries. Empty
+     * when the points of the set do not read.
+     */
+    shape: number[];
 }
 
 /**

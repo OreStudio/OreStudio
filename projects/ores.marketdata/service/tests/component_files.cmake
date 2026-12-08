@@ -58,6 +58,7 @@ set(files
     "app_publication_refusals_tests.cpp"
     "app_published_curves_tests.cpp"
     "app_published_surface_reader_tests.cpp"
+    "app_published_surface_shapes_tests.cpp"
     "app_published_surface_tests.cpp"
     "app_set_withdrawal_tests.cpp"
     "app_staleness_policy_tests.cpp"

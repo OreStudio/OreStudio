@@ -81,6 +81,7 @@ export interface PublishedCurveSet {
     superseded_by_request_id: string;
     superseded_as_of: string | null;
     points: PublishedCurvePoint[];
+    shape: number[];
 }
 
 /**

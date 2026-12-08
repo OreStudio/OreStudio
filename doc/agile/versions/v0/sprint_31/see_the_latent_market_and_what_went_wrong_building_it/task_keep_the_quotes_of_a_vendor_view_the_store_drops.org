@@ -8,7 +8,7 @@
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/keep-the-quotes-of-a-vendor-view-the-store-drops
-#+pr:
+#+pr: 5540
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -111,7 +111,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5540][#5540]] | [synthetic] Stop a view no adapter serves from quoting |
 
 * Review
 

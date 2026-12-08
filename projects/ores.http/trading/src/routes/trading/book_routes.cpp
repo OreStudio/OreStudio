@@ -24,9 +24,11 @@
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.iam.api/messaging/account_protocol.hpp"
 #include "ores.refdata.api/domain/book_change.hpp"
+#include "ores.refdata.api/domain/portfolio_change.hpp"
 #include "ores.refdata.api/domain/portfolio_right.hpp"
 #include "ores.refdata.api/messaging/book_proposal_operations_protocol.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
+#include "ores.refdata.api/messaging/portfolio_proposal_operations_protocol.hpp"
 #include "ores.refdata.api/messaging/portfolio_protocol.hpp"
 #include "ores.refdata.api/messaging/portfolio_right_protocol.hpp"
 #include "ores.refdata.api/messaging/product_approval_operations_protocol.hpp"
@@ -176,6 +178,63 @@ struct raise_body final {
                                               field{"lines", &raise_body::lines}};
 }
 
+/// One proposed write of a portfolio, as the screen states it.
+struct portfolio_change_line final {
+    std::string operation;
+    std::string entityId;
+    int baseVersion = 0;
+    std::string partyId;
+    std::string name;
+    std::string description;
+    std::optional<std::string> parentPortfolioId;
+    std::optional<std::string> ownerUnitId;
+    std::string purposeType;
+    std::string aggregationCcy;
+    bool isVirtual = false;
+    std::string status;
+    std::optional<std::string> sandboxId;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<portfolio_change_line>) {
+    using ores::utility::codec::field;
+    return ::ores::utility::codec::field_list{
+        field{"operation", &portfolio_change_line::operation},
+        field{"entityId", &portfolio_change_line::entityId},
+        field{"baseVersion", &portfolio_change_line::baseVersion},
+        field{"partyId", &portfolio_change_line::partyId},
+        field{"name", &portfolio_change_line::name},
+        field{"description", &portfolio_change_line::description},
+        field{"parentPortfolioId", &portfolio_change_line::parentPortfolioId},
+        field{"ownerUnitId", &portfolio_change_line::ownerUnitId},
+        field{"purposeType", &portfolio_change_line::purposeType},
+        field{"aggregationCcy", &portfolio_change_line::aggregationCcy},
+        field{"isVirtual", &portfolio_change_line::isVirtual},
+        field{"status", &portfolio_change_line::status},
+        field{"sandboxId", &portfolio_change_line::sandboxId}};
+}
+
+/// The portfolio lines one proposal states.
+struct portfolio_preview_body final {
+    std::vector<portfolio_change_line> lines;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<portfolio_preview_body>) {
+    using ores::utility::codec::field;
+    return ::ores::utility::codec::field_list{field{"lines", &portfolio_preview_body::lines}};
+}
+
+/// The portfolio lines one proposal raises, and why.
+struct portfolio_raise_body final {
+    std::string reason;
+    std::vector<portfolio_change_line> lines;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<portfolio_raise_body>) {
+    using ores::utility::codec::field;
+    return ::ores::utility::codec::field_list{field{"reason", &portfolio_raise_body::reason},
+                                              field{"lines", &portfolio_raise_body::lines}};
+}
+
 /// One book, as its own page reads it.
 std::vector<refdata_domain::book>
 books_by_id(const http_request& req, nats_client& session, const boost::uuids::uuid& id) {
@@ -284,6 +343,93 @@ refdata_domain::book_change line_of(const change_line& in, const std::string& se
     return out;
 }
 
+/// A portfolio line as the service reads it, refused by the sentence when it
+/// is malformed. The server states the request, the line number and the
+/// provenance, as it does for a book line.
+refdata_domain::portfolio_change line_of(const portfolio_change_line& in,
+                                         const std::string& sentence) {
+    const auto id_of = [&](const std::string& text) {
+        if (!rr::is_uuid(text))
+            rr::invalid(sentence);
+        return boost::uuids::string_generator()(text);
+    };
+    const auto optional_id = [&](const std::optional<std::string>& text) {
+        if (!text || text->empty())
+            return std::optional<boost::uuids::uuid>();
+        return std::optional<boost::uuids::uuid>(id_of(*text));
+    };
+    refdata_domain::portfolio_change out;
+    out.id = id_of(in.entityId);
+    out.request_id = id_of(in.entityId);
+    out.entity_id = id_of(in.entityId);
+    out.operation = rr::trimmed(in.operation);
+    out.base_version = in.baseVersion;
+    out.party_id = id_of(in.partyId);
+    out.name = rr::trimmed(in.name);
+    out.description = in.description;
+    out.parent_portfolio_id = optional_id(in.parentPortfolioId);
+    out.owner_unit_id = optional_id(in.ownerUnitId);
+    out.purpose_type = rr::trimmed(in.purposeType);
+    out.aggregation_ccy = rr::trimmed(in.aggregationCcy);
+    out.is_virtual = in.isVirtual;
+    out.status = rr::trimmed(in.status);
+    out.sandbox_id = optional_id(in.sandboxId);
+    out.change_reason_code = "system.update";
+    return out;
+}
+
+/// The portfolio lines a proposal states, checked before the service reads them.
+template <typename Body>
+Body portfolio_proposal_of(const http_request& req, const std::string& sentence) {
+    auto body = body_of<Body>(req, sentence);
+    if (body.lines.empty() || body.lines.size() > most_lines)
+        rr::invalid(sentence);
+    for (const auto& line : body.lines) {
+        const bool operation_ok =
+            rr::trimmed(line.operation) == "put" || rr::trimmed(line.operation) == "delete";
+        const bool text_ok =
+            !rr::trimmed(line.name).empty() && rr::characters_of(rr::trimmed(line.name)) <= 200 &&
+            rr::characters_of(line.description) <= long_text &&
+            rr::characters_of(line.aggregationCcy) <= 16 &&
+            rr::characters_of(line.purposeType) <= 100 && rr::characters_of(line.status) <= 100;
+        if (!operation_ok || line.baseVersion < 0 || !text_ok)
+            rr::invalid(sentence);
+    }
+    return body;
+}
+
+/// A preview as the screen reads it, for the lines of a book or of a portfolio.
+template <typename Outcome>
+std::string preview_of(const std::vector<Outcome>& lines,
+                       const std::vector<std::string>& part_codes) {
+    std::vector<std::string> rows;
+    for (const auto& line : lines) {
+        rows.push_back("{\"lineNo\":" + std::to_string(line.line_no) +
+                       ",\"operation\":" + json::write(line.operation) + ",\"subjectId\":" +
+                       json::write(line.entity_id) + ",\"refusal\":" + json::write(line.refusal) +
+                       ",\"columns\":" + json::write(line.columns) +
+                       ",\"partCodes\":" + json::write(line.part_codes) + "}");
+    }
+    return "{\"lines\":" + rr::array_of(rows) + ",\"partCodes\":" + json::write(part_codes) + "}";
+}
+
+/// A raise as the screen reads it: the preview, and the request or the refusal.
+template <typename Outcome>
+std::string raise_of(const std::vector<Outcome>& lines,
+                     const std::vector<std::string>& part_codes,
+                     bool raised,
+                     const std::optional<boost::uuids::uuid>& request_id,
+                     const std::string& refusal_code,
+                     const std::string& refusal_message) {
+    auto preview = preview_of(lines, part_codes);
+    if (!preview.empty() && preview.back() == '}')
+        preview.pop_back();
+    return preview + ",\"requestId\":" +
+           (raised && request_id ? json::write(*request_id) : std::string("null")) +
+           ",\"refusalCode\":" + json::write(raised ? std::string() : refusal_code) +
+           ",\"refusalMessage\":" + json::write(raised ? std::string() : refusal_message) + "}";
+}
+
 /// The lines a proposal states, checked as the BFF's schema checked them.
 template <typename Body>
 Body proposal_of(const http_request& req, const std::string& sentence) {
@@ -317,15 +463,7 @@ Body proposal_of(const http_request& req, const std::string& sentence) {
 std::string
 book_routes::preview_json(const std::vector<refdata_messaging::book_line_outcome>& lines,
                           const std::vector<std::string>& part_codes) {
-    std::vector<std::string> rows;
-    for (const auto& line : lines) {
-        rows.push_back("{\"lineNo\":" + std::to_string(line.line_no) +
-                       ",\"operation\":" + json::write(line.operation) + ",\"subjectId\":" +
-                       json::write(line.entity_id) + ",\"refusal\":" + json::write(line.refusal) +
-                       ",\"columns\":" + json::write(line.columns) +
-                       ",\"partCodes\":" + json::write(line.part_codes) + "}");
-    }
-    return "{\"lines\":" + rr::array_of(rows) + ",\"partCodes\":" + json::write(part_codes) + "}";
+    return books::preview_of(lines, part_codes);
 }
 
 std::string book_routes::raise_json(const std::vector<refdata_messaging::book_line_outcome>& lines,
@@ -334,13 +472,7 @@ std::string book_routes::raise_json(const std::vector<refdata_messaging::book_li
                                     const std::optional<boost::uuids::uuid>& request_id,
                                     const std::string& refusal_code,
                                     const std::string& refusal_message) {
-    auto preview = preview_json(lines, part_codes);
-    if (!preview.empty() && preview.back() == '}')
-        preview.pop_back();
-    return preview + ",\"requestId\":" +
-           (raised && request_id ? json::write(*request_id) : std::string("null")) +
-           ",\"refusalCode\":" + json::write(raised ? std::string() : refusal_code) +
-           ",\"refusalMessage\":" + json::write(raised ? std::string() : refusal_message) + "}";
+    return books::raise_of(lines, part_codes, raised, request_id, refusal_code, refusal_message);
 }
 
 void book_routes::register_routes(std::shared_ptr<ores::http::net::router> router,
@@ -561,6 +693,62 @@ void book_routes::register_routes(std::shared_ptr<ores::http::net::router> route
                                                           reply.request_id,
                                                           reply.result.code,
                                                           reply.result.message));
+                });
+            }));
+
+    add(router->post("/api/portfolio-changes/preview")
+            .catalogue("web_post_portfolio_changes_preview", "trading", "preview", true)
+            .body<portfolio_preview_body>()
+            .summary("Run the proposed portfolio writes through the real service and write nothing")
+            .description("Every refusal the write would give comes back at once, and the parts "
+                         "the policy needs for the lines together. A removal of a portfolio that "
+                         "holds a book or a portfolio is refused here.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<refdata_messaging::preview_portfolio_changes_request>([&] {
+                    const std::string sentence =
+                        "A preview states 1 to 1000 lines, each an operation of put or delete, a "
+                        "row, its base version and its columns.";
+                    auto body = portfolio_proposal_of<portfolio_preview_body>(req, sentence);
+                    refdata_messaging::preview_portfolio_changes_request msg;
+                    for (const auto& line : body.lines)
+                        msg.lines.push_back(line_of(line, sentence));
+                    const auto reply = forwarding::forward(req, session, msg);
+                    rr::require_ok(reply.result);
+                    return http_response::json(preview_of(reply.lines, reply.part_codes));
+                });
+            }));
+
+    add(router->post("/api/portfolio-changes")
+            .catalogue("web_post_portfolio_changes", "trading", "portfolio_changes", true)
+            .body<portfolio_raise_body>()
+            .summary("Raise one request that holds the proposed portfolio writes")
+            .description("A refusal of the lines is an answer with the reason and no request id, "
+                         "because the maker has something to correct.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<refdata_messaging::raise_portfolio_changes_request>([&] {
+                    const std::string sentence =
+                        "A raise states why it is made, in 1 to 500 characters, and 1 to 1000 "
+                        "lines, each an operation of put or delete, a row, its base version and "
+                        "its columns.";
+                    auto body = portfolio_proposal_of<portfolio_raise_body>(req, sentence);
+                    body.reason = rr::trimmed(body.reason);
+                    if (body.reason.empty() || rr::characters_of(body.reason) > 500)
+                        rr::invalid(sentence);
+                    refdata_messaging::raise_portfolio_changes_request msg;
+                    msg.reason = body.reason;
+                    for (const auto& line : body.lines)
+                        msg.lines.push_back(line_of(line, sentence));
+                    const auto reply = forwarding::forward(req, session, msg);
+                    using ores::utility::domain::outcome;
+                    const bool raised = reply.result.outcome == outcome::ok;
+                    if (!raised && reply.result.outcome != outcome::invalid)
+                        rr::require_ok(reply.result);
+                    return http_response::json(raise_of(reply.lines,
+                                                        reply.part_codes,
+                                                        raised,
+                                                        reply.request_id,
+                                                        reply.result.code,
+                                                        reply.result.message));
                 });
             }));
 }

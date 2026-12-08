@@ -140,6 +140,18 @@
 # refdata_counterparty_change_parties_fn_create.sql).
 - ores_refdata_counterparty_change_parties_
 
+# The portfolio apply workflow runs for the tenant, which has no party, and a
+# portfolio belongs to a party. This security-definer function answers the
+# parties of one request's lines so the apply can scope itself to them (see
+# refdata_portfolio_change_parties_fn_create.sql).
+- ores_refdata_portfolio_change_parties_
+
+# A removal of a book or a portfolio first asks whether the row may go: a book
+# that holds trades and a portfolio that holds a book or a portfolio may not
+# (see refdata_delete_refusals_fn_create.sql).
+- ores_refdata_book_delete_refusal_
+- ores_refdata_portfolio_delete_refusal_
+
 # The LEI party publish copies the system tenant's template logo onto a
 # known-LEI counterparty, and reads it through the same security-definer
 # accessor the Acme provisioner uses (see refdata_publish_from_dq_create.sql).

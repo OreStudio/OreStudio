@@ -30,6 +30,7 @@ via self-referencing parent_portfolio_id.
 :component:        refdata
 :generate_touch_function: true
 :profile:   fk-scoped-child
+:gated:     true
 :seed_currency: true
 :END:
 

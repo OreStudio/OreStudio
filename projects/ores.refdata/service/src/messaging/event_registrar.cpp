@@ -175,8 +175,8 @@
 #include "ores.refdata.service/messaging/floating_index_type_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fra_convention_event_registrar.hpp"
 #include "ores.refdata.service/messaging/future_convention_event_registrar.hpp"
-#include "ores.refdata.service/messaging/fx_option_convention_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_forward_blueprint_event_registrar.hpp"
+#include "ores.refdata.service/messaging/fx_option_convention_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_vol_surface_blueprint_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_vol_surface_pillar_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_vol_surface_pillar_source_event_registrar.hpp"
@@ -215,6 +215,7 @@
 #include "ores.refdata.service/messaging/party_status_event_registrar.hpp"
 #include "ores.refdata.service/messaging/party_type_event_registrar.hpp"
 #include "ores.refdata.service/messaging/payment_frequency_event_registrar.hpp"
+#include "ores.refdata.service/messaging/portfolio_change_event_registrar.hpp"
 #include "ores.refdata.service/messaging/portfolio_event_registrar.hpp"
 #include "ores.refdata.service/messaging/portfolio_right_event_registrar.hpp"
 #include "ores.refdata.service/messaging/probability_measure_code_event_registrar.hpp"
@@ -286,6 +287,7 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
     subs.push_back(register_asset_class_code_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_book_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_book_change_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_portfolio_change_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_book_product_type_event_mapping(event_source, event_bus, nats));
     subs.push_back(
         register_business_unit_product_type_event_mapping(event_source, event_bus, nats));

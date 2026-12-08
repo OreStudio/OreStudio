@@ -132,6 +132,7 @@
 #include "ores.refdata.core/messaging/party_status_registrar.hpp"
 #include "ores.refdata.core/messaging/party_type_registrar.hpp"
 #include "ores.refdata.core/messaging/payment_frequency_registrar.hpp"
+#include "ores.refdata.core/messaging/portfolio_change_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_right_registrar.hpp"
 #include "ores.refdata.core/messaging/probability_measure_code_registrar.hpp"
@@ -412,6 +413,7 @@
 #include "ores.refdata.core/messaging/party_type_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/payment_frequency_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/person_role_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/portfolio_change_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/portfolio_right_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/probability_measure_code_history_provider_registrar.hpp"
@@ -506,6 +508,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_benchmark_rate_handlers(nats, ctx, verifier));
     append(register_book_handlers(nats, ctx, verifier));
     append(register_book_change_handlers(nats, ctx, verifier));
+    append(register_portfolio_change_handlers(nats, ctx, verifier));
     append(register_book_purpose_type_handlers(nats, ctx, verifier));
     append(register_book_status_handlers(nats, ctx, verifier));
     append(register_fixing_source_kind_handlers(nats, ctx, verifier));
@@ -796,6 +799,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_tenor_convention_resolution_history_provider(hist_registry);
         register_book_history_provider(hist_registry);
         register_book_change_history_provider(hist_registry);
+        register_portfolio_change_history_provider(hist_registry);
         register_book_purpose_type_history_provider(hist_registry);
         register_book_status_history_provider(hist_registry);
         register_fixing_source_kind_history_provider(hist_registry);

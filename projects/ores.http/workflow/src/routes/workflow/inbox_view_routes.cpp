@@ -160,6 +160,11 @@ subject_join published_subjects_of(const http_request& req,
             // request the first stands, which is the newest the service orders.
             out.by_request.emplace(set.request_id, inbox_view_routes::published_subject_json(set));
         }
+    } catch (const rr::refusal& r) {
+        joins::rethrow_session_end(r);
+        ORES_LOG_SEV(inbox_lg(), ores::logging::warn)
+            << "The curve publish subjects of a page were not read: " << r.message;
+        return {std::map<std::string, std::string>{}, "refused"};
     } catch (const std::exception& e) {
         ORES_LOG_SEV(inbox_lg(), ores::logging::warn)
             << "The curve publish subjects of a page were not read: " << e.what();
@@ -191,6 +196,11 @@ subject_join cut_subjects_of(const http_request& req,
             out.by_request.emplace(subject.request_id,
                                    inbox_view_routes::cut_subject_json(subject));
         }
+    } catch (const rr::refusal& r) {
+        joins::rethrow_session_end(r);
+        ORES_LOG_SEV(inbox_lg(), ores::logging::warn)
+            << "The cut subjects of a page were not read: " << r.message;
+        return {std::map<std::string, std::string>{}, "refused"};
     } catch (const std::exception& e) {
         ORES_LOG_SEV(inbox_lg(), ores::logging::warn)
             << "The cut subjects of a page were not read: " << e.what();
@@ -218,6 +228,11 @@ subject_join fixing_subjects_of(const http_request& req,
         for (const auto& subject : reply.subjects)
             out.by_request.emplace(subject.request_id,
                                    inbox_view_routes::fixing_subject_json(subject));
+    } catch (const rr::refusal& r) {
+        joins::rethrow_session_end(r);
+        ORES_LOG_SEV(inbox_lg(), ores::logging::warn)
+            << "The fixing subjects of a page were not read: " << r.message;
+        return {std::map<std::string, std::string>{}, "refused"};
     } catch (const std::exception& e) {
         ORES_LOG_SEV(inbox_lg(), ores::logging::warn)
             << "The fixing subjects of a page were not read: " << e.what();

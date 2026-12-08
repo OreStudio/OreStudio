@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
-#+branch: feature/build-the-books-and-portfolios-screens
-#+pr: 5537
+#+branch: feature/four-eyes-for-the-portfolio
+#+pr: 5546
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -99,6 +99,25 @@ The slices, each a PR of its own on this task, in this order:
    history names the proposer and the decider. Proved by a scripted drive: a
    person proposes, a second person approves, the record changes.
 
+How slice 2 follows the story [[id:DFA36716-D1F7-47F5-833C-A5EBC48198B3][Build the four-eyes framework]] of sprint 27,
+read on 2026-12-08 from the results of its tasks:
+
+- =:gated: true= on the model makes the generator derive the pending change,
+  =portfolio_change=, with its table, domain type, repository and read-only
+  protocol, and makes the generated service ask =ores_inbox_gate_fn= before a
+  put or a removal. A direct write is then refused with =approval_required=
+  unless it carries out a line of an approved request.
+- The proposal service is written by hand, as =book_proposal_service= and
+  =counterparty_proposal_service= are: preview, raise, changes, recheck and
+  apply. Its operations model, handler, mapping and registrar follow the
+  book's.
+- The kind of the request names an apply workflow, and the refdata service
+  answers its steps. The kind and its policy rows are populated in SQL.
+- Every caller that writes a portfolio directly breaks when the gate closes:
+  the walk's =PUT /api/books/portfolios=, the Acme provisioning, the ORE
+  import and the tests. Each is found and moved before the gate is switched
+  on, or the slice says which is left and why.
+
 The owner ruled on a delete on 2026-12-08: a book that holds trades cannot be
 deleted, and a portfolio cannot be deleted while a book under it holds trades.
 Slice 2 reads what the real write does today and adds the refusal where it is
@@ -125,6 +144,14 @@ task and name that file in the Command column.
 | Slice 1: reads on the running environment | 12 of 12 pass | =node evidence/server_reads.mjs <repo>=, signed in as the tenant administrator of ACME Corporation UK plc; output in =evidence/server_reads_2026-12-08.log= | the commit of slice 1 |
 | Slice 1: books the list answers, of the books the database holds | 24 of 42, over 4 parties | the same run, and =compass sql= with a count of the current rows of =ores_refdata_books_tbl= | the same commit |
 | Slice 1: refdata route tests | 593 cases, 3579 assertions, all pass; 53 cases name a book or a portfolio | =ores.http.refdata.tests= | the same commit |
+| Slice 2: refdata core suite | 640 cases, 6,622 assertions, all pass | =ores.refdata.core.tests= on a recreated database | the commit that ends slice 2 |
+| Slice 2: proposal, gate and apply cases of the book and the portfolio | 118 cases, 551 assertions, all pass | the six tags =[portfolio_proposal]=, =[portfolio_gate]=, =[portfolio_apply]= and the book's three | the commit that ends slice 2 |
+| Slice 2: suites of the other components reached | trading routes 27 cases, request routes 69, workflow core 72, refdata API 7,262, inbox core 88, refdata service 18: all pass | the test binaries | the commit that ends slice 2 |
+| Slice 2: four eyes on the running environment | 33 checks pass, 0 fail | =evidence/four_eyes_on_the_server.mjs=, log =evidence/four_eyes_on_the_server_2026-12-08.log= | the commit that ends slice 2 |
+| Slice 2: after the review, proposal cases of the book and the portfolio | 85 cases, 378 assertions, all pass | the tags =[book_proposal]= and =[portfolio_proposal]= of =ores.refdata.core.tests= | the commit that answers the review of PR 5546 |
+| Slice 2: after the review, pgTAP | 147 files, 1,391 tests, all pass | =projects/ores.sql/test/run_tests.sh= | the same commit |
+| Slice 2: Requests queue as each of three people | 200 for the two Operations people and the tenant administrator; request routes 69 cases pass | a probe of =GET /api/requests=, and =ores.http.workflow.tests= | the same commit |
+| Slice 2: live checks | step consumers pass (21 streams); subject coverage and answer shapes exit 0 | =build/scripts/check_step_consumers.py=, =check_subject_coverage.py=, =check_answer_shapes.py= | the commit that ends slice 2 |
 | Slice 1: route suites of every HTTP component the template reached | assets 26 cases, dq 32, iam 216 (1 skipped), marketdata 101, refdata 593: all pass | =ores.http.<component>.tests= | the commit that answers the review of PR 5537 |
 | Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
 
@@ -181,6 +208,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5546][#5546]] | [refdata,http,inbox,sql] Propose, approve and apply portfolio changes |
 | [[https://github.com/OreStudio/OreStudio/pull/5537][#5537]] | [refdata,http,codegen] Give the book and the portfolio the record routes |
 
 * Review
@@ -192,6 +220,13 @@ via its "Verifies task" field.
 | 3 | PR 5537: the book change's filter also gained search and status. | =book_change= model | Decline | The generator writes that model from the book's, and the file says not to edit it. |
 | 4 | PR 5537: test the status filter with mixed statuses. | evidence | Accept | For slice 2, which writes a book that is not Active. |
 | 5 | PR 5537: confirm CI on the 23 rewritten route files. | HTTP components | Accept in part | No check runs on a PR. The route suites of assets, dq, iam, marketdata and refdata were built and run: all pass. |
+| 6 | PR 5546: the pending book line no longer checks its portfolio. | =refdata_book_changes_create.sql= | Accept | The generator removed the check when the portfolio became gated. The real write still refuses: a test proposes a book under an unknown portfolio and the preview refuses it. |
+| 7 | PR 5546: nothing locks the children between the refusal check and the delete. | =refdata_delete_refusals_fn_create.sql= | Decline | A book or portfolio written after the delete is refused by its own parent check. Only a write in flight at that instant passes, and it leaves a child that names a closed parent, which the lists show at the root. Recorded as accepted. |
+| 8 | PR 5546: no unit test for a book that holds trades. | pgTAP | Accept | =refdata_delete_refusals_test.sql=, 6 tests. |
+| 9 | PR 5546: confirm a cycle of portfolios is refused. | =refdata_portfolios_create.sql= | Accept | The table's trigger refuses it, and the proposal writes through it. A test moves a portfolio under its own child and the preview refuses it. |
+| 10 | PR 5546: track the 403 of the Operations person on Requests. | =request_joins.cpp= | Accept | Cause found and fixed in this PR; both Operations people get 200. |
+| 11 | PR 5546: run the full test run before merge. | gate | Decline | The owner asked for the applicable gates only. The suites the change reaches ran on the formatted build. |
+| 12 | PR 5546: run the comment review over the new files. | new hand-written files | Accept | The comments follow the rules: above the code, no history, no end-of-line comment. |
 
 * Result
 
@@ -205,7 +240,64 @@ and the books under a portfolio. The generator wrote the routes from the two
 models. The list holds the books of the party the session acts in. The
 measurements above give the proof and what was not run.
 
-** Slices 2 to 4: not started
+** Slice 2, four eyes on the server
 
-Four eyes for the portfolio and the delete refusals; the web's read screens;
-the web's writes as proposals.
+A change to a portfolio is now proposed, approved by a second person and
+applied, as a change to a book is.
+
+- The portfolio's model is gated. The generator derives =portfolio_change=,
+  and the generated service refuses a direct put or removal that the policy
+  names.
+- =portfolio_proposal_service= previews, raises, reads the lines beside the
+  live rows, rechecks and applies. Its operations, handler, mapping and apply
+  workflow follow the book's. The script =evidence/port_book_proposal.py= made
+  the first copy of the book's files.
+- The kind =refdata.portfolio_change= names =portfolio_apply_workflow=. The
+  policy has two new rows: a removal of a book and a removal of a portfolio
+  each need the approval of operations.
+- =POST /api/portfolio-changes/preview= and =POST /api/portfolio-changes=
+  stand beside the book's routes, and the request routes serve a portfolio
+  change's lines and checks.
+- A removal is refused before it is proposed: a book that holds trades, and a
+  portfolio that holds a book or a portfolio. Two SQL functions answer the
+  reason, and both proposal services ask them.
+
+Two defects of main were found and fixed, because the apply could not be
+proved with them:
+
+- Four step handlers (book, counterparty, portfolio copy, and the inbox's
+  tell step) read a step command in the process's default format. The engine
+  commits it as JSON, so the step failed with "The command names no request".
+  They now state JSON, as the reporting handler does.
+- The apply marked a line applied in the name of the signed-in person. An
+  apply runs with nobody signed in, so the database refused the empty name.
+  The three proposal services now name the service account there.
+
+Not done in this slice:
+
+- The callers that write a portfolio directly are now refused, as they
+  already are for a book: the walk's =PUT /api/books/portfolios=, the shell's
+  portfolio commands and the ORE import. Slice 4 replaces the walk's write.
+  The other two are in the story of the remaining gated write paths.
+- The refusal of a book that holds trades is proved in pgTAP
+  (=refdata_delete_refusals_test.sql=, 6 tests) and on the running
+  environment (3 of 24 books refused).
+- The live row names the service account as its last writer. Slice 4 must
+  make the history name the proposer and the decider.
+- An Operations person could not open Requests: =GET /api/requests= answered
+  403 for =leanne.shaw= and =sam.turnbull=. The cause: a join the person may
+  not read throws a refusal, and a refusal is not a standard exception, so the
+  join's catch did not hold it and the route answered the join's 403. Each
+  join of the requests queue now holds the refusal as an absence, and raises
+  it again only when it says the session ended. Both people get 200. The
+  timeline joins have the same catch and are not changed.
+- The approvals mode does not act on a kind that names parts: the
+  counterparty, the engine settings, the book and the portfolio wait for a
+  person in every mode. The owner asked for it to act as on the other kinds.
+  That change is its own PR.
+- Not run: the full test run, the ticks smoke and the web
+  check. The pgTAP suite passes: 147 files, 1,391 tests.
+
+** Slices 3 and 4: not started
+
+The web's read screens; the web's writes as proposals.

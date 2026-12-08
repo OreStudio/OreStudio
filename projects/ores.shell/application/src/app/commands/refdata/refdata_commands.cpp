@@ -139,8 +139,8 @@
 #include "ores.shell/app/commands/refdata/floating_index_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/fra_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/future_convention_commands.hpp"
-#include "ores.shell/app/commands/refdata/fx_option_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_forward_blueprint_commands.hpp"
+#include "ores.shell/app/commands/refdata/fx_option_convention_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_vol_surface_blueprint_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_vol_surface_pillar_commands.hpp"
 #include "ores.shell/app/commands/refdata/fx_vol_surface_pillar_source_commands.hpp"
@@ -185,6 +185,7 @@
 #include "ores.shell/app/commands/refdata/party_type_commands.hpp"
 #include "ores.shell/app/commands/refdata/payment_frequency_commands.hpp"
 #include "ores.shell/app/commands/refdata/person_role_commands.hpp"
+#include "ores.shell/app/commands/refdata/portfolio_change_commands.hpp"
 #include "ores.shell/app/commands/refdata/portfolio_commands.hpp"
 #include "ores.shell/app/commands/refdata/portfolio_right_commands.hpp"
 #include "ores.shell/app/commands/refdata/probability_measure_code_commands.hpp"
@@ -253,6 +254,7 @@ void refdata_commands::register_commands(cli::Menu& root_menu,
     bond_yield_convention_commands::register_commands(root_menu, session);
     book_commands::register_commands(root_menu, session);
     book_change_commands::register_commands(root_menu, session);
+    portfolio_change_commands::register_commands(root_menu, session);
     book_product_type_commands::register_commands(root_menu, session);
     book_purpose_type_commands::register_commands(root_menu, session);
     book_status_commands::register_commands(root_menu, session);

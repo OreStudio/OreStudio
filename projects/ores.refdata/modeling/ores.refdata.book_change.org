@@ -483,15 +483,6 @@ the unit test would be refused its modified_by.
 :error_message: Invalid party_id: %. No active party found with this id.
 :END:
 
-** parent_portfolio_id
-:PROPERTIES:
-:table:         ores_refdata_portfolios_tbl
-:parent_entity: portfolio
-:seed_parent_party_id: true
-:nullable:      false
-:error_message: Invalid parent_portfolio_id: %. No active portfolio found with this id.
-:END:
-
 ** owner_unit_id
 :PROPERTIES:
 :table:         ores_refdata_business_units_tbl

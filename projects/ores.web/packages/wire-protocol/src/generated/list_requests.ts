@@ -4479,6 +4479,35 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.portfolio_changes.list': {
+        asOf: true,
+        filter: [
+            'request_id',
+            'status',
+            'id_one_of',
+            'request_id_one_of',
+            'status_one_of',
+            'search',
+        ],
+        rows: ['portfolio_changes'],
+    },
+    'refdata.v1.portfolio_changes.list_by_request_id': {
+        asOf: false,
+        filter: [
+            'request_id',
+            'status',
+            'id_one_of',
+            'request_id_one_of',
+            'status_one_of',
+            'search',
+        ],
+        rows: [],
+    },
+    'refdata.v1.portfolio_changes_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.portfolio_rights.list': {
         asOf: true,
         filter: [

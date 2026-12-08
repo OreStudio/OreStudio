@@ -21,6 +21,7 @@
 #define ORES_HTTP_ROUTES_WORKFLOW_REQUEST_JOINS_HPP
 
 #include "ores.http.api/domain/http_request.hpp"
+#include "ores.http.api/net/record_routes.hpp"
 #include "ores.iam.api/domain/role.hpp"
 #include "ores.iam.api/messaging/role_request_operations_protocol.hpp"
 #include "ores.inbox.api/domain/approval_decision.hpp"
@@ -35,6 +36,16 @@
 #include <vector>
 
 namespace ores::http::routes::workflow::joins {
+
+/**
+ * @brief Raises a refusal again when it says the session ended.
+ *
+ * A join that the caller may not read is an absence: it costs the page that
+ * join and not the page. A session that ended is not an absence, and the route
+ * must say so. A refusal is not a standard exception, so a join names it in a
+ * catch of its own and calls this first.
+ */
+void rethrow_session_end(const ores::http::net::record_routes::refusal& r);
 
 /**
  * @brief The names and rows a request screen reads beside the page it asked for.

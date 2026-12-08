@@ -24,6 +24,7 @@
 #include "ores.http/routes/workflow/request_joins.hpp"
 #include "ores.inbox.api/messaging/approval_operations_protocol.hpp"
 #include "ores.refdata.api/messaging/book_proposal_operations_protocol.hpp"
+#include "ores.refdata.api/messaging/portfolio_proposal_operations_protocol.hpp"
 #include "ores.reporting.api/messaging/engine_settings_proposal_operations_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
@@ -59,6 +60,7 @@ constexpr std::string_view proposal_id_refused = "A request is named by its iden
 constexpr std::string_view role_grant_kind = "iam.role_grant";
 constexpr std::string_view engine_settings_kind = "reporting.engine_settings_change";
 constexpr std::string_view book_change_kind = "refdata.book_change";
+constexpr std::string_view portfolio_change_kind = "refdata.portfolio_change";
 
 /// How long what a request proposes stays fresh: a decision is drawn from it.
 constexpr std::chrono::seconds changes_stale_after{15};
@@ -163,10 +165,11 @@ std::vector<std::string> engine_settings_changes(const http_request& req,
     return written;
 }
 
-/// The lines a book change holds, each beside the live book.
+/// The lines a change of books or of portfolios holds, each beside the live row.
+template <typename Request>
 std::vector<std::string>
-book_changes(const http_request& req, nats_client& session, const std::string& request_id) {
-    refdata_messaging::get_book_changes_request msg;
+line_changes(const http_request& req, nats_client& session, const std::string& request_id) {
+    Request msg;
     msg.request_id = request_id;
     const auto reply = forwarding::forward(req, session, msg);
     if (reply.result.outcome == ores::utility::domain::outcome::missing ||
@@ -201,7 +204,9 @@ std::vector<std::string> changes_of(const http_request& req,
     if (request.kind_code == engine_settings_kind)
         return engine_settings_changes(req, session, id);
     if (request.kind_code == book_change_kind)
-        return book_changes(req, session, id);
+        return line_changes<refdata_messaging::get_book_changes_request>(req, session, id);
+    if (request.kind_code == portfolio_change_kind)
+        return line_changes<refdata_messaging::get_portfolio_changes_request>(req, session, id);
     return {};
 }
 
@@ -248,9 +253,10 @@ checks engine_settings_checks(const http_request& req,
     return out;
 }
 
-/// What running a book change says, read now.
-checks book_checks(const http_request& req, nats_client& session, const std::string& request_id) {
-    refdata_messaging::recheck_book_changes_request msg;
+/// What running a change of books or of portfolios says, read now.
+template <typename Request>
+checks line_checks(const http_request& req, nats_client& session, const std::string& request_id) {
+    Request msg;
     msg.request_id = request_id;
     const auto reply = forwarding::forward(req, session, msg);
     if (reply.result.outcome == ores::utility::domain::outcome::missing ||
@@ -275,7 +281,9 @@ checks checks_of(const http_request& req,
     if (request.kind_code == engine_settings_kind)
         return engine_settings_checks(req, session, id);
     if (request.kind_code == book_change_kind)
-        return book_checks(req, session, id);
+        return line_checks<refdata_messaging::recheck_book_changes_request>(req, session, id);
+    if (request.kind_code == portfolio_change_kind)
+        return line_checks<refdata_messaging::recheck_portfolio_changes_request>(req, session, id);
     return {};
 }
 

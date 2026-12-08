@@ -67,11 +67,32 @@ The work is several pull requests, each a unit that is checked alone.
    the engine. It reads a schedule as ORE's =makeSchedule= reads it. A
    schedule the engine cannot generate is left out and named with a reason,
    and the other schedules of the batch are still read.
-3. The runner that reads a batch of trades, loads their calendars, calls
-   =construct_schedules= and =derive_fixing_dates=, and writes the rows. A
-   schedule that passes the calendar horizon is refused at the write.
-4. The triggers that mark rows stale, and the rule arm of
-   =ores_trading_swap_fixing_days_fn= read from the generated dates.
+3. A refdata request that answers the business days of a list of calendar
+   expressions, each as a horizon and one bit per day. Refdata owns what a
+   business day is for a party: the materialised days, the days a tenant
+   authors over a shared code, and the exceptions of the party. Trading core
+   cannot link refdata core, and no request answered the days of a calendar,
+   so the runner asks for them over the bus and writes no second reader.
+4. The runner, a trading core service. It reads the stated schedules of a
+   batch of trades, maps them, asks refdata for the calendars, calls
+   =construct_schedules= and writes the rows. A schedule that passes the
+   horizon of its calendar is refused and the refusal names the horizon.
+5. The trading-service request that calls the runner.
+6. The fixing dates, with =derive_fixing_dates=; the triggers that mark rows
+   stale; and the rule arm of =ores_trading_swap_fixing_days_fn= read from the
+   generated dates.
+
+Two facts of the stored data, measured on the reference tenant on
+2026-12-08 (831 current rule schedules of swap legs):
+
+- A schedule names its calendar as ORE names it: =UK=, =US,UK=, =HKD=,
+  =London stock exchange=. The materialised calendars carry QuantLib names,
+  such as =UnitedKingdom.Settlement=. Only =TARGET= is both. No table maps one
+  to the other, so the request of step 3 resolves a name that is a calendar
+  code and refuses the others by name. The map from the 471 ORE names to
+  calendars is a task of its own.
+- The materialised horizon is 2024-01-01 to 2060-12-31, and every stored
+  schedule lies inside it.
 
 * Measurements
 

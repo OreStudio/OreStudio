@@ -1,0 +1,154 @@
+:PROPERTIES:
+:ID: 1FDAEB9E-C520-407A-9EC7-79E2C709ADE6
+:END:
+#+title: Investigation: Why the system tenant holds market data
+#+description: The system tenant holds 523 series: public fixings, the quotes of the simulated vendors, 38 curves a scheduled job builds every 15 minutes, derived volatility quotes and surface outputs that nothing builds. This investigation states for each kind who writes it, who reads it, and whether it must stay.
+#+type: investigation
+#+level: s1
+#+filetags: :marketdata:synthetic:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into why the system tenant holds market data, and which of it must stay.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The first test of Market health was made in a session of the system tenant. The screen stated
+38 curves and no surface. The expectation was different: the system tenant holds the latent
+market and the catalogue, and no market a party would hold. This investigation lists what the
+system tenant holds, who writes each kind, who reads it, and whether it must stay.
+
+* Methodology
+
+The store of the environment =bright_faraday= was read on 2026-12-08, about nine hours after it was
+created and after one tenant, Acme Corporation, was provisioned. The code was read at =0c63cd60fa=.
+A reader was looked for in three ways: the row level security policy of each table, every call of
+=tenant_context::with_system_tenant= in the market data service and in the generator, and the seed
+scripts under =projects/ores.sql/populate/marketdata=. Nothing was built and nothing was changed.
+
+* Paths taken
+
+** What the system tenant holds
+
+The system tenant holds 523 current series. Acme holds 1,273.
+
+| Kind | Series | Provider | Stored values |
+|------+--------+----------+---------------|
+| Public fixings | 233 | 35 public sources, such as =ecb=, =nyfed= and =ustreasury= | 1,051,806 fixings |
+| Computed term fixings | 3 | =banrep=, =cme=, =gpw= | with the public fixings |
+| Quotes of the simulated vendors | 177 | =bloomberg= 68, =ice= 65, =tradeweb= 44 | part of 22,044 observations |
+| Bootstrapped curves | 38 | =ore= | 4,332 publish rows, part of 22,044 observations |
+| Derived volatility quotes | 36 | =orestudio=: 35 FX and 1 interest rate | part of 22,044 observations |
+| Output series of FX surface blueprints | 35 | =ore= | none: no surface was built |
+| Output series of the interest rate surface blueprint | 1 | =orestudio= | none: no surface was built |
+
+The system tenant also holds 47 feeds, 42 routes and 39 subscriptions. The feeds are the catalogue.
+The routes and the subscriptions belong to one party, the system party.
+
+** Who writes each kind
+
+- /Public fixings./ The replay of the public history and the official publisher write them under the
+  system party, once for every tenant
+  ([[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]).
+- /Computed term fixings./ The generator computes a term index from its overnight curve and writes
+  the fixing under the system party. The seed
+  =marketdata_market_series_computed_fixings_populate.sql= states the series.
+- /Quotes of the simulated vendors./ The ingest delivers a source to each party that holds a route
+  to it. The seed =marketdata_catalogue_populate.sql= gives the system party a subscription and a
+  route to every simulated vendor, with the words "the system party reads the simulated quotes of
+  every data vendor". The seed states no reader of those quotes.
+- /Bootstrapped curves./ The seed gives the system tenant 38 curve configurations as the catalogue
+  of blueprints. The scheduled job =ores.marketdata.curve_republish= then builds and publishes every
+  one of them each 15 minutes, through =publish_due_curves_handler=. Its description is "Bootstrap
+  and publish every system IR curve every 15 minutes". The curves read the vendor quotes above.
+- /Derived volatility quotes./ The two derived adapters of the generator write them with
+  =put_observations=.
+- /Output series of the surface blueprints./ The seed states one output series for each catalogue
+  blueprint. Nothing builds a surface in the system tenant, so the series hold no value.
+
+** Who reads each kind
+
+The policy of each table decides who can read a row of the system tenant.
+
+| Table | A tenant reads the rows of the system tenant |
+|-------+----------------------------------------------|
+| =market_series=, =market_fixings=, =feeds=, curve configurations | yes |
+| =market_observations=, =curve_publishes=, surface publishes, surface blueprints | no |
+
+So a tenant reads the public fixings and the catalogue, and cannot read a quote, a curve or a
+surface of the system party.
+
+A service can read the system tenant when it changes its context. The market data service and the
+generator do so in nine files. Each read is of the catalogue, the blueprints, the fixings, the
+bills or the settings of the generator:
+
+- =feed_ingest_loop.cpp=, =demand_catalogue_reader.cpp=, =adapter_supervisor.cpp=: the catalogue.
+- =provisioning_step_handler.hpp=: the blueprints a party copies. It reads the configuration rows
+  and not a built curve.
+- =fixing_series_summary_handler.cpp=: the fixings.
+- =bill_handler.hpp=: the bills.
+- =feed_kind_registry.cpp=, =application.cpp=, =derived_ir_vol_adapter.cpp= of the generator: the
+  calibration policy, the definitions of the process parameters, the stopped nodes.
+
+No file reads a published curve of the system party, and no file reads a vendor quote of the system
+party except the build of those curves.
+
+The page [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] states
+the design that produced this: "The system party is a party like any other: it subscribes, routes
+and publishes in the system tenant, and its sets are its own." The page gives no consumer of those
+sets.
+
+** What was not verified
+
+- Which reader takes the derived volatility quotes of the system tenant. Acme holds =orestudio=
+  series of its own, so a party does not need the copy of the system party. The latent surfaces
+  take their starting quotes from a volatility source, and this read was not traced.
+- Whether a browser test or a harness case opens a curve of the system tenant. A change that stops
+  the curves must look for one.
+- The three term fixings need an overnight curve of the generator. The read was not traced to show
+  that it is the curve of the generator and not one of the 38 published curves. The seed comment
+  says "the run computes it", which points to the generator.
+
+* Conclusions
+
+The expectation is right for the market a party would hold, and wrong for the public fixings.
+
+1. /The public fixings and the computed term fixings must stay./ They are stored once and every
+   tenant reads them. They are market data, and they are the reason the system tenant cannot hold
+   none.
+2. /The catalogue stays./ The feeds, the curve configurations and the surface blueprints are what a
+   party copies. They are configuration and not market data.
+3. /The 38 curves have no reader./ No tenant can read them, and no service reads them. The job that
+   builds them wrote 4,332 publish rows in nine hours, which is about 11,500 rows each day, for a
+   set nobody uses.
+4. /The vendor quotes of the system party have one reader, the 38 curves./ Without the curves the
+   177 series and their routes have no reader.
+5. /The output series of the surface blueprints hold nothing./ They are rows of the catalogue. They
+   read as a market that has no surface, which is what the test saw.
+6. /The derived volatility quotes are not settled./ Their reader was not traced.
+
+The system party is treated as a party like any other, and so the system tenant holds a small
+market of its own. That market is the cause of the 38 curves on Market health, and it hides the
+fact that a super admin has no view of the latent market.
+
+* Recommendations
+
+- Stop the market of the system party: remove the scheduled job
+  =ores.marketdata.curve_republish=, and the subscriptions and the routes of the system party to the
+  simulated vendors. Keep the 38 configurations as the catalogue. Change the rule of the production
+  chain page that makes the system party a party like any other. The task
+  [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] holds this.
+- Keep the public fixings and the computed term fixings where they are.
+- Trace the reader of the derived volatility quotes before they move. The same task holds this.
+- Give the super admin the view of the latent market in place of Market health, which then has
+  nothing to state in the system tenant. The tasks of the latent market in the story
+  [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]]
+  hold this.
+
+* See also
+
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]
+- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]

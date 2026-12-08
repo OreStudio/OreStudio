@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-dates-a-schedule-generates
-#+pr: 5502
+#+pr: 5505
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -64,10 +64,13 @@ The work is several pull requests, each a unit that is checked alone.
    generated schedule with its source, its horizon, when it was computed and
    whether it is stale; and =generated_schedule_date=, one row per date.
 2. The mapping from the stored rule text of a schedule row to the columns of
-   the engine, and the runner that reads a batch of trades, calls
+   the engine. It reads a schedule as ORE's =makeSchedule= reads it. A
+   schedule the engine cannot generate is left out and named with a reason,
+   and the other schedules of the batch are still read.
+3. The runner that reads a batch of trades, loads their calendars, calls
    =construct_schedules= and =derive_fixing_dates=, and writes the rows. A
    schedule that passes the calendar horizon is refused at the write.
-3. The triggers that mark rows stale, and the rule arm of
+4. The triggers that mark rows stale, and the rule arm of
    =ores_trading_swap_fixing_days_fn= read from the generated dates.
 
 * Measurements
@@ -108,6 +111,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5505][#5505]] | [trading] Read the rule text of a schedule into engine columns |
 | [[https://github.com/OreStudio/OreStudio/pull/5502][#5502]] | [trading] Add the tables that hold generated schedule dates |
 
 * Review
@@ -121,11 +125,18 @@ via its "Verifies task" field.
 | 5 | Say when =is_regular= is unset | generated_schedule_date model | No change | The model states it: the last date of a schedule, and every fixing date. |
 | 6 | Field-count warning on =generated_schedule= | generated_schedule.hpp | Declined | A warning, not a finding; other entities already pass the ceiling for the same audit columns. |
 | 7 | No repository round-trip test | trading core tests | Accepted, second PR | The runner test writes through the repository. |
+| 8 | PR 5505: a zero rule is refused without a tenor | schedule_rule_mapping.cpp | Kept, pinned | ORE's =makeSchedule= reads the tenor before the rule and fails on an empty one. A test pins the refusal and the header states it. |
+| 9 | PR 5505: no space is trimmed | schedule_rule_mapping.hpp | Kept, stated | ORE's parsers look a text up exactly. The header states it and a test pins it. |
+| 10 | PR 5505: spellings not checked against =ore_renderings.json= | mapping tests | Accepted | Two tests read the file and check every rendering of the conventions and of the date rules. |
+| 11 | PR 5505: sums of periods refused | schedule_rule_mapping.cpp | No change | Recorded as a limit of the task. |
+| 12 | PR 5505: linear scan of calendar codes | schedule_rule_mapping.cpp | Declined | A batch holds few distinct calendars; the scan reads a small contiguous vector. |
+| 13 | PR 5505: public columns on the batch | schedule_rule_mapping.hpp | Declined | The runner reads the columns; one function fills them. |
+| 14 | PR 5505: missing includes | schedule_rule_mapping.cpp | Accepted | Added. |
 |   |                 |      |          |       |
 
 * Result
 
-The task is open: the first of its three pull requests is delivered.
+The task is open: the first of its four pull requests is delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
   with their generated code, wiring and permissions. Nothing writes to them

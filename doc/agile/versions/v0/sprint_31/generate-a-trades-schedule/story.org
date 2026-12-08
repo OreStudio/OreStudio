@@ -130,6 +130,16 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
   generates the schedules of a batch of trades; the save of a trade generates
   nothing.
 
+- *Trading reads the rule text of a schedule itself.* A schedule row holds the
+  spelling its document chose, and the engine takes values, so a mapping in
+  trading core reads the spellings of ORE's parser. The repository already
+  states those spellings once, in =ore_renderings.json=, but the generator of
+  that file writes into a private part of the ORE component, which trading
+  core cannot link. The mapping therefore holds a second table of the
+  spellings of conventions, three rules and the flag, and a test checks each
+  spelling. Trading core links the quant library for the engine, as refdata
+  core does.
+
 * Out of scope
 
 - Schedules of products outside interest rates and FX. The credit rules

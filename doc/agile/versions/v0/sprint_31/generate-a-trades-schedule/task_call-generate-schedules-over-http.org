@@ -8,7 +8,7 @@
 #+filetags: :trading:schedule:http:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/call-generate-schedules-over-http
-#+pr:
+#+pr: 5543
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -82,7 +82,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5543][#5543]] | [trading] Call generate schedules over HTTP, for readable trades only |
 
 * Review
 

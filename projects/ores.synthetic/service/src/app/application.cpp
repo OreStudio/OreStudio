@@ -514,7 +514,10 @@ private:
     }
 
     // Works out the halted nodes and gives them to the generators.
+    // One caller at a time: a request thread and the worker both seal, and the set a later
+    // caller derives must be the one that stays.
     void seal_the_halts() {
+        const std::lock_guard sealing(halts_mu_);
         auto whole = build_graph();
         std::set<std::string> stopped;
         {
@@ -543,6 +546,8 @@ private:
 
     // Each running adapter applies its last demand against the offers as they are now. The lock
     // is taken for one adapter at a time, so a read of the graph does not wait for all of them.
+    // An adapter is found again by its name under the lock, so a list that changed in the gap
+    // is safe.
     void reapply_adapters() {
         std::vector<std::string> names;
         {
@@ -922,6 +927,8 @@ private:
     fixing_offer_inputs fixing_inputs_;
     // Guards the adapters against an operator's stop or start while the worker builds them.
     mutable std::mutex mu_;
+    /// Orders the callers that work out the halted nodes. Taken before nodes_.mu and mu_.
+    std::mutex halts_mu_;
     /// Set by a stop or a start of a node; the worker re-applies the adapters' demand.
     std::atomic<bool> reapply_due_{false};
     std::vector<simulated_adapter> adapters_;

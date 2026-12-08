@@ -6041,7 +6041,7 @@ const pt: SourceCatalogue = {
                     back: 'Saúde do mercado latente',
                     tab: { messages: 'Mensagens' },
                     unknown:
-                        'O gerador não detém nenhuma amostra deste objeto, logo não há verificações a mostrar. Um objeto não declara nenhuma enquanto o seu nó está parado. O seu nó e as suas mensagens estão abaixo.',
+                        'O gerador não detém nenhuma amostra deste objeto, logo não há verificações a mostrar. Um objeto não declara nenhuma enquanto o seu nó está parado, e o gerador guarda uma amostra durante uma hora. O seu nó e as suas mensagens estão abaixo.',
                     health: 'Saúde',
                     healthHint: 'A pior classificação entre as verificações deste objeto.',
                     stateHint: 'Se o gerador executa este objeto agora.',

@@ -149,7 +149,10 @@ test.describe('the latent market, read by a system session', () => {
     test('an object the generator states no sample of keeps the tabs of its node', async ({
         page,
     }) => {
-        await page.goto('/market-data/synthetic/latent/synthetic.latent.no.such.object');
+        // The address asks for a tab such an object does not have, so the first one it has opens.
+        await page.goto(
+            '/market-data/synthetic/latent/synthetic.latent.no.such.object?tab=dashboard',
+        );
         await expect(page.getByText(/holds no sample of this object/)).toBeVisible();
         await expect(page.getByRole('tab', { name: 'Made from' })).toHaveAttribute(
             'aria-selected',

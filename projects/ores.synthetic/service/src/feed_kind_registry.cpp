@@ -114,7 +114,8 @@ auto& registry_lg() {
 /**
  * The rows every surface of one candidates() call is listed and built from, read once. A surface
  * reads whole tables and keeps its own rows, so without this each surface read each table again:
- * six reads to list one surface and three more to build it.
+ * six reads to list one surface and three more to build it. A candidate keeps the rows for its
+ * own life, so a build states the tables as its listing read them; the next listing reads again.
  */
 struct surface_rows final {
     std::map<boost::uuids::uuid, std::vector<ores::synthetic::domain::fx_vol_surface_feed_expiry>>

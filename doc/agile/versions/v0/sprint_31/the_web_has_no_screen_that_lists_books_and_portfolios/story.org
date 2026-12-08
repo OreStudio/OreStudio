@@ -56,6 +56,12 @@ starts it and where it returns.
 
 * Decisions
 
+- 2026-12-08, the owner on the prototype's first drawing: the Portfolios
+  screen has the portfolio tree as well as the flat list. This rules Q1 of the
+  journey: both, not one of the two.
+- 2026-12-08, the owner: the History tab of a book and of a portfolio is the
+  standard history, the shared timeline, and no drawing of its own.
+
 * Out of scope
 
 - The rights on a portfolio. The journey draws them today, and the Access group owns them.

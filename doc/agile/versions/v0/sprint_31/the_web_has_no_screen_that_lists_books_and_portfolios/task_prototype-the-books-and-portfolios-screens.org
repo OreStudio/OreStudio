@@ -28,9 +28,9 @@ The owner reads every state of the three screens as a static page before any cod
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
-| Now          | The prototype draws nineteen states of the four screens, and its design note names the five questions and the three shapes. |
-| Waiting on   | The owner's verdict on Q1 to Q5 and S1 to S3 of the design note. |
-| Next         | Redraw what the owner refuses, record each ruling on the story, then merge. |
+| Now          | The owner walked the first drawing and asked for two corrections: the portfolio tree, and the standard history. Both are drawn, in twenty-three states. |
+| Waiting on   | The owner's look at the redraw, and their ruling on Q2 to Q5, S1, S2 and S4 of the design note. |
+| Next         | Record each ruling on the story, then merge. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -66,9 +66,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| States drawn | 19 | =node evidence/prototype_states.mjs <repo> <out>=, which opens each state and reads its title; output in =evidence/prototype_states_2026-12-08.log= | the commit that adds the prototype |
-| Script errors over the 19 states | 0 | the same run | the same commit |
-| Questions and shapes for the owner | 5 and 3 | the design note | the same commit |
+| States drawn | 23 | =node evidence/prototype_states.mjs <repo> <out>=, which opens each state and reads its title; output in =evidence/prototype_states_2026-12-08.log= | the commit that redraws the tree and the history |
+| Link targets checked against the rail | 848, none outside it | the same run | the same commit |
+| Script errors over the 23 states | 0 | the same run | the same commit |
+| Questions and shapes for the owner | 5 and 4 | the design note | the same commit |
 
 * Notes
 
@@ -83,6 +84,22 @@ Inputs from the journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book a
   portfolio list's filter holds, and whether a list orders by a name on
   another record. The prototype marks a sort or a search that depends on
   either as not yet answered by the server.
+
+Rules of the pipeline's step 2 that the first drawing did not follow, found
+when the owner asked on 2026-12-08:
+
+- The history was a list of the prototype's own invention, not the shared
+  timeline. The runbook warns of this by name. Corrected: the timeline of the
+  [[id:BD492939-118E-4B55-AE5B-300F7A1C3B41][Entity screen specification]], with the revert dialog of RS-HIST-02 and a
+  portfolio's stream that carries its books (RS-HIST-01).
+- The screenshots were read by eye and not against the
+  [[id:21DF0AEE-76FA-4C8B-9C59-A8A490809942][Screen review checklist]]. Corrected: the walk found no icons, a pager
+  with two buttons, no load time under /Refresh/ and one token that differed
+  from the application's; all four are fixed.
+- The journey was not signed off before the prototype started. Its five
+  questions were open at the merge of PR 5527, and the prototype drew the
+  assumed answers. Not corrected: the owner's rulings on the prototype stand
+  in for the sign off, and each is recorded on the journey when given.
 
 * Test Scenarios
 

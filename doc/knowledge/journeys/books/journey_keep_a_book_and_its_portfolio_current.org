@@ -154,6 +154,8 @@ assumes, so the prototype can start, and each is open until the owner rules.
    parent column and the tabs of the portfolio's page. The tree stays in the
    walk. The other answer is one screen that draws the tree, which no rule of
    the standard draws.
+   /Ruled by the owner on 2026-12-08:/ both. The two lists stay, and the
+   Portfolios screen has the tree as a second view.
 2. *May a person write a book outside the walk?* Assumed: yes, /Add/ and /Edit/
    are the standard dialogs, and the walk stays for the person who wants to be
    led. The cost is two paths to one write, and both must take the second
@@ -174,8 +176,10 @@ assumes, so the prototype can start, and each is open until the owner rules.
 
 A static page at =doc/prototypes/books/books-and-portfolios/index.html=, with
 the design note [[id:C9C18AB3-051E-4109-8666-F42ACF6B19A3][Books and portfolios prototype]] beside it. It draws
-nineteen states of the four screens, one for each answer this page assumes,
-and it names what is fake. It carries no verdict yet.
+twenty-three states of the four screens, and it names what is fake. The owner
+ruled on question 1 on 2026-12-08: the Portfolios screen has the tree as well
+as the flat list. The other four questions are drawn as this page assumes and
+carry no ruling yet.
 
 * Entities composed
 

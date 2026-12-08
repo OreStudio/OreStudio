@@ -211,6 +211,12 @@ via its "Verifies task" field.
 | 43 | PR 5522: =create or replace trigger= needs PostgreSQL 14 | - | Confirmed | The generated create files of the schema use the same statement. |
 | 44 | PR 5522: pin the set-based behaviour | trading core tests | Accepted in part | A test saves two legs of three in one statement and pins the mark on each. No case removes a trade: the guard keeps that removal from failing, and no test of this suite removes a trade that has generated rows. |
 | 45 | PR 5522: track the follow-up and the expiry of the exception | this task | Accepted | Plan steps 7 to 9 hold the follow-up. The exception expires on 2027-05-18; the check fails on that day, which is the reminder. |
+| 46 | PR 5535: confirm that the settlement days of a convention are the fixing days | =bus_index_conventions.hpp= | Accepted | ORE constructs the index with the settlement days of its convention (OREData, =indexparser.cpp=). The header says so. |
+| 47 | PR 5535: the whole convention tables are read on each call | =bus_index_conventions.cpp= | Declined | The tables hold a few hundred rows. A filtered request needs a filter by address that refdata does not have. |
+| 48 | PR 5535: say that an exception other than a logic error leaves the function | =fixing_date_generation.hpp= | Accepted | |
+| 49 | PR 5535: =index_of= is a generic name | =fixing_date_generation.cpp= | Accepted | Renamed =position_of=. |
+| 50 | PR 5535: state that period dates are stored when fixing dates are refused | =schedule_generation_service.hpp= | Not changed | The header of the service states it. |
+| 51 | PR 5535: test the paging of the list | =bus_index_conventions.hpp= | Accepted | The loop is =all_pages=, tested with a list longer than a page, one of exact pages and an empty one. The bus call itself is still not run. |
 |   |                 |      |          |       |
 
 * Result

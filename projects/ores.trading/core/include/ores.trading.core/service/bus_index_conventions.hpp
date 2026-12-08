@@ -26,9 +26,11 @@
 #include "ores.trading.core/export.hpp"
 #include "ores.trading.core/service/index_convention_port.hpp"
 #include <cstdint>
+#include <iterator>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace ores::trading::service {
@@ -60,6 +62,28 @@ private:
 };
 
 /**
+ * @brief Every row of a list that answers in pages.
+ *
+ * @p fetch takes an offset and a limit, and answers the rows from the offset,
+ * at most the limit, with the total the list holds. The read stops at a page
+ * shorter than @p page_size and when the rows reach the total.
+ */
+template <typename Row, typename Fetch>
+[[nodiscard]] std::vector<Row> all_pages(std::uint32_t page_size, Fetch&& fetch) {
+    std::vector<Row> all;
+    for (;;) {
+        std::pair<std::vector<Row>, std::uint64_t> page =
+            fetch(static_cast<std::uint32_t>(all.size()), page_size);
+        const auto read = page.first.size();
+        all.insert(all.end(),
+                   std::make_move_iterator(page.first.begin()),
+                   std::make_move_iterator(page.first.end()));
+        if (read < page_size || all.size() >= page.second)
+            return all;
+    }
+}
+
+/**
  * @brief The convention each address names, among @p term and @p overnight.
  *
  * A convention answers the address it states. A convention of an index
@@ -67,6 +91,9 @@ private:
  * family: an address is looked up as it stands, and then with its @c tenor
  * parameter removed. A convention of the party is read before one of the
  * platform under the same address.
+ *
+ * The fixing days of an index are the settlement days of its convention:
+ * ORE constructs the index with them (OREData, indexparser.cpp).
  *
  * The table that holds the convention says how the index fixes: a term
  * convention once per period, an overnight convention daily. The address

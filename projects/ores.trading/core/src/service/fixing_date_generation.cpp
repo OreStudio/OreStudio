@@ -41,10 +41,10 @@ using ores::analytics::quant::service::fixing_rule_columns;
 using ores::analytics::quant::service::max_fixing_lag_days;
 using namespace std::chrono;
 
-/// The index of @p text in @p distinct, added when it is new.
-std::uint32_t index_of(const std::string& text,
-                       std::vector<std::string>& distinct,
-                       std::unordered_map<std::string, std::uint32_t>& known) {
+/// The position of @p text in @p distinct, added when it is new.
+std::uint32_t position_of(const std::string& text,
+                          std::vector<std::string>& distinct,
+                          std::unordered_map<std::string, std::uint32_t>& known) {
     const auto [found, added] =
         known.try_emplace(text, static_cast<std::uint32_t>(distinct.size()));
     if (added)
@@ -123,7 +123,7 @@ generated_fixing_dates generate_fixing_dates(const generated_period_dates& perio
     for (std::size_t row = 0; row < legs.size(); ++row) {
         if (legs[row])
             floating.emplace_back(
-                row, index_of(legs[row]->floating_index_code, addresses, known_addresses));
+                row, position_of(legs[row]->floating_index_code, addresses, known_addresses));
     }
     if (floating.empty())
         return result;
@@ -143,7 +143,7 @@ generated_fixing_dates generate_fixing_dates(const generated_period_dates& perio
             result.refusals.push_back({row, std::move(rule.error())});
             continue;
         }
-        ruled_calendar.push_back(index_of(rule->calendar, expressions, known_expressions));
+        ruled_calendar.push_back(position_of(rule->calendar, expressions, known_expressions));
         ruled.emplace_back(row, std::move(*rule));
     }
 

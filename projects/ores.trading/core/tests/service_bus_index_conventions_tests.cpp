@@ -20,7 +20,9 @@
 #include "ores.trading.core/service/bus_index_conventions.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -28,6 +30,7 @@ namespace {
 using ores::analytics::quant::domain::fixing_observation;
 using ores::refdata::domain::ibor_index_convention;
 using ores::refdata::domain::overnight_index_convention;
+using ores::trading::service::all_pages;
 using ores::trading::service::index_conventions_of;
 
 const std::string index_conventions_family = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR";
@@ -48,6 +51,21 @@ overnight_index_convention index_conventions_overnight(const std::string& addres
     row.fixing_calendar = calendar;
     return row;
 }
+
+/// A list of the given size, and the offsets it was asked from.
+struct index_conventions_paged_list final {
+    std::size_t size;
+    std::vector<std::uint32_t> offsets{};
+
+    std::pair<std::vector<int>, std::uint64_t> operator()(std::uint32_t offset,
+                                                          std::uint32_t limit) {
+        offsets.push_back(offset);
+        std::vector<int> rows;
+        for (std::size_t i = offset; i < size && rows.size() < limit; ++i)
+            rows.push_back(static_cast<int>(i));
+        return {std::move(rows), size};
+    }
+};
 
 } // namespace
 
@@ -126,4 +144,21 @@ TEST_CASE("an_address_no_index_convention_states_has_a_reason", "[service]") {
     CHECK_FALSE(answers[0]);
     CHECK(answers[0].error().find("TIBOR") != std::string::npos);
     CHECK_FALSE(answers[1]);
+}
+
+TEST_CASE("a_paged_list_is_read_until_a_short_page_or_its_total", "[service]") {
+    index_conventions_paged_list longer{25};
+    const auto all = all_pages<int>(10, longer);
+    REQUIRE(all.size() == 25);
+    CHECK(all.front() == 0);
+    CHECK(all.back() == 24);
+    CHECK(longer.offsets == std::vector<std::uint32_t>{0, 10, 20});
+
+    index_conventions_paged_list exact{20};
+    CHECK(all_pages<int>(10, exact).size() == 20);
+    CHECK(exact.offsets == std::vector<std::uint32_t>{0, 10});
+
+    index_conventions_paged_list empty{0};
+    CHECK(all_pages<int>(10, empty).empty());
+    CHECK(empty.offsets == std::vector<std::uint32_t>{0});
 }

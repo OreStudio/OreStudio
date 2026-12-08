@@ -81,7 +81,7 @@ struct generated_fixing_dates final {
  * it is an overnight leg that states a lookback or a rate cutoff, and when
  * the engine refuses it. The engine refuses with a @c std::logic_error; each
  * leg is then derived alone, so that the refusal falls on the leg that
- * caused it.
+ * caused it. Any other exception is a fault and leaves this function.
  *
  * @throws std::invalid_argument if @p legs and the schedules of @p periods
  * differ in number.

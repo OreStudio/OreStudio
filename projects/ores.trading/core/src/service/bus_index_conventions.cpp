@@ -90,11 +90,10 @@ std::vector<Row> list_all(ores::nats::service::client& nats,
                           const std::unordered_map<std::string, std::string>& headers,
                           std::vector<Row> Request::response_type::* rows) {
     const auto& codec = ores::nats::default_wire_codec();
-    std::vector<Row> all;
-    for (;;) {
+    return all_pages<Row>(index_convention_page, [&](std::uint32_t offset, std::uint32_t limit) {
         Request request;
-        request.offset = static_cast<std::uint32_t>(all.size());
-        request.limit = index_convention_page;
+        request.offset = offset;
+        request.limit = limit;
         const auto body = codec.encode(request);
         const auto reply = nats.request_sync(std::string(Request::nats_subject),
                                              std::span<const std::byte>(body.data(), body.size()),
@@ -105,13 +104,8 @@ std::vector<Row> list_all(ores::nats::service::client& nats,
         if (!decoded || decoded->result.outcome != ores::utility::domain::outcome::ok)
             throw std::runtime_error(decoded ? decoded->result.message :
                                                std::string{"the answer cannot be read"});
-        auto& page = (*decoded).*rows;
-        const auto read = page.size();
-        all.insert(
-            all.end(), std::make_move_iterator(page.begin()), std::make_move_iterator(page.end()));
-        if (read < index_convention_page || all.size() >= decoded->total)
-            return all;
-    }
+        return std::pair{std::move((*decoded).*rows), decoded->total};
+    });
 }
 
 } // namespace

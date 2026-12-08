@@ -42,6 +42,7 @@ import {
     DEFAULT_OVERLAY_SETS,
     MAX_OVERLAY_SETS,
     alignOnPillars,
+    byTenor,
     overlayCaption,
     publishedSetsOf,
     quoted,
@@ -264,7 +265,7 @@ function PillarTable({
                     </tr>
                 </thead>
                 <tbody>
-                    {points.map((point) => {
+                    {byTenor(points).map((point) => {
                         const { rate: quotedRate, discount } = quoted(point);
                         return (
                             <tr key={point.oresmd_uri} className="border-b border-line-subtle">

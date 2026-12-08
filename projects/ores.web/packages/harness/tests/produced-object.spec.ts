@@ -86,6 +86,29 @@ test('the Shape tab of an amber curve marks the pillars a measure doubts, and li
     await expect(page.locator('table a[href^="/market-data/fixings?uri="]').first()).toBeVisible();
 });
 
+/** The length of a period tenor in days, near enough to order a ladder. */
+function daysOf(tenor: string): number {
+    const read = /^([0-9]+)([DWMY])$/.exec(tenor);
+    if (read === null) return 0;
+    const unit = { D: 1, W: 7, M: 30, Y: 360 }[read[2] as 'D' | 'W' | 'M' | 'Y'];
+    return Number(read[1]) * unit;
+}
+
+test('the newest set of a curve lists its pillars from the shortest tenor to the longest', async ({
+    page,
+}) => {
+    await openFirstOf(page, '/market-data/published-curves');
+    await page.getByRole('tab', { name: 'Shape', exact: true }).click();
+    const cells = page
+        .locator('aside', { has: page.getByRole('heading', { name: 'The newest set' }) })
+        .locator('tbody tr td:first-child');
+    await expect(cells.first()).toBeVisible({ timeout: 30_000 });
+    const pillars = (await cells.allInnerTexts()).map((text) => text.trim().split(/\s/)[0] ?? '');
+    expect(pillars.length).toBeGreaterThan(1);
+    const lengths = pillars.map(daysOf);
+    expect(lengths).toEqual([...lengths].sort((left, right) => left - right));
+});
+
 test('a value of a curve leads back to the series it was made from', async ({ page }) => {
     await openFirstOf(page, '/market-data/published-curves');
     await page.getByRole('tab', { name: 'Shape', exact: true }).click();

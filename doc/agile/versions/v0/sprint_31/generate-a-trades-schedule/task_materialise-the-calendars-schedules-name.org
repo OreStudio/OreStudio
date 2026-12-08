@@ -8,7 +8,7 @@
 #+filetags: :refdata:calendars:schedule:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/materialise-the-calendars-schedules-name
-#+pr:
+#+pr: 5542
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5542][#5542]] | [refdata] Build the calendars that ORE calendar names stand for |
 
 * Review
 

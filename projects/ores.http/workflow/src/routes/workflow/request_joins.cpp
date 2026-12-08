@@ -80,6 +80,10 @@ std::string label_of(const http_request& req, nats_client& session, const std::s
         for (const auto& identifier : reply.identifiers)
             if (!identifier.id_value.empty())
                 return identifier.id_value;
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::debug)
+            << "The label of trade " << trade_id << " was not read: " << r.message;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::debug)
             << "The label of trade " << trade_id << " was not read: " << e.what();
@@ -87,6 +91,11 @@ std::string label_of(const http_request& req, nats_client& session, const std::s
     return trade_id;
 }
 
+}
+
+void rethrow_session_end(const rr::refusal& r) {
+    if (r.status == http_status::unauthorized)
+        throw r;
 }
 
 /**
@@ -104,6 +113,11 @@ roles_of(const http_request& req, nats_client& session, const std::string& reque
         if (reply.result.outcome != ores::utility::domain::outcome::ok)
             return {};
         return reply.roles;
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::warn)
+            << "The roles of request " << request_id << " were not read: " << r.message;
+        return {};
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::warn)
             << "The roles of request " << request_id << " were not read: " << e.what();
@@ -128,6 +142,11 @@ requesters_of(const http_request& req,
         rr::require_ok(reply.result);
         for (const auto& grant : reply.role_grant_requests)
             requesters.emplace(rr::as_text(grant.request_id), rr::as_text(grant.account_id));
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::warn)
+            << "The accounts of the requests were not read: " << r.message;
+        return requesters;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::warn)
             << "The accounts of the requests were not read: " << e.what();
@@ -162,6 +181,11 @@ std::map<std::string, std::string> usernames_of(const http_request& req,
         rr::require_ok(reply.result);
         for (const auto& account : reply.accounts)
             usernames.emplace(rr::as_text(account.id), account.username);
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::warn)
+            << "The usernames of the accounts were not read: " << r.message;
+        return usernames;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::warn)
             << "The usernames of the accounts were not read: " << e.what();
@@ -192,6 +216,11 @@ decisions_of(const http_request& req,
                 continue;
             decisions.insert_or_assign(key, decision);
         }
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::warn)
+            << "The decisions on the requests were not read: " << r.message;
+        return decisions;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::warn)
             << "The decisions on the requests were not read: " << e.what();
@@ -221,6 +250,11 @@ subjects_of_page(const http_request& req,
         for (const auto& link : reply.trade_authorisation_requests)
             links.emplace_back(rr::as_text(link.request_id),
                                std::pair{rr::as_text(link.trade_id), link.trade_version});
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::warn)
+            << "The trades of a page of requests were not read: " << r.message;
+        return by_request;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::warn)
             << "The trades of a page of requests were not read: " << e.what();
@@ -248,6 +282,10 @@ subjects_of_page(const http_request& req,
                 if (!identifier.id_value.empty() && !labels.contains(trade_id))
                     labels.emplace(trade_id, identifier.id_value);
             }
+        } catch (const rr::refusal& r) {
+            rethrow_session_end(r);
+            ORES_LOG_SEV(join_lg(), ores::logging::warn)
+                << "The labels of a page of trades were not read: " << r.message;
         } catch (const std::exception& e) {
             ORES_LOG_SEV(join_lg(), ores::logging::warn)
                 << "The labels of a page of trades were not read: " << e.what();
@@ -293,6 +331,11 @@ parts_of(const http_request& req, nats_client& session, const std::string& reque
         if (reply.result.outcome != ores::utility::domain::outcome::ok)
             return {};
         return reply.parts;
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::warn)
+            << "The parts of request " << request_id << " were not read: " << r.message;
+        return {};
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::warn)
             << "The parts of request " << request_id << " were not read: " << e.what();
@@ -319,6 +362,11 @@ subjects_of(const http_request& req, nats_client& session, const std::string& re
             const auto trade_id = rr::as_text(link.trade_id);
             subjects.push_back({trade_id, link.trade_version, label_of(req, session, trade_id)});
         }
+    } catch (const rr::refusal& r) {
+        rethrow_session_end(r);
+        ORES_LOG_SEV(join_lg(), ores::logging::warn)
+            << "The trades of request " << request_id << " were not read: " << r.message;
+        return subjects;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(join_lg(), ores::logging::warn)
             << "The trades of request " << request_id << " were not read: " << e.what();

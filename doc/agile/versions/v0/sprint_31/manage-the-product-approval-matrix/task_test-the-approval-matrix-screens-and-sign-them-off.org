@@ -8,7 +8,7 @@
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
 #+branch: feature/test-the-approval-matrix-screens
-#+pr: 5524
+#+pr: 5525
 #+created: 2026-11-25
 #+updated: 2026-11-25
 #+environment: jolly_knuth
@@ -115,6 +115,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5525][#5525]] | [agile] Close the approval matrix test task and its story |
 | [[https://github.com/OreStudio/OreStudio/pull/5524][#5524]] | [agile] Blame the private instant reader in the assistant panel |
 | [[https://github.com/OreStudio/OreStudio/pull/5523][#5523]] | [web] Draw both yes columns of a book's product types as badges |
 | [[https://github.com/OreStudio/OreStudio/pull/5504][#5504]] | [agile] Test the approval matrix screens, by the agent's run |

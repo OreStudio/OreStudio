@@ -39,6 +39,7 @@ A person's conversations with the assistant belong to the server. A reload resto
 - A turn is settled by a writer thread, never on the io thread, and a client that leaves ends the turn as stopped.
 - The model is given the newest whole exchanges within a byte budget, and the answer says how many it left out.
 - A person lists, restores and deletes their conversations.
+- The panel of ores.web lists, opens and deletes the conversations, in the three locales, and its context line states the exchanges the history window left out.
 
 * Plan
 

@@ -19,7 +19,14 @@
  *
  */
 
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+    useCallback,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ReactNode,
+    type RefObject,
+} from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink } from 'react-router';
 import type { Account, MyParty, SessionMode } from '@ores/wire-protocol/browser';
@@ -34,6 +41,7 @@ import { useDismiss } from '../ui/useDismiss.js';
 import { useHeld } from '../access/holds.js';
 import { displayName } from '../access/names.js';
 import { NotificationBell } from '../inbox/NotificationBell.js';
+import { AssistantPanel, pageConversation, useAssistant } from '../assistant/AssistantPanel.js';
 import { AccessNotice } from '../shell/AccessNotice.js';
 import { SetupReportNotice } from '../shell/SetupReport.js';
 import { MENU, modeKey, offered } from '../shell/areas.js';
@@ -142,10 +150,13 @@ export function AppShell({
     const { theme } = useTheme();
     const page = typeof window === 'undefined' ? undefined : window.location;
     const menu = MENU.filter((item) => offered(item, holds));
+    const assistant = useAssistant(`${username}\u0000${partyId ?? ''}`);
+    const header = useRef<HTMLElement>(null);
+    const belowHeader = useVisibleBottom(header, assistant.open);
 
     return (
         <div className="flex min-h-full flex-col bg-bg-primary">
-            <header className="border-b border-line">
+            <header ref={header} className="border-b border-line">
                 <div className="flex items-center gap-3 px-5 py-4">
                     <Link to="/" className="flex items-center gap-3">
                         <img src={headerMark} alt="" className="h-7 w-auto" />
@@ -216,6 +227,19 @@ export function AppShell({
                         <ServerSwitch compact />
                         <ThemeToggle />
                         <LanguageMenu />
+                        <button
+                            type="button"
+                            aria-expanded={assistant.open}
+                            className={`rounded-md px-2 py-1 text-xs hover:text-ink ${
+                                assistant.open ? 'bg-surface-overlay text-ink' : 'text-ink-muted'
+                            }`}
+                            data-testid="assistant-toggle"
+                            onClick={() => {
+                                pageConversation.setOpen(!assistant.open);
+                            }}
+                        >
+                            {t('assistant.open')}
+                        </button>
                         <NotificationBell />
                         <AccountMenu
                             username={username}
@@ -238,22 +262,73 @@ export function AppShell({
              * different ones, and both bounds are the public shell's so a
              * screen looks the same either side of the door.
              */}
-            <main className="min-w-0 flex-1 overflow-y-auto px-5 py-8">
-                <div className={`mx-auto w-full ${SHELL_WIDTHS[width]}`}>
-                    <AccessNotice />
-                    <ApprovalsModeNotice />
-                    <SetupReportNotice />
-                    {children}
-                </div>
-            </main>
-            <VersionFooter
-                serverVersion={serverVersion}
-                environment={environment}
-                tenantName={tenantName}
-                partyName={partyName}
-            />
+            <div
+                className={`flex min-w-0 flex-1 flex-col ${assistant.open ? 'lg:pr-[26rem]' : ''}`}
+            >
+                <main className="min-w-0 flex-1 overflow-y-auto px-5 py-8">
+                    <div className={`mx-auto w-full ${SHELL_WIDTHS[width]}`}>
+                        <AccessNotice />
+                        <ApprovalsModeNotice />
+                        <SetupReportNotice />
+                        {children}
+                    </div>
+                </main>
+                <VersionFooter
+                    serverVersion={serverVersion}
+                    environment={environment}
+                    tenantName={tenantName}
+                    partyName={partyName}
+                />
+            </div>
+            {/*
+             * The assistant holds the right edge of the window under the
+             * header, and the screen gives it that room on a wide display, so
+             * a person reads the screen and the answer together. On a narrow
+             * display there is no room for both, and it lies over the screen.
+             * The header keeps its whole width either way: its menu does not
+             * fit in less.
+             */}
+            {assistant.open && (
+                <aside
+                    className="fixed right-0 bottom-0 z-40 w-full max-w-md border-l border-line bg-bg-primary p-4 shadow-xl lg:w-[26rem] lg:shadow-none"
+                    style={{ top: belowHeader }}
+                >
+                    <AssistantPanel
+                        view={assistant}
+                        onClose={() => {
+                            pageConversation.setOpen(false);
+                        }}
+                    />
+                </aside>
+            )}
         </div>
     );
+}
+
+/**
+ * How far below the top of the window the bottom of @p element is, and zero
+ * once it scrolled out of sight. The page scrolls under a fixed panel, so the
+ * panel asks this to start where the header ends and to take the whole height
+ * once the header is gone. It is measured only while @p active.
+ */
+function useVisibleBottom(element: RefObject<HTMLElement | null>, active: boolean): number {
+    const [bottom, setBottom] = useState(0);
+    useLayoutEffect(() => {
+        if (!active) {
+            return undefined;
+        }
+        const measure = (): void => {
+            setBottom(Math.max(0, element.current?.getBoundingClientRect().bottom ?? 0));
+        };
+        measure();
+        window.addEventListener('scroll', measure, { passive: true });
+        window.addEventListener('resize', measure);
+        return () => {
+            window.removeEventListener('scroll', measure);
+            window.removeEventListener('resize', measure);
+        };
+    }, [element, active]);
+    return bottom;
 }
 
 /**

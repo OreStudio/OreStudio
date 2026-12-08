@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: B6798614-DC36-4611-994D-AD4FAA25B32A
+:END:
+#+title: Task: State what a tenant wants in its health
+#+description: Market health counts every object of a tenant, so objects the tenant does not care about show as no health and hide the ones that matter. Let a tenant state up front which objects are of interest, and leave every other object out of the counts, the rings and the lists of health.
+#+type: task
+#+level: s1
+#+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A tenant states which produced objects are of interest to it, and Market health counts only those, so that no health means a fault and not an object nobody wants.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- A tenant states its interest up front, and the statement is stored.
+- An object outside the interest of the tenant is in no count, no ring and no list of health.
+- The screen states how many objects are left out, and opens them.
+- An object of interest with no grade still shows, and says why it has none.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

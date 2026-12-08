@@ -164,6 +164,8 @@ TENANT_002 ores_iam_run_token_issues_tbl
 TENANT_002 ores_iam_agent_token_issues_tbl
 TENANT_002 ores_iam_agent_calls_tbl
 TENANT_002 ores_iam_agent_held_writes_tbl
+TENANT_002 ores_iam_assistant_conversations_tbl
+TENANT_002 ores_iam_assistant_turns_tbl
 TENANT_002 ores_telemetry_logs_tbl
 TENANT_002 ores_compute_grid_samples_tbl
 TENANT_002 ores_compute_node_samples_tbl
@@ -566,6 +568,8 @@ RLS_002 ores_iam_agent_calls_tbl
 # person approves; party_id records which party the agent acted in, and only
 # ores.http writes it, in the write's own tenant.
 RLS_002 ores_iam_agent_held_writes_tbl
+RLS_002 ores_iam_assistant_conversations_tbl
+RLS_002 ores_iam_assistant_turns_tbl
 
 # MQ messages and archive — access is controlled by queue ownership (which
 # queue a message belongs to), not by party_id. Custom queue-based policies

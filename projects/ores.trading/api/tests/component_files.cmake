@@ -333,6 +333,7 @@ set(files
     "return_type_protocol_codec_roundtrip_tests.cpp"
     "risk_participation_agreement_instrument_codec_roundtrip_tests.cpp"
     "risk_participation_agreement_instrument_protocol_codec_roundtrip_tests.cpp"
+    "schedule_generation_protocol_codec_roundtrip_tests.cpp"
     "script_calibration_codec_roundtrip_tests.cpp"
     "script_calibration_protocol_codec_roundtrip_tests.cpp"
     "script_calibration_strike_codec_roundtrip_tests.cpp"

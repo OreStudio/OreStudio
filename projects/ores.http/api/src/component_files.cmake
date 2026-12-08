@@ -22,6 +22,7 @@
 set(files
     "assistant/answer.cpp"
     "assistant/llama.cpp"
+    "assistant/turn.cpp"
     "domain/catalogue_rules.cpp"
     "domain/http_request.cpp"
     "domain/http_response.cpp"
@@ -60,6 +61,7 @@ set(files
 set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/answer.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/llama.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/assistant/turn.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/awaitable_body_source.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/bearer_exchange.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/domain/body_sink.hpp"

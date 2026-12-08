@@ -206,6 +206,47 @@ TEST_CASE("a joint calendar refuses members of different horizons", "[business_d
     CHECK_THROWS_AS(business_day_mask::joint({}), std::invalid_argument);
 }
 
+TEST_CASE("a mask rebuilt from its words answers as the mask they came from",
+          "[business_day_mask]") {
+    const auto calendars = three_quantlib_calendars();
+    const auto mask = business_day_mask::from_calendar(calendars, target_mask_index, whole);
+    const std::vector<std::uint64_t> words(mask.words().begin(), mask.words().end());
+
+    const auto rebuilt = business_day_mask::from_words(whole, words);
+
+    CHECK(rebuilt.horizon() == whole);
+    std::size_t disagreements = 0;
+    for (const auto d : every_day_of(whole)) {
+        if (rebuilt.is_business_day(d) != mask.is_business_day(d))
+            ++disagreements;
+    }
+    CHECK(disagreements == 0);
+    const auto christmas = sys_days{year{2026} / December / 25};
+    CHECK(rebuilt.next_business_day(christmas) == mask.next_business_day(christmas));
+}
+
+TEST_CASE("a mask refuses words that do not fit its horizon", "[business_day_mask]") {
+    const auto calendars = three_quantlib_calendars();
+    const auto mask = business_day_mask::from_calendar(calendars, target_mask_index, whole);
+    const std::vector<std::uint64_t> words(mask.words().begin(), mask.words().end());
+
+    auto short_by_one = words;
+    short_by_one.pop_back();
+    CHECK_THROWS_AS(business_day_mask::from_words(whole, short_by_one), std::invalid_argument);
+
+    auto long_by_one = words;
+    long_by_one.push_back(0);
+    CHECK_THROWS_AS(business_day_mask::from_words(whole, long_by_one), std::invalid_argument);
+
+    // Ten days fill ten bits of one word; the eleventh bit is past the horizon.
+    const date_horizon ten_days{whole.first, whole.first + days{9}};
+    CHECK_NOTHROW(business_day_mask::from_words(ten_days, {0x3FF}));
+    CHECK_THROWS_AS(business_day_mask::from_words(ten_days, {0x7FF}), std::invalid_argument);
+
+    const date_horizon backwards{whole.last, whole.first};
+    CHECK_THROWS_AS(business_day_mask::from_words(backwards, words), std::invalid_argument);
+}
+
 TEST_CASE("a batch adjusted against a mask matches the single-date arithmetic for every "
           "convention",
           "[business_day_mask][adjust]") {

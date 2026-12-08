@@ -86,6 +86,95 @@ test('the Shape tab of an amber curve marks the pillars a measure doubts, and li
     await expect(page.locator('table a[href^="/market-data/fixings?uri="]').first()).toBeVisible();
 });
 
+/** The length of a period tenor in days, near enough to order a ladder. */
+function daysOf(tenor: string): number {
+    const read = /^([0-9]+)([DWMY])$/.exec(tenor);
+    if (read === null) return 0;
+    const unit = { D: 1, W: 7, M: 30, Y: 360 }[read[2] as 'D' | 'W' | 'M' | 'Y'];
+    return Number(read[1]) * unit;
+}
+
+test('the newest set of a curve lists its pillars from the shortest tenor to the longest', async ({
+    page,
+}) => {
+    await openFirstOf(page, '/market-data/published-curves');
+    await page.getByRole('tab', { name: 'Shape', exact: true }).click();
+    const cells = page
+        .locator('aside', { has: page.getByRole('heading', { name: 'The newest set' }) })
+        .locator('tbody tr td:first-child');
+    await expect(cells.first()).toBeVisible({ timeout: 30_000 });
+    const pillars = (await cells.allInnerTexts()).map((text) => text.trim().split(/\s/)[0] ?? '');
+    expect(pillars.length).toBeGreaterThan(1);
+    const lengths = pillars.map(daysOf);
+    expect(lengths).toEqual([...lengths].sort((left, right) => left - right));
+});
+
+test('a value of a curve leads back to the series it was made from', async ({ page }) => {
+    await openFirstOf(page, '/market-data/published-curves');
+    await page.getByRole('tab', { name: 'Shape', exact: true }).click();
+    await page.locator('table a[href^="/market-data/fixings?uri="]').first().click();
+    await expect(page.getByRole('heading', { name: 'Made from' })).toBeVisible({
+        timeout: 30_000,
+    });
+    const source = page
+        .locator('section', { has: page.getByRole('heading', { name: 'Made from' }) })
+        .locator('a[href^="/market-data/fixings?uri="]')
+        .first();
+    await expect(source).toBeVisible();
+    const made = page.url();
+    await source.click();
+    await expect(page).not.toHaveURL(made);
+    await expect(page.getByRole('heading', { name: 'Made from' })).toBeVisible({
+        timeout: 30_000,
+    });
+});
+
+test('a series of swaption volatility names the derived source that makes it and what it reads', async ({
+    page,
+}) => {
+    const uri = 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol';
+    await page.goto(`/market-data/fixings?uri=${encodeURIComponent(uri)}`);
+    const generator = page.locator('section', {
+        has: page.getByRole('heading', { name: 'Generator', exact: true }),
+    });
+    await expect(generator).toBeVisible({ timeout: 30_000 });
+    await expect(generator.getByText('Derived source')).toBeVisible();
+    await expect(generator.getByText('Term fixing').first()).toBeVisible();
+    await expect(generator.getByText('Curve process').first()).toBeVisible();
+    await expect(generator.getByText(/^(Running|Stopped|Starved|Failing)$/).first()).toBeVisible();
+    await generator.locator('a[href^="/market-data/fixings?uri="]').first().click();
+    await expect(page.getByRole('heading', { name: 'Made from' })).toBeVisible({
+        timeout: 30_000,
+    });
+});
+
+test('a vendor series of FX option volatility names the view that makes it, with its state', async ({
+    page,
+}) => {
+    const uri = 'oresmd://fx/AUD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD';
+    await page.goto(`/market-data/fixings?uri=${encodeURIComponent(uri)}&provider=ice`);
+    const generator = page.locator('section', {
+        has: page.getByRole('heading', { name: 'Generator', exact: true }),
+    });
+    await expect(generator).toBeVisible({ timeout: 30_000 });
+    // A tenant reads the view and its source. The latent surface the view reads is the
+    // installation's own, so the graph leaves it out of a tenant's read.
+    await expect(generator.getByText('synthetic.ice.fx.fx_option.audusd')).toBeVisible();
+    await expect(generator.getByText(/^(Running|Stopped|Starved|Failing)$/).first()).toBeVisible();
+});
+
+for (const list of [
+    '/market-data/published-curves',
+    '/market-data/published-surfaces',
+    '/market-data/published-ir-surfaces',
+]) {
+    test(`the list at ${list} draws a small plot in a line`, async ({ page }) => {
+        await page.goto(list);
+        const plot = page.getByRole('table').locator('svg[role="img"] polyline').first();
+        await expect(plot).toBeVisible({ timeout: 30_000 });
+    });
+}
+
 test('an address that names the Points tab of a curve opens its Shape tab', async ({ page }) => {
     await openFirstOf(page, '/market-data/published-curves');
     const address = new URL(page.url());

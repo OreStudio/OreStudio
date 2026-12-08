@@ -46,6 +46,8 @@
 #include "ores.trading.core/repository/bond_leg_mapper.hpp"
 #include "ores.trading.core/repository/bond_leg_rate_entity.hpp"
 #include "ores.trading.core/repository/bond_leg_rate_mapper.hpp"
+#include "ores.trading.core/repository/generated_schedule_date_entity.hpp"
+#include "ores.trading.core/repository/generated_schedule_date_mapper.hpp"
 #include "ores.trading.core/repository/instrument_option_entity.hpp"
 #include "ores.trading.core/repository/instrument_option_exercise_fee_entity.hpp"
 #include "ores.trading.core/repository/instrument_option_exercise_fee_mapper.hpp"
@@ -375,6 +377,31 @@ read_schedule_dates_by_trade_ids(const context& ctx, const std::vector<std::stri
         [](const auto& entities) { return instrument_schedule_date_mapper::map(entities); },
         lg(),
         "Reading instrument schedule dates by instrument ids.");
+}
+
+std::vector<domain::generated_schedule_date>
+read_generated_schedule_dates_by_trade_ids(const context& ctx,
+                                           const std::vector<std::string>& trade_ids) {
+    if (trade_ids.empty())
+        return {};
+    static constexpr auto max = db_timestamp::max();
+    const auto tid = ctx.tenant_id().to_string();
+    const auto query = query_builder::read<std::vector<generated_schedule_date_entity>> |
+                       query_builder::where("tenant_id"_c == tid && "trade_id"_c.in(trade_ids) &&
+                                            "valid_to"_c == max) |
+                       query_builder::order_by("trade_id"_c,
+                                               "owner_role"_c,
+                                               "owner_number"_c,
+                                               "generated_kind"_c,
+                                               "sequence_number"_c);
+
+    return query_builder::execute_read_query<generated_schedule_date_entity,
+                                             domain::generated_schedule_date>(
+        ctx,
+        query,
+        [](const auto& entities) { return generated_schedule_date_mapper::map(entities); },
+        lg(),
+        "Reading generated schedule dates by trade ids.");
 }
 
 std::vector<domain::instrument_option>

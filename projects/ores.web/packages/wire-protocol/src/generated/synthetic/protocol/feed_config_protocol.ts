@@ -231,7 +231,7 @@ export interface ListSimulatedSourcesResponse {
 export interface FeedGraphNode {
     /** @brief The node's name: a source's catalogue name, or a feed's or a view's scheme name. */
     name: string;
-    /** @brief What sort of node it is: source, upstream, latent or view. */
+    /** @brief What sort of node it is: source, upstream, latent, view, derived or stored. */
     kind: string;
     /** @brief The provider whose notation its ticks use, or latent for a latent surface. */
     provider_code: string;
@@ -239,7 +239,10 @@ export interface FeedGraphNode {
     feed_config_id: string;
     /** @brief Its state: running, stopped, starved or failing. */
     state: string;
-    /** @brief Why it is in that state; empty when it runs. */
+    /**
+     * @brief Why it is in that state. Empty when it runs, but for a derived source that waits
+     * for the values of a currency, which says so.
+     */
     reason: string;
     /** @brief For a starved node, the name of the input that starved it. */
     cause: string;
@@ -253,7 +256,10 @@ export interface FeedGraphEdge {
     node: string;
     /** @brief The name of the input node. */
     input: string;
-    /** @brief What the input is to the node: source, spot, base_curve, quote_curve or surface. */
+    /**
+     * @brief What the input is to the node: source, spot, base_curve, quote_curve, surface,
+     * curve, term_fixing or curve_process.
+     */
     role: string;
 }
 
@@ -266,6 +272,13 @@ export interface FeedGraphEdge {
 export interface GetFeedGraphRequest {
     /** @brief The node to centre on; empty for the whole graph. */
     node_name: string;
+    /**
+     * @brief The address of a stored series, read when no node is named: the answer is centred on
+     * the node that makes the series, and is empty when no node of the graph makes it.
+     */
+    series_uri: string;
+    /** @brief The provider that publishes the series the address names. */
+    provider_code: string;
 }
 
 /**
@@ -278,6 +291,8 @@ export interface GetFeedGraphResponse {
     nodes: FeedGraphNode[];
     /** @brief The edges, in node then input order. */
     edges: FeedGraphEdge[];
+    /** @brief The node the answer is centred on; empty for the whole graph or when none was found. */
+    node_name: string;
 }
 
 /**

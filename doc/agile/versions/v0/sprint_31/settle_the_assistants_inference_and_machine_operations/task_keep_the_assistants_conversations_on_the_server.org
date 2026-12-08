@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :agent:llm:http:sql:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/keep-the-assistants-conversations-on-the-server
+#+pr: 5518
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
-#+updated: 2026-12-07
+#+updated: 2026-12-08
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ A person's conversations with the assistant belong to the server. A reload resto
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-07                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-08                               |
 
 * Acceptance
 
@@ -39,12 +39,19 @@ A person's conversations with the assistant belong to the server. A reload resto
 - A turn is settled by a writer thread, never on the io thread, and a client that leaves ends the turn as stopped.
 - The model is given the newest whole exchanges within a byte budget, and the answer says how many it left out.
 - A person lists, restores and deletes their conversations.
+- The panel of ores.web lists, opens and deletes the conversations, in the three locales, and its context line states the exchanges the history window left out.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The data shape comes first: a conversation, owned by a tenant, an account and the party the account acts for, and its exchanges, each with a place, the events its stream sent and a status of =streaming=, =done=, =failed=, =stopped= or =cut=.
+
+1. *Storage.* Two internal entities of =ores.iam=, modelled as the agent call log and the held writes are: plain tables, a text =tenant_id= column that begins the key and is isolated by a row policy, and a hand-written store, =assistant_conversation_store=. Every read of the store filters by the three owner columns, and every write goes through a generated repository after a read that checks the owner. The store implements an interface, =assistant_conversations=, so that the routes are tested without a database.
+2. *History.* Pure functions in =ores.http.api/assistant=, copied from compass: the window of the newest whole exchanges (at most eight, within a byte budget), the budget a context leaves after the question and the answer's cap, the neutralised citations of a stored answer, and the search of a follow-up without content words by the question before it.
+3. *Settling a turn.* The stream hands its writes to a =turn_sink=. The =turn_writer= is the one thread that stores them; its queue is bounded, and a snapshot replaces a waiting snapshot of the same exchange, so a slow store costs snapshots and never the record that settles. The exchange settles itself as =stopped= when it is destroyed unsettled, which is what a client that leaves causes.
+4. *Routes.* Create, list, show and delete a conversation, and ask in one. =POST /api/assistant/answer= goes: its only caller, the panel, moves to the conversation route in the same change.
+5. *Panel.* The store of the panel asks in a conversation the gateway keeps, opening it with the first question; a list restores and deletes conversations; the context line states the exchanges the history left out, from the =done= event.
+
+One decision differs from compass. Compass settles every exchange left =streaming= as =cut= when its one server starts. ORE may run several gateways, and one gateway cannot tell another's live stream from a dead one, so no process settles another's exchange: a read states an exchange that streamed without a change for fifteen minutes as =cut=.
 
 * Measurements
 
@@ -58,9 +65,25 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Unit tests of the gateway and of =ores.iam= | 5 programs pass | =ctest --test-dir build/output/linux-clang-release-ninja -R "ores.http.(api¦core¦server).tests¦ores.iam.(core¦api).tests"= (¦ stands for the bar) | working tree on 1f6b1aae79 |
+| Web tests | 3176 pass in 254 files | =npm run test --workspace @ores/web= | working tree on 1f6b1aae79 |
+| Browser check of the panel, on the deployed bundle | 2 of 2 pass | =npx playwright test tests/assistant.spec.ts= | working tree on 1f6b1aae79 |
+| Proof on the live gateway and model | every line as expected | =evidence/assistant_conversation_proof.py=, output in =evidence/assistant_conversation_proof.txt= | working tree on 1f6b1aae79 |
+| Prompt of a follow-up with one earlier exchange | 499 tokens, against 373 for the first question; history of 532 bytes | the same proof | working tree on 1f6b1aae79 |
 
 * Notes
+
+- A client that leaves cancels the read from the model server, and the stream took the cancelled read for a failure of that server. The exchange was then stored as =failed=. The test of a leaving client caught it; the exchange now settles as =stopped= whenever its stream was told to leave.
+- A question asked as the answer before it ends raced the writer thread: the second run of the proof asked "and why?" before the first answer was stored, and the model read no history. A question now waits, at most two seconds, for the writes before it to be stored. A test with a slow store covers it.
+- The ratchet refused four things, and each was changed and not excused. The writer thread uses the portable thread type and no =std::jthread=. The store writes through the two generated repositories; only its reads are SQL. The primary key of each table begins with =tenant_id=. The stream's inner struct keeps what it was asked with and where it is stored in two types of their own.
+- The stop of the writer thread is requested under its mutex, so it cannot fall between the thread's check and its wait.
+- A person who deletes a conversation and asks in it at the same moment, from two sessions, can leave its rows behind: the delete and the question are each several statements. The conversation can then be deleted again.
+- Two questions asked at once in one conversation may take the same place. The unique index on the place refuses the second, which then fails. One person holds one stream on a gateway, so this needs two gateways or two sessions.
+- A session acts for one party. The proof therefore signs in a second time to act for another party.
+- The new source files changed the grouping of the unity build of =ores.iam.core=, which showed that =account_operations_service.hpp= used =database::context= without its header. The header now includes it.
+- The two tables were added to the running database with their create scripts, the two policies and the grants a fresh database gives. Nothing was deleted.
+- A reload starts the panel empty; the person opens a conversation from the list. Whether the panel should reopen the last conversation by itself is a product decision left open.
+- The conversations the proofs and the browser check left in the database were not deleted.
 
 * Test Scenarios
 
@@ -77,12 +100,32 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5518][#5518]] | [http,iam,web] Keep the assistant's conversations on the server |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =ask()= blocks the io thread with its wait and its database calls | assistant_routes.cpp | Kept | A route handler runs on the worker pool: =http_session.cpp= hands it to =workers_->run=, and =http_server.cpp= always makes the pool. |
+| 2 | =droppedTurns= can wrap below zero when the count and the exchanges, read apart, disagree | assistant_routes.cpp | Fixed | The count is clamped. |
+| 3 | The turn model says a leftover =streaming= row is settled when the service starts; no sweep exists | ores.iam.assistant_turn.org | Fixed | The text now says what happens: the row stays, and a read states it as =cut= after fifteen minutes. |
+| 4 | The fifteen-minute rule can state a live stream as =cut= | assistant_conversation_store | Kept | A stream fails after ten minutes without a line from the model, so a live one cannot be unchanged for fifteen. The model's text now says so. |
+| 5 | =begin_turn= reads, then rewrites the conversation row; one update statement would be simpler | assistant_conversation_store.cpp | Kept | The entity-writes check refuses a raw update of an entity table; the write goes through the repository. The collision of two questions is in the Notes. |
+| 6 | =remove()= is not one statement; a question asked during a delete can leave rows | assistant_conversation_store.cpp | Kept | The same check refuses a raw delete. It needs one person deleting and asking at once from two sessions; recorded in the Notes. |
+| 7 | The unique index omits =tenant_id= | ores.iam.assistant_turn.org | Fixed | Both indexes of the turns begin with =tenant_id=. |
+| 8 | The row policies are not proven apart from the store's filter; no native reader of pt and fr | - | Kept | Both are stated as limits in the Result. |
+| 9 | The places are keyed by the subject alone | assistant_routes.cpp | Kept | The subject is the account's id, a uuid, which is unique across tenants. |
+| 10 | The list has a limit of 200 and no paging | assistant_conversation_store | Kept | Accepted for now. |
 
 * Result
+
+The gateway keeps each conversation with the assistant for its tenant, its person and the party the person acts for. The panel of ores.web asks in a conversation, and lists, restores and deletes conversations in the three locales.
+
+- *Ownership.* On the live gateway another person of the tenant, the owner acting for another party, and an administrator of another tenant each got 404 on show, ask and delete, and none listed the conversation. The owner then deleted it, and no row of it remained.
+- *Settling.* The stream hands its writes to one writer thread. A client that left after three tokens ended its exchange as =stopped=, with the answer the client had read.
+- *History.* A follow-up without content words, "and why?", was searched with the question before it, and the model read one earlier exchange of 532 bytes. The unit tests cover the window of eight exchanges, the byte budget and the count of exchanges left out, which the =done= event states.
+- *Panel.* The browser check asks a question, reloads the page, finds the conversation in the list, restores it with its sources and its context line, and deletes it.
+
+=POST /api/assistant/answer= is gone; a question is asked at =POST /api/assistant/conversations/{conversation}/answer=.
+
+Not proven: the row policies alone, apart from the store's own filters, because every statement of the store also states the tenant. No native speaker read the Portuguese and French strings. The full gate was not run; the checks above are the relevant ones.

@@ -23,6 +23,7 @@
 #include "ores.marketdata.api/messaging/produced_object_operation_protocol.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/produced_object_reader.hpp"
+#include "ores.marketdata.service/app/series_source_reader.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
@@ -89,6 +90,38 @@ public:
         list_produced_objects_response resp;
         try {
             resp = ores::marketdata::service::app::list_produced_objects(*req_ctx, *req, readable);
+        } catch (const std::exception& e) {
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief The sources of one series, for a caller that may read the series.
+     */
+    void sources(ores::nats::message msg) {
+        using namespace ores::logging;
+        using namespace ores::service::messaging;
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(produced_object_operations_handler_lg(), msg);
+        auto req_ctx = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!req_ctx) {
+            error_reply(nats_, msg, req_ctx.error());
+            return;
+        }
+        if (!has_permission(*req_ctx, "marketdata::market_series:read")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+        const auto req = decode<list_series_sources_request>(msg);
+        if (!req) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        list_series_sources_response resp;
+        try {
+            resp = ores::marketdata::service::app::list_series_sources(*req_ctx, *req);
         } catch (const std::exception& e) {
             resp.success = false;
             resp.message = e.what();

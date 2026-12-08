@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 3C15628B-9129-4C33-B85F-4454D5B42D75
+:END:
+#+title: Build with compass at its default job count
+#+description: Build C++ targets with compass build, never with a direct cmake --build.
+#+type: memory
+#+memory_subtype: feedback
+#+level: cross
+#+filetags: :build:compass:memory:feedback:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+Build C++ targets with ./compass.sh build followed by the target names, at its default job count. Do not run cmake --build directly, and do not pass -j.
+
+*Why:* On 2026-12-08 the owner stopped a direct cmake --build of the trading tests: it ran ninja at full parallelism and overloaded a machine that other sessions share. compass build takes a build-lock slot and uses -j3.
+
+*How to apply:* Every C++ build in every session. Run compass build as a background job, alone in its Bash call, and read the log file it reports. Running a built test binary is not a build and stays direct.

@@ -21,6 +21,7 @@
 #define ORES_HTTP_API_ASSISTANT_LLAMA_HPP
 
 #include "ores.http.api/assistant/answer.hpp"
+#include "ores.http.api/assistant/turn.hpp"
 #include "ores.http.api/domain/awaitable_body_source.hpp"
 #include "ores.http.api/export.hpp"
 #include <boost/asio/any_io_executor.hpp>
@@ -28,6 +29,8 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace ores::http::assistant {
 
@@ -80,6 +83,9 @@ struct server_status final {
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT boost::asio::awaitable<server_status> status_of(settings s);
 
+/// A model's name as people are told it: the file of its path, without the directories.
+[[nodiscard]] ORES_HTTP_API_EXPORT std::string file_name(std::string_view path);
+
 /// A place among the streams the service answers at once, given back when let go.
 using stream_slot = std::shared_ptr<void>;
 
@@ -93,6 +99,19 @@ struct answer_options final {
     std::chrono::milliseconds heartbeat = std::chrono::seconds(15);
     /// Held for as long as the stream lives.
     stream_slot slot;
+    /// The conversation's earlier exchanges that the prompt holds, oldest first.
+    std::vector<prior_exchange> history;
+    /// What the history took, which the last event states.
+    history_usage usage;
+    /**
+     * Where the exchange is stored, when it belongs to a conversation: every
+     * @c snapshot_every a snapshot of the answer, and one record when it ends.
+     * A client that leaves ends the exchange as stopped.
+     */
+    std::shared_ptr<turn_sink> sink;
+    std::string tenant_id;
+    std::string turn;
+    std::chrono::milliseconds snapshot_every = std::chrono::seconds(2);
 };
 
 /**

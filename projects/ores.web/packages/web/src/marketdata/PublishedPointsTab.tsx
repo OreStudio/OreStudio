@@ -42,6 +42,7 @@ import {
     DEFAULT_OVERLAY_SETS,
     MAX_OVERLAY_SETS,
     alignOnPillars,
+    byTenor,
     overlayCaption,
     publishedSetsOf,
     quoted,
@@ -165,7 +166,9 @@ export function PublishedPointsTab({
                     </p>
                 )}
             </section>
-            {newest !== undefined && <PillarTable points={newest.points} marks={marks} />}
+            {newest !== undefined && (
+                <PillarTable points={newest.points} seriesUri={newest.series_uri} marks={marks} />
+            )}
         </div>
     );
 }
@@ -230,9 +233,12 @@ function ChartOf({
 /** The newest set's pillars: the value, the other side it implies, and when it was observed. */
 function PillarTable({
     points,
+    seriesUri,
     marks,
 }: {
     readonly points: readonly PublishedCurvePoint[];
+    /** The address of the series the set is stored in, which opens its page. */
+    readonly seriesUri: string;
     readonly marks: CellMarks;
 }): ReactNode {
     const { t, language } = useTranslation();
@@ -259,7 +265,7 @@ function PillarTable({
                     </tr>
                 </thead>
                 <tbody>
-                    {points.map((point) => {
+                    {byTenor(points).map((point) => {
                         const { rate: quotedRate, discount } = quoted(point);
                         return (
                             <tr key={point.oresmd_uri} className="border-b border-line-subtle">
@@ -270,11 +276,11 @@ function PillarTable({
                                 <td className="py-1 font-mono">
                                     {quotedRate === undefined ? (
                                         '—'
-                                    ) : point.oresmd_uri === '' ? (
+                                    ) : seriesUri === '' ? (
                                         rate(quotedRate)
                                     ) : (
                                         <Link
-                                            to={fixingSeriesPath(point.oresmd_uri)}
+                                            to={fixingSeriesPath(seriesUri)}
                                             title={t('marketdata.readiness.openSeries')}
                                             className="text-accent hover:text-accent-bright"
                                         >

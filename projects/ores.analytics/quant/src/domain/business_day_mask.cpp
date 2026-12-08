@@ -93,6 +93,20 @@ business_day_mask business_day_mask::joint(std::span<const business_day_mask> me
     return business_day_mask{horizon, std::move(words)};
 }
 
+business_day_mask business_day_mask::from_words(date_horizon horizon,
+                                                std::vector<std::uint64_t> words) {
+    if (horizon.last < horizon.first)
+        throw std::invalid_argument("A calendar horizon cannot end before it starts");
+
+    const auto day_count = horizon.day_count();
+    if (words.size() != (day_count + word_bits - 1) / word_bits)
+        throw std::invalid_argument("The words of a calendar mask do not fit its horizon");
+    if (const auto used = day_count % word_bits; used != 0 && (words.back() >> used) != 0)
+        throw std::invalid_argument("A calendar mask has a day past its horizon");
+
+    return business_day_mask{horizon, std::move(words)};
+}
+
 sys_days business_day_mask::next_business_day(sys_days date) const {
     const auto bit = offset_of(date);
     auto word = bit / word_bits;

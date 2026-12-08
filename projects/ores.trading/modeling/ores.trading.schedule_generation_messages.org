@@ -1,0 +1,148 @@
+:PROPERTIES:
+:ID: 7C1E5B0A-3F4D-4E86-9B27-6A0D4C8E2F13
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.trading.schedule_generation_messages
+#+description: Codegen operation model for the command that generates and stores the schedules of a batch of trades, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: trading
+#+subcomponent: api
+#+entity_singular: schedule_generation
+#+namespace: ores::trading::messaging
+#+brief: Schedule generation protocol messages.
+#+filetags: :model:operation:trading:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+The command that generates the schedules of a batch of trades.
+
+A trade states the schedule of a leg as rules. The schedule engine expands
+the rules into dates, and the trading service stores them as generated
+schedules. Nothing generates them when a trade is saved: a caller asks for
+the trades it wants, in a batch, and asks again when the stored rows are
+stale. It is a command, not a row: no entity backs it, and its messages are
+message-only. The rows it writes are read through the generated schedule
+entities.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#include <cstdint>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** schedule_generation_refusal
+
+#+begin_src cpp :name comment
+/**
+ * @brief One leg whose schedule was not generated, and why.
+ *
+ * What an earlier run stored for the leg stays, marked stale.
+ */
+#+end_src
+
+*** trade_id
+:PROPERTIES:
+:cpp_type: boost::uuids::uuid
+:END:
+
+*** owner_role
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The kind of owner the leg is, as the stated schedule names it.
+
+*** owner_number
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+The number of the leg within the trade.
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+What stopped the generation, in words a person reads.
+
+** generate_schedules_request
+:PROPERTIES:
+:subject: trading.v1.ops.generate_schedules
+:response: generate_schedules_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Generates and stores the period dates of the swap legs of a batch
+ * of trades.
+ *
+ * The run of a batch is one transaction. A leg generated before is replaced.
+ * A leg that cannot be generated is named in the response with a reason, and
+ * the other legs are still written. The calendars are read as the caller.
+ *
+ * A request holds at most 1,000 trades.
+ */
+#+end_src
+
+*** trade_ids
+:PROPERTIES:
+:cpp_type: std::vector<boost::uuids::uuid>
+:END:
+
+The trades whose schedules to generate.
+
+** generate_schedules_response
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+True when the run completed, with or without refusals.
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** schedules_written
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** dates_written
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** dates_retired
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+The dates of an earlier, longer run that this run retired.
+
+*** schedules_marked_stale
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+The schedules of an earlier run that this run marked stale, because it
+refused their leg.
+
+*** refusals
+:PROPERTIES:
+:cpp_type: std::vector<schedule_generation_refusal>
+:END:

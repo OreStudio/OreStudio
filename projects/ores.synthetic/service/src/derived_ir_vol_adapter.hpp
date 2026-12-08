@@ -97,6 +97,38 @@ public:
     void start();
     void stop();
 
+    /// The name the catalogue gives the source.
+    [[nodiscard]] const std::string& source_name() const {
+        return source_name_;
+    }
+
+    /// The provider whose notation the source's quotes use.
+    [[nodiscard]] const std::string& provider_code() const {
+        return provider_code_;
+    }
+
+    /// Why the source serves nothing, or an empty text when it serves. Safe from any thread.
+    [[nodiscard]] std::string diagnostic() const {
+        if (!ready_.load(std::memory_order_acquire))
+            return "It has not read its universe from the catalogue.";
+        if (!announced_.load(std::memory_order_acquire))
+            return "The market data service has not accepted its announce.";
+        return {};
+    }
+
+    /// What the source reads from the store, as the last listing of the store gave it.
+    struct store_inputs final {
+        std::vector<feed::derived_ir_term_source> terms;
+        /// The currencies that wait for a government curve the store does not hold, by curve.
+        std::vector<std::pair<std::string, std::string>> waiting;
+    };
+
+    /// The term fixing series the source reads and the currencies that wait. Safe from any thread.
+    [[nodiscard]] store_inputs inputs() const {
+        const std::lock_guard lock(terms_.shared_mu);
+        return terms_.shared;
+    }
+
 private:
     using term_series = feed::derived_ir_term_source;
 
@@ -134,6 +166,9 @@ private:
         std::vector<term_series> series;
         /// Whether a currency found no term series, so the next refresh lists the store again.
         bool missing = false;
+        /// A copy of what the last listing selected, which a thread other than the loop reads.
+        mutable std::mutex shared_mu;
+        store_inputs shared;
     };
     term_list terms_;
     /// Touched by the loop alone, but for its universe, which is set once before ready_.

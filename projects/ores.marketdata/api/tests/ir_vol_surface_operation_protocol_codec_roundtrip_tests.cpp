@@ -99,6 +99,12 @@ TEST_CASE("ores::marketdata::messaging::published_ir_vol_surface", "[codec][roun
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::published_ir_vol_surface>();
 }
 
+TEST_CASE("ores::marketdata::messaging::published_ir_vol_surface_shape",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::published_ir_vol_surface_shape>();
+}
+
 TEST_CASE("ores::marketdata::messaging::list_published_ir_vol_surfaces_request",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<

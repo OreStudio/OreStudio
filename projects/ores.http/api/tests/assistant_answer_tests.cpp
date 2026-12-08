@@ -19,6 +19,7 @@
  */
 #include "ores.http.api/assistant/answer.hpp"
 #include <boost/json.hpp>
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <map>
@@ -167,4 +168,98 @@ TEST_CASE("the_passages_event_names_each_operation_and_the_searches", "[assistan
     CHECK(data.at("retrievalMs").to_number<int>() == 3);
     CHECK(data.at("passages").as_array().front().as_object().at("tool").as_string() ==
           "list_currencies");
+}
+
+TEST_CASE("a_follow_up_without_content_words_searches_with_the_last_question", "[assistant]") {
+    assistant_catalogue catalogue;
+    catalogue.answers["list currencies"] = {0};
+
+    const auto follow_up =
+        assistant::retrieve("and why?", catalogue.search(), "How do I list currencies?");
+    REQUIRE(follow_up.passages.size() == 1);
+    CHECK(follow_up.passages[0].tool == "list_currencies");
+
+    catalogue.asked.clear();
+    catalogue.answers["countries"] = {2};
+    const auto own = assistant::retrieve(
+        "What about the countries?", catalogue.search(), "How do I list currencies?");
+    REQUIRE(own.passages.size() == 1);
+    CHECK(own.passages[0].tool == "list_countries");
+    CHECK_FALSE(std::ranges::contains(catalogue.asked, std::string("list currencies")));
+}
+
+TEST_CASE("a_stored_answers_citations_do_not_count_in_a_later_exchange", "[assistant]") {
+    CHECK(assistant::neutralise_citations("Use it [1]. Or these [2, 7]. A list [a] stays.") ==
+          "Use it [cited earlier]. Or these [cited earlier]. A list [a] stays.");
+}
+
+TEST_CASE("the_history_is_the_newest_whole_exchanges_that_fit", "[assistant]") {
+    const std::vector<assistant::prior_exchange> turns{{"first?", "one [1]"},
+                                                       {"unanswered?", ""},
+                                                       {"second?", std::string(40, 'b')},
+                                                       {"third?", std::string(40, 'c')}};
+
+    const auto all = assistant::history_window(turns);
+    REQUIRE(all.size() == 3);
+    CHECK(all[0] == assistant::prior_exchange{"first?", "one [cited earlier]"});
+    CHECK(all[2].question == "third?");
+    CHECK(assistant::history_bytes(all) == 6 + 19 + 7 + 40 + 6 + 40);
+
+    const auto two = assistant::history_window(turns, 2);
+    REQUIRE(two.size() == 2);
+    CHECK(two[0].question == "second?");
+
+    // The third exchange takes 46 bytes and the second 47, so 92 bytes hold one whole exchange.
+    const auto tight = assistant::history_window(turns, 8, 92);
+    REQUIRE(tight.size() == 1);
+    CHECK(tight[0].question == "third?");
+    CHECK(assistant::history_window(turns, 8, 93).size() == 2);
+    CHECK(assistant::history_window(turns, 8, 45).empty());
+    CHECK(assistant::history_window(turns, 8, 0).empty());
+}
+
+TEST_CASE("the_history_takes_what_the_question_and_the_answer_leave_of_the_context",
+          "[assistant]") {
+    const auto cap = assistant::answer_token_cap;
+    CHECK(assistant::history_budget(cap, 0) == 0);
+    CHECK(assistant::history_budget(cap + 1000, 4000 - 1024) == 0);
+    CHECK(assistant::history_budget(cap + 1000, 2000, 1000) == 1000);
+    CHECK(assistant::history_budget(65536, 5000) == assistant::history_byte_ceiling);
+}
+
+TEST_CASE("the_prompt_gives_the_earlier_exchanges_between_the_rules_and_the_question",
+          "[assistant]") {
+    assistant_catalogue catalogue;
+    catalogue.answers["list currencies"] = {0};
+    const auto found = assistant::retrieve("list currencies", catalogue.search());
+    const std::vector<assistant::prior_exchange> history{{"What is first?", "This [2]."}};
+
+    const auto asked = assistant::prompt_for("list currencies", found.passages, history);
+    REQUIRE(asked.history.size() == 2);
+    CHECK(asked.history[0].role == "user");
+    CHECK(asked.history[0].content == "What is first?");
+    CHECK(asked.history[1].role == "assistant");
+    CHECK(asked.history[1].content == "This [cited earlier].");
+
+    const auto messages =
+        boost::json::parse(assistant::chat_body(asked)).as_object().at("messages").as_array();
+    REQUIRE(messages.size() == 4);
+    CHECK(messages[0].as_object().at("role").as_string() == "system");
+    CHECK(messages[1].as_object().at("content").as_string() == "What is first?");
+    CHECK(messages[2].as_object().at("role").as_string() == "assistant");
+    CHECK_THAT(std::string(messages[3].as_object().at("content").as_string()),
+               ContainsSubstring("Question: list currencies"));
+
+    const auto nothing = assistant::prompt_for("and then?", {}, history);
+    CHECK_THAT(nothing.system, ContainsSubstring("If the conversation above already answers"));
+    CHECK_THAT(assistant::prompt_for("and then?", {}).system,
+               !ContainsSubstring("conversation above"));
+}
+
+TEST_CASE("a_conversation_is_named_by_its_first_question_cut_at_a_word", "[assistant]") {
+    CHECK(assistant::title_of("  How do I list currencies?\nAnd more.") ==
+          "How do I list currencies?");
+    const auto title = assistant::title_of(std::string(30, 'a') + " " + std::string(70, 'b'));
+    CHECK(title == std::string(30, 'a') + " …");
+    CHECK(assistant::title_of(" \n ").empty());
 }

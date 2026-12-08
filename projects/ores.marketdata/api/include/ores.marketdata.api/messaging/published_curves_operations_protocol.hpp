@@ -108,6 +108,21 @@ struct published_curve_set {
 };
 
 /**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the value of each
+ * pillar, in the order of the tenors.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+struct published_curve_shape {
+    std::string publish_id;
+    std::vector<double> values;
+
+    friend bool operator==(const published_curve_shape&, const published_curve_shape&) = default;
+};
+
+/**
  * @brief The published sets of the tenant, newest first, and the candidates.
  *
  * A reader sees the sets in use by default. A candidate is a set nobody has
@@ -153,6 +168,10 @@ struct list_published_curves_request {
  */
 struct list_published_curves_response {
     std::vector<published_curve_set> sets;
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    std::vector<published_curve_shape> shapes;
     std::uint32_t total = 0;
     bool success = false;
     std::string message;
@@ -386,6 +405,21 @@ struct withdraw_curve_response {
 }
 
 /**
+ * @brief The members of published_curve_shape, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<published_curve_shape>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"publish_id", &published_curve_shape::publish_id},
+        ::ores::utility::codec::field{"values", &published_curve_shape::values},
+    };
+}
+
+/**
  * @brief The members of list_published_curves_request, named as the wire names them and in the
  * order the type declares them.
  *
@@ -426,6 +460,7 @@ struct withdraw_curve_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<list_published_curves_response>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"sets", &list_published_curves_response::sets},
+        ::ores::utility::codec::field{"shapes", &list_published_curves_response::shapes},
         ::ores::utility::codec::field{"total", &list_published_curves_response::total},
         ::ores::utility::codec::field{"success", &list_published_curves_response::success},
         ::ores::utility::codec::field{"message", &list_published_curves_response::message},
@@ -566,6 +601,16 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::publi
     static ores::marketdata::messaging::published_curve_set read_json(std::string_view text);
     static std::string write_msgpack(const ores::marketdata::messaging::published_curve_set& v);
     static ores::marketdata::messaging::published_curve_set
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::published_curve_shape> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::published_curve_shape& v);
+    static ores::marketdata::messaging::published_curve_shape read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::published_curve_shape& v);
+    static ores::marketdata::messaging::published_curve_shape
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

@@ -65,6 +65,7 @@
 #include "ores.iam.api/service/auth_session_service.hpp"
 #include "ores.iam.client/client/service_token_provider.hpp"
 #include "ores.iam.core/repository/agent_call_log.hpp"
+#include "ores.iam.core/repository/assistant_conversation_store.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.nats/service/client.hpp"
@@ -417,12 +418,41 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
      * they name one set of operations. Its own routes are registered after the
      * catalogue is built: the assistant does not name itself.
      */
+    const auto assistant_conversations =
+        std::make_shared<const iam::repository::assistant_conversation_store>(ctx);
+    /*
+     * A stream settles its exchange on the io thread, where a database call
+     * would stall every connection; the writer's own thread makes the call.
+     */
+    const std::shared_ptr<http::assistant::turn_sink> assistant_turns =
+        std::make_shared<http::assistant::turn_writer>(
+            [assistant_conversations](const http::assistant::turn_write& w) {
+                if (!w.end) {
+                    assistant_conversations->save_partial(w.tenant_id, w.turn, w.answer, w.thought);
+                    return;
+                }
+                const bool failed = *w.end == http::assistant::turn_end::failed;
+                assistant_conversations->finish(
+                    w.tenant_id,
+                    w.turn,
+                    http::assistant::to_string(*w.end),
+                    w.answer,
+                    w.thought,
+                    *w.end == http::assistant::turn_end::done ? w.event : std::string{},
+                    failed ? w.event : std::string{});
+            },
+            [](const std::string& turn, const std::string& why) {
+                ORES_LOG_SEV(lg(), warn)
+                    << "An exchange of the assistant was not stored: " << turn << ": " << why;
+            });
     routes::assistant_routes assistant_answers(
         http::assistant::settings{.host = cfg.assistant_host,
                                   .port = cfg.assistant_port,
                                   .model = cfg.assistant_model,
                                   .context_tokens = cfg.assistant_context_tokens},
-        operations);
+        operations,
+        assistant_conversations,
+        assistant_turns);
     assistant_answers.register_routes(router, registry);
 
     // A client that MCP refuses finds ORE's own sign-in from what these publish.

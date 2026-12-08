@@ -197,6 +197,37 @@ test.describe('the market, read by a tenant', () => {
     });
 });
 
+test('the Provider tab opens on all providers, and the box narrows it to one', async ({ page }) => {
+    await page.goto('/market-data/synthetic?tab=provider');
+    const box = page.getByRole('combobox', { name: 'Provider' });
+    await expect(box).toHaveValue('');
+    const header = page.locator('thead');
+    await expect(header.getByText('Provider', { exact: true })).toBeVisible();
+    await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 30_000 });
+
+    await box.selectOption('bloomberg');
+    await expect(page).toHaveURL(/provider=bloomberg/);
+    await expect(header.getByText('Provider', { exact: true })).toHaveCount(0);
+});
+
+test('the Provider tab names the kind of each feed, and narrows to the volatility views', async ({
+    page,
+}) => {
+    await page.goto('/market-data/synthetic?tab=provider');
+    const header = page.locator('thead');
+    await expect(header.getByText('Kind', { exact: true })).toBeVisible();
+    const counts = page.getByRole('list', { name: 'Feeds by kind' });
+    await expect(counts.getByText(/^Volatility view\s+[1-9]\d*$/)).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole('combobox', { name: 'Kind' }).selectOption('fx_vol_view');
+    await expect(page).toHaveURL(/kind=fx_vol_view/);
+    const rows = page.locator('tbody tr');
+    await expect(rows.first()).toBeVisible({ timeout: 30_000 });
+    const kinds = await rows.locator('td:nth-child(3)').allTextContents();
+    expect(kinds.length).toBeGreaterThan(0);
+    expect(new Set(kinds)).toEqual(new Set(['Volatility view']));
+});
+
 test.describe('the market, as the system administrator', () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 

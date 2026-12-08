@@ -22,9 +22,11 @@
  * pgTAP tests for the tenant a registration lands in.
  *
  * Only one tenant of an installation receives registrations, because the store
- * admits one marked row and no more. Provisioning a tenant nominates it, and the
- * nomination takes the mark away from the tenant that held it, because the
+ * admits one marked row and no more. The super administrator nominates it, and
+ * the nomination takes the mark away from the tenant that held it, because the
  * tenant somebody has just created is the one a stranger should join.
+ * Provisioning a tenant does not nominate: see
+ * iam_tenant_provision_contract_test.sql.
  *
  * The tests nominate tenants that this database already holds, so the assertions
  * about a second nomination need two active tenants and skip without them.

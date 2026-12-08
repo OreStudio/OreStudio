@@ -283,4 +283,69 @@ wire_traits<ores::marketdata::messaging::list_produced_objects_response>::read_m
     return object::read_msgpack<ores::marketdata::messaging::list_produced_objects_response>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::series_source>::write_json(
+    const ores::marketdata::messaging::series_source& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::series_source
+wire_traits<ores::marketdata::messaging::series_source>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::series_source>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::series_source>::write_msgpack(
+    const ores::marketdata::messaging::series_source& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::series_source
+wire_traits<ores::marketdata::messaging::series_source>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::series_source>(data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::list_series_sources_request>::write_json(
+    const ores::marketdata::messaging::list_series_sources_request& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::list_series_sources_request
+wire_traits<ores::marketdata::messaging::list_series_sources_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::list_series_sources_request>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::list_series_sources_request>::write_msgpack(
+    const ores::marketdata::messaging::list_series_sources_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::list_series_sources_request
+wire_traits<ores::marketdata::messaging::list_series_sources_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::list_series_sources_request>(data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::list_series_sources_response>::write_json(
+    const ores::marketdata::messaging::list_series_sources_response& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::list_series_sources_response
+wire_traits<ores::marketdata::messaging::list_series_sources_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::list_series_sources_response>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::list_series_sources_response>::write_msgpack(
+    const ores::marketdata::messaging::list_series_sources_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::list_series_sources_response
+wire_traits<ores::marketdata::messaging::list_series_sources_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::list_series_sources_response>(data);
+}
+
 }

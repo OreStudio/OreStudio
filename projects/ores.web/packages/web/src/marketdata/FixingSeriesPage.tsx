@@ -48,6 +48,8 @@ import {
 } from '../ui/Primitives.js';
 import { LineChart, SERIES_COLOURS } from './LineChart.js';
 import { methodOf } from './derivationKind.js';
+import { SeriesGenerator } from './seriesGenerator.js';
+import { SeriesSources } from './seriesSources.js';
 
 /** The most values the table lists; the count states the rest. */
 const LATEST = 100;
@@ -190,6 +192,7 @@ export function FixingSeriesPage(): ReactNode {
     const [params] = useSearchParams();
     const uri = params.get('uri') ?? '';
     const label = params.get('label') ?? '';
+    const provider = params.get('provider') ?? '';
     /*
      * The page states the item, not the shape of the page: a reader arrives
      * from a list that named the item, so the name they clicked is the name the
@@ -199,8 +202,8 @@ export function FixingSeriesPage(): ReactNode {
     const item = label !== '' ? label : uri;
     const isFixing = uri.includes('type=fixing');
     const query = useQuery({
-        queryKey: ['fixing-series', uri],
-        queryFn: () => api.fixingSeries(uri),
+        queryKey: provider === '' ? ['fixing-series', uri] : ['fixing-series', uri, provider],
+        queryFn: () => api.fixingSeries(uri, provider),
         enabled: uri !== '',
     });
     const trail =
@@ -367,6 +370,16 @@ export function FixingSeriesPage(): ReactNode {
                         )}
                     </section>
                     <StateDay uri={uri} />
+                    <SeriesSources
+                        sources={data.sources}
+                        asOf={data.sources_as_of}
+                        read={data.sources_read}
+                        derived={data.series.derivation_kind !== 'OBSERVED'}
+                    />
+                    <SeriesGenerator
+                        uri={data.series.oresmd_uri}
+                        provider={data.series.provider_code}
+                    />
                     <section className="card space-y-3 p-6">
                         <h2 className="text-sm font-medium">
                             {t('marketdata.fixingSeries.provenance')}

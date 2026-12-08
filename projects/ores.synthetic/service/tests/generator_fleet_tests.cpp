@@ -240,7 +240,7 @@ TEST_CASE("a stop by source name reaches a demanded run and a manual one alike",
     generator_fleet fleet;
     generator_runner runner([] { return std::vector{offer_of("EUR/USD", "synthetic.eurusd")}; },
                             &fleet.running_names());
-    fleet.attach(runner);
+    const auto held = fleet.attach(runner);
 
     runner.apply({pair_id("EUR/USD")});
     CHECK(fleet.start_manual("config-1", feed_named("synthetic.manual")));
@@ -253,8 +253,39 @@ TEST_CASE("a stop by source name reaches a demanded run and a manual one alike",
     // The next demand starts the demanded feed again: a stop is not a config change.
     runner.apply({pair_id("EUR/USD")});
     CHECK(fleet.running_source_names() == std::vector<std::string>{"synthetic.eurusd"});
+}
 
-    fleet.detach(runner);
+TEST_CASE("a runner whose hold ended is read no more", "[generator_fleet]") {
+    generator_fleet fleet;
+    {
+        generator_runner runner([] { return std::vector{offer_of("EUR/USD", "synthetic.eurusd")}; },
+                                &fleet.running_names());
+        const auto held = fleet.attach(runner);
+        runner.apply({pair_id("EUR/USD")});
+        REQUIRE(fleet.running_feeds().size() == 1);
+        runner.stop_all();
+    }
+
+    CHECK(fleet.running_feeds().empty());
+    CHECK(fleet.stop_source("synthetic.eurusd") == 0);
+}
+
+TEST_CASE("a hold that replaces another gives the first runner back", "[generator_fleet]") {
+    generator_fleet fleet;
+    generator_runner second([] { return std::vector{offer_of("GBP/USD", "synthetic.gbpusd")}; },
+                            &fleet.running_names());
+    generator_fleet::attachment held;
+    {
+        generator_runner first([] { return std::vector{offer_of("EUR/USD", "synthetic.eurusd")}; },
+                               &fleet.running_names());
+        held = fleet.attach(first);
+        held = fleet.attach(second);
+    }
+    second.apply({pair_id("GBP/USD")});
+
+    const auto feeds = fleet.running_feeds();
+    REQUIRE(feeds.size() == 1);
+    CHECK(feeds.front().source_name == "synthetic.gbpusd");
 }
 
 TEST_CASE("a generator whose start threw is built again by the next demand", "[generator_fleet]") {

@@ -257,6 +257,24 @@ export interface ServerPage {
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 
+/** The shape of one row of a list of published sets, as the list answer carries it. */
+const publishedShapeSchema = z.object({
+    publish_id: z.string().default(''),
+    values: z.array(z.number()).default([]),
+});
+
+/**
+ * Each row with the shape the answer carries for it. The shapes travel beside
+ * the rows, so a row with no shape keeps an empty one and draws no plot.
+ */
+function withShapes<Row extends { readonly publish_id: string }>(
+    rows: readonly Row[],
+    shapes: readonly z.infer<typeof publishedShapeSchema>[],
+): (Row & { readonly shape: readonly number[] })[] {
+    const held = new Map(shapes.map((one) => [one.publish_id, one.values]));
+    return rows.map((row) => ({ ...row, shape: held.get(row.publish_id) ?? [] }));
+}
+
 /**
  * One pillar of a published set.
  *
@@ -313,6 +331,12 @@ const publishedCurveSetSchema = z.object({
     superseded_by_request_id: z.string().default(''),
     superseded_as_of: nullableWireTimestampSchema,
     points: z.array(publishedCurvePointSchema).default([]),
+    /**
+     * The value of each pillar in the order of the tenors, for the small plot of
+     * a line of the list. The wire carries it beside the rows and the client
+     * joins it here.
+     */
+    shape: z.array(z.number()).default([]),
 });
 
 const fxForwardCurveSourceSchema = z.object({
@@ -593,6 +617,11 @@ const publishedSurfaceSchema = z.object({
     max_abs_error: z.number().default(0),
     pillars_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
+    shape: z.array(z.number()).default([]),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
     published_at: wireTimestampSchema,
@@ -675,6 +704,11 @@ const publishedIrSurfaceSchema = z.object({
     max_cell_error: z.number().default(0),
     cells_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
+    shape: z.array(z.number()).default([]),
     missing_cell_count: z.int().nonnegative().default(0),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
@@ -841,6 +875,8 @@ export type FeedGraphNode = z.infer<typeof feedGraphNodeSchema>;
 export const feedGraphSchema = z.object({
     nodes: z.array(feedGraphNodeSchema).default([]),
     edges: z.array(z.object({ node: z.string(), input: z.string(), role: z.string() })).default([]),
+    /** The node the read is centred on; empty for the whole graph or when none was found. */
+    node: z.string().default(''),
 });
 export type FeedGraph = z.infer<typeof feedGraphSchema>;
 
@@ -1500,6 +1536,8 @@ export interface FeedFilter {
     readonly folder?: string;
     readonly provider?: string;
     readonly assetClass?: string;
+    /** A feed kind, as the feed list names it: fx_spot, ir_curve, fx_vol_surface or fx_vol_view. */
+    readonly kind?: string;
     readonly state?: 'all' | 'started' | 'stopped';
     /** Only the feeds that are enabled, start on their own, and are not running. */
     readonly shouldRun?: boolean;
@@ -1518,6 +1556,7 @@ function filterQuery(filter: FeedFilter): URLSearchParams {
         ['folder', filter.folder],
         ['provider', filter.provider],
         ['assetClass', filter.assetClass],
+        ['kind', filter.kind],
         ['state', filter.state],
         ['search', filter.search],
     ];
@@ -1537,6 +1576,7 @@ function selectionBody(selection: FeedSelection): Record<string, unknown> {
         folder: selection.folder ?? '',
         provider: selection.provider ?? '',
         assetClass: selection.assetClass ?? '',
+        kind: selection.kind ?? '',
         state: selection.state ?? '',
         shouldRun: selection.shouldRun ?? false,
         search: selection.search ?? '',
@@ -3184,6 +3224,18 @@ export const api = {
     },
 
     /**
+     * The synthetic feed graph around the node that makes one stored series, named by its
+     * address and its provider. The answer names that node, and is empty when no node of the
+     * graph makes the series.
+     */
+    async feedGraphOfSeries(uri: string, provider: string): Promise<FeedGraph> {
+        const query = `series=${encodeURIComponent(uri)}&provider=${encodeURIComponent(provider)}`;
+        return feedGraphSchema.parse(
+            await request(`/api/synthetic/feed-graph?${query}`, { method: 'GET' }),
+        );
+    },
+
+    /**
      * Stops a feed node, a simulated source or a vendor view, until someone starts it, with the
      * person's reason.
      */
@@ -3364,9 +3416,13 @@ export const api = {
         ).series;
     },
 
-    /** One stored item, named by its oresmd URI. */
-    async fixingSeries(uri: string): Promise<FixingSeries> {
+    /**
+     * One stored item, named by its oresmd URI. Several providers publish a series of one
+     * address: a provider names which, and none answers the first the store lists.
+     */
+    async fixingSeries(uri: string, provider = ''): Promise<FixingSeries> {
         const query = new URLSearchParams({ uri });
+        if (provider !== '') query.set('provider', provider);
         return fixingSeriesSchema.parse(
             await request(`/api/marketdata/fixing-series?${query.toString()}`, { method: 'GET' }),
         );
@@ -4215,6 +4271,7 @@ export const api = {
         const answer = z
             .object({
                 sets: z.array(publishedCurveSetSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4236,7 +4293,7 @@ export const api = {
                     }),
                 }),
             );
-        return { sets: answer.sets, total: answer.total };
+        return { sets: withShapes(answer.sets, answer.shapes), total: answer.total };
     },
 
     /**
@@ -4311,9 +4368,10 @@ export const api = {
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedSurface[]; readonly total: number }> {
-        return z
+        const answer = z
             .object({
                 surfaces: z.array(publishedSurfaceSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4331,6 +4389,7 @@ export const api = {
                     }),
                 }),
             );
+        return { surfaces: withShapes(answer.surfaces, answer.shapes), total: answer.total };
     },
 
     /** One blueprint's published surface at an as-of, with its grid. */
@@ -4371,9 +4430,10 @@ export const api = {
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedIrSurface[]; readonly total: number }> {
-        return z
+        const answer = z
             .object({
                 surfaces: z.array(publishedIrSurfaceSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4391,6 +4451,7 @@ export const api = {
                     }),
                 }),
             );
+        return { surfaces: withShapes(answer.surfaces, answer.shapes), total: answer.total };
     },
 
     /**
@@ -6154,6 +6215,18 @@ const partyFixingRaisedSchema = z.object({
 export type PartyFixing = z.infer<typeof partyFixingSchema>;
 export type PartyFixingRaised = z.infer<typeof partyFixingRaisedSchema>;
 
+/**
+ * One series a derived series was made from: a step of the trace of a quote.
+ */
+const fixingSeriesSourceSchema = z.object({
+    series_id: z.string(),
+    oresmd_uri: z.string().default(''),
+    provider_code: z.string().default(''),
+    derivation_kind: z.string().default('OBSERVED'),
+    points: z.number().default(0),
+});
+export type FixingSeriesSource = z.infer<typeof fixingSeriesSourceSchema>;
+
 const fixingSeriesSchema = z.object({
     series: z
         .object({
@@ -6187,6 +6260,11 @@ const fixingSeriesSchema = z.object({
             }),
         )
         .default([]),
+    /** The series the last set of points of a derived series was made from. */
+    sources: z.array(fixingSeriesSourceSchema).default([]),
+    sources_as_of: z.string().nullable().default(null),
+    /** False when the read of the sources failed, so an empty list is not an answer. */
+    sources_read: z.boolean().default(true),
 });
 
 /** One stored item, named by its oresmd URI: the series, its fixings and the feeds that carry it. */

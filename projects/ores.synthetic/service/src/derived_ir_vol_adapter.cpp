@@ -168,6 +168,10 @@ bool derived_ir_vol_adapter::load_term_series(
                                  << " fixings of " << ccy << ", which the store does not hold yet";
     terms_.series = selection.sources;
     terms_.missing = false;
+    {
+        const std::lock_guard lock(terms_.shared_mu);
+        terms_.shared = {.terms = selection.sources, .waiting = selection.waiting};
+    }
     return true;
 }
 
@@ -247,19 +251,11 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
 std::expected<qm::short_rate_projection, std::string>
 derived_ir_vol_adapter::model_of(const std::string& ccy) {
     namespace repo = ores::synthetic::repository;
-    // The curve that discounts the currency runs the process its rates move by: the one that
-    // starts with the service, or any that can, the first by id where two tie.
-    std::vector<ores::synthetic::domain::ir_curve_generation_config> curves;
-    for (auto& cfg : repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_))
-        if (cfg.currency_code == ccy && cfg.enabled && cfg.rate_source == "process" &&
-            feed::ir_curve_discounts_its_currency(cfg))
-            curves.push_back(std::move(cfg));
-    if (curves.empty())
+    const auto curves = repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_);
+    const auto* found = feed::process_curve_of(curves, ccy);
+    if (found == nullptr)
         return std::unexpected(std::format("no curve that runs a process discounts {}", ccy));
-    std::ranges::sort(curves, [](const auto& a, const auto& b) {
-        return a.auto_start != b.auto_start ? a.auto_start : a.id < b.id;
-    });
-    const auto& curve = curves.front();
+    const auto& curve = *found;
     std::map<boost::uuids::uuid, std::string> names;
     for (const auto& d : repo::yield_curve_process_parameter_definition_repository{}.read_latest(
              ores::database::service::tenant_context::with_system_tenant(db_ctx_)))
@@ -278,10 +274,7 @@ derived_ir_vol_adapter::model_of(const std::string& ccy) {
 
 feed::derived_ir_readers derived_ir_vol_adapter::make_readers() {
     return {.terms = [this](const std::string& ccy) { return terms_of(ccy); },
-            .model =
-                [this](const std::string& ccy) {
-                    return model_of(ccy);
-                }};
+            .model = [this](const std::string& ccy) { return model_of(ccy); }};
 }
 
 feed::derived_ir_store derived_ir_vol_adapter::make_store() {

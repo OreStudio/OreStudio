@@ -89,6 +89,25 @@ public:
     void start();
     void stop();
 
+    /// The name the catalogue gives the source.
+    [[nodiscard]] const std::string& source_name() const {
+        return source_name_;
+    }
+
+    /// The provider whose notation the source's quotes use.
+    [[nodiscard]] const std::string& provider_code() const {
+        return provider_code_;
+    }
+
+    /// Why the source serves nothing, or an empty text when it serves. Safe from any thread.
+    [[nodiscard]] std::string diagnostic() const {
+        if (!ready_.load(std::memory_order_acquire))
+            return "It has not read its universe from the catalogue.";
+        if (!announced_.load(std::memory_order_acquire))
+            return "The market data service has not accepted its announce.";
+        return {};
+    }
+
 private:
     feed::derived_fx_readers make_readers();
     feed::derived_fx_store make_store();

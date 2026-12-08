@@ -31,6 +31,7 @@ import { PublishedCurvePage } from './PublishedCurvePage.js';
 import { PublishedCurvesPage } from './PublishedCurvesPage.js';
 import {
     alignOnPillars,
+    byTenor,
     baselineChoicesOf,
     candidatesOf,
     comparePoints,
@@ -100,6 +101,7 @@ function set(overrides: Partial<PublishedCurveSet> = {}): PublishedCurveSet {
         superseded_by_request_id: '',
         superseded_as_of: null,
         points: [point('12M', '0.95803793830235673'), point('2Y', '0.92105010131696952')],
+        shape: [0.95803793830235673, 0.92105010131696952],
         ...overrides,
     };
 }
@@ -250,6 +252,36 @@ describe('the overlay', () => {
         expect(pillars).toEqual(['1Y', '2Y', '3Y']);
         expect(values[0]).toEqual([0.04, 0.05, null]);
         expect(values[1]).toEqual([0.041, null, 0.06]);
+    });
+
+    it('draws the pillars from the shortest tenor to the longest, whatever order a set holds them in', () => {
+        const stored = ['10Y', '12M', '2Y', '30Y', '3M', '5Y', '6M'];
+        const { pillars, values } = alignOnPillars([
+            { points: stored.map((pillar, at) => point(pillar, String(at))) },
+        ]);
+
+        expect(pillars).toEqual(['3M', '6M', '12M', '2Y', '5Y', '10Y', '30Y']);
+        expect(values[0]).toEqual([4, 6, 1, 2, 5, 0, 3]);
+        expect(
+            byTenor(stored.map((pillar) => point(pillar, '0'))).map((one) => one.pillar),
+        ).toEqual(pillars);
+    });
+
+    it('orders days, weeks, months and years, and puts a label that is no period before them', () => {
+        const { pillars } = alignOnPillars([
+            { points: ['1Y', 'XYZ', '2W', '18M', '1D', '1M'].map((pillar) => point(pillar, '0')) },
+        ]);
+
+        expect(pillars).toEqual(['XYZ', '1D', '2W', '1M', '1Y', '18M']);
+    });
+
+    it('compares two sets in tenor order, with a pillar one set adds where it falls', () => {
+        const rows = comparePoints(
+            [point('10Y', '0.05'), point('2Y', '0.04')],
+            [point('10Y', '0.05'), point('5Y', '0.045'), point('2Y', '0.04')],
+        );
+
+        expect(rows.map((row) => row.pillar)).toEqual(['2Y', '5Y', '10Y']);
     });
 
     it('states how many sets it drew, in the four cases the prototype names', () => {

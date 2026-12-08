@@ -318,6 +318,19 @@ export interface PublishedIrVolSurface {
 }
 
 /**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry at the middle term, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+export interface PublishedIrVolSurfaceShape {
+    publish_id: string;
+    values: number[];
+}
+
+/**
  * @brief The published interest rate surfaces the filters select, the one in use
  * first and newest published instant first within each state.
  *
@@ -360,6 +373,10 @@ export interface ListPublishedIrVolSurfacesRequest {
  */
 export interface ListPublishedIrVolSurfacesResponse {
     surfaces: PublishedIrVolSurface[];
+    /**
+     * @brief The shape of each row of the page that has one, by its publish id.
+     */
+    shapes: PublishedIrVolSurfaceShape[];
     total: number;
     success: boolean;
     /**

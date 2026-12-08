@@ -21,12 +21,12 @@ A super admin opens one screen beside the market board and sees the produced sid
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | STARTED                           |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
-| Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
-| Last touched  | 2026-12-07                               |
+| Now           | State what a tenant wants in its health. |
+| Waiting on    | The owner, for one task: what Calibration shows once the system party builds no curve. |
+| Next          | The market of the system party, the scope and the tabs of Market health, the health of a spot, then the health of the latent market and the common tick pipeline. |
+| Last touched  | 2026-12-08                               |
 
 * Acceptance
 
@@ -41,7 +41,7 @@ A super admin opens one screen beside the market board and sees the produced sid
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:B34861B1-1157-4475-B224-B285C1E474DF][Prototype the latent market screen and write its journeys]] | DONE | 2026-12-07 | 2026-12-07 | No prototype and no journey states the screen. Write the gap analysis of what the market board and the synthetic feed screens show today, the user journeys of the new screen, and a prototype of it on mock data, for sign-off before any screen is built. |
-| [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | BACKLOG | | | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
+| [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | DONE | 2026-12-08 | 2026-12-08 | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
 | [[id:8D7E0CE8-FE37-4F2D-BBA2-570E41E07A4E][Grade the health of a built surface]] | DONE | 2026-12-07 | 2026-12-07 | A calibration record states its fit error, its arbitrage violations and its missing pillars, and nothing turns them into a grade. State the measures of a build as a type, and derive the measures and the health of an FX and of an interest rate volatility surface from its stored calibration. |
 | [[id:6C88AF84-B18E-47A3-9CE2-E783E778276C][Read the produced objects of a party with their health]] | DONE | 2026-12-07 | 2026-12-07 | No operation lists what a party's market is made of. Add a read that answers every curve, forward ladder and volatility surface of the party, each with its kind, its asset class, the state and the instant of its last build, its health and its measures, and serve it to the web. |
 | [[id:390EE6DF-640D-4CA3-801C-2BDBB88178CB][Show the health view and the lists of the latent market]] | DONE | 2026-12-07 | 2026-12-07 | The web has no screen for the produced side of the market. Build the Latent market screen of the signed-off prototype: the Health tab across the asset classes, and one list for each asset class with the plot, the health and the state of each object. |
@@ -56,11 +56,25 @@ A super admin opens one screen beside the market board and sees the produced sid
 | [[id:E6A4236E-3220-42FD-8D77-CCBE17A1061B][Store the measures of a curve with its build]] | DONE | 2026-12-07 | 2026-12-07 | A curve of the list states no measure, because the facts the grading needs are held only when the curve is built, and the analytics of one curve cost too many statements to run for each line. Grade the curve when the bootstrap builds it, store the measures on its publish record, and read them in the list of the produced objects. |
 | [[id:48BB62EA-DA7A-4A68-8995-FAF9176320CA][Show the Market health screen]] | DONE | 2026-12-07 | 2026-12-07 | The web has the read of the produced objects with the counts of the whole set, and no screen draws it. Build Market health as the signed-off map places it: a screen of the Overview group that states the health of every asset class, the measures that fail, and the objects to open. |
 | [[id:E5F43854-611C-42A2-80B4-80C3FBA24054][Show the health of each line on the four lists]] | DONE | 2026-12-07 | 2026-12-07 | The published curves, the FX forwards, the published FX surfaces and the published interest rate surfaces list their sets with no health. Give each list the Health column and the health strip of the signed-off map, read from the produced objects, and keep the columns each list has. |
-| [[id:CD95D9BA-9CD2-422C-B4C0-169EDD473ECF][Draw the small plot of each line on the lists]] | BACKLOG | | | The signed-off map gives each line of a list of produced objects a small plot of the object. A row of a list holds no point, so the plot needs the points of every row of a page. Decide the read, one call for a page and not one for each row, and draw the plot in the line. |
+| [[id:CD95D9BA-9CD2-422C-B4C0-169EDD473ECF][Draw the small plot of each line on the lists]] | DONE | 2026-12-08 | 2026-12-08 | The signed-off map gives each line of a list of produced objects a small plot of the object. A row of a list holds no point, so the plot needs the points of every row of a page. Decide the read, one call for a page and not one for each row, and draw the plot in the line. |
 | [[id:29394B74-E1A3-48EB-9F8C-BD5D276D53B0][Mark the doubtful cells on the Shape tab]] | DONE | 2026-12-07 | 2026-12-08 | The Dashboard of a produced object names where a measure fails, such as the pillars 2Y and 5Y. The Shape tab draws the object and marks none of them. Mark each cell a measure names on the plot and in the table of the Shape tab of a curve, of a forward ladder and of the two surfaces, and link each value to its stored series where the page does not. |
 | [[id:6D271020-72A2-45D0-BDB3-72CEED899D27][Link a build message to the data it is about]] | DONE | 2026-12-07 | 2026-12-07 | A refusal of a build is one text today. It names a curve or a quote in words and not in a form a screen can link. State the data a refusal is about as a kind and a key, so the Building it tab links each message to the page of that data. |
 | [[id:B2EE259C-B90F-49C8-89C4-CEDC81D9D71A][Show an object that was never built]] | DONE | 2026-12-07 | 2026-12-07 | The lists and the health view show the sets in use. An object whose every build was refused has no set, so it has no row and no page, and its messages are stored and not seen. List such objects with the reason of the last refusal. |
 | [[id:3444F990-8B06-4C02-9E44-44BFADDA2BC2][Group the objects that were never built by what they lack]] | DONE | 2026-12-07 | 2026-12-07 | A pair with no spot or no funding curve is a pair the tenant is not set up for, not a build that broke. The Market health view lists each such pair as a red line, so 560 lines hide the red that needs action. Group the objects that were never built by the data they lack, and show each group as a warning apart from the other objects on the warnings and the dashboards. A person must still see why a currency or a pair is missing, so the groups stay visible and each one opens to its pairs. |
+| [[id:9D84830D-D21E-4504-B70B-D7E34A4678AF][Investigate why the system tenant holds market data]] | DONE | 2026-12-08 | 2026-12-08 | The system tenant holds 38 bootstrapped curves that a scheduled job builds again every 15 minutes, three term fixings, 36 series of derived volatility quotes and the output series of surface blueprints that nothing builds. The system tenant should hold the latent market and nothing a party would hold. Find each kind of market data the system tenant holds, who writes it and who reads it, and state for each whether it must stay, move or go. |
+| [[id:B6798614-DC36-4611-994D-AD4FAA25B32A][State what a tenant wants in its health]] | BACKLOG | | | Market health counts every object of a tenant, so objects the tenant does not care about show as no health and hide the ones that matter. Let a tenant state up front which objects are of interest, and leave every other object out of the counts, the rings and the lists of health. |
+| [[id:626B6D24-D947-442C-9C2D-72A7A1BFAB48][Split Market health into an overview and a tab for each asset class]] | BACKLOG | | | Market health draws every ring, every measure and every object on one page, which is too much to read. Give the page the tabs the other pages have: an overview of the whole market, and one tab for each asset class with one pie for each kind of object and the list of the errors of that class. |
+| [[id:CA623FE8-C8C2-4464-995B-3595A169C91C][Grade the health of a spot]] | BACKLOG | | | Market health grades curves, forward ladders and volatility surfaces, and no spot. A spot that is stale, that did not move or that jumped reads as nothing, and every object built on it inherits no fault from it. Grade each FX spot of interest, count it in the health of its asset class, and pass its grade to the objects that read it. |
+| [[id:0F7CE1E1-38FF-458C-B9F8-1B80BCD8E650][Read the state and the checks of the latent market]] | BACKLOG | | | The latent market lives in the generator and nothing reads how it is doing: a latent surface that is starved, that holds an arbitrage or that no vendor view delivers looks the same as a sound one. Add a read the generator answers on request, with no store: each latent surface, each spot and curve feed and each derived source, with its state, its values now and a grade for each check, and the checks of the last hour held in memory. |
+| [[id:873DD0DF-431E-4110-B2EC-6497BAD15E27][Show the health of the latent market at a glance]] | BACKLOG | | | A super admin has no screen that states how the latent market is doing. Build the view on the market board that the read of the latent market feeds: the health of the whole latent market, one line for each latent object with its state, its small plot, its grade and its views, and the objects that are not green first. |
+| [[id:86F09337-C5B2-4232-9685-237379D9E229][Show the page of one latent object with its fixes]] | BACKLOG | | | A line of the latent health view must open somewhere a fault can be understood and repaired. Build the page of one latent object: its values now with the failing cells marked, one tile for each check with the last hour, the journal of its node, what it reads and what reads it, and the actions that repair it. |
+| [[id:2560F100-19AC-4F49-8BD4-CA900762B5FF][Keep the quotes of a vendor view the store drops]] | BACKLOG | | | The market data service drops the quotes of one vendor view of 14 latent surfaces, with the warning that the catalogue names no feed for a source of the form synthetic.latent.fx.fx_vol_surface, then the pair, then the contributor. The quotes are made and are lost, and no screen says so. Find why the catalogue has no feed for that view, and either give it one or stop the view from quoting. |
+| [[id:EF740921-EBDF-443F-A640-732ECFFB96F5][Sort the pillars of a set by tenor]] | DONE | 2026-12-08 | 2026-12-08 | The newest set of a published curve lists its pillars in text order: 10Y, 12M, 2Y, 30Y, 3M, 5Y, 6M, as seen on COP-IBR. The plot is drawn in the same order, so the curve zigzags. Order the pillars by the length of their tenor wherever a set is listed or plotted. |
+| [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] | STARTED | 2026-12-08 | | The system party subscribes to every simulated vendor, and a scheduled job builds and publishes 38 curves from their quotes each 15 minutes. No tenant can read those curves. Their one reader is the Calibration screen of the system administrator, and the job writes about 11,500 publish rows each day for it. Stop the job and the vendor routes of the system party, keep the configurations as the catalogue, and trace the reader of the derived volatility quotes before they move. |
+| [[id:BA89899C-A544-4825-BF39-3C60702E12A7][Show all providers by default on the simulated market]] | DONE | 2026-12-08 | 2026-12-08 | The provider box of the Simulated market screen has no entry for all providers, so a person reads one provider at a time and cannot see the whole market. Add an All entry and make it the default. |
+| [[id:960CF00E-07A6-4996-A3B7-9ED5100456F2][Name the kind of each feed on the simulated market]] | DONE | 2026-12-08 | 2026-12-08 | The provider tab of the Simulated market lists every feed of a provider in one table by name. A volatility view of AUD/USD has the same name as the spot feed of AUD/USD, and no column states which is which, so a person cannot find the volatility feeds although three vendors quote 14 pairs. The only filter is the asset class, and a volatility feed is an FX feed. State the kind of each feed, and let a person narrow the table to one kind. |
+| [[id:F85FF07D-A228-4FE7-A82B-3C3DB422FA57][Run every kind of quote on the common tick pipeline]] | BACKLOG | | | The tick pipeline decides when a feed ticks: its arrival law, such as Poisson or Hawkes, and the regime of the market. The original architecture gives every asset class the same pipeline. A spot feed and a curve feed state their arrival on a screen. It was not verified that a volatility feed takes the same settings, or that a vendor view of a latent surface has an arrival of its own. Put every kind of feed on the one pipeline, with the same settings and the same screen, so that a law such as Hawkes applies to volatility quotes. |
+| [[id:7A04A996-BDF2-473C-AD51-7A3A4F14ACFE][Detach the runners a repeated start replaces]] | DONE | 2026-12-08 | 2026-12-08 | On a fresh database the generator service could not list its running feeds: every read of feed_configs.list failed with Invalid argument, and the Provider tab of the Simulated market showed no feed. The cause: the first start of the adapter fleet threw after it had kept its 27 adapters and attached their runners to the generator fleet, because the database gave no connection. The retry built a new set and replaced the old one, which destroyed the old runners and left their pointers attached. A debugger showed the throw in generator_runner::running_feeds at the lock of a destroyed mutex. A restart of the service hides the fault. |
 
 * Decisions
 
@@ -115,6 +129,14 @@ A super admin opens one screen beside the market board and sees the produced sid
   2026-12-07. Readiness asks whether a party can value its trades, and the
   dashboard asks whether the objects are sound. They stand side by side in the
   Overview group, and each links to the other.
+- *The story is open again after its first test.* Decided on 2026-12-08. The
+  test showed four gaps. Market health is too much on one page, so it becomes
+  an overview and a tab for each asset class. An object nobody wants shows as
+  no health, so a tenant states up front what is of interest and the rest is
+  left out. A spot has no health. The latent market has no health at all,
+  and it must have one that does not depend on a party or on use, with the
+  fixes within reach of a super admin. A blueprint that was never built stays
+  out of the view, because a list of every blueprint would clutter it.
 - *The order of the tasks.* Done: the health of a built surface, the read of
   the produced objects, and the health of a built curve. Next, on the server:
   store the health with the build and propagate it with its source, then the
@@ -128,3 +150,33 @@ A super admin opens one screen beside the market board and sees the produced sid
 * Out of scope
 
 -
+
+* Result
+
+The produced side of the market has its screens. Market health grades every
+produced object and the four lists state the health and the shape of each
+line. The page of one object shows its dashboard, its shape with the cells a
+measure doubts, the messages of its build and what it was made from. An
+object that was never built is listed with the input it lacks.
+
+A quote is followed back. The page of a series states the series its last
+set of points read, from the stored lineage, and the node of the generator
+graph that makes it, with the state and the reason of that node. The
+generator graph holds the derived volatility sources and the series of the
+store the interest rate source reads.
+
+Acceptance, by line:
+
+- /Prototype and journeys signed off before any screen./ Met.
+- /Every kind drawn in its own shape, or named why not./ Met.
+- /Errors and warnings stated where the object is shown./ Met.
+- /A produced quote leads back to its inputs, and a node says its state./
+  Met, with the limits the task
+  [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]]
+  records: a tenant does not read the latent surface, the derived FX source
+  lists no input, and the Made from list states no state for a source
+  series.
+- /The settings of a derivation are changed from the screen, with a
+  preview./ Not met by this story. The decision above leaves it with the
+  capture
+  [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].

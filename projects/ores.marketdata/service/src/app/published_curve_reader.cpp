@@ -24,6 +24,7 @@
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/datum/schema.hpp"
 #include "ores.marketdata.api/datum/value.hpp"
+#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -367,6 +368,13 @@ list_published_curves(const ores::database::context& ctx,
     for (const auto& r : rows)
         sets.push_back(set_of(r));
     name_parties(ctx, sets);
+    std::vector<std::string> publish_ids;
+    publish_ids.reserve(sets.size());
+    for (const auto& one : sets)
+        publish_ids.push_back(one.publish_id);
+    for (auto& [publish_id, values] : read_surface_shapes(
+             ctx, "ores_marketdata_curve_publishes_tbl", shape_axis::term, publish_ids))
+        response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.sets = std::move(sets);
 
     // The total is the whole filtered set and not the page, so a screen pages

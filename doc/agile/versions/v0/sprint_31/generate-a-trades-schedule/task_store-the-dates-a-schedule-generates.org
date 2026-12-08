@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-dates-a-schedule-generates
-#+pr: 5502
+#+pr: 5512
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -64,11 +64,35 @@ The work is several pull requests, each a unit that is checked alone.
    generated schedule with its source, its horizon, when it was computed and
    whether it is stale; and =generated_schedule_date=, one row per date.
 2. The mapping from the stored rule text of a schedule row to the columns of
-   the engine, and the runner that reads a batch of trades, calls
-   =construct_schedules= and =derive_fixing_dates=, and writes the rows. A
-   schedule that passes the calendar horizon is refused at the write.
-3. The triggers that mark rows stale, and the rule arm of
-   =ores_trading_swap_fixing_days_fn= read from the generated dates.
+   the engine. It reads a schedule as ORE's =makeSchedule= reads it. A
+   schedule the engine cannot generate is left out and named with a reason,
+   and the other schedules of the batch are still read.
+3. A refdata request that answers the business days of a list of calendar
+   expressions, each as a horizon and one bit per day. Refdata owns what a
+   business day is for a party: the materialised days, the days a tenant
+   authors over a shared code, and the exceptions of the party. Trading core
+   cannot link refdata core, and no request answered the days of a calendar,
+   so the runner asks for them over the bus and writes no second reader.
+4. The runner, a trading core service. It reads the stated schedules of a
+   batch of trades, maps them, asks refdata for the calendars, calls
+   =construct_schedules= and writes the rows. A schedule that passes the
+   horizon of its calendar is refused and the refusal names the horizon.
+5. The trading-service request that calls the runner.
+6. The fixing dates, with =derive_fixing_dates=; the triggers that mark rows
+   stale; and the rule arm of =ores_trading_swap_fixing_days_fn= read from the
+   generated dates.
+
+Two facts of the stored data, measured on the reference tenant on
+2026-12-08 (831 current rule schedules of swap legs):
+
+- A schedule names its calendar as ORE names it: =UK=, =US,UK=, =HKD=,
+  =London stock exchange=. The materialised calendars carry QuantLib names,
+  such as =UnitedKingdom.Settlement=. Only =TARGET= is both. No table maps one
+  to the other, so the request of step 3 resolves a name that is a calendar
+  code and refuses the others by name. The map from the 471 ORE names to
+  calendars is a task of its own.
+- The materialised horizon is 2024-01-01 to 2060-12-31, and every stored
+  schedule lies inside it.
 
 * Measurements
 
@@ -108,6 +132,10 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5512][#5512]] | [trading] Add the request that generates the schedules of trades |
+| [[https://github.com/OreStudio/OreStudio/pull/5510][#5510]] | [trading] Generate and store the period dates of a batch of trades |
+| [[https://github.com/OreStudio/OreStudio/pull/5508][#5508]] | [refdata] Answer the business days of calendar expressions |
+| [[https://github.com/OreStudio/OreStudio/pull/5505][#5505]] | [trading] Read the rule text of a schedule into engine columns |
 | [[https://github.com/OreStudio/OreStudio/pull/5502][#5502]] | [trading] Add the tables that hold generated schedule dates |
 
 * Review
@@ -121,16 +149,60 @@ via its "Verifies task" field.
 | 5 | Say when =is_regular= is unset | generated_schedule_date model | No change | The model states it: the last date of a schedule, and every fixing date. |
 | 6 | Field-count warning on =generated_schedule= | generated_schedule.hpp | Declined | A warning, not a finding; other entities already pass the ceiling for the same audit columns. |
 | 7 | No repository round-trip test | trading core tests | Accepted, second PR | The runner test writes through the repository. |
+| 8 | PR 5505: a zero rule is refused without a tenor | schedule_rule_mapping.cpp | Kept, pinned | ORE's =makeSchedule= reads the tenor before the rule and fails on an empty one. A test pins the refusal and the header states it. |
+| 9 | PR 5505: no space is trimmed | schedule_rule_mapping.hpp | Kept, stated | ORE's parsers look a text up exactly. The header states it and a test pins it. |
+| 10 | PR 5505: spellings not checked against =ore_renderings.json= | mapping tests | Accepted | Two tests read the file and check every rendering of the conventions and of the date rules. |
+| 11 | PR 5505: sums of periods refused | schedule_rule_mapping.cpp | No change | Recorded as a limit of the task. |
+| 12 | PR 5505: linear scan of calendar codes | schedule_rule_mapping.cpp | Declined | A batch holds few distinct calendars; the scan reads a small contiguous vector. |
+| 13 | PR 5505: public columns on the batch | schedule_rule_mapping.hpp | Declined | The runner reads the columns; one function fills them. |
+| 14 | PR 5505: missing includes | schedule_rule_mapping.cpp | Accepted | Added. |
+| 15 | PR 5508: no cap on the size of a request | business_day_service.cpp | Accepted | At most 1,000 expressions; a test pins the cap. |
+| 16 | PR 5508: only spaces are trimmed | business_day_service.cpp | Accepted | All white space around a code is trimmed. |
+| 17 | PR 5508: one test per bit over the members | business_day_service.cpp | Declined | An expression joins two or three calendars; no cost was measured. |
+| 18 | PR 5508: the text of an exception reaches the client | business_day_handler.cpp | Declined | The sibling handlers of refdata reply the same way; a change belongs to all of them. |
+| 19 | PR 5508: handler and day read not tested | refdata core tests | Accepted, next PR | The runner is the first caller over the bus. |
+| 20 | PR 5508: state the size of a NullCalendar answer | business_day_messages model | Accepted | The request comment states the years and the word count. |
+| 21 | Runner, local review: a context with no actor writes no row | schedule_generation_service.cpp | Accepted | The store refuses an empty =modified_by=. The service stamps the actor of the context, and the test gives its context one. |
+| 22 | Runner, local review: a leg refused keeps what an earlier run stored | schedule_generation_service.hpp | Accepted, step 6 | The stale triggers of step 6 mark those rows. The class comment states the behaviour. |
+| 23 | Runner, local review: the bus port is not called over the bus | bus_business_days.cpp | Accepted, next PR | The request of step 5 wires the port into the service process. The conversion of an answer has three tests. |
+| 24 | PR 5502 and 5505 carry-over: a shorter recomputation and the first repository round trip | trading core tests | Accepted | =schedule_generation_retires_the_dates_a_shorter_run_does_not_reach= writes, reads and retires rows in the database. |
+| 25 | PR 5510: what an earlier run stored for a leg now refused stays current | schedule_generation_service.cpp | Accepted | The run marks that schedule stale and counts it. A test refuses a leg, then generates it again. This replaces the decision of row 22. A leg that states no schedule any more waits for the triggers of step 6. |
+| 26 | PR 5510: a failure of the bus reads as a permanent refusal; no retry | bus_business_days.cpp | Declined | The reasons already differ for a refused read and a failed read. The stale mark of row 25 is the signal on the rows. The request runs on demand, so the caller repeats it. |
+| 27 | PR 5510: the horizon check reads the two end dates only | period_date_generation.cpp | Accepted | A test ends a leg on the last day of a horizon, a Saturday, under following. The engine throws, and the leg is refused alone. |
+| 28 | PR 5510: the fallback catches every exception | period_date_generation.cpp | Accepted | The fallback catches =std::logic_error=, which is what the engine throws. Another exception leaves the function. No log was added: each refusal carries the text of its exception. |
+| 29 | PR 5510: the actor of the context and the token | schedule_generation_service.hpp | Accepted | The class comment states that both name one actor. |
+| 30 | PR 5510: include =<memory>=; one count per leg | period_date_generation.cpp, schedule_generation_service.cpp | Accepted | Include added; a comment states the dependency. |
+| 31 | Request, local review: a token with no user name writes no row | schedule_generation_handler.cpp | Accepted | The store refuses an empty =modified_by= where a tenant has accounts. The request context takes the actor from the user name of the token, and the test token states one. |
+| 32 | PR 5508 and 5510 carry-over: the first call of the calendar port over the bus | trading core tests | Accepted | =generate_schedules_stores_dates_with_calendars_read_over_the_bus= calls =bus_business_days= over the bus and checks the delegated token. A stand-in answers for refdata; the real refdata handler was not called. |
+| 33 | PR 5512: the text of an exception reaches the client | schedule_generation_handler.cpp | Declined | The same decision as row 18: the sibling handlers reply the same way, and a change belongs to all of them. |
+| 34 | PR 5512: the cap is checked after the decode | schedule_generation_handler.cpp | Accepted | A comment states that the bus bounds the size of a message. |
+| 35 | PR 5512: a trade id named twice | trading core tests | Accepted | The read of the stated schedules takes a set of ids, so a trade is read once. A test names a trade twice and pins one schedule. |
+| 36 | PR 5512: narrowing casts; no error code past the cap | schedule_generation_handler.cpp | Declined | The counts are bounded by the cap, and the reply matches the failure path. |
+| 37 | PR 5512: run the full ctest gate and the web build | - | Declined | The owner said to run the relevant gates only. The trading suites and the fast checks ran. The memory file was made with =compass add memory=. |
 |   |                 |      |          |       |
 
 * Result
 
-The task is open: the first of its three pull requests is delivered.
+The task is open: five of its six steps are delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
-  with their generated code, wiring and permissions. Nothing writes to them
-  yet.
+  with their generated code, wiring and permissions.
+- PR #5505: the mapping from the stored rule text of a schedule to the columns
+  of the engine.
+- PR #5508: the refdata request that answers the business days of calendar
+  expressions.
+- The runner: =schedule_generation_service= reads the stated schedules of the
+  swap legs of a batch of trades, asks for the calendars through a port,
+  constructs the period dates in one call of the engine and writes them in one
+  transaction. A schedule past the horizon of its calendar is refused, and the
+  refusal names the horizon. A shorter recomputation retires the dates it does
+  not reach. What an earlier run stored for a leg that is now refused is
+  marked stale.
 
-Not met yet: the runner that fills the tables and refuses a schedule past the
-calendar horizon, the triggers that mark rows stale, and the rule arm of the
-fixing-days function.
+- The request =trading.v1.ops.generate_schedules=: it takes at most 1,000
+  trades, needs the permission =trading::generated_schedules:write=, and reads
+  the calendars over the bus as the caller.
+
+Not met yet: the fixing dates, the triggers that mark rows stale, and the rule
+arm of the fixing-days function. The request was not called on running
+services, and the refdata handler was not called by the trading service.

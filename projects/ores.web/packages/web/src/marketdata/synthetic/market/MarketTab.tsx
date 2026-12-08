@@ -38,6 +38,7 @@ import { feedPages } from './FeedLink.js';
 import { FeedsView, type ArrivalWindow } from './FeedsView.js';
 import { FitView } from './FitView.js';
 import { FoldCard } from './FoldCard.js';
+import { LatentHealthView } from './LatentHealthView.js';
 import { Glyph, type GlyphName } from './MarketCard.js';
 import { MarketStrip } from './MarketStrip.js';
 import { NowView } from './NowView.js';
@@ -45,11 +46,21 @@ import { SettingsView } from './SettingsView.js';
 import { TraceView } from './TraceView.js';
 
 /** The market's own tabs, one question each. */
-export const VIEWS = ['now', 'settings', 'arrivals', 'feeds', 'fit', 'trace'] as const;
+export const VIEWS = ['now', 'health', 'settings', 'arrivals', 'feeds', 'fit', 'trace'] as const;
 export type MarketViewName = (typeof VIEWS)[number];
+
+/** The tabs a tenant reads. The latent market is the installation's, so its health is not one. */
+const TENANT_VIEWS = VIEWS.filter((view) => view !== 'health');
+
+/** Where the words of a tab are. The Health tab takes its words from the health of the market. */
+function viewText(view: string, part: 'title' | 'question'): string {
+    if (view !== 'health') return `marketdata.market.views.${view}.${part}`;
+    return part === 'title' ? 'marketdata.health.latent.tab' : 'marketdata.health.latent.question';
+}
 
 const GLYPHS: Readonly<Record<MarketViewName, GlyphName>> = {
     now: 'pace',
+    health: 'health',
     settings: 'settings',
     arrivals: 'arrivals',
     feeds: 'laws',
@@ -69,7 +80,8 @@ const OUTER = { tab: 'regime' } as const;
 /**
  * The market: one clock for every feed of the installation, as six tabs under one strip of
  * figures. Arrivals reads the market whole; Feeds reads it a feed to a row. A system session forces the state and sets what moves the market; a tenant reads
- * the same tabs.
+ * the same tabs, less Health: the latent market is the installation's, so only a system session
+ * reads how it is doing.
  */
 export function MarketTab(): ReactNode {
     const { t } = useTranslation();
@@ -99,14 +111,14 @@ export function MarketTab(): ReactNode {
     });
     const { tab: view, bar } = useTabs({
         label: t('marketdata.market.title'),
-        tabs: VIEWS,
+        tabs: mayChange ? VIEWS : TENANT_VIEWS,
         param: 'view',
         keep: OUTER,
-        titleOf: (name) => t(`marketdata.market.views.${name}.title`),
+        titleOf: (name) => t(viewText(name, 'title')),
         renderTitle: (name, selected) => (
             <span className="flex items-center gap-2">
                 <Glyph name={GLYPHS[name as MarketViewName]} />
-                {t(`marketdata.market.views.${name}.title`)}
+                {t(viewText(name, 'title'))}
                 <span
                     className={
                         selected
@@ -114,7 +126,7 @@ export function MarketTab(): ReactNode {
                             : 'hidden text-xs text-ink-faint lg:inline'
                     }
                 >
-                    {t(`marketdata.market.views.${name}.question`)}
+                    {t(viewText(name, 'question'))}
                 </span>
             </span>
         ),
@@ -163,6 +175,7 @@ export function MarketTab(): ReactNode {
                     }
                 />
             ) : null}
+            {view === 'health' && mayChange ? <LatentHealthView /> : null}
             {view === 'settings' ? (
                 <SettingsView
                     regime={regime.data}

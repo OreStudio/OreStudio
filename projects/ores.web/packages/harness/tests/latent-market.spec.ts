@@ -17,11 +17,14 @@
  *
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { SUPER_ADMIN } from '../src/acme.js';
+import { signIn } from '../src/signIn.js';
 
 /**
  * The latent market against the running generator: one read answers the latent
- * objects with their state, their values and a grade for each check.
+ * objects with their state, their values and a grade for each check. The latent
+ * market is the installation's, so only a system session reads it.
  */
 
 interface LatentCheck {
@@ -56,10 +59,60 @@ const CHECKS_OF: Record<string, string[]> = {
     derived_ir_vol: ['inputs', 'range'],
 };
 
-test('the generator answers its latent objects, each with the checks of its kind', async ({
-    page,
-}) => {
-    await page.goto('/market-data');
+/** The Health tab of the market, inside the Market tab of the Synthetic screen. */
+async function openHealth(page: Page): Promise<void> {
+    await page.goto('/market-data/synthetic?tab=regime&view=health');
+    await expect(page.getByRole('heading', { level: 1, name: 'Simulated market' })).toBeVisible();
+}
+
+test.describe('the latent market, asked for by a tenant', () => {
+    test('is refused, and the market offers no Health tab', async ({ page }) => {
+        await page.goto('/market-data/synthetic?tab=regime');
+        await expect(page.getByRole('region', { name: 'The market now' })).toBeVisible();
+        await expect(page.getByRole('tab', { name: /Health/ })).toHaveCount(0);
+
+        const answer = await page.request.get('/api/synthetic/latent-market');
+        expect(answer.status()).toBe(403);
+    });
+});
+
+test.describe('the latent market, read by a system session', () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test.beforeEach(async ({ page }) => {
+        await signIn(page, SUPER_ADMIN);
+    });
+
+    test('the Health tab states the whole market, each kind and each object', async ({ page }) => {
+        await openHealth(page);
+        await expect(page.getByRole('tab', { name: /Health/ })).toHaveAttribute(
+            'aria-selected',
+            'true',
+        );
+        await expect(
+            page.getByRole('img', { name: /^All latent objects: \d+ green/ }),
+        ).toBeVisible();
+        await expect(page.getByRole('img', { name: /^Spot feeds: \d+ green/ })).toBeVisible();
+        await expect(page.getByRole('img', { name: /^Curve feeds: \d+ green/ })).toBeVisible();
+        const table = page.getByRole('table', { name: 'Latent objects, the worst first' });
+        await expect(table.getByRole('row').nth(1)).toBeVisible();
+        await expect(table.getByText('Spot feed').first()).toBeVisible();
+    });
+
+    test('the generator answers its latent objects, each with the checks of its kind', async ({
+        page,
+    }) => {
+        await latentObjects(page);
+    });
+
+    test('the read answers one kind when a kind is asked for, and refuses an unknown kind', async ({
+        page,
+    }) => {
+        await oneKind(page);
+    });
+});
+
+async function latentObjects(page: Page): Promise<void> {
     const answer = await page.request.get('/api/synthetic/latent-market');
     expect(answer.status(), await answer.text()).toBe(200);
     const body = (await answer.json()) as { asOf: string; objects: LatentObject[] };
@@ -84,12 +137,9 @@ test('the generator answers its latent objects, each with the checks of its kind
     );
     expect(spot?.values).toHaveLength(1);
     expect(spot?.values[0]?.value).toBeGreaterThan(0);
-});
+}
 
-test('the read answers one kind when a kind is asked for, and refuses an unknown kind', async ({
-    page,
-}) => {
-    await page.goto('/market-data');
+async function oneKind(page: Page): Promise<void> {
     const curves = await page.request.get('/api/synthetic/latent-market?kind=ir_curve');
     expect(curves.status(), await curves.text()).toBe(200);
     const body = (await curves.json()) as { objects: LatentObject[] };
@@ -99,4 +149,4 @@ test('the read answers one kind when a kind is asked for, and refuses an unknown
 
     const unknown = await page.request.get('/api/synthetic/latent-market?kind=equity');
     expect(unknown.status()).toBe(400);
-});
+}

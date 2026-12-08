@@ -1,0 +1,147 @@
+/* -*- mode: typescript; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+ * Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import type { LatentMarket, LatentObject } from '../../../api/client.js';
+import { TranslationProvider } from '../../../i18n/Provider.js';
+import { LatentHealth, deliveringViews, latentCounts, latentRows } from './LatentHealthView.js';
+
+function latent(over: Partial<LatentObject>): LatentObject {
+    return {
+        name: 'synthetic.fx.eurusd',
+        kind: 'fx_spot',
+        state: 'running',
+        health: 'green',
+        observedAt: '2026-12-08T19:00:00Z',
+        values: [{ label: 'spot', value: 1.16 }],
+        views: [],
+        checks: [
+            { code: 'inputs', grade: 'green', reason: '' },
+            { code: 'range', grade: 'green', reason: '' },
+            { code: 'motion', grade: 'green', reason: '' },
+        ],
+        changes: [],
+        ...over,
+    };
+}
+
+const SURFACE = latent({
+    name: 'synthetic.latent.fx.usdzar',
+    kind: 'fx_vol_surface',
+    health: 'red',
+    values: [],
+    views: [
+        { name: 'a', expected: 65, delivered: 65, stale: 0, distance: 0, allowed: 0 },
+        { name: 'b', expected: 65, delivered: 0, stale: 0, distance: 0, allowed: 0.02 },
+    ],
+    checks: [
+        { code: 'inputs', grade: 'red', reason: 'It produced nothing: curve:zaronia' },
+        { code: 'views', grade: 'red', reason: 'No point from b' },
+        { code: 'range', grade: 'green', reason: '' },
+    ],
+});
+
+const CURVE = latent({
+    name: 'synthetic.ir.sofr',
+    kind: 'ir_curve',
+    health: 'amber',
+    values: [
+        { label: '1M', value: 0.036 },
+        { label: '10Y', value: 0.041 },
+    ],
+    checks: [{ code: 'motion', grade: 'amber', reason: 'It did not move over its last 5 samples' }],
+});
+
+const MARKET: LatentMarket = {
+    asOf: '2026-12-08T19:00:05Z',
+    objects: [latent({}), latent({ name: 'synthetic.fx.audusd' }), CURVE, SURFACE],
+};
+
+function render(node: ReactNode): string {
+    return renderToStaticMarkup(
+        <TranslationProvider>
+            <MemoryRouter>{node}</MemoryRouter>
+        </TranslationProvider>,
+    );
+}
+
+describe('the health of the latent market', () => {
+    it('counts the objects of each grade', () => {
+        expect(latentCounts(MARKET.objects)).toEqual({ green: 2, amber: 1, red: 1, none: 0 });
+    });
+
+    it('lists the worst first, and then by kind and by name', () => {
+        expect(latentRows(MARKET.objects).map((object) => object.name)).toEqual([
+            'synthetic.latent.fx.usdzar',
+            'synthetic.ir.sofr',
+            'synthetic.fx.audusd',
+            'synthetic.fx.eurusd',
+        ]);
+    });
+
+    it('counts the views that stated a point', () => {
+        expect(deliveringViews(SURFACE)).toBe(1);
+    });
+
+    it('draws a ring for the whole market and one for each kind', () => {
+        const html = render(<LatentHealth market={MARKET} />);
+        expect(html).toContain(
+            'aria-label="All latent objects: 2 green, 1 amber, 1 red, 0 with no health"',
+        );
+        expect(html).toContain(
+            'aria-label="Spot feeds: 2 green, 0 amber, 0 red, 0 with no health"',
+        );
+        expect(html).toContain(
+            'aria-label="Latent FX surfaces: 0 green, 0 amber, 1 red, 0 with no health"',
+        );
+        expect(html).toContain(
+            'aria-label="Derived FX volatility: 0 green, 0 amber, 0 red, 0 with no health"',
+        );
+    });
+
+    it('states each failing check of an object with its reason, and its views', () => {
+        const html = render(<LatentHealth market={MARKET} />);
+        expect(html).toContain('It produced nothing: curve:zaronia');
+        expect(html).toContain('No point from b');
+        expect(html).toContain('It did not move over its last 5 samples');
+        expect(html).toContain('1 of 2');
+        expect(html).toContain('Every check is green.');
+        const first = html.indexOf('data-latent-health="red"');
+        const second = html.indexOf('data-latent-health="amber"');
+        const third = html.indexOf('data-latent-health="green"');
+        expect(first).toBeGreaterThan(-1);
+        expect(first).toBeLessThan(second);
+        expect(second).toBeLessThan(third);
+    });
+
+    it('draws the shape of many values, the number of one and a word for none', () => {
+        const html = render(<LatentHealth market={MARKET} />);
+        expect(html).toContain('aria-label="Values of synthetic.ir.sofr now"');
+        expect(html).toContain('1.16000');
+        expect(html).toContain('No value');
+    });
+
+    it('says so when no object has stated a sample', () => {
+        const html = render(<LatentHealth market={{ asOf: '', objects: [] }} />);
+        expect(html).toContain('No latent object has stated a sample yet.');
+    });
+});

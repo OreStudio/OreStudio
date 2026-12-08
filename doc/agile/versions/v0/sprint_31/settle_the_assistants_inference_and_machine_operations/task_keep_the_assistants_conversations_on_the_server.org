@@ -26,11 +26,11 @@ A person's conversations with the assistant belong to the server. A reload resto
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
-| Now          | Written and proven on the live system. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the pull request. |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance

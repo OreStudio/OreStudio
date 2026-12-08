@@ -88,6 +88,12 @@ task and name that file in the Command column.
 
 * Notes
 
+The catalogue is the default of a party. Provisioning writes a blueprint for each
+pair of the catalogue the party does not hold, so a blueprint a party removed
+comes back at the next provisioning run. A removal that must stay needs a record
+of it, and none exists today. This is the same for the curve and the surface
+blueprints.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -109,7 +115,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A blueprint a party removed comes back on the next provisioning run; say so | party_forward_blueprints.hpp | Accept | Stated in the plan's comment and in Notes. No tombstone: the curve and surface copies behave the same. |
+| 2 | =holds_blueprint_of= reads every blueprint of the party for each subject | fx_forward_publication_kind.cpp | Decline | A party holds about 39 rows. A keyed read is a new repository method for no measured cost. |
+| 3 | Build the party NATS client only when a blueprint is to be written | provisioning_step_handler.hpp | Decline | The curve and surface steps build it the same way; one form across the three steps. |
+| 4 | A doc comment line is past 100 columns | fx_forward_publication_kind.cpp | Accept | Wrapped. |
+| 5 | A lacking object is an object and a lack; check no count sums the two | produced_object_reader.cpp | Decline | The web counts objects only. The lacks feed the notice lines and the readiness list. |
+| 6 | Track the expiry of the =compass:except= marker | refdata_publish_from_dq_create.sql | Decline | The check reads the expiry itself, as for every other publish function. |
+| 7 | Run the full gate; test that =resolve_subject= refuses a pair with no blueprint | app_publication_refusals_tests.cpp | Accept in part | Test added. The full gate is not run, by the owner's instruction. |
 
 * Result
 

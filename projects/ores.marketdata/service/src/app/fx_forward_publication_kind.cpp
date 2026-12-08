@@ -221,7 +221,8 @@ namespace {
  *
  * The subject is a currency pair the party holds a forward blueprint of, the
  * candidate is the ladder the raise computes by covered interest parity from two
- * published curves, and the checks are the inputs' state. The acts are the lifecycle's, in publication_lifecycle.cpp.
+ * published curves, and the checks are the inputs' state. The acts are the
+ * lifecycle's, in publication_lifecycle.cpp.
  */
 class fx_forward_publication_kind_impl final : public publication_kind {
 public:

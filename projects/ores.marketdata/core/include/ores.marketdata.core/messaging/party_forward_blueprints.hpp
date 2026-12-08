@@ -39,7 +39,9 @@ pair_code_of(const ores::refdata::domain::fx_forward_blueprint& blueprint) {
  * @brief The rows that give one party its own copy of the system's forward blueprints.
  *
  * Only blueprints of pairs the party does not hold yet are written, so a second run writes
- * nothing, and a blueprint the party made for a pair is kept as the party made it.
+ * nothing, and a blueprint the party made for a pair is kept as the party made it. The
+ * catalogue is the default of a party: a blueprint the party removed is written again by the
+ * next run, because nothing records that the party removed it.
  */
 struct party_forward_plan {
     std::vector<ores::refdata::domain::fx_forward_blueprint> blueprints_to_write;

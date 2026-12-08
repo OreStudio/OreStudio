@@ -19,6 +19,7 @@
 #include "ores.refdata.core/service/business_day_service.hpp"
 #include "ores.analytics.quant/domain/business_day_mask.hpp"
 #include "ores.database/domain/context.hpp"
+#include "ores.refdata.core/repository/calendar_name_repository.hpp"
 #include "ores.refdata.core/service/calendar_day_service.hpp"
 #include <algorithm>
 #include <chrono>
@@ -26,6 +27,7 @@
 #include <cstdint>
 #include <expected>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -89,8 +91,23 @@ std::string_view trimmed(std::string_view text) {
     return text.substr(first, text.find_last_not_of(white_space) - first + 1);
 }
 
+/// The members of a joint calendar as ORE writes one, or the expression as
+/// it is when it is not one.
+std::string_view unwrapped(std::string_view expression) {
+    const auto text = trimmed(expression);
+    for (const std::string_view join : {"JoinHolidays", "JoinBusinessDays"}) {
+        if (!text.starts_with(join))
+            continue;
+        const auto rest = trimmed(text.substr(join.size()));
+        if (rest.starts_with('(') && rest.ends_with(')'))
+            return rest.substr(1, rest.size() - 2);
+    }
+    return expression;
+}
+
 /// The member codes of an expression, in its order.
 std::vector<std::string> members_of(std::string_view expression) {
+    expression = unwrapped(expression);
     std::vector<std::string> members;
     while (true) {
         const auto comma = expression.find(',');
@@ -101,15 +118,104 @@ std::vector<std::string> members_of(std::string_view expression) {
     }
 }
 
+/// The days a join of calendars answers: those all members hold, open when
+/// open in every member. Unset when the members share no day.
+std::optional<calendar_days> joined(const std::vector<const calendar_days*>& members) {
+    calendar_days result;
+    result.horizon = members.front()->horizon;
+    for (const auto* member : members) {
+        result.horizon.first = std::max(result.horizon.first, member->horizon.first);
+        result.horizon.last = std::min(result.horizon.last, member->horizon.last);
+    }
+    if (result.horizon.last < result.horizon.first)
+        return std::nullopt;
+    const auto day_count = result.horizon.day_count();
+    result.open.reserve(day_count);
+    for (std::size_t bit = 0; bit < day_count; ++bit) {
+        const auto date = result.horizon.first + days{static_cast<std::int64_t>(bit)};
+        result.open.push_back(std::ranges::all_of(
+            members, [date](const calendar_days* member) { return member->is_open(date); }));
+    }
+    return result;
+}
+
+/// The calendars of one request: each code read once, and the names read
+/// once, when the first member needs them.
+class calendar_reader final {
+public:
+    calendar_reader(const business_day_service::day_source& days,
+                    const business_day_service::name_source& names)
+        : days_(days)
+        , names_(names) {}
+
+    /// The days of a member: of the calendar under that code, or of the
+    /// calendar the ORE name of that spelling stands for.
+    const read_result& member(const std::string& text) {
+        if (const auto found = members_.find(text); found != members_.end())
+            return found->second;
+        return members_.emplace(text, read_member(text)).first->second;
+    }
+
+private:
+    const read_result& code(const std::string& code) {
+        if (const auto found = codes_.find(code); found != codes_.end())
+            return found->second;
+        return codes_.emplace(code, read_calendar(days_, code)).first->second;
+    }
+
+    read_result read_member(const std::string& text) {
+        const auto& as_code = code(text);
+        if (as_code)
+            return as_code;
+
+        if (!names_)
+            return as_code;
+        if (!stands_for_) {
+            stands_for_.emplace();
+            for (auto& name : names_())
+                stands_for_->emplace(std::move(name.code), std::move(name.calendar_expression));
+        }
+        const auto name = stands_for_->find(text);
+        if (name == stands_for_->end())
+            return as_code;
+        if (name->second.empty())
+            return std::unexpected{"the calendar name '" + text +
+                                   "' stands for no calendar the platform defines"};
+
+        std::vector<const calendar_days*> members;
+        for (const auto& member_code : members_of(name->second)) {
+            if (member_code == null_calendar_code)
+                continue;
+            const auto& read = code(member_code);
+            if (!read)
+                return std::unexpected{"the calendar name '" + text + "' stands for calendar '" +
+                                       member_code + "', which has no days for this party"};
+            members.push_back(&*read);
+        }
+        if (members.empty())
+            return std::unexpected{"the calendar name '" + text + "' stands for no calendar"};
+        auto days = joined(members);
+        if (!days)
+            return std::unexpected{"the calendars the name '" + text + "' stands for share no day"};
+        return std::move(*days);
+    }
+
+    const business_day_service::day_source& days_;
+    const business_day_service::name_source& names_;
+    std::map<std::string, read_result, std::less<>> codes_;
+    std::map<std::string, read_result, std::less<>> members_;
+    std::optional<std::map<std::string, std::string>> stands_for_;
+};
+
 } // namespace
 
 business_day_service::business_day_service(const context& ctx)
-    : days_([days = calendar_day_service{ctx}](const std::string& code) {
-        return days.days(code);
-    }) {}
+    : days_([days = calendar_day_service{ctx}](const std::string& code) { return days.days(code); })
+    , names_([ctx] { return repository::calendar_name_repository().read_latest(ctx); }) {}
 
-business_day_service::business_day_service(day_source days)
-    : days_(std::move(days)) {}
+business_day_service::business_day_service(day_source days, name_source names)
+    : days_(std::move(days))
+    , names_(std::move(names)) {}
 
 std::vector<messaging::business_day_calendar>
 business_day_service::business_days(std::span<const std::string> expressions) const {
@@ -119,7 +225,7 @@ business_day_service::business_days(std::span<const std::string> expressions) co
                                     " expressions; the most it may hold is " +
                                     std::to_string(max_business_day_expressions));
 
-    std::map<std::string, read_result, std::less<>> calendars;
+    calendar_reader calendars(days_, names_);
 
     std::vector<messaging::business_day_calendar> answers;
     answers.reserve(expressions.size());
@@ -137,16 +243,14 @@ business_day_service::business_days(std::span<const std::string> expressions) co
             if (code == null_calendar_code)
                 continue;
 
-            auto found = calendars.find(code);
-            if (found == calendars.end())
-                found = calendars.emplace(code, read_calendar(days_, code)).first;
-            if (!found->second) {
-                answer.reason = found->second.error();
+            const auto& read = calendars.member(code);
+            if (!read) {
+                answer.reason = read.error();
                 break;
             }
-            members.push_back(&*found->second);
-            horizon.first = std::max(horizon.first, found->second->horizon.first);
-            horizon.last = std::min(horizon.last, found->second->horizon.last);
+            members.push_back(&*read);
+            horizon.first = std::max(horizon.first, read->horizon.first);
+            horizon.last = std::min(horizon.last, read->horizon.last);
         }
         if (!answer.reason.empty())
             continue;

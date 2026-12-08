@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :refdata:calendars:schedule:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/resolve-calendar-names-to-calendars
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Each calendar name an ORE document may write resolves to the materialised calend
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -42,9 +42,43 @@ Each calendar name an ORE document may write resolves to the materialised calend
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The owner chose this task before the fixing dates on 2026-12-08: without it,
+fixing dates generate for the EURIBOR legs alone.
+
+1. A script derives what each seeded calendar name stands for, from two
+   sources: the static map of ORE's =CalendarParser=
+   (=OREData/ored/utilities/calendarparser.cpp=) and the name each QuantLib
+   calendar gives itself, which the parser adds to its map. The result is
+   =projects/ores.sql/utility/calendar_name_resolutions.json=, with the source
+   file and line of each resolution, or the reason there is none.
+2. The =calendar_name= entity gains the nullable column
+   =calendar_expression=: one calendar code, or several joined by commas for
+   a joint calendar. The script writes the column into the seed of the names.
+3. The business-day service of refdata reads a member first as a calendar
+   code and then as a name. A calendar code of the party wins over an ORE name
+   of the same spelling. It also reads =JoinHolidays(...)= and
+   =JoinBusinessDays(...)=, as the index conventions write a joint calendar;
+   both answer as a join by commas, as =parseCalendar= reads them.
+
+Decisions of the derivation:
+
+- An amended calendar of ORE is a copy of the calendar it wraps, so a name
+  that constructs one resolves to the wrapped calendar.
+- ORE constructs 13 names from a QuantExt class. The platform defines one
+  calendar per code, so the name resolves to that code and the entry records
+  the QuantExt class. The two classes may differ in holidays; this is not
+  checked.
+- Several markets of a QuantLib class can share one implementation. The name
+  resolves to the market the constructor lists first.
+
+Found, not done here:
+
+- A name can resolve to a calendar that has no materialised days. 36 of the 86
+  QuantLib calendars the platform defines have days. =UnitedKingdom.Exchange=
+  has none, and 303 schedules name it as =London stock exchange=.
+- =ore_calendar_name= of the ORE component writes =Romania= as =Bucharest stock
+  exchange=. QuantLib gives that name to the market =Romania::BVB=, which the
+  platform does not define, so the name does not resolve here.
 
 * Measurements
 
@@ -58,6 +92,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Seeded calendar names that resolve to a calendar the platform defines | 244 of 471 | =python3 projects/ores.sql/utility/extract_calendar_names.py= | working tree on e482619a8f |
+| Names that neither source gives | 158 | same | same |
+| Names whose calendar the platform does not define | 69 | same | same |
+| Current rule schedules of swap legs whose calendar resolves, before | 165 of 972 | a query over the stated schedules and the materialised calendar codes of the environment database, all tenants | same |
+| The same, after | 669 of 972 | the same query, with the names resolved | same |
+| Schedules that name =London stock exchange=, defined and not materialised | 303 | same | same |
 |      |       |         |        |
 
 * Notes
@@ -86,3 +126,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Delivered in one pull request.
+
+- =projects/ores.sql/utility/extract_calendar_names.py= derives what each of
+  the 471 seeded calendar names stands for, from the static map of ORE's
+  =CalendarParser= and from the name each QuantLib calendar gives itself.
+  =calendar_name_resolutions.json= holds the result, with the source of each
+  resolution or the reason there is none. 244 names resolve.
+- The =calendar_name= entity has the column =calendar_expression=, and the
+  seed of the names carries it.
+- The business-day request of refdata resolves a name, a join of names, and
+  the =JoinHolidays(...)= form.
+
+Acceptance:
+
+- Each name states its calendar or states none: met. A name with no calendar
+  has the column unset, and the JSON records why.
+- Derived from =parseCalendar= and cited: met.
+- The request resolves a name, a join included: met, with six tests.
+- Measured before and after: 165 of 972 schedules before, 669 after.
+
+Not met by this task, and moved to the task "Materialise the calendars that
+schedules and indexes name": a name that resolves to a calendar with no
+materialised days is still refused. 303 schedules name such a calendar.
+
+The measurement used the environment database with the column and its values
+applied by hand. A database recreate from the schema and seed files was not
+run.

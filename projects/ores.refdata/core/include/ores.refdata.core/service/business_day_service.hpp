@@ -21,6 +21,7 @@
 
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.refdata.api/domain/calendar_date.hpp"
+#include "ores.refdata.api/domain/calendar_name.hpp"
 #include "ores.refdata.api/messaging/business_day_protocol.hpp"
 #include "ores.refdata.core/export.hpp"
 #include <cstddef>
@@ -53,8 +54,21 @@ inline constexpr std::size_t max_business_day_expressions = 1000;
  * @c null_calendar_code closes no day and narrows no horizon; alone, it
  * answers over the years 1900 to 2199.
  *
+ * A member is read first as the code of a calendar. A member with no days
+ * under that code is read as a calendar name of ORE, such as @c UK or
+ * @c London @c stock @c exchange, and answers with the calendar the name stands
+ * for. A calendar code of the party therefore wins over an ORE name of the
+ * same spelling. The names are read once for the request, and only when a
+ * member needs them.
+ *
+ * An expression may wrap its members in @c JoinHolidays(...) or
+ * @c JoinBusinessDays(...), as an index convention of ORE writes a joint
+ * calendar. Both answer as a join by commas, because the calendar parser of
+ * ORE reads both that way (OREData, calendarparser.cpp, parseCalendar).
+ *
  * An expression is refused, with a reason that names what failed, when it
- * names no calendar, when a member has no days for this party, when the days
+ * names no calendar, when a member has no days for this party, when a member
+ * is a name that stands for no calendar the platform defines, when the days
  * of a member do not cover every day from its first to its last, and when the
  * members of a join share no day. A refusal answers that expression alone.
  */
@@ -65,11 +79,16 @@ public:
     /// Reads the days of one calendar in date order; empty when it has none.
     using day_source = std::function<std::vector<domain::calendar_date>(const std::string&)>;
 
-    /// Reads the days of a calendar as the party of @p ctx reads them.
+    /// Reads the calendar names of ORE, each with the calendar it stands for.
+    using name_source = std::function<std::vector<domain::calendar_name>()>;
+
+    /// Reads the days of a calendar, and the calendar names, as the party of
+    /// @p ctx reads them.
     explicit business_day_service(const context& ctx);
 
-    /// Reads the days of a calendar from @p days.
-    explicit business_day_service(day_source days);
+    /// Reads the days of a calendar from @p days and the calendar names from
+    /// @p names; with no @p names, no member is read as a name.
+    explicit business_day_service(day_source days, name_source names = {});
 
     /// One answer per expression, in the order given.
     ///
@@ -80,6 +99,7 @@ public:
 
 private:
     day_source days_;
+    name_source names_;
 };
 
 } // namespace ores::refdata::service

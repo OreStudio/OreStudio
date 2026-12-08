@@ -65,6 +65,35 @@ struct business_day_fixture final {
         {"LATE", business_day_rows(sys_days{year{2026} / July / 1}, business_day_last)},
     };
     std::map<std::string, int> reads;
+    /// The names of ORE and the calendar each stands for; empty for none.
+    std::map<std::string, std::string> names{
+        {"Europe", "EUR"},
+        {"Both", "EUR,USD"},
+        {"Nowhere", ""},
+        {"Missing", "GONE"},
+        {"USD", "EUR"},
+    };
+    int name_reads = 0;
+
+    business_day_service service_with_names() {
+        return business_day_service{[this](const std::string& code) {
+                                        ++reads[code];
+                                        const auto found = calendars.find(code);
+                                        return found == calendars.end() ?
+                                                   std::vector<calendar_date>{} :
+                                                   found->second;
+                                    },
+                                    [this] {
+                                        ++name_reads;
+                                        std::vector<ores::refdata::domain::calendar_name> rows;
+                                        for (const auto& [name, expression] : names) {
+                                            auto& row = rows.emplace_back();
+                                            row.code = name;
+                                            row.calendar_expression = expression;
+                                        }
+                                        return rows;
+                                    }};
+    }
 
     business_day_service service() {
         return business_day_service{[this](const std::string& code) {
@@ -216,4 +245,82 @@ TEST_CASE("business_days_refuses_a_request_of_too_many_expressions", "[service]"
 
     CHECK(fixture.service().business_days(at_the_cap).size() == at_the_cap.size());
     CHECK_THROWS_AS(fixture.service().business_days(past_the_cap), std::invalid_argument);
+}
+
+TEST_CASE("business_days_answers_a_name_with_the_calendar_it_stands_for", "[service]") {
+    business_day_fixture f;
+    const std::vector<std::string> expressions{"Europe", "EUR"};
+
+    const auto answers = f.service_with_names().business_days(expressions);
+
+    REQUIRE(answers.size() == 2);
+    REQUIRE(answers[0].resolved);
+    CHECK(answers[0].expression == "Europe");
+    CHECK(answers[0].words == answers[1].words);
+    CHECK(answers[0].horizon_first == answers[1].horizon_first);
+}
+
+TEST_CASE("business_days_answers_a_name_of_a_joint_calendar_as_the_join", "[service]") {
+    business_day_fixture f;
+    const std::vector<std::string> expressions{"Both", "EUR,USD", "Both,LATE"};
+
+    const auto answers = f.service_with_names().business_days(expressions);
+
+    REQUIRE(answers[0].resolved);
+    CHECK(answers[0].words == answers[1].words);
+    REQUIRE(answers[2].resolved);
+    CHECK(answers[2].horizon_first == year{2026} / July / 1);
+}
+
+TEST_CASE("business_days_reads_a_code_before_a_name_of_the_same_spelling", "[service]") {
+    business_day_fixture f;
+    const std::vector<std::string> expressions{"USD", "EUR"};
+
+    const auto answers = f.service_with_names().business_days(expressions);
+
+    REQUIRE(answers[0].resolved);
+    CHECK(answers[0].words != answers[1].words);
+    CHECK(f.name_reads == 0);
+}
+
+TEST_CASE("business_days_reads_the_names_once_for_the_request", "[service]") {
+    business_day_fixture f;
+    const std::vector<std::string> expressions{"Europe", "Both", "Europe,Both", "Unknown"};
+
+    const auto answers = f.service_with_names().business_days(expressions);
+
+    CHECK(f.name_reads == 1);
+    CHECK(f.reads["EUR"] == 1);
+    CHECK_FALSE(answers[3].resolved);
+    CHECK(answers[3].reason.find("'Unknown'") != std::string::npos);
+}
+
+TEST_CASE("business_days_refuses_a_name_that_stands_for_no_calendar", "[service]") {
+    business_day_fixture f;
+    const std::vector<std::string> expressions{"Nowhere", "Missing", "EUR"};
+
+    const auto answers = f.service_with_names().business_days(expressions);
+
+    CHECK_FALSE(answers[0].resolved);
+    CHECK(answers[0].reason.find("'Nowhere'") != std::string::npos);
+    CHECK(answers[0].reason.find("no calendar the platform defines") != std::string::npos);
+    CHECK_FALSE(answers[1].resolved);
+    CHECK(answers[1].reason.find("'Missing'") != std::string::npos);
+    CHECK(answers[1].reason.find("'GONE'") != std::string::npos);
+    CHECK(answers[2].resolved);
+}
+
+TEST_CASE("business_days_reads_a_joint_calendar_as_ore_writes_it", "[service]") {
+    business_day_fixture f;
+    const std::vector<std::string> expressions{
+        "JoinHolidays(EUR, USD)", "JoinBusinessDays(Europe,USD)", "EUR,USD", "JoinHolidays(EUR"};
+
+    const auto answers = f.service_with_names().business_days(expressions);
+
+    REQUIRE(answers[0].resolved);
+    CHECK(answers[0].expression == "JoinHolidays(EUR, USD)");
+    CHECK(answers[0].words == answers[2].words);
+    REQUIRE(answers[1].resolved);
+    CHECK(answers[1].words == answers[2].words);
+    CHECK_FALSE(answers[3].resolved);
 }

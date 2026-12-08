@@ -43,6 +43,7 @@ domain::calendar_name calendar_name_mapper::map(const calendar_name_entity& v) {
     r.tenant_id = v.tenant_id;
     r.code = v.code;
     r.description = v.description.value_or("");
+    r.calendar_expression = v.calendar_expression.value_or("");
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -61,6 +62,8 @@ calendar_name_entity calendar_name_mapper::map(const domain::calendar_name& v) {
     r.tenant_id = v.tenant_id;
     r.version = v.version;
     r.description = v.description.empty() ? std::nullopt : std::optional(v.description);
+    r.calendar_expression =
+        v.calendar_expression.empty() ? std::nullopt : std::optional(v.calendar_expression);
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

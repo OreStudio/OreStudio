@@ -35,6 +35,7 @@ export interface CalendarNameKey {
 export interface CalendarNameWrite {
     code: string;
     description: string;
+    calendar_expression: string;
 }
 
 export interface CalendarNameChange {

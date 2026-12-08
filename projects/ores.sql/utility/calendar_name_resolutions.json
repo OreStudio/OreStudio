@@ -1,0 +1,2714 @@
+{
+  "names": [
+    {
+      "name": "AE",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:334",
+      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "AED",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:333",
+      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "AFN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ALL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "AMD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ANG",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "AOA",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:357",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"AOA\")"
+    },
+    {
+      "name": "AR",
+      "expression": "Argentina",
+      "source": "OREData/ored/utilities/calendarparser.cpp:169",
+      "construction": "Argentina()"
+    },
+    {
+      "name": "ARE",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:335",
+      "construction": "AmendedCalendar(UnitedArabEmirates(), \"AED\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ARG",
+      "expression": "Argentina",
+      "source": "OREData/ored/utilities/calendarparser.cpp:221",
+      "construction": "Argentina()"
+    },
+    {
+      "name": "ARS",
+      "expression": "Argentina",
+      "source": "OREData/ored/utilities/calendarparser.cpp:275",
+      "construction": "Argentina()"
+    },
+    {
+      "name": "AT",
+      "expression": "Austria",
+      "source": "OREData/ored/utilities/calendarparser.cpp:168",
+      "construction": "QuantExt::Austria()",
+      "quantext": "Austria"
+    },
+    {
+      "name": "ATS",
+      "expression": "Austria",
+      "source": "OREData/ored/utilities/calendarparser.cpp:223",
+      "construction": "QuantExt::Austria()",
+      "quantext": "Austria"
+    },
+    {
+      "name": "AU",
+      "expression": "Australia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:170",
+      "construction": "Australia()"
+    },
+    {
+      "name": "AUD",
+      "expression": "Australia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:276",
+      "construction": "Australia()"
+    },
+    {
+      "name": "AUS",
+      "expression": "Australia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:222",
+      "construction": "Australia()"
+    },
+    {
+      "name": "AUT",
+      "expression": "Austria",
+      "source": "OREData/ored/utilities/calendarparser.cpp:272",
+      "construction": "QuantExt::Austria()",
+      "quantext": "Austria"
+    },
+    {
+      "name": "AWG",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "AZN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Australia",
+      "expression": "Australia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:135",
+      "construction": "Australia()"
+    },
+    {
+      "name": "Australia exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Australia settlement",
+      "expression": "Australia",
+      "source": "QuantLib/ql/time/calendars/australia.hpp"
+    },
+    {
+      "name": "Austria",
+      "expression": "Austria",
+      "source": "OREData/ored/utilities/calendarparser.cpp:148",
+      "construction": "QuantExt::Austria()",
+      "quantext": "Austria"
+    },
+    {
+      "name": "Austrian settlement",
+      "expression": "Austria",
+      "source": "QuantLib/ql/time/calendars/austria.hpp"
+    },
+    {
+      "name": "BAM",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BBD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BCH",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BDT",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BE",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:215",
+      "construction": "Belgium()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "BEBR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:165",
+      "construction": "Belgium()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "BEF",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:317",
+      "construction": "Belgium()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "BEL",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:269",
+      "construction": "Belgium()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "BGN",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:358",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"BGN\")"
+    },
+    {
+      "name": "BHD",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:342",
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"BHD\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "BIF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BMD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BND",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BOB",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BOV",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BOVESPA",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BR",
+      "expression": "Brazil",
+      "source": "OREData/ored/utilities/calendarparser.cpp:172",
+      "construction": "Brazil()"
+    },
+    {
+      "name": "BRA",
+      "expression": "Brazil",
+      "source": "OREData/ored/utilities/calendarparser.cpp:225",
+      "construction": "Brazil()"
+    },
+    {
+      "name": "BRL",
+      "expression": "Brazil",
+      "source": "OREData/ored/utilities/calendarparser.cpp:278",
+      "construction": "Brazil()"
+    },
+    {
+      "name": "BSD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BTC",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BTN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BVMF",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:373",
+      "construction": "Brazil(Brazil::Exchange)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "BW",
+      "expression": "Botswana",
+      "source": "OREData/ored/utilities/calendarparser.cpp:171",
+      "construction": "Botswana()"
+    },
+    {
+      "name": "BWA",
+      "expression": "Botswana",
+      "source": "OREData/ored/utilities/calendarparser.cpp:224",
+      "construction": "Botswana()"
+    },
+    {
+      "name": "BWP",
+      "expression": "Botswana",
+      "source": "OREData/ored/utilities/calendarparser.cpp:277",
+      "construction": "Botswana()"
+    },
+    {
+      "name": "BYN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "BZD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Belgian settlement",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Belgium",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:145",
+      "construction": "Belgium()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "Botswana",
+      "expression": "Botswana",
+      "source": "QuantLib/ql/time/calendars/botswana.hpp"
+    },
+    {
+      "name": "Bratislava stock exchange",
+      "expression": "Slovakia",
+      "source": "QuantLib/ql/time/calendars/slovakia.hpp"
+    },
+    {
+      "name": "Brazil",
+      "expression": "Brazil",
+      "source": "QuantLib/ql/time/calendars/brazil.hpp"
+    },
+    {
+      "name": "Bucharest stock exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Buenos Aires stock exchange",
+      "expression": "Argentina",
+      "source": "QuantLib/ql/time/calendars/argentina.hpp"
+    },
+    {
+      "name": "CA",
+      "expression": "Canada.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:173",
+      "construction": "Canada()"
+    },
+    {
+      "name": "CAD",
+      "expression": "Canada.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:279",
+      "construction": "Canada()"
+    },
+    {
+      "name": "CAN",
+      "expression": "Canada.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:226",
+      "construction": "Canada()"
+    },
+    {
+      "name": "CATO",
+      "expression": "Canada.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:155",
+      "construction": "Canada()"
+    },
+    {
+      "name": "CDF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CH",
+      "expression": "Switzerland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:208",
+      "construction": "QuantExt::Switzerland()",
+      "quantext": "Switzerland"
+    },
+    {
+      "name": "CHE",
+      "expression": "Switzerland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:262",
+      "construction": "QuantExt::Switzerland()",
+      "quantext": "Switzerland"
+    },
+    {
+      "name": "CHF",
+      "expression": "Switzerland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:309",
+      "construction": "QuantExt::Switzerland()",
+      "quantext": "Switzerland"
+    },
+    {
+      "name": "CHL",
+      "expression": "Chile",
+      "source": "OREData/ored/utilities/calendarparser.cpp:227",
+      "construction": "Chile()"
+    },
+    {
+      "name": "CHN",
+      "expression": "China.SSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:228",
+      "construction": "China()"
+    },
+    {
+      "name": "CHW",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CHZU",
+      "expression": "Switzerland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:156",
+      "construction": "QuantExt::Switzerland()",
+      "quantext": "Switzerland"
+    },
+    {
+      "name": "CL",
+      "expression": "Chile",
+      "source": "OREData/ored/utilities/calendarparser.cpp:174",
+      "construction": "Chile()"
+    },
+    {
+      "name": "CLF",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:343",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"CLF\")"
+    },
+    {
+      "name": "CLP",
+      "expression": "Chile",
+      "source": "OREData/ored/utilities/calendarparser.cpp:280",
+      "construction": "Chile()"
+    },
+    {
+      "name": "CME",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:426",
+      "construction": "CME()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "CME Group",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CN",
+      "expression": "China.SSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:175",
+      "construction": "China()"
+    },
+    {
+      "name": "CN-IB",
+      "expression": "China.IB",
+      "source": "OREData/ored/utilities/calendarparser.cpp:126",
+      "construction": "China(China::IB)"
+    },
+    {
+      "name": "CNH",
+      "expression": "China.SSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:281",
+      "construction": "China()"
+    },
+    {
+      "name": "CNT",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CNY",
+      "expression": "China.SSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:282",
+      "construction": "China()"
+    },
+    {
+      "name": "CO",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:176",
+      "construction": "Colombia()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "COL",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:229",
+      "construction": "Colombia()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "COP",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:283",
+      "construction": "Colombia()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "COU",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CRC",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CUC",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CUP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CVE",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "CY",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:177",
+      "construction": "Cyprus()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "CYP",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:230",
+      "construction": "Cyprus()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "CZ",
+      "expression": "CzechRepublic",
+      "source": "OREData/ored/utilities/calendarparser.cpp:178",
+      "construction": "CzechRepublic()"
+    },
+    {
+      "name": "CZE",
+      "expression": "CzechRepublic",
+      "source": "OREData/ored/utilities/calendarparser.cpp:231",
+      "construction": "CzechRepublic()"
+    },
+    {
+      "name": "CZK",
+      "expression": "CzechRepublic",
+      "source": "OREData/ored/utilities/calendarparser.cpp:284",
+      "construction": "CzechRepublic()"
+    },
+    {
+      "name": "Canada",
+      "expression": "Canada.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:136",
+      "construction": "Canada()"
+    },
+    {
+      "name": "China inter bank market",
+      "expression": "China.IB",
+      "source": "QuantLib/ql/time/calendars/china.hpp"
+    },
+    {
+      "name": "Colombia Stock Exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Cyprus",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:137",
+      "construction": "Cyprus()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "DE",
+      "expression": "Germany.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:183",
+      "construction": "Germany(Germany::Settlement)"
+    },
+    {
+      "name": "DEN",
+      "expression": "Denmark",
+      "source": "OREData/ored/utilities/calendarparser.cpp:394",
+      "construction": "Denmark()"
+    },
+    {
+      "name": "DEU",
+      "expression": "Germany.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:236",
+      "construction": "Germany(Germany::Settlement)"
+    },
+    {
+      "name": "DJF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "DK",
+      "expression": "Denmark",
+      "source": "OREData/ored/utilities/calendarparser.cpp:179",
+      "construction": "Denmark()"
+    },
+    {
+      "name": "DKK",
+      "expression": "Denmark",
+      "source": "OREData/ored/utilities/calendarparser.cpp:285",
+      "construction": "Denmark()"
+    },
+    {
+      "name": "DNK",
+      "expression": "Denmark",
+      "source": "OREData/ored/utilities/calendarparser.cpp:232",
+      "construction": "Denmark()"
+    },
+    {
+      "name": "DOP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "DZD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Denmark",
+      "expression": "Denmark",
+      "source": "OREData/ored/utilities/calendarparser.cpp:138",
+      "construction": "Denmark()"
+    },
+    {
+      "name": "Dutch settlement",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ECAG",
+      "expression": "Germany.Eurex",
+      "source": "OREData/ored/utilities/calendarparser.cpp:378",
+      "construction": "Germany(Germany::Eurex)"
+    },
+    {
+      "name": "EGP",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:344",
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"EGP\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ERN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ES",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:217",
+      "construction": "Spain()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ESP",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:271",
+      "construction": "Spain()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ETB",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:359",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"ETB\")"
+    },
+    {
+      "name": "ETC",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ETH",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "EUR",
+      "expression": "TARGET",
+      "source": "OREData/ored/utilities/calendarparser.cpp:310",
+      "construction": "TARGET()"
+    },
+    {
+      "name": "EUTA",
+      "expression": "TARGET",
+      "source": "OREData/ored/utilities/calendarparser.cpp:164",
+      "construction": "TARGET()"
+    },
+    {
+      "name": "EUWA",
+      "expression": "Germany.Euwax",
+      "source": "OREData/ored/utilities/calendarparser.cpp:379",
+      "construction": "Germany(Germany::Euwax)"
+    },
+    {
+      "name": "Eurex",
+      "expression": "Germany.Eurex",
+      "source": "QuantLib/ql/time/calendars/germany.hpp"
+    },
+    {
+      "name": "Euwax",
+      "expression": "Germany.Euwax",
+      "source": "QuantLib/ql/time/calendars/germany.hpp"
+    },
+    {
+      "name": "FI",
+      "expression": "Finland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:180",
+      "construction": "Finland()"
+    },
+    {
+      "name": "FIN",
+      "expression": "Finland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:233",
+      "construction": "Finland()"
+    },
+    {
+      "name": "FJD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "FKP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "FR",
+      "expression": "France",
+      "source": "OREData/ored/utilities/calendarparser.cpp:181",
+      "construction": "QuantExt::France()",
+      "quantext": "France"
+    },
+    {
+      "name": "FRA",
+      "expression": "Germany.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:152",
+      "construction": "Germany(Germany::Settlement)"
+    },
+    {
+      "name": "FRF",
+      "expression": "France",
+      "source": "OREData/ored/utilities/calendarparser.cpp:286",
+      "construction": "QuantExt::France()",
+      "quantext": "France"
+    },
+    {
+      "name": "Federal Reserve Bankwire System",
+      "expression": "UnitedStates.FederalReserve",
+      "source": "QuantLib/ql/time/calendars/unitedstates.hpp"
+    },
+    {
+      "name": "Finland",
+      "expression": "Finland",
+      "source": "QuantLib/ql/time/calendars/finland.hpp"
+    },
+    {
+      "name": "Frankfurt stock exchange",
+      "expression": "Germany.FrankfurtStockExchange",
+      "source": "QuantLib/ql/time/calendars/germany.hpp"
+    },
+    {
+      "name": "French settlement",
+      "expression": "France",
+      "source": "QuantLib/ql/time/calendars/france.hpp"
+    },
+    {
+      "name": "GB",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:213",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "GBLO",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:158",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "GBP",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:315",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "GBR",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:267",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "GBX",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:323",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "GBp",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:322",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "GEL",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:360",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"GEL\")"
+    },
+    {
+      "name": "GGP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "GHS",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:361",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"GHS\")"
+    },
+    {
+      "name": "GIP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "GMD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "GNF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "GR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:182",
+      "construction": "Greece()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "GRC",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:234",
+      "construction": "Greece()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "GTQ",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "GYD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "German settlement",
+      "expression": "Germany.Settlement",
+      "source": "QuantLib/ql/time/calendars/germany.hpp"
+    },
+    {
+      "name": "Greece",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:139",
+      "construction": "Greece()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "HK",
+      "expression": "HongKong",
+      "source": "OREData/ored/utilities/calendarparser.cpp:184",
+      "construction": "HongKong()"
+    },
+    {
+      "name": "HKD",
+      "expression": "HongKong",
+      "source": "OREData/ored/utilities/calendarparser.cpp:287",
+      "construction": "HongKong()"
+    },
+    {
+      "name": "HKG",
+      "expression": "HongKong",
+      "source": "OREData/ored/utilities/calendarparser.cpp:237",
+      "construction": "HongKong()"
+    },
+    {
+      "name": "HNL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "HRK",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:362",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"HRK\")"
+    },
+    {
+      "name": "HTG",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "HU",
+      "expression": "Hungary",
+      "source": "OREData/ored/utilities/calendarparser.cpp:185",
+      "construction": "Hungary()"
+    },
+    {
+      "name": "HUF",
+      "expression": "Hungary",
+      "source": "OREData/ored/utilities/calendarparser.cpp:288",
+      "construction": "Hungary()"
+    },
+    {
+      "name": "HUN",
+      "expression": "Hungary",
+      "source": "OREData/ored/utilities/calendarparser.cpp:238",
+      "construction": "Hungary()"
+    },
+    {
+      "name": "Hong Kong stock exchange",
+      "expression": "HongKong",
+      "source": "QuantLib/ql/time/calendars/hongkong.hpp"
+    },
+    {
+      "name": "Hungary",
+      "expression": "Hungary",
+      "source": "QuantLib/ql/time/calendars/hungary.hpp"
+    },
+    {
+      "name": "ICE Endex Energy",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Endex Equities",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Futures Europe",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Futures Europe 1",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Futures Singapore",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Futures U.S.",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Futures U.S. 1",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Futures U.S. 2",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Swap Trade U.K.",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE Swap Trade U.S.",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ICE_EndexEnergy",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:420",
+      "construction": "ICE(ICE::EndexEnergy)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_EndexEquities",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:421",
+      "construction": "ICE(ICE::EndexEquities)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_FuturesEU",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:418",
+      "construction": "ICE(ICE::FuturesEU)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_FuturesEU_1",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:419",
+      "construction": "ICE(ICE::FuturesEU_1)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_FuturesSingapore",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:424",
+      "construction": "ICE(ICE::FuturesSingapore)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_FuturesUS",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:415",
+      "construction": "ICE(ICE::FuturesUS)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_FuturesUS_1",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:416",
+      "construction": "ICE(ICE::FuturesUS_1)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_FuturesUS_2",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:417",
+      "construction": "ICE(ICE::FuturesUS_2)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_SwapTradeUK",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:423",
+      "construction": "ICE(ICE::SwapTradeUK)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ICE_SwapTradeUS",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:422",
+      "construction": "ICE(ICE::SwapTradeUS)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "ID",
+      "expression": "Indonesia.IDX",
+      "source": "OREData/ored/utilities/calendarparser.cpp:189",
+      "construction": "Indonesia()"
+    },
+    {
+      "name": "IDN",
+      "expression": "Indonesia.IDX",
+      "source": "OREData/ored/utilities/calendarparser.cpp:243",
+      "construction": "Indonesia()"
+    },
+    {
+      "name": "IDR",
+      "expression": "Indonesia.IDX",
+      "source": "OREData/ored/utilities/calendarparser.cpp:290",
+      "construction": "Indonesia()"
+    },
+    {
+      "name": "IE",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:186",
+      "construction": "Ireland(Ireland::BankHolidays)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "IL",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:190",
+      "construction": "QuantLib::Israel()"
+    },
+    {
+      "name": "ILA",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:327",
+      "construction": "QuantLib::Israel()"
+    },
+    {
+      "name": "ILS",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:291",
+      "construction": "QuantLib::Israel()"
+    },
+    {
+      "name": "ILX",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:325",
+      "construction": "QuantLib::Israel()"
+    },
+    {
+      "name": "ILa",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:324",
+      "construction": "QuantLib::Israel()"
+    },
+    {
+      "name": "ILs",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:326",
+      "construction": "QuantLib::Israel()"
+    },
+    {
+      "name": "IMP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "IN",
+      "expression": "India",
+      "source": "OREData/ored/utilities/calendarparser.cpp:188",
+      "construction": "India()"
+    },
+    {
+      "name": "IND",
+      "expression": "India",
+      "source": "OREData/ored/utilities/calendarparser.cpp:242",
+      "construction": "India()"
+    },
+    {
+      "name": "INR",
+      "expression": "India",
+      "source": "OREData/ored/utilities/calendarparser.cpp:289",
+      "construction": "India()"
+    },
+    {
+      "name": "IQD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "IRL",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:241",
+      "construction": "Ireland(Ireland::BankHolidays)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "IRR",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "IS",
+      "expression": "Iceland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:187",
+      "construction": "Iceland()"
+    },
+    {
+      "name": "ISK",
+      "expression": "Iceland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:292",
+      "construction": "Iceland()"
+    },
+    {
+      "name": "ISL",
+      "expression": "Iceland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:239",
+      "construction": "Iceland()"
+    },
+    {
+      "name": "ISR",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:244",
+      "construction": "QuantLib::Israel()"
+    },
+    {
+      "name": "IT",
+      "expression": "Italy",
+      "source": "OREData/ored/utilities/calendarparser.cpp:191",
+      "construction": "Italy()"
+    },
+    {
+      "name": "ITA",
+      "expression": "Italy",
+      "source": "OREData/ored/utilities/calendarparser.cpp:245",
+      "construction": "Italy()"
+    },
+    {
+      "name": "ITL",
+      "expression": "Italy",
+      "source": "OREData/ored/utilities/calendarparser.cpp:293",
+      "construction": "Italy()"
+    },
+    {
+      "name": "Iceland stock exchange",
+      "expression": "Iceland",
+      "source": "QuantLib/ql/time/calendars/iceland.hpp"
+    },
+    {
+      "name": "Ireland",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:140",
+      "construction": "Ireland(Ireland::BankHolidays)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "Islamic weekends only",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "IslamicWeekendsOnly",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:430",
+      "construction": "IslamicWeekendsOnly()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "Israel Telbor Implementation",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Italian settlement",
+      "expression": "Italy",
+      "source": "QuantLib/ql/time/calendars/italy.hpp"
+    },
+    {
+      "name": "JE",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "JEP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "JMD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "JOD",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:363",
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"JOD\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "JP",
+      "expression": "Japan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:192",
+      "construction": "Japan()"
+    },
+    {
+      "name": "JPN",
+      "expression": "Japan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:246",
+      "construction": "Japan()"
+    },
+    {
+      "name": "JPTO",
+      "expression": "Japan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:157",
+      "construction": "Japan()"
+    },
+    {
+      "name": "JPY",
+      "expression": "Japan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:294",
+      "construction": "Japan()"
+    },
+    {
+      "name": "Jakarta stock exchange",
+      "expression": "Indonesia.BEJ",
+      "source": "QuantLib/ql/time/calendars/indonesia.hpp"
+    },
+    {
+      "name": "Japan",
+      "expression": "Japan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:141",
+      "construction": "Japan()"
+    },
+    {
+      "name": "KES",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:364",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"KES\")"
+    },
+    {
+      "name": "KGS",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "KHR",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "KID",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "KMF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "KOR",
+      "expression": "SouthKorea.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:260",
+      "construction": "SouthKorea(SouthKorea::Settlement)"
+    },
+    {
+      "name": "KPW",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "KR",
+      "expression": "SouthKorea.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:206",
+      "construction": "SouthKorea(SouthKorea::Settlement)"
+    },
+    {
+      "name": "KRW",
+      "expression": "SouthKorea.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:307",
+      "construction": "SouthKorea(SouthKorea::Settlement)"
+    },
+    {
+      "name": "KWD",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:345",
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"KWD\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "KWf",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "KYD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "KZT",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:346",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"KZT\")"
+    },
+    {
+      "name": "LAK",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "LBP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "LKR",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:365",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"LKR\")"
+    },
+    {
+      "name": "LNB",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:397",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "LRD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "LSL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "LTC",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "LTL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "LU",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:216",
+      "construction": "Luxembourg()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "LUF",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:318",
+      "construction": "Luxembourg()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "LUX",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:270",
+      "construction": "Luxembourg()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "LVL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "LYD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Lima stock exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "London metals exchange",
+      "expression": "UnitedKingdom.Metals",
+      "source": "QuantLib/ql/time/calendars/unitedkingdom.hpp"
+    },
+    {
+      "name": "London stock exchange",
+      "expression": "UnitedKingdom.Exchange",
+      "source": "OREData/ored/utilities/calendarparser.cpp:396",
+      "construction": "UnitedKingdom(UnitedKingdom::Exchange)"
+    },
+    {
+      "name": "Luxembourg",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:146",
+      "construction": "Luxembourg()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "Luxembourgish settlement",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MAD",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:347",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"MAD\")"
+    },
+    {
+      "name": "MDL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MEX",
+      "expression": "Mexico",
+      "source": "OREData/ored/utilities/calendarparser.cpp:247",
+      "construction": "Mexico()"
+    },
+    {
+      "name": "MGA",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MISX",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:384",
+      "construction": "RussiaModified(Russia::MOEX)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "MKD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MMK",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MNT",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MOP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MRU",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MU",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:338",
+      "construction": "AmendedCalendar(Mauritius(), \"MUR\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "MUR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:339",
+      "construction": "AmendedCalendar(Mauritius(), \"MUR\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "MUS",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:340",
+      "construction": "AmendedCalendar(Mauritius(), \"MUR\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "MVR",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MWK",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "MX",
+      "expression": "Mexico",
+      "source": "OREData/ored/utilities/calendarparser.cpp:193",
+      "construction": "Mexico()"
+    },
+    {
+      "name": "MXN",
+      "expression": "Mexico",
+      "source": "OREData/ored/utilities/calendarparser.cpp:295",
+      "construction": "Mexico()"
+    },
+    {
+      "name": "MXV",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:348",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"MXV\")"
+    },
+    {
+      "name": "MY",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:194",
+      "construction": "Malaysia()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "MYR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:296",
+      "construction": "Malaysia()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "MYS",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:248",
+      "construction": "Malaysia()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "MZN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Malaysia Stock Exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Mexican stock exchange",
+      "expression": "Mexico",
+      "source": "QuantLib/ql/time/calendars/mexico.hpp"
+    },
+    {
+      "name": "Milan stock exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Moscow exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "NAD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "NGL",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:400",
+      "construction": "Netherlands()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "NGN",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:349",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"MGN\")"
+    },
+    {
+      "name": "NIO",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "NL",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:195",
+      "construction": "Netherlands()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "NLD",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:249",
+      "construction": "Netherlands()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "NO",
+      "expression": "Norway",
+      "source": "OREData/ored/utilities/calendarparser.cpp:196",
+      "construction": "Norway()"
+    },
+    {
+      "name": "NOK",
+      "expression": "Norway",
+      "source": "OREData/ored/utilities/calendarparser.cpp:297",
+      "construction": "Norway()"
+    },
+    {
+      "name": "NOR",
+      "expression": "Norway",
+      "source": "OREData/ored/utilities/calendarparser.cpp:250",
+      "construction": "Norway()"
+    },
+    {
+      "name": "NPR",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "NYB",
+      "expression": "UnitedStates.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:401",
+      "construction": "UnitedStates(UnitedStates::Settlement)"
+    },
+    {
+      "name": "NZ",
+      "expression": "NewZealand",
+      "source": "OREData/ored/utilities/calendarparser.cpp:197",
+      "construction": "NewZealand()"
+    },
+    {
+      "name": "NZD",
+      "expression": "NewZealand",
+      "source": "OREData/ored/utilities/calendarparser.cpp:298",
+      "construction": "NewZealand()"
+    },
+    {
+      "name": "NZL",
+      "expression": "NewZealand",
+      "source": "OREData/ored/utilities/calendarparser.cpp:251",
+      "construction": "NewZealand()"
+    },
+    {
+      "name": "National Stock Exchange of India",
+      "expression": "India",
+      "source": "QuantLib/ql/time/calendars/india.hpp"
+    },
+    {
+      "name": "New York stock exchange",
+      "expression": "UnitedStates.NYSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:398",
+      "construction": "UnitedStates(UnitedStates::NYSE)"
+    },
+    {
+      "name": "New Zealand",
+      "expression": "NewZealand",
+      "source": "OREData/ored/utilities/calendarparser.cpp:149",
+      "construction": "QuantExt::NewZealand()",
+      "quantext": "NewZealand"
+    },
+    {
+      "name": "North American Energy Reliability Council",
+      "expression": "UnitedStates.NERC",
+      "source": "QuantLib/ql/time/calendars/unitedstates.hpp"
+    },
+    {
+      "name": "Norway",
+      "expression": "Norway",
+      "source": "OREData/ored/utilities/calendarparser.cpp:142",
+      "construction": "Norway()"
+    },
+    {
+      "name": "Null",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "NullCalendar",
+      "expression": "NullCalendar",
+      "source": "OREData/ored/utilities/calendarparser.cpp:432",
+      "construction": "NullCalendar()"
+    },
+    {
+      "name": "OMR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:350",
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"OMR\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "PAB",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "PE",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:198",
+      "construction": "Peru()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "PEN",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:299",
+      "construction": "Peru()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "PER",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:252",
+      "construction": "Peru()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "PGK",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "PH",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:199",
+      "construction": "Philippines()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "PHL",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:253",
+      "construction": "Philippines()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "PHP",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:300",
+      "construction": "Philippines()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "PKR",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:351",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"PKR\")"
+    },
+    {
+      "name": "PL",
+      "expression": "Poland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:200",
+      "construction": "Poland()"
+    },
+    {
+      "name": "PLN",
+      "expression": "Poland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:301",
+      "construction": "Poland()"
+    },
+    {
+      "name": "POL",
+      "expression": "Poland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:254",
+      "construction": "Poland()"
+    },
+    {
+      "name": "PYG",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Paris stock exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Philippine stock exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Poland",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Prague stock exchange",
+      "expression": "CzechRepublic",
+      "source": "QuantLib/ql/time/calendars/czechrepublic.hpp"
+    },
+    {
+      "name": "QAR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:352",
+      "construction": "AmendedCalendar(IslamicWeekendsOnly(), \"QAR\")",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "RO",
+      "expression": "Romania",
+      "source": "OREData/ored/utilities/calendarparser.cpp:201",
+      "construction": "Romania()"
+    },
+    {
+      "name": "RON",
+      "expression": "Romania",
+      "source": "OREData/ored/utilities/calendarparser.cpp:302",
+      "construction": "Romania()"
+    },
+    {
+      "name": "ROU",
+      "expression": "Romania",
+      "source": "OREData/ored/utilities/calendarparser.cpp:255",
+      "construction": "Romania()"
+    },
+    {
+      "name": "RSD",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:366",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"RSD\")"
+    },
+    {
+      "name": "RU",
+      "expression": "Russia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:202",
+      "construction": "Russia()"
+    },
+    {
+      "name": "RUB",
+      "expression": "Russia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:303",
+      "construction": "Russia()"
+    },
+    {
+      "name": "RUS",
+      "expression": "Russia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:256",
+      "construction": "Russia()"
+    },
+    {
+      "name": "RWF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Romania",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Russian settlement",
+      "expression": "Russia",
+      "source": "QuantLib/ql/time/calendars/russia.hpp"
+    },
+    {
+      "name": "SA",
+      "expression": "SouthAfrica",
+      "source": "OREData/ored/utilities/calendarparser.cpp:402",
+      "construction": "SouthAfrica()"
+    },
+    {
+      "name": "SAR",
+      "expression": "SaudiArabia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:304",
+      "construction": "SaudiArabia()"
+    },
+    {
+      "name": "SAU",
+      "expression": "SaudiArabia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:257",
+      "construction": "SaudiArabia()"
+    },
+    {
+      "name": "SBD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SCR",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SDG",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SE",
+      "expression": "Sweden",
+      "source": "OREData/ored/utilities/calendarparser.cpp:207",
+      "construction": "Sweden()"
+    },
+    {
+      "name": "SEK",
+      "expression": "Sweden",
+      "source": "OREData/ored/utilities/calendarparser.cpp:308",
+      "construction": "Sweden()"
+    },
+    {
+      "name": "SEST",
+      "expression": "Sweden",
+      "source": "OREData/ored/utilities/calendarparser.cpp:159",
+      "construction": "Sweden()"
+    },
+    {
+      "name": "SG",
+      "expression": "Singapore",
+      "source": "OREData/ored/utilities/calendarparser.cpp:204",
+      "construction": "Singapore()"
+    },
+    {
+      "name": "SGD",
+      "expression": "Singapore",
+      "source": "OREData/ored/utilities/calendarparser.cpp:305",
+      "construction": "Singapore()"
+    },
+    {
+      "name": "SGP",
+      "expression": "Singapore",
+      "source": "OREData/ored/utilities/calendarparser.cpp:258",
+      "construction": "Singapore()"
+    },
+    {
+      "name": "SHP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SIX Swiss Exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SKK",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SLL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SOFR fixing calendar",
+      "expression": "UnitedStates.SOFR",
+      "source": "OREData/ored/utilities/calendarparser.cpp:399",
+      "construction": "UnitedStates(UnitedStates::SOFR)"
+    },
+    {
+      "name": "SOS",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SRD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SS",
+      "expression": "Sweden",
+      "source": "OREData/ored/utilities/calendarparser.cpp:403",
+      "construction": "Sweden()"
+    },
+    {
+      "name": "SSP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "STN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SVC",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SWE",
+      "expression": "Sweden",
+      "source": "OREData/ored/utilities/calendarparser.cpp:261",
+      "construction": "Sweden()"
+    },
+    {
+      "name": "SYB",
+      "expression": "Australia",
+      "source": "OREData/ored/utilities/calendarparser.cpp:404",
+      "construction": "Australia()"
+    },
+    {
+      "name": "SYP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "SZL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Santiago Stock Exchange",
+      "expression": "Chile",
+      "source": "QuantLib/ql/time/calendars/chile.hpp"
+    },
+    {
+      "name": "Shanghai stock exchange",
+      "expression": "China.SSE",
+      "source": "QuantLib/ql/time/calendars/china.hpp"
+    },
+    {
+      "name": "Singapore exchange",
+      "expression": "Singapore",
+      "source": "QuantLib/ql/time/calendars/singapore.hpp"
+    },
+    {
+      "name": "South Africa",
+      "expression": "SouthAfrica",
+      "source": "QuantLib/ql/time/calendars/southafrica.hpp"
+    },
+    {
+      "name": "South-Korea exchange",
+      "expression": "SouthKorea.KRX",
+      "source": "QuantLib/ql/time/calendars/southkorea.hpp"
+    },
+    {
+      "name": "South-Korean settlement",
+      "expression": "SouthKorea.Settlement",
+      "source": "QuantLib/ql/time/calendars/southkorea.hpp"
+    },
+    {
+      "name": "Spain",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:147",
+      "construction": "Spain()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "Spanish settlement",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Sweden",
+      "expression": "Sweden",
+      "source": "OREData/ored/utilities/calendarparser.cpp:144",
+      "construction": "Sweden()"
+    },
+    {
+      "name": "Switzerland",
+      "expression": "Switzerland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:143",
+      "construction": "QuantExt::Switzerland()",
+      "quantext": "Switzerland"
+    },
+    {
+      "name": "TARGET",
+      "expression": "TARGET",
+      "source": "OREData/ored/utilities/calendarparser.cpp:123",
+      "construction": "TARGET()"
+    },
+    {
+      "name": "TGT",
+      "expression": "TARGET",
+      "source": "OREData/ored/utilities/calendarparser.cpp:122",
+      "construction": "TARGET()"
+    },
+    {
+      "name": "TH",
+      "expression": "Thailand",
+      "source": "OREData/ored/utilities/calendarparser.cpp:210",
+      "construction": "Thailand()"
+    },
+    {
+      "name": "THA",
+      "expression": "Thailand",
+      "source": "OREData/ored/utilities/calendarparser.cpp:264",
+      "construction": "Thailand()"
+    },
+    {
+      "name": "THB",
+      "expression": "Thailand",
+      "source": "OREData/ored/utilities/calendarparser.cpp:312",
+      "construction": "Thailand()"
+    },
+    {
+      "name": "TJS",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "TKB",
+      "expression": "Japan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:405",
+      "construction": "Japan()"
+    },
+    {
+      "name": "TMT",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "TND",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:354",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"TND\")"
+    },
+    {
+      "name": "TOP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "TR",
+      "expression": "Turkey",
+      "source": "OREData/ored/utilities/calendarparser.cpp:211",
+      "construction": "Turkey()"
+    },
+    {
+      "name": "TRB",
+      "expression": "Canada.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:406",
+      "construction": "Canada()"
+    },
+    {
+      "name": "TRIS",
+      "expression": "Turkey",
+      "source": "OREData/ored/utilities/calendarparser.cpp:160",
+      "construction": "Turkey()"
+    },
+    {
+      "name": "TRY",
+      "expression": "Turkey",
+      "source": "OREData/ored/utilities/calendarparser.cpp:313",
+      "construction": "Turkey()"
+    },
+    {
+      "name": "TSX",
+      "expression": "Canada.TSX",
+      "source": "QuantLib/ql/time/calendars/canada.hpp"
+    },
+    {
+      "name": "TTD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "TUR",
+      "expression": "Turkey",
+      "source": "OREData/ored/utilities/calendarparser.cpp:265",
+      "construction": "Turkey()"
+    },
+    {
+      "name": "TW",
+      "expression": "Taiwan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:209",
+      "construction": "Taiwan()"
+    },
+    {
+      "name": "TWD",
+      "expression": "Taiwan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:311",
+      "construction": "Taiwan()"
+    },
+    {
+      "name": "TWN",
+      "expression": "Taiwan",
+      "source": "OREData/ored/utilities/calendarparser.cpp:263",
+      "construction": "Taiwan()"
+    },
+    {
+      "name": "TZS",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Tadawul",
+      "expression": "SaudiArabia",
+      "source": "QuantLib/ql/time/calendars/saudiarabia.hpp"
+    },
+    {
+      "name": "Taiwan stock exchange",
+      "expression": "Taiwan",
+      "source": "QuantLib/ql/time/calendars/taiwan.hpp"
+    },
+    {
+      "name": "Tel Aviv stock exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Telbor",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:395",
+      "construction": "QuantLib::Israel(QuantLib::Israel::Telbor)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "Thailand stock exchange",
+      "expression": "Thailand",
+      "source": "QuantLib/ql/time/calendars/thailand.hpp"
+    },
+    {
+      "name": "Thomson Reuters WM/Reuters Spot",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Turkey",
+      "expression": "Turkey",
+      "source": "QuantLib/ql/time/calendars/turkey.hpp"
+    },
+    {
+      "name": "UA",
+      "expression": "Ukraine",
+      "source": "OREData/ored/utilities/calendarparser.cpp:212",
+      "construction": "Ukraine()"
+    },
+    {
+      "name": "UAH",
+      "expression": "Ukraine",
+      "source": "OREData/ored/utilities/calendarparser.cpp:314",
+      "construction": "Ukraine()"
+    },
+    {
+      "name": "UGX",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:367",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"UGX\")"
+    },
+    {
+      "name": "UK",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:407",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "UK settlement",
+      "expression": "UnitedKingdom.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:408",
+      "construction": "UnitedKingdom()"
+    },
+    {
+      "name": "UKR",
+      "expression": "Ukraine",
+      "source": "OREData/ored/utilities/calendarparser.cpp:266",
+      "construction": "Ukraine()"
+    },
+    {
+      "name": "UNMAPPED",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:431",
+      "construction": "WeekendsOnly()"
+    },
+    {
+      "name": "US",
+      "expression": "UnitedStates.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:214",
+      "construction": "UnitedStates(UnitedStates::Settlement)"
+    },
+    {
+      "name": "US government bond market",
+      "expression": "UnitedStates.GovernmentBond",
+      "source": "QuantLib/ql/time/calendars/unitedstates.hpp"
+    },
+    {
+      "name": "US settlement",
+      "expression": "UnitedStates.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:409",
+      "construction": "UnitedStates(UnitedStates::Settlement)"
+    },
+    {
+      "name": "US with Libor impact",
+      "expression": "UnitedStates.LiborImpact",
+      "source": "OREData/ored/utilities/calendarparser.cpp:410",
+      "construction": "UnitedStates(UnitedStates::LiborImpact)"
+    },
+    {
+      "name": "US-FED",
+      "expression": "UnitedStates.FederalReserve",
+      "source": "OREData/ored/utilities/calendarparser.cpp:127",
+      "construction": "UnitedStates(UnitedStates::FederalReserve)"
+    },
+    {
+      "name": "US-GOV",
+      "expression": "UnitedStates.GovernmentBond",
+      "source": "OREData/ored/utilities/calendarparser.cpp:128",
+      "construction": "UnitedStates(UnitedStates::GovernmentBond)"
+    },
+    {
+      "name": "US-NERC",
+      "expression": "UnitedStates.NERC",
+      "source": "OREData/ored/utilities/calendarparser.cpp:129",
+      "construction": "UnitedStates(UnitedStates::NERC)"
+    },
+    {
+      "name": "US-NYSE",
+      "expression": "UnitedStates.NYSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:130",
+      "construction": "UnitedStates(UnitedStates::NYSE)"
+    },
+    {
+      "name": "US-SET",
+      "expression": "UnitedStates.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:131",
+      "construction": "UnitedStates(UnitedStates::Settlement)"
+    },
+    {
+      "name": "US-SOFR",
+      "expression": "UnitedStates.SOFR",
+      "source": "OREData/ored/utilities/calendarparser.cpp:132",
+      "construction": "UnitedStates(UnitedStates::SOFR)"
+    },
+    {
+      "name": "USA",
+      "expression": "UnitedStates.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:268",
+      "construction": "UnitedStates(UnitedStates::Settlement)"
+    },
+    {
+      "name": "USD",
+      "expression": "UnitedStates.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:316",
+      "construction": "UnitedStates(UnitedStates::Settlement)"
+    },
+    {
+      "name": "USN",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "USNY",
+      "expression": "UnitedStates.Settlement",
+      "source": "OREData/ored/utilities/calendarparser.cpp:161",
+      "construction": "UnitedStates(UnitedStates::Settlement)"
+    },
+    {
+      "name": "USc",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "UYI",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "UYU",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:353",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"UYU\")"
+    },
+    {
+      "name": "UYW",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "UZS",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Ukrainian stock exchange",
+      "expression": "Ukraine",
+      "source": "QuantLib/ql/time/calendars/ukraine.hpp"
+    },
+    {
+      "name": "VES",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "VND",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:355",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"VND\")"
+    },
+    {
+      "name": "VUV",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Vienna stock exchange",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "WMR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:411",
+      "construction": "Wmr()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "WST",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "WeekendsOnly",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:429",
+      "construction": "WeekendsOnly()"
+    },
+    {
+      "name": "XAF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XAG",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XASX",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:372",
+      "construction": "Australia(Australia::ASX)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "XAU",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XBT",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XCD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XDUB",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:390",
+      "construction": "Ireland()",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "XETR",
+      "expression": "Germany.Xetra",
+      "source": "OREData/ored/utilities/calendarparser.cpp:377",
+      "construction": "Germany(Germany::Xetra)"
+    },
+    {
+      "name": "XFRA",
+      "expression": "Germany.FrankfurtStockExchange",
+      "source": "OREData/ored/utilities/calendarparser.cpp:376",
+      "construction": "Germany(Germany::FrankfurtStockExchange)"
+    },
+    {
+      "name": "XIDX",
+      "expression": "Indonesia.IDX",
+      "source": "OREData/ored/utilities/calendarparser.cpp:381",
+      "construction": "Indonesia(Indonesia::IDX)"
+    },
+    {
+      "name": "XJKT",
+      "expression": "Indonesia.JSX",
+      "source": "OREData/ored/utilities/calendarparser.cpp:380",
+      "construction": "Indonesia(Indonesia::JSX)"
+    },
+    {
+      "name": "XKRX",
+      "expression": "SouthKorea.KRX",
+      "source": "OREData/ored/utilities/calendarparser.cpp:385",
+      "construction": "SouthKorea(SouthKorea::KRX)"
+    },
+    {
+      "name": "XLME",
+      "expression": "UnitedKingdom.Metals",
+      "source": "OREData/ored/utilities/calendarparser.cpp:388",
+      "construction": "UnitedKingdom(UnitedKingdom::Metals)"
+    },
+    {
+      "name": "XLON",
+      "expression": "UnitedKingdom.Exchange",
+      "source": "OREData/ored/utilities/calendarparser.cpp:387",
+      "construction": "UnitedKingdom(UnitedKingdom::Exchange)"
+    },
+    {
+      "name": "XMIL",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:383",
+      "construction": "Italy(Italy::Exchange)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "XNYS",
+      "expression": "UnitedStates.NYSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:389",
+      "construction": "UnitedStates(UnitedStates::NYSE)"
+    },
+    {
+      "name": "XOF",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:368",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"XOF\")"
+    },
+    {
+      "name": "XPAR",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:391",
+      "construction": "QuantLib::France(QuantLib::France::Exchange)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "XPD",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XPF",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XPT",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XRP",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XSHG",
+      "expression": "China.SSE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:375",
+      "construction": "China(China::SSE)"
+    },
+    {
+      "name": "XSU",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "XSWX",
+      "expression": null,
+      "source": "OREData/ored/utilities/calendarparser.cpp:386",
+      "construction": "QuantExt::Switzerland(QuantExt::Switzerland::SIX)",
+      "reason": "the platform defines no such calendar"
+    },
+    {
+      "name": "XTAE",
+      "expression": "Israel.TASE",
+      "source": "OREData/ored/utilities/calendarparser.cpp:382",
+      "construction": "QuantLib::Israel(QuantLib::Israel::TASE)"
+    },
+    {
+      "name": "XTSE",
+      "expression": "Canada.TSX",
+      "source": "OREData/ored/utilities/calendarparser.cpp:374",
+      "construction": "Canada(Canada::TSX)"
+    },
+    {
+      "name": "XUA",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "Xetra",
+      "expression": "Germany.Xetra",
+      "source": "QuantLib/ql/time/calendars/germany.hpp"
+    },
+    {
+      "name": "YER",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ZA",
+      "expression": "SouthAfrica",
+      "source": "OREData/ored/utilities/calendarparser.cpp:205",
+      "construction": "SouthAfrica()"
+    },
+    {
+      "name": "ZAC",
+      "expression": "SouthAfrica",
+      "source": "OREData/ored/utilities/calendarparser.cpp:329",
+      "construction": "SouthAfrica()"
+    },
+    {
+      "name": "ZAF",
+      "expression": "SouthAfrica",
+      "source": "OREData/ored/utilities/calendarparser.cpp:259",
+      "construction": "SouthAfrica()"
+    },
+    {
+      "name": "ZAR",
+      "expression": "SouthAfrica",
+      "source": "OREData/ored/utilities/calendarparser.cpp:306",
+      "construction": "SouthAfrica()"
+    },
+    {
+      "name": "ZAX",
+      "expression": "SouthAfrica",
+      "source": "OREData/ored/utilities/calendarparser.cpp:330",
+      "construction": "SouthAfrica()"
+    },
+    {
+      "name": "ZAc",
+      "expression": "SouthAfrica",
+      "source": "OREData/ored/utilities/calendarparser.cpp:328",
+      "construction": "SouthAfrica()"
+    },
+    {
+      "name": "ZMW",
+      "expression": "WeekendsOnly",
+      "source": "OREData/ored/utilities/calendarparser.cpp:369",
+      "construction": "AmendedCalendar(WeekendsOnly(), \"ZMW\")"
+    },
+    {
+      "name": "ZUB",
+      "expression": "Switzerland",
+      "source": "OREData/ored/utilities/calendarparser.cpp:412",
+      "construction": "QuantExt::Switzerland()",
+      "quantext": "Switzerland"
+    },
+    {
+      "name": "ZUG",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ZUR",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "ZWL",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "islamic weekends only",
+      "expression": null,
+      "reason": "neither the map of the calendar parser of ORE nor a calendar the platform defines gives this name"
+    },
+    {
+      "name": "weekends only",
+      "expression": "WeekendsOnly",
+      "source": "QuantLib/ql/time/calendars/weekendsonly.hpp"
+    }
+  ]
+}

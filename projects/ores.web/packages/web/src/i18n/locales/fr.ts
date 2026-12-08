@@ -5949,6 +5949,16 @@ const fr: SourceCatalogue = {
             noHealthReason:
                 "Un objet sans santé n'énonce aucune mesure propre et n'hérite d'aucun défaut de ce qu'il lit. Une échelle à terme en est un : sa santé est celle de ses courbes.",
             countsHint: 'Un nombre ouvre la liste de son genre avec le filtre de santé.',
+            views: 'Vues de la santé du marché',
+            overview: 'Vue d’ensemble',
+            overviewHint:
+                'Le nom d’une classe d’actifs ouvre son onglet. Un nombre ouvre l’onglet avec les objets de cette santé.',
+            emptyOf: 'Aucun objet de cette classe d’actifs n’est en service.',
+            measuresNoneOf: 'Chaque mesure de cette classe d’actifs est verte.',
+            measuresGreenOf: {
+                one: '1 autre mesure de cette classe d’actifs est verte et n’est pas listée.',
+                other: '{count} autres mesures de cette classe d’actifs sont vertes et ne sont pas listées.',
+            },
             measuresTitle: 'Quelle mesure échoue, et où',
             measuresNone: 'Chaque mesure est verte dans chaque classe d’actifs.',
             measuresGreen: {

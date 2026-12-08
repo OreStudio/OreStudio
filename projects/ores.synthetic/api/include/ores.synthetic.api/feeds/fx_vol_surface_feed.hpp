@@ -246,8 +246,9 @@ public:
      * @brief Sends one contributor's points to an adapter, under that contributor's vendor ids.
      *
      * Every contributor observes the one latent surface this feed holds, so the vendors quote one
-     * market whichever adapters attach. A contributor no attached adapter serves publishes its
-     * points as market ticks, as every contributor did before adapters could serve them.
+     * market whichever adapters attach. A contributor no attached adapter serves quotes
+     * nothing, because the store names a feed for a vendor's adapter and none for a contributor,
+     * and it is no view of the sample the feed states to its watch.
      */
     void
     attach(const std::string& adapter_id, const std::string& contributor, point_targets targets);

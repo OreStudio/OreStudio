@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-08
 #+updated: 2026-12-08
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A person opens the list of books and portfolios from Reference data, opens a boo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -44,6 +44,47 @@ A person opens the list of books and portfolios from Reference data, opens a boo
 (Implementation strategy. Written when work starts; key decisions
 are distilled into the parent story's =* Decisions= at close, but the
 plan itself stays — it is the historical record of what we did.)
+
+What the server holds for four eyes, read on 2026-12-08 at =301fe6813d=:
+
+- A book has a proposal service, =book_proposal_service= in
+  =ores.refdata.service=. It previews, raises, lists the changes of a request,
+  rechecks and applies. A line is a put or a delete. Its bus operations are
+  =refdata.v1.ops.preview_book_changes=, =raise_book_changes=,
+  =get_book_changes= and =recheck_book_changes=. The inbox starts the apply
+  when the request is approved. So the journey /Shape the book structure/ is
+  out of date where it says that nothing holds or applies a book change.
+- =GET /api/requests/{id}/changes= and =/checks= read a request's lines over
+  HTTP. No HTTP route raises a book change. =PUT /api/books/books= forwards
+  =put_book_request= with an intent; what the intent decides is not read yet.
+- A portfolio has no change type and no proposal service. The counterparty is
+  the second kind of =ores.refdata= that has both, so the pattern has two
+  precedents.
+- The web calls none of the book proposal operations.
+
+The slices, each a PR of its own on this task, in this order:
+
+1. /Server reads./ HTTP routes for one page of books with a name and a status
+   filter, one page of portfolios, one portfolio, and the books under a
+   portfolio. Proved by route tests and a read of each address on the running
+   environment.
+2. /Server four eyes./ A portfolio change and its proposal service, built as
+   the book's is. HTTP routes that preview and raise a book change and a
+   portfolio change, for a put and for a delete. Proved by the service tests
+   the book's proposal has, and by one raise, approve and apply on the running
+   environment for each kind.
+3. /Web reads./ The three cards, the Books list, the Portfolios list, the
+   Portfolio tree, and the page of a book and of a portfolio with their tabs
+   and the shared timeline, in three languages, from the shared parts. Proved
+   by the harness on each screen.
+4. /Web writes./ Add, Edit, Delete and Revert as /Propose/ through the shared
+   dialogs; the book and the portfolio change as kinds of Requests; the
+   history names the proposer and the decider. Proved by a scripted drive: a
+   person proposes, a second person approves, the record changes.
+
+The two facts not checked about a delete stay open until slice 2 reads the
+real write: a book that holds trades, and a portfolio that holds books or
+portfolios.
 
 * Measurements
 

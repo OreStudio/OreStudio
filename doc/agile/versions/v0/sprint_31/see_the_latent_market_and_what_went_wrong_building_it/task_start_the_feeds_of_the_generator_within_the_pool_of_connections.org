@@ -1,0 +1,109 @@
+:PROPERTIES:
+:ID: 113C8DBF-03C9-4F5C-A5E8-5AE3135E30A2
+:END:
+#+title: Task: Start the feeds of the generator within the pool of connections
+#+description: After a restart under machine load the generator took about 14 minutes to have its latent surfaces publish, against about 5 on a quiet machine, and logged 541 times that no database connection came free within the acquire timeout. Find what reads the configuration in parallel beyond the pool, and bound it.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The generator starts its feeds without a read that fails for lack of a database connection, on a loaded machine as on a quiet one.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The cause is stated: which reads run in parallel at the start, and how many connections the pool holds.
+- A restart under load logs no acquire timeout from the generator.
+- The time from the restart to the last latent surface that publishes is measured before and after.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+Observed on 2026-12-08, on a machine with a load average between 40 and 57
+from compile jobs of other work.
+
+- *The start.* A restart at 21:02:57 had its first large demand (1272
+  identifiers, 68 generators) at 21:06:03 and its first surface report at
+  21:14:27. The restart before it, at 20:29 on a quieter machine, had the same
+  demand at 20:31:00 and a surface that published again at 20:33:55. The loaded
+  start logged "No connection came free within the acquire timeout" 541 times;
+  the quiet start logged none.
+- *The stop of a node.* A stop or a start of one node takes the generator about
+  one minute on a quiet machine, and 98 s for a start under load. The HTTP
+  server closes a socket after 30 s. Under load a stop from the page of a latent
+  object outlived that limit: the journal has the stop request at 21:23:07, the
+  socket timeout at 21:23:36 and a second stop request at 21:23:57, which the
+  generator refused as already stopped. The page then showed a failure for a
+  stop that had landed. The second request is most likely the browser sending
+  the POST again after the closed connection; this was not confirmed.
+- *Scope.* Both are the same weakness: the generator reads its configuration
+  again, with many reads in parallel, for a change that concerns one node. The
+  acceptance below covers the start. Whether a stop must answer within the
+  limit, or answer at once and finish in the background, is to decide here.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

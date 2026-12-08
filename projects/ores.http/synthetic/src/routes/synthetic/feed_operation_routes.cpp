@@ -68,6 +68,7 @@ struct selection_body final {
     std::optional<std::string> folder;
     std::optional<std::string> provider;
     std::optional<std::string> assetClass;
+    std::optional<std::string> kind;
     std::optional<std::string> state;
     std::optional<bool> shouldRun;
     std::optional<std::string> search;
@@ -80,6 +81,7 @@ struct selection_body final {
     return ::ores::utility::codec::field_list{field{"folder", &selection_body::folder},
                                               field{"provider", &selection_body::provider},
                                               field{"assetClass", &selection_body::assetClass},
+                                              field{"kind", &selection_body::kind},
                                               field{"state", &selection_body::state},
                                               field{"shouldRun", &selection_body::shouldRun},
                                               field{"search", &selection_body::search},
@@ -106,14 +108,15 @@ struct feed_filter final {
     std::string folder;
     std::string provider;
     std::string asset_class;
+    std::string kind;
     std::string state;
     bool should_run = false;
     std::string search;
 };
 
 const std::string filter_sentence =
-    "A feed filter names a folder of up to 100 characters, a provider and an asset class of up "
-    "to 64, a state of all, started or stopped, and words of up to 200.";
+    "A feed filter names a folder of up to 100 characters, a provider, an asset class and a kind "
+    "of up to 64, a state of all, started or stopped, and words of up to 200.";
 
 /// A filter member trimmed, or a refusal when it is longer than allowed.
 std::string bounded_text(const std::string& raw, std::size_t most) {
@@ -127,6 +130,7 @@ std::string bounded_text(const std::string& raw, std::size_t most) {
 feed_filter filter_of(const std::string& folder,
                       const std::string& provider,
                       const std::string& asset_class,
+                      const std::string& kind,
                       const std::string& state,
                       bool should_run,
                       const std::string& search) {
@@ -136,6 +140,7 @@ feed_filter filter_of(const std::string& folder,
     return {bounded_text(folder, 100),
             bounded_text(provider, 64),
             bounded_text(asset_class, 64),
+            bounded_text(kind, 64),
             state,
             should_run,
             bounded_text(search, 200)};
@@ -212,6 +217,7 @@ Request selection_of(const http_request& req) {
     const auto filter = filter_of(body->folder.value_or(""),
                                   body->provider.value_or(""),
                                   body->assetClass.value_or(""),
+                                  body->kind.value_or(""),
                                   body->state.value_or(""),
                                   body->shouldRun.value_or(false),
                                   body->search.value_or(""));
@@ -219,6 +225,7 @@ Request selection_of(const http_request& req) {
     msg.folder_id = filter.folder;
     msg.provider_code = filter.provider;
     msg.asset_class = filter.asset_class;
+    msg.kind = filter.kind;
     msg.state = filter.state;
     msg.should_run = filter.should_run;
     msg.search = filter.search;
@@ -432,6 +439,7 @@ void feed_operation_routes::register_routes(
                     static const std::set<std::string, std::less<>> known{"folder",
                                                                           "provider",
                                                                           "assetClass",
+                                                                          "kind",
                                                                           "state",
                                                                           "shouldRun",
                                                                           "search",
@@ -445,6 +453,7 @@ void feed_operation_routes::register_routes(
                     const auto filter = filter_of(req.get_query_param("folder"),
                                                   req.get_query_param("provider"),
                                                   req.get_query_param("assetClass"),
+                                                  req.get_query_param("kind"),
                                                   req.get_query_param("state"),
                                                   should_run,
                                                   req.get_query_param("search"));
@@ -452,6 +461,7 @@ void feed_operation_routes::register_routes(
                     msg.folder_id = filter.folder;
                     msg.provider_code = filter.provider;
                     msg.asset_class = filter.asset_class;
+                    msg.kind = filter.kind;
                     msg.state = filter.state;
                     msg.should_run = filter.should_run;
                     msg.search = filter.search;

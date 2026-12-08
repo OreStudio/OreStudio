@@ -38,6 +38,8 @@ export interface StartSelectedFeedsRequest {
     state: string;
     /** @brief Only the feeds of this asset class code; empty for every class. Used when no feed ids are named. */
     asset_class: string;
+    /** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty for every kind. Used when no feed ids are named. */
+    kind: string;
     /** @brief The feeds a person picked one by one. When it is not empty, exactly these feeds are meant and the filter is ignored. */
     feed_ids: string[];
     /** @brief The feeds of the filter a person left out. Used when no feed ids are named. */
@@ -78,6 +80,8 @@ export interface StopSelectedFeedsRequest {
     state: string;
     /** @brief Only the feeds of this asset class code; empty for every class. Used when no feed ids are named. */
     asset_class: string;
+    /** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty for every kind. Used when no feed ids are named. */
+    kind: string;
     /** @brief The feeds a person picked one by one. When it is not empty, exactly these feeds are meant and the filter is ignored. */
     feed_ids: string[];
     /** @brief The feeds of the filter a person left out. Used when no feed ids are named. */

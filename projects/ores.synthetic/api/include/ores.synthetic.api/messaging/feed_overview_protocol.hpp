@@ -164,6 +164,9 @@ struct list_folder_feeds_request {
     std::string state;
     /** @brief Only the feeds of this asset class code; empty for every class. */
     std::string asset_class;
+    /** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty
+     * for every kind. */
+    std::string kind;
     /** @brief How many feeds to skip. */
     int offset = 0;
     /** @brief How many feeds to return at most. */
@@ -283,6 +286,7 @@ struct list_folder_feeds_response {
         ::ores::utility::codec::field{"search", &list_folder_feeds_request::search},
         ::ores::utility::codec::field{"state", &list_folder_feeds_request::state},
         ::ores::utility::codec::field{"asset_class", &list_folder_feeds_request::asset_class},
+        ::ores::utility::codec::field{"kind", &list_folder_feeds_request::kind},
         ::ores::utility::codec::field{"offset", &list_folder_feeds_request::offset},
         ::ores::utility::codec::field{"limit", &list_folder_feeds_request::limit},
     };

@@ -346,6 +346,14 @@ Nothing is stored.
 /** @brief Only the feeds of this asset class code; empty for every class. */
 #+end_src
 
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Only the feeds of this kind: fx_spot, ir_curve, fx_vol_surface or fx_vol_view; empty for every kind. */
+#+end_src
+
 *** offset
 :PROPERTIES:
 :cpp_type: int

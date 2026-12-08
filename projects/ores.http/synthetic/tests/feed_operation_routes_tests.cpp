@@ -87,6 +87,7 @@ TEST_CASE("feed_operations_refuse_a_malformed_request", "[feed_operation]") {
     CHECK(page_of({{"state", "paused"}}).status == http_status::bad_request);
     CHECK(page_of({{"shouldRun", "maybe"}}).status == http_status::bad_request);
     CHECK(page_of({{"provider", std::string(65, 'p')}}).status == http_status::bad_request);
+    CHECK(page_of({{"kind", std::string(65, 'k')}}).status == http_status::bad_request);
     CHECK(page_of({{"colour", "red"}}).status == http_status::bad_request);
 
     CHECK(selected("start", R"({"state":"paused"})").status == http_status::bad_request);
@@ -121,7 +122,10 @@ TEST_CASE("feed_operations_forward_a_well_formed_request", "[feed_operation]") {
                    {"limit", "200"}})
               .status == http_status::bad_gateway);
 
+    CHECK(page_of({{"kind", "fx_vol_view"}}).status == http_status::bad_gateway);
+
     CHECK(selected("start", "{}").status == http_status::bad_gateway);
+    CHECK(selected("start", R"({"kind":"fx_vol_view"})").status == http_status::bad_gateway);
     CHECK(selected("stop", R"({"feedIds":["a","b"],"excludedIds":[],"shouldRun":true})").status ==
           http_status::bad_gateway);
 }

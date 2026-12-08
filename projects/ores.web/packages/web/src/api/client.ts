@@ -1536,6 +1536,8 @@ export interface FeedFilter {
     readonly folder?: string;
     readonly provider?: string;
     readonly assetClass?: string;
+    /** A feed kind, as the feed list names it: fx_spot, ir_curve, fx_vol_surface or fx_vol_view. */
+    readonly kind?: string;
     readonly state?: 'all' | 'started' | 'stopped';
     /** Only the feeds that are enabled, start on their own, and are not running. */
     readonly shouldRun?: boolean;
@@ -1554,6 +1556,7 @@ function filterQuery(filter: FeedFilter): URLSearchParams {
         ['folder', filter.folder],
         ['provider', filter.provider],
         ['assetClass', filter.assetClass],
+        ['kind', filter.kind],
         ['state', filter.state],
         ['search', filter.search],
     ];
@@ -1573,6 +1576,7 @@ function selectionBody(selection: FeedSelection): Record<string, unknown> {
         folder: selection.folder ?? '',
         provider: selection.provider ?? '',
         assetClass: selection.assetClass ?? '',
+        kind: selection.kind ?? '',
         state: selection.state ?? '',
         shouldRun: selection.shouldRun ?? false,
         search: selection.search ?? '',

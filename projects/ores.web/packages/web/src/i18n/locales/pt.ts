@@ -8253,6 +8253,17 @@ const pt: SourceCatalogue = {
                 assetClass: 'Classe de ativo',
                 allAssetClasses: 'Todas as classes de ativo',
                 collection: 'Coleção',
+                kind: 'Tipo',
+                allKinds: 'Todos os tipos',
+                byKind: 'Feeds por tipo',
+                kinds: {
+                    fx_spot: 'À vista',
+                    ir_curve: 'Curva',
+                    fx_vol_surface: 'Superfície de volatilidade latente',
+                    fx_vol_view: 'Vista de volatilidade',
+                },
+                noRatesVolatility:
+                    'Não é simulada volatilidade de taxas de juro. Não tem gerador, e as suas cotações vêm da fonte derivada.',
                 allCollections: 'Todas as coleções',
                 groupBy: 'Agrupar por',
                 group: { class: 'Classe de ativos', underlying: 'Instrumento', engine: 'Motor' },

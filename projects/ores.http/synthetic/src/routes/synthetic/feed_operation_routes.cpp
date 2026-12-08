@@ -26,6 +26,7 @@
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_overview_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_selection_protocol.hpp"
+#include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <algorithm>
@@ -428,6 +429,38 @@ void feed_operation_routes::register_routes(
                         req,
                         json::write(feed_folder_tree{std::move(reply.folders)}),
                         ores::http::net::view_cache_policy::revalidated());
+                });
+            }));
+
+    add(router->get("/api/synthetic/latent-market")
+            .catalogue("web_get_synthetic_latent_market", "simulation", "latent_market", false)
+            .summary("The latent objects of the generator, each with its checks")
+            .description("A composed view owned by the synthetic service: every latent object "
+                         "the generator runs, or those of one kind, each with its state, its "
+                         "values now, a grade for each check and the changes of the checks over "
+                         "the last hour. The service grades, and the answer depends on no party.")
+            .response<latent_market_view>()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<synthetic_messaging::get_latent_market_request>([&] {
+                    static const std::set<std::string, std::less<>> kinds{"fx_spot",
+                                                                          "ir_curve",
+                                                                          "fx_vol_surface",
+                                                                          "derived_fx_vol",
+                                                                          "derived_ir_vol"};
+                    rr::refuse_unknown_params(req, {"kind"});
+                    synthetic_messaging::get_latent_market_request msg;
+                    msg.kind = req.get_query_param("kind");
+                    if (!msg.kind.empty() && !kinds.contains(msg.kind))
+                        rr::invalid("A latent market read names a kind of latent object.");
+                    auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(http_status::bad_gateway,
+                                   "upstream-unavailable",
+                                   reply.message.empty() ?
+                                       "The synthetic service refused the latent market read." :
+                                       reply.message);
+                    return http_response::json(
+                        json::write(latent_market_view{reply.as_of, std::move(reply.objects)}));
                 });
             }));
 

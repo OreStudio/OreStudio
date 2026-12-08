@@ -2180,6 +2180,63 @@ describe('synthetic operations', () => {
         expect(calls[0]?.body).toEqual({ parent_id: 'f0' });
     });
 
+    it('answers the latent objects of one kind as the generator grades them', async () => {
+        const object = {
+            name: 'synthetic.fx.eurusd',
+            kind: 'fx_spot',
+            state: 'running',
+            health: 'amber',
+            observed_at: '2026-12-08T19:00:00Z',
+            values: [{ label: 'spot', value: 1.16 }],
+            views: [],
+            checks: [
+                { code: 'inputs', grade: 'green', reason: '' },
+                {
+                    code: 'motion',
+                    grade: 'amber',
+                    reason: 'It did not move over its last 5 samples',
+                },
+            ],
+            changes: [
+                {
+                    at: '2026-12-08T18:59:00Z',
+                    code: 'motion',
+                    grade: 'amber',
+                    reason: 'It did not move over its last 5 samples',
+                },
+            ],
+        };
+        const { server, sessionId, calls } = buildTestServer({
+            'synthetic.v1.ops.get_latent_market': {
+                success: true,
+                message: '',
+                as_of: '2026-12-08T19:00:05Z',
+                objects: [object],
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            '/api/synthetic/latent-market?kind=fx_spot',
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ asOf: '2026-12-08T19:00:05Z', objects: [object] });
+        expect(calls[0]?.body).toEqual({ kind: 'fx_spot' });
+    });
+
+    it('refuses a kind of latent object it does not know', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            '/api/synthetic/latent-market?kind=equity',
+        );
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
     it('asks for the roots when no folder is named', async () => {
         const { server, sessionId, calls } = buildTestServer({
             'synthetic.v1.ops.list_feed_folders': { success: true, message: '', folders: [] },

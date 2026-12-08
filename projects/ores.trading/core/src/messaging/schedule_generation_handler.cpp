@@ -50,10 +50,12 @@ inline auto& schedule_generation_handler_lg() {
 schedule_generation_handler::schedule_generation_handler(
     ores::nats::service::client& nats,
     const service::business_day_port& calendars,
+    const service::index_convention_port& indexes,
     const ores::database::context& ctx,
     std::optional<ores::security::jwt::jwt_authenticator> verifier)
     : nats_(nats)
     , calendars_(calendars)
+    , indexes_(indexes)
     , ctx_(ctx)
     , verifier_(std::move(verifier)) {}
 
@@ -91,8 +93,8 @@ void schedule_generation_handler::generate_schedules(ores::nats::message msg) {
     }
 
     try {
-        const service::schedule_generation_service svc(req_ctx, calendars_);
-        auto result = svc.generate_period_dates(req->trade_ids, caller_token(msg));
+        const service::schedule_generation_service svc(req_ctx, calendars_, indexes_);
+        auto result = svc.generate(req->trade_ids, caller_token(msg));
 
         generate_schedules_response response;
         response.success = true;

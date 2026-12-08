@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :agent:llm:rag:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/investigate-how-the-assistant-retrieves-ores-documents
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -34,11 +34,11 @@ Questions to answer:
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | The relation of compass and ORE is read and written in Notes; the prototype answers from a document and an operation in one answer. |
+| Waiting on   | The product owner, for the four decisions in Notes. |
+| Next         | Add the tasks that build the chosen design to the story. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -49,9 +49,12 @@ Questions to answer:
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The product owner asked on 2026-12-08 that the task first settle how compass and ORE Studio relate, because the retrieval follows from that.
+
+1. Read what each side states about the other: compass's pages and tasks at its =origin/main= =d0d07df9=, and ORE's gateway, permissions and =.compass.org= at =ec04ace16d=.
+2. Ask the installed compass service the question that failed, and read how its agent picks its passages.
+3. Build a throwaway that joins the two retrievals in one prompt on the local model, to learn what the join needs.
+4. State the options, a recommendation and the decisions that are the product owner's.
 
 * Measurements
 
@@ -63,11 +66,63 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
+The compass service is the installed release 0.0.17 on =127.0.0.1:21080=, and the environment it reads is =ores_dev_bright_faraday=, synced at 2026-12-08T03:24:53Z. This worktree is not an environment of that database.
+
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Documents of the environment | 12,331 | =GET /v1/environments= | compass =b8d88e8= |
+| Of them tasks, captures and stories | 8,042 | =GET /v1/{environment}/facets=, types | compass =b8d88e8= |
+| Of them knowledge, recipe, journey, feature and manual pages | 976, 906, 140, 34 and 17 | the same | compass =b8d88e8= |
+| Documents that state the audience =user= | 300 | the same, audiences | compass =b8d88e8= |
+| Compass's search of "what is ore studio" | 0.40 s | =curl= of =/v1/{environment}/search= | compass =b8d88e8= |
+| Compass's agent on that question | cites =readme.org=, 25.0 s | =curl= of =/v1/{environment}/agent= | compass =b8d88e8= |
+| Joined prototype, three questions | each answer cites its passages; 17.8 s to 30.9 s | =evidence/assistant_document_retrieval_prototype.py=, output in the =.txt= beside it | =ec04ace16d= |
+| Passages a reader may not see, of compass's five for "How do I list the currencies?" | 4 | the same | =ec04ace16d= |
+| Mentions of compass in ORE's permission codes and seeded roles | 0 | =grep -c -i compass permission_codes.hpp iam_roles_populate.sql= | =ec04ace16d= |
+| Uses of =/api/compass= in =ores.http= and =ores.web= | 0 | =grep -rn "api/compass"= | =ec04ace16d= |
 
 * Notes
+
+** How compass and ORE Studio relate today
+
+- *Compass is another product.* It is MASD's, in its own repository, under the GPL version 3, and ORE uses a released binary of it (=~/.local/opt/compass=, 0.0.17). ORE holds none of compass's code. =projects/ores.compass= is the old compass, a Python tool for environments, services and pull requests, which compass's identity page puts out of its scope.
+- *ORE uses compass in two ways.* As a tool on a checkout: generate, check, blame. And as a document service: =compass serve= reads its own PostgreSQL database, in which each synced checkout is an environment, and answers search, documents, the sprint, test campaigns, an MCP endpoint and an agent.
+- *Compass names three uses* in its page Installed compass: its own development, ORE Studio development, and ORE Studio production. For production it says the deployment runs behind the gateway with a view that admits the production documents.
+- *Compass already decided its place inside ORE.* Its task Serve compass behind ORE Studio's gateway (done, 2026-12-01) states the product owner's direction of 2026-11-29: =ores.http= is the gateway, signs the person in, maps the person's roles to a compass view, and forwards with a shared secret and the headers =Compass-View=, =Compass-Subject= and =Compass-Actor=. Compass proved its side with a stand-in gateway. It handed ORE five steps: a forwarder under =/api/compass/=, a mapping of roles to views, a =* Views= table in =.compass.org=, the secret in the vault, and compass's pages mounted in =ores.web=.
+- *ORE has built none of the five.* The gateway has no forwarder and no route under =/api/compass=, ORE has no permission that names compass, and =.compass.org= declares no view. The two questions that task left for ORE's product owner are still open.
+- *Each product has an agent.* Compass's answers from documents and keeps its conversations in compass's database. ORE's is a copy of it that answers from the operation catalogue and keeps its conversations in =ores.iam=. Both ask the same model server. Neither reads what the other reads.
+- *This story put documents out of scope* with the words "compass serves them". That is true, and it is why "what is ORE Studio" finds nothing in ORE's panel.
+
+** What the prototype showed
+
+=evidence/assistant_document_retrieval_prototype.py= takes the operations ORE's assistant found and the sections compass's agent picked, numbers them in one list, and asks the model once.
+
+- *The join works.* "what is ORE Studio" is answered from =readme.org= and the manual, cited. "How do I list the currencies?" cites the recipe and =list_currencies= in one answer.
+- *Compass must pick the passages, not ORE.* A first version used compass's search route and cut the hit's own section. For "what is ORE Studio" that gave the readme's Contributing section, and the model said the passages held no definition. Compass's agent has a rule for this (=agent_section=: when the hit's section has almost no text, the page's first section with text) and gave What is ORE Studio?. That rule, the clauses and the keyword runs are compass's =agent_retrieve=, and ORE's =retrieve= is a copy of the same function over operations. A second copy over documents in ORE would repeat compass.
+- *Compass offers its passages only inside an answer.* The search route gives hits with a snippet. The agent route gives the passages as its first event, without their text, and then the model's answer. The prototype leaves the stream after that event and reads each page for the text, which is a trick and not a design. ORE needs a route, or a tool, that gives the passages of a question with their text and no model.
+- *The view must apply inside compass.* Two thirds of the environment is tasks, captures and stories. For "How do I list the currencies?" four of compass's five passages were such pages. The prototype dropped them afterwards, which left one document. A view filters before the pick, so the five places go to pages the reader may see.
+- *The corpus is written for developers.* The answer to "what is ORE Studio" also cited a recipe on git commits and one on starting services. 17 pages are of the type manual and 300 state the audience user. Which pages a user of ORE reads is a decision about views, and partly a gap in the documents.
+- *The cost is small.* Compass's retrieval with the page reads took 1.0 s to 2.1 s, against 17.8 s to 30.9 s for the model.
+
+** Options
+
+1. *ORE's assistant asks compass for passages, gateway to service.* On a question the gateway asks compass for the passages inside the caller's view, with the shared secret, and joins them with the operations it found: one numbered list, one prompt, one answer, one conversation in =ores.iam=. A passage states its kind, so the panel shows a document and an operation each in its own way. Cost: in compass, one route that gives passages with their text; in ORE, a call from the gateway (its HTTP client reads a whole body, which is enough here), settings for compass's address, secret and environment, the mapping of roles to views, the views in =.compass.org=, and the kind of a passage in the stream, the store and the panel. It needs no forwarder for the browser.
+2. *Two agents side by side.* ORE builds the five steps of the hand-off, and compass's own pages, its agent among them, open inside =ores.web=. Nothing is joined: a person asks about documents in one place and about operations in another, with two histories. Cost: the forwarder, with a streamed answer, and the mount.
+3. *ORE indexes the documents itself.* A table and a search in ORE's database. It repeats compass and reverses the decommission of sprint 30. Not recommended.
+4. *The model calls compass's tools.* The assistant gains =search_documents= and =get_document= of compass's MCP endpoint as tools, as compass's decision 9 foresees. Cost: every answer about documents takes model turns before it starts, and it waits on the task that gives the assistant tool calls.
+
+** Recommendation
+
+Option 1 now, because it is the only one that gives one answer from both, and it reuses what compass already proved. Options 2 and 4 are not rivals of it. A cited document must open somewhere, and that is compass's pages inside =ores.web=, so option 2's forwarder and mount follow as a later task. Option 4 joins the tool-calls task.
+
+Stated as one rule: compass owns the documents, their search and the pick of passages; ORE owns the conversation, the person, the permissions and the operations. ORE asks compass for passages and never for an answer, and compass never sees a role, only a view.
+
+** Decisions that are the product owner's
+
+1. *Whether a deployment of ORE needs compass.* Recommended: no. With no compass address in its settings, the assistant answers from operations alone and says so, as it does today.
+2. *Who sees which documents.* The hand-off recommends two permissions, =compass::team:read= and =compass::knowledge:read=. A third view is needed for a person who uses ORE and does not develop it: the manual, the journeys and the pages that state the audience user. This also answers the first open question of compass's hand-off.
+3. *That compass gains the passages route.* It is a change in MASD's repository, so it is a task there, raised from this one.
+4. *Which environment a deployment reads.* Recommended: a release environment, synced from the commit the deployment was built at (=compass sync --commit=), so the documents match the running code.
 
 * Test Scenarios
 

@@ -1,0 +1,68 @@
+:PROPERTIES:
+:ID: 2283D8C8-D393-473E-97F0-C4D149EA0646
+:END:
+#+title: The web has no screen that lists books and portfolios
+#+description: A person reaches a book's page only by a link from another record, and a portfolio has no page; the one screen for both is a journey that writes one book at a time.
+#+type: capture
+#+level: cross
+#+filetags: :web:refdata:books:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The web gives a person no screen that lists the books and the portfolios of a
+party and opens one of them. The wish is such a screen in Reference data: the
+portfolios and their books, each row a link to the record's page, with the
+standard acts of a record screen on it.
+
+What the web has today, read from =projects/ores.web/packages/web/src=:
+
+- /A page of one book/, =refdata/BookPage.tsx=, at =/refdata/books/:id=. It
+  shows the book's facts and the panel *Product types*. No card and no menu
+  entry opens it. A link to it stands on a trade, a blotter row, a run result
+  and a row of the authorisation queue, so a book with none of those is
+  reached only by its address.
+- /No page of one portfolio/. =shell/paths.ts= holds no address for a
+  portfolio, and no screen draws one.
+- /The journey Shape the book structure/, =journeys/BookStructureJourney.tsx=,
+  at =/refdata/books/structure=. It reads the tree of portfolios and books,
+  and it creates or corrects one book under one portfolio, creates a portfolio
+  in the same walk, and reads who may see a portfolio. It is a walk of steps
+  and not a list: it links to no book's page, and it offers no search, no
+  history and no delete.
+- /Titles with no screen/. The catalogue =i18n/locales/en.ts= holds the titles
+  *Books* and *Portfolios* with a description each, and no route uses them.
+
+* Why
+
+Found on 2026-12-08 during the owner's run of the scenario /Verify the approval
+matrix screens/. Step 4 told the owner to open Reference data, then Books, and
+no such card exists. The agent's runner opened the book by its address, so its
+twelve passes did not show the gap.
+
+The cost falls on the approval matrix first. The panel *Product types* is the
+only place where a person narrows what a book may carry, and it stands on a
+page that the menu does not reach. A person who wants to set the approvals of
+a new book has no path to it.
+
+The second cost is the record standard. A party, a counterparty and a currency
+each have a list screen with search, a page, history and the standard verbs.
+A book and a portfolio are records of the same kind and have none of these.
+
+Not known: whether the journey was meant to stand in for the list, or whether
+the list was left for later. The titles in the catalogue suggest the second;
+that is a guess.
+
+* References
+
+- =projects/ores.web/packages/web/src/shell/paths.ts=, =PATHS.books= and =bookPath=.
+- =projects/ores.web/packages/web/src/shell/cards.ts=, the card =bookStructure=.
+- =projects/ores.web/packages/web/src/AppRoutes.tsx=, the routes =${PATHS.books}/:id= and =PATHS.bookStructure=.
+
+* See also
+
+- [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]], the task that found it.
+- [[id:50D084BD-F8A5-47DC-BC74-D69180DAF4BF][Verify the approval matrix screens]], the scenario whose step 4 named the missing card.

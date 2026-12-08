@@ -76,9 +76,16 @@ Found, not done here:
 - A name can resolve to a calendar that has no materialised days. 36 of the 86
   QuantLib calendars the platform defines have days. =UnitedKingdom.Exchange=
   has none, and 303 schedules name it as =London stock exchange=.
-- =ore_calendar_name= of the ORE component writes =Romania= as =Bucharest stock
-  exchange=. QuantLib gives that name to the market =Romania::BVB=, which the
-  platform does not define, so the name does not resolve here.
+- ORE constructs 13 names from a QuantExt class, and the holidays of the two
+  classes are not compared. The task "Check the QuantExt calendars that
+  calendar names resolve to" holds this.
+
+Corrected in review: the first derivation did not resolve =Bucharest stock
+exchange=. The script missed an implementation whose declaration breaks the
+line after the equals sign. QuantLib gives that name to =Romania::BVB=, the
+default market, which the platform defines as =Romania=. The derivation now
+agrees with =ore_calendar_name= of the ORE component on every name that both
+hold.
 
 * Measurements
 
@@ -92,8 +99,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Seeded calendar names that resolve to a calendar the platform defines | 244 of 471 | =python3 projects/ores.sql/utility/extract_calendar_names.py= | working tree on e482619a8f |
-| Names that neither source gives | 158 | same | same |
+| Seeded calendar names that resolve to a calendar the platform defines | 245 of 471 | =python3 projects/ores.sql/utility/extract_calendar_names.py= | working tree on e482619a8f |
+| Names that neither source gives | 157 | same | same |
 | Names whose calendar the platform does not define | 69 | same | same |
 | Current rule schedules of swap legs whose calendar resolves, before | 165 of 972 | a query over the stated schedules and the materialised calendar codes of the environment database, all tenants | same |
 | The same, after | 669 of 972 | the same query, with the names resolved | same |
@@ -123,7 +130,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | An existing database keeps its old rows; add a migration or an upsert, and run a recreate | =refdata_calendar_names_populate.sql= | Declined in part | The platform has no migration path: a schema change reaches a database by a recreate. The create and seed files were run from an empty table in a transaction that rolled back: 471 names, 245 with a calendar. |
+| 2 | =calendar_reader= copies a result for each plain code | =business_day_service.cpp= | Accepted | =member= returns a reference into the codes; only a name owns a result. |
+| 3 | A failure to read the names fails the request, and the header says a refusal answers one expression | =business_day_service.hpp= | Accepted | Documented: a read failure of days or names throws, as it did for days. |
+| 4 | Say that a name matches by exact spelling | =business_day_service.hpp= | Accepted | |
+| 5 | A name that holds a comma cannot be found | =extract_calendar_names.py= | Accepted | The script stops on a name with a comma or a bracket. |
+| 6 | Test the form with a space before the bracket | =service_business_day_service_tests.cpp= | Accepted | |
+| 7 | Follow-up for the 13 QuantExt names | | Accepted | New backlog task. |
+| 8 | Say which side is right for Romania | =extract_calendar_names.py= | Accepted | The script was wrong; fixed, 245 names now resolve. |
+| 9 | Test a name whose calendar has no days | =service_business_day_service_tests.cpp= | Declined | The case =Missing= of the existing test covers it. |
 
 * Result
 
@@ -133,7 +148,7 @@ Delivered in one pull request.
   the 471 seeded calendar names stands for, from the static map of ORE's
   =CalendarParser= and from the name each QuantLib calendar gives itself.
   =calendar_name_resolutions.json= holds the result, with the source of each
-  resolution or the reason there is none. 244 names resolve.
+  resolution or the reason there is none. 245 names resolve.
 - The =calendar_name= entity has the column =calendar_expression=, and the
   seed of the names carries it.
 - The business-day request of refdata resolves a name, a join of names, and

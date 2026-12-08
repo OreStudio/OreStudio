@@ -312,8 +312,11 @@ TEST_CASE("business_days_refuses_a_name_that_stands_for_no_calendar", "[service]
 
 TEST_CASE("business_days_reads_a_joint_calendar_as_ore_writes_it", "[service]") {
     business_day_fixture f;
-    const std::vector<std::string> expressions{
-        "JoinHolidays(EUR, USD)", "JoinBusinessDays(Europe,USD)", "EUR,USD", "JoinHolidays(EUR"};
+    const std::vector<std::string> expressions{"JoinHolidays(EUR, USD)",
+                                               "JoinBusinessDays(Europe,USD)",
+                                               "EUR,USD",
+                                               "JoinHolidays(EUR",
+                                               " JoinHolidays (EUR,USD) "};
 
     const auto answers = f.service_with_names().business_days(expressions);
 
@@ -323,4 +326,6 @@ TEST_CASE("business_days_reads_a_joint_calendar_as_ore_writes_it", "[service]") 
     REQUIRE(answers[1].resolved);
     CHECK(answers[1].words == answers[2].words);
     CHECK_FALSE(answers[3].resolved);
+    REQUIRE(answers[4].resolved);
+    CHECK(answers[4].words == answers[2].words);
 }

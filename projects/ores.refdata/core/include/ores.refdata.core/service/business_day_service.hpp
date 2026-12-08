@@ -58,8 +58,9 @@ inline constexpr std::size_t max_business_day_expressions = 1000;
  * under that code is read as a calendar name of ORE, such as @c UK or
  * @c London @c stock @c exchange, and answers with the calendar the name stands
  * for. A calendar code of the party therefore wins over an ORE name of the
- * same spelling. The names are read once for the request, and only when a
- * member needs them.
+ * same spelling. A name matches by its exact spelling, as the calendar
+ * parser of ORE matches it. The names are read once for the request, and
+ * only when a member needs them.
  *
  * An expression may wrap its members in @c JoinHolidays(...) or
  * @c JoinBusinessDays(...), as an index convention of ORE writes a joint
@@ -71,6 +72,8 @@ inline constexpr std::size_t max_business_day_expressions = 1000;
  * is a name that stands for no calendar the platform defines, when the days
  * of a member do not cover every day from its first to its last, and when the
  * members of a join share no day. A refusal answers that expression alone.
+ * A failure to read the days or the names is not a refusal: it throws, and
+ * the request fails.
  */
 class ORES_REFDATA_CORE_EXPORT business_day_service {
 public:

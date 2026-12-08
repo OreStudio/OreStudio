@@ -151,9 +151,21 @@ public:
     /// The days of a member: of the calendar under that code, or of the
     /// calendar the ORE name of that spelling stands for.
     const read_result& member(const std::string& text) {
-        if (const auto found = members_.find(text); found != members_.end())
+        const auto& as_code = code(text);
+        if (as_code || !names_)
+            return as_code;
+        if (const auto found = named_.find(text); found != named_.end())
             return found->second;
-        return members_.emplace(text, read_member(text)).first->second;
+
+        if (!stands_for_) {
+            stands_for_.emplace();
+            for (auto& name : names_())
+                stands_for_->emplace(std::move(name.code), std::move(name.calendar_expression));
+        }
+        const auto name = stands_for_->find(text);
+        if (name == stands_for_->end())
+            return as_code;
+        return named_.emplace(text, read_name(text, name->second)).first->second;
     }
 
 private:
@@ -163,27 +175,14 @@ private:
         return codes_.emplace(code, read_calendar(days_, code)).first->second;
     }
 
-    read_result read_member(const std::string& text) {
-        const auto& as_code = code(text);
-        if (as_code)
-            return as_code;
-
-        if (!names_)
-            return as_code;
-        if (!stands_for_) {
-            stands_for_.emplace();
-            for (auto& name : names_())
-                stands_for_->emplace(std::move(name.code), std::move(name.calendar_expression));
-        }
-        const auto name = stands_for_->find(text);
-        if (name == stands_for_->end())
-            return as_code;
-        if (name->second.empty())
+    /// The days of the calendar that the name @p text stands for.
+    read_result read_name(const std::string& text, const std::string& expression) {
+        if (expression.empty())
             return std::unexpected{"the calendar name '" + text +
                                    "' stands for no calendar the platform defines"};
 
         std::vector<const calendar_days*> members;
-        for (const auto& member_code : members_of(name->second)) {
+        for (const auto& member_code : members_of(expression)) {
             if (member_code == null_calendar_code)
                 continue;
             const auto& read = code(member_code);
@@ -203,7 +202,7 @@ private:
     const business_day_service::day_source& days_;
     const business_day_service::name_source& names_;
     std::map<std::string, read_result, std::less<>> codes_;
-    std::map<std::string, read_result, std::less<>> members_;
+    std::map<std::string, read_result, std::less<>> named_;
     std::optional<std::map<std::string, std::string>> stands_for_;
 };
 

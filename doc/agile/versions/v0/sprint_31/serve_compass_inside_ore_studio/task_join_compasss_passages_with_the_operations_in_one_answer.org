@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: C25FDDCF-5AC6-40D1-B03B-C3043FE5F363
+:END:
+#+title: Task: Join compass's passages with the operations in one answer
+#+description: On a question the gateway asks compass for the passages inside the person's view and joins them with the operations it found, so the assistant answers from both and cites each in its own way.
+#+type: task
+#+level: s1
+#+filetags: :serve_compass_inside_ore_studio:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+ORE has one assistant. Compass owns the pick of passages from the documents, and ORE never asks it for an answer. The gateway asks compass for the passages of a question, with the shared secret and the person's view, and numbers them in one list with the operations of the catalogue. A passage states its kind, document or operation, in the stream, in the stored exchange and in the panel, and a cited document opens in the mounted pages. The prototype of the investigation task proved the join on the local model, and found that compass offers its passages only inside an answer and without their text. Compass therefore needs a route, or a tool, that gives the passages of a question with their text and no model; that is a task in compass's repository, not yet raised.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The assistant answers what is ORE Studio from a document and cites it.
+- One answer cites a document and an operation, and the panel shows each kind in its own way.
+- A person gets no passage from a document outside the person's view.
+- With no compass, or when compass does not answer, the assistant answers from the operations alone and says that the documents were not read.
+- A stored exchange restores its document passages as it restores its operations.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

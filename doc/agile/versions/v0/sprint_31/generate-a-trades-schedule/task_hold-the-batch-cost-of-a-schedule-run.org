@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/benchmark-the-schedule-engine
-#+pr: 5545
+#+pr: 5547
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -106,6 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5547][#5547]] | [analytics] Benchmark and bound the cost of the schedule engine |
 | [[https://github.com/OreStudio/OreStudio/pull/5545][#5545]] | [trading] Write no generated date the store already holds |
 
 * Review

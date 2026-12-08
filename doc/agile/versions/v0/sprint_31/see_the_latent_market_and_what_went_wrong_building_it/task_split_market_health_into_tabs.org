@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/split-market-health-into-tabs
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Market health reads in steps: the overview answers whether the market is sound, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -43,9 +43,26 @@ Market health reads in steps: the overview answers whether the market is sound, 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The page takes the shared tab component, =useTabs=, so its tabs look and
+behave as on every other page. The tabs are the overview, which is the address
+of the page, and one tab for each asset class, =?tab=fx= and =?tab=rates=.
+
+- The overview draws one ring for the whole market and one for each asset
+  class. The name of a class ring opens its tab, and each of its counts opens
+  the tab with that health selected. It keeps the table of the measures that
+  fail, by asset class. It lists no object, so it asks the server for one row:
+  the counts are over every object whatever the page holds.
+- The tab of an asset class asks for the objects of its class alone. It draws
+  one ring for each kind of object, whose name opens the list of the kind and
+  whose counts open that list with the health set. It lists the measures of the
+  class that fail, and the red and amber objects of the class, each a link.
+- The health filter lives on the tab, as =?tab=rates&health=amber=. A tab change
+  drops it, as the tab component does for every parameter of the tab left.
+- The lack notices are on the overview for the whole market and on a tab for
+  its class.
+
+The server does not change. A new kind, such as the spot, is one more entry in
+the map of kinds by asset class.
 
 * Measurements
 
@@ -87,3 +104,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Market health has three tabs, drawn by the shared tab component: Overview, FX
+and Interest rates. The overview states the whole market and each asset class,
+and the name and the counts of a class open its tab. The tab of a class draws
+one ring for each kind of object, the measures of the class that fail, and its
+red and amber objects, each a link. The address names the tab and the health,
+as in =?tab=rates&health=amber=.
+
+A link of the form =?health=green= with no tab now opens the overview, which
+lists no object. The server did not change.
+
+Verified: the unit tests of the web market data area pass, 660 of 660 with the
+translations, and the harness =market-health.spec.ts= passes 10 of 10 against
+the provisioned Acme tenant. The full check gate was not run.

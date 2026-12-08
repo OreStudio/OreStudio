@@ -207,6 +207,7 @@ set(files
     "party_type_commands_tests.cpp"
     "payment_frequency_commands_tests.cpp"
     "person_role_commands_tests.cpp"
+    "portfolio_change_commands_tests.cpp"
     "portfolio_commands_tests.cpp"
     "portfolio_right_commands_tests.cpp"
     "probability_measure_code_commands_tests.cpp"

@@ -119,17 +119,6 @@ begin
             using errcode = '23503';
     end if;
 
-    -- Validate parent_portfolio_id (soft FK to ores_refdata_portfolios_tbl)
-    if not exists (
-        select 1 from ores_refdata_portfolios_tbl
-        where tenant_id = NEW.tenant_id
-          and id = NEW.parent_portfolio_id
-          and valid_to = ores_utility_infinity_timestamp_fn()
-    ) then
-        raise exception 'Invalid parent_portfolio_id: %. No active portfolio found with this id.', NEW.parent_portfolio_id
-            using errcode = '23503';
-    end if;
-
     -- Validate owner_unit_id (optional soft FK to ores_refdata_business_units_tbl)
     if NEW.owner_unit_id is not null then
         if not exists (

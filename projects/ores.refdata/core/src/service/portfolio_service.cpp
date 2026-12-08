@@ -25,7 +25,9 @@
 #include "ores.refdata.core/service/portfolio_service.hpp"
 #include "ores.refdata.api/domain/portfolio.hpp"
 #include "ores.refdata.api/messaging/portfolio_protocol.hpp"
+#include "ores.refdata.core/repository/portfolio_change_repository.hpp"
 #include "ores.refdata.core/repository/portfolio_repository.hpp"
+#include "ores.service/messaging/approval_gate.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <algorithm>
 #include <cstddef>
@@ -35,6 +37,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -151,6 +154,47 @@ domain::portfolio portfolio_to_domain(const messaging::portfolio_write& write) {
     return v;
 }
 
+
+/**
+ * @brief The columns a write changes, by the names the approval policy uses.
+ *
+ * A write that creates a row changes every column.
+ */
+std::vector<std::string> portfolio_columns_changed(const std::vector<domain::portfolio>& live,
+                                                   const domain::portfolio& next) {
+    const bool created = live.empty();
+    std::vector<std::string> names;
+    // The key names the row and is not a column a policy decides.
+    const auto note = [&](std::string_view name, bool changed) {
+        if (changed && name != "id")
+            names.emplace_back(name);
+    };
+    note("id", created || live.front().id != next.id);
+    note("party_id", created || live.front().party_id != next.party_id);
+    note("name", created || live.front().name != next.name);
+    note("description", created || live.front().description != next.description);
+    note("parent_portfolio_id",
+         created || live.front().parent_portfolio_id != next.parent_portfolio_id);
+    note("owner_unit_id", created || live.front().owner_unit_id != next.owner_unit_id);
+    note("purpose_type", created || live.front().purpose_type != next.purpose_type);
+    note("aggregation_ccy", created || live.front().aggregation_ccy != next.aggregation_ccy);
+    note("is_virtual", created || live.front().is_virtual != next.is_virtual);
+    note("sandbox_id", created || live.front().sandbox_id != next.sandbox_id);
+    note("status", created || live.front().status != next.status);
+    return names;
+}
+
+/**
+ * @brief Refuses a direct write to a gated entity.
+ *
+ * The in-process save and remove methods take no request, so no approved
+ * request could open the gate for them. They are refused, and the protocol
+ * operations are the only way to write.
+ */
+[[noreturn]] void portfolio_refuse_direct_write() {
+    throw std::logic_error(
+        ores::database::domain::describe(outcome_code::approval_required, {.entity = "portfolio"}));
+}
 
 }
 
@@ -374,6 +418,11 @@ portfolio_service::delete_portfolio(const messaging::delete_portfolio_request& r
         }
         expected = request.removal.precondition.version;
     }
+    if (const auto refused =
+            gate_delete(portfolio_read_one(repo_, ctx_, request.removal.key), expected)) {
+        response.result = *refused;
+        return response;
+    }
     const auto named = portfolio_read_one(repo_, ctx_, request.removal.key);
     if (named.empty()) {
         response.result = refuse(outcome_code::not_found, {.entity = "portfolio"});
@@ -428,6 +477,20 @@ messaging::delete_many_portfolios_response portfolio_service::delete_many_portfo
     }
     if (request.removals.empty())
         return response;
+    // A batch carries no versions, so an approved line that claims one never
+    // matches here. The applier removes one row at a time, with its version.
+    {
+        std::vector<messaging::portfolio_key> keys;
+        keys.reserve(request.removals.size());
+        for (const auto& removal : request.removals)
+            keys.push_back(removal.key);
+        for (const auto& live : portfolio_read_many(repo_, ctx_, keys)) {
+            if (const auto refused = gate_delete(live, std::nullopt)) {
+                response.result = *refused;
+                return response;
+            }
+        }
+    }
     // A removal names its row by the key a caller holds, and the repository
     // takes the storage key, so the two are joined once here rather than at
     // each column's conversion. A name that matches no row is skipped: the
@@ -512,6 +575,10 @@ portfolio_service::prepare_change(const messaging::portfolio_change& change,
     using ores::utility::domain::precondition_kind;
     ores::utility::domain::result result;
     out = portfolio_to_domain(change.write);
+    // The gate comes before the claim is checked, so an unapproved caller
+    // learns nothing about the row from a conflict.
+    if (const auto refused = gate_put(current, out, change.precondition))
+        return *refused;
     switch (change.precondition.kind) {
         case precondition_kind::must_not_exist:
             if (!current.empty())
@@ -549,6 +616,88 @@ portfolio_service::prepare_change(const messaging::portfolio_change& change,
     return result;
 }
 
+void portfolio_service::carry_out_request(std::string request_id) {
+    pass_ = {.request_id = std::move(request_id), .rehearsal = false};
+}
+
+void portfolio_service::rehearse() {
+    pass_.rehearsal = true;
+}
+
+std::vector<std::string>
+portfolio_service::changed_columns(const messaging::portfolio_write& proposed) {
+    const auto next = portfolio_to_domain(proposed);
+    return portfolio_columns_changed(portfolio_read_one(repo_, ctx_, portfolio_key_from(next)),
+                                     next);
+}
+
+bool portfolio_service::holds_line(const std::string& operation,
+                                   const boost::uuids::uuid& id,
+                                   int base_version) {
+    if (pass_.request_id.empty())
+        return false;
+    // One more than the most a request may hold, so a request over the limit
+    // is seen as over it and never read as a shorter one.
+    constexpr std::uint32_t max_request_lines = 1000;
+    const auto lines = repository::portfolio_change_repository{}.read_latest_by_request_id(
+        ctx_, pass_.request_id, 0, max_request_lines + 1);
+    return std::ranges::any_of(lines, [&](const auto& l) {
+        return !l.applied && l.operation == operation && l.entity_id == id &&
+               l.base_version == base_version;
+    });
+}
+
+std::optional<ores::utility::domain::result>
+portfolio_service::gate_put(const std::vector<domain::portfolio>& current,
+                            const domain::portfolio& next,
+                            const ores::utility::domain::precondition& claim) {
+    using ores::service::messaging::gate_verdict;
+    using ores::utility::domain::precondition_kind;
+    if (pass_.rehearsal)
+        return std::nullopt;
+    switch (ores::service::messaging::gate_verdict_of(
+        ctx_, "portfolio", "put", portfolio_columns_changed(current, next), pass_.request_id)) {
+        case gate_verdict::free:
+            return std::nullopt;
+        case gate_verdict::approved: {
+            // The line holds the version the maker read. A write with no claim
+            // names no line, so it never matches.
+            int base_version = -1;
+            if (claim.kind == precondition_kind::must_not_exist)
+                base_version = 0;
+            else if (claim.kind == precondition_kind::must_match_version && claim.version)
+                base_version = static_cast<int>(*claim.version);
+            if (holds_line("put", next.id, base_version))
+                return std::nullopt;
+            break;
+        }
+        case gate_verdict::required:
+            break;
+    }
+    return refuse(outcome_code::approval_required, {.entity = "portfolio"});
+}
+
+std::optional<ores::utility::domain::result>
+portfolio_service::gate_delete(const std::vector<domain::portfolio>& live,
+                               std::optional<std::uint32_t> expected) {
+    using ores::service::messaging::gate_verdict;
+    // A row that is not there has nothing to protect: the removal answers
+    // that it is missing.
+    if (pass_.rehearsal || live.empty())
+        return std::nullopt;
+    switch (ores::service::messaging::gate_verdict_of(
+        ctx_, "portfolio", "delete", {}, pass_.request_id)) {
+        case gate_verdict::free:
+            return std::nullopt;
+        case gate_verdict::approved:
+            if (holds_line("delete", live.front().id, static_cast<int>(expected.value_or(0))))
+                return std::nullopt;
+            break;
+        case gate_verdict::required:
+            break;
+    }
+    return refuse(outcome_code::approval_required, {.entity = "portfolio"});
+}
 
 std::vector<domain::portfolio> portfolio_service::list_portfolios(std::uint32_t offset,
                                                                   std::uint32_t limit) {
@@ -625,43 +774,24 @@ portfolio_service::get_portfolios(const std::vector<std::string>& ids) {
     return repo_.read_latest(ctx_, ids);
 }
 
-void portfolio_service::save_portfolio(const domain::portfolio& v) {
-    if (v.id.is_nil())
-        throw std::invalid_argument("Portfolio id cannot be empty.");
-    ORES_LOG_SEV(lg(), debug) << "Saving portfolio. " << "id: " << v.id;
-    auto t = v;
-    stamp(t, ctx_);
-    repo_.write(ctx_, t);
-    ORES_LOG_SEV(lg(), info) << "Saved portfolio. " << "id: " << v.id;
+void portfolio_service::save_portfolio(const domain::portfolio&) {
+    portfolio_refuse_direct_write();
 }
 
-void portfolio_service::save_portfolios(const std::vector<domain::portfolio>& portfolios) {
-    for (const auto& e : portfolios) {
-        if (e.id.is_nil())
-            throw std::invalid_argument("Portfolio id cannot be empty.");
-    }
-    ORES_LOG_SEV(lg(), debug) << "Saving " << portfolios.size() << " portfolios";
-    auto ts = portfolios;
-    for (auto& e : ts) {
-        stamp(e, ctx_);
-    }
-    repo_.write(ctx_, ts);
+void portfolio_service::save_portfolios(const std::vector<domain::portfolio>&) {
+    portfolio_refuse_direct_write();
 }
 
-void portfolio_service::delete_portfolio(const boost::uuids::uuid& id) {
-    ORES_LOG_SEV(lg(), debug) << "Removing portfolio. " << "id: " << id;
-    repo_.remove(ctx_, boost::uuids::to_string(id));
-    ORES_LOG_SEV(lg(), info) << "Removed portfolio. " << "id: " << id;
+void portfolio_service::delete_portfolio(const boost::uuids::uuid&) {
+    portfolio_refuse_direct_write();
 }
 
-void portfolio_service::remove_portfolio(const boost::uuids::uuid& id) {
-    ORES_LOG_SEV(lg(), debug) << "Removing portfolio. " << "id: " << id;
-    repo_.remove(ctx_, boost::uuids::to_string(id));
-    ORES_LOG_SEV(lg(), info) << "Removed portfolio. " << "id: " << id;
+void portfolio_service::remove_portfolio(const boost::uuids::uuid&) {
+    portfolio_refuse_direct_write();
 }
 
-void portfolio_service::delete_portfolios(const std::vector<std::string>& ids) {
-    repo_.remove(ctx_, ids);
+void portfolio_service::delete_portfolios(const std::vector<std::string>&) {
+    portfolio_refuse_direct_write();
 }
 
 std::vector<domain::portfolio> portfolio_service::get_portfolio_history(const std::string& key) {

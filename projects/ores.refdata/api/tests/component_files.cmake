@@ -417,6 +417,8 @@ set(files
     "payment_frequency_protocol_codec_roundtrip_tests.cpp"
     "person_role_codec_roundtrip_tests.cpp"
     "person_role_protocol_codec_roundtrip_tests.cpp"
+    "portfolio_change_codec_roundtrip_tests.cpp"
+    "portfolio_change_protocol_codec_roundtrip_tests.cpp"
     "portfolio_codec_roundtrip_tests.cpp"
     "portfolio_protocol_codec_roundtrip_tests.cpp"
     "portfolio_right_codec_roundtrip_tests.cpp"

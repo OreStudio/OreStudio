@@ -46,15 +46,6 @@
 // refdata paths.
 #include "ores.refdata.api/generators/party_generator.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
-// FK-parent aggregation-currency seed: a seeded portfolio parent's insert
-// trigger validates aggregation_ccy against the currencies table for the
-// write tenant, and the synthetic portfolio generator always emits the
-// X-0 sentinel -- the test seeds it before the parent write or the
-// parent insert is rejected. Like the entity-level currency seed, the
-// currency generator and repository are used regardless of the child's
-// generator facet, hence the fully-qualified refdata paths.
-#include "ores.refdata.api/generators/currency_generator.hpp"
-#include "ores.refdata.core/repository/currency_repository.hpp"
 // Parent-seed snippet includes (ores_inbox_approval_requests_tbl): the parent table is
 // hand-authored with no modeling org, so the snippet's generator and
 // repository headers are named by the org rather than derived.
@@ -70,11 +61,6 @@
 // is read rather than generated, so it needs no generator.
 #include "ores.refdata.api/generators/currency_generator.hpp"
 #include "ores.refdata.core/repository/currency_repository.hpp"
-// Soft-FK parent seeding (ores_refdata_portfolios_tbl): the parent may live in another
-// component, so its own component names the headers. A system-tenant parent
-// is read rather than generated, so it needs no generator.
-#include "ores.refdata.api/generators/portfolio_generator.hpp"
-#include "ores.refdata.core/repository/portfolio_repository.hpp"
 #include "ores.testing/make_generation_context.hpp"
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -96,7 +82,6 @@
 using namespace ores::refdata::generators;
 using ores::refdata::domain::book_change;
 using ores::refdata::repository::book_change_repository;
-using ores::refdata::repository::currency_repository;
 using ores::testing::scoped_database_helper;
 using namespace ores::logging;
 
@@ -197,29 +182,6 @@ TEST_CASE("write_book_change_publishes_an_event", "[eventing][integration]") {
     ores::refdata::repository::party_repository party_id_repo;
     party_id_repo.write(party_ctx, party_id_parent);
     v.party_id = party_id_parent.id;
-    // Seed the active portfolio row ores_refdata_portfolios_tbl references:
-    // the insert trigger's existence check rejects a synthetic key that
-    // matches no active row, so the parent must be written first.
-    auto parent_portfolio_id_parent = ores::refdata::generators::generate_synthetic_portfolio(ctx);
-    // The book_change and this portfolio belong to the same
-    // party, so the portfolio carries the party already seeded for
-    // the book_change: under any other party the stored row would belong to a
-    // party the book_change's own reads do not name. The party foreign key
-    // is declared first in the model, so that party is written by now.
-    parent_portfolio_id_parent.party_id = v.party_id;
-    // The parent portfolio's insert trigger validates aggregation_ccy
-    // against the currencies table for the write tenant, and the
-    // synthetic portfolio generator always emits the X-0 sentinel --
-    // seed it before the parent write or the parent insert is rejected.
-    // Distinct name from the entity-level currency seed block: both are
-    // in scope when the entity also carries the seed_currency flag.
-    auto parent_ccy = ores::refdata::generators::generate_synthetic_currency(ctx);
-    parent_ccy.iso_code = "X-0";
-    currency_repository parent_ccy_repo;
-    parent_ccy_repo.write(party_ctx, {parent_ccy});
-    ores::refdata::repository::portfolio_repository parent_portfolio_id_repo;
-    parent_portfolio_id_repo.write(party_ctx, parent_portfolio_id_parent);
-    v.parent_portfolio_id = parent_portfolio_id_parent.id;
     const auto id_str = boost::uuids::to_string(v.id);
     ORES_LOG_SEV(lg, debug) << "Book Change: " << v;
 

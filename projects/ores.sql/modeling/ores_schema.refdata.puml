@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: refdata
-Tables: 227
+Tables: 228
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -6885,6 +6885,45 @@ package "refdata" #FFF3E0 {
     a description. The rows arrive through DQ from the FpML codelists.
     end note
 
+    entity ores_refdata_portfolio_changes_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * request_id : uuid <<FK>>
+        * line_no : integer
+        * operation : text
+        * base_version : integer
+        * applied : boolean
+        * entity_id : uuid <<FK>>
+        * party_id : uuid <<FK>>
+        * name : text
+          description : text
+          parent_portfolio_id : uuid <<FK>>
+          owner_unit_id : uuid <<FK>>
+        * purpose_type : text
+          aggregation_ccy : text
+        * is_virtual : boolean
+          sandbox_id : uuid <<FK>>
+        * status : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_portfolio_changes_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Portfolio Change Table
+    Do not edit. Change ores.refdata.portfolio and run
+    compass generate.
+    end note
+
     entity ores_refdata_portfolio_rights_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
@@ -8216,7 +8255,6 @@ package "refdata" #FFF3E0 {
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_base_correlation_configs_tbl : "has"
 ores_refdata_curve_definitions_tbl ||--o{ ores_refdata_bond_future_volatility_configs_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_book_changes_tbl : "has"
-ores_refdata_portfolios_tbl ||--o{ ores_refdata_book_changes_tbl : "has"
 ores_refdata_business_units_tbl ||--o{ ores_refdata_book_changes_tbl : "has"
 ores_refdata_sandboxes_tbl ||--o{ ores_refdata_book_changes_tbl : "has"
 ores_refdata_books_tbl ||--o{ ores_refdata_book_product_types_tbl : "has"
@@ -8340,6 +8378,9 @@ ores_refdata_parties_tbl ||--o{ ores_refdata_party_contact_informations_tbl : "h
 ores_refdata_parties_tbl ||--o{ ores_refdata_party_identifiers_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_party_product_types_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_party_product_type_deal_classes_tbl : "has"
+ores_refdata_parties_tbl ||--o{ ores_refdata_portfolio_changes_tbl : "has"
+ores_refdata_business_units_tbl ||--o{ ores_refdata_portfolio_changes_tbl : "has"
+ores_refdata_sandboxes_tbl ||--o{ ores_refdata_portfolio_changes_tbl : "has"
 ores_refdata_portfolios_tbl ||--o{ ores_refdata_portfolio_rights_tbl : "has"
 ores_refdata_parties_tbl ||--o{ ores_refdata_portfolios_tbl : "has"
 ores_refdata_business_units_tbl ||--o{ ores_refdata_portfolios_tbl : "has"

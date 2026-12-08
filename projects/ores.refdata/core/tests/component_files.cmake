@@ -178,6 +178,7 @@ set(files
     "party_type_eventing_integration_tests.cpp"
     "payment_frequency_eventing_integration_tests.cpp"
     "person_role_eventing_integration_tests.cpp"
+    "portfolio_change_eventing_integration_tests.cpp"
     "portfolio_eventing_integration_tests.cpp"
     "portfolio_right_eventing_integration_tests.cpp"
     "probability_measure_code_eventing_integration_tests.cpp"

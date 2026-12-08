@@ -22,6 +22,7 @@
  * Template: cpp_protocol_codec_roundtrip_tests.cpp.mustache
  * To modify, update the template and regenerate.
  */
+#include "ores.refdata.api/domain/portfolio_change_codec.hpp"
 #include "ores.refdata.api/domain/portfolio_codec.hpp"
 #include "ores.refdata.api/messaging/portfolio_protocol.hpp"
 #include "ores.testing/wire_roundtrip.hpp"

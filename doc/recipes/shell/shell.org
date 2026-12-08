@@ -2381,3 +2381,7 @@ tangled into the runnable script library
 * Fx Forward Blueprints
 
 - [[id:634014A8-AA7C-5232-A68B-2F5F70E86675][How do I run the fx_forward_blueprints commands from the shell?]]
+
+* Portfolio Changes
+
+- [[id:527938EA-A622-562A-850A-F41E876E4C41][How do I run the portfolio_changes commands from the shell?]]

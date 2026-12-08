@@ -1,0 +1,434 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 4DFDA311-D30E-5DC2-9266-80CD58DC2F71
+:END:
+#+title: ores.refdata.portfolio_change
+#+description: GENERATED from ores.refdata.portfolio by compass generate: pending_models. One proposed write to the portfolio, held until its request is decided.
+#+type: ores.codegen.entity
+#+component: refdata
+#+filetags: :model:entity:refdata:pending:
+#+brief: One proposed write to a portfolio, held for its request.
+#+entity_singular: portfolio_change
+#+entity_plural: portfolio_changes
+#+entity_title: Portfolio Change
+#+created: 2026-10-10
+#+updated: 2026-10-10
+
+Do not edit. Change ores.refdata.portfolio and run
+compass generate.
+
+* Flags
+:PROPERTIES:
+:schema:           public
+:product:          ores
+:component:        refdata
+:profile:   uuid-identified-lookup
+:client_read_only: true
+:seed_currency: true
+:END:
+
+=:seed_currency:=: the eventing integration fixtures write a synthetic
+portfolio whose aggregation currency the generator hardcodes as the
+synthetic currency generator's first code (X-0); the portfolios insert
+trigger validates =aggregation_ccy= against the active currencies for
+the write tenant — the fixtures must seed that currency row. The flag
+also drives the FK-parent seed block: a child whose
+=parent_portfolio_id= FK points here seeds that currency before writing
+the parent row.
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:primary_key: true
+:END:
+
+UUID identifying this line.
+
+One proposed write inside a request.
+
+** request_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:natural_key: true
+:END:
+
+The approval request this line belongs to.
+
+References the approval requests table.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** line_no
+:PROPERTIES:
+:type:        integer
+:cpp_type:    int
+:natural_key: true
+:END:
+
+The place of this line in its request, from one.
+
+#+begin_src cpp :name generator
+1
+#+end_src
+
+** operation
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+What the line proposes: put or delete.
+
+#+begin_src cpp :name generator
+std::string("put")
+#+end_src
+
+** base_version
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:END:
+
+The version of the live row the maker read, or zero for a new row.
+
+#+begin_src cpp :name generator
+0
+#+end_src
+
+** applied
+:PROPERTIES:
+:type:          boolean
+:cpp_type:      bool
+:nullable:      false
+:default_value: false
+:END:
+
+Whether the apply has written this line. A line is applied once.
+
+#+begin_src cpp :name generator
+false
+#+end_src
+
+** entity_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:END:
+
+UUID uniquely identifying this portfolio.
+
+Surrogate key for the portfolio record.
+
+** party_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:END:
+
+Party that owns this portfolio.
+
+Set server-side from the authenticated session. Enforced by RLS.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** name
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:sortable:    true
+:searchable:  true
+:END:
+
+Human-readable name for the portfolio.
+
+e.g., 'Global Rates', 'APAC Credit'.
+
+#+begin_src cpp :name generator
+std::string(faker::company::companyName()) + " Portfolio"
+#+end_src
+
+** description
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: true
+:END:
+
+Optional free-text description of the portfolio.
+
+#+begin_src cpp :name generator
+std::string(faker::lorem::sentence())
+#+end_src
+
+** parent_portfolio_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+Self-referencing FK. NULL indicates a root node.
+
+Links to the parent portfolio in the hierarchy.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
+** owner_unit_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+Business unit responsible for management.
+
+References the business_units table.
+
+#+begin_src cpp :name generator
+// Left null: optional FK, and the insert trigger rejects ids that do
+// not name an active business unit.
+std::nullopt
+#+end_src
+
+** purpose_type
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "Risk"
+:END:
+
+Portfolio purpose classification.
+
+References purpose_types lookup (Risk, Regulatory, ClientReporting, Internal). Defaults to
+=Risk= so a freshly-constructed portfolio (the Add dialog, before the
+Purpose Type combo's async populate completes) always carries a value the
+FK-validation trigger accepts.
+
+#+begin_src cpp :name generator
+std::string("Risk")
+#+end_src
+
+** aggregation_ccy
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: true
+:END:
+
+Currency for P&L/risk aggregation at this node.
+
+ISO 4217 currency code.
+
+#+begin_src cpp :name generator
+// X-0 is the sentinel code the eventing integration fixtures seed
+// before writing this row, directly or through a child's FK-parent
+// seed: the aggregation-currency trigger accepts only codes of active
+// currencies for the write tenant, so no fixed code is valid on its own
+// and the seed must come first. A caller that does not seed it must
+// overwrite this with a code it has written, or the insert is rejected.
+std::string("X-0")
+#+end_src
+
+** is_virtual
+:PROPERTIES:
+:type:          boolean
+:cpp_type:      bool
+:nullable:      false
+:default_value: false
+:END:
+
+If true, node is purely for on-demand reporting.
+
+Not persisted in trade attribution when virtual.
+
+#+begin_src cpp :name generator
+false
+#+end_src
+
+** sandbox_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:fixed:    true
+:END:
+
+The sandbox the portfolio belongs to; absent for an official portfolio.
+
+A portfolio belongs to the same sandbox as its parent, or both to none, so
+no official portfolio contains a sandbox portfolio and no official
+aggregation can reach one. A sandbox's root portfolios have no parent.
+Fixed for the portfolio's life.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
+** status
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "Active"
+:sortable:      true
+:filterable:    true
+:END:
+
+Current lifecycle status (Active, Inactive, Closed). No dedicated
+lookup table exists yet (unlike book_status) -- a fixed three-value
+list, defaulting to =Active= for the same reason as
+=purpose_type=/book's =book_status=: a freshly-constructed portfolio
+always carries a value.
+
+#+begin_src cpp :name generator
+std::string("Active")
+#+end_src
+
+
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_portfolio_changes_tbl
+:END:
+
+* Foreign keys
+
+** request_id
+:PROPERTIES:
+:table:         ores_inbox_approval_requests_tbl
+:target_column: id
+:nullable:      false
+:list_by:       true
+:error_message: Invalid request_id: %. No approval request found with this id.
+:END:
+
+The request the line belongs to.
+
+The seed asks as a service account. A person's account written into the shared
+test tenant would end the tenant's bootstrap, and every later test that writes as
+the unit test would be refused its modified_by.
+
+#+begin_src cpp :name parent_seed_includes
+#include "ores.iam.api/generators/account_generator.hpp"
+#include "ores.iam.core/repository/account_repository.hpp"
+#include "ores.inbox.api/generators/approval_request_generator.hpp"
+#include "ores.inbox.core/repository/approval_kind_repository.hpp"
+#include "ores.inbox.core/repository/approval_request_repository.hpp"
+#include "ores.inbox.core/repository/approval_request_state_repository.hpp"
+#include "ores.utility/uuid/tenant_id.hpp"
+#+end_src
+
+#+begin_src cpp :name parent_seed
+    {
+        auto asker = ores::iam::generators::generate_synthetic_account(ctx);
+        asker.account_type = "service";
+        asker.change_reason_code = "system.test";
+        ores::iam::repository::account_repository asker_repo;
+        asker_repo.write(party_ctx, asker);
+
+        auto request = ores::inbox::generators::generate_synthetic_approval_request(ctx);
+        request.change_reason_code = "system.test";
+        request.requested_by = asker.id;
+
+        const auto system_ctx =
+            party_ctx.with_tenant(ores::utility::uuid::tenant_id::system(), h.db_user());
+        const auto kinds = ores::inbox::repository::approval_kind_repository{}.read_latest(system_ctx);
+        REQUIRE_FALSE(kinds.empty());
+        request.kind_code = kinds.front().code;
+        const auto states =
+            ores::inbox::repository::approval_request_state_repository{}.read_latest(system_ctx);
+        REQUIRE_FALSE(states.empty());
+        request.state_code = states.front().code;
+
+        ores::inbox::repository::approval_request_repository request_repo;
+        request_repo.write(party_ctx, request);
+        v.request_id = request.id;
+    }
+#+end_src
+
+** aggregation_ccy
+:PROPERTIES:
+:table:           ores_refdata_currencies_tbl
+:target_column:   iso_code
+:parent_entity:   currency
+:seed_value:      USD
+:skip_check:      true
+:nullable:        true
+:error_message:   Invalid aggregation_ccy: %. No active currency found with this iso code.
+:END:
+
+** party_id
+:PROPERTIES:
+:table:         ores_refdata_parties_tbl
+:parent_entity: party
+:reuse_existing: true
+:nullable:      false
+:error_message: Invalid party_id: %. No active party found with this id.
+:END:
+
+** owner_unit_id
+:PROPERTIES:
+:table:         ores_refdata_business_units_tbl
+:nullable:      true
+:error_message: Invalid owner_unit_id: %. No active business unit found.
+:END:
+
+** sandbox_id
+:PROPERTIES:
+:table:         ores_refdata_sandboxes_tbl
+:nullable:      true
+:error_message: Invalid sandbox_id: %. No active sandbox found with this id.
+:list_by_uuid:  true
+:END:
+
+* Insert trigger
+
+** Validations
+
+| column          | validation_function               |
+|-----------------+------------------------------------|
+| purpose_type    | ores_refdata_validate_purpose_type_fn |
+| aggregation_ccy | ores_refdata_validate_currency_fn |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: portfolio_change
+:entity_plural_short:   portfolio_changes
+:entity_singular_words: portfolio change
+:entity_plural_words:   portfolio changes
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <optional>
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+

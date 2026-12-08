@@ -99,6 +99,25 @@ The slices, each a PR of its own on this task, in this order:
    history names the proposer and the decider. Proved by a scripted drive: a
    person proposes, a second person approves, the record changes.
 
+How slice 2 follows the story [[id:DFA36716-D1F7-47F5-833C-A5EBC48198B3][Build the four-eyes framework]] of sprint 27,
+read on 2026-12-08 from the results of its tasks:
+
+- =:gated: true= on the model makes the generator derive the pending change,
+  =portfolio_change=, with its table, domain type, repository and read-only
+  protocol, and makes the generated service ask =ores_inbox_gate_fn= before a
+  put or a removal. A direct write is then refused with =approval_required=
+  unless it carries out a line of an approved request.
+- The proposal service is written by hand, as =book_proposal_service= and
+  =counterparty_proposal_service= are: preview, raise, changes, recheck and
+  apply. Its operations model, handler, mapping and registrar follow the
+  book's.
+- The kind of the request names an apply workflow, and the refdata service
+  answers its steps. The kind and its policy rows are populated in SQL.
+- Every caller that writes a portfolio directly breaks when the gate closes:
+  the walk's =PUT /api/books/portfolios=, the Acme provisioning, the ORE
+  import and the tests. Each is found and moved before the gate is switched
+  on, or the slice says which is left and why.
+
 The owner ruled on a delete on 2026-12-08: a book that holds trades cannot be
 deleted, and a portfolio cannot be deleted while a book under it holds trades.
 Slice 2 reads what the real write does today and adds the refusal where it is

@@ -12,8 +12,10 @@ too.
 
 Usage: screen_sign_off.py <screen> [results.json] [--checklist <path>]
 <screen> is the describe title the harness gives the screen, "record currencies"
-or "classification calendar-type"; the kind alone also matches. Prints the org
-sheet the sign off recipe records beside the task.
+or "classification calendar-type"; the kind alone also matches. A panel of a
+record page is named by its own describe title, "the party approvals tab", and
+its checks count when their titles carry the rule in brackets, "[RS-PAGE-07]".
+Prints the org sheet the sign off recipe records beside the task.
 """
 import argparse
 import json
@@ -21,7 +23,7 @@ import pathlib
 import re
 import sys
 
-from harness_baseline import fold_columns, walk
+from harness_baseline import MARK, RULE as TITLE_RULE, fold_columns, walk
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
@@ -57,10 +59,35 @@ def screen_marks(report, screen):
         walk(suite, [suite.get("title", "")], out)
     screens = fold_columns({k: v for k, v in out.items() if k})
     matches = [s for s in screens if s == screen or s.endswith(f" {screen}")]
-    if len(matches) != 1:
-        found = ", ".join(sorted(screens)) or "none"
-        raise SystemExit(f"screen {screen!r} matches {len(matches)} of the run's screens: {found}")
-    return matches[0], screens[matches[0]]
+    if len(matches) == 1:
+        return matches[0], screens[matches[0]]
+    panel = {}
+    for suite in report.get("suites", []):
+        panel_marks(suite, screen, False, panel)
+    if not matches and panel:
+        return screen, panel
+    found = ", ".join(sorted(screens)) or "none"
+    raise SystemExit(f"screen {screen!r} matches {len(matches)} of the run's screens: {found}")
+
+
+def panel_marks(suite, title, inside, out):
+    """Fold the checks under the describe titled as given into {rule: mark}.
+
+    A panel of a record page is no screen of its own, so the harness names it by
+    a describe title of its own. A rule the panel checks more than once keeps its
+    worst mark."""
+    inside = inside or suite.get("title", "") == title
+    if inside:
+        for spec in suite.get("specs", []):
+            rule = TITLE_RULE.search(spec["title"])
+            if not rule:
+                continue
+            for test in spec.get("tests", []):
+                mark = MARK.get(test.get("status", ""), "✗")
+                held = out.get(rule.group(1), mark)
+                out[rule.group(1)] = min(held, mark, key=lambda m: WORST[m])
+    for child in suite.get("suites", []):
+        panel_marks(child, title, inside, out)
 
 
 def judge(rules, marks):

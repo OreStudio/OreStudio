@@ -1,0 +1,43 @@
+:PROPERTIES:
+:ID: DB43F03E-D5D0-4505-959D-6E6BE002A3DA
+:END:
+#+title: The approval set is saved with a reason nobody chose
+#+description: The product set panel sends a fixed change reason on Save and asks the person for none, against RS-FEEDBACK-06.
+#+type: capture
+#+level: cross
+#+filetags: :web:ux:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The product set panel, on a party's /Market approvals/ tab and on a book's
+/Product types/ panel, writes on /Save/ without asking why. A removed type
+carries a fixed rectification reason with no commentary, an added type carries
+the new-record reason, and the flag's write carries the rectification reason
+too. The wish is a Save that asks the person for the reason, as every other
+write of a record does.
+
+* Why
+
+RS-FEEDBACK-06 of the record screen standard says every write carries a
+change reason and no write is silent. The writes here carry a reason, so the
+store accepts them, but the person did not choose it: a narrowed mandate and a
+corrected typing mistake are recorded alike.
+
+Seen on 2026-12-08 at =ccd9fe26b4=, in the walk of the two sign off sheets: the
+editor shows the state select, the table, /Discard/ and /Save/, and no reason
+control. The prototype the owner accepted on 2026-11-25 drew no reason control
+either, so this is a decision to take and not a slip of the build.
+
+* References
+
+- =projects/ores.web/packages/web/src/refdata/BookPage.tsx=, where the panel's write is given =RECTIFICATION=.
+- =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx=, =writeProductSet=.
+- =evidence/sign_off_party_approvals.org= and =evidence/sign_off_book_product_types.org= of the story, the line on RS-FEEDBACK-06.
+
+* See also
+
+- [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]], the task that found it.

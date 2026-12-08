@@ -1,0 +1,229 @@
+:PROPERTIES:
+:ID: 50D084BD-F8A5-47DC-BC74-D69180DAF4BF
+:END:
+#+title: Test Scenario: Verify the approval matrix screens
+#+description: A person reads, narrows, widens and restores the product approval of a party and a book on a fresh database, and reads the refusal in plain words.
+#+type: test_scenario
+#+level: s1
+#+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
+#+target_dialog:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: jolly_knuth
+#+todo: PENDING | PASSED FAILED
+#+startup: inlineimages
+
+This page documents a test scenario verifying [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]] in [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.
+
+* Before you start
+
+The session did the following. Confirm the system is in this state before you start; do not repeat the work.
+
+- The build is current for =main= at =ccd9fe26b4=, the merge of PR 5492, which finished the build of the approval matrix screens.
+- The database was recreated with =compass db recreate -y -k=, the secrets were provisioned with =compass vault provision=, and Acme Corporation was provisioned with =compass shell --no-login -l projects/ores.shell/scripts/library/provisioning/how_do_i_provision_the_system_with_acme_corporation_holding_group.ores= on 2026-12-08; the run completed with no failed step.
+- All 26 services are active and the web answers on =http://localhost:20801=.
+- You need =tenant_admin@acme_corporation= with the password =Secure-Password-123=.
+- The scenario changes the set of the book *Liquidity Buffer Bonds* and puts it back; it creates no record and leaves none behind.
+
+* Scenario Info
+
+| Field         | Value                                   |
+|---------------+------------------------------------------|
+| Verifies task | [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]] |
+| Parent story  | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]]   |
+| Target screen | Reference data → Parties → a party → Market approvals, and Reference data → Books → a book → Product types, under =http://localhost:20801/refdata/= |
+| Clients       |                                          |
+| State         | PENDING                               |
+
+A set is a list of links and not a record of its own, so the six acts of a record scenario read here as follows: /list/ is the party's set, /read/ is one type's page and the book's set beside the set it inherits, /create/ and /delete/ are a type added to and removed from a set, /amend with a stale version/ is a save from an editor opened before another save, and /the refusal/ is a drop the database refuses.
+
+The agent's run is =evidence/scenario_runner.mjs=, which drives Chromium at 1400 px through the same steps; its output is =evidence/scenario_run_2026-12-08.log=. The results below are the agent's. The owner's run decides the state.
+
+* Steps
+
+** Sign in as the tenant administrator
+
+- Open =http://localhost:20801/sign-in=.
+- Sign in as =tenant_admin@acme_corporation= with =Secure-Password-123=.
+- The screen asks you to choose a party: choose *ACME Corporation UK plc*. The session reads the approvals of the party it acts in, so the choice matters.
+- The landing page opens with *Your account* in the header. If it does not, stop here.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. signed in; 5 parties, acting in ACME Corporation UK plc
+
+** List the party's set
+
+- Open Reference data, then Parties, then *ACME Corporation UK plc*, then the tab *Market approvals*.
+- The address carries =tab=approvals=.
+- The panel says *This party permits only the product types listed here.*
+- The table lists the types by code with the catalogue name beside each; the pager reads *1–15 of 120*.
+- Type =Ascot= in the search box above the table: one row stays.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. the state sentence; pager 1–15 of 120; a search for Ascot left 1 row(s)
+
+** Read one type of the set
+
+- Clear the search and click the first code of the table.
+- The page opens under =/trading/products/=, titled with the product's name, and has the section *What its form asks for* with at least one row.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. Asset Swapped Convertible Option Transaction opened /trading/products/Ascot, titled Asset Swapped Convertible Option Transaction
+
+** Read a book beside its inherited set
+
+- Open Reference data, then Books, then *Liquidity Buffer Bonds*.
+- The panel *Product types* stands under the book's facts.
+- The table lists the eleven types the book inherits from its desk, and every one is marked as carried; the pager reads *1–11 of 11*.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. book Liquidity Buffer Bonds carries 11 of the 11 types it inherits; pager 1–11 of 11
+
+** Delete a type from the book
+
+- In the panel, click *Change*. Search for =Bond= and click *Remove* on the row whose code is exactly =Bond=. Click *Save*.
+- The editor closes and *Change* is back.
+- The table still lists eleven types, and =Bond= is no longer marked as carried: the table lists what the book may take, not only what it carries.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. Bond removed and saved; the book carries 10, and the table still lists 11
+
+** Create the row again
+
+- Click *Change*, find =Bond=, click *Add* on its row and click *Save*.
+- The editor closes, and all eleven types are carried again.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. Bond added and saved; the book carries its 11 types again
+
+** Discard a staged change
+
+- Click *Change*, click *Remove* on =Bond=, then click *Discard*.
+- The editor closes and =Bond= is still carried. Nothing was written.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. a staged removal was discarded, and the set is unchanged
+
+** Amend against a stale copy
+
+- Open the same book in a second browser tab and click *Change* there. Leave the editor open.
+- In the first tab, click *Change*, remove =Bond= and click *Save*.
+- In the second tab, the editor still open, remove =BondFuture= and click *Save*.
+- The second save writes its one change and keeps the first: after a reload the book carries nine types, with neither =Bond= nor =BondFuture=. The second tab did not put =Bond= back.
+- Note for the sheet: the second tab drew =Bond= as carried until it was reloaded, and its save said nothing about the change made beside it.
+- This step passes when no change is lost. It does not judge the missing warning: that is the capture /A stale approval editor saves with no warning/, and a pass here is no proof that the behaviour is the right one.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. the stale save wrote its one change beside the first: the book carries BondFutureOption, BondOption, BondPosition, BondRepo, BondTRS, CallableBond, CashPosition, ConvertibleBond, ForwardBond
+
+** Stop stating a set, then restate
+
+- Click *Change*, choose the state that follows the parent in *The set it states*, and click *Save*.
+- The panel says *This book follows its desk and carries every type it permits.*
+- Click *Change*, choose the state that lists the types, click *Add* on each of the eleven rows, and click *Save*.
+- The book carries its eleven types again.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. "This book follows its desk and carries every type it permits."; then 11 types stated again
+
+** Be refused a drop a desk permits
+
+- Open *ACME Corporation UK plc* again, tab *Market approvals*. Click *Change*, find =CapFloor=, click *Remove* and click *Save*.
+- The save is refused. The panel says *The set was not saved. A desk of this party permits CapFloor, so the party cannot drop it. Take it out of the desk first.*
+- The words name the type and the level that holds it. They carry no =ERROR=, no =CONTEXT= and no statement of the database.
+- Click *Discard*: the set is unchanged, 120 types.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. The set was not saved. A desk of this party permits CapFloor, so the party cannot drop it. Take it out of the desk first.
+
+** Open another party's approvals
+
+- Open Reference data, then Parties, then *Acme Corporation Plc*, tab *Market approvals*.
+- The panel says the session reads the approvals of the party it acts in, names the party, and tells you to switch to it.
+- The panel offers no *Change*, and it does not say that the party permits nothing.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. Acme Corporation Plc: A session reads the approvals of the party it acts in, and this session does not act in Acme Corporation Plc. Switch to Acme Corporation Plc to read or change this set.
+
+** Confirm the tenant is as found
+
+- Open *Liquidity Buffer Bonds* once more.
+- The book carries the eleven types it started with, and the pager reads *1–11 of 11*.
+
+*** Result
+
+| Field  | Value |
+|--------+-------|
+| Status | PASS |
+
+PASS. book Liquidity Buffer Bonds carries its 11 types
+
+* Results
+
+| Field         | Value |
+|---------------+-------|
+| Status        | PENDING: the agent's run passed 12 of 12 steps; the owner's run decides |
+| Completed at  | 2026-12-08 00:45 (agent) |
+| Branch        | feature/test-the-approval-matrix-screens |
+| Commit        | ccd9fe26b4 |
+| Worktree      | jolly_knuth |
+
+* Notes
+
+- The runner reads the tenant through the same addresses the screens read, so it checks the rows the database holds after each save and not only the words on the screen.
+- The server closes a connection that stood idle for thirty seconds. The runner's own reads go through one client, and a read that reused such a connection lost it twice in the first runs; the runner sends such a read again, as a browser does. The screens were not affected.

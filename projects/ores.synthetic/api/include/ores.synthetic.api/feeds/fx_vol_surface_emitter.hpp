@@ -143,6 +143,17 @@ public:
         return names_[c];
     }
 
+    /// The noise profile contributor @p c observes the surface with.
+    [[nodiscard]] const ores::analytics::quant::service::fx_vol_noise_profile&
+    profile(std::size_t c) const {
+        return profiles_[c];
+    }
+
+    /// The clean value of each point one contributor quotes, in the order of its points.
+    [[nodiscard]] std::span<const double> clean() const noexcept {
+        return clean_;
+    }
+
     /// The surface the state gives now.
     [[nodiscard]] const ores::analytics::quant::service::ssvi_parameters& surface() const noexcept;
 

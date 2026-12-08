@@ -95,6 +95,7 @@ import {
 import { subjects as fxConvertSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/convert_fx_mixture_protocol';
 import { subjects as fxSimpleSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/convert_fx_simple_protocol';
 import { subjects as feedOverviewSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/feed_overview_protocol';
+import { subjects as latentMarketSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/latent_market_protocol';
 import type { ListFolderFeedsRequest } from '@ores/wire-protocol/generated/synthetic/protocol/feed_overview_protocol';
 import { subjects as feedSelectionSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/feed_selection_protocol';
 import type {
@@ -921,6 +922,50 @@ function nodeName(request: FastifyRequest): string {
 }
 
 /** One feed the service runs now, and where its run started. */
+const LATENT_KINDS = [
+    'fx_spot',
+    'ir_curve',
+    'fx_vol_surface',
+    'derived_fx_vol',
+    'derived_ir_vol',
+] as const;
+
+const latentGradeSchema = z.enum(['green', 'amber', 'red']);
+
+const latentObjectSchema = z.object({
+    name: z.string(),
+    kind: z.enum(LATENT_KINDS),
+    state: z.enum(['running', 'stopped']),
+    health: latentGradeSchema,
+    observed_at: z.string(),
+    values: z.array(z.object({ label: z.string(), value: z.number() })).default([]),
+    views: z
+        .array(
+            z.object({
+                name: z.string(),
+                expected: z.int(),
+                delivered: z.int(),
+                stale: z.int(),
+                distance: z.number(),
+                allowed: z.number(),
+            }),
+        )
+        .default([]),
+    checks: z
+        .array(z.object({ code: z.string(), grade: latentGradeSchema, reason: z.string() }))
+        .default([]),
+    changes: z
+        .array(
+            z.object({
+                at: z.string(),
+                code: z.string(),
+                grade: latentGradeSchema,
+                reason: z.string(),
+            }),
+        )
+        .default([]),
+});
+
 const runningFeedSchema = z.object({
     source_name: z.string(),
     start: feedStartSchema.nullish(),
@@ -1307,6 +1352,29 @@ export function registerSyntheticRoutes(
                 };
             }),
         };
+    });
+
+    /**
+     * Every latent object of the generator, or those of one kind, each with its
+     * state, its values now and a grade for each check. The generator grades,
+     * and the answer depends on no party.
+     */
+    server.get('/api/synthetic/latent-market', async (request) => {
+        const session = requireSession(request);
+        const query = input(
+            z.object({ kind: z.enum(LATENT_KINDS).optional() }).strict(),
+            request.query,
+        );
+        const reply = await session.client.callAuthenticated(
+            latentMarketSubjects.get_latent_market_request,
+            { kind: query.kind ?? '' },
+            operationReplySchema.extend({
+                as_of: z.string().default(''),
+                objects: z.array(latentObjectSchema).default([]),
+            }),
+        );
+        refuseUnless(reply, upstreamFailure);
+        return { asOf: reply.as_of, objects: reply.objects };
     });
 
     /**

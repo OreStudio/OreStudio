@@ -55,6 +55,14 @@ http_response page_of(std::vector<std::pair<std::string, std::string>> query) {
         http_method::get, "/api/synthetic/folder-feeds", req, "/api/synthetic/folder-feeds");
 }
 
+http_response latent_market_of(std::vector<std::pair<std::string, std::string>> query) {
+    http_request req;
+    for (auto& [name, value] : query)
+        req.query_params[name] = value;
+    return feed_answer(
+        http_method::get, "/api/synthetic/latent-market", req, "/api/synthetic/latent-market");
+}
+
 http_response selected(const std::string& verb, const std::string& body) {
     http_request req;
     req.body = body;
@@ -90,6 +98,9 @@ TEST_CASE("feed_operations_refuse_a_malformed_request", "[feed_operation]") {
     CHECK(page_of({{"kind", std::string(65, 'k')}}).status == http_status::bad_request);
     CHECK(page_of({{"colour", "red"}}).status == http_status::bad_request);
 
+    CHECK(latent_market_of({{"kind", "equity"}}).status == http_status::bad_request);
+    CHECK(latent_market_of({{"party", "acme"}}).status == http_status::bad_request);
+
     CHECK(selected("start", R"({"state":"paused"})").status == http_status::bad_request);
     CHECK(selected("stop", R"({"feedIds":[")" + std::string(41, 'x') + R"("]})").status ==
           http_status::bad_request);
@@ -115,6 +126,8 @@ TEST_CASE("feed_operations_forward_a_well_formed_request", "[feed_operation]") {
     }
 
     CHECK(page_of({}).status == http_status::bad_gateway);
+    CHECK(latent_market_of({}).status == http_status::bad_gateway);
+    CHECK(latent_market_of({{"kind", "fx_vol_surface"}}).status == http_status::bad_gateway);
     CHECK(page_of({{"folder", " root "},
                    {"state", "started"},
                    {"shouldRun", "TRUE"},

@@ -1,0 +1,326 @@
+:PROPERTIES:
+:ID: 0CE64323-F500-4BF9-8EF4-DBB1085B771E
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.synthetic.latent_market
+#+description: Codegen operation model for the read of every latent object of the generator, each with its state, its values now and a grade for each check.
+#+type: ores.codegen.operation
+#+component: synthetic
+#+subcomponent: api
+#+entity_singular: latent_market
+#+namespace: ores::synthetic::messaging
+#+brief: The read of the latent objects of the generator with the checks of each.
+#+filetags: :model:operation:synthetic:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+The read behind the health of the latent market. The generator holds the last
+sample each latent object stated and the changes of its checks over the last
+hour, in memory. The read answers them. It depends on no party and on no use of
+the object: a latent object is graded because the generator runs it. Nothing is
+stored, and no tick carries a latent value.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
+#+end_src
+
+* Messages
+
+** latent_check_state
+#+begin_src cpp :name comment
+/**
+ * @brief One check of a latent object, with its grade and why it has it.
+ */
+#+end_src
+
+*** code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The name of the check: inputs, range, motion, calendar, butterfly, views or view_distance. */
+#+end_src
+
+*** grade
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief `green`, `amber` or `red`. */
+#+end_src
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Why the check is not green; empty for a green check. */
+#+end_src
+
+** latent_value_point
+#+begin_src cpp :name comment
+/**
+ * @brief One value a latent object states now.
+ */
+#+end_src
+
+*** label
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief What the value is of, such as the tenor of a pillar. */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The value. */
+#+end_src
+
+** latent_view_state
+#+begin_src cpp :name comment
+/**
+ * @brief One vendor view of a latent object, as its last step left it.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The identifier of the contributor the view is of. */
+#+end_src
+
+*** expected
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+#+begin_src cpp :name comment
+/** @brief The points the view quotes each step. */
+#+end_src
+
+*** delivered
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+#+begin_src cpp :name comment
+/** @brief The points it stated a value for in the last step. */
+#+end_src
+
+*** stale
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+#+begin_src cpp :name comment
+/** @brief The points among those that repeat the value before. */
+#+end_src
+
+*** distance
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The distance of its worst fresh point from the clean value of that point. */
+#+end_src
+
+*** allowed
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The most the profile of the view lets that point depart from its clean value. */
+#+end_src
+
+** latent_check_change
+#+begin_src cpp :name comment
+/**
+ * @brief One change of the grade of a check, within the last hour.
+ */
+#+end_src
+
+*** at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+#+begin_src cpp :name comment
+/** @brief When the grade changed. */
+#+end_src
+
+*** code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The check that changed. */
+#+end_src
+
+*** grade
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The grade it changed to. */
+#+end_src
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Why, as the check stated it then. */
+#+end_src
+
+** latent_object
+#+begin_src cpp :name comment
+/**
+ * @brief One latent object of the generator, with its state, its values now and its checks.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The source name of the object, which is its own. */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief `fx_spot`, `ir_curve`, `fx_vol_surface`, `derived_fx_vol` or `derived_ir_vol`. */
+#+end_src
+
+*** state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief `running` when the generator runs the object now, and `stopped` otherwise. */
+#+end_src
+
+*** health
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The worst grade among the checks: `green`, `amber` or `red`. */
+#+end_src
+
+*** observed_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+#+begin_src cpp :name comment
+/** @brief The instant of the last sample the object stated. */
+#+end_src
+
+*** values
+:PROPERTIES:
+:cpp_type: std::vector<latent_value_point>
+:END:
+#+begin_src cpp :name comment
+/** @brief The values of the last sample; none when the object produced nothing. */
+#+end_src
+
+*** views
+:PROPERTIES:
+:cpp_type: std::vector<latent_view_state>
+:END:
+#+begin_src cpp :name comment
+/** @brief The vendor views of a surface; none for another kind. */
+#+end_src
+
+*** checks
+:PROPERTIES:
+:cpp_type: std::vector<latent_check_state>
+:END:
+#+begin_src cpp :name comment
+/** @brief The checks that apply to the object, each with its grade now. */
+#+end_src
+
+*** changes
+:PROPERTIES:
+:cpp_type: std::vector<latent_check_change>
+:END:
+#+begin_src cpp :name comment
+/** @brief The changes of the checks over the last hour, the oldest first. */
+#+end_src
+
+** get_latent_market_request
+:PROPERTIES:
+:subject: synthetic.v1.ops.get_latent_market
+:response: get_latent_market_response
+:END:
+#+begin_src cpp :name comment
+/**
+ * @brief Request every latent object of the generator, or those of one kind.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The kind wanted; empty for every kind. */
+#+end_src
+
+** get_latent_market_response
+#+begin_src cpp :name comment
+/**
+ * @brief The latent objects asked for, and why there are none when the read was refused.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+#+begin_src cpp :name comment
+/** @brief Whether the read was answered. */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Why the read was refused; empty otherwise. */
+#+end_src
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+#+begin_src cpp :name comment
+/** @brief The instant the checks were graded at. */
+#+end_src
+
+*** objects
+:PROPERTIES:
+:cpp_type: std::vector<latent_object>
+:END:
+#+begin_src cpp :name comment
+/** @brief The latent objects, in the order of their names. */
+#+end_src
+

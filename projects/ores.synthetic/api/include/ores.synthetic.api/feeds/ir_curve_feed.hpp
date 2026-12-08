@@ -36,6 +36,7 @@
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/adapter_target.hpp"
 #include "ores.synthetic.api/feeds/fixing_calibration.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
@@ -181,6 +182,11 @@ public:
         start_source_ = std::move(s);
     }
 
+    /** Where the feed states its latent values as it ticks; none by default. */
+    void set_watch(std::shared_ptr<latent_watch> watch) {
+        watch_ = std::move(watch);
+    }
+
 private:
     /// The curve this feed puts on the run's board, and where it publishes.
     std::optional<ores::analytics::quant::domain::market_board::member_id> board_member_;
@@ -215,6 +221,7 @@ private:
     std::optional<std::size_t> handle_;
     /// Ticks this feed has published.
     std::atomic<std::uint64_t> published_{0};
+    std::shared_ptr<latent_watch> watch_;
     std::vector<ir_curve_resolved_entry> entries_;
     /// The adapter id of each entry, in the same order, or nothing for an entry that publishes a
     /// market tick. Empty for every entry when the feed serves no adapter.

@@ -27,6 +27,7 @@
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.nats/service/subscription.hpp"
 #include "ores.synthetic.api/feeds/derived_fx_vol_feed.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.service/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <atomic>
@@ -89,6 +90,11 @@ public:
     void start();
     void stop();
 
+    /// Where the source states how each refresh went; none by default. Set before the start.
+    void set_watch(std::shared_ptr<feed::latent_watch> watch) {
+        watch_ = std::move(watch);
+    }
+
     /// The name the catalogue gives the source.
     [[nodiscard]] const std::string& source_name() const {
         return source_name_;
@@ -109,6 +115,19 @@ public:
     }
 
 private:
+    /// States a refresh to the watch: what it left out, or why it sent nothing.
+    void state_refresh(std::string refusal, std::vector<std::string> left_out) {
+        if (!watch_)
+            return;
+        const std::chrono::duration<double> limit = 2 * timing_.refresh_interval;
+        watch_->observe({.object = source_name_,
+                         .kind = std::string(feed::latent_derived_fx_kind),
+                         .at = std::chrono::system_clock::now(),
+                         .refusal = std::move(refusal),
+                         .left_out = std::move(left_out),
+                         .stale_after_seconds = limit.count()});
+    }
+
     feed::derived_fx_readers make_readers();
     feed::derived_fx_store make_store();
     std::expected<std::string, std::string> system_party();
@@ -132,6 +151,7 @@ private:
     feed::derived_fx_vol_feed feed_;
     std::optional<marketdata::messaging::adapter_demand_request> pending_;
     std::optional<std::string> system_party_;
+    std::shared_ptr<feed::latent_watch> watch_;
     std::atomic<bool> stop_{false};
     std::atomic<bool> ready_{false};
     /// Read by the heartbeat thread, which beats only while the source is announced.

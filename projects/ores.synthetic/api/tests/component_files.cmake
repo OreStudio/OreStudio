@@ -84,6 +84,8 @@ set(files
     "ir_curve_template_entry_codec_roundtrip_tests.cpp"
     "ir_curve_template_entry_protocol_codec_roundtrip_tests.cpp"
     "ir_parameter_conversion_tests.cpp"
+    "latent_checks_tests.cpp"
+    "latent_market_protocol_codec_roundtrip_tests.cpp"
     "main.cpp"
     "market_data_generation_config_codec_roundtrip_tests.cpp"
     "market_data_generation_config_protocol_codec_roundtrip_tests.cpp"

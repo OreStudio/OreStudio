@@ -741,12 +741,14 @@ private:
         if (notation == ores::synthetic::feed::derived_fx_id_scheme) {
             auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->set_watch(generators_.latent());
             one->start();
             const std::lock_guard lock(derived_.mu);
             derived_.fx.push_back(std::move(one));
         } else if (notation == ores::synthetic::feed::derived_ir_id_scheme) {
             auto one = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->set_watch(generators_.latent());
             one->start();
             const std::lock_guard lock(derived_.mu);
             derived_.ir.push_back(std::move(one));
@@ -1099,12 +1101,15 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             nats.publish(ores::telemetry::messaging::publish_log_entries_request::nats_subject,
                          ores::nats::default_wire_codec().encode(req));
         });
-    const ores::synthetic::feed::feed_build_context adapter_build{
-        .nats = nats, .auth_nats = svc_nats, .market = run_market_of_the_run, .journal = journal};
-    const auto faults = std::make_shared<ores::synthetic::feed::fault_state>();
     // Every runner of the service claims its feeds here, so one set answers what runs now and
     // one stop reaches a feed whichever run holds it. It outlives the fleet that owns the runners.
     generator_fleet generators;
+    const ores::synthetic::feed::feed_build_context adapter_build{.nats = nats,
+                                                                  .auth_nats = svc_nats,
+                                                                  .market = run_market_of_the_run,
+                                                                  .journal = journal,
+                                                                  .watch = generators.latent()};
+    const auto faults = std::make_shared<ores::synthetic::feed::fault_state>();
     detail::adapter_fleet fleet(nats,
                                 svc_nats,
                                 db_ctx,

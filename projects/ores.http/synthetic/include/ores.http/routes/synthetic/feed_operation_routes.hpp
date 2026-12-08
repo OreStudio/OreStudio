@@ -24,8 +24,10 @@
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.synthetic.api/messaging/feed_overview_protocol.hpp"
+#include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
 #include "ores.utility/codec/shaped_wire_traits.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
+#include <chrono>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -47,9 +49,25 @@ struct feed_folder_tree final {
 }
 
 /**
+ * @brief The latent market: every latent object of the generator, or those of
+ * one kind, each with its state, its values now and a grade for each check.
+ */
+struct latent_market_view final {
+    std::chrono::system_clock::time_point asOf;
+    std::vector<ores::synthetic::messaging::latent_object> objects;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_market_view>) {
+    using ores::utility::codec::field;
+    return ::ores::utility::codec::field_list{field{"asOf", &latent_market_view::asOf},
+                                              field{"objects", &latent_market_view::objects}};
+}
+
+/**
  * @brief The feed screen's operations: one feed or one folder's feeds started
  * and stopped, a page of the feeds a filter matches with whether each runs, and
- * the start and stop of a selection, and the folder tree view.
+ * the start and stop of a selection, the folder tree view, and the read of
+ * the latent market.
  *
  * A start or stop the service refuses conflicts with the feed's state, so it
  * answers 409 with the service's words. A refused page or selection is a bad
@@ -67,5 +85,9 @@ public:
 template <>
 struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::feed_folder_tree>
     : shaped_wire_traits<ores::http::routes::synthetic::feed_folder_tree> {};
+
+template <>
+struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::latent_market_view>
+    : shaped_wire_traits<ores::http::routes::synthetic::latent_market_view> {};
 
 #endif

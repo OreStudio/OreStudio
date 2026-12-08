@@ -66,6 +66,8 @@ std::string filter_problem(const feed_filter& filter) {
         return "The provider code is not a code.";
     if (!is_code(filter.asset_class))
         return "The asset class is not a code.";
+    if (!is_code(filter.kind))
+        return "The kind is not a code.";
     if (!filter.state.empty() && filter.state != "all" && filter.state != "started" &&
         filter.state != "stopped")
         return "The state is not all, started or stopped.";
@@ -82,7 +84,7 @@ std::string selection_problem(const feed_filter& filter) {
     if (auto problem = filter_problem(filter); !problem.empty())
         return problem;
     const bool narrows = !filter.feed_ids.empty() || !filter.folder_id.empty() ||
-                         !filter.provider_code.empty() || !filter.asset_class.empty() ||
+                         !filter.provider_code.empty() || !filter.asset_class.empty() || !filter.kind.empty() ||
                          !filter.search.empty() || !filter.state.empty() || filter.should_run;
     return narrows ? std::string() : "Name the feeds or a filter. A state of all means every feed.";
 }
@@ -166,6 +168,8 @@ std::string where_clause(const feed_filter& filter,
         where += " and provider_code = " + sql_literal(filter.provider_code);
     if (!filter.asset_class.empty())
         where += " and asset_class_code = " + sql_literal(filter.asset_class);
+    if (!filter.kind.empty())
+        where += " and kind = " + sql_literal(filter.kind);
     if (filter.should_run) {
         where += " and enabled and auto_start";
         // A system feed is the system tenant's to start, so it is not one the others should run.

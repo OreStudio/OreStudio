@@ -120,6 +120,7 @@ private:
         const ores::synthetic::feed::feed_filter filter{.folder_id = req->folder_id,
                                                         .provider_code = req->provider_code,
                                                         .asset_class = req->asset_class,
+                                                        .kind = req->kind,
                                                         .search = req->search,
                                                         .state = req->state,
                                                         .should_run = req->should_run,

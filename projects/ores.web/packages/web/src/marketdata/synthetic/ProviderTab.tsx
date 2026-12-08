@@ -19,7 +19,7 @@
  *
  */
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api, type FeedFilter, type FolderFeed } from '../../api/client.js';
@@ -35,6 +35,14 @@ import { SourceStrip } from './sourceStrip.js';
 
 /** The asset classes the synthetic feeds are authored in. */
 const ASSET_CLASSES = ['fx', 'interest_rates'] as const;
+
+/** The kinds of feed the generator runs, as the feed list names them. */
+const KINDS = ['fx_spot', 'ir_curve', 'fx_vol_surface', 'fx_vol_view'] as const;
+type FeedKind = (typeof KINDS)[number];
+
+function isKind(value: string): value is FeedKind {
+    return (KINDS as readonly string[]).includes(value);
+}
 import { feedPageOf } from './feedTree.js';
 import { frequencyOf } from './frequency.js';
 import { ProcessTag } from './processSummary.js';
@@ -77,6 +85,8 @@ export function ProviderTab(): ReactNode {
     const entry: ProviderEntry | undefined = providers.find((one) => one.code === chosen);
     const collection = params.get('collection') ?? '';
     const assetClass = params.get('assetClass') ?? '';
+    const named = params.get('kind') ?? '';
+    const kind = isKind(named) ? named : '';
     const pageSize = Number(params.get('size')) || DEFAULT_PAGE_SIZE;
     const offset = Math.max(0, Number(params.get('offset')) || 0);
 
@@ -98,11 +108,12 @@ export function ProviderTab(): ReactNode {
     const narrow = (patch: Readonly<Record<string, string | undefined>>): void =>
         change({ ...patch, offset: undefined });
 
-    const filter: FeedFilter = {
+    const scope: FeedFilter = {
         ...(entry === undefined ? {} : { provider: entry.code }),
         ...(collection === '' ? {} : { folder: collection }),
         ...(assetClass === '' ? {} : { assetClass }),
     };
+    const filter: FeedFilter = kind === '' ? scope : { ...scope, kind };
     const filterKey = JSON.stringify(filter);
 
     const page = useQuery({
@@ -114,6 +125,16 @@ export function ProviderTab(): ReactNode {
     });
     const feeds = page.data?.feeds ?? [];
     const total = page.data?.total ?? 0;
+
+    // One feed is read for each kind, because the answer states how many the filter matches.
+    const counts = useQueries({
+        queries: KINDS.map((one) => ({
+            queryKey: [...FEEDS_KEY, JSON.stringify({ ...scope, kind: one }), 0, 1],
+            queryFn: () => api.folderFeeds({ ...scope, kind: one }, { offset: 0, limit: 1 }),
+            enabled: providers.length > 0,
+            refetchInterval: EVERY_MS,
+        })),
+    });
 
     const runs = useSelectionRuns();
     const mayAdd = useMayAddFeed();
@@ -207,6 +228,25 @@ export function ProviderTab(): ReactNode {
                                 ))}
                             </Select>
                         </div>
+                        <span className="text-ink-muted">
+                            {t('marketdata.synthetic.provider.kind')}
+                        </span>
+                        <div className="w-64 shrink-0">
+                            <Select
+                                aria-label={t('marketdata.synthetic.provider.kind')}
+                                value={kind}
+                                onChange={(event) => narrow({ kind: event.target.value })}
+                            >
+                                <option value="">
+                                    {t('marketdata.synthetic.provider.allKinds')}
+                                </option>
+                                {KINDS.map((one) => (
+                                    <option key={one} value={one}>
+                                        {t(`marketdata.synthetic.provider.kinds.${one}`)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
                         {entry !== undefined && entry.collections.length > 1 && (
                             <>
                                 <span className="text-ink-muted">
@@ -233,6 +273,24 @@ export function ProviderTab(): ReactNode {
                             </>
                         )}
                     </div>
+                    <ul
+                        aria-label={t('marketdata.synthetic.provider.byKind')}
+                        className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted"
+                    >
+                        {KINDS.map((one, index) => (
+                            <li key={one}>
+                                {t(`marketdata.synthetic.provider.kinds.${one}`)}{' '}
+                                <span className="font-medium tabular-nums text-ink">
+                                    {counts[index]?.data?.total ?? '–'}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    {assetClass !== 'fx' && kind !== 'fx_spot' && kind !== 'ir_curve' && (
+                        <p className="text-sm text-ink-muted">
+                            {t('marketdata.synthetic.provider.noRatesVolatility')}
+                        </p>
+                    )}
                     <div className="overflow-x-auto rounded-md border border-line">
                         <table className="w-full text-left text-sm">
                             <thead>
@@ -242,15 +300,14 @@ export function ProviderTab(): ReactNode {
                                             {t('marketdata.synthetic.provider.provider')}
                                         </th>
                                     )}
+                                    <th className="px-3 py-2 font-medium">
+                                        {t('marketdata.synthetic.provider.columns.underlying')}
+                                    </th>
+                                    <th className="px-3 py-2 font-medium">
+                                        {t('marketdata.synthetic.provider.kind')}
+                                    </th>
                                     {(
-                                        [
-                                            'underlying',
-                                            'enabled',
-                                            'name',
-                                            'engine',
-                                            'frequency',
-                                            'state',
-                                        ] as const
+                                        ['enabled', 'name', 'engine', 'frequency', 'state'] as const
                                     ).map((column) => (
                                         <th key={column} className="px-3 py-2 font-medium">
                                             {t(`marketdata.synthetic.provider.columns.${column}`)}
@@ -274,6 +331,13 @@ export function ProviderTab(): ReactNode {
                                             )}
                                             <td className="px-3 py-2">
                                                 <Underlying feed={feed} />
+                                            </td>
+                                            <td className="px-3 py-2">
+                                                {isKind(feed.kind)
+                                                    ? t(
+                                                          `marketdata.synthetic.provider.kinds.${feed.kind}`,
+                                                      )
+                                                    : feed.kind}
                                             </td>
                                             <td className="px-3 py-2">
                                                 <Tag tone={feed.enabled ? 'up' : 'down'}>
@@ -317,7 +381,7 @@ export function ProviderTab(): ReactNode {
                                 {feeds.length === 0 && page.isSuccess && (
                                     <tr>
                                         <td
-                                            colSpan={entry === undefined ? 7 : 6}
+                                            colSpan={entry === undefined ? 8 : 7}
                                             className="px-3 py-4 text-ink-muted"
                                         >
                                             {t('marketdata.synthetic.provider.none')}

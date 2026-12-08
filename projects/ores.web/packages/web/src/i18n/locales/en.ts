@@ -8203,6 +8203,17 @@ export const en: SourceCatalogue = {
                 assetClass: 'Asset class',
                 allAssetClasses: 'All asset classes',
                 collection: 'Collection',
+                kind: 'Kind',
+                allKinds: 'All kinds',
+                byKind: 'Feeds by kind',
+                kinds: {
+                    fx_spot: 'Spot',
+                    ir_curve: 'Curve',
+                    fx_vol_surface: 'Latent volatility surface',
+                    fx_vol_view: 'Volatility view',
+                },
+                noRatesVolatility:
+                    'No interest rate volatility is simulated. It has no generator, and its quotes come from the derived source.',
                 allCollections: 'All collections',
                 groupBy: 'Group by',
                 group: { class: 'Asset class', underlying: 'Instrument', engine: 'Engine' },

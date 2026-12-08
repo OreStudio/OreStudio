@@ -391,6 +391,54 @@ describe('the Synthetic Provider screen', () => {
         expect(html).toMatch(/<option value="bloomberg" selected="">/);
     });
 
+    it('states the kind of each feed, and how many feeds each kind holds', () => {
+        const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) => {
+            seeded(client, ['synthetic::*']);
+            client.setQueryData(
+                [...FEEDS_KEY, '{"provider":"bloomberg","kind":"fx_vol_view"}', 0, 1],
+                { total: 14, feeds: [] },
+            );
+        });
+        const header = html.slice(html.indexOf('<thead>'), html.indexOf('<tbody>'));
+        expect(header.indexOf('Underlying')).toBeLessThan(header.indexOf('Kind'));
+        const body = html.slice(html.indexOf('<tbody>'));
+        expect(body).toContain('>Spot<');
+        expect(body).toContain('>Curve<');
+        const counts = html.slice(
+            html.indexOf('aria-label="Feeds by kind"'),
+            html.indexOf('<thead>'),
+        );
+        expect(counts).toMatch(/Volatility view[^0-9]*14/);
+        expect(counts).toContain('Latent volatility surface');
+    });
+
+    it('narrows the table to the kind the address names', () => {
+        const html = render(
+            '/market-data/synthetic?tab=provider&provider=bloomberg&kind=fx_vol_view',
+            (client) => {
+                client.setQueryData(['my-access'], access(['synthetic::*']));
+                client.setQueryData(
+                    [...FEEDS_KEY, '{"provider":"bloomberg","kind":"fx_vol_view"}', 0, 15],
+                    { total: 1, feeds: [{ ...EURUSD, kind: 'fx_vol_view' }] },
+                );
+            },
+        );
+        expect(html).toMatch(/<option value="fx_vol_view" selected="">Volatility view<\/option>/);
+        expect(html.slice(html.indexOf('<tbody>'))).toContain('>Volatility view<');
+    });
+
+    it('states that no interest rate volatility is simulated, except where only FX shows', () => {
+        const all = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
+            seeded(client, ['synthetic::*']),
+        );
+        expect(all).toContain('No interest rate volatility is simulated.');
+        const fx = render(
+            '/market-data/synthetic?tab=provider&provider=bloomberg&assetClass=fx',
+            (client) => seeded(client, ['synthetic::*']),
+        );
+        expect(fx).not.toContain('No interest rate volatility is simulated.');
+    });
+
     it('has no oresmd URI column, no search and no folder tree', () => {
         const html = render('/market-data/synthetic?tab=provider&provider=bloomberg', (client) =>
             seeded(client, ['synthetic::*']),

@@ -8311,6 +8311,17 @@ const fr: SourceCatalogue = {
                 assetClass: "Classe d'actif",
                 allAssetClasses: "Toutes les classes d'actif",
                 collection: 'Collection',
+                kind: 'Type',
+                allKinds: 'Tous les types',
+                byKind: 'Flux par type',
+                kinds: {
+                    fx_spot: 'Comptant',
+                    ir_curve: 'Courbe',
+                    fx_vol_surface: 'Surface de volatilité latente',
+                    fx_vol_view: 'Vue de volatilité',
+                },
+                noRatesVolatility:
+                    "Aucune volatilité de taux n'est simulée. Elle n'a pas de générateur, et ses cotations viennent de la source dérivée.",
                 allCollections: 'Toutes les collections',
                 groupBy: 'Grouper par',
                 group: { class: "Classe d'actifs", underlying: 'Instrument', engine: 'Moteur' },

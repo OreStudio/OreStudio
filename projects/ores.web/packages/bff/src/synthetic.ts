@@ -1228,6 +1228,7 @@ const feedFilterSchema = z.object({
     folder: z.string().trim().max(100).default(''),
     provider: z.string().trim().max(64).default(''),
     assetClass: z.string().trim().max(64).default(''),
+    kind: z.string().trim().max(64).default(''),
     state: z.enum(['', 'all', 'started', 'stopped']).default(''),
     shouldRun: z.stringbool().default(false),
     search: z.string().trim().max(200).default(''),
@@ -1237,6 +1238,7 @@ interface FeedFilter {
     readonly folder: string;
     readonly provider: string;
     readonly assetClass: string;
+    readonly kind: string;
     readonly state: string;
     readonly shouldRun: boolean;
     readonly search: string;
@@ -1247,6 +1249,7 @@ function wireFilter(filter: FeedFilter): Omit<ListFolderFeedsRequest, 'offset' |
         folder_id: filter.folder,
         provider_code: filter.provider,
         asset_class: filter.assetClass,
+        kind: filter.kind,
         state: filter.state,
         should_run: filter.shouldRun,
         search: filter.search,

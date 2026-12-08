@@ -19,6 +19,11 @@
 # Run it against a tree whose provisioner nominates, and a session fails with
 # tenants_registration_default_tenant_uniq_idx. Run it against a provisioner
 # that leaves the installation's choice alone, and both succeed.
+#
+# The database it measures is the shared test database, so it puts both back:
+# the tenants it provisioned are purged and the mark it cleared is restored to
+# the tenant that held it. A verifier that leaves its fixture changed makes the
+# next suite read a state nobody created.
 
 set -u
 
@@ -38,6 +43,58 @@ HOLD="${1:-3}"
 
 psql_test() {
     psql -h "$HOST_" -U "$USER_" -d "$DB" -v ON_ERROR_STOP=1 -q "$@"
+}
+
+# The tenant that held the mark before the run, so the run can hand it back.
+# MARKED_BEFORE is set once LOGDIR exists, below.
+
+remember_mark() {
+    psql_test -At -c "
+        select coalesce(string_agg(id::text, ','), '')
+        from ores_iam_tenants_tbl
+        where is_registration_default
+          and valid_to = ores_utility_infinity_timestamp_fn();
+    " > "$MARKED_BEFORE"
+}
+
+restore_mark() {
+    local holder
+    holder="$(cat "$MARKED_BEFORE")"
+    [ -n "$holder" ] || return 0
+    psql_test -At -c "
+        select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, false);
+        select set_config('app.current_actor',
+            coalesce((select username from ores_iam_accounts_tbl
+                      where shared and valid_to = ores_utility_infinity_timestamp_fn()
+                      order by username limit 1), ''), false);
+        select ores_iam_tenants_nominate_registration_default_fn('$holder'::uuid);
+    " >/dev/null
+}
+
+# Purge a tenant this run created, so the fixture holds what it held before.
+#
+# Two statements, not one: the purge disables a rule on the tenants table, and
+# PostgreSQL refuses that while a statement is still reading it.
+purge_tenant() {
+    local code="$1" id
+    id="$(psql_test -At -c "
+        select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, false);
+        select id::text
+        from ores_iam_tenants_tbl
+        where code = '$code'
+          and valid_to = ores_utility_infinity_timestamp_fn();
+    " | tail -1)"
+    [ -n "$id" ] || return 0
+    psql_test -At -c "
+        select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, false);
+        select ores_iam_purge_tenant_fn('$id'::uuid);
+    " >/dev/null
+    # The purge clears what the tenant holds; its own row belongs to the system
+    # tenant, so a delete closes it.
+    psql_test -At -c "
+        select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, false);
+        delete from ores_iam_tenants_tbl where id = '$id'::uuid;
+    " >/dev/null
 }
 
 clear_mark() {
@@ -83,10 +140,12 @@ provision() {
     "
 }
 
-clear_mark
-
 STAMP="$(date +%s)"
 LOGDIR="$(mktemp -d)"
+MARKED_BEFORE="$LOGDIR/marked_before"
+
+remember_mark
+clear_mark
 
 echo "Session A provisions race_probe_a_$STAMP and holds its transaction for ${HOLD}s"
 provision_held "race_probe_a_$STAMP" >"$LOGDIR/a" 2>&1 &
@@ -104,6 +163,10 @@ echo "--- session A: exit $rc_a"
 grep -v '^NOTICE:' "$LOGDIR/a"
 echo "--- session B: exit $rc_b"
 grep -v '^NOTICE:' "$LOGDIR/b"
+
+purge_tenant "race_probe_a_$STAMP"
+purge_tenant "race_probe_b_$STAMP"
+restore_mark
 
 if [ "$rc_a" -eq 0 ] && [ "$rc_b" -eq 0 ]; then
     echo "RESULT: both provisions succeeded."

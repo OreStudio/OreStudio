@@ -136,6 +136,14 @@ via its "Verifies task" field.
 | 5 | PR 5509: std::stoul on the count | series_source_reader.cpp | decline | The count is count(*) read as text like the other columns of the row |
 | 6 | PR 5509: last as a name of a CTE | series_source_reader.cpp | accept | Renamed to latest |
 | 7 | PR 5509: a derived series with no lineage must not mislead | seriesSources.tsx | accept | The text says the store names no source; a read that failed has its own text |
+| 8 | PR 5511: a stored node may be pushed twice | feed_graph.hpp | decline | The build sorts the nodes and keeps one of each name; a test now holds it |
+| 9 | PR 5511: a stored node is named by its address alone, so two providers are one node | feed_graph.hpp | accept | The name is the address and the provider in brackets; the web strips the provider for the link |
+| 10 | PR 5511: a database read under the lock of the derived sources | application.cpp | accept | The lock covers the copy of what each source read; the curves are read after it |
+| 11 | PR 5511: the derived FX source has no input and reads as healthy | feed_graph.hpp | accept | Its node says that it reads the daily levels of each pair, which the graph does not list |
+| 12 | PR 5511: the address reader does not decode and drops a repeated key | feed_graph.hpp | decline | An address of the store is not encoded; the tests hold a text that is no address and one with no query |
+| 13 | PR 5511: the series rule reads the graph and the derived sources apart | application.cpp | accept | One read of the derived sources serves both |
+| 14 | PR 5511: an empty provider on the series page | fixing_series_routes.cpp | decline | It keeps the behaviour before the change: the first series the store lists |
+| 15 | PR 5511: the new application methods have no test; the adapter test that fails | feed_graph_tests.cpp | accept | The assembly is a pure function with tests. The adapter test passes with the market data service stopped, so the running service is its cause |
 
 * Result
 
@@ -209,6 +217,6 @@ node name it.
 - The trace does not show the health of a produced object beside a step;
   that health stays on the page of the object.
 - One test of the synthetic service suite, =the adapter announces again
-  until the service answers=, fails while the services of the environment
-  run. This task does not touch that adapter. Whether it fails on main
-  was not measured.
+  until the service answers=, fails while the market data service of the
+  environment runs and passes when it is stopped. This task does not
+  touch that adapter.

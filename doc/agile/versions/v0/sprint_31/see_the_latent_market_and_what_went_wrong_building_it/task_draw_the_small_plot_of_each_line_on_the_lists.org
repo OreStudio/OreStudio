@@ -41,9 +41,11 @@ A person reads the shape of each curve and surface in its line of the list, befo
 
 * Plan
 
-The data shape is one list of numbers for each line: =shape=, a field of
-the list row. The list call itself carries it, so a page reads the points
-of its rows in one call and the web page asks for nothing more.
+The data shape is one list of numbers for each line. The list answer
+carries them in =shapes=, beside the rows and keyed by publish id, so a
+page reads the points of its rows in one call and the web page asks for
+nothing more. The shapes are not a field of the row: the row types are
+at their width ceiling, and a row is whole without a shape.
 
 - The points of a published set are the observations of its output series
   at its own instant. =read_surface_shapes= reads them for every set of
@@ -98,13 +100,13 @@ via its "Verifies task" field.
 * Result
 
 The lists of published curves, FX surfaces and interest rate surfaces draw
-a small plot in each line. The list row carries the numbers of the plot
-in a new =shape= field, read for the whole page in one statement. A line
+a small plot in each line. The list answer carries the numbers of each
+plot in a new =shapes= list, read for the whole page in one statement. A line
 whose points do not read draws no plot and keeps its other columns.
 
 Limits. The plot of an interest rate surface shows one term, the middle
 one. No browser case covers a line with no shape; unit tests cover it.
 
 Checks: web unit tests 249 files, 3110 tests pass; typecheck clean;
-service tests of the shapes and the grid 7 cases pass; wire tests 1363
+service tests of the shapes and the grid 7 cases pass; wire tests 1366
 cases pass; browser cases =produced-object= and =market-health= 18 pass.

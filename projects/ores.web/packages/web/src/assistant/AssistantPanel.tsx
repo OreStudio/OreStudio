@@ -22,7 +22,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
-    askAssistant,
+    assistantBackend,
     assistantStatus,
     type AssistantStatus,
     type DoneEvent,
@@ -54,7 +54,7 @@ const TICK_MS = 100;
 const END_PX = 48;
 
 /** The conversation of the page, which every screen shares. */
-export const pageConversation = new AssistantConversation(askAssistant);
+export const pageConversation = new AssistantConversation(assistantBackend);
 
 /**
  * The conversation as @p owner may read it. The turns of another owner are
@@ -121,6 +121,17 @@ export function AssistantPanel({
                             <HealthChip health={status.data.health} />
                         )}
                     </div>
+                    <button
+                        type="button"
+                        aria-pressed={view.listing}
+                        className="shrink-0 rounded-md px-2 text-xs text-ink-muted hover:text-ink aria-pressed:text-accent-bright"
+                        data-testid="assistant-conversations"
+                        onClick={() => {
+                            conversation.setListing(!view.listing);
+                        }}
+                    >
+                        {t('assistant.conversations')}
+                    </button>
                     {view.turns.length === 0 ? null : (
                         <button
                             type="button"
@@ -128,6 +139,7 @@ export function AssistantPanel({
                             data-testid="assistant-new"
                             onClick={() => {
                                 conversation.clear();
+                                conversation.setListing(false);
                             }}
                         >
                             {t('assistant.new')}
@@ -181,7 +193,9 @@ export function AssistantPanel({
                         element.scrollHeight - element.scrollTop - element.clientHeight < END_PX;
                 }}
             >
-                {view.turns.length === 0 ? (
+                {view.listing ? (
+                    <ConversationList view={view} conversation={conversation} />
+                ) : view.turns.length === 0 ? (
                     <p className="text-sm text-ink-muted">{t('assistant.home')}</p>
                 ) : (
                     <ol className="grid gap-6">
@@ -191,7 +205,7 @@ export function AssistantPanel({
                     </ol>
                 )}
             </div>
-            <ContextLine usage={usage} contextTokens={contextTokens} turns={view.turns} />
+            <ContextLine usage={usage} contextTokens={contextTokens} />
             <form
                 className="flex items-center gap-2 rounded-tile border border-line bg-surface-raised py-2 pr-2 pl-4 focus-within:border-accent-line focus-within:shadow-glow"
                 onSubmit={(event) => {
@@ -199,6 +213,7 @@ export function AssistantPanel({
                     const question = view.draft.trim();
                     if (question !== '' && !view.busy) {
                         atEnd.current = true;
+                        conversation.setListing(false);
                         conversation.ask(question);
                         conversation.setDraft('');
                     }
@@ -237,6 +252,77 @@ export function AssistantPanel({
                 )}
             </form>
         </section>
+    );
+}
+
+/**
+ * The conversations the gateway keeps for the person, the one last asked in
+ * first. A row opens its conversation, and its button deletes it.
+ */
+export function ConversationList({
+    view,
+    conversation,
+}: {
+    readonly view: ConversationView;
+    readonly conversation: AssistantConversation;
+}): ReactNode {
+    const { t, language } = useTranslation();
+    const when = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
+    return (
+        <div className="grid gap-3 text-sm" data-testid="assistant-list">
+            {view.listError === null ? null : (
+                <p role="alert" className="text-xs text-down" data-testid="assistant-list-failed">
+                    {t('assistant.list.failed', { reason: view.listError })}
+                </p>
+            )}
+            {view.listState === 'reading' && view.conversations.length === 0 ? (
+                <p className="text-xs text-ink-faint">{t('assistant.list.reading')}</p>
+            ) : null}
+            {view.listState === 'read' && view.conversations.length === 0 ? (
+                <p className="text-ink-muted" data-testid="assistant-list-empty">
+                    {t('assistant.list.empty')}
+                </p>
+            ) : null}
+            <ul className="grid gap-1">
+                {view.conversations.map((kept) => {
+                    const title = kept.title === '' ? t('assistant.list.untitled') : kept.title;
+                    return (
+                        <li
+                            key={kept.id}
+                            className="flex min-w-0 items-center gap-1 rounded-card hover:bg-surface-raised"
+                            data-testid="assistant-list-item"
+                        >
+                            <button
+                                type="button"
+                                aria-current={kept.id === view.conversation}
+                                className="grid min-w-0 flex-1 gap-0.5 px-2 py-1.5 text-left aria-[current=true]:text-accent-bright"
+                                data-testid="assistant-list-open"
+                                onClick={() => {
+                                    void conversation.open(kept.id);
+                                }}
+                            >
+                                <span className="truncate">{title}</span>
+                                <span className="text-micro text-ink-faint">
+                                    {when.format(new Date(kept.updatedAt))}
+                                </span>
+                            </button>
+                            <button
+                                type="button"
+                                aria-label={t('assistant.list.delete', { title })}
+                                title={t('assistant.list.delete', { title })}
+                                className="shrink-0 rounded-md px-2 text-ink-muted hover:text-down"
+                                data-testid="assistant-list-delete"
+                                onClick={() => {
+                                    void conversation.remove(kept.id);
+                                }}
+                            >
+                                ×
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
     );
 }
 
@@ -653,24 +739,22 @@ function Given({ retrieval }: { readonly retrieval: PassagesEvent }): ReactNode 
 
 /**
  * What the last answer used of the model's context and what it left. The
- * gateway sends the model one question at a time, so every earlier exchange
- * is left out of the next prompt, and the line says how many that is.
+ * gateway gives the model the newest exchanges of the conversation that fit,
+ * and the line says how many older ones the last answer was written without.
  */
 export function ContextLine({
     usage,
     contextTokens,
-    turns,
 }: {
     readonly usage: ContextUsage | null;
     readonly contextTokens: number;
-    readonly turns: readonly Turn[];
 }): ReactNode {
     const { t, language, plural } = useTranslation();
     const number = (value: number) => new Intl.NumberFormat(language).format(value);
     if (contextTokens === 0 && usage === null) {
         return null;
     }
-    const leftOut = Math.max(0, turns.length - 1);
+    const leftOut = usage?.droppedTurns ?? 0;
     const share = usage === null ? 0 : Math.min(1, usage.usedTokens / usage.contextTokens);
     return (
         <section

@@ -24,7 +24,8 @@ import { request } from './transport.js';
 
 /**
  * The assistant, as the gateway serves it: whether its model server answers,
- * and one answer as a stream of events.
+ * the conversations the signed-in person holds, and one answer as a stream of
+ * events.
  *
  * The stream is read with fetch and not with an EventSource, because the
  * question travels in the body of a POST.
@@ -74,6 +75,10 @@ const doneSchema = z.object({
     generatedTokens: z.number(),
     tokensPerSecond: z.number(),
     contextTokens: z.number(),
+    /** The earlier exchanges of the conversation that the model read with the question. */
+    historyTurns: z.number().int(),
+    /** The answered exchanges that did not fit and that the model did not read. */
+    droppedTurns: z.number().int(),
 });
 
 export type DoneEvent = z.infer<typeof doneSchema>;
@@ -83,6 +88,35 @@ const failureSchema = z.object({ code: z.string(), message: z.string() });
 export type FailureEvent = z.infer<typeof failureSchema>;
 
 const textSchema = z.object({ text: z.string() });
+
+const summarySchema = z.object({
+    id: z.string(),
+    title: z.string(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+});
+
+/** A conversation as a list names it. */
+export type ConversationSummary = z.infer<typeof summarySchema>;
+
+const storedTurnSchema = z.object({
+    id: z.string(),
+    question: z.string(),
+    askedAt: z.string(),
+    retrieval: passagesSchema.nullable(),
+    answer: z.string(),
+    thought: z.string(),
+    status: z.enum(['streaming', 'done', 'failed', 'stopped', 'cut']),
+    done: doneSchema.nullable(),
+    failure: failureSchema.nullable(),
+});
+
+/** An exchange as the server keeps it: the events its stream sent, and how it ended. */
+export type StoredTurn = z.infer<typeof storedTurnSchema>;
+
+const storedConversationSchema = summarySchema.extend({ turns: z.array(storedTurnSchema) });
+
+export type StoredConversation = z.infer<typeof storedConversationSchema>;
 
 const eventSchema = z.discriminatedUnion('event', [
     z.object({ event: z.literal('passages'), data: passagesSchema }),
@@ -194,16 +228,43 @@ export async function assistantStatus(): Promise<AssistantStatus> {
     return statusSchema.parse(await request('/api/assistant', { method: 'GET' }));
 }
 
+const CONVERSATIONS = '/api/assistant/conversations';
+
+function conversationPath(id: string): string {
+    return `${CONVERSATIONS}/${encodeURIComponent(id)}`;
+}
+
+/** Opens an empty conversation and returns its id. */
+export async function createConversation(): Promise<string> {
+    const made = z.object({ id: z.string() });
+    return made.parse(await request(CONVERSATIONS, { method: 'POST' })).id;
+}
+
+/** The person's conversations for the party they act for, the one last asked in first. */
+export async function listConversations(): Promise<ConversationSummary[]> {
+    const listed = z.object({ conversations: z.array(summarySchema) });
+    return listed.parse(await request(CONVERSATIONS, { method: 'GET' })).conversations;
+}
+
+export async function readConversation(id: string): Promise<StoredConversation> {
+    return storedConversationSchema.parse(await request(conversationPath(id), { method: 'GET' }));
+}
+
+export async function deleteConversation(id: string): Promise<void> {
+    await request(conversationPath(id), { method: 'DELETE' });
+}
+
 /**
- * The events of one answer, as the model writes it. A refusal is thrown before
- * the first event.
+ * The events of one answer to a question asked in a conversation, as the model
+ * writes it. A refusal is thrown before the first event.
  */
 export async function* askAssistant(
+    conversation: string,
     question: string,
     signal: AbortSignal,
     fetchImpl: typeof fetch = fetch,
 ): AsyncGenerator<AssistantEvent> {
-    const response = await fetchImpl('/api/assistant/answer', {
+    const response = await fetchImpl(`${conversationPath(conversation)}/answer`, {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -241,3 +302,24 @@ export async function* askAssistant(
         reader.releaseLock();
     }
 }
+
+/** The calls a conversation makes, so a test can stand in for the gateway. */
+export interface AssistantBackend {
+    readonly ask: (
+        conversation: string,
+        question: string,
+        signal: AbortSignal,
+    ) => AsyncIterable<AssistantEvent>;
+    readonly create: () => Promise<string>;
+    readonly list: () => Promise<ConversationSummary[]>;
+    readonly read: (id: string) => Promise<StoredConversation>;
+    readonly remove: (id: string) => Promise<void>;
+}
+
+export const assistantBackend: AssistantBackend = {
+    ask: (conversation, question, signal) => askAssistant(conversation, question, signal),
+    create: createConversation,
+    list: listConversations,
+    read: readConversation,
+    remove: deleteConversation,
+};

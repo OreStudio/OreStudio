@@ -30,10 +30,12 @@
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
 #include <boost/json.hpp>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <format>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -198,6 +200,37 @@ private:
     std::atomic<bool> cut_short_ = false;
     std::mutex mutex_;
     std::string last_body_;
+};
+
+/// A sink that keeps what a stream records, for a test to read.
+class recorded_turns final : public turn_sink {
+public:
+    void record(turn_write w) noexcept override {
+        const std::lock_guard lock(mutex_);
+        writes_.push_back(std::move(w));
+    }
+    void wait_stored(std::chrono::milliseconds) override {}
+    std::vector<turn_write> writes() const {
+        const std::lock_guard lock(mutex_);
+        return writes_;
+    }
+    /// The record that settled an exchange, once there is one.
+    std::optional<turn_write> settled() const {
+        const std::lock_guard lock(mutex_);
+        for (const auto& w : writes_)
+            if (w.end)
+                return w;
+        return std::nullopt;
+    }
+    std::size_t settlements() const {
+        const std::lock_guard lock(mutex_);
+        return static_cast<std::size_t>(
+            std::ranges::count_if(writes_, [](const turn_write& w) { return w.end.has_value(); }));
+    }
+
+private:
+    mutable std::mutex mutex_;
+    std::vector<turn_write> writes_;
 };
 
 struct stream_event {

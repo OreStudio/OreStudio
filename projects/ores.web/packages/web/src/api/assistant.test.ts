@@ -46,7 +46,7 @@ function streamOf(pieces: readonly string[], status = 200): typeof fetch {
 
 async function eventsOf(fetchImpl: typeof fetch): Promise<AssistantEvent[]> {
     const events: AssistantEvent[] = [];
-    for await (const event of askAssistant('q', new AbortController().signal, fetchImpl)) {
+    for await (const event of askAssistant('c-1', 'q', new AbortController().signal, fetchImpl)) {
         events.push(event);
     }
     return events;
@@ -55,7 +55,7 @@ async function eventsOf(fetchImpl: typeof fetch): Promise<AssistantEvent[]> {
 const DONE =
     '{"cited":[1],"dropped":[],"answered":true,"truncated":false,"finishReason":"stop",' +
     '"firstTokenMs":900,"totalMs":4000,"promptTokens":700,"generatedTokens":120,' +
-    '"tokensPerSecond":23.5,"contextTokens":524288}';
+    '"tokensPerSecond":23.5,"contextTokens":524288,"historyTurns":0,"droppedTurns":0}';
 
 describe('the frames of a stream', () => {
     it('gives a frame once, however the stream cuts it', () => {
@@ -144,7 +144,12 @@ describe('one answer', () => {
                     }),
                 ),
             );
-        for await (const event of askAssistant('q', new AbortController().signal, fetchImpl)) {
+        for await (const event of askAssistant(
+            'c-1',
+            'q',
+            new AbortController().signal,
+            fetchImpl,
+        )) {
             expect(event.event).toBe('token');
             break;
         }
@@ -159,13 +164,21 @@ describe('one answer', () => {
 
     it('sends the question as the body of a post this client marks as its own', async () => {
         let sent: RequestInit | undefined;
+        let path: unknown;
         const fetchImpl: typeof fetch = (_path, init) => {
             sent = init;
+            path = _path;
             return streamOf([])(_path, init);
         };
-        for await (const _ of askAssistant('what?', new AbortController().signal, fetchImpl)) {
+        for await (const _ of askAssistant(
+            'a/b',
+            'what?',
+            new AbortController().signal,
+            fetchImpl,
+        )) {
             void _;
         }
+        expect(path).toBe('/api/assistant/conversations/a%2Fb/answer');
         expect(sent?.method).toBe('POST');
         expect(sent?.body).toBe('{"question":"what?"}');
         expect(new Headers(sent?.headers).get('x-ores-request')).toBe('1');

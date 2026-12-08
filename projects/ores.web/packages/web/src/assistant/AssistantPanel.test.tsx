@@ -32,7 +32,13 @@ import {
     HealthDetail,
     TurnView,
 } from './AssistantPanel.js';
-import { AssistantConversation, contextUsageOf, type Turn } from './conversation.js';
+import {
+    AssistantConversation,
+    contextUsageOf,
+    NOBODY,
+    type ConversationView,
+    type Turn,
+} from './conversation.js';
 
 const retrieval: PassagesEvent = {
     queries: ['roles'],
@@ -69,6 +75,8 @@ const done: DoneEvent = {
     generatedTokens: 120,
     tokensPerSecond: 23.5,
     contextTokens: 524288,
+    historyTurns: 1,
+    droppedTurns: 2,
 };
 
 const answered: Turn = {
@@ -82,9 +90,18 @@ const answered: Turn = {
     end: { kind: 'done', done },
 };
 
-const quiet = new AssistantConversation(async function* () {
-    /* A panel that is only drawn asks nothing. */
+/* A panel that is only drawn asks nothing. */
+const quiet = new AssistantConversation({
+    async *ask() {},
+    create: () => Promise.resolve('c-1'),
+    list: () => Promise.resolve([]),
+    read: () => Promise.reject(new Error('No such conversation.')),
+    remove: () => Promise.resolve(),
 });
+
+const at = '2026-12-08T10:05:00.000Z';
+
+const empty: ConversationView = { ...NOBODY, owner: 'ana', open: true };
 
 function markup(node: ReactNode, status?: AssistantStatus): string {
     const client = new QueryClient();
@@ -167,17 +184,26 @@ describe('a turn of the assistant', () => {
 
 describe('the context line', () => {
     it('states the tokens the last answer used and the exchanges the model did not read', () => {
-        const turns = [answered, { ...answered, id: 2 }, { ...answered, id: 3 }];
         const html = markup(
-            <ContextLine usage={contextUsageOf(turns)} contextTokens={524288} turns={turns} />,
+            <ContextLine usage={contextUsageOf([answered])} contextTokens={524288} />,
         );
         expect(html).toContain('820 of 524,288 tokens');
         expect(html).toContain('700 read, 120 written');
-        expect(html).toContain('did not read 2 earlier exchanges');
+        expect(html).toContain('did not read the 2 oldest exchanges');
+    });
+
+    it('says nothing of older exchanges when the model read them all', () => {
+        const all: Turn = {
+            ...answered,
+            end: { kind: 'done', done: { ...done, droppedTurns: 0 } },
+        };
+        const html = markup(<ContextLine usage={contextUsageOf([all])} contextTokens={524288} />);
+        expect(html).toContain('820 of 524,288 tokens');
+        expect(html).not.toContain('assistant-context-left-out');
     });
 
     it('states only the window before an answer', () => {
-        const html = markup(<ContextLine usage={null} contextTokens={524288} turns={[]} />);
+        const html = markup(<ContextLine usage={null} contextTokens={524288} />);
         expect(html).toContain('up to 524,288 tokens');
         expect(html).not.toContain('assistant-context-left-out');
     });
@@ -212,20 +238,14 @@ describe('the state of the model server', () => {
 
 describe('the panel', () => {
     it('states the model and its health, and offers the question box', () => {
-        const html = markup(
-            <AssistantPanel
-                view={{ owner: 'ana', open: true, busy: false, draft: '', turns: [] }}
-                conversation={quiet}
-            />,
-            {
-                health: 'ready',
-                model: 'qwen4.gguf',
-                server: '',
-                start: '',
-                detail: '',
-                contextTokens: 524288,
-            },
-        );
+        const html = markup(<AssistantPanel view={empty} conversation={quiet} />, {
+            health: 'ready',
+            model: 'qwen4.gguf',
+            server: '',
+            start: '',
+            detail: '',
+            contextTokens: 524288,
+        });
         expect(html).toContain('qwen4.gguf');
         expect(html).toContain('data-health="ready"');
         expect(html).toContain('Ask the assistant');
@@ -235,18 +255,55 @@ describe('the panel', () => {
     it('offers to stop, and not to ask, while an answer is being written', () => {
         const html = markup(
             <AssistantPanel
-                view={{
-                    owner: 'ana',
-                    open: true,
-                    busy: true,
-                    draft: '',
-                    turns: [{ ...answered, text: 'Call', end: null }],
-                }}
+                view={{ ...empty, busy: true, turns: [{ ...answered, text: 'Call', end: null }] }}
                 conversation={quiet}
             />,
         );
         expect(html).toContain('data-testid="assistant-stop"');
         expect(html).not.toContain('type="submit"');
         expect(html).toContain('Writing');
+    });
+
+    it('lists the stored conversations in place of the turns, and marks the one shown', () => {
+        const html = markup(
+            <AssistantPanel
+                view={{
+                    ...empty,
+                    listing: true,
+                    listState: 'read',
+                    conversation: 'c-2',
+                    turns: [answered],
+                    conversations: [
+                        { id: 'c-1', title: 'How do I list roles?', createdAt: at, updatedAt: at },
+                        { id: 'c-2', title: '', createdAt: at, updatedAt: at },
+                    ],
+                }}
+                conversation={quiet}
+            />,
+        );
+        expect(html).toContain('How do I list roles?');
+        expect(html).toContain('Untitled conversation');
+        expect(html).toContain('Delete the conversation: How do I list roles?');
+        expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+        expect(html).not.toContain('data-testid="assistant-turn"');
+        expect(html).toContain('aria-pressed="true"');
+    });
+
+    it('says so when the person has no conversation, and why one was not opened', () => {
+        const none = markup(
+            <AssistantPanel
+                view={{ ...empty, listing: true, listState: 'read' }}
+                conversation={quiet}
+            />,
+        );
+        expect(none).toContain('You have no conversations yet');
+        const failed = markup(
+            <AssistantPanel
+                view={{ ...empty, listing: true, listState: 'failed', listError: 'Gone.' }}
+                conversation={quiet}
+            />,
+        );
+        expect(failed).toContain('The server did not do that: Gone.');
+        expect(failed).not.toContain('You have no conversations yet');
     });
 });

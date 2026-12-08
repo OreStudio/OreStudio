@@ -191,3 +191,112 @@ TEST_CASE("the_assistant_reads_no_more_of_the_model_servers_line_than_its_limit"
     REQUIRE(events.back().name == "failure");
     CHECK_THAT(events.back().data, ContainsSubstring("longer than ORE reads"));
 }
+
+TEST_CASE("an_exchange_of_a_conversation_is_stored_as_it_streams_and_settled_once",
+          "[assistant][llama]") {
+    llama_stub stub(llama_stub::mode::ready, {"Call it", " [1]."}, {"Let me think."});
+    const auto found = assistant_one_operation();
+    const auto kept = std::make_shared<assistant::tests::recorded_turns>();
+    auto s = assistant_stream_of(stub.settings(),
+                                 found,
+                                 {.history = {{"What came first?", "This [3]."}},
+                                  .usage = {.budget = 24000, .turns = 1, .bytes = 37, .dropped = 2},
+                                  .sink = kept,
+                                  .tenant_id = "tenant-1",
+                                  .turn = "turn-1",
+                                  .snapshot_every = 0ms});
+
+    const auto events = drain(s);
+
+    REQUIRE(events.back().name == "done");
+    const auto done = boost::json::parse(events.back().data).as_object();
+    CHECK(done.at("historyBudget").to_number<int>() == 24000);
+    CHECK(done.at("historyTurns").to_number<int>() == 1);
+    CHECK(done.at("historyBytes").to_number<int>() == 37);
+    CHECK(done.at("droppedTurns").to_number<int>() == 2);
+
+    const auto messages =
+        boost::json::parse(stub.last_body()).as_object().at("messages").as_array();
+    REQUIRE(messages.size() == 4);
+    CHECK(messages[1].as_object().at("content").as_string() == "What came first?");
+    CHECK(messages[2].as_object().at("content").as_string() == "This [cited earlier].");
+
+    const auto writes = kept->writes();
+    REQUIRE(writes.size() >= 2);
+    CHECK_FALSE(writes.front().end);
+    CHECK(writes.front().turn == "turn-1");
+    CHECK(writes.front().thought == "Let me think.");
+    REQUIRE(kept->settlements() == 1);
+    const auto& last = writes.back();
+    CHECK(last.end == assistant::turn_end::done);
+    CHECK(last.tenant_id == "tenant-1");
+    CHECK(last.answer == "Call it [1].");
+    CHECK(last.thought == "Let me think.");
+    CHECK(last.event == events.back().data);
+}
+
+TEST_CASE("an_exchange_the_model_server_fails_is_stored_as_failed", "[assistant][llama]") {
+    assistant::settings nowhere;
+    nowhere.port = assistant_closed_port();
+    const auto kept = std::make_shared<assistant::tests::recorded_turns>();
+    auto s = assistant_stream_of(
+        nowhere, assistant_one_operation(), {.sink = kept, .tenant_id = "t", .turn = "turn-2"});
+
+    const auto events = drain(s);
+
+    REQUIRE(events.back().name == "failure");
+    REQUIRE(kept->settlements() == 1);
+    CHECK(kept->settled()->end == assistant::turn_end::failed);
+    CHECK(kept->settled()->event == events.back().data);
+}
+
+TEST_CASE("a_client_that_leaves_ends_the_exchange_as_stopped_with_what_was_written",
+          "[assistant][llama]") {
+    llama_stub stub(llama_stub::mode::slow, {"First", " second", " third", " fourth"});
+    const auto kept = std::make_shared<assistant::tests::recorded_turns>();
+    boost::asio::io_context io;
+    {
+        const auto found = assistant_one_operation();
+        auto s = std::make_unique<assistant::answer_stream>(
+            stub.settings(),
+            found,
+            assistant::passages_event(found, 3),
+            "How do I list currencies?",
+            std::chrono::steady_clock::now(),
+            assistant::answer_options{.sink = kept, .tenant_id = "t", .turn = "turn-3"});
+        auto seen = boost::asio::co_spawn(
+            io,
+            [&]() -> boost::asio::awaitable<void> {
+                std::string out;
+                std::vector<char> buffer(256);
+                while (out.find("event: token") == std::string::npos) {
+                    const auto n = co_await s->read(std::span(buffer));
+                    out.append(buffer.data(), n);
+                }
+                s.reset();
+            },
+            boost::asio::use_future);
+        io.run();
+        seen.get();
+    }
+
+    REQUIRE(kept->settlements() == 1);
+    const auto last = *kept->settled();
+    CHECK(last.end == assistant::turn_end::stopped);
+    CHECK(last.turn == "turn-3");
+    CHECK_THAT(last.answer, ContainsSubstring("First"));
+    CHECK_THAT(last.answer, !ContainsSubstring("fourth"));
+    CHECK(last.event.empty());
+}
+
+TEST_CASE("an_exchange_whose_stream_never_started_is_stored_as_stopped", "[assistant][llama]") {
+    const auto kept = std::make_shared<assistant::tests::recorded_turns>();
+    {
+        assistant::settings nowhere;
+        auto s = assistant_stream_of(
+            nowhere, assistant_one_operation(), {.sink = kept, .tenant_id = "t", .turn = "turn-4"});
+    }
+    REQUIRE(kept->settlements() == 1);
+    CHECK(kept->settled()->end == assistant::turn_end::stopped);
+    CHECK(kept->settled()->turn == "turn-4");
+}

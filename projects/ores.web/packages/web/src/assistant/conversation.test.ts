@@ -20,7 +20,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { AssistantRefusal, type AssistantEvent, type DoneEvent } from '../api/assistant.js';
+import {
+    AssistantRefusal,
+    type AssistantBackend,
+    type AssistantEvent,
+    type DoneEvent,
+    type StoredConversation,
+} from '../api/assistant.js';
 import {
     answerBlocks,
     AssistantConversation,
@@ -29,6 +35,7 @@ import {
     contextUsageOf,
     conversationReducer,
     sources,
+    turnsOf,
     type Turn,
 } from './conversation.js';
 
@@ -44,6 +51,8 @@ const done: DoneEvent = {
     generatedTokens: 120,
     tokensPerSecond: 23.5,
     contextTokens: 524288,
+    historyTurns: 2,
+    droppedTurns: 3,
 };
 
 const passages: AssistantEvent = {
@@ -125,6 +134,45 @@ function handFed(): {
         },
     };
 }
+
+type Ask = (question: string, signal: AbortSignal) => AsyncIterable<AssistantEvent>;
+
+/** A gateway that keeps nothing, around the stream a test gives it. */
+function backendOf(ask: Ask, over: Partial<AssistantBackend> = {}): AssistantBackend {
+    return {
+        ask: (_conversation, question, signal) => ask(question, signal),
+        create: () => Promise.resolve('c-1'),
+        list: () => Promise.resolve([]),
+        read: () => Promise.reject(new Error('No such conversation.')),
+        remove: () => Promise.resolve(),
+        ...over,
+    };
+}
+
+function stored(over: Partial<StoredConversation> = {}): StoredConversation {
+    return {
+        id: 'c-7',
+        title: 'What can I do?',
+        createdAt: '2026-12-08T10:00:00.000Z',
+        updatedAt: '2026-12-08T10:05:00.000Z',
+        turns: [
+            {
+                id: 't-1',
+                question: 'What can I do?',
+                askedAt: '2026-12-08T10:00:00.000Z',
+                retrieval: passages.data,
+                answer: 'Use [1].',
+                thought: 'Roles.',
+                status: 'done',
+                done,
+                failure: null,
+            },
+        ],
+        ...over,
+    };
+}
+
+const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('a turn', () => {
     it('grows by the tokens of its stream and keeps the thinking apart', () => {
@@ -228,6 +276,7 @@ describe('the context a conversation used', () => {
             generatedTokens: 120,
             usedTokens: 820,
             leftTokens: 523468,
+            droppedTurns: 3,
         });
     });
 
@@ -239,7 +288,7 @@ describe('the context a conversation used', () => {
 describe('the conversation a person holds', () => {
     it('builds a turn from the stream and is free again when it ends', async () => {
         const stream = handFed();
-        const conversation = new AssistantConversation(stream.ask);
+        const conversation = new AssistantConversation(backendOf(stream.ask));
         conversation.claim('ana');
         conversation.ask('What can I do?');
         expect(conversation.view().busy).toBe(true);
@@ -259,7 +308,7 @@ describe('the conversation a person holds', () => {
 
     it('asks nothing while an answer is being written', async () => {
         const stream = handFed();
-        const conversation = new AssistantConversation(stream.ask);
+        const conversation = new AssistantConversation(backendOf(stream.ask));
         conversation.ask('first');
         conversation.ask('second');
         await stream.close();
@@ -268,7 +317,7 @@ describe('the conversation a person holds', () => {
 
     it('stops an answer, keeps what arrived, and takes the next question', async () => {
         const stream = handFed();
-        const conversation = new AssistantConversation(stream.ask);
+        const conversation = new AssistantConversation(backendOf(stream.ask));
         conversation.ask('first');
         await stream.send({ event: 'token', data: { text: 'Half' } });
         conversation.stop();
@@ -284,7 +333,7 @@ describe('the conversation a person holds', () => {
 
     it('says an answer was cut when the stream ends without its last event', async () => {
         const stream = handFed();
-        const conversation = new AssistantConversation(stream.ask);
+        const conversation = new AssistantConversation(backendOf(stream.ask));
         conversation.ask('q');
         await stream.send({ event: 'token', data: { text: 'Half' } });
         await stream.close();
@@ -293,7 +342,7 @@ describe('the conversation a person holds', () => {
 
     it('keeps the words of a stream that failed', async () => {
         const stream = handFed();
-        const conversation = new AssistantConversation(stream.ask);
+        const conversation = new AssistantConversation(backendOf(stream.ask));
         conversation.ask('q');
         await stream.fail('The assistant is answering other questions. Ask again soon.');
         expect(conversation.view().turns[0]?.end).toEqual({
@@ -306,14 +355,14 @@ describe('the conversation a person holds', () => {
     it('asks again while the server still holds the place of a stopped answer', async () => {
         let asked = 0;
         const conversation = new AssistantConversation(
-            async function* () {
+            backendOf(async function* () {
                 asked += 1;
                 if (asked < 3) {
                     throw new AssistantRefusal(429, 'stated', 'The assistant is still answering.');
                 }
                 yield { event: 'token', data: { text: 'Now' } } as const;
                 yield { event: 'done', data: done } as const;
-            },
+            }),
             { firstMs: 1, mostMs: 2, forMs: 1000 },
         );
         conversation.ask('q');
@@ -325,9 +374,9 @@ describe('the conversation a person holds', () => {
 
     it('states the refusal once the place stayed held for the whole wait', async () => {
         const conversation = new AssistantConversation(
-            async function* () {
+            backendOf(async function* () {
                 throw new AssistantRefusal(429, 'stated', 'The assistant is still answering.');
-            },
+            }),
             { firstMs: 1, mostMs: 2, forMs: 10 },
         );
         conversation.ask('q');
@@ -344,10 +393,10 @@ describe('the conversation a person holds', () => {
     it('does not ask again for a refusal that is not a held place', async () => {
         let asked = 0;
         const conversation = new AssistantConversation(
-            async function* () {
+            backendOf(async function* () {
                 asked += 1;
                 throw new AssistantRefusal(503, 'stated', 'Ask again soon.');
-            },
+            }),
             { firstMs: 1, mostMs: 2, forMs: 1000 },
         );
         conversation.ask('q');
@@ -360,7 +409,7 @@ describe('the conversation a person holds', () => {
         let asked = 0;
         let release: (() => void) | undefined;
         const conversation = new AssistantConversation(
-            async function* () {
+            backendOf(async function* () {
                 asked += 1;
                 if (asked === 1) {
                     throw new AssistantRefusal(429, 'stated', 'Still answering.');
@@ -369,7 +418,7 @@ describe('the conversation a person holds', () => {
                     release = resolve;
                 });
                 yield { event: 'done', data: done } as const;
-            },
+            }),
             { firstMs: 20, mostMs: 20, forMs: 1000 },
         );
         conversation.ask('q');
@@ -383,7 +432,7 @@ describe('the conversation a person holds', () => {
     });
 
     it('keeps a typed question while the panel is closed, and not for the next person', () => {
-        const conversation = new AssistantConversation(async function* () {});
+        const conversation = new AssistantConversation(backendOf(async function* () {}));
         conversation.claim('ana');
         conversation.setDraft('How do I');
         conversation.setOpen(false);
@@ -395,7 +444,7 @@ describe('the conversation a person holds', () => {
 
     it('gives the next person an empty, closed conversation and ends the stream', async () => {
         const stream = handFed();
-        const conversation = new AssistantConversation(stream.ask);
+        const conversation = new AssistantConversation(backendOf(stream.ask));
         conversation.claim('ana');
         conversation.setOpen(true);
         conversation.ask('q');
@@ -407,7 +456,12 @@ describe('the conversation a person holds', () => {
             open: false,
             busy: false,
             draft: '',
+            conversation: null,
             turns: [],
+            listing: false,
+            listState: 'unread',
+            conversations: [],
+            listError: null,
         });
         conversation.claim('rui');
         conversation.setOpen(true);
@@ -416,7 +470,7 @@ describe('the conversation a person holds', () => {
 
     it('tells a listener of each change, and no longer once it left', async () => {
         const stream = handFed();
-        const conversation = new AssistantConversation(stream.ask);
+        const conversation = new AssistantConversation(backendOf(stream.ask));
         let told = 0;
         const leave = conversation.subscribe(() => {
             told += 1;
@@ -427,5 +481,212 @@ describe('the conversation a person holds', () => {
         conversation.setOpen(false);
         expect(told).toBe(1);
         await stream.close();
+    });
+
+    it('opens a conversation at the gateway with the first question and asks the next in it', async () => {
+        let made = 0;
+        const asked: string[] = [];
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                create: () => Promise.resolve(`c-${++made}`),
+                async *ask(id, question) {
+                    asked.push(`${id}: ${question}`);
+                    yield { event: 'done', data: done } as const;
+                },
+            }),
+        );
+        conversation.ask('first');
+        await tick(5);
+        conversation.ask('second');
+        await tick(5);
+        expect(asked).toEqual(['c-1: first', 'c-1: second']);
+        expect(conversation.view().conversation).toBe('c-1');
+        conversation.clear();
+        expect(conversation.view().conversation).toBeNull();
+        conversation.ask('third');
+        await tick(5);
+        expect(asked[2]).toBe('c-2: third');
+    });
+
+    it('ends the turn with the words of a gateway that opened no conversation', async () => {
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                create: () => Promise.reject(new Error('Sign in to a tenant.')),
+            }),
+        );
+        conversation.ask('q');
+        await tick(5);
+        expect(conversation.view().turns[0]?.end).toEqual({
+            kind: 'error',
+            message: 'Sign in to a tenant.',
+        });
+        expect(conversation.view().busy).toBe(false);
+    });
+
+    it('lists the conversations each time the list is shown', async () => {
+        let reads = 0;
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                list: () => {
+                    reads += 1;
+                    return Promise.resolve([stored()]);
+                },
+            }),
+        );
+        conversation.setListing(true);
+        expect(conversation.view().listState).toBe('reading');
+        await tick();
+        expect(conversation.view()).toMatchObject({ listing: true, listState: 'read' });
+        expect(conversation.view().conversations).toHaveLength(1);
+        conversation.setListing(false);
+        conversation.setListing(true);
+        await tick();
+        expect(reads).toBe(2);
+    });
+
+    it('restores a stored conversation and asks the next question in it', async () => {
+        const asked: string[] = [];
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                read: () => Promise.resolve(stored()),
+                async *ask(id) {
+                    asked.push(id);
+                    yield { event: 'done', data: done } as const;
+                },
+            }),
+        );
+        conversation.setListing(true);
+        await conversation.open('c-7');
+        const view = conversation.view();
+        expect(view).toMatchObject({ conversation: 'c-7', listing: false });
+        expect(view.turns[0]).toMatchObject({
+            question: 'What can I do?',
+            text: 'Use [1].',
+            thought: 'Roles.',
+            end: { kind: 'done', done },
+        });
+        conversation.ask('and then?');
+        await tick(5);
+        expect(asked).toEqual(['c-7']);
+        expect(conversation.view().turns).toHaveLength(2);
+        expect(new Set(conversation.view().turns.map((turn) => turn.id)).size).toBe(2);
+    });
+
+    it('keeps the conversation shown and states why another was not opened', async () => {
+        const stream = handFed();
+        const conversation = new AssistantConversation(backendOf(stream.ask));
+        conversation.ask('q');
+        await stream.send({ event: 'done', data: done });
+        await stream.close();
+        await conversation.open('gone');
+        expect(conversation.view().listError).toBe('No such conversation.');
+        expect(conversation.view().turns).toHaveLength(1);
+        expect(conversation.view().conversation).toBe('c-1');
+    });
+
+    it('reads again a conversation that another page is still asking in', async () => {
+        const streaming = stored();
+        const states: StoredConversation[] = [
+            { ...streaming, turns: [{ ...streaming.turns[0]!, status: 'streaming', done: null }] },
+            streaming,
+        ];
+        let reads = 0;
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                read: () => Promise.resolve(states[Math.min(reads++, 1)]!),
+            }),
+            undefined,
+            5,
+        );
+        await conversation.open('c-7');
+        expect(conversation.view().turns[0]?.end).toBeNull();
+        await tick(30);
+        expect(conversation.view().turns[0]?.end).toMatchObject({ kind: 'done' });
+        expect(reads).toBe(2);
+    });
+
+    it('deletes a conversation, and empties the panel when it was the one shown', async () => {
+        const removed: string[] = [];
+        const kept = [stored(), stored({ id: 'c-8' })];
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                list: () => Promise.resolve(kept),
+                read: () => Promise.resolve(stored()),
+                remove: (id) => {
+                    removed.push(id);
+                    return Promise.resolve();
+                },
+            }),
+        );
+        conversation.setListing(true);
+        await conversation.open('c-7');
+        await conversation.remove('c-8');
+        expect(conversation.view().turns).toHaveLength(1);
+        await conversation.remove('c-7');
+        expect(removed).toEqual(['c-8', 'c-7']);
+        expect(conversation.view()).toMatchObject({ conversation: null, turns: [] });
+        expect(conversation.view().conversations).toEqual([]);
+    });
+
+    it('keeps a conversation the gateway did not delete, and states why', async () => {
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                list: () => Promise.resolve([stored()]),
+                remove: () => Promise.reject(new Error('You have no such conversation.')),
+            }),
+        );
+        conversation.setListing(true);
+        await tick();
+        await conversation.remove('c-7');
+        expect(conversation.view().conversations).toHaveLength(1);
+        expect(conversation.view().listError).toBe('You have no such conversation.');
+    });
+
+    it('drops for the next person a conversation that was still being read', async () => {
+        let give: ((value: StoredConversation) => void) | undefined;
+        const conversation = new AssistantConversation(
+            backendOf(async function* () {}, {
+                read: () =>
+                    new Promise((resolve) => {
+                        give = resolve;
+                    }),
+            }),
+        );
+        conversation.claim('ana');
+        const opening = conversation.open('c-7');
+        conversation.claim('rui');
+        give?.(stored());
+        await opening;
+        expect(conversation.view()).toMatchObject({ owner: 'rui', conversation: null, turns: [] });
+    });
+});
+
+describe('a stored conversation', () => {
+    it('restores each exchange with the end the gateway kept', () => {
+        const one = stored().turns[0]!;
+        const turns = turnsOf(
+            stored({
+                turns: [
+                    one,
+                    { ...one, status: 'failed', done: null, failure: { code: 'x', message: 'm' } },
+                    { ...one, status: 'stopped', done: null },
+                    { ...one, status: 'cut', done: null },
+                    { ...one, status: 'streaming', done: null },
+                    { ...one, status: 'done', done: null },
+                ],
+            }),
+            4,
+        );
+        expect(turns.map((turn) => turn.id)).toEqual([4, 5, 6, 7, 8, 9]);
+        expect(turns.map((turn) => turn.end?.kind ?? null)).toEqual([
+            'done',
+            'failure',
+            'stopped',
+            'cut',
+            null,
+            'cut',
+        ]);
+        expect(turns[0]?.asked).toBe(Date.parse('2026-12-08T10:00:00.000Z'));
+        expect(turns[0]?.retrieval).toEqual(passages.data);
     });
 });

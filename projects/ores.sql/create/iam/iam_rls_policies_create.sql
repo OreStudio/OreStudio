@@ -502,6 +502,34 @@ with check (
     tenant_id = ores_iam_current_tenant_id_fn()::text
 );
 
+-- The conversations people hold with the assistant, written by ores.http in the conversation's tenant.
+alter table ores_iam_assistant_conversations_tbl enable row level security;
+
+drop policy if exists assistant_conversations_tenant_isolation_policy
+    on ores_iam_assistant_conversations_tbl;
+
+create policy assistant_conversations_tenant_isolation_policy on ores_iam_assistant_conversations_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+);
+
+-- The exchanges of those conversations, written by ores.http in the conversation's tenant.
+alter table ores_iam_assistant_turns_tbl enable row level security;
+
+drop policy if exists assistant_turns_tenant_isolation_policy
+    on ores_iam_assistant_turns_tbl;
+
+create policy assistant_turns_tenant_isolation_policy on ores_iam_assistant_turns_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()::text
+);
+
 -- -----------------------------------------------------------------------------
 -- Seed profiles and their parts
 -- -----------------------------------------------------------------------------

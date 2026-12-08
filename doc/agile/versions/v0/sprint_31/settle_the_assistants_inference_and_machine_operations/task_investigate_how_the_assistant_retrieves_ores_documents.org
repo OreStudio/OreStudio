@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: 2A4F4AAA-5A7A-4162-B132-A4E49597ABCF
+:END:
+#+title: Task: Investigate how the assistant retrieves ORE's documents
+#+description: The assistant answers only from the operation catalogue, so a question about ORE Studio itself finds nothing. Decide how it searches the documents as compass does, and how the two retrievals join in one answer.
+#+type: task
+#+level: s1
+#+filetags: :agent:llm:rag:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person asks the assistant "what is ORE Studio" and gets no answer, because the assistant searches only the operation catalogue. The compass agent answers such a question from the documents. This task decides how the assistant of ORE retrieves documents, and how that retrieval joins the retrieval of operations in one answer.
+
+Questions to answer:
+
+- Which documents the assistant may read: the manual, the knowledge pages, the recipes, the journeys. Which of them ship with a deployment, and which exist only in a checkout.
+- Where the index lives. ORE's own knowledge base was removed, so the choices are an index that the gateway builds, the compass index served to the gateway, or a table in the database.
+- How a search runs: the full-text search that compass uses, vectors, or both. The context is 524,288 tokens, so whole pages can go to the model.
+- How one answer cites a document and an operation, and what the panel shows for each.
+- Who may read which document. An operation is filtered by the caller's permissions; a document has no such rule yet.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- A page states the options for each question above, with a recommendation and its cost.
+- A prototype answers "what is ORE Studio" from a document, with a citation, on the local model.
+- The story gains the tasks that build the chosen design.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

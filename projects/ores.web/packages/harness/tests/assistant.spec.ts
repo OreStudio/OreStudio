@@ -24,10 +24,11 @@ import { expect, test } from '@playwright/test';
 /**
  * The assistant answers in its panel: the model server's state, a streamed
  * answer with the operations it cites, the thinking folded away and the
- * context the answer used. The model server must be up; an answer takes the
- * model some seconds, so the waits are long.
+ * context the answer used; then the conversation listed, restored and deleted
+ * after the page was loaded again. The model server must be up; an answer
+ * takes the model some seconds, so the waits are long.
  */
-test('the assistant answers a question in its panel and keeps it across screens', async ({
+test('the assistant answers a question in its panel and keeps it across screens and reloads', async ({
     page,
 }) => {
     test.setTimeout(240_000);
@@ -67,6 +68,31 @@ test('the assistant answers a question in its panel and keeps it across screens'
     await expect(panel.getByTestId('assistant-answer')).toBeVisible();
 
     await panel.getByTestId('assistant-new').click();
+    await expect(panel.getByTestId('assistant-turn')).toHaveCount(0);
+
+    // The server keeps the conversation: a page that was loaded again lists it and restores it.
+    await page.reload();
+    await page.getByTestId('assistant-toggle').click();
+    await expect(panel.getByTestId('assistant-turn')).toHaveCount(0);
+    await panel.getByTestId('assistant-conversations').click();
+    const kept = panel
+        .getByTestId('assistant-list-item')
+        .filter({ hasText: 'How do I list the currencies?' });
+    await expect(kept.first()).toBeVisible();
+    const before = await kept.count();
+    await kept.first().getByTestId('assistant-list-open').click();
+    const restored = panel.getByTestId('assistant-turn');
+    await expect(restored).toHaveCount(1);
+    await expect(restored.getByTestId('assistant-status')).toContainText(/Answered in/);
+    await expect(restored.getByTestId('assistant-source').first()).toContainText(/\S+ › \S+/);
+    await expect(panel.getByTestId('assistant-context-last')).toContainText(
+        /used [\d,]+ of [\d,]+ tokens/,
+    );
+
+    await panel.getByTestId('assistant-conversations').click();
+    await kept.first().getByTestId('assistant-list-delete').click();
+    await expect(kept).toHaveCount(before - 1);
+    await panel.getByTestId('assistant-conversations').click();
     await expect(panel.getByTestId('assistant-turn')).toHaveCount(0);
 });
 

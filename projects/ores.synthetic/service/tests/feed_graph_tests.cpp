@@ -262,3 +262,124 @@ TEST_CASE("a view starved by its latent surface does not name it to a tenant", "
     CHECK(view->cause.empty());
     CHECK(view->reason.find(latent) == std::string::npos);
 }
+
+namespace {
+
+using ores::synthetic::service::derived_graph_source;
+using ores::synthetic::service::node_of_series;
+
+const std::string ir_vol = "derived-ir-vol";
+const std::string fx_vol = "derived-fx-vol";
+const std::string usd_5y = "oresmd://ir/USD?type=fixing&index=cmb&name=UST&tenor=5Y";
+const std::string usd_swaptions = "oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol";
+const std::string audusd_options =
+    "oresmd://fx/AUD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD";
+
+std::vector<derived_graph_source> derived_sources(std::string note = {}) {
+    return {
+        {.name = fx_vol,
+         .provider_code = "orestudio",
+         .asset_class = "fx",
+         .instrument = "fx_option"},
+        {.name = ir_vol,
+         .provider_code = "orestudio",
+         .asset_class = "ir",
+         .instrument = "swaption",
+         .note = std::move(note),
+         .inputs = {
+             {.name = usd_5y, .role = "term_fixing", .stored = true, .provider_code = "ustreasury"},
+             {.name = usd, .role = "curve_process"}}}};
+}
+
+feed_graph with_derived(std::string note = {}) {
+    return build_feed_graph({upstream(spot_kind, spot),
+                             upstream(curve_kind, aud),
+                             upstream(curve_kind, usd),
+                             surface()},
+                            {{.name = "bloomberg-a", .provider_code = "bloomberg"},
+                             {.name = "ice-a", .provider_code = "ice"}},
+                            derived_sources(std::move(note)));
+}
+
+const feed_graph_node& node_named(const feed_graph& g, const std::string& name) {
+    const auto found = std::ranges::find(g.nodes, name, &feed_graph_node::name);
+    REQUIRE(found != g.nodes.end());
+    return *found;
+}
+
+}
+
+TEST_CASE("a derived source is a node that reads its stored series and its curve's process",
+          "[feed_graph]") {
+    auto g = with_derived();
+    derive_states(g, {});
+
+    CHECK(node_named(g, ir_vol).kind == "derived");
+    CHECK(node_named(g, ir_vol).state == "running");
+    CHECK(node_named(g, usd_5y).kind == "stored");
+    CHECK(node_named(g, usd_5y).provider_code == "ustreasury");
+    CHECK(node_named(g, usd_5y).state == "running");
+    CHECK(std::ranges::any_of(g.edges, [](const auto& e) {
+        return e.node == ir_vol && e.input == usd_5y && e.role == "term_fixing";
+    }));
+    CHECK(std::ranges::any_of(g.edges, [](const auto& e) {
+        return e.node == ir_vol && e.input == usd && e.role == "curve_process";
+    }));
+}
+
+TEST_CASE("a stopped curve does not starve the source that reads its process", "[feed_graph]") {
+    auto g = with_derived();
+    derive_states(g, {usd});
+
+    CHECK(node_named(g, usd).state == "stopped");
+    CHECK(node_named(g, ir_vol).state == "running");
+}
+
+TEST_CASE("a derived source that cannot serve fails with what stops it", "[feed_graph]") {
+    auto g = with_derived();
+    derive_states(g, {}, {{ir_vol, "The market data service has not accepted its announce."}});
+
+    CHECK(node_named(g, ir_vol).state == "failing");
+    CHECK(node_named(g, ir_vol).reason == "The market data service has not accepted its announce.");
+}
+
+TEST_CASE("a derived source that runs keeps the note of what it waits for", "[feed_graph]") {
+    auto g = with_derived("It waits for the UST fixings of USD.");
+    derive_states(g, {});
+
+    CHECK(node_named(g, ir_vol).state == "running");
+    CHECK(node_named(g, ir_vol).reason == "It waits for the UST fixings of USD.");
+}
+
+TEST_CASE("the part around a derived source holds its inputs and no other feed", "[feed_graph]") {
+    auto g = with_derived();
+    derive_states(g, {});
+    const auto part = ores::synthetic::service::around(g, ir_vol);
+
+    CHECK(std::ranges::any_of(part.nodes, [](const auto& n) { return n.name == usd_5y; }));
+    CHECK(std::ranges::any_of(part.nodes, [](const auto& n) { return n.name == usd; }));
+    CHECK(std::ranges::none_of(part.nodes, [](const auto& n) { return n.name == fx_vol; }));
+}
+
+TEST_CASE("a vendor's option series is made by that vendor's view of the pair", "[feed_graph]") {
+    const auto g = with_derived();
+
+    CHECK(node_of_series(g, derived_sources(), audusd_options, "ice") == ice_view);
+    CHECK(node_of_series(g, derived_sources(), audusd_options, "bloomberg") == bbg_view);
+}
+
+TEST_CASE("a series of a derived source is made by the source of its asset class", "[feed_graph]") {
+    const auto g = with_derived();
+
+    CHECK(node_of_series(g, derived_sources(), usd_swaptions, "orestudio") == ir_vol);
+    CHECK(node_of_series(g, derived_sources(), audusd_options, "orestudio") == fx_vol);
+}
+
+TEST_CASE("a series no node makes answers no node", "[feed_graph]") {
+    const auto g = with_derived();
+
+    CHECK(node_of_series(g, derived_sources(), usd_swaptions, "tradeweb").empty());
+    CHECK(node_of_series(g, derived_sources(), usd_5y, "orestudio").empty());
+    CHECK(node_of_series(g, derived_sources(), "not an address", "orestudio").empty());
+    CHECK(node_of_series(g, derived_sources(), "oresmd://fx", "orestudio").empty());
+}

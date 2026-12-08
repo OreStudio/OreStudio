@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :synthetic:architecture:graph:
 #+created: 2026-11-22
-#+updated: 2026-11-22
+#+updated: 2026-12-08
 
 * Summary
 
@@ -26,9 +26,11 @@ choices below off on 2026-11-22, each as recommended, as recorded on
 
 ** The nodes
 
-A node is anything that runs and can be stopped. Every node is named by the
-naming scheme, and the name is its identity in the graph, in its message log
-and on the screens.
+A node is anything a quote of the synthetic market is made from. A feed and a
+source run and can be stopped, and are named by the naming scheme. A derived
+source and a stored series are read by the graph and are not run by it, so
+they have no stop. The name of a node is its identity in the graph, in its
+message log and on the screens.
 
 | Kind | What it is | Stored as | Example name |
 |------+------------+-----------+--------------|
@@ -36,6 +38,8 @@ and on the screens.
 | latent | the one hidden vol market of a pair, published by no vendor | a vol surface feed row, under the =latent= source | =synthetic.latent.fx.fx_vol_surface.audusd= |
 | view | one vendor's noisy quotes of a latent surface | a contributor link row | =synthetic.bloomberg.fx.fx_option.audusd= |
 | source | a vendor's simulated source, the adapter every one of its feeds publishes through | a source of the market data catalogue | =bloomberg-a= |
+| derived | a source that makes its quotes from stored values and from no process of its own | a source of the market data catalogue, in the derived session | =derived-ir-vol= |
+| stored | a series of the market data store that a derived source reads | a market series, named by its address | =oresmd://ir/USD?type=fixing&index=cmb&name=UST&tenor=5Y= |
 
 The source is a node because a view publishes through it: a stopped source
 stops its views, as it already stops its own spots and curves.
@@ -49,6 +53,8 @@ stops its views, as it already stops its own spots and curves.
 | view | latent | =surface= | stored: the link's =feed_id= |
 | view | source | =source= | derived: the catalogue source of the contributor's provider |
 | upstream | source | =source= | derived: the catalogue source of the provider of the feed's collection |
+| derived | stored | =term_fixing= | read from the adapter: the term fixing series the last listing of the store selected |
+| derived | upstream curve | =curve_process= | found by a rule: the enabled curve that discounts the currency and runs a process |
 
 A feed's collection is the market data generation config it belongs to, which
 stands for one provider. The two source edges stay derived after this design:
@@ -81,8 +87,50 @@ inputs run again, with no action of their own.
   fails on =no market: curve:USD= starves its views.
 - *The graph has no cycles.* Every edge points from a node to a kind that comes
   before it: a view to a latent surface and a source, a latent surface to its
-  upstreams, an upstream to its source, and a source to nothing. So a change
+  upstreams, an upstream to its source, a derived source to a stored series
+  and an upstream, and a source and a stored series to nothing. So a change
   walked down the edges ends.
+- *An input that is read for its configuration starves nothing.* The derived
+  interest rate source reads the parameters of a curve's process from the
+  curve's stored configuration, and never the curve's ticks. A stopped curve
+  therefore leaves the source running, and the =curve_process= edge is left out
+  of the rule. The edge stays in the graph, because it states where the model
+  of the surface comes from.
+
+** The derived sources and the stored series
+
+A derived source is an adapter of the market data service that the simulator
+runs beside its feeds. It makes the volatility quotes of an asset class from
+values the store already holds. The interest rate source reads the term fixing
+series of each currency and the process of the curve that discounts the
+currency; the graph states both as its inputs. The FX source reads the daily
+levels of each pair, composed by the market data service from whichever source
+quotes the pair, so no one series is its input and the graph states none.
+
+The state of a derived source follows the rule of every node. Its diagnostic is
+what stops it from serving: it has not read its universe from the catalogue, or
+the market data service has not accepted its announce. A source that serves
+while a currency waits for a government curve the store does not hold runs,
+and its reason names the currency and the curve.
+
+A stored series is a node so that the trace of a quote can leave the graph: its
+name is its address, and it opens the page of the series, which states what the
+series was made from and the feeds that carry it. A stored series always runs.
+The graph lists a series because the store holds it, and it does not judge the
+age of its values.
+
+The graph also answers the node that makes a stored series, from the address
+of the series and its provider. A vendor's series of FX options is made by that
+vendor's view of the pair. A series of a derived source is made by the source
+of its provider, its asset class and its instrument. For every other series the
+address does not name a node, and the read answers none.
+
+#+caption: The derived interest rate source reads the term fixing series of a currency and the process of the curve that discounts it; the page of a series it makes opens on its node.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/derived_sources_in_the_feed_graph.png]]
+
+Source: [[proj:doc/knowledge/architecture/derived_sources_in_the_feed_graph.puml][=derived_sources_in_the_feed_graph.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/derived_sources_in_the_feed_graph.puml=.
 
 ** How a starved state reaches the value
 
@@ -217,8 +265,11 @@ so a message lines up with the Market tab's charts without merging the records.
   link to the node that caused it.
 - Every feed page lists its upstreams and its downstreams, each a link with its
   state; the vol feed's upstream links are the first of these.
-- Every node has a Stop and a Start, with the confirmation the source stop has:
-  what stops with it, and why.
+- Every feed and every source has a Stop and a Start, with the confirmation the
+  source stop has: what stops with it, and why. A derived source and a stored
+  series have neither.
+- The page of a stored series shows the node that makes the series, with its
+  state, what it reads and what reads it.
 - Every feed page has a Messages tab: its log from telemetry.
 
 * See also

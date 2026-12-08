@@ -317,7 +317,7 @@ struct list_simulated_sources_response {
 struct feed_graph_node {
     /** @brief The node's name: a source's catalogue name, or a feed's or a view's scheme name. */
     std::string name;
-    /** @brief What sort of node it is: source, upstream, latent or view. */
+    /** @brief What sort of node it is: source, upstream, latent, view, derived or stored. */
     std::string kind;
     /** @brief The provider whose notation its ticks use, or latent for a latent surface. */
     std::string provider_code;
@@ -326,7 +326,10 @@ struct feed_graph_node {
     std::string feed_config_id;
     /** @brief Its state: running, stopped, starved or failing. */
     std::string state;
-    /** @brief Why it is in that state; empty when it runs. */
+    /**
+     * @brief Why it is in that state. Empty when it runs, but for a derived source that waits
+     * for the values of a currency, which says so.
+     */
     std::string reason;
     /** @brief For a starved node, the name of the input that starved it. */
     std::string cause;
@@ -342,7 +345,10 @@ struct feed_graph_edge {
     std::string node;
     /** @brief The name of the input node. */
     std::string input;
-    /** @brief What the input is to the node: source, spot, base_curve, quote_curve or surface. */
+    /**
+     * @brief What the input is to the node: source, spot, base_curve, quote_curve, surface,
+     * curve, term_fixing or curve_process.
+     */
     std::string role;
 
     friend bool operator==(const feed_graph_edge&, const feed_graph_edge&) = default;
@@ -366,6 +372,13 @@ struct get_feed_graph_request {
     static constexpr bool requires_session = true;
     /** @brief The node to centre on; empty for the whole graph. */
     std::string node_name;
+    /**
+     * @brief The address of a stored series, read when no node is named: the answer is centred on
+     * the node that makes the series, and is empty when no node of the graph makes it.
+     */
+    std::string series_uri;
+    /** @brief The provider that publishes the series the address names. */
+    std::string provider_code;
 
     friend bool operator==(const get_feed_graph_request&, const get_feed_graph_request&) = default;
 };
@@ -380,6 +393,9 @@ struct get_feed_graph_response {
     std::vector<feed_graph_node> nodes;
     /** @brief The edges, in node then input order. */
     std::vector<feed_graph_edge> edges;
+    /** @brief The node the answer is centred on; empty for the whole graph or when none was found.
+     */
+    std::string node_name;
 
     friend bool operator==(const get_feed_graph_response&,
                            const get_feed_graph_response&) = default;
@@ -962,6 +978,8 @@ struct review_variance_calibration_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_feed_graph_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"node_name", &get_feed_graph_request::node_name},
+        ::ores::utility::codec::field{"series_uri", &get_feed_graph_request::series_uri},
+        ::ores::utility::codec::field{"provider_code", &get_feed_graph_request::provider_code},
     };
 }
 
@@ -979,6 +997,7 @@ struct review_variance_calibration_response {
         ::ores::utility::codec::field{"message", &get_feed_graph_response::message},
         ::ores::utility::codec::field{"nodes", &get_feed_graph_response::nodes},
         ::ores::utility::codec::field{"edges", &get_feed_graph_response::edges},
+        ::ores::utility::codec::field{"node_name", &get_feed_graph_response::node_name},
     };
 }
 

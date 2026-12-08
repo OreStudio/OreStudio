@@ -73,6 +73,10 @@ public:
 
     /** The feed graph, every node with its state, or the part of it around one node. */
     [[nodiscard]] virtual feed_graph graph(const std::string& around_node) const = 0;
+
+    /** The name of the node that makes a stored series; empty when no node of the graph does. */
+    [[nodiscard]] virtual std::string node_of_series(const std::string& uri,
+                                                     const std::string& provider_code) const = 0;
 };
 
 }

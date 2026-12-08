@@ -65,7 +65,9 @@ describe('SeriesSources', () => {
             />,
         );
 
-        expect(html).toContain(`href="/market-data/fixings?uri=${encodeURIComponent(OPTION)}"`);
+        expect(html).toContain(
+            `href="/market-data/fixings?uri=${encodeURIComponent(OPTION)}&amp;provider=orestudio"`,
+        );
         expect(html).toContain('Read by 35 points');
         expect(html).toContain('Read by 1 point');
         expect(html).toContain('ir curve bootstrap');

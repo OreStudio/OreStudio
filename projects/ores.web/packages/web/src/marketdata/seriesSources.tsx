@@ -72,7 +72,11 @@ export function SeriesSources({
                                     <span className="font-mono text-xs">{source.series_id}</span>
                                 ) : (
                                     <Link
-                                        to={fixingSeriesPath(source.oresmd_uri)}
+                                        to={fixingSeriesPath(
+                                            source.oresmd_uri,
+                                            undefined,
+                                            source.provider_code,
+                                        )}
                                         className="break-all font-mono text-xs text-accent hover:text-accent-bright"
                                     >
                                         {source.oresmd_uri}

@@ -6982,6 +6982,20 @@ const fr: SourceCatalogue = {
             curve: 'Les valeurs de {name} par pilier',
             surface: 'La volatilité à la monnaie de {name} par échéance',
         },
+        seriesGenerator: {
+            title: 'Générateur',
+            lead: 'Le nœud du graphe du générateur qui fabrique cette série, avec son état, ce qu’il lit et ce qui le lit.',
+        },
+        feedGraphDerived: {
+            kind: {
+                derived: 'Source dérivée',
+                stored: 'Série stockée',
+            },
+            role: {
+                term_fixing: 'Fixing de terme',
+                curve_process: 'Processus de la courbe',
+            },
+        },
         seriesSources: {
             title: 'Fait à partir de',
             lead: 'Les séries à partir desquelles le dernier jeu de points a été fait. Ouvrez-en une pour remonter la cotation.',

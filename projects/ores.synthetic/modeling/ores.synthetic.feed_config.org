@@ -628,7 +628,7 @@ feeds it answers with, because a caller reads it beside the config list.
 :cpp_type: std::string
 :END:
 #+begin_src cpp :name comment
-/** @brief What sort of node it is: source, upstream, latent or view. */
+/** @brief What sort of node it is: source, upstream, latent, view, derived or stored. */
 #+end_src
 
 *** provider_code
@@ -660,7 +660,10 @@ feeds it answers with, because a caller reads it beside the config list.
 :cpp_type: std::string
 :END:
 #+begin_src cpp :name comment
-/** @brief Why it is in that state; empty when it runs. */
+/**
+ * @brief Why it is in that state. Empty when it runs, but for a derived source that waits
+ * for the values of a currency, which says so.
+ */
 #+end_src
 
 *** cause
@@ -699,7 +702,10 @@ feeds it answers with, because a caller reads it beside the config list.
 :cpp_type: std::string
 :END:
 #+begin_src cpp :name comment
-/** @brief What the input is to the node: source, spot, base_curve, quote_curve or surface. */
+/**
+ * @brief What the input is to the node: source, spot, base_curve, quote_curve, surface,
+ * curve, term_fixing or curve_process.
+ */
 #+end_src
 
 ** get_feed_graph_request
@@ -722,6 +728,25 @@ feeds it answers with, because a caller reads it beside the config list.
 :END:
 #+begin_src cpp :name comment
 /** @brief The node to centre on; empty for the whole graph. */
+#+end_src
+
+*** series_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/**
+ * @brief The address of a stored series, read when no node is named: the answer is centred on
+ * the node that makes the series, and is empty when no node of the graph makes it.
+ */
+#+end_src
+
+*** provider_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The provider that publishes the series the address names. */
 #+end_src
 
 ** get_feed_graph_response
@@ -756,6 +781,14 @@ feeds it answers with, because a caller reads it beside the config list.
 :END:
 #+begin_src cpp :name comment
 /** @brief The edges, in node then input order. */
+#+end_src
+
+*** node_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The node the answer is centred on; empty for the whole graph or when none was found. */
 #+end_src
 
 ** stop_feed_node_request

@@ -24,7 +24,9 @@
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include <algorithm>
+#include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -40,6 +42,14 @@ inline constexpr std::string_view source = "source";
 inline constexpr std::string_view upstream = "upstream";
 inline constexpr std::string_view latent = "latent";
 inline constexpr std::string_view view = "view";
+inline constexpr std::string_view derived = "derived";
+inline constexpr std::string_view stored = "stored";
+}
+
+/** @brief The roles of an input a derived source reads, as the graph's read spells them. */
+namespace edge_role {
+inline constexpr std::string_view term_fixing = "term_fixing";
+inline constexpr std::string_view curve_process = "curve_process";
 }
 
 /** @brief The states of a node of the feed graph, as the graph's read spells them. */
@@ -67,6 +77,33 @@ struct graph_source final {
     std::string provider_code;
 };
 
+/** @brief One input a derived source reads: a feed of the graph, or a series the store holds. */
+struct derived_graph_input final {
+    /// A feed's source name, or the address of a stored series.
+    std::string name;
+    std::string role;
+    /// Whether the input is a series the store holds, which becomes a node of its own.
+    bool stored = false;
+    /// The provider that publishes a stored series.
+    std::string provider_code;
+};
+
+/**
+ * @brief One derived source the service runs: a source that makes its quotes from stored
+ * values and not from a process of its own.
+ */
+struct derived_graph_source final {
+    std::string name;
+    std::string provider_code;
+    /// The asset class of the series it writes, as an address spells it: fx or ir.
+    std::string asset_class;
+    /// The instrument of the series it writes, as an address spells it.
+    std::string instrument;
+    /// What a person reads beside the state of a source that runs; empty when nothing is to say.
+    std::string note;
+    std::vector<derived_graph_input> inputs;
+};
+
 /**
  * @brief The graph of the system collections' feeds and the sources that publish them.
  *
@@ -74,9 +111,12 @@ struct graph_source final {
  * latent surface reads its spot and its two curves, by the names its config stores. A view is
  * one contributor's quotes of a surface, and reads the surface and its provider's sources. An
  * input a node names that is no node of the graph stays an edge, so the node starves on it.
+ * A derived source reads series the store holds, each a stored node, and the feeds whose
+ * configuration it reads.
  */
 inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets,
-                                   const std::vector<graph_source>& sources) {
+                                   const std::vector<graph_source>& sources,
+                                   const std::vector<derived_graph_source>& derived = {}) {
     namespace msg = ores::synthetic::messaging;
     using ores::synthetic::feed::fx_option_view_name;
     using ores::synthetic::feed::fx_vol_surface_feed_kind;
@@ -98,6 +138,20 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
             for (const auto& source : found->second)
                 edge(node, source, "source");
     };
+
+    for (const auto& d : derived) {
+        out.nodes.push_back({.name = d.name,
+                             .kind = std::string(node_kind::derived),
+                             .provider_code = d.provider_code,
+                             .reason = d.note});
+        for (const auto& input : d.inputs) {
+            if (input.stored)
+                out.nodes.push_back({.name = input.name,
+                                     .kind = std::string(node_kind::stored),
+                                     .provider_code = input.provider_code});
+            edge(d.name, input.name, input.role);
+        }
+    }
 
     for (const auto& target : targets) {
         if (!target.container_is_system)
@@ -166,6 +220,8 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
  * names the first input, in edge order, that does not run, and says that input's own state and
  * reason, so the chain reads back to the first cause. An input that is no node of the graph does
  * not run. The graph has no cycles, because every edge points to a kind that comes before it.
+ * A derived source reads the parameters of a curve's process and not the curve's ticks, so that
+ * input starves nothing: the source serves while the curve is stopped.
  */
 inline void derive_states(feed_graph& graph,
                           const std::set<std::string>& stopped,
@@ -176,7 +232,8 @@ inline void derive_states(feed_graph& graph,
         index.emplace(graph.nodes[i].name, i);
     std::map<std::string, std::vector<std::string>> inputs;
     for (const auto& e : graph.edges)
-        inputs[e.node].push_back(e.input);
+        if (e.role != edge_role::curve_process)
+            inputs[e.node].push_back(e.input);
 
     std::set<std::string> done;
     const auto resolve = [&](const auto& self, std::size_t i) -> void {
@@ -250,6 +307,72 @@ inline feed_graph without_provider(feed_graph graph, std::string_view provider_c
             n.reason = "An input the installation keeps to itself does not run.";
         }
     return graph;
+}
+
+/** @brief An address of the market data store, read as far as the graph needs it. */
+struct series_address final {
+    /// The asset class: fx or ir.
+    std::string asset_class;
+    /// What the address is about: a currency.
+    std::string subject;
+    std::map<std::string, std::string, std::less<>> fields;
+};
+
+/** @brief The parts of an address; no value when the text is no address of the store. */
+inline std::optional<series_address> read_series_address(std::string_view uri) {
+    constexpr std::string_view scheme = "oresmd://";
+    if (!uri.starts_with(scheme))
+        return std::nullopt;
+    uri.remove_prefix(scheme.size());
+    const auto slash = uri.find('/');
+    const auto query = uri.find('?');
+    if (slash == std::string_view::npos || query == std::string_view::npos || query < slash)
+        return std::nullopt;
+    series_address out{.asset_class = std::string(uri.substr(0, slash)),
+                       .subject = std::string(uri.substr(slash + 1, query - slash - 1))};
+    auto rest = uri.substr(query + 1);
+    while (!rest.empty()) {
+        const auto amp = rest.find('&');
+        const auto pair = rest.substr(0, amp);
+        if (const auto eq = pair.find('='); eq != std::string_view::npos)
+            out.fields.emplace(pair.substr(0, eq), pair.substr(eq + 1));
+        rest = amp == std::string_view::npos ? std::string_view{} : rest.substr(amp + 1);
+    }
+    return out;
+}
+
+/**
+ * @brief The node of the graph that makes a stored series, or an empty name when none does.
+ *
+ * A vendor's quotes of an FX volatility surface are made by that vendor's view of the pair. A
+ * series of a derived source is made by the source of its provider, its asset class and its
+ * instrument. Every other series is made by no node the graph can name from the address alone.
+ */
+inline std::string node_of_series(const feed_graph& graph,
+                                  const std::vector<derived_graph_source>& derived,
+                                  std::string_view uri,
+                                  std::string_view provider_code) {
+    const auto address = read_series_address(uri);
+    if (!address)
+        return {};
+    const auto field = [&address](std::string_view key) {
+        const auto found = address->fields.find(key);
+        return found == address->fields.end() ? std::string() : found->second;
+    };
+    const auto instrument = field("instrument");
+    const auto quote = field("ccy");
+    if (address->asset_class == "fx" && instrument == "fx_option" && !quote.empty()) {
+        const auto view =
+            ores::synthetic::feed::fx_option_view_name(provider_code, address->subject, quote);
+        if (std::ranges::contains(
+                graph.nodes, view, &ores::synthetic::messaging::feed_graph_node::name))
+            return view;
+    }
+    for (const auto& d : derived)
+        if (d.provider_code == provider_code && d.asset_class == address->asset_class &&
+            d.instrument == instrument)
+            return d.name;
+    return {};
 }
 
 /**

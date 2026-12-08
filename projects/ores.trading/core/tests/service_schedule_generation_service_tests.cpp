@@ -450,7 +450,28 @@ TEST_CASE("schedule_generation_keeps_the_period_dates_of_a_leg_with_no_fixing_da
         CHECK(header.is_stale == (header.generated_kind == "fixing_dates"));
 }
 
-TEST_CASE("schedule_generation_marks_stale_the_fixing_dates_of_a_leg_that_stops_floating",
+TEST_CASE("schedule_generation_fixing_dates_are_marked_stale_when_the_leg_changes", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.float_on(1, schedule_generation_index);
+    REQUIRE(f.run().schedules_written == 2);
+
+    f.float_on(1, schedule_generation_index, 0);
+
+    for (const auto& header : f.stored_headers())
+        CHECK(header.is_stale == (header.generated_kind == "fixing_dates"));
+    CHECK(f.stored_dates_of("fixing_dates").size() == 3);
+
+    const auto result = f.run();
+
+    CHECK(result.schedules_written == 2);
+    CHECK(result.schedules_marked_stale == 0);
+    for (const auto& header : f.stored_headers())
+        CHECK_FALSE(header.is_stale);
+    CHECK(f.stored_dates_of("fixing_dates").front().schedule_date == year{2026} / February / 16);
+}
+
+TEST_CASE("schedule_generation_leaves_stale_the_fixing_dates_of_a_leg_that_stops_floating",
           "[service]") {
     schedule_generation_fixture f;
     f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
@@ -462,7 +483,8 @@ TEST_CASE("schedule_generation_marks_stale_the_fixing_dates_of_a_leg_that_stops_
 
     CHECK(result.refusals.empty());
     CHECK(result.schedules_written == 1);
-    CHECK(result.schedules_marked_stale == 1);
+    for (const auto& header : f.stored_headers())
+        CHECK(header.is_stale == (header.generated_kind == "fixing_dates"));
 }
 
 TEST_CASE("schedule_generation_retires_the_fixing_dates_a_shorter_schedule_does_not_reach",

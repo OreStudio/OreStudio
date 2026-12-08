@@ -128,6 +128,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR 5509: a failed read of the sources ends the series page with a 422 | fixing_series_routes.cpp | accept | The route logs the failure and answers sources_read false; the section says the sources were not read |
+| 2 | PR 5509: the handler reports every exception as success false with its message | produced_object_operations_handler.hpp | decline | It is the pattern of the sibling methods of the handler; the route no longer sends the message to the browser |
+| 3 | PR 5509: the read mixes the last set of different parties | series_source_reader.cpp | accept | Each series answers with its own last set; a test of two parties holds it |
+| 4 | PR 5509: no database test for the read | app_series_source_reader_tests.cpp | accept | Five cases on the database |
+| 5 | PR 5509: std::stoul on the count | series_source_reader.cpp | decline | The count is count(*) read as text like the other columns of the row |
+| 6 | PR 5509: last as a name of a CTE | series_source_reader.cpp | accept | Renamed to latest |
+| 7 | PR 5509: a derived series with no lineage must not mislead | seriesSources.tsx | accept | The text says the store names no source; a read that failed has its own text |
 
 * Result

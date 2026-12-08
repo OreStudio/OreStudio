@@ -1,0 +1,225 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: a19462bf-6027-4b3c-9cff-f6010e38050d
+:END:
+#+title: ores.trading.generated_schedule_date
+#+description: Codegen entity model for the trading =generated_schedule_date= table. Drives the C++ domain class, mapper, repository, service, generator, and SQL schema generation from a single literate source.
+#+type: ores.codegen.entity
+#+component: trading
+#+filetags: :model:entity:trading:
+#+brief: One date of a schedule the schedule engine computed for a leg, keyed to the generated schedule that holds it.
+#+entity_singular: generated_schedule_date
+#+entity_plural: generated_schedule_dates
+#+entity_title: Generated Schedule Date
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+One row per date of a generated schedule, owned by the
+=generated_schedule= row that holds it.
+
+The key of the owning row reaches this table whole, and the ordinal of the
+date follows it. The dates of one schedule ascend with the ordinal.
+
+* Flags
+:PROPERTIES:
+:schema:           public
+:product:          ores
+:component:        trading
+:has_tenant_id:    true
+:END:
+
+* Columns
+
+** trade_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:primary_key: true
+:supplied_by:  user
+:economic:    false
+:END:
+
+The trade whose leg the dates were generated for.
+
+The trade row carries the party. The generated rows ride the trade's scope.
+
+** owner_role
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:primary_key: true
+:economic:    false
+:END:
+
+Which list of the instrument holds the leg: the =owner_role= of the
+schedule row the dates were generated from.
+
+#+begin_src cpp :name generator
+std::string("swap")
+#+end_src
+
+** owner_number
+:PROPERTIES:
+:type:        integer
+:cpp_type:    int
+:primary_key: true
+:economic:    false
+:END:
+
+Ordinal of the leg within its list, counting from one.
+
+#+begin_src cpp :name generator
+1
+#+end_src
+
+** generated_kind
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:primary_key: true
+:economic:    false
+:END:
+
+What the dates are: =period_dates=, the dates that bound the periods of the
+leg, or =fixing_dates=, the dates the leg needs a fixing for.
+
+A leg has one generated schedule of each kind. The fixing dates are
+derived from the period dates, so both kinds name the same source.
+
+#+begin_src cpp :name generator
+std::string("period_dates")
+#+end_src
+
+** sequence_number
+:PROPERTIES:
+:type:        integer
+:cpp_type:    int
+:primary_key: true
+:economic:    false
+:END:
+
+Ordinal of this date within the generated schedule, counting from one.
+
+#+begin_src cpp :name generator
+1
+#+end_src
+
+** schedule_date
+:PROPERTIES:
+:type:        date
+:cpp_type:    std::chrono::year_month_day
+:nullable:    false
+:economic:    false
+:END:
+
+The date.
+
+#+begin_src cpp :name generator
+std::chrono::year_month_day{std::chrono::year{2029}/1/15}
+#+end_src
+
+** is_regular
+:PROPERTIES:
+:type:        boolean
+:cpp_type:    std::optional<bool>
+:nullable:    true
+:economic:    false
+:END:
+
+For a period date, whether the period that starts at this date is one tenor
+long. Unset for the last date of a schedule, which starts no period, and
+for a fixing date.
+
+* Foreign keys
+
+** trade_id
+:PROPERTIES:
+:table:         ores_trading_trades_tbl
+:target_column: id
+:nullable:      false
+:error_message: Invalid trade_id: %. Trade must exist for tenant.
+:list_by:  true
+:END:
+
+The trade this row belongs to. An instrument is keyed by its trade, so a
+fact or child row names the trade its document states and the insert
+trigger checks it there.
+
+#+begin_src cpp :name parent_seed_includes
+#include "ores.trading.api/generators/trade_generator.hpp"
+#include "ores.trading.core/repository/trade_repository.hpp"
+#+end_src
+
+#+begin_src cpp :name parent_seed
+    {
+        auto anchor = ores::trading::generators::generate_synthetic_trade(ctx);
+        anchor.party_id = *party_ctx.party_id();
+        ores::trading::repository::trade_repository().write(party_ctx, anchor);
+        v.trade_id = anchor.id;
+    }
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_trading_generated_schedule_dates_tbl
+:rls_tenant_isolation: true
+:END:
+
+** Checks
+
+| expression |
+|------------|
+| "owner_role" in ('trs_funding', 'repo', 'ascot_swap', 'option', 'trs', 'swap', 'tranches', 'scripted') |
+| "owner_number" > 0 |
+| "generated_kind" in ('period_dates', 'fixing_dates') |
+| "sequence_number" > 0 |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:           api
+:generator_facet_name:   generators
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: generated_schedule_date
+:entity_plural_short:   generated_schedule_dates
+:entity_singular_words: generated schedule date
+:entity_plural_words:   generated schedule dates
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <optional>
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: gen_date
+:END:
+
+** Table display
+
+| column | header |
+|--------+--------|
+| owner_role | Owner |
+| owner_number | Number |
+| generated_kind | Kind |
+| sequence_number | Sequence |
+| schedule_date | Date |
+| is_regular | Regular |
+| version | Version |
+
+** Custom repository methods
+
+* See also
+
+- [[id:5C7A961E-D834-4B2F-AE15-F049B27361D8][ores.trading]] — component group overview.

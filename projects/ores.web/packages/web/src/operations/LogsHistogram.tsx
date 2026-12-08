@@ -129,9 +129,23 @@ export function bucketWindow(
         : { start: toWireTimestamp(bounds.start), end: toWireTimestamp(bounds.end) };
 }
 
-/** A wall clock range in UTC, as the table states its times. */
+/** A UTC instant as a date and a time, as the table states them. */
+export function stampOf(instant: Date): string {
+    const iso = instant.toISOString();
+    return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
+}
+
+/**
+ * The window a bucket covers, in UTC.
+ *
+ * The date is stated at both ends when they fall on different days, so a
+ * window across midnight names each day rather than repeating one of them.
+ */
 export function clockRange(start: Date, end: Date): string {
-    return `${start.toISOString().slice(11, 16)}–${end.toISOString().slice(11, 16)} UTC`;
+    const sameDay = start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10);
+    const from = stampOf(start);
+    const to = sameDay ? end.toISOString().slice(11, 16) : stampOf(end);
+    return `${from}–${to} UTC`;
 }
 
 /** A whole percentage, `<1%` where a share rounds to none, and a dash where the total is zero. */
@@ -254,10 +268,8 @@ export function LogsHistogram({
                 })}
             </div>
             <div className="flex justify-between text-[0.7rem] text-ink-faint">
-                <span>
-                    {first === null ? '' : `${first.start.toISOString().slice(11, 16)} UTC`}
-                </span>
-                <span>{last === null ? '' : `${last.end.toISOString().slice(11, 16)} UTC`}</span>
+                <span>{first === null ? '' : `${stampOf(first.start)} UTC`}</span>
+                <span>{last === null ? '' : `${stampOf(last.end)} UTC`}</span>
             </div>
             <figcaption className="flex flex-wrap gap-x-3 gap-y-1 text-[0.75rem] text-ink-muted">
                 {totals.map((entry) => (

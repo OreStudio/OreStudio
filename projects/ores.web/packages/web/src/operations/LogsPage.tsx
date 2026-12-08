@@ -144,7 +144,8 @@ export function logTime(at: string | null): string | undefined {
     if (at === null || !isWireTimestamp(at)) {
         return undefined;
     }
-    return `${fromWireTimestamp(at).toISOString().slice(11, 19)} UTC`;
+    const iso = fromWireTimestamp(at).toISOString();
+    return `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
 }
 
 /** Whether two services filters name the same set, in any order. */

@@ -129,7 +129,7 @@ describe('the chart', () => {
         expect(html).toContain('aria-pressed="true"');
         // The drilled bar states its window, its entries and each level's
         // share of the bar.
-        expect(html).toContain('09:05–09:10 UTC · 4 entries');
+        expect(html).toContain('2026-12-08 09:05–09:10 UTC · 4 entries');
         expect(html).toContain('error 2 (50%)');
         expect(html).toContain('warn 1 (25%)');
         expect(html).toContain('info 1 (25%)');

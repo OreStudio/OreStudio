@@ -1316,8 +1316,8 @@ describe('the telemetry logs screen', () => {
         expect(html).toContain('warn 2 (40%)');
         expect(html).toContain('info 2 (40%)');
         // The axis states the window the read covered, in UTC.
-        expect(html).toContain('14:00 UTC');
-        expect(html).toContain('15:00 UTC');
+        expect(html).toContain('2026-10-04 14:00 UTC');
+        expect(html).toContain('2026-10-04 15:00 UTC');
     });
 
     it('offers the deployment’s services, once each, in the picker', () => {
@@ -1366,7 +1366,7 @@ describe('the telemetry logs screen', () => {
         expect(panel.indexOf('>Source<')).toBeLessThan(panel.indexOf('>Name<'));
         expect(panel.indexOf('>Name<')).toBeLessThan(panel.indexOf('>Component<'));
         expect(panel.indexOf('>Component<')).toBeLessThan(panel.indexOf('>Message<'));
-        expect(panel).toContain('14:31:02 UTC');
+        expect(panel).toContain('2026-10-04 14:31:02 UTC');
         expect(panel).toContain('ores.compute.poller');
         expect(panel).toContain('fetch failed, retrying');
     });
@@ -1376,7 +1376,7 @@ describe('the telemetry logs screen', () => {
 
         expect(html).toContain('3 of 2431');
         expect(html).toContain('Showing 1–3 of 2431 entries');
-        expect(html).toContain('Read at 14:32:12 UTC');
+        expect(html).toContain('Read at 2026-10-04 14:32:12 UTC');
         // The read answers one page at a time; the reply carries the limit,
         // the offset and the total.
         expect(html).toContain('the total is everything the filter matches');
@@ -1439,7 +1439,7 @@ describe('the telemetry logs screen', () => {
     });
 
     it('states entry times in UTC, and paints the levels the store holds', () => {
-        expect(logTime('2026-10-04T14:31:02Z')).toBe('14:31:02 UTC');
+        expect(logTime('2026-10-04T14:31:02Z')).toBe('2026-10-04 14:31:02 UTC');
         expect(logTime(null)).toBeUndefined();
         expect(logTime('')).toBeUndefined();
         expect(logTime('not a time')).toBeUndefined();

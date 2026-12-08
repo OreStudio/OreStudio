@@ -211,6 +211,9 @@ function Health({
                     ))}
                 </div>
                 <p className="text-xs text-ink-faint">{t(`${FIELD}.countsHint`)}</p>
+                {all.none > 0 && (
+                    <p className="text-xs text-ink-faint">{t(`${FIELD}.noHealthReason`)}</p>
+                )}
             </section>
             <Measures view={view} />
             <Objects view={view} health={health} counts={all} />

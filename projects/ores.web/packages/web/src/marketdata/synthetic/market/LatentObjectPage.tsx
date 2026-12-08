@@ -37,6 +37,9 @@ const FIELD = 'marketdata.health.latent.object';
 
 const TABS = ['dashboard', 'shape', 'messages', 'madeFrom'] as const;
 
+/** The tabs of an object the generator states no sample of: what its node says, and its fixes. */
+const NODE_TABS = ['madeFrom', 'messages'] as const;
+
 /**
  * The hour the tiles draw. The generator keeps the changes of a grade for one
  * hour, so a longer window would draw a first span it cannot know.
@@ -123,16 +126,18 @@ export function LatentObjectPage(): ReactNode {
         refetchInterval: READ_EVERY_MS,
         meta: { quiet: true },
     });
+    const object = market.data?.objects.find((one) => one.name === name);
+    // An object that states no sample, such as one whose node is stopped, has no checks and no
+    // values to show. Its node is still in the graph, so its messages and its fixes stay.
     const { tab, bar } = useTabs({
         label: name,
-        tabs: TABS,
+        tabs: object === undefined && market.data !== undefined ? NODE_TABS : TABS,
         titleOf: (one) =>
             has(`${FIELD}.tab.${one}`)
                 ? t(`${FIELD}.tab.${one}`)
                 : t(`marketdata.health.tab.${one}`),
     });
     const health = `${PATHS.synthetic}?tab=regime&view=health`;
-    const object = market.data?.objects.find((one) => one.name === name);
     return (
         <div className="space-y-6">
             <div>
@@ -149,13 +154,13 @@ export function LatentObjectPage(): ReactNode {
             {market.data !== undefined && object === undefined && (
                 <Notice tone="info">{t(`${FIELD}.unknown`)}</Notice>
             )}
-            {object !== undefined && market.data !== undefined && (
+            {market.data !== undefined && (
                 <>
                     {bar}
-                    {tab === 'dashboard' && (
+                    {object !== undefined && tab === 'dashboard' && (
                         <DashboardTab object={object} asOf={market.data.asOf} />
                     )}
-                    {tab === 'shape' && <ShapeTab object={object} />}
+                    {object !== undefined && tab === 'shape' && <ShapeTab object={object} />}
                     {tab === 'messages' && <FeedMessagesTab name={name} />}
                     {tab === 'madeFrom' && <FeedGraphTab name={name} repair />}
                 </>

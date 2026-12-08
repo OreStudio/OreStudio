@@ -146,6 +146,19 @@ test.describe('the latent market, read by a system session', () => {
         });
     });
 
+    test('an object the generator states no sample of keeps the tabs of its node', async ({
+        page,
+    }) => {
+        await page.goto('/market-data/synthetic/latent/synthetic.latent.no.such.object');
+        await expect(page.getByText(/holds no sample of this object/)).toBeVisible();
+        await expect(page.getByRole('tab', { name: 'Made from' })).toHaveAttribute(
+            'aria-selected',
+            'true',
+        );
+        await expect(page.getByRole('tab', { name: 'Messages' })).toBeVisible();
+        await expect(page.getByRole('tab', { name: 'Dashboard' })).toHaveCount(0);
+    });
+
     test('the generator answers its latent objects, each with the checks of its kind', async ({
         page,
     }) => {

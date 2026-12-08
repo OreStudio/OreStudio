@@ -17,7 +17,8 @@
 The read behind the health of the latent market. The generator holds the last
 sample each latent object stated and the changes of its checks over the last
 hour, in memory. The read answers them. It depends on no party and on no use of
-the object: a latent object is graded because the generator runs it. Nothing is
+the object: a latent object is graded because the generator runs it. The latent
+market is the installation's, so only the system tenant reads it. Nothing is
 stored, and no tick carries a latent value.
 
 * Includes

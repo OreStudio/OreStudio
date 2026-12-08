@@ -1357,7 +1357,7 @@ export function registerSyntheticRoutes(
     /**
      * Every latent object of the generator, or those of one kind, each with its
      * state, its values now and a grade for each check. The generator grades,
-     * and the answer depends on no party.
+     * and the answer depends on no party. Only the system tenant reads it.
      */
     server.get('/api/synthetic/latent-market', async (request) => {
         const session = requireSession(request);

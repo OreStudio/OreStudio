@@ -6944,6 +6944,7 @@ const pt: SourceCatalogue = {
             arrives:
                 'Esta série chega: nada no armazém a fez. Os feeds que a transportam estão abaixo.',
             none: 'O armazém não nomeia nenhuma fonte para os pontos desta série.',
+            unread: 'As fontes desta série não foram lidas.',
             points: { one: 'Lida por {count} ponto', other: 'Lida por {count} pontos' },
         },
         notSetUp: {

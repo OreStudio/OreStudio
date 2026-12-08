@@ -51,6 +51,7 @@ describe('SeriesSources', () => {
         const html = draw(
             <SeriesSources
                 derived
+                read
                 asOf="2026-12-08T00:37:46Z"
                 sources={[
                     source({}),
@@ -73,7 +74,7 @@ describe('SeriesSources', () => {
 
     it('names a source the caller cannot read by its id, with no link', () => {
         const html = draw(
-            <SeriesSources derived asOf={null} sources={[source({ oresmd_uri: '' })]} />,
+            <SeriesSources derived read asOf={null} sources={[source({ oresmd_uri: '' })]} />,
         );
 
         expect(html).toContain('series-a');
@@ -81,13 +82,20 @@ describe('SeriesSources', () => {
     });
 
     it('says that a series that arrives ends the trace', () => {
-        const html = draw(<SeriesSources derived={false} asOf={null} sources={[]} />);
+        const html = draw(<SeriesSources derived={false} read asOf={null} sources={[]} />);
 
         expect(html).toContain('This series arrives');
     });
 
+    it('says that the sources were not read, and not that there is none', () => {
+        const html = draw(<SeriesSources derived read={false} asOf={null} sources={[]} />);
+
+        expect(html).toContain('The sources of this series were not read.');
+        expect(html).not.toContain('The store names no source');
+    });
+
     it('says that the store names no source for a derived series without lineage', () => {
-        const html = draw(<SeriesSources derived asOf={null} sources={[]} />);
+        const html = draw(<SeriesSources derived read asOf={null} sources={[]} />);
 
         expect(html).toContain('The store names no source');
     });

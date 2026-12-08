@@ -6241,6 +6241,8 @@ const fixingSeriesSchema = z.object({
     /** The series the last set of points of a derived series was made from. */
     sources: z.array(fixingSeriesSourceSchema).default([]),
     sources_as_of: z.string().nullable().default(null),
+    /** False when the read of the sources failed, so an empty list is not an answer. */
+    sources_read: z.boolean().default(true),
 });
 
 /** One stored item, named by its oresmd URI: the series, its fixings and the feeds that carry it. */

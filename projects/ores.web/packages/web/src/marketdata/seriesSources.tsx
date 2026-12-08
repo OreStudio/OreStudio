@@ -37,18 +37,23 @@ export function SeriesSources({
     sources,
     asOf,
     derived,
+    read,
 }: {
     readonly sources: readonly FixingSeriesSource[];
     /** The instant of the set of points the sources are read for. */
     readonly asOf: string | null;
     /** Whether the series is made by a derivation and does not arrive. */
     readonly derived: boolean;
+    /** False when the read of the sources failed, so no list is not an answer. */
+    readonly read: boolean;
 }): ReactNode {
     const { t, plural } = useTranslation();
     return (
         <section className="card space-y-3 p-6">
             <h2 className="text-sm font-medium">{t(`${FIELD}.title`)}</h2>
-            {sources.length === 0 ? (
+            {!read ? (
+                <p className="text-sm text-ink-muted">{t(`${FIELD}.unread`)}</p>
+            ) : sources.length === 0 ? (
                 <p className="text-sm text-ink-muted">
                     {t(derived ? `${FIELD}.none` : `${FIELD}.arrives`)}
                 </p>

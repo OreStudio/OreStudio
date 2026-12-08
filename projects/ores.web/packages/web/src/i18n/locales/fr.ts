@@ -6989,6 +6989,7 @@ const fr: SourceCatalogue = {
             arrives:
                 "Cette série arrive : rien dans le magasin ne l'a faite. Les flux qui la portent sont ci-dessous.",
             none: 'Le magasin ne nomme aucune source pour les points de cette série.',
+            unread: "Les sources de cette série n'ont pas été lues.",
             points: { one: 'Lue par {count} point', other: 'Lue par {count} points' },
         },
         notSetUp: {

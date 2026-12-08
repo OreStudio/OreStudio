@@ -53,26 +53,30 @@ constexpr std::size_t column_count = 6;
  * The series is named by its address: each party holds its own series of one
  * address, and the rows the caller may read decide whose lineage answers. The
  * sources of two parties that share an address and a provider are one line.
+ * Each party's series answers with its own last set, so a party whose last
+ * set is older than another's keeps its sources; a caller that sees one party
+ * reads that party's count of points, and one that sees several reads their sum.
  */
 constexpr const char* sources_sql =
     "with made as ("
-    "  select l.observation_datetime, l.source_series_ids"
+    "  select l.observation_datetime, l.source_series_ids,"
+    "   max(l.observation_datetime) over (partition by l.series_id) as series_latest"
     "  from ores_marketdata_observation_lineages_tbl l"
     "  join ores_marketdata_market_series_tbl d"
     "    on d.id = l.series_id and d.valid_to = ores_utility_infinity_timestamp_fn()"
     "  where l.tenant_id = $1::uuid and d.oresmd_uri = $2"
     "    and l.valid_to = ores_utility_infinity_timestamp_fn()),"
-    " last as (select max(observation_datetime) as at from made)"
+    " latest as (select max(observation_datetime) as at from made)"
     " select min(e.id), coalesce(s.oresmd_uri, ''), coalesce(s.provider_code, ''),"
-    "  coalesce(s.derivation_kind, ''), count(*)::text, last.at::text"
+    "  coalesce(s.derivation_kind, ''), count(*)::text, latest.at::text"
     " from made"
-    " cross join last"
+    " cross join latest"
     " cross join lateral jsonb_array_elements_text(made.source_series_ids) e(id)"
     " left join ores_marketdata_market_series_tbl s"
     "   on s.id = e.id::uuid and s.valid_to = ores_utility_infinity_timestamp_fn()"
-    " where made.observation_datetime = last.at"
+    " where made.observation_datetime = made.series_latest"
     " group by coalesce(s.oresmd_uri, e.id), s.oresmd_uri, s.provider_code,"
-    "  s.derivation_kind, last.at"
+    "  s.derivation_kind, latest.at"
     " order by coalesce(s.oresmd_uri, ''), coalesce(s.provider_code, '')";
 
 }

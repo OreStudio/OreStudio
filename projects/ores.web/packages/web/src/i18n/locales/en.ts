@@ -6903,6 +6903,7 @@ export const en: SourceCatalogue = {
             arrives:
                 'This series arrives: nothing in the store made it. The feeds that carry it are below.',
             none: 'The store names no source for the points of this series.',
+            unread: 'The sources of this series were not read.',
             points: { one: 'Read by {count} point', other: 'Read by {count} points' },
         },
         notSetUp: {

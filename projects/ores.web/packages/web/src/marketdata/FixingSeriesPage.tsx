@@ -371,6 +371,7 @@ export function FixingSeriesPage(): ReactNode {
                     <SeriesSources
                         sources={data.sources}
                         asOf={data.sources_as_of}
+                        read={data.sources_read}
                         derived={data.series.derivation_kind !== 'OBSERVED'}
                     />
                     <section className="card space-y-3 p-6">

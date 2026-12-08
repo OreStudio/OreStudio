@@ -315,10 +315,12 @@ void fixing_series_routes::register_routes(
                     marketdata_messaging::list_series_sources_request sources_read;
                     sources_read.oresmd_uri = series.oresmd_uri;
                     const auto made_from = forwarding::forward(req, session, sources_read);
+                    // The sources are an addition to the page of a series: a read of them
+                    // that fails leaves the series readable, and the answer says so.
                     if (!made_from.success)
-                        rr::refuse(http_status::unprocessable_content,
-                                   "invalid-request",
-                                   made_from.message);
+                        ORES_LOG_SEV(fixing_series_lg(), ores::logging::warn)
+                            << "The sources of series " << series_key
+                            << " were not read: " << made_from.message;
                     using ores::platform::time::datetime;
                     std::vector<std::string> source_rows;
                     source_rows.reserve(made_from.sources.size());
@@ -350,7 +352,8 @@ void fixing_series_routes::register_routes(
                             std::to_string(values.size()) + ",\"rows\":" + rr::array_of(values) +
                             "}" + ",\"feeds\":" + rr::array_of(feed_rows_written) +
                             ",\"sources\":" + rr::array_of(source_rows) +
-                            ",\"sources_as_of\":" + sources_as_of + "}");
+                            ",\"sources_as_of\":" + sources_as_of +
+                            ",\"sources_read\":" + (made_from.success ? "true" : "false") + "}");
                 });
             })
             .build();

@@ -47,6 +47,7 @@ const SERIES: FixingSeries = {
     },
     sources: [],
     sources_as_of: null,
+    sources_read: true,
     feeds: [
         {
             id: 'f1',

@@ -355,6 +355,214 @@ inline std::size_t construct_schedules(const schedule_rule_columns& legs,
         dates.first(generated.date_count), regular.first(generated.date_count), leg_ends);
 }
 
+/**
+ * @brief How the stated dates of many legs are arranged, one row per leg.
+ *
+ * @c calendar names an entry of the calendars passed with the batch.
+ */
+struct stated_date_columns final {
+    std::span<const domain::business_day_convention> convention;
+    std::span<const std::uint32_t> calendar;
+    /// True when a date stated twice, or two that adjust to one day, stay as
+    /// two dates.
+    std::span<const bool> keep_duplicates;
+};
+
+/**
+ * @brief The schedules of legs that state their dates, in place.
+ *
+ * What ORE's @c makeSchedule does for a block of dates: each date is adjusted
+ * on the calendar of its leg by the convention of its leg, the dates of a leg
+ * are put in order, and a day that then stands twice is kept once, unless the
+ * leg keeps duplicates. A leg whose convention is unadjusted keeps its days,
+ * which is QuantLib's @c Schedule from a list of dates.
+ *
+ * Such a schedule states no period as regular or irregular, so there is no
+ * column of flags.
+ *
+ * @param dates The stated dates of every leg; rewritten.
+ * @param ends The end offsets, one per leg; rewritten for the shorter legs.
+ * @return The count of dates that remain, at the front of @p dates.
+ *
+ * @throws std::invalid_argument if the columns differ in length, if @p ends
+ * does not divide @p dates into legs, or, naming the leg, if a leg states no
+ * date or names a calendar that is not in @p calendars. Every leg is checked
+ * before any date is written.
+ * @throws domain::horizon_exceeded if a date, or its roll, leaves the horizon
+ * of the calendar of its leg. The output then holds no answer.
+ */
+inline std::size_t
+construct_schedules_from_dates(const stated_date_columns& legs,
+                               std::span<const domain::business_day_mask> calendars,
+                               std::span<std::chrono::sys_days> dates,
+                               std::span<std::size_t> ends) {
+    const auto leg_count = ends.size();
+    if (legs.convention.size() != leg_count || legs.calendar.size() != leg_count ||
+        legs.keep_duplicates.size() != leg_count)
+        throw std::invalid_argument(
+            "The columns of a batch of stated dates differ in length from its schedules");
+    if (!detail::divides(ends, dates.size()))
+        throw std::invalid_argument("The end offsets of a batch of schedules do not fit its dates");
+    for (std::size_t leg = 0; leg < leg_count; ++leg) {
+        if (ends[leg] == detail::leg_begin(ends, leg))
+            detail::refuse_leg(leg, "the schedule states no date");
+        if (legs.calendar[leg] >= calendars.size())
+            detail::refuse_leg(leg, "the calendar is not one of those supplied");
+    }
+
+    std::size_t read = 0;
+    std::size_t write = 0;
+    for (std::size_t leg = 0; leg < leg_count; ++leg) {
+        const auto leg_end = ends[leg];
+        const auto stated = dates.subspan(read, leg_end - read);
+        const auto adjust = detail::adjuster_of(calendars[legs.calendar[leg]]);
+        for (auto& date : stated)
+            date = adjust(date, legs.convention[leg]);
+        std::ranges::sort(stated);
+        const auto kept =
+            legs.keep_duplicates[leg] ? stated.end() : std::ranges::unique(stated).begin();
+        const auto count = static_cast<std::size_t>(kept - stated.begin());
+
+        std::copy_n(stated.begin(), count, dates.begin() + static_cast<std::ptrdiff_t>(write));
+        read = leg_end;
+        write += count;
+        ends[leg] = write;
+    }
+    return write;
+}
+
+/**
+ * @brief Ends every schedule at the truncation date of its leg, in place.
+ *
+ * QuantLib's @c Schedule::until, for many legs in one call. The dates after
+ * the truncation date are removed. A truncation date that is not a date of
+ * the schedule becomes its last date, and the period that ends there is not
+ * regular. A truncation date at or after the last date leaves the leg as it
+ * is.
+ *
+ * The columns are those of @c construct_schedules. The dates of a leg are in
+ * order.
+ *
+ * @param truncation One date per leg.
+ * @return The count of dates that remain, at the front of @p dates.
+ *
+ * @throws std::invalid_argument if the columns do not fit one another, or,
+ * naming the leg, if a leg has no date or its truncation date is not after
+ * its first date. Every leg is checked before any date is written.
+ */
+inline std::size_t truncate_schedules_until(std::span<std::chrono::sys_days> dates,
+                                            std::span<bool> regular,
+                                            std::span<std::size_t> ends,
+                                            std::span<const std::chrono::sys_days> truncation) {
+    if (regular.size() < dates.size() || truncation.size() != ends.size() ||
+        !detail::divides(ends, dates.size()))
+        throw std::invalid_argument("The columns of a batch of schedules do not fit one another");
+    for (std::size_t leg = 0; leg < ends.size(); ++leg) {
+        const auto begin = detail::leg_begin(ends, leg);
+        if (ends[leg] == begin)
+            detail::refuse_leg(leg, "the schedule has no date");
+        if (truncation[leg] <= dates[begin])
+            detail::refuse_leg(leg, "the truncation date is not after the first date");
+    }
+
+    std::size_t read = 0;
+    std::size_t write = 0;
+    for (std::size_t leg = 0; leg < ends.size(); ++leg) {
+        const auto leg_end = ends[leg];
+        const auto d = dates.subspan(read, leg_end - read);
+        const auto r = regular.subspan(read, leg_end - read);
+        auto count = d.size();
+
+        if (truncation[leg] < d[count - 1]) {
+            // The first date is before the truncation date, so one date or
+            // more stays, and one or more leaves room for the new end.
+            while (d[count - 1] > truncation[leg])
+                --count;
+            if (d[count - 1] != truncation[leg]) {
+                r[count - 1] = false;
+                d[count] = truncation[leg];
+                ++count;
+            }
+            r[count - 1] = true;
+        }
+
+        std::copy_n(d.begin(), count, dates.begin() + static_cast<std::ptrdiff_t>(write));
+        std::copy_n(r.begin(), count, regular.begin() + static_cast<std::ptrdiff_t>(write));
+        read = leg_end;
+        write += count;
+        ends[leg] = write;
+    }
+    return write;
+}
+
+/**
+ * @brief Starts every schedule at the truncation date of its leg, in place.
+ *
+ * QuantLib's @c Schedule::after, for many legs in one call. The dates before
+ * the truncation date are removed. A truncation date that is not a date of
+ * the schedule becomes its first date, and the period that starts there is
+ * not regular. A truncation date at or before the first date leaves the leg
+ * as it is.
+ *
+ * The columns are those of @c construct_schedules. The dates of a leg are in
+ * order.
+ *
+ * @param truncation One date per leg.
+ * @return The count of dates that remain, at the front of @p dates.
+ *
+ * @throws std::invalid_argument if the columns do not fit one another, or,
+ * naming the leg, if a leg has no date or its truncation date is not before
+ * its last date. Every leg is checked before any date is written.
+ */
+inline std::size_t truncate_schedules_after(std::span<std::chrono::sys_days> dates,
+                                            std::span<bool> regular,
+                                            std::span<std::size_t> ends,
+                                            std::span<const std::chrono::sys_days> truncation) {
+    if (regular.size() < dates.size() || truncation.size() != ends.size() ||
+        !detail::divides(ends, dates.size()))
+        throw std::invalid_argument("The columns of a batch of schedules do not fit one another");
+    for (std::size_t leg = 0; leg < ends.size(); ++leg) {
+        const auto begin = detail::leg_begin(ends, leg);
+        if (ends[leg] == begin)
+            detail::refuse_leg(leg, "the schedule has no date");
+        if (truncation[leg] >= dates[ends[leg] - 1])
+            detail::refuse_leg(leg, "the truncation date is not before the last date");
+    }
+
+    std::size_t read = 0;
+    std::size_t write = 0;
+    for (std::size_t leg = 0; leg < ends.size(); ++leg) {
+        const auto leg_end = ends[leg];
+        const auto d = dates.subspan(read, leg_end - read);
+        const auto r = regular.subspan(read, leg_end - read);
+        std::size_t first = 0;
+
+        if (truncation[leg] > d[0]) {
+            // The last date is after the truncation date, so the search ends
+            // on a date, and a date before it leaves room for the new start.
+            while (d[first] < truncation[leg])
+                ++first;
+            if (d[first] != truncation[leg]) {
+                --first;
+                d[first] = truncation[leg];
+                r[first] = false;
+            }
+        }
+        const auto count = d.size() - first;
+
+        std::copy_n(d.begin() + static_cast<std::ptrdiff_t>(first),
+                    count,
+                    dates.begin() + static_cast<std::ptrdiff_t>(write));
+        std::copy_n(r.begin() + static_cast<std::ptrdiff_t>(first),
+                    count,
+                    regular.begin() + static_cast<std::ptrdiff_t>(write));
+        read = leg_end;
+        write += count;
+        ends[leg] = write;
+    }
+    return write;
+}
+
 } // namespace ores::analytics::quant::service
 
 #endif

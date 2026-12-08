@@ -29,6 +29,8 @@
 #include <bitset>
 #include <catch2/catch_test_macros.hpp>
 #include <memory>
+#include <span>
+#include <stdexcept>
 #include <vector>
 
 /*
@@ -54,6 +56,7 @@ using ores::analytics::quant::domain::period_unit;
 using ores::analytics::quant::service::adjust_schedule_dates;
 using ores::analytics::quant::service::calendar_rule_engine;
 using ores::analytics::quant::service::construct_schedules;
+using ores::analytics::quant::service::construct_schedules_from_dates;
 using ores::analytics::quant::service::contract_schedule_dates;
 using ores::analytics::quant::service::generate_schedule_dates;
 using ores::analytics::quant::service::no_date;
@@ -61,6 +64,9 @@ using ores::analytics::quant::service::quantlib_calendar_rulesets;
 using ores::analytics::quant::service::schedule_adjustment_columns;
 using ores::analytics::quant::service::schedule_date_bound;
 using ores::analytics::quant::service::schedule_rule_columns;
+using ores::analytics::quant::service::stated_date_columns;
+using ores::analytics::quant::service::truncate_schedules_after;
+using ores::analytics::quant::service::truncate_schedules_until;
 
 using namespace std::chrono;
 
@@ -974,4 +980,211 @@ TEST_CASE("columns shorter than the bound, or out of step with the rules, are re
                                         ends),
                     std::invalid_argument);
     CHECK(std::ranges::all_of(dates, [](sys_days date) { return date == sys_days{}; }));
+}
+
+namespace {
+
+/// The columns of the schedule QuantLib's truncation case starts from, as
+/// many times as @p legs. The case states it on Japan; every date it expects
+/// is decided by a weekend, so it runs here on the calendar of weekends.
+struct schedule_truncation_columns final {
+    std::vector<sys_days> dates;
+    std::unique_ptr<bool[]> flags;
+    std::vector<std::size_t> ends;
+
+    explicit schedule_truncation_columns(std::size_t legs) {
+        const std::vector<schedule_leg> stated(
+            legs,
+            {.effective = year{2009} / September / 30,
+             .termination = year{2020} / June / 15,
+             .tenor = schedule_months(6),
+             .rule = date_generation_rule::forward,
+             .end_of_month = true,
+             .convention = business_day_convention::modified_following,
+             .termination_convention = business_day_convention::modified_following,
+             .calendar = schedule_weekends_only});
+        const schedule_batch batch{stated};
+        const auto bound = schedule_date_bound(batch.rules());
+        dates.resize(bound);
+        flags = std::make_unique<bool[]>(bound);
+        ends.resize(legs);
+        dates.resize(construct_schedules(
+            batch.rules(), batch.adjustments(), schedule_calendars(), dates, regular(), ends));
+    }
+
+    [[nodiscard]] std::span<bool> regular() {
+        return {flags.get(), dates.size()};
+    }
+
+    /// The dates of one leg.
+    [[nodiscard]] std::vector<year_month_day> leg(std::size_t i) const {
+        std::vector<year_month_day> result;
+        for (auto at = i == 0 ? 0 : ends[i - 1]; at < ends[i]; ++at)
+            result.emplace_back(dates[at]);
+        return result;
+    }
+
+    /// Whether the first and the last period of one leg are regular.
+    [[nodiscard]] bool first_is_regular(std::size_t i) const {
+        return flags[i == 0 ? 0 : ends[i - 1]];
+    }
+    [[nodiscard]] bool last_is_regular(std::size_t i) const {
+        return flags[ends[i] - 2];
+    }
+};
+
+}
+
+// QuantLib case 27, testTruncation: until.
+TEST_CASE("a schedule is ended at a truncation date", "[schedule_construction]") {
+    schedule_truncation_columns columns(2);
+    const std::vector<sys_days> truncation = {sys_days{year{2014} / January / 1},
+                                              sys_days{year{2013} / September / 30}};
+
+    const auto count =
+        truncate_schedules_until(columns.dates, columns.regular(), columns.ends, truncation);
+
+    REQUIRE(columns.ends == std::vector<std::size_t>{10, 19});
+    CHECK(count == 19);
+    const std::vector<year_month_day> on_a_date = {year{2009} / September / 30,
+                                                   year{2010} / March / 31,
+                                                   year{2010} / September / 30,
+                                                   year{2011} / March / 31,
+                                                   year{2011} / September / 30,
+                                                   year{2012} / March / 30,
+                                                   year{2012} / September / 28,
+                                                   year{2013} / March / 29,
+                                                   year{2013} / September / 30};
+    auto between_dates = on_a_date;
+    between_dates.push_back(year{2014} / January / 1);
+    CHECK(columns.leg(0) == between_dates);
+    CHECK_FALSE(columns.last_is_regular(0));
+    CHECK(columns.leg(1) == on_a_date);
+    CHECK(columns.last_is_regular(1));
+}
+
+// QuantLib case 27, testTruncation: after.
+TEST_CASE("a schedule is started at a truncation date", "[schedule_construction]") {
+    schedule_truncation_columns columns(2);
+    const std::vector<sys_days> truncation = {sys_days{year{2014} / January / 1},
+                                              sys_days{year{2018} / September / 28}};
+
+    const auto count =
+        truncate_schedules_after(columns.dates, columns.regular(), columns.ends, truncation);
+
+    REQUIRE(columns.ends == std::vector<std::size_t>{15, 20});
+    CHECK(count == 20);
+    const std::vector<year_month_day> on_a_date = {year{2018} / September / 28,
+                                                   year{2019} / March / 29,
+                                                   year{2019} / September / 30,
+                                                   year{2020} / March / 31,
+                                                   year{2020} / June / 15};
+    const std::vector<year_month_day> between_dates = {year{2014} / January / 1,
+                                                       year{2014} / March / 31,
+                                                       year{2014} / September / 30,
+                                                       year{2015} / March / 31,
+                                                       year{2015} / September / 30,
+                                                       year{2016} / March / 31,
+                                                       year{2016} / September / 30,
+                                                       year{2017} / March / 31,
+                                                       year{2017} / September / 29,
+                                                       year{2018} / March / 30,
+                                                       year{2018} / September / 28,
+                                                       year{2019} / March / 29,
+                                                       year{2019} / September / 30,
+                                                       year{2020} / March / 31,
+                                                       year{2020} / June / 15};
+    CHECK(columns.leg(0) == between_dates);
+    CHECK_FALSE(columns.first_is_regular(0));
+    CHECK(columns.leg(1) == on_a_date);
+    CHECK(columns.first_is_regular(1));
+}
+
+TEST_CASE("a truncation date outside a schedule leaves it or is refused",
+          "[schedule_construction]") {
+    schedule_truncation_columns columns(1);
+    const auto whole = columns.leg(0);
+    const std::vector<sys_days> before = {sys_days{year{2009} / September / 30}};
+    const std::vector<sys_days> after = {sys_days{year{2020} / June / 15}};
+
+    CHECK(truncate_schedules_until(columns.dates, columns.regular(), columns.ends, after) ==
+          whole.size());
+    CHECK(truncate_schedules_after(columns.dates, columns.regular(), columns.ends, before) ==
+          whole.size());
+    CHECK(columns.leg(0) == whole);
+
+    CHECK_THROWS_AS(
+        truncate_schedules_until(columns.dates, columns.regular(), columns.ends, before),
+        std::invalid_argument);
+    CHECK_THROWS_AS(truncate_schedules_after(columns.dates, columns.regular(), columns.ends, after),
+                    std::invalid_argument);
+    CHECK(columns.leg(0) == whole);
+}
+
+// QuantLib case 20, testDateConstructor: a schedule with no other
+// information keeps its dates.
+TEST_CASE("a schedule from dates with no convention keeps its dates", "[schedule_construction]") {
+    std::vector<sys_days> dates = {sys_days{year{2015} / May / 16},
+                                   sys_days{year{2015} / May / 18},
+                                   sys_days{year{2016} / May / 18},
+                                   sys_days{year{2017} / December / 31}};
+    const auto stated = dates;
+    std::vector<std::size_t> ends = {4};
+    const std::array convention = {business_day_convention::unadjusted};
+    const std::array calendar = {schedule_no_holidays};
+    const std::array keep_duplicates = {false};
+
+    const auto count = construct_schedules_from_dates(
+        {convention, calendar, keep_duplicates}, schedule_calendars(), dates, ends);
+
+    CHECK(count == 4);
+    CHECK(ends == std::vector<std::size_t>{4});
+    CHECK(dates == stated);
+}
+
+// OREData makeSchedule for a block of dates: adjusted, put in order, and a
+// day kept once unless the block keeps duplicates.
+TEST_CASE("a schedule from dates is adjusted, ordered and freed of duplicates",
+          "[schedule_construction]") {
+    const std::vector<sys_days> stated = {sys_days{year{2017} / December / 31},
+                                          sys_days{year{2015} / May / 16},
+                                          sys_days{year{2016} / May / 18},
+                                          sys_days{year{2015} / May / 18}};
+    std::vector<sys_days> dates = stated;
+    dates.insert(dates.end(), stated.begin(), stated.end());
+    std::vector<std::size_t> ends = {4, 8};
+    const std::array convention = {business_day_convention::following,
+                                   business_day_convention::following};
+    const std::array calendar = {schedule_target, schedule_target};
+    const std::array keep_duplicates = {false, true};
+
+    const auto count = construct_schedules_from_dates(
+        {convention, calendar, keep_duplicates}, schedule_calendars(), dates, ends);
+
+    // Saturday 16 May 2015 rolls onto Monday 18 May, and Sunday 31 December
+    // 2017 past New Year's Day onto Tuesday 2 January 2018.
+    const sys_days may_2015{year{2015} / May / 18};
+    const sys_days may_2016{year{2016} / May / 18};
+    const sys_days january_2018{year{2018} / January / 2};
+    REQUIRE(count == 7);
+    CHECK(ends == std::vector<std::size_t>{3, 7});
+    dates.resize(count);
+    CHECK(dates ==
+          std::vector<sys_days>{
+              may_2015, may_2016, january_2018, may_2015, may_2015, may_2016, january_2018});
+}
+
+TEST_CASE("a schedule that states no date is refused", "[schedule_construction]") {
+    std::vector<sys_days> dates = {sys_days{year{2015} / May / 18}};
+    const auto stated = dates;
+    std::vector<std::size_t> ends = {1, 1};
+    const std::array convention = {business_day_convention::following,
+                                   business_day_convention::following};
+    const std::array calendar = {schedule_target, schedule_target};
+    const std::array keep_duplicates = {false, false};
+
+    CHECK_THROWS_AS(construct_schedules_from_dates(
+                        {convention, calendar, keep_duplicates}, schedule_calendars(), dates, ends),
+                    std::invalid_argument);
+    CHECK(dates == stated);
 }

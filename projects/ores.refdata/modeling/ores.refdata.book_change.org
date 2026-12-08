@@ -133,6 +133,8 @@ ctx.generate_uuid()
 :PROPERTIES:
 :type:        text
 :cpp_type:    std::string
+:sortable:    true
+:searchable:  true
 :END:
 
 Book name, unique within party.
@@ -243,6 +245,8 @@ std::string("CC-001")
 :cpp_type:      std::string
 :nullable:      false
 :default_value: "Active"
+:sortable:      true
+:filterable:    true
 :END:
 
 Lifecycle status of the book.

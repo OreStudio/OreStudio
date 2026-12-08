@@ -55,8 +55,13 @@ What the server holds for four eyes, read on 2026-12-08 at =301fe6813d=:
   when the request is approved. So the journey /Shape the book structure/ is
   out of date where it says that nothing holds or applies a book change.
 - =GET /api/requests/{id}/changes= and =/checks= read a request's lines over
-  HTTP. No HTTP route raises a book change. =PUT /api/books/books= forwards
-  =put_book_request= with an intent; what the intent decides is not read yet.
+  HTTP. =POST /api/book-changes/preview= and =POST /api/book-changes= preview
+  and raise a book change. The first reading of this page missed both and
+  said that no route raises one; that was wrong. =PUT /api/books/books=
+  forwards =put_book_request= with an intent; what the intent decides is not
+  read yet.
+- The book's model carries =:gated: true=, as the counterparty's does. The
+  portfolio's does not.
 - A portfolio has no change type and no proposal service. The counterparty is
   the second kind of =ores.refdata= that has both, so the pattern has two
   precedents.
@@ -64,10 +69,22 @@ What the server holds for four eyes, read on 2026-12-08 at =301fe6813d=:
 
 The slices, each a PR of its own on this task, in this order:
 
-1. /Server reads./ HTTP routes for one page of books with a name and a status
-   filter, one page of portfolios, one portfolio, and the books under a
-   portfolio. Proved by route tests and a read of each address on the running
-   environment.
+1. /Server reads./ The models of the book and the portfolio declare a web
+   resource, as the counterparty's does (=#+web_resource=, read only), and
+   mark the name as sortable and searchable and the status as sortable and
+   filterable. The generator then writes the standard record routes under
+   =/api/refdata/books= and =/api/refdata/portfolios=: one page with search,
+   order and filter, one record by key, and the books under a portfolio. No
+   route is written by hand; the two kinds are added to the list in
+   =refdata_routes.cpp=. Proved by the generated route tests and a read of
+   each address on the running environment.
+   Done in slice 1, with one thing the plan did not foresee: the portfolio is
+   the first kind with a lookup by an optional key, its sandbox, that also has
+   HTTP routes, and the route template read that key as an optional value,
+   which does not compile. The template's lookup block now reads the value
+   type of the key. Not proved by a run: the status filter on a status other
+   than Active, because every book and portfolio of the Acme seed is Active;
+   the Closed filter answers no row, which shows that the filter is applied.
 2. /Server four eyes./ A portfolio change and its proposal service, built as
    the book's is. HTTP routes that preview and raise a book change and a
    portfolio change, for a put and for a delete. Proved by the service tests
@@ -82,9 +99,16 @@ The slices, each a PR of its own on this task, in this order:
    history names the proposer and the decider. Proved by a scripted drive: a
    person proposes, a second person approves, the record changes.
 
-The two facts not checked about a delete stay open until slice 2 reads the
-real write: a book that holds trades, and a portfolio that holds books or
-portfolios.
+The owner ruled on a delete on 2026-12-08: a book that holds trades cannot be
+deleted, and a portfolio cannot be deleted while a book under it holds trades.
+Slice 2 reads what the real write does today and adds the refusal where it is
+missing, with a test for each: a book with a trade, a portfolio whose book
+holds a trade, and a portfolio whose book is two levels down. The owner
+also ruled that a portfolio that holds any book or any portfolio cannot be
+deleted: the person empties it first, and no delete cascades. So the rule for
+a portfolio is one check, that nothing is under it, and the trade rule
+follows from it. Slice 2 tests it with a portfolio that holds a book with no
+trade and with one that holds only a portfolio.
 
 * Measurements
 
@@ -98,7 +122,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Slice 1: reads on the running environment | 12 of 12 pass | =node evidence/server_reads.mjs <repo>=, signed in as the tenant administrator of ACME Corporation UK plc; output in =evidence/server_reads_2026-12-08.log= | the commit of slice 1 |
+| Slice 1: books the list answers, of the books the database holds | 24 of 42, over 4 parties | the same run, and =compass sql= with a count of the current rows of =ores_refdata_books_tbl= | the same commit |
+| Slice 1: refdata route tests | 593 cases, 3579 assertions, all pass; 53 cases name a book or a portfolio | =ores.http.refdata.tests= | the same commit |
+| Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
 
 * Notes
 

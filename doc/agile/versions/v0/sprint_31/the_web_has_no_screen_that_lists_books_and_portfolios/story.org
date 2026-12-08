@@ -74,6 +74,12 @@ starts it and where it returns.
     under /Workflows/.
   - Questions 2, 4 and 5 and the shapes S1, S2 and S4 of the design note are
     accepted as drawn.
+- 2026-12-08, the owner on Delete: a book that holds trades cannot be
+  deleted, and a portfolio cannot be deleted while a book under it holds
+  trades. The server refuses both, and the remove dialog says why in words.
+- 2026-12-08, the owner: a portfolio that holds a book or a portfolio cannot
+  be deleted. The person empties it first. A delete never removes what is
+  under a portfolio.
 
 * Out of scope
 

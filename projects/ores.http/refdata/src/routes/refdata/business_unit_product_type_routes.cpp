@@ -307,7 +307,8 @@ business_unit_product_type_routes::handle_by_business_unit_id(const http_request
     using request_type = messaging::list_by_business_unit_id_business_unit_product_types_request;
     try {
         request_type msg;
-        msg.business_unit_id = business_unit_product_type_read_param<boost::uuids::uuid>(
+        msg.business_unit_id = business_unit_product_type_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.business_unit_id})>>(
             req.get_path_param("business_unit_id"), "business_unit_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :
@@ -326,7 +327,8 @@ business_unit_product_type_routes::handle_by_product_type_code(const http_reques
     using request_type = messaging::list_by_product_type_code_business_unit_product_types_request;
     try {
         request_type msg;
-        msg.product_type_code = business_unit_product_type_read_param<std::string>(
+        msg.product_type_code = business_unit_product_type_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.product_type_code})>>(
             req.get_path_param("product_type_code"), "product_type_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

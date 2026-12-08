@@ -304,7 +304,8 @@ boost::asio::awaitable<http_response> image_tag_routes::handle_by_image_id(const
     try {
         request_type msg;
         msg.image_id =
-            image_tag_read_param<boost::uuids::uuid>(req.get_path_param("image_id"), "image_id");
+            image_tag_read_param<std::remove_cvref_t<decltype(*std::optional{msg.image_id})>>(
+                req.get_path_param("image_id"), "image_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :
                                            ores::utility::domain::scope::direct;

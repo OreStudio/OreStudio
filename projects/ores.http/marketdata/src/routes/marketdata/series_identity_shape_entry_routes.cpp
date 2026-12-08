@@ -325,7 +325,8 @@ series_identity_shape_entry_routes::handle_by_shape_code(const http_request& req
     using request_type = messaging::list_by_shape_code_series_identity_shape_entries_request;
     try {
         request_type msg;
-        msg.shape_code = series_identity_shape_entry_read_param<std::string>(
+        msg.shape_code = series_identity_shape_entry_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.shape_code})>>(
             req.get_path_param("shape_code"), "shape_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

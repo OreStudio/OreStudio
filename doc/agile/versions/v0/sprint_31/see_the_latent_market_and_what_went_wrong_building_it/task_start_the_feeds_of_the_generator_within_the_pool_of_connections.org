@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/start-the-feeds-of-the-generator-within-the-pool-of-connections
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The generator starts its feeds without a read that fails for lack of a database 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,25 @@ The generator starts its feeds without a read that fails for lack of a database 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *The cause of the start.* Read what the registry reads to list the feeds.
+   The surface kind read whole tables for each surface: to list one, the
+   collections and the spots (for its spot), the expiries twice, the
+   contributors and the views; to build one, the expiries, the contributors,
+   the views and the curves again. With 14 surfaces one listing cost about 126
+   table reads. Each adapter lists the feeds when it applies its demand, and
+   there are about 35 adapters, so a start asked for thousands of connections
+   in a short time.
+2. *The fix of the start.* =surface_rows= holds those rows, read once for a
+   listing and shared by each surface and by its build, as =fx_build_rows=
+   does for the spot kind.
+3. *The cause of the slow stop.* =set_node= called
+   =halt_what_the_stops_starve=, which makes every running adapter apply its
+   whole demand again, inside the request and under one lock.
+4. *The fix of the stop.* The request sets the halts and answers. The worker of
+   the fleet re-applies the adapters within a second, with the lock taken for
+   one adapter at a time. A stop or a start of a source keeps the old order.
+5. *The page.* A stopped node states no sample, so its page keeps the Made
+   from and Messages tabs when the read does not hold the object.
 
 * Measurements
 
@@ -57,7 +73,17 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Acquire timeouts of the generator at a start, load average 57 | 541 | =journalctl= of the generator, start of 21:02:57 | b908b84f8c |
+| The same after the listing fix, load average 56 falling to 22 | 2, both of the curve kind | start of 21:39:31 | 27b423d5b0 |
+| The same after both fixes, load average 31 | 0 | start of 22:00:58 | 53401aacb5 |
+| Restart to the first large demand (1272 identifiers) | 3 min 06 s before; 35 s and 2 min 05 s after | the same three starts | 53401aacb5 |
+| Restart to a surface that publishes again after waiting for its curve | none within 11 min before; 3 min 44 s and 4 min 42 s after | the same three starts | 53401aacb5 |
+| Harness case that stops a node and starts it again | about 3 min before on a quiet machine, a failure under load; 9.9 s after | =npm run harness -- -- latent-market.spec.ts= | 53401aacb5 |
+| Start of a stopped node from the page, the click to the answer | 58 s and 98 s before; 1.0 s after | a probe that clicked Start node | dfccee54cb |
+| The click to the generator that runs again | 35 s | =journalctl=: the start at 22:12:30, the runner at 22:13:05 | 53401aacb5 |
+| Harness spec of the latent market | 9 of 9 pass | =npm run harness -- -- latent-market.spec.ts= | dfccee54cb |
+| Tests of the generator service | 149 of 149 cases pass | =./compass.sh build test_ores.synthetic.service.tests -j6= | 53401aacb5 |
+| Web tests of the generator screens and the words | 301 of 301 pass | =npx vitest run src/marketdata/synthetic src/i18n= | dfccee54cb |
 
 * Notes
 
@@ -78,6 +104,9 @@ from compile jobs of other work.
   generator refused as already stopped. The page then showed a failure for a
   stop that had landed. The second request is most likely the browser sending
   the POST again after the closed connection; this was not confirmed.
+- *The load differs between the starts.* The load average was 57 at the start
+  before the fix and 56, then 31, at the two after. The count of timeouts is
+  the firm figure; the times to the first demand are not a clean comparison.
 - *Scope.* Both are the same weakness: the generator reads its configuration
   again, with many reads in parallel, for a change that concerns one node. The
   acceptance below covers the start. Whether a stop must answer within the
@@ -107,3 +136,30 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The generator starts its feeds without a read that fails for lack of a
+database connection, and a stop of a node answers at once.
+
+- *The cause is stated* in the Plan: about 126 table reads to list 14
+  surfaces, asked by each of about 35 adapters; and a re-apply of every
+  adapter inside the request of a stop.
+- *No acquire timeout.* The last start, under a load average of 31, logged
+  none, against 541 before.
+- *The time is measured* before and after, in the Measurements.
+
+Known limits.
+
+- The re-apply of the adapters after a stop or a start still takes minutes
+  under load; it now runs on the worker. A start of a node answers in one
+  second and the generator ran again 35 s later.
+- A surface ticks every several minutes, so a started surface stated its
+  first sample 9 minutes after its start, and its page has no checks until
+  then.
+- The two timeouts of the second start came from the curve kind, which this
+  task did not change. The third start had none, under a lower load.
+- An object with no sample is not on the Health tab. That is the task List a
+  latent object that states no sample.
+- The stop that answers before the re-apply has no unit test: the fleet is
+  private to the application. The harness case covers it on the running
+  services.
+- The full check gate was not run, by instruction.

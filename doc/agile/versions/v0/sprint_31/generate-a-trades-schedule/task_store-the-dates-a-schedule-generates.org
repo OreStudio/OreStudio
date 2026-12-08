@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-dates-a-schedule-generates
-#+pr: 5535
+#+pr: 5539
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -160,6 +160,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5539][#5539]] | [sql] Answer the fixing days of a leg from its generated dates |
 | [[https://github.com/OreStudio/OreStudio/pull/5535][#5535]] | [trading] Generate and store the fixing dates of floating legs |
 | [[https://github.com/OreStudio/OreStudio/pull/5522][#5522]] | [trading] Mark a generated schedule stale when its schedule changes |
 | [[https://github.com/OreStudio/OreStudio/pull/5512][#5512]] | [trading] Add the request that generates the schedules of trades |

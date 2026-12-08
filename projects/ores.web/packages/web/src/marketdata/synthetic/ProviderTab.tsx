@@ -55,8 +55,9 @@ function Underlying({ feed }: { readonly feed: FolderFeed }): ReactNode {
 }
 
 /**
- * The Provider screen: one provider's feeds, gathered under a property of the
- * feed rather than under a folder tree. A provider combo chooses the provider,
+ * The Provider screen: the feeds of every provider, or of one, gathered under a
+ * property of the feed rather than under a folder tree. A provider combo chooses
+ * the provider, and an address that names none shows them all,
  * a collection filter narrows it to one collection when it holds several, and
  * the group-by control chooses whether the grid gathers on asset class,
  * instrument or engine. A row's state is that feed's own run, and the header
@@ -74,8 +75,7 @@ export function ProviderTab(): ReactNode {
     const sources = useSources();
     const providers = providersOf(collections, hidden);
     const chosen = params.get('provider') ?? '';
-    const entry: ProviderEntry | undefined =
-        providers.find((one) => one.code === chosen) ?? providers[0];
+    const entry: ProviderEntry | undefined = providers.find((one) => one.code === chosen);
     const collection = params.get('collection') ?? '';
     const assetClass = params.get('assetClass') ?? '';
     const pageSize = Number(params.get('size')) || DEFAULT_PAGE_SIZE;
@@ -110,7 +110,7 @@ export function ProviderTab(): ReactNode {
         queryKey: [...FEEDS_KEY, filterKey, offset, pageSize],
         queryFn: () => api.folderFeeds(filter, { offset, limit: Math.min(pageSize, 200) }),
         placeholderData: keepPreviousData,
-        enabled: entry !== undefined,
+        enabled: providers.length > 0,
         refetchInterval: EVERY_MS,
     });
     const feeds = page.data?.feeds ?? [];
@@ -136,23 +136,24 @@ export function ProviderTab(): ReactNode {
             {loaded && collections.length === 0 && (
                 <Notice tone="info">{t('marketdata.synthetic.dashboard.none')}</Notice>
             )}
-            {entry !== undefined && (
+            {providers.length > 0 && (
                 <>
                     <div className="flex flex-wrap items-center gap-3">
                         <Select
                             aria-label={t('marketdata.synthetic.provider.provider')}
-                            value={entry.code}
+                            value={entry?.code ?? ''}
                             onChange={(event) =>
                                 narrow({ provider: event.target.value, collection: undefined })
                             }
                         >
+                            <option value="">{t('marketdata.rateLadder.allProviders')}</option>
                             {providers.map((one) => (
                                 <option key={one.code} value={one.code}>
                                     {providerName(one.code, facts)}
                                 </option>
                             ))}
                         </Select>
-                        <ServingTag source={source} />
+                        {entry !== undefined && <ServingTag source={source} />}
                         <span className="text-sm text-ink-muted">
                             {t('marketdata.synthetic.provider.feedsCount', {
                                 count: total.toLocaleString(),
@@ -161,12 +162,14 @@ export function ProviderTab(): ReactNode {
                         <span className="ml-auto flex items-center gap-2">
                             {/* A provider with no source of its own, such as latent, is held by the
                                 vendors' sources: its feeds stop and start as nodes of the graph. */}
-                            {sources !== undefined && source === undefined && (
-                                <ProviderNodeControl
-                                    provider={entry.code}
-                                    name={providerName(entry.code, facts)}
-                                />
-                            )}
+                            {entry !== undefined &&
+                                sources !== undefined &&
+                                source === undefined && (
+                                    <ProviderNodeControl
+                                        provider={entry.code}
+                                        name={providerName(entry.code, facts)}
+                                    />
+                                )}
                             {runs.mayRun && source !== undefined && (
                                 <>
                                     <Button size="sm" onClick={() => ask('start')}>
@@ -184,7 +187,7 @@ export function ProviderTab(): ReactNode {
                             )}
                         </span>
                     </div>
-                    <SourceStrip provider={entry.code} />
+                    {entry !== undefined && <SourceStrip provider={entry.code} />}
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="text-ink-muted">
                             {t('marketdata.synthetic.provider.assetClass')}
@@ -205,7 +208,7 @@ export function ProviderTab(): ReactNode {
                                 ))}
                             </Select>
                         </div>
-                        {entry.collections.length > 1 && (
+                        {entry !== undefined && entry.collections.length > 1 && (
                             <>
                                 <span className="text-ink-muted">
                                     {t('marketdata.synthetic.provider.collection')}
@@ -235,6 +238,11 @@ export function ProviderTab(): ReactNode {
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-line text-xs text-ink-muted">
+                                    {entry === undefined && (
+                                        <th className="px-3 py-2 font-medium">
+                                            {t('marketdata.synthetic.provider.provider')}
+                                        </th>
+                                    )}
                                     {(
                                         [
                                             'underlying',
@@ -260,6 +268,11 @@ export function ProviderTab(): ReactNode {
                                             className="cursor-pointer border-b border-line-subtle last:border-b-0 hover:bg-surface-hover"
                                             onClick={() => void navigate(feedPageOf(feed))}
                                         >
+                                            {entry === undefined && (
+                                                <td className="px-3 py-2">
+                                                    {providerName(feed.provider_code, facts)}
+                                                </td>
+                                            )}
                                             <td className="px-3 py-2">
                                                 <Underlying feed={feed} />
                                             </td>
@@ -304,7 +317,10 @@ export function ProviderTab(): ReactNode {
                                 })}
                                 {feeds.length === 0 && page.isSuccess && (
                                     <tr>
-                                        <td colSpan={6} className="px-3 py-4 text-ink-muted">
+                                        <td
+                                            colSpan={entry === undefined ? 7 : 6}
+                                            className="px-3 py-4 text-ink-muted"
+                                        >
                                             {t('marketdata.synthetic.provider.none')}
                                         </td>
                                     </tr>

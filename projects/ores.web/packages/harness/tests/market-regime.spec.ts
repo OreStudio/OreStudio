@@ -197,6 +197,19 @@ test.describe('the market, read by a tenant', () => {
     });
 });
 
+test('the Provider tab opens on all providers, and the box narrows it to one', async ({ page }) => {
+    await page.goto('/market-data/synthetic?tab=provider');
+    const box = page.getByRole('combobox', { name: 'Provider' });
+    await expect(box).toHaveValue('');
+    const header = page.locator('thead');
+    await expect(header.getByText('Provider', { exact: true })).toBeVisible();
+    await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 30_000 });
+
+    await box.selectOption('bloomberg');
+    await expect(page).toHaveURL(/provider=bloomberg/);
+    await expect(header.getByText('Provider', { exact: true })).toHaveCount(0);
+});
+
 test.describe('the market, as the system administrator', () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 

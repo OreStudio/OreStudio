@@ -78,9 +78,16 @@ The work is several pull requests, each a unit that is checked alone.
    =construct_schedules= and writes the rows. A schedule that passes the
    horizon of its calendar is refused and the refusal names the horizon.
 5. The trading-service request that calls the runner.
-6. The fixing dates, with =derive_fixing_dates=; the triggers that mark rows
-   stale; and the rule arm of =ores_trading_swap_fixing_days_fn= read from the
-   generated dates.
+6. The trigger that marks a generated schedule stale when its stated schedule
+   changes.
+7. The fixing dates, with =derive_fixing_dates=. The fixing calendar and the
+   lag a leg does not state come from the index conventions of refdata, read
+   over the bus.
+8. The rule arm of =ores_trading_swap_fixing_days_fn= read from the generated
+   dates.
+9. The mark on a generated schedule when a calendar it read changes. A
+   generated schedule does not store its calendar; the stated schedule does,
+   as an expression.
 
 Two facts of the stored data, measured on the reference tenant on
 2026-12-08 (831 current rule schedules of swap legs):
@@ -116,6 +123,14 @@ task and name that file in the Command column.
 - =ores_trading_swap_fixing_days_fn= already joins the schedule's date arm to
   the fixings, and yields one row with no date for the rule arm. The stored
   dates fill that arm; the function is changed and not replaced.
+
+Facts of the floating legs, measured on the reference tenant on 2026-12-08:
+
+- 462 floating swap legs have a rule schedule. Each names an ibor index. No
+  leg states a fixing schedule or a fixing calendar.
+- 11 of them state no fixing days.
+- The index conventions of refdata state the fixing calendar and the
+  settlement days of an index. They name calendars as ORE names them.
 
 * Test Scenarios
 
@@ -179,11 +194,13 @@ via its "Verifies task" field.
 | 35 | PR 5512: a trade id named twice | trading core tests | Accepted | The read of the stated schedules takes a set of ids, so a trade is read once. A test names a trade twice and pins one schedule. |
 | 36 | PR 5512: narrowing casts; no error code past the cap | schedule_generation_handler.cpp | Declined | The counts are bounded by the cap, and the reply matches the failure path. |
 | 37 | PR 5512: run the full ctest gate and the web build | - | Declined | The owner said to run the relevant gates only. The trading suites and the fast checks ran. The memory file was made with =compass add memory=. |
+| 38 | Stale trigger, local review: the trigger marks the row before the service does | trading core tests | Accepted | The test of the stale mark of a refused leg now refuses through the calendar port, with the stated schedule unchanged. |
+| 39 | Stale trigger, local review: a write that changes nothing marks the dates stale | trading_generated_schedules_stale_triggers_create.sql | Accepted as is | The trigger does not compare rules. The file comment states why. |
 |   |                 |      |          |       |
 
 * Result
 
-The task is open: five of its six steps are delivered.
+The task is open: six of its nine steps are delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
   with their generated code, wiring and permissions.
@@ -203,6 +220,9 @@ The task is open: five of its six steps are delivered.
   trades, needs the permission =trading::generated_schedules:write=, and reads
   the calendars over the bus as the caller.
 
-Not met yet: the fixing dates, the triggers that mark rows stale, and the rule
-arm of the fixing-days function. The request was not called on running
+- The trigger that marks a generated schedule stale when its stated schedule
+  is written or removed.
+
+Not met yet: the fixing dates, the rule arm of the fixing-days function, and
+the mark when a calendar changes. The request was not called on running
 services, and the refdata handler was not called by the trading service.

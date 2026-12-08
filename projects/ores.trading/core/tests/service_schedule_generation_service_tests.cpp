@@ -48,6 +48,8 @@ constexpr date_horizon schedule_generation_horizon{sys_days{year{2024} / January
 
 /// A port whose every calendar closes at weekends alone.
 struct schedule_generation_calendars final : business_day_port {
+    bool unreadable = false;
+
     [[nodiscard]] std::vector<answer> of(std::span<const std::string> expressions,
                                          std::string_view) const override {
         const auto day_count = schedule_generation_horizon.day_count();
@@ -59,6 +61,11 @@ struct schedule_generation_calendars final : business_day_port {
                 words[bit / 64] |= std::uint64_t{1} << (bit % 64);
         }
         std::vector<answer> answers;
+        if (unreadable) {
+            answers.assign(expressions.size(),
+                           std::unexpected{std::string{"the calendars could not be read"}});
+            return answers;
+        }
         for (std::size_t i = 0; i < expressions.size(); ++i)
             answers.emplace_back(business_day_mask::from_words(schedule_generation_horizon, words));
         return answers;
@@ -236,7 +243,7 @@ TEST_CASE("schedule_generation_marks_stale_what_it_stored_for_a_leg_it_now_refus
     f.state(1, year{2027} / January / 15, year{2029} / January / 15, "1Y");
     REQUIRE(f.run().schedules_written == 1);
 
-    f.state(1, year{2055} / June / 15, year{2065} / June / 15, "1Y");
+    f.calendars.unreadable = true;
     const auto result = f.run();
 
     CHECK(result.schedules_written == 0);
@@ -249,7 +256,7 @@ TEST_CASE("schedule_generation_marks_stale_what_it_stored_for_a_leg_it_now_refus
 
     CHECK(f.run().schedules_marked_stale == 0);
 
-    f.state(1, year{2027} / January / 15, year{2029} / January / 15, "1Y");
+    f.calendars.unreadable = false;
     CHECK(f.run().schedules_written == 1);
     CHECK_FALSE(f.stored_headers().front().is_stale);
 }
@@ -265,4 +272,23 @@ TEST_CASE("schedule_generation_of_a_trade_named_twice_generates_it_once", "[serv
     CHECK(result.dates_written == 4);
     CHECK(result.refusals.empty());
     CHECK(f.stored_dates().size() == 4);
+}
+
+TEST_CASE("schedule_generation_is_marked_stale_when_the_stated_schedule_changes", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2027} / January / 15, year{2029} / January / 15, "1Y");
+    f.state(2, year{2026} / February / 14, year{2026} / November / 14, "3M");
+    REQUIRE(f.run().schedules_written == 2);
+
+    f.state(1, year{2027} / January / 15, year{2030} / January / 15, "1Y");
+
+    auto headers = f.stored_headers();
+    REQUIRE(headers.size() == 2);
+    for (const auto& header : headers)
+        CHECK(header.is_stale == (header.owner_number == 1));
+    CHECK(f.stored_dates().size() == 7);
+
+    REQUIRE(f.run().schedules_written == 2);
+    for (const auto& header : f.stored_headers())
+        CHECK_FALSE(header.is_stale);
 }

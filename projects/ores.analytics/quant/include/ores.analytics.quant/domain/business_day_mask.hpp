@@ -103,6 +103,17 @@ public:
      */
     [[nodiscard]] static business_day_mask joint(std::span<const business_day_mask> members);
 
+    /**
+     * @brief The mask that holds @p words over @p horizon: the inverse of
+     * @c words, for a mask that crossed a wire or a store.
+     *
+     * @throws std::invalid_argument if @p horizon ends before it starts, if
+     * @p words is not the count of words the horizon needs, or if a bit past
+     * the last day of the horizon is set.
+     */
+    [[nodiscard]] static business_day_mask from_words(date_horizon horizon,
+                                                      std::vector<std::uint64_t> words);
+
     [[nodiscard]] date_horizon horizon() const noexcept {
         return horizon_;
     }

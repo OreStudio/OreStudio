@@ -61,6 +61,28 @@ task and name that file in the Command column.
 
 * Notes
 
+Observed on 2026-12-08, on a machine with a load average between 40 and 57
+from compile jobs of other work.
+
+- *The start.* A restart at 21:02:57 had its first large demand (1272
+  identifiers, 68 generators) at 21:06:03 and its first surface report at
+  21:14:27. The restart before it, at 20:29 on a quieter machine, had the same
+  demand at 20:31:00 and a surface that published again at 20:33:55. The loaded
+  start logged "No connection came free within the acquire timeout" 541 times;
+  the quiet start logged none.
+- *The stop of a node.* A stop or a start of one node takes the generator about
+  one minute on a quiet machine, and 98 s for a start under load. The HTTP
+  server closes a socket after 30 s. Under load a stop from the page of a latent
+  object outlived that limit: the journal has the stop request at 21:23:07, the
+  socket timeout at 21:23:36 and a second stop request at 21:23:57, which the
+  generator refused as already stopped. The page then showed a failure for a
+  stop that had landed. The second request is most likely the browser sending
+  the POST again after the closed connection; this was not confirmed.
+- *Scope.* Both are the same weakness: the generator reads its configuration
+  again, with many reads in parallel, for a change that concerns one node. The
+  acceptance below covers the start. Whether a stop must answer within the
+  limit, or answer at once and finish in the background, is to decide here.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

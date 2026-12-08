@@ -80,7 +80,9 @@ task and name that file in the Command column.
 | Dropped-tick warnings from the restart with the fix (21:03) to 21:21 | 0 | =journalctl= of the market data service since 21:03 | f5c51bfeae |
 | Latent surfaces that publish at 21:21, each with its vendor views and without the unserved contributor | 11 of 12 stated; the last sample of each is between 21:17 and 21:21 | A probe of =GET /api/synthetic/latent-market?kind=fx_vol_surface= | f5c51bfeae |
 | Feeds of the catalogue named =synthetic.latent…= | 0 | SQL on =ores_marketdata_feeds_tbl= | 93c4cff77b |
-| Tests of the generator API | 1192 of 1192 cases pass | =./compass.sh build test_ores.synthetic.api.tests -j6= | f5c51bfeae |
+| Tests of the generator API | 1192 of 1192 cases pass | =./compass.sh build test_ores.synthetic.api.tests -j6= | bcfdf39139 |
+| Harness spec of the latent market, with the surfaces running, under load | 7 of 8 pass; the case that stops and starts a node fails | =npm run harness -- -- latent-market.spec.ts= in =projects/ores.web= | f5c51bfeae |
+| Dropped-tick warnings from the restart with the fix (21:03) to 21:31 | 0 | =journalctl= of the market data service since 21:03 | f5c51bfeae |
 
 * Notes
 
@@ -93,6 +95,12 @@ task and name that file in the Command column.
   (load average 57), the generator logged 541 acquire timeouts of its
   connection pool, and no surface published in that time. The figures above
   are from the second watch.
+- The harness case that stops and starts a node failed under load: the stop
+  took the generator longer than the 30 s the HTTP server gives a socket, the
+  request went a second time and met a node already stopped. The stop had
+  landed; the surface was started again from its page. The fix of this task
+  does not touch that path. The detail is on the task Start the feeds of the
+  generator within the pool of connections.
 - The full check gate was not run, by instruction. The gates above are the
   relevant ones.
 
@@ -117,7 +125,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =series_uris_= and =nats_subject_= look unused | fx_vol_surface_feed.cpp | Declined | Both answer the common feed interface, =series_uris()= and =nats_subject()=. |
+| 2 | The served check is written twice | fx_vol_surface_feed.cpp | Accepted | One private =serves= that the tick and the sample call. |
+| 3 | The check costs contributors times adapters each tick | fx_vol_surface_feed.cpp | Declined | A surface has four contributors and a few adapters. |
+| 4 | No case detaches the one adapter of a contributor | feeds_fx_vol_surface_feed_tests.cpp | Accepted | The test detaches the adapter: no point is sent and the sample has no view. |
+| 5 | Run the whole harness spec again before the merge | harness | Accepted | Result in the Measurements. |
 
 * Result
 

@@ -101,6 +101,8 @@ await step('Sign in as the tenant administrator, acting in the UK party', async 
     return `signed in; ${parties.length} parties, acting in ${PARTY}`;
 });
 
+if (!party) { console.log('\nThe sign-in failed, and every later step needs it.'); await browser.close(); process.exit(1); }
+
 await step('List the party\'s set on its Market approvals tab', async () => {
     const stated = await partySet(party.id);
     expect(stated.length > 15, `the party states ${stated.length} types, and the step needs more than one page`);
@@ -149,6 +151,23 @@ await step('Read a book\'s set beside the set it inherits', async () => {
     await page.screenshot({ path: `${out}/04-book-set.png`, fullPage: true });
     return `book ${book.name} carries ${start.length} of the ${inherited.length} types it inherits; pager ${pager}`;
 });
+
+if (!book) { console.log('\nNo book fits, and every later step needs one.'); await browser.close(); process.exit(1); }
+
+// Puts the book's set back through the editor when a failed step left it changed, so a failed run
+// can be run again on the same database.
+async function restore() {
+    const now = await bookSet(book.id);
+    if (same(now, start)) return false;
+    const panel = await edit(page, book.id);
+    const state = panel.getByLabel('The set it states');
+    if (await state.inputValue() !== 'set') await state.selectOption('set');
+    for (const code of start.filter((c) => !now.includes(c))) await (await find(page, panel, code)).getByRole('button', { name: 'Add' }).click();
+    for (const code of now.filter((c) => !start.includes(c))) await (await find(page, panel, code)).getByRole('button', { name: 'Remove' }).click();
+    const answer = await save(panel);
+    expect(answer === 'saved', `the restore was refused: ${answer}`);
+    return true;
+}
 
 await step('Delete a type from the book\'s set', async () => {
     const panel = await edit(page, book.id);
@@ -200,6 +219,7 @@ await step('Amend the set against a stale copy', async () => {
     const now = await bookSet(book.id);
     const refused = late !== 'saved';
     // Either answer keeps the first person's change: a refusal that says the set moved, or a save of the one row the second person changed.
+    // The step fails on a lost change and on nothing else. Whether the stale editor must be warned is an open capture, and this step does not judge it.
     expect(!now.includes(dropped), `the stale save put ${dropped} back: the book carries ${now}`);
     expect(refused ? now.includes(second) : !now.includes(second), `the stale save answered "${late}" and the book carries ${now}`);
     return refused ? `the stale save was refused: ${late}` : `the stale save wrote its one change beside the first: the book carries ${now.join(', ')}`;
@@ -252,11 +272,12 @@ await step('A party the session does not act in says its set is not read here', 
 });
 
 await step('The tenant is as the scenario found it', async () => {
+    const restored = results.some((r) => r[1] === 'FAIL') && await restore();
     const now = await bookSet(book.id);
     expect(same(now, start), `the book carries ${now}, and it started with ${start}`);
     const sets = await approvalsOf(book.id);
     expect(same([...sets.inherited_product_types].sort(), inherited), 'the inherited set moved');
-    return `book ${book.name} carries its ${start.length} types`;
+    return `book ${book.name} carries its ${start.length} types${restored ? ', put back after a failed step' : ''}`;
 });
 
 await browser.close();

@@ -13,8 +13,9 @@ too.
 Usage: screen_sign_off.py <screen> [results.json] [--checklist <path>]
 <screen> is the describe title the harness gives the screen, "record currencies"
 or "classification calendar-type"; the kind alone also matches. A panel of a
-record page is named by its own describe title, "the party approvals tab". Prints the org
-sheet the sign off recipe records beside the task.
+record page is named by its own describe title, "the party approvals tab", and
+its checks count when their titles carry the rule in brackets, "[RS-PAGE-07]".
+Prints the org sheet the sign off recipe records beside the task.
 """
 import argparse
 import json

@@ -146,6 +146,7 @@ PASS. a staged removal was discarded, and the set is unchanged
 - In the second tab, the editor still open, remove =BondFuture= and click *Save*.
 - The second save writes its one change and keeps the first: after a reload the book carries nine types, with neither =Bond= nor =BondFuture=. The second tab did not put =Bond= back.
 - Note for the sheet: the second tab drew =Bond= as carried until it was reloaded, and its save said nothing about the change made beside it.
+- This step passes when no change is lost. It does not judge the missing warning: that is the capture /A stale approval editor saves with no warning/, and a pass here is no proof that the behaviour is the right one.
 
 *** Result
 

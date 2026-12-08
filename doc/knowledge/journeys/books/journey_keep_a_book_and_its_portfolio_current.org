@@ -1,0 +1,257 @@
+:PROPERTIES:
+:ID: 0B43A725-78D4-4DF5-939E-02013B49B232
+:END:
+#+title: User Journey: Keep a book and its portfolio current
+#+description: A reference data administrator finds a book or a portfolio of the party from the Reference data menu, reads its page, and corrects, adds or closes it on the standard record screens.
+#+type: user_journey
+#+level: cross
+#+filetags: :knowledge:user_journey:refdata:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+startup: inlineimages
+
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A reference data administrator finds a book or a portfolio of the party from the Reference data menu, reads its page, and corrects, adds or closes it on the standard record screens.
+
+A user journey describes what one person is trying to do, before anything is
+built. It is a design document that outlives any sprint, so it names the
+screens, the entity fields each screen shows, and the operations and messages
+each step needs.
+
+* Goal
+
+"I want to find any book or portfolio of this party from the menu, read what it
+is, and put right what is wrong with it." The journey is done when the person
+has reached the record with no address typed, the record reads correctly, and
+its history shows who changed it and why.
+
+* Actor and trigger
+
+The actor is the reference data administrator: an account that holds
+=refdata::books:read=, and =refdata::books:write= for the steps that change a
+record. The trigger is a question about one book or portfolio: what a book may
+carry, which portfolio holds it, who changed its status, or a wrong value found
+on a trade, a run or a report. The journey starts at *Books* or *Portfolios* in
+Reference data, or at a link from any screen that names a book, and ends when
+the person leaves the record.
+
+The journey is the record's view. [[id:FABEE7BA-8FDF-4C5F-AA9C-5510B4C8B44C][Shape the book structure]] is the walk's view: it
+takes a person through the portfolio, the book, its classification and its
+rights in one sitting. The two meet at three places. The Books list and the
+Portfolios list offer the walk under /Workflows/. The walk returns to the list
+it started from. And both write the same book and the same portfolio through
+the same operations, so a change made in one shows in the other.
+
+* Steps
+
+1. *Find the book.* The person opens *Reference data*, then *Books*. The system
+   lists the books of the party the session acts in: name, portfolio, status,
+   regulatory type, purpose and functional currency. The person searches by
+   name, narrows by status, sorts, and pages. A row opens the book's page.
+2. *Find the portfolio.* The person opens *Reference data*, then *Portfolios*.
+   The system lists the portfolios of the party: name, parent portfolio,
+   purpose, aggregation currency, status, and whether it is virtual. The person
+   searches, sorts and pages. A row opens the portfolio's page.
+3. *Read the book.* The page shows the book's own fields on *Details*: the
+   portfolio as a link, the description, the functional currency, the GL
+   account reference, the cost centre, the owner unit, the status, the three
+   classification axes, the rates centre and the sweepable flag. Under them it
+   shows what the book reads from its portfolio and does not copy: the
+   aggregation currency and the sandbox. *Product types* holds the set the book
+   carries. *History* holds the versions.
+4. *Read the portfolio.* The page shows the portfolio's own fields on
+   *Details*: the parent portfolio as a link, the description, the purpose, the
+   aggregation currency, the owner unit, the status, the virtual flag and the
+   sandbox. *Books* lists the books directly under it. *Portfolios* lists the
+   portfolios directly under it. *History* holds the versions.
+5. *Correct the book.* The person presses /Edit/ on the page. The dialog holds
+   the fields of step 3 except the name, which is the key and is fixed. The
+   person picks a change reason. The system writes the book against the version
+   it read. It refuses a status the lifecycle does not allow from the current
+   one, and an owner unit outside the portfolio's ancestry, and the dialog
+   stays open with the server's words.
+6. *Correct the portfolio.* The person presses /Edit/ on the portfolio's page.
+   The dialog holds the fields of step 4 except the name. The system writes the
+   portfolio against the version it read.
+7. *Add a book or a portfolio.* The person presses /Add/ on the list, or /Add/
+   under the *Books* tab of a portfolio, where the portfolio is given. The
+   dialog asks for the name and the fields of the record. The system writes the
+   new record and opens its page. A person who wants to be led through the
+   portfolio, the classification and the rights starts /Shape the book
+   structure/ from /Workflows/ instead.
+8. *Close a book.* A book is not deleted. The person edits the status to the
+   closed one, and the book stays on the list with that status. See /Questions
+   for the owner/.
+9. *Check the history.* The person opens *History* on either page. The system
+   shows every version with the actor, the reason and the difference from the
+   version before, and offers /Revert/, which writes the old values as a new
+   version.
+10. *Leave.* The person goes back to the list, which keeps its search, its
+    order and its page.
+
+No step waits on the server after its reply, and the journey keeps no state of
+its own.
+
+* Four-eyes controls
+
+[[id:C5846977-529F-4E36-A9DB-EA48A7476E6F][Book types and the controls on each]] names the function that decides each
+change to a book. The rule holds for a change made here as it holds for one
+made in the walk: the write is the same. Nothing enforces it yet in either
+place, for the reason [[id:FABEE7BA-8FDF-4C5F-AA9C-5510B4C8B44C][Shape the book structure]] gives under /What is missing/: a
+request holds no pending change, and nothing applies one. This journey draws
+no waiting, decide or declined state. When the framework exists, the /Save/ of
+a gated change becomes /Propose/ on these screens too (RS-NAME-02 holds the
+verb).
+
+* Screens and wireframes
+
+Four screens, each one the record screen the standard already draws: a list and
+a page for the book, and a list and a page for the portfolio. The judgement of
+each step follows. A step the standard already draws is not a design decision,
+and a step no rule draws is what the prototype must settle.
+
+Judged on 2026-12-08 against the [[id:BD492939-118E-4B55-AE5B-300F7A1C3B41][Entity screen specification]] and the record
+screen standard, and against the book page the web draws today. Not yet signed
+off by the owner.
+
+| Step | Shape on the screen | Judgement |
+|------+---------------------+-----------|
+| 1 | A card in Reference data, then the record list: breadcrumb, one sentence, search, a status filter, the table, the pager | Standard: RS-LIST-01, RS-LIST-02, RS-LIST-04, RS-LIST-05, RS-LIST-09, RS-LIST-10, RS-LIST-16, RS-LIST-17. The list contract has no filter for the name or the status, so the search and the filter are server work: see /What is missing/ |
+| 1 | /Workflows/ at the right of the list header, holding /Shape the book structure/ | Standard: RS-LIST-03. The walk exists today as a card of its own; whether the card stays is question 5 |
+| 2 | The same list for the portfolio. The parent portfolio is a column and a link | Standard: the rules of step 1. No rule draws a hierarchy in a list: the list is flat, and the tree stays in the walk. That is question 1 |
+| 3 | The record page: breadcrumb, title, lead line, tabs held in the address | Standard: RS-PAGE-01, RS-PAGE-02, RS-PAGE-09. The page the web draws today has no tabs and no lead line, so it changes |
+| 3 | *Details* in a grid, a classification as its label, a link for the portfolio and the owner unit, then the last-changed line | Standard: RS-PAGE-05 to RS-PAGE-08, RS-PAGE-10 |
+| 3 | What the book reads from its portfolio, shown on the book's page | No rule draws a value read from a parent. The walk draws it as a panel; the prototype must settle whether the page repeats it or the link to the portfolio is enough |
+| 3 | *Product types* as a tab | Standard: RS-PAGE-09 names a tab per related plural. Today the set is a panel under the facts. The panel's six gaps are captures and stay out of this story |
+| 4 | The portfolio's page, with *Books* and *Portfolios* as tabs of parts | Standard: RS-RELATED-04 to RS-RELATED-06 for the books. A child portfolio is the same kind as its parent, and no rule draws a record's children of its own kind: the prototype must settle it |
+| 4 | Who may see the portfolio | Not drawn. The rights belong to the Access group, and the story leaves them out. The page links to the walk's rights step until that group has its screen |
+| 5, 6 | /Edit/ on the page header, the record dialog, a reason, the version claimed, the refusal under the field or in the dialog | Standard: RS-PAGE-03, RS-PAGE-04, RS-WRITE-20 to RS-WRITE-24, RS-WRITE-31, RS-WRITE-05. That a book is written outside the walk is new: question 2 |
+| 7 | /Add/ on the list and under the *Books* tab, the record dialog, then the new record's page | Standard: RS-LIST-03, RS-WRITE-17 to RS-WRITE-19, RS-RELATED-06. A new book has a required portfolio, so the dialog's portfolio field is a select (RS-WRITE-01) |
+| 8 | No /Delete/. The closed status is a value of the status field | The standard draws /Delete/ on a record (RS-WRITE-25 to RS-WRITE-30). Leaving it out is an exception the standard must name (RS-EXCEPT-01): question 3 |
+| 9 | *History* as the last tab, with the timeline and /Revert/ | Standard: RS-PAGE-09 |
+| 10 | The list's search, order and page live in the address | Standard: RS-LIST-20 |
+
+#+caption: The Books list in Reference data, with the walk under Workflows.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/journeys/books/wireframe_keep_a_book_and_its_portfolio_current_list.png]]
+
+The figure is generated from =wireframe_keep_a_book_and_its_portfolio_current_list.puml=
+beside this file, with =plantuml -tpng <file>.puml=.
+
+#+caption: The page of one portfolio, with the books under it as a tab.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/journeys/books/wireframe_keep_a_book_and_its_portfolio_current_portfolio.png]]
+
+The figure is generated from =wireframe_keep_a_book_and_its_portfolio_current_portfolio.puml=
+beside this file, with =plantuml -tpng <file>.puml=.
+
+* Questions for the owner
+
+Five decisions the journey cannot make. Each carries the answer this page
+assumes, so the prototype can start, and each is open until the owner rules.
+
+1. *Two flat lists, or one tree?* Assumed: two lists, Books and Portfolios,
+   as the standard draws every other record, with the hierarchy read from the
+   parent column and the tabs of the portfolio's page. The tree stays in the
+   walk. The other answer is one screen that draws the tree, which no rule of
+   the standard draws.
+2. *May a person write a book outside the walk?* Assumed: yes, /Add/ and /Edit/
+   are the standard dialogs, and the walk stays for the person who wants to be
+   led. The cost is two paths to one write, and both must take the second
+   person's approval when it exists. The other answer is read-only pages whose
+   /Edit/ opens the walk at the book.
+3. *Is a book or a portfolio ever deleted?* Assumed: no. A book closes by its
+   status and keeps its trades and its history, and the pages draw no /Delete/.
+   The server holds a delete operation for both records, and nothing on the
+   screen uses it.
+4. *Whose books does the list show?* Assumed: the books of the party the
+   session acts in, as the approvals do. The other answer is every book of the
+   tenant with the party as a column.
+5. *Does the card /Shape the book structure/ stay in Reference data?* Assumed:
+   no. The walk moves under /Workflows/ on the two lists, and the cards are
+   Books and Portfolios.
+
+* Prototype
+
+None yet. The task [[id:0B6C58A3-2E5F-40AA-A596-D94D0BA431B6][Prototype the books and portfolios screens]] draws one under
+=doc/prototypes/books/=. The prototype of the walk,
+=doc/prototypes/books/shape-the-book-structure/=, draws the tree and the forms
+and not the record screens.
+
+* Entities composed
+
+#+ATTR_HTML: :class hug-leading
+| Entity | What it contributes | Model |
+|--------+---------------------+-------|
+| =book= | The Books list, the book's page, its dialog and its history | [[id:5A63B4D1-0F55-468B-B734-A5DC37B26DC4][ores.refdata.book]] |
+| =portfolio= | The Portfolios list, the portfolio's page, its dialog and its history, and the values a book reads from it | [[id:282C87C1-11E1-42F0-BEE6-D6983A5F836B][ores.refdata.portfolio]] |
+| =business_unit= | The owner unit of each record, as a link and as a select | [[id:ADC87ED3-153E-4FD9-BB87-DC9E184DA315][ores.refdata.business_unit]] |
+| =book_status= | The status column, the filter and the select | [[id:7D4A2C19-E8B1-4F3A-9C6D-1A5E8B2F7D03][ores.refdata.book_status]] |
+| =regulatory_book_type= | The regulatory type column and select | [[id:03728847-1C53-4B1D-AFB1-E83B2C3F3E14][ores.refdata.regulatory_book_type]] |
+| =book_purpose_type= | The purpose column and select of a book | [[id:F2DD5F1F-759C-44E3-8BBD-EB451494E9A0][ores.refdata.book_purpose_type]] |
+| =ledger_feed_type= | The ledger feed select | [[id:3C284FE3-1DFC-46BA-A242-33F9A9A634C1][ores.refdata.ledger_feed_type]] |
+| =purpose_type= | The purpose column and select of a portfolio | [[id:770F93B6-4363-413A-B923-3BC399125957][ores.refdata.purpose_type]] |
+
+* Operations and messages
+
+The subject column is what the service answers. The last column is what the
+web can reach today over HTTP, read from the route inventory on 2026-12-08.
+
+#+ATTR_HTML: :class hug-leading
+| Step | Operation | Subject | Service | Over HTTP |
+|------+-----------+---------+---------+-----------|
+| Find the book | One page of books, ordered | =refdata.v1.books.list= | exists | missing: only =GET /api/books/tree= answers, with every book in one reply |
+| Find the book | Search by name, narrow by status | =refdata.v1.books.list= | missing: the filter holds the portfolio and ids only | missing |
+| Find the portfolio | One page of portfolios, ordered | =refdata.v1.portfolios.list= | exists | missing: the tree only |
+| Find the portfolio | Search by name | =refdata.v1.portfolios.list= | not checked | missing |
+| Read the book | One book with its portfolio | =refdata.v1.books.get= | exists | exists: =GET /api/books/{id}= |
+| Read the book | The product types it carries | the approvals chain | exists | exists: =GET /api/books/{id}/product-approvals= |
+| Read the portfolio | One portfolio | =refdata.v1.portfolios.get= | exists | missing: no route reads one portfolio |
+| Read the portfolio | The books directly under it | =refdata.v1.books.list_by_parent_portfolio_id= | exists | missing |
+| Read the portfolio | The portfolios directly under it | =refdata.v1.portfolios.list= | not checked: whether the filter holds the parent | missing |
+| Correct, add | Fill the selects | the pick lists | exists | exists: =GET /api/books/pick-lists= |
+| Correct, add | Offer the change reasons | =dq.v1.change_reasons.list= | exists | exists, as the walk uses it |
+| Correct, add the book | Write the book against its version | =refdata.v1.books.put= | exists | exists: =PUT /api/books/books= |
+| Correct, add the portfolio | Write the portfolio against its version | =refdata.v1.portfolios.put= | exists | exists: =PUT /api/books/portfolios= |
+| Correct the book | Refuse a status the lifecycle forbids, and an owner unit outside the ancestry | typed =result.code= on =refdata.v1.books.put= | exists | exists |
+| Close a book | Refuse a close while activity is open | no subject | missing, as the walk's page records | missing |
+| Check the history | Every version with its difference | =refdata.v1.history.get= (=ores.refdata.book=, =ores.refdata.portfolio=) | exists: both register a history provider | exists: =GET /api/history= |
+| Revert | Write the old values as a new version | =refdata.v1.books.put=, =refdata.v1.portfolios.put= | exists | exists |
+
+* What is missing
+
+Four items, all server work for the build task, and none is a design decision.
+
+1. *No route answers one page of books or of portfolios.* The service lists
+   both with an offset, a limit, an order and a total. The web reaches only the
+   tree, which holds every portfolio and every book in one reply. A list that
+   reads the tree and pages it in the browser breaks RS-LIST-16.
+2. *The book list cannot be searched or narrowed.* The filter of
+   =refdata.v1.books.list= holds the parent portfolio and lists of ids. It has
+   no field for the name or the status, so the search box and the status filter
+   of step 1 have nothing to send. RS-LIST-07 says what a list does until the
+   contract has the filter.
+3. *No route reads one portfolio, or the books under one.* The service answers
+   both. The portfolio's page and its *Books* tab need the two routes.
+4. *Nothing refuses the close of a book with open activity.* The walk's page
+   records it and the reason. A close made from the record dialog has the same
+   gap, and this journey adds no claim that it is refused.
+
+Not checked: what the portfolio list's filter holds, and whether the list
+contracts order by a name that lives on another record, such as the portfolio's
+name on the Books list.
+
+* Related journeys
+
+- [[id:FABEE7BA-8FDF-4C5F-AA9C-5510B4C8B44C][Shape the book structure]] — the walk that leads a person through one book, and that these lists offer under Workflows
+- [[id:AEA0BD34-1114-41C2-874D-84501B2C40CE][Approve what a party and its books may trade]] — the set the book's Product types tab carries
+- [[id:55A8F48F-0072-4DD6-98FC-0BAB62C7DA43][Keep a party's details current]] — the same record screens for the party whose books these are
+
+* Related knowledge
+
+- [[id:BD492939-118E-4B55-AE5B-300F7A1C3B41][Entity screen specification]] — what a list, a page and a dialog draw
+- [[id:C5846977-529F-4E36-A9DB-EA48A7476E6F][Book types and the controls on each]] — who decides each change to a book
+
+* See also
+
+- [[id:CFC0CD71-5E31-46F4-B606-AB1CCEDA7499][Books and portfolios prototypes]]
+- [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]]

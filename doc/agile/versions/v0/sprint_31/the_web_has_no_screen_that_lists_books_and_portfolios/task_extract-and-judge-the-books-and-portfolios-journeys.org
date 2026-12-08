@@ -26,11 +26,11 @@ The journeys of a person who finds, reads and changes a book and a portfolio fro
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,22 @@ The journeys of a person who finds, reads and changes a book and a portfolio fro
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read what exists first. One journey and one prototype cover books, /Shape the
+book structure/, and both are the walk that writes one book. Neither draws a
+list, a portfolio's page or the book's page as a record.
+
+So the new journey is the record's view of the same two records, and it is
+modelled on /Keep a party's details current/. It is one journey over four
+screens and not a journey per screen, because a person who looks for a book
+moves between the book and its portfolio in one sitting.
+
+Each step was walked against the record screen standard. A step the standard
+draws is not a decision. Three steps have no rule, and five choices are the
+owner's; the page lists them with the answer it assumes.
+
+The operations were read from the generated protocol and the route inventory,
+not from the walk's page, because the walk's page counts what the service
+answers and the screens need what the web can reach.
 
 * Measurements
 
@@ -57,9 +70,24 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The journey, judged step by step | 1 document, 10 steps, 14 judged rows, 2 wireframes | written by hand, =plantuml -tpng= | the commit that adds it |
+| Questions for the owner | 5 | the journey's own section | the commit that adds it |
+| Server gaps found | 4, and 2 lines not checked | =book_protocol.ts=, =http_route_inventory.org= | =7388a9d60c= |
 
 * Notes
+
+- The journey is [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]], under
+  =doc/knowledge/journeys/books/=, and the group page lists it beside the walk.
+- The judgement table sits under /* Screens and wireframes*/, one row per shape,
+  with the rule identifier or the fact that no rule draws it.
+- Three shapes have no rule: a value a book reads from its portfolio, a
+  record's children of its own kind, and a list of a hierarchy.
+- An earlier note of this session said the server has no delete and no history
+  for a book or a portfolio. That was wrong. The service holds both for both
+  records, and =GET /api/history= serves the history. What the web cannot reach
+  is a page of either list and one portfolio.
+- The wireframes were rendered and read back: the Books list and the page of
+  one portfolio.
 
 * Test Scenarios
 
@@ -85,3 +113,10 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Done. The journey is written and judged, and it names what the server answers
+and what is missing for each step.
+
+Not signed off: the journey's five questions wait on the owner, and each
+carries the answer the page assumes. The prototype task starts from those
+answers and changes with the owner's ruling.

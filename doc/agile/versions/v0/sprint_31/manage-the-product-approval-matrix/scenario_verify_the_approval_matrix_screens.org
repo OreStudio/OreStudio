@@ -33,11 +33,11 @@ The session did the following. Confirm the system is in this state before you st
 | Parent story  | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]]   |
 | Target screen | Reference data → Parties → a party → Market approvals, and Reference data → Books → a book → Product types, under =http://localhost:20801/refdata/= |
 | Clients       |                                          |
-| State         | PENDING                               |
+| State         | PASSED                                |
 
 A set is a list of links and not a record of its own, so the six acts of a record scenario read here as follows: /list/ is the party's set, /read/ is one type's page and the book's set beside the set it inherits, /create/ and /delete/ are a type added to and removed from a set, /amend with a stale version/ is a save from an editor opened before another save, and /the refusal/ is a drop the database refuses.
 
-The agent's run is =evidence/scenario_runner.mjs=, which drives Chromium at 1400 px through the same steps; its output is =evidence/scenario_run_2026-12-08.log=. The results below are the agent's. The owner's run decides the state.
+The agent's run is =evidence/scenario_runner.mjs=, which drives Chromium at 1400 px through the same steps; its output is =evidence/scenario_run_2026-12-08.log=. The result under each step is the agent's. The owner ran the scenario by hand on 2026-12-08 and passed it, and that run decides the state.
 
 * Steps
 
@@ -218,8 +218,8 @@ PASS. book Liquidity Buffer Bonds carries its 11 types
 
 | Field         | Value |
 |---------------+-------|
-| Status        | PENDING: the agent's run passed 12 of 12 steps; the owner's run decides |
-| Completed at  | 2026-12-08 00:45 (agent) |
+| Status        | PASSED: the owner ran the scenario by hand on 2026-12-08 and passed it; the agent's run passed 12 of 12 steps |
+| Completed at  | 2026-12-08 00:45 (agent); 2026-12-08 (owner) |
 | Branch        | feature/test-the-approval-matrix-screens |
 | Commit        | ccd9fe26b4 |
 | Worktree      | jolly_knuth |
@@ -228,3 +228,4 @@ PASS. book Liquidity Buffer Bonds carries its 11 types
 
 - The runner reads the tenant through the same addresses the screens read, so it checks the rows the database holds after each save and not only the words on the screen.
 - The server closes a connection that stood idle for thirty seconds. The runner's own reads go through one client, and a read that reused such a connection lost it twice in the first runs; the runner sends such a read again, as a browser does. The screens were not affected.
+- The owner's run found two things the agent's run did not. Step 4 named a Books card that Reference data does not have; the step now gives the book's address, and the missing screen is the capture /The web has no screen that lists books and portfolios/. The book's panel said yes in two ways, a badge and plain text; PR 5523 draws both as the badge.

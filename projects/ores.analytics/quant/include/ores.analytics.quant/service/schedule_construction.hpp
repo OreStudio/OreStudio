@@ -379,6 +379,9 @@ struct stated_date_columns final {
  * leg keeps duplicates. A leg whose convention is unadjusted keeps its days,
  * which is QuantLib's @c Schedule from a list of dates.
  *
+ * The dates of a leg may be stated in any order, as in ORE: no order is
+ * refused, and the answer is in ascending order.
+ *
  * Such a schedule states no period as regular or irregular, so there is no
  * column of flags.
  *
@@ -443,7 +446,9 @@ construct_schedules_from_dates(const stated_date_columns& legs,
  * is.
  *
  * The columns are those of @c construct_schedules. The dates of a leg are in
- * order.
+ * order. QuantLib holds one flag for each period; here the flag of a period
+ * stands at the date the period starts from, and the flag at the last date
+ * of a leg states nothing and is written @c true.
  *
  * @param truncation One date per leg.
  * @return The count of dates that remain, at the front of @p dates.

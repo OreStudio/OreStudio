@@ -96,9 +96,12 @@ task and name that file in the Command column.
   count business days of a month and are not weekday rules; no rate or FX
   sample in this tree states them. The mapping in trading refuses each of
   these by its name. The credit rules stay out, as the story states.
-- /One refusal is stricter than QuantLib./ QuantLib checks only that a stub of
-  a third Wednesday rule is a third Wednesday. The engine also keeps its check
-  that the stub is inside the leg.
+- /Two refusals are stricter than QuantLib./ QuantLib checks only that a stub
+  of a third Wednesday rule is a third Wednesday; the engine also keeps its
+  check that the stub is inside the leg. QuantLib accepts a weekday rule with
+  a tenor of days or weeks and then answers dates that repeat and that are
+  out of order, because several candidates of one month move to one
+  Wednesday; the engine refuses such a leg.
 - /Japan./ The weekend calendar stays. Case 27 passes on it with the dates
   QuantLib states, as case 3 does. The dates of both cases are ends of March
   and of September and one day in June. The Japan calendar in QuantLib has no
@@ -131,7 +134,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =rule != backward= reads as forward only because the zero rule returns first | =unadjusted_dates.hpp= | Accept | A named helper, =counts_on=, states it. |
+| 2 | Test the duplicate and out-of-order outcome of a Wednesday move | =unadjusted_dates.hpp= | Accept, as a refusal | A tenor of months keeps one candidate a month, so only the end can be met, and that case had a test. A tenor of days or weeks gives dates that repeat; the engine now refuses it. |
+| 3 | State how the regular flags map to QuantLib's per-period array | =schedule_construction.hpp= | Accept | Stated on both truncation functions; the tests compare whole flag vectors. |
+| 4 | State that stated dates may come in any order | =schedule_construction.hpp= | Accept | One sentence in the comment. |
+| 5 | Run the sanitizer build before merge | | Accept in part | The sanitizer preset is not built in this tree. A program of 20,000 random batches through the new functions ran clean under the address and undefined-behaviour sanitizers, on buffers of exact size. |
 
 * Result
 

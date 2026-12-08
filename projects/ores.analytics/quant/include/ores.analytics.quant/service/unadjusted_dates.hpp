@@ -88,6 +88,13 @@ namespace detail {
            rule == domain::date_generation_rule::last_wednesday;
 }
 
+/// Whether @p rule counts its dates on from the effective date. Every rule
+/// but the backward one does: the rules that name a weekday generate as the
+/// forward rule, and the zero rule generates no date to count.
+[[nodiscard]] constexpr bool counts_on(domain::date_generation_rule rule) noexcept {
+    return rule != domain::date_generation_rule::backward;
+}
+
 /// The Wednesday that @p rule names, in the month of @p date.
 [[nodiscard]] inline std::chrono::sys_days wednesday_of(domain::date_generation_rule rule,
                                                         std::chrono::sys_days date) noexcept {
@@ -183,7 +190,7 @@ struct leg_rules final {
 
     /// The date the candidates are counted from.
     [[nodiscard]] std::chrono::sys_days seed() const noexcept {
-        if (rule != domain::date_generation_rule::backward)
+        if (counts_on(rule))
             return first_date != no_date ? first_date : effective;
         return next_to_last_date != no_date ? next_to_last_date : termination;
     }
@@ -248,6 +255,12 @@ inline void check_schedule_rules(const schedule_rule_columns& legs) {
         const bool third_wednesday = rules.rule == date_generation_rule::third_wednesday;
         if (names_a_weekday(rules.rule) && rules.end_of_month)
             refuse_leg(leg, "a rule that names a weekday keeps no month end");
+        // QuantLib accepts a shorter tenor and then answers dates that
+        // repeat and that are out of order, because two candidates of one
+        // month move to one Wednesday.
+        if (names_a_weekday(rules.rule) && tenor.unit != domain::period_unit::month &&
+            tenor.unit != domain::period_unit::year)
+            refuse_leg(leg, "a rule that names a weekday needs a tenor of months or years");
         if (rules.first_date != no_date) {
             if (zero)
                 refuse_leg(leg, "a zero rule takes no first date");
@@ -301,7 +314,7 @@ void generate_leg(const leg_rules& leg, Adjust&& adjust, Emit&& emit) {
         return;
     }
 
-    const bool forward = leg.rule != date_generation_rule::backward;
+    const bool forward = counts_on(leg.rule);
     const int direction = forward ? 1 : -1;
     const auto start = forward ? leg.effective : leg.termination;
     const auto finish = forward ? leg.termination : leg.effective;
@@ -428,9 +441,9 @@ void generate_leg(const leg_rules& leg, Adjust&& adjust, Emit&& emit) {
  * tenor has no unit, a negative length or more than @c max_tenor_multiplier
  * units, its rule is not one of the enumeration, a stub is outside the leg
  * or stated on a zero rule, or a rule that names a weekday keeps a month
- * end, states a stub that is not a third Wednesday, or is the last
- * Wednesday rule with a stub. Every leg is checked before any date is
- * written, so a refused batch writes nothing.
+ * end, has a tenor counted in days or weeks, states a stub that is not a third Wednesday, or is the
+ * last Wednesday rule with a stub. Every leg is checked before any date is written, so a refused
+ * batch writes nothing.
  */
 template <std::bidirectional_iterator Dates, std::output_iterator<std::size_t> Ends>
     requires std::indirectly_writable<Dates, std::chrono::sys_days> && std::permutable<Dates>

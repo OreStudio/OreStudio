@@ -1025,12 +1025,12 @@ struct schedule_truncation_columns final {
         return result;
     }
 
-    /// Whether the first and the last period of one leg are regular.
-    [[nodiscard]] bool first_is_regular(std::size_t i) const {
-        return flags[i == 0 ? 0 : ends[i - 1]];
-    }
-    [[nodiscard]] bool last_is_regular(std::size_t i) const {
-        return flags[ends[i] - 2];
+    /// The flags of one leg as QuantLib holds them: one for each period.
+    [[nodiscard]] std::vector<bool> periods(std::size_t i) const {
+        std::vector<bool> result;
+        for (auto at = i == 0 ? 0 : ends[i - 1]; at + 1 < ends[i]; ++at)
+            result.push_back(flags[at]);
+        return result;
     }
 };
 
@@ -1059,9 +1059,10 @@ TEST_CASE("a schedule is ended at a truncation date", "[schedule_construction]")
     auto between_dates = on_a_date;
     between_dates.push_back(year{2014} / January / 1);
     CHECK(columns.leg(0) == between_dates);
-    CHECK_FALSE(columns.last_is_regular(0));
+    CHECK(columns.periods(0) ==
+          std::vector<bool>{true, true, true, true, true, true, true, true, false});
     CHECK(columns.leg(1) == on_a_date);
-    CHECK(columns.last_is_regular(1));
+    CHECK(columns.periods(1) == std::vector<bool>{true, true, true, true, true, true, true, true});
 }
 
 // QuantLib case 27, testTruncation: after.
@@ -1096,9 +1097,13 @@ TEST_CASE("a schedule is started at a truncation date", "[schedule_construction]
                                                        year{2020} / March / 31,
                                                        year{2020} / June / 15};
     CHECK(columns.leg(0) == between_dates);
-    CHECK_FALSE(columns.first_is_regular(0));
+    // The schedule the case starts from ends on a short period.
+    CHECK(
+        columns.periods(0) ==
+        std::vector<bool>{
+            false, true, true, true, true, true, true, true, true, true, true, true, true, false});
     CHECK(columns.leg(1) == on_a_date);
-    CHECK(columns.first_is_regular(1));
+    CHECK(columns.periods(1) == std::vector<bool>{true, true, true, false});
 }
 
 TEST_CASE("a truncation date outside a schedule leaves it or is refused",
@@ -1289,6 +1294,12 @@ TEST_CASE("a rule that names a weekday refuses what QuantLib refuses", "[schedul
         schedule_wednesday_leg(date_generation_rule::last_wednesday, year{2025} / July / 15);
     next_to_last.next_to_last_date = year{2025} / June / 25;
     CHECK_THROWS_AS(schedule_of(next_to_last), std::invalid_argument);
+
+    // Four weekly candidates of February would move to one Wednesday.
+    auto weekly =
+        schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / July / 15);
+    weekly.tenor = {period_unit::week, 1};
+    CHECK_THROWS_AS(schedule_of(weekly), std::invalid_argument);
 
     auto not_a_wednesday =
         schedule_wednesday_leg(date_generation_rule::third_wednesday, year{2025} / July / 15);

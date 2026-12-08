@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: 2B75E8E8-DFEB-4C1A-A741-D01C8EDA8819
+:END:
+#+title: Task: Call generate schedules over HTTP
+#+description: Give the generate-schedules request a caller, an HTTP route, and prove the generation on the trades of the environment.
+#+type: task
+#+level: s1
+#+filetags: :trading:schedule:http:generate-a-trades-schedule:sprint_31:v0:
+#+owner: marco
+#+branch: feature/call-generate-schedules-over-http
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person or a client can run the schedule generation for a batch of trades, and the result on real trades is measured.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The HTTP server serves POST /api/v1/trading/ops/generate_schedules, generated from the operation model.
+- The route is called for swap trades of the reference tenant on running services, and the dates written and the refusals by reason are recorded.
+- The missing shell token form for a list of identifiers is recorded on the backlog.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Swap trades and legs of the test tenant | 462 trades, 831 legs, 462 of them floating, over three parties of 154 trades each | a query over the swap legs of the environment database | working tree on b29a0c4638 |
+| First run, as the UK party, with all 462 trades, before the fix | 985 schedules and 27,011 dates written, 0 refusals, 25.2 s; period dates for all 831 legs, fixing dates for the 154 floating legs of the UK party only | =POST /api/v1/trading/ops/generate_schedules= on the running services | working tree on b29a0c4638 |
+| Run as the HK party, with all 462 trades, after the fix | 431 schedules, which is its 277 legs and 154 floating legs; 18,817 dates; 0 refusals; 14.6 s | same | working tree on b29a0c4638 |
+| Run as the US party, with all 462 trades, after the fix | 431 schedules; 14,127 dates; 0 refusals; 13.1 s | same | working tree on b29a0c4638 |
+| Stored after the three runs | 831 period schedules with 22,936 dates; 462 fixing schedules with 19,196 dates; none stale | a query over the generated schedule tables | working tree on b29a0c4638 |
+| Answer of the fixing-days function for the 462 floating legs | 462 legs =generated=, 19,196 days | =ores_trading_swap_fixing_days_fn= for the tenant and its swap trades | working tree on b29a0c4638 |
+| One USD LIBOR 6M leg, period from Monday 2027-03-08, two fixing days, calendar =London stock exchange= | fixing date Thursday 2027-03-04 | a query over the leg, its stated schedule and its generated dates | working tree on b29a0c4638 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Delivered in one pull request.
+
+- The operation model renders an HTTP route, and the HTTP server serves
+  =POST /api/v1/trading/ops/generate_schedules=.
+- A run keeps to the trades whose legs the caller can read. The first run on
+  the environment showed the defect this corrects: a session of one party
+  generated period dates for the trades of the two other parties of its
+  tenant. A leg is held by its party and a schedule by the tenant, and the
+  service read the stated schedules with no check on the trade.
+
+Acceptance:
+
+- The route is served, generated from the operation model: met.
+- The route is called on running services and the result recorded: met, see
+  Measurements. Every swap leg of the test tenant has period dates, and
+  every floating leg has fixing dates. No leg was refused.
+- The missing shell token form is on the backlog: met,
+  [[id:FDEA21C8-611E-4BE7-A5CF-B5E053042D25][A list of identifiers in a message has no shell token form]].
+
+Found and not corrected here:
+
+- The tables of stated and generated schedules are readable across the
+  parties of a tenant:
+  [[id:586AE08E-E14C-42F8-AE5B-2554044A4B1B][Stated and generated schedules are readable across the parties of a tenant]].
+- A run of 154 trades takes 13 to 15 s, which is about 90 ms a trade. The
+  task that holds the batch cost of a run owns this number.
+
+Not checked: the generated dates against ORE for the same trades; the web
+client; a request of the largest size, 1,000 trades.

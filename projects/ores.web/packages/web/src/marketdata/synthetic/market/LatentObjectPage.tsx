@@ -37,6 +37,10 @@ const FIELD = 'marketdata.health.latent.object';
 
 const TABS = ['dashboard', 'shape', 'messages', 'madeFrom'] as const;
 
+/**
+ * The hour the tiles draw. The generator keeps the changes of a grade for one
+ * hour, so a longer window would draw a first span it cannot know.
+ */
 const HOUR_MS = 3_600_000;
 
 type LatentCheck = LatentObject['checks'][number];
@@ -286,7 +290,7 @@ function HourStrip({
         >
             {spans.map((span) => (
                 <rect
-                    key={span.from}
+                    key={`${span.from}-${span.grade}`}
                     x={((span.from - first.from) / HOUR_MS) * 100}
                     width={((span.to - span.from) / HOUR_MS) * 100}
                     y="0"

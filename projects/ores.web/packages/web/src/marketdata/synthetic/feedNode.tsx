@@ -311,6 +311,12 @@ function Neighbours({
                     <tbody>
                         {rows.map((row) => {
                             const node = byName.get(row.name);
+                            // A neighbour that has its own page is stopped there. A vendor view
+                            // has none, so its surface's page stops it. A page of repair also
+                            // starts a neighbour that is stopped.
+                            const controlled =
+                                node !== undefined &&
+                                (node.kind === 'view' || (repair && node.state === 'stopped'));
                             return (
                                 <tr
                                     key={`${row.role}|${row.name}`}
@@ -328,12 +334,7 @@ function Neighbours({
                                         )}
                                     </td>
                                     <td className="py-1 text-right">
-                                        {/* A neighbour that has its own page is stopped there; a vendor view has none, so its surface's page stops it. A page of repair also starts a neighbour that is stopped. */}
-                                        {node !== undefined &&
-                                            (node.kind === 'view' ||
-                                                (repair && node.state === 'stopped')) && (
-                                                <NodeControl node={node} />
-                                            )}
+                                        {controlled && <NodeControl node={node} />}
                                     </td>
                                 </tr>
                             );

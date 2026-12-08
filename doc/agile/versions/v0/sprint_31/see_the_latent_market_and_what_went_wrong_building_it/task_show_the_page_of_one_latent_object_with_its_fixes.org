@@ -115,7 +115,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The hour of the tiles assumes the monitor keeps one hour of changes | LatentObjectPage.tsx | Accepted | The constant states the tie to the retention of the generator. |
+| 2 | An hour with no instant draws nothing, with no hint | LatentObjectPage.tsx | Declined | The read always states its instant; the empty case is a guard. |
+| 3 | The key of a span could collide after a later edit | LatentObjectPage.tsx | Accepted | The key holds the start and the grade. |
+| 4 | The match of a value by expiry needs a test of a plain label | latentObject.test.ts | Accepted | Test added for a label of one word. |
+| 5 | A long comment inside JSX | feedNode.tsx | Accepted | The condition has a name, with the comment above it. |
+| 6 | No live object was not green | harness | Declined | Stated as a limit; the system had no fault to read. |
+| 7 | Confirm that the repeated points of a view are a count | latent_checks.hpp | Confirmed | =stale= is a =std::size_t=. |
 
 * Result
 

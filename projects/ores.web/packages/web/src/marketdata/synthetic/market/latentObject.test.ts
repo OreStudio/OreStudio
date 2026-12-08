@@ -78,6 +78,14 @@ describe('the parts of an object a check fails on', () => {
         expect(failsOfValue('1Y ATM', parts)).toEqual([]);
     });
 
+    it('names a value with a label of one word by that label alone', () => {
+        const curve = failsByPart({
+            checks: [{ code: 'range', grade: 'red', reason: 'r', where: ['10Y'] }],
+        } as unknown as LatentObject);
+        expect(failsOfValue('10Y', curve).map((check) => check.code)).toEqual(['range']);
+        expect(failsOfValue('1Y', curve)).toEqual([]);
+    });
+
     it('leaves out a check that is green', () => {
         expect(parts.has('lseg')).toBe(false);
     });

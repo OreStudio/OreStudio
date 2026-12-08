@@ -8,7 +8,7 @@
 #+filetags: :marketdata:synthetic:sql:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/stop-building-a-market-for-the-system-party
-#+pr:
+#+pr: 5520
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5520][#5520]] | [agile] Trace the three open reads of the system tenant's market |
 
 * Review
 

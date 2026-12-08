@@ -1,0 +1,34 @@
+Running pgTAP tests against ores_dev_eager_maxwell@localhost:5432 as ores_eager_maxwell_test_dml_user
+-------------------------------------------------------------------
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Created tenant: test_provision_contract_a (id: 10c58bf0-9615-452d-9df5-a58128df4174)
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 1843 permissions
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 35 roles
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 1746 role-permission assignments
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Copied 4235 role-product type grants
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 144 row(s) from dataset ore.badge_definitions
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 187 row(s) from dataset ore.badge_mappings
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 6 row(s) from dataset ore.badge_severities
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant bootstrap: inserted 49 row(s) from dataset ore.code_domains
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Created WRLD business centre for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Created system party for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Seeded system settings for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Stated the door for tenant: test_provision_contract_a
+psql:iam_tenant_provision_contract_test.sql:63: NOTICE:  Tenant provisioning complete: test_provision_contract_a (id: 10c58bf0-9615-452d-9df5-a58128df4174)
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Created tenant: test_provision_contract_b (id: 10e9849b-db1a-4c89-b642-138a4140c7d4)
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 1843 permissions
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 35 roles
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 1746 role-permission assignments
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Copied 4235 role-product type grants
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 144 row(s) from dataset ore.badge_definitions
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 187 row(s) from dataset ore.badge_mappings
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 6 row(s) from dataset ore.badge_severities
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant bootstrap: inserted 49 row(s) from dataset ore.code_domains
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Created WRLD business centre for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Created system party for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Seeded system settings for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Stated the door for tenant: test_provision_contract_b
+psql:iam_tenant_provision_contract_test.sql:68: NOTICE:  Tenant provisioning complete: test_provision_contract_b (id: 10e9849b-db1a-4c89-b642-138a4140c7d4)
+iam_tenant_provision_contract_test.sql .. ok
+All tests successful.
+Files=1, Tests=5,  5 wallclock secs ( 0.01 usr  0.01 sys +  0.03 cusr  0.00 csys =  0.05 CPU)
+Result: PASS

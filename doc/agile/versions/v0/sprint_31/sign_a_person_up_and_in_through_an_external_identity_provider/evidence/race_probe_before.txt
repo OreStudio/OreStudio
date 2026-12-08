@@ -1,0 +1,23 @@
+Session A provisions race_probe_a_1796667814 and holds its transaction for 12s
+Session B provisions race_probe_b_1796667814 while A is still open
+--- session A: exit 0
+ffffffff-ffff-ffff-ffff-ffffffffffff
+provisioned c4b10eb0-6fa1-4f4f-a0ae-abc6cac4b0ba
+
+--- session B: exit 1
+ffffffff-ffff-ffff-ffff-ffffffffffff
+ERROR:  duplicate key value violates unique constraint "tenants_registration_default_tenant_uniq_idx"
+DETAIL:  Key (tenant_id)=(ffffffff-ffff-ffff-ffff-ffffffffffff) already exists.
+CONTEXT:  SQL statement "insert into ores_iam_tenants_tbl (
+        id, tenant_id, version, code, name, type, description, hostname, status,
+        is_registration_default, modified_by, performed_by, change_reason_code,
+        change_commentary
+    ) values (
+        v_tenant.id, v_tenant.tenant_id, v_tenant.version, v_tenant.code,
+        v_tenant.name, v_tenant.type, v_tenant.description, v_tenant.hostname,
+        v_tenant.status, true, v_actor, v_actor, 'system.update',
+        'Receives the registrations this deployment admits')"
+PL/pgSQL function ores_iam_tenants_nominate_registration_default_fn(uuid) line 39 at SQL statement
+SQL statement "SELECT ores_iam_tenants_nominate_registration_default_fn(tenant_id)"
+PL/pgSQL function ores_iam_provision_tenant_fn(text,text,text,text,text,text) line 340 at PERFORM
+RESULT: a provision failed.

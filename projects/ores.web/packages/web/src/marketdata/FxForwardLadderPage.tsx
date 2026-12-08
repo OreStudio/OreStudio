@@ -69,6 +69,7 @@ import {
     useProducedObject,
 } from './objectTabs.js';
 import { asOfInstant, todayIso } from './readScreen.js';
+import { CellSign, marksAt, marksOf, type CellMarks } from './cellMarks.js';
 import { LineChart, SERIES_COLOURS, type ChartSeries } from './LineChart.js';
 
 /**
@@ -339,11 +340,14 @@ function Ladder({
     rows,
     measure,
     start,
+    marks,
 }: {
     readonly ladder: FxForwardLadder;
     readonly rows: readonly LadderRow[];
     readonly measure: LadderMeasure;
     readonly start: LadderStart;
+    /** The tenors the measures of the ladder doubt. */
+    readonly marks: CellMarks;
 }): ReactNode {
     const { t, language } = useTranslation();
     const mark = (which: LadderMeasure): string | undefined =>
@@ -387,7 +391,8 @@ function Ladder({
                         {rows.map((row) => (
                             <tr key={row.tenor} className="border-b border-line-subtle">
                                 <td className="whitespace-nowrap px-2 py-1 font-semibold">
-                                    {row.tenor}{' '}
+                                    {row.tenor}
+                                    <CellSign marks={marksAt(marks, row.tenor)} />{' '}
                                     {row.moved && (
                                         <Tag tone="accent" small>
                                             {t(`marketdata.fxForwards.from.${start}`)}
@@ -607,7 +612,13 @@ export function FxForwardLadderPage(): ReactNode {
                     <Inputs ladder={ladder.data} />
                     <Approval ladder={ladder.data} />
                     <Chart ladder={ladder.data} rows={rows} measure={measure} />
-                    <Ladder ladder={ladder.data} rows={rows} measure={measure} start={start} />
+                    <Ladder
+                        ladder={ladder.data}
+                        rows={rows}
+                        measure={measure}
+                        start={start}
+                        marks={marksOf(object.object)}
+                    />
                     <ForwardForward
                         ladder={ladder.data}
                         rows={rows}

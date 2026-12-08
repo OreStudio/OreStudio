@@ -67,6 +67,25 @@ test('an amber curve of Market health opens on its Dashboard, and its tabs open'
     await expectSelected(page, 'Shape');
 });
 
+test('the Shape tab of an amber curve marks the pillars a measure doubts, and links each value', async ({
+    page,
+}) => {
+    await page.goto('/market-data/health?health=amber');
+    await page
+        .getByRole('table')
+        .last()
+        .locator('a[href^="/market-data/published-curves/"]')
+        .first()
+        .click();
+    await page.getByRole('tab', { name: 'Shape', exact: true }).click();
+    await expectSelected(page, 'Shape');
+
+    const sign = page.getByRole('img', { name: /^Amber: / }).first();
+    await expect(sign).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('svg circle[data-mark]').first()).toBeVisible();
+    await expect(page.locator('table a[href^="/market-data/fixings?uri="]').first()).toBeVisible();
+});
+
 test('an address that names the Points tab of a curve opens its Shape tab', async ({ page }) => {
     await openFirstOf(page, '/market-data/published-curves');
     const address = new URL(page.url());

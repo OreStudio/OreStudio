@@ -223,7 +223,8 @@ account_credential_routes::handle_by_account_id(const http_request& req, nats_cl
     using request_type = messaging::list_by_account_id_account_credentials_request;
     try {
         request_type msg;
-        msg.account_id = account_credential_read_param<boost::uuids::uuid>(
+        msg.account_id = account_credential_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.account_id})>>(
             req.get_path_param("account_id"), "account_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

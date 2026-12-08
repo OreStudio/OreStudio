@@ -304,7 +304,8 @@ book_product_type_routes::handle_by_book_id(const http_request& req, nats_client
     using request_type = messaging::list_by_book_id_book_product_types_request;
     try {
         request_type msg;
-        msg.book_id = book_product_type_read_param<boost::uuids::uuid>(
+        msg.book_id = book_product_type_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.book_id})>>(
             req.get_path_param("book_id"), "book_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :
@@ -323,7 +324,8 @@ book_product_type_routes::handle_by_product_type_code(const http_request& req,
     using request_type = messaging::list_by_product_type_code_book_product_types_request;
     try {
         request_type msg;
-        msg.product_type_code = book_product_type_read_param<std::string>(
+        msg.product_type_code = book_product_type_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.product_type_code})>>(
             req.get_path_param("product_type_code"), "product_type_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

@@ -38,8 +38,11 @@ export interface BookChangeLookup {
 
 export interface BookChangesFilter {
     request_id: string | null;
+    book_status: string | null;
     id_one_of: string[] | null;
     request_id_one_of: string[] | null;
+    book_status_one_of: string[] | null;
+    search: string | null;
 }
 
 export interface BookChangeEvent {

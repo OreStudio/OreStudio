@@ -2397,12 +2397,26 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'refdata.v1.book_changes.list': {
         asOf: true,
-        filter: ['request_id', 'id_one_of', 'request_id_one_of'],
+        filter: [
+            'request_id',
+            'book_status',
+            'id_one_of',
+            'request_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: ['book_changes'],
     },
     'refdata.v1.book_changes.list_by_request_id': {
         asOf: false,
-        filter: ['request_id', 'id_one_of', 'request_id_one_of'],
+        filter: [
+            'request_id',
+            'book_status',
+            'id_one_of',
+            'request_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: [],
     },
     'refdata.v1.book_changes_versions.list': {
@@ -2447,12 +2461,26 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'refdata.v1.books.list': {
         asOf: true,
-        filter: ['parent_portfolio_id', 'id_one_of', 'parent_portfolio_id_one_of'],
+        filter: [
+            'parent_portfolio_id',
+            'book_status',
+            'id_one_of',
+            'parent_portfolio_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: ['books'],
     },
     'refdata.v1.books.list_by_parent_portfolio_id': {
         asOf: false,
-        filter: ['parent_portfolio_id', 'id_one_of', 'parent_portfolio_id_one_of'],
+        filter: [
+            'parent_portfolio_id',
+            'book_status',
+            'id_one_of',
+            'parent_portfolio_id_one_of',
+            'book_status_one_of',
+            'search',
+        ],
         rows: ['books'],
     },
     'refdata.v1.books_versions.list': {
@@ -4491,12 +4519,26 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'refdata.v1.portfolios.list': {
         asOf: true,
-        filter: ['sandbox_id', 'id_one_of', 'sandbox_id_one_of'],
+        filter: [
+            'sandbox_id',
+            'status',
+            'id_one_of',
+            'sandbox_id_one_of',
+            'status_one_of',
+            'search',
+        ],
         rows: ['portfolios'],
     },
     'refdata.v1.portfolios.list_by_sandbox_id': {
         asOf: false,
-        filter: ['sandbox_id', 'id_one_of', 'sandbox_id_one_of'],
+        filter: [
+            'sandbox_id',
+            'status',
+            'id_one_of',
+            'sandbox_id_one_of',
+            'status_one_of',
+            'search',
+        ],
         rows: ['portfolios'],
     },
     'refdata.v1.portfolios_versions.list': {

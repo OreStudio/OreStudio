@@ -59,7 +59,10 @@ std::string portfolio_repository::sql() {
 }
 
 bool portfolio_repository::is_sortable(std::string_view field) {
-    const std::initializer_list<std::string_view> sortable = {};
+    const std::initializer_list<std::string_view> sortable = {
+        "name",
+        "status",
+    };
     return std::ranges::find(sortable, field) != sortable.end();
 }
 
@@ -96,6 +99,8 @@ portfolio_filter_condition(const std::optional<messaging::portfolios_filter>& fi
                         query_builder::equals("sandbox_id",
                                               query_builder::filter_value(**filter->sandbox_id)) :
                         query_builder::is_null("sandbox_id"));
+    if (filter->status)
+        r.push_back(query_builder::equals("status", query_builder::filter_value(*filter->status)));
     if (filter->id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->id_one_of)
@@ -108,6 +113,14 @@ portfolio_filter_condition(const std::optional<messaging::portfolios_filter>& fi
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("sandbox_id", std::move(values)));
     }
+    if (filter->status_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->status_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("status", std::move(values)));
+    }
+    if (filter->search && !filter->search->empty())
+        r.push_back(query_builder::contains_any({"name"}, *filter->search));
     return query_builder::all_of(std::move(r));
 }
 

@@ -304,7 +304,8 @@ party_counterparty_routes::handle_by_party_id(const http_request& req, nats_clie
     using request_type = messaging::list_by_party_id_party_counterparties_request;
     try {
         request_type msg;
-        msg.party_id = party_counterparty_read_param<boost::uuids::uuid>(
+        msg.party_id = party_counterparty_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.party_id})>>(
             req.get_path_param("party_id"), "party_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :
@@ -323,7 +324,8 @@ party_counterparty_routes::handle_by_counterparty_id(const http_request& req,
     using request_type = messaging::list_by_counterparty_id_party_counterparties_request;
     try {
         request_type msg;
-        msg.counterparty_id = party_counterparty_read_param<boost::uuids::uuid>(
+        msg.counterparty_id = party_counterparty_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.counterparty_id})>>(
             req.get_path_param("counterparty_id"), "counterparty_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

@@ -1,0 +1,267 @@
+:PROPERTIES:
+:ID: 57D582E9-81E9-5B4C-B129-959A9F584EB6
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: http_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I call the portfolios endpoints over HTTP?
+#+description: Every endpoint the portfolios resource answers over HTTP, with the request each one exports into the gateway's recipe library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:http:portfolios:
+
+This file documents the portfolios resource over HTTP, one section per endpoint. Every section exports its own Hurl file into =projects/ores.http/scripts/library/=. Running a file sends that one request, so a failure names the endpoint it came from.
+
+* Endpoints
+
+** =GET /api/v1/reference-data/portfolios=
+:PROPERTIES:
+:ID: D730DD65-951C-54FC-9890-F8EF12E66D8E
+:END:
+
+List portfolios. It needs a session.
+
+It forwards to =refdata.v1.portfolios.list=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/portfolios
+#+end_example
+
+#+name: portfolios-list
+#+begin_src hurl :tangle portfolios-list.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/portfolios
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/portfolios/__none__=
+:PROPERTIES:
+:ID: 8CA41926-2EBF-53D3-80EB-BAB6B1966060
+:END:
+
+Get one portfolio. It needs a session.
+
+It forwards to =refdata.v1.portfolios.get=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/portfolios/__none__
+#+end_example
+
+#+name: portfolios-get
+#+begin_src hurl :tangle portfolios-get.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/portfolios/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/portfolios/get-many=
+:PROPERTIES:
+:ID: B4DC240B-B45E-575C-8934-0A7F5495FD4F
+:END:
+
+Get many portfolios. It needs a session.
+
+It forwards to =refdata.v1.portfolios.get_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/portfolios/get-many
+#+end_example
+
+#+name: portfolios-get-many
+#+begin_src hurl :tangle portfolios-get-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/portfolios/get-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/portfolios=
+:PROPERTIES:
+:ID: E5329E05-BB8F-596C-9A35-A78FE3CB6EA5
+:END:
+
+Create one portfolio. It needs a session.
+
+It forwards to =refdata.v1.portfolios.put=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/portfolios
+#+end_example
+
+#+name: portfolios-add
+#+begin_src hurl :tangle portfolios-add.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/portfolios
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =PUT /api/v1/reference-data/portfolios=
+:PROPERTIES:
+:ID: A5D9176C-80E9-5E4F-927D-4575493A8571
+:END:
+
+Replace one portfolio. It needs a session.
+
+It forwards to =refdata.v1.portfolios.put=.
+
+The request is:
+
+#+begin_example
+PUT /api/v1/reference-data/portfolios
+#+end_example
+
+#+name: portfolios-set
+#+begin_src hurl :tangle portfolios-set.hurl :exports none
+PUT {{base_url}}/api/v1/reference-data/portfolios
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/portfolios/put-many=
+:PROPERTIES:
+:ID: EEE5C3E0-80F6-5160-BEB6-CA3C2124F620
+:END:
+
+Write many portfolios. It needs a session.
+
+It forwards to =refdata.v1.portfolios.put_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/portfolios/put-many
+#+end_example
+
+#+name: portfolios-put-many
+#+begin_src hurl :tangle portfolios-put-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/portfolios/put-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =DELETE /api/v1/reference-data/portfolios/__none__=
+:PROPERTIES:
+:ID: 52F941A4-334C-5FC0-8143-9C861FF29B8A
+:END:
+
+Delete one portfolio. It needs a session.
+
+It forwards to =refdata.v1.portfolios.delete=.
+
+The request is:
+
+#+begin_example
+DELETE /api/v1/reference-data/portfolios/__none__
+#+end_example
+
+#+name: portfolios-delete
+#+begin_src hurl :tangle portfolios-delete.hurl :exports none
+DELETE {{base_url}}/api/v1/reference-data/portfolios/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/portfolios/delete-many=
+:PROPERTIES:
+:ID: D2061CD1-623B-5074-AE59-799B060D904C
+:END:
+
+Delete many portfolios. It needs a session.
+
+It forwards to =refdata.v1.portfolios.delete_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/portfolios/delete-many
+#+end_example
+
+#+name: portfolios-delete-many
+#+begin_src hurl :tangle portfolios-delete-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/portfolios/delete-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/portfolios/by-sandbox-id/__none__=
+:PROPERTIES:
+:ID: 3F1B2CA4-5005-5416-84C9-B73C351AC57C
+:END:
+
+List the portfolios that reference one sandbox id. It needs a session.
+
+It forwards to =refdata.v1.portfolios.list_by_sandbox_id=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/portfolios/by-sandbox-id/__none__
+#+end_example
+
+#+name: portfolios-by-sandbox-id
+#+begin_src hurl :tangle portfolios-by-sandbox-id.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/portfolios/by-sandbox-id/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/portfolios/__none__/versions=
+:PROPERTIES:
+:ID: 45759CDE-BF5A-55F5-9221-268704EBCCE4
+:END:
+
+List the recorded versions of one portfolio. It needs a session.
+
+It forwards to =refdata.v1.portfolios_versions.list=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/portfolios/__none__/versions
+#+end_example
+
+#+name: portfolios-versions
+#+begin_src hurl :tangle portfolios-versions.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/portfolios/__none__/versions
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/portfolios/__none__/versions/0=
+:PROPERTIES:
+:ID: 9B7FE197-881D-5DAD-A16F-9787882700A4
+:END:
+
+Get one recorded version of one portfolio. It needs a session.
+
+It forwards to =refdata.v1.portfolios_versions.get=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/portfolios/__none__/versions/0
+#+end_example
+
+#+name: portfolios-version
+#+begin_src hurl :tangle portfolios-version.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/portfolios/__none__/versions/0
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

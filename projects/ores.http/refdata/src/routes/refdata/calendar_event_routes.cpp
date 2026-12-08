@@ -336,7 +336,8 @@ calendar_event_routes::handle_by_calendar_code(const http_request& req, nats_cli
     using request_type = messaging::list_by_calendar_code_calendar_events_request;
     try {
         request_type msg;
-        msg.calendar_code = calendar_event_read_param<std::string>(
+        msg.calendar_code = calendar_event_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.calendar_code})>>(
             req.get_path_param("calendar_code"), "calendar_code");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :
@@ -354,7 +355,8 @@ calendar_event_routes::handle_by_diary_entry_type(const http_request& req, nats_
     using request_type = messaging::list_by_diary_entry_type_calendar_events_request;
     try {
         request_type msg;
-        msg.diary_entry_type = calendar_event_read_param<std::string>(
+        msg.diary_entry_type = calendar_event_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.diary_entry_type})>>(
             req.get_path_param("diary_entry_type"), "diary_entry_type");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

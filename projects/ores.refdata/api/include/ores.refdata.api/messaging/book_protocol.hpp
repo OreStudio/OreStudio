@@ -93,8 +93,11 @@ struct book_lookup {
 
 struct books_filter {
     std::optional<boost::uuids::uuid> parent_portfolio_id;
+    std::optional<std::string> book_status;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> parent_portfolio_id_one_of;
+    std::optional<std::vector<std::string>> book_status_one_of;
+    std::optional<std::string> search;
 
     friend bool operator==(const books_filter&, const books_filter&) = default;
 };
@@ -486,9 +489,12 @@ inline constexpr std::string_view deleted = "refdata.v1.events.books.deleted";
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<books_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"parent_portfolio_id", &books_filter::parent_portfolio_id},
+        utility::codec::field{"book_status", &books_filter::book_status},
         utility::codec::field{"id_one_of", &books_filter::id_one_of},
         utility::codec::field{"parent_portfolio_id_one_of",
                               &books_filter::parent_portfolio_id_one_of},
+        utility::codec::field{"book_status_one_of", &books_filter::book_status_one_of},
+        utility::codec::field{"search", &books_filter::search},
     };
 }
 

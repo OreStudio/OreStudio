@@ -22,6 +22,8 @@
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http/routes/refdata/book_product_type_routes.hpp"
 #include "ores.http/routes/refdata/book_product_type_web_routes.hpp"
+#include "ores.http/routes/refdata/book_routes.hpp"
+#include "ores.http/routes/refdata/book_web_routes.hpp"
 #include "ores.http/routes/refdata/business_centre_routes.hpp"
 #include "ores.http/routes/refdata/business_centre_web_routes.hpp"
 #include "ores.http/routes/refdata/business_unit_product_type_routes.hpp"
@@ -88,6 +90,8 @@
 #include "ores.http/routes/refdata/party_web_routes.hpp"
 #include "ores.http/routes/refdata/payment_frequency_web_routes.hpp"
 #include "ores.http/routes/refdata/pick_list_routes.hpp"
+#include "ores.http/routes/refdata/portfolio_routes.hpp"
+#include "ores.http/routes/refdata/portfolio_web_routes.hpp"
 #include "ores.http/routes/refdata/tenor_screen_routes.hpp"
 #include "ores.http/routes/refdata/tenor_web_routes.hpp"
 #include <string>
@@ -101,6 +105,7 @@ namespace {
 std::string resource_catalogue_body(const ores::http::domain::http_request& req) {
     const std::string entries[] = {
         book_product_type_web_routes::catalogue_entry(req),
+        book_web_routes::catalogue_entry(req),
         business_centre_web_routes::catalogue_entry(req),
         business_unit_product_type_web_routes::catalogue_entry(req),
         business_unit_web_routes::catalogue_entry(req),
@@ -129,6 +134,7 @@ std::string resource_catalogue_body(const ores::http::domain::http_request& req)
         party_currency_web_routes::catalogue_entry(req),
         party_id_scheme_web_routes::catalogue_entry(req),
         party_identifier_web_routes::catalogue_entry(req),
+        portfolio_web_routes::catalogue_entry(req),
     };
     std::string out = "{\"resources\":[";
     for (std::size_t i = 0; i < std::size(entries); ++i) {
@@ -147,6 +153,7 @@ void refdata_routes::register_routes(
     ores::nats::service::nats_client& session) {
 
     book_product_type_routes::register_routes(router, registry, session);
+    book_routes::register_routes(router, registry, session);
     business_centre_routes::register_routes(router, registry, session);
     business_unit_product_type_routes::register_routes(router, registry, session);
     business_unit_routes::register_routes(router, registry, session);
@@ -175,9 +182,11 @@ void refdata_routes::register_routes(
     party_currency_routes::register_routes(router, registry, session);
     party_id_scheme_routes::register_routes(router, registry, session);
     party_identifier_routes::register_routes(router, registry, session);
+    portfolio_routes::register_routes(router, registry, session);
 
     // The record routes the screens name each resource by.
     book_product_type_web_routes::register_routes(router, registry, session);
+    book_web_routes::register_routes(router, registry, session);
     business_centre_web_routes::register_routes(router, registry, session);
     business_unit_product_type_web_routes::register_routes(router, registry, session);
     business_unit_web_routes::register_routes(router, registry, session);
@@ -206,6 +215,7 @@ void refdata_routes::register_routes(
     party_currency_web_routes::register_routes(router, registry, session);
     party_id_scheme_web_routes::register_routes(router, registry, session);
     party_identifier_web_routes::register_routes(router, registry, session);
+    portfolio_web_routes::register_routes(router, registry, session);
 
     // The classification screen's code lists, its catalogue and the label catalogue.
     classification_routes::register_routes(router, registry, session);

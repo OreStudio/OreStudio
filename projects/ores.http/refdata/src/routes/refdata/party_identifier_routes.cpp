@@ -323,7 +323,8 @@ party_identifier_routes::handle_by_party_id(const http_request& req, nats_client
     using request_type = messaging::list_by_party_id_party_identifiers_request;
     try {
         request_type msg;
-        msg.party_id = party_identifier_read_param<boost::uuids::uuid>(
+        msg.party_id = party_identifier_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.party_id})>>(
             req.get_path_param("party_id"), "party_id");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree :

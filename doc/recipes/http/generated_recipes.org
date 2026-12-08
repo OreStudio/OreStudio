@@ -54,6 +54,10 @@ The hand-written recipes that predate the facet are catalogued separately in
 
 - [[id:D899F282-F4EF-5C91-94B7-5546BB9147F5][How do I call the book_product_types endpoints over HTTP?]]
 
+* Books
+
+- [[id:A4B0EAC3-6FA9-5721-9906-5ED8AA50F6DF][How do I call the books endpoints over HTTP?]]
+
 * Bootstrap
 
 - [[id:567A34ED-0B68-5C66-A733-77163A4B45F6][How do I call the bootstrap endpoints over HTTP?]]
@@ -209,6 +213,10 @@ The hand-written recipes that predate the facet are catalogued separately in
 * Permissions
 
 - [[id:ADCE3FA3-359E-503C-9F11-8DD2E01DA71E][How do I call the permissions endpoints over HTTP?]]
+
+* Portfolios
+
+- [[id:57D582E9-81E9-5B4C-B129-959A9F584EB6][How do I call the portfolios endpoints over HTTP?]]
 
 * Roles
 

@@ -305,7 +305,9 @@ boost::asio::awaitable<http_response>
     using request_type = messaging::{{request}};
     try {
         request_type msg;
-        msg.{{relation.name}} = {{entity_singular}}{{^entity_singular}}{{name_singular}}{{/entity_singular}}_read_param<{{relation.cpp_type}}>(
+{{! The key of a lookup may be optional in the request, as a portfolio's sandbox is. A path always states a value, so the parameter is read as the key's value type: wrapping the member in an optional and dereferencing it gives that type for both an optional and a plain member. }}
+        msg.{{relation.name}} = {{entity_singular}}{{^entity_singular}}{{name_singular}}{{/entity_singular}}_read_param<
+            std::remove_cvref_t<decltype(*std::optional{msg.{{relation.name}}})>>(
             req.get_path_param("{{relation.name}}"), "{{relation.name}}");
         if (const auto raw = req.get_query_param("scope"); !raw.empty()) {
             msg.scope = raw == "subtree" ? ores::utility::domain::scope::subtree

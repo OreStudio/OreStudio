@@ -236,6 +236,18 @@ book_service::list_books(const messaging::list_books_request& request) {
             {.field = "parent_portfolio_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
+    if (request.filter && request.filter->book_status_one_of &&
+        request.filter->book_status_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "book_status_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->search && request.filter->search->size() > 256) {
+        response.result =
+            refuse(outcome_code::filter_too_large, {.field = "search", .limit = "256"});
+        return response;
+    }
     // A stated instant is checked here, so a malformed one is the caller's
     // mistake rather than a database error. The caller's text is what the
     // store reads, so a fraction of a second is kept.
@@ -274,6 +286,18 @@ book_service::list_by_parent_portfolio_id_books(
         response.result = refuse(
             outcome_code::filter_too_large,
             {.field = "parent_portfolio_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->book_status_one_of &&
+        request.filter->book_status_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "book_status_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->search && request.filter->search->size() > 256) {
+        response.result =
+            refuse(outcome_code::filter_too_large, {.field = "search", .limit = "256"});
         return response;
     }
     if (request.scope == ores::utility::domain::scope::subtree) {

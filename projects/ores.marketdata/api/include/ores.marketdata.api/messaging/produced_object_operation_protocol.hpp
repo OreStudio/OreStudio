@@ -141,6 +141,11 @@ struct produced_series {
      * @brief The address of the series.
      */
     std::string uri;
+    /**
+     * @brief The provider of the series, which tells apart the series of one address. Empty
+     * where the read does not state it.
+     */
+    std::string provider;
 
     friend bool operator==(const produced_series&, const produced_series&) = default;
 };
@@ -161,6 +166,10 @@ struct produced_object_ref {
      * @brief Whether the object has a set in use. An input with none makes its readers red.
      */
     bool in_use = false;
+    /**
+     * @brief The series of the object, stated for a spot, whose page is the page of its series.
+     */
+    produced_series series;
 
     friend bool operator==(const produced_object_ref&, const produced_object_ref&) = default;
 };
@@ -193,7 +202,7 @@ struct produced_inherited_issue {
  */
 struct produced_object {
     /**
-     * @brief `curve`, `fx_forward`, `fx_vol_surface` or `ir_vol_surface`.
+     * @brief `curve`, `fx_forward`, `fx_vol_surface`, `ir_vol_surface` or `fx_spot`.
      */
     std::string kind;
     /**
@@ -280,8 +289,9 @@ struct produced_measure_count {
 };
 
 /**
- * @brief One input a party is not set up with, and the objects that were never built for
- * the lack of it. Such an object is not a fault, so it is not among the produced objects.
+ * @brief One input a party has no data for, and the objects that were never built for the
+ * lack of it. Each such object is a failure and is among the produced objects too: the
+ * party holds its blueprint. The lack names the one input behind them.
  */
 struct produced_lack {
     /**
@@ -378,7 +388,7 @@ struct list_produced_objects_response {
      */
     std::vector<produced_measure_count> measure_counts;
     /**
-     * @brief The inputs the parties are not set up with, over the set the asset class, the kind and
+     * @brief The inputs the parties have no data for, over the set the asset class, the kind and
      * the search select. The health and the page do not narrow them.
      */
     std::vector<produced_lack> lacks;
@@ -534,6 +544,7 @@ struct list_series_sources_response {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"id", &produced_series::id},
         ::ores::utility::codec::field{"uri", &produced_series::uri},
+        ::ores::utility::codec::field{"provider", &produced_series::provider},
     };
 }
 
@@ -552,6 +563,7 @@ struct list_series_sources_response {
         ::ores::utility::codec::field{"party_id", &produced_object_ref::party_id},
         ::ores::utility::codec::field{"name", &produced_object_ref::name},
         ::ores::utility::codec::field{"in_use", &produced_object_ref::in_use},
+        ::ores::utility::codec::field{"series", &produced_object_ref::series},
     };
 }
 

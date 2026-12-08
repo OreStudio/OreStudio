@@ -264,7 +264,9 @@ async function call(
 const producedObjectsBody = z.strictObject({
     party_id: z.union([z.uuid(), z.literal('')]).default(''),
     asset_class: z.enum(['', 'fx', 'rates']).default(''),
-    kind: z.enum(['', 'curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface']).default(''),
+    kind: z
+        .enum(['', 'curve', 'fx_forward', 'fx_vol_surface', 'ir_vol_surface', 'fx_spot'])
+        .default(''),
     health: z.enum(['', 'green', 'amber', 'red', 'none']).default(''),
     search: z.string().trim().max(200).default(''),
     offset: z.int().min(0).default(0),

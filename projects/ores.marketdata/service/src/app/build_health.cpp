@@ -270,6 +270,56 @@ build_health ir_vol_surface_health(double max_cell_error,
     return graded(std::move(measures));
 }
 
+build_health spot_health(std::span<const spot_tick> newest_first,
+                         std::chrono::system_clock::time_point now,
+                         const spot_health_limits& limits) {
+    std::vector<build_measure> measures;
+    measures.push_back(at_least("spot_observed",
+                                newest_first.empty() ? 0.0 : 1.0,
+                                1.0,
+                                "observations",
+                                health_grade::red,
+                                {}));
+    if (newest_first.empty())
+        return graded(std::move(measures));
+
+    const auto& latest = newest_first.front();
+    const bool positive = std::isfinite(latest.value) && latest.value > 0.0;
+    measures.push_back(
+        at_least("spot_positive", positive ? 1.0 : 0.0, 1.0, "observations", health_grade::red, {}));
+
+    const std::chrono::duration<double, std::ratio<3600>> age = now - latest.at;
+    measures.push_back(
+        at_most("spot_age_hours", age.count(), limits.age_hours, "hours", health_grade::amber, {}));
+
+    const auto read = newest_first.first(std::min(newest_first.size(), limits.motion_window));
+    if (read.size() >= limits.motion_fewest) {
+        double moves = 0.0;
+        for (std::size_t i = 1; i < read.size(); ++i)
+            if (read[i].value != read[i - 1].value)
+                moves += 1.0;
+        measures.push_back(at_least("spot_moves", moves, 1.0, "moves", health_grade::amber, {}));
+    }
+
+    std::vector<double> values;
+    for (const auto& tick : newest_first)
+        if (std::isfinite(tick.value) && tick.value > 0.0)
+            values.push_back(tick.value);
+    if (values.size() >= 3) {
+        auto sorted = values;
+        std::ranges::sort(sorted);
+        const auto middle = sorted.size() / 2;
+        const double median =
+            sorted.size() % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2.0;
+        double worst = 0.0;
+        for (std::size_t i = 0; i < std::min(values.size(), limits.jump_window); ++i)
+            worst = std::max(worst, std::abs(values[i] / median - 1.0));
+        measures.push_back(
+            at_most("spot_jump_worst", worst, limits.jump, "fraction", health_grade::amber, {}));
+    }
+    return graded(std::move(measures));
+}
+
 build_health curve_health(std::span<const curve_pillar> pillars,
                           const curve_health_limits& limits) {
     std::vector<curve_pillar> quoted;

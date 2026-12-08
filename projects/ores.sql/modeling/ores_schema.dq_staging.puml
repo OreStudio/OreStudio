@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: dq_staging
-Tables: 192
+Tables: 193
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -2123,6 +2123,24 @@ package "dq_staging" #F3E5F5 {
 
     note right of ores_dq_future_conventions_artefact_tbl
     Describes how ORE builds the dates and settles the fixings of a future. Corresponds to the <Future> element in ORE conventions.xml. The id field is the natural key (ORE <Id> element). - Artefact Table
+    end note
+
+    entity ores_dq_fx_forward_blueprints_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * party_id : uuid <<FK>>
+        * base_currency_code : text
+        * quote_currency_code : text
+        * name : text
+        * method : text
+    }
+
+    note right of ores_dq_fx_forward_blueprints_artefact_tbl
+    Records that a party holds the FX forward set of one currency pair, and *how* the set is built, as a named, inspectable recipe: the forward set's counterpart of the FX volatility surface blueprint and of the IR curve bootstrap config. See [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][covered interest parity]] for the construction the blueprint records. A currency pair and its convention are reference data every party shares, so the pair alone does not say which forward sets a party wants. The blueprint is that statement. A party's forward sets are the pairs its blueprints name: a pair with no blueprint is not a subject of the party, is never built for it, and is in no report of it. A pair with a blueprint and no set in use is a failure the party is told of. The blueprint names no quote source. The build reads the party's delivered spot of the pair and the party's published funding curve of each currency, and each of those is found by the pair and not by a reference the blueprint holds. method is a small, fixed vocabulary intrinsic to the record, held by a check constraint, as the surface blueprint's smile_model is. - Artefact Table
     end note
 
     entity ores_dq_fx_option_conventions_artefact_tbl  #F7E5FF {

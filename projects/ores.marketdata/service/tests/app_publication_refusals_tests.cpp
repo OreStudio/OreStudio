@@ -23,6 +23,7 @@
 #include "ores.testing/scoped_database_helper.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <string>
 
@@ -89,6 +90,17 @@ TEST_CASE("a_kind_with_no_candidate_before_the_raise_answers_no_candidate_check"
         CHECK_FALSE(
             publication_kind_of(kind).refusal_of_raise(h.context(), subject_of(kind, "EUR/USD")));
     }
+}
+
+TEST_CASE("a_forward_set_of_a_pair_the_party_holds_no_blueprint_of_is_not_a_subject",
+          publication_refusals_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto party = boost::uuids::random_generator{}();
+
+    CHECK_THROWS_WITH(
+        publication_kind_of(derived_kind::fx_forward)
+            .resolve_subject(h.context(), party, "EUR/USD", refused_at),
+        Catch::Matchers::ContainsSubstring("holds no forward blueprint of EUR/USD"));
 }
 
 TEST_CASE("each_check_states_its_words_once_so_the_page_can_quote_them",

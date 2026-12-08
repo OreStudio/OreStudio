@@ -236,6 +236,15 @@ export interface PublishCurveConfigurationFromDqRequest {}
 export interface PublishFxVolSurfaceBlueprintsFromDqRequest {}
 
 /**
+ * @brief The workflow step that publishes the DQ-cleared FX forward blueprints.
+ *
+ * A trigger rather than a request: the DQ publisher sends it and reads no
+ * reply. The SQL function the handler calls is
+ * ores_refdata_publish_fx_forward_blueprints_from_dq_fn.
+ */
+export interface PublishFxForwardBlueprintsFromDqRequest {}
+
+/**
  * @brief The workflow step that publishes the DQ-cleared currency groups.
  *
  * A trigger rather than a request: the DQ publisher sends it and reads no
@@ -518,6 +527,8 @@ export const subjects = {
         'refdata.v1.ops.publish_curve_configuration_from_dq',
     publish_fx_vol_surface_blueprints_from_dq_request:
         'refdata.v1.ops.publish_fx_vol_surface_blueprints_from_dq',
+    publish_fx_forward_blueprints_from_dq_request:
+        'refdata.v1.ops.publish_fx_forward_blueprints_from_dq',
     publish_currency_groups_from_dq_request: 'refdata.v1.ops.publish_currency_groups_from_dq',
     publish_currency_currency_groups_from_dq_request:
         'refdata.v1.ops.publish_currency_currency_groups_from_dq',
@@ -588,6 +599,7 @@ export const requiresSession = {
     publish_currencies_from_dq_request: true,
     publish_curve_configuration_from_dq_request: true,
     publish_fx_vol_surface_blueprints_from_dq_request: true,
+    publish_fx_forward_blueprints_from_dq_request: true,
     publish_currency_groups_from_dq_request: true,
     publish_currency_currency_groups_from_dq_request: true,
     publish_currency_pairs_from_dq_request: true,

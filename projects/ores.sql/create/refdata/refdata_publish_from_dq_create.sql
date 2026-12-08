@@ -6961,6 +6961,78 @@ comment on function ores_refdata_publish_fx_vol_surface_blueprints_from_dq_fn(uu
  per row. A publish only inserts, so the mode has no effect.';
 
 -- =============================================================================
+-- FX forward blueprints: refdata.v1.ops.publish_fx_forward_blueprints_from_dq
+-- =============================================================================
+
+-- The system's forward recipes. They belong to the system tenant's system party, and
+-- provisioning copies them to every party, so the publish refuses any other tenant. A
+-- row that is already live is left as it is, so a rerun changes nothing. The publish
+-- therefore never updates a blueprint: a change to a staged blueprint reaches a database
+-- only when it is recreated, and a party's copy only when it is provisioned again.
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=publishes the FX forward blueprints the DQ dataset stages into the tenant, like every other publish_from_dq function
+create or replace function ores_refdata_publish_fx_forward_blueprints_from_dq_fn(
+    p_dataset_id uuid,
+    p_target_tenant_id uuid,
+    p_mode text default 'upsert',
+    p_params jsonb default '{}'::jsonb
+)
+returns table (action text, record_count bigint) as $$
+declare
+    v_dataset_name text;
+    v_party_id uuid;
+    v_actor text := coalesce(ores_iam_current_service_fn(), current_user);
+    v_staged bigint;
+    v_inserted bigint := 0;
+begin
+    select name into v_dataset_name
+    from ores_dq_datasets_tbl
+    where id = p_dataset_id
+      and valid_to = ores_utility_infinity_timestamp_fn();
+    if v_dataset_name is null then
+        raise exception 'Dataset not found: %', p_dataset_id;
+    end if;
+
+    if p_target_tenant_id <> ores_utility_system_tenant_id_fn() then
+        raise exception 'The forward blueprints of % belong to the system tenant, not to tenant %',
+            v_dataset_name, p_target_tenant_id;
+    end if;
+
+    select s.id into v_party_id from ores_refdata_read_system_party_fn(p_target_tenant_id) s;
+    if v_party_id is null then
+        raise exception 'The system tenant has no system party to hold the blueprints of %',
+            v_dataset_name;
+    end if;
+
+    select count(*) into v_staged
+    from ores_dq_fx_forward_blueprints_artefact_tbl dq
+    where dq.dataset_id = p_dataset_id;
+
+    insert into ores_refdata_fx_forward_blueprints_tbl (
+        id, tenant_id, version, party_id, base_currency_code, quote_currency_code, name,
+        method, modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select dq.id, p_target_tenant_id, 0, v_party_id, dq.base_currency_code,
+           dq.quote_currency_code, dq.name, dq.method, v_actor, current_user,
+           'system.external_data_import', 'Imported from DQ dataset: ' || v_dataset_name
+    from ores_dq_fx_forward_blueprints_artefact_tbl dq
+    where dq.dataset_id = p_dataset_id
+      and not exists (
+          select 1 from ores_refdata_fx_forward_blueprints_tbl x
+          where x.tenant_id = p_target_tenant_id and x.id = dq.id
+            and x.valid_to = ores_utility_infinity_timestamp_fn());
+    get diagnostics v_inserted = row_count;
+
+    return query
+    select 'inserted'::text, v_inserted where v_inserted > 0
+    union all select 'skipped'::text, v_staged - v_inserted where v_staged > v_inserted;
+end;
+$$ language plpgsql security definer set search_path = public, pg_temp;
+
+comment on function ores_refdata_publish_fx_forward_blueprints_from_dq_fn(uuid, uuid, text, jsonb) is
+'Publishes the system''s FX forward blueprints into the system tenant''s system party.
+ Idempotent per row. A publish only inserts, so the mode has no effect.';
+
+-- =============================================================================
 -- Commodities
 -- =============================================================================
 

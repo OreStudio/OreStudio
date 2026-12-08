@@ -3898,6 +3898,23 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.fx_forward_blueprints.list': {
+        asOf: true,
+        filter: [
+            'base_currency_code',
+            'quote_currency_code',
+            'id_one_of',
+            'base_currency_code_one_of',
+            'quote_currency_code_one_of',
+            'search',
+        ],
+        rows: ['blueprints'],
+    },
+    'refdata.v1.fx_forward_blueprints_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.fx_option_conventions.list': {
         asOf: true,
         filter: ['id_one_of'],

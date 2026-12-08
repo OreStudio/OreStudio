@@ -46,7 +46,8 @@ inline auto& produced_object_operations_handler_lg() {
  *
  * The read composes four kinds, and each kind is read under the permission its
  * own publish records are read under. A caller is answered the kinds it may
- * read, and is refused only when it may read none.
+ * read, and is refused only when it may read none. The spots the forward
+ * ladders read are answered to a caller that may also read market series.
  */
 class produced_object_operations_handler {
 public:
@@ -89,7 +90,8 @@ public:
         }
         list_produced_objects_response resp;
         try {
-            resp = ores::marketdata::service::app::list_produced_objects(*req_ctx, *req, readable);
+            resp = ores::marketdata::service::app::list_produced_objects(
+                *req_ctx, *req, readable, has_permission(*req_ctx, "marketdata::market_series:read"));
         } catch (const std::exception& e) {
             resp.success = false;
             resp.message = e.what();

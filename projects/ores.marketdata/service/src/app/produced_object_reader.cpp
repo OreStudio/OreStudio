@@ -18,6 +18,7 @@
 #include "ores.marketdata.service/app/produced_object_reader.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/datum/series_stream.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp"
@@ -30,6 +31,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <cctype>
 #include <map>
 #include <optional>
@@ -176,8 +178,9 @@ constexpr const char* ir_vol_surface_sql =
  *
  * A row also names its subject, for the object that has no set in use: a curve
  * by its output series or its configuration, a surface by its blueprint. A
- * pair is its own name. A curve or a surface whose configuration or blueprint
- * is gone is no longer a subject, so its messages are not read.
+ * pair is its own name. A subject is what a party holds a configuration or a
+ * blueprint of, so the messages of a curve, a pair or a surface whose
+ * configuration or blueprint is gone, or was never there, are not read.
  *
  * A message that is about a curve names the curve too, by the output series of
  * its configuration, with the party the curve is of. The join reads the
@@ -204,6 +207,11 @@ constexpr const char* build_message_sql =
     "   on m.kind_code = 'ir_vol_surface' and ib.tenant_id = m.tenant_id"
     "  and ib.id::text = m.subject_key"
     "  and ib.valid_to = ores_utility_infinity_timestamp_fn()"
+    " left join ores_refdata_fx_forward_blueprints_tbl wb"
+    "   on m.kind_code = 'fx_forward' and wb.tenant_id = m.tenant_id"
+    "  and wb.party_id = m.party_id"
+    "  and wb.base_currency_code || '/' || wb.quote_currency_code = m.subject_key"
+    "  and wb.valid_to = ores_utility_infinity_timestamp_fn()"
     " left join ores_refdata_ir_curve_bootstrap_configs_tbl acb"
     "   on acb.tenant_id = m.tenant_id and m.about = 'curve:' || acb.id::text"
     "  and acb.valid_to = ores_utility_infinity_timestamp_fn()"
@@ -213,7 +221,7 @@ constexpr const char* build_message_sql =
     " where m.tenant_id = $1::uuid"
     "   and m.valid_to = ores_utility_infinity_timestamp_fn()"
     "   and ($2::uuid is null or m.party_id = $2::uuid)"
-    "   and (m.kind_code = 'fx_forward' or cb.id is not null or fb.id is not null"
+    "   and (wb.id is not null or cb.id is not null or fb.id is not null"
     "        or ib.id is not null)"
     "   and m.valid_from = (select max(l.valid_from) from ores_marketdata_build_messages_tbl l"
     "     where l.tenant_id = m.tenant_id and l.party_id = m.party_id"
@@ -221,6 +229,71 @@ constexpr const char* build_message_sql =
     "       and l.valid_to = ores_utility_infinity_timestamp_fn())"
     " order by m.valid_from desc"
     " limit $3::bigint";
+
+/**
+ * @brief The spots the forward ladders in use read, one row for each leg.
+ *
+ * A row names the ladder by its party and pair, and the spot by its pair and
+ * series. The provider and the address of the series are what the stream of
+ * its ticks is derived from.
+ */
+constexpr const char* forward_spot_sql =
+    "select fp.party_id::text, fp.pair_code, sp.pair_code, sp.series_id::text,"
+    " coalesce(ms.provider_code, ''), coalesce(ms.oresmd_uri, '')"
+    " from ores_marketdata_fx_forward_publish_spots_tbl sp"
+    " join ores_marketdata_fx_forward_publishes_tbl fp"
+    "   on fp.tenant_id = sp.tenant_id and fp.id = sp.publish_id"
+    "  and fp.valid_to = ores_utility_infinity_timestamp_fn()"
+    "  and fp.published_at is not null and fp.superseded_at is null"
+    "  and fp.change_reason_code <> 'system.forward_withdrawn'"
+    " left join ores_marketdata_market_series_tbl ms"
+    "   on ms.tenant_id = sp.tenant_id and ms.id = sp.series_id"
+    "  and ms.valid_to = ores_utility_infinity_timestamp_fn()"
+    " where sp.tenant_id = $1::uuid"
+    "   and sp.valid_to = ores_utility_infinity_timestamp_fn()"
+    "   and ($2::uuid is null or fp.party_id = $2::uuid)"
+    " limit $3::bigint";
+
+constexpr std::size_t spot_party = 0;
+constexpr std::size_t spot_ladder = 1;
+constexpr std::size_t spot_pair = 2;
+constexpr std::size_t spot_series = 3;
+constexpr std::size_t spot_provider = 4;
+constexpr std::size_t spot_uri = 5;
+
+/**
+ * @brief The newest observations of each series of a list, the newest first.
+ *
+ * The first parameter is the tenant. The second, third and fourth are the
+ * series, the stream and the party of each spot, in one order. The fifth is
+ * the most observations answered for one spot.
+ *
+ * An observation is a tick of the stream or a row of the observation table.
+ * The party is stated because the index of the observation table that orders
+ * a series by time starts with it. The ticks are read one coordinate at a
+ * time, so the index of the tick table gives the newest without a sort of the
+ * stream. A row of the observation table whose value is no number is left out.
+ */
+constexpr const char* spot_tick_sql =
+    "select u.series_id::text, x.ts::text, x.value::text, u.party_id::text"
+    " from unnest($2::uuid[], $3::uuid[], $4::uuid[]) as u(series_id, stream_id, party_id)"
+    " cross join lateral ("
+    "   select p.ts, p.value from ("
+    "     (select t.ts, t.value from ores_marketdata_tick_coords_tbl c"
+    "       cross join lateral (select k.ts, k.value from ores_marketdata_ticks_tbl k"
+    "         where k.stream_id = c.stream_id and k.coord = c.coord"
+    "         order by k.ts desc limit $5::bigint) t"
+    "       where c.stream_id = u.stream_id)"
+    "     union all"
+    "     (select o.observation_datetime, o.value::double precision"
+    "       from ores_marketdata_market_observations_tbl o"
+    "       where o.tenant_id = $1::uuid and o.party_id = u.party_id"
+    "         and o.series_id = u.series_id"
+    "         and o.valid_to = ores_utility_infinity_timestamp_fn()"
+    "         and o.value ~ '^-?[0-9]+[.]?[0-9]*([eE][-+]?[0-9]+)?$'"
+    "       order by o.observation_datetime desc limit $5::bigint)"
+    "   ) p order by p.ts desc limit $5::bigint) x"
+    " order by u.series_id, x.ts desc";
 
 constexpr std::size_t msg_kind = 0;
 constexpr std::size_t msg_party = 1;
@@ -315,9 +388,108 @@ produced_object_facts facts_of(derived_kind kind, const row& r) {
             .inputs = inputs_of(kind, r)};
 }
 
+/// The name an object is known by among the objects of a tenant, from the word
+/// of its kind. A spot has a word and no kind of the lifecycle.
+std::string
+key_of(std::string_view kind_code, const std::string& party_id, const std::string& subject_id) {
+    return std::string(kind_code) + "|" + party_id + "|" + subject_id;
+}
+
 /// The name a produced object is known by among the objects of a tenant.
 std::string key_of(derived_kind kind, const std::string& party_id, const std::string& subject_id) {
-    return std::string(produced_kind_code(kind)) + "|" + party_id + "|" + subject_id;
+    return key_of(produced_kind_code(kind), party_id, subject_id);
+}
+
+/// The number a text states. A text that states none is no number, which the
+/// grading reads as a fault of the value and not of the read.
+double number_of(const std::string& text) {
+    try {
+        return std::stod(text);
+    } catch (const std::exception&) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+}
+
+/// A list of identifiers as the text of an array the store reads.
+std::string array_of(const std::vector<std::string>& ids) {
+    std::string text = "{";
+    for (const auto& id : ids) {
+        if (text.size() > 1)
+            text += ',';
+        text += id;
+    }
+    return text + "}";
+}
+
+/**
+ * @brief The spots the forward ladders read, with their newest observations.
+ *
+ * Each ladder of the facts is told the series of its spots. A spot is one
+ * series of one party, whatever number of ladders read it. A read that reaches
+ * the bound is refused, as a read of a kind is.
+ */
+std::vector<produced_spot_facts> read_spots(const ores::database::context& ctx,
+                                            const std::vector<std::optional<std::string>>& params,
+                                            std::vector<produced_object_facts>& facts) {
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx, forward_spot_sql, params, produced_object_reader_lg(), "Reading the spots in use");
+    if (rows.size() >= read_bound)
+        throw std::runtime_error(
+            "the tenant holds more spots in use than one read grades; name a party");
+
+    std::map<std::string, std::vector<std::string>> series_of_ladder;
+    std::vector<produced_spot_facts> spots;
+    std::map<std::string, std::size_t> spot_of_series;
+    std::vector<std::string> series;
+    std::vector<std::string> streams;
+    std::vector<std::string> parties;
+    for (const auto& r : rows) {
+        const auto party = text_at(r, spot_party);
+        const auto id = text_at(r, spot_series);
+        series_of_ladder[key_of(derived_kind::fx_forward, party, text_at(r, spot_ladder))]
+            .push_back(id);
+        if (!spot_of_series.emplace(key_of(spot_kind_code, party, id), spots.size()).second)
+            continue;
+        const auto uri = text_at(r, spot_uri);
+        const auto provider = text_at(r, spot_provider);
+        spots.push_back({.pair_code = text_at(r, spot_pair),
+                         .party_id = party,
+                         .series = {.id = id, .uri = uri, .provider = provider},
+                         .ticks = {}});
+        series.push_back(id);
+        parties.push_back(party);
+        streams.push_back(boost::uuids::to_string(datum::stream_id(provider, uri)));
+    }
+    for (auto& fact : facts) {
+        if (fact.kind != derived_kind::fx_forward)
+            continue;
+        const auto found =
+            series_of_ladder.find(key_of(fact.kind, fact.party_id, fact.subject_id));
+        if (found != series_of_ladder.end())
+            fact.spot_series = found->second;
+    }
+    if (spots.empty())
+        return spots;
+
+    const std::vector<std::optional<std::string>> tick_params{
+        params.front(),
+        array_of(series),
+        array_of(streams),
+        array_of(parties),
+        std::to_string(spot_window)};
+    const auto ticks = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        spot_tick_sql,
+        tick_params,
+        produced_object_reader_lg(),
+        "Reading the newest observations of the spots in use");
+    for (const auto& r : ticks) {
+        const auto found = spot_of_series.find(key_of(spot_kind_code, text_at(r, 3), text_at(r, 0)));
+        if (found != spot_of_series.end())
+            spots[found->second].ticks.push_back(
+                {.at = instant_at(r, 1), .value = number_of(text_at(r, 2))});
+    }
+    return spots;
 }
 
 std::optional<derived_kind> kind_of_code(const std::string& code) {
@@ -569,6 +741,26 @@ messages_after(std::span<const recorded_build_message> attempt_messages,
     return out;
 }
 
+messaging::produced_object
+produced_spot_of(const produced_spot_facts& facts, std::chrono::system_clock::time_point now) {
+    messaging::produced_object object;
+    object.kind = std::string(spot_kind_code);
+    object.asset_class = "fx";
+    object.name = facts.pair_code;
+    object.subject_id = facts.series.id;
+    object.party_id = facts.party_id;
+    object.series = facts.series;
+    if (!facts.ticks.empty()) {
+        object.as_of = facts.ticks.front().at;
+        object.built_at = facts.ticks.front().at;
+    }
+    const auto health = spot_health(facts.ticks, now);
+    object.own_health = std::string(to_string(health.grade));
+    object.health = object.own_health;
+    object.measures = produced_objects::measures_of(health);
+    return object;
+}
+
 produced_object_facts never_built_of(const last_attempt& attempt) {
     produced_object_facts facts{.kind = attempt.kind,
                                 .name = attempt.name,
@@ -676,13 +868,34 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
 
 std::vector<messaging::produced_object>
 produced_objects_of(std::span<const produced_object_facts> facts,
-                    std::span<const derived_kind> readable_kinds) {
+                    std::span<const derived_kind> readable_kinds,
+                    std::span<const messaging::produced_object> spots) {
     std::vector<messaging::produced_object> objects;
-    objects.reserve(facts.size());
+    objects.reserve(facts.size() + spots.size());
     std::vector<health_node> nodes;
     std::map<std::string, messaging::produced_object_ref> ref_of;
     std::map<std::string, std::size_t> node_of;
     std::vector<std::string> keys;
+
+    // A spot is given graded. It is observed, so it is in use as it stands.
+    for (const auto& spot : spots) {
+        auto key = produced_objects::key_of(spot.kind, spot.party_id, spot.subject_id);
+        if (!node_of.emplace(key, nodes.size()).second)
+            continue;
+        ref_of.insert_or_assign(key,
+                                messaging::produced_object_ref{.kind = spot.kind,
+                                                               .subject_id = spot.subject_id,
+                                                               .party_id = spot.party_id,
+                                                               .name = spot.name,
+                                                               .in_use = true,
+                                                               .series = spot.series});
+        health_node node{.id = key, .name = spot.name};
+        for (const auto& measure : spot.measures)
+            node.measures.push_back(produced_objects::measure_of(measure));
+        nodes.push_back(std::move(node));
+        keys.push_back(std::move(key));
+        objects.push_back(spot);
+    }
 
     for (const auto& fact : facts) {
         auto object = produced_object_of(fact);
@@ -711,6 +924,13 @@ produced_objects_of(std::span<const produced_object_facts> facts,
                                        .name = input.subject_id,
                                        .in_use = false});
                 node.inputs.push_back(std::move(input_key));
+            }
+            for (const auto& series : fact.spot_series) {
+                auto spot_key = produced_objects::key_of(spot_kind_code, fact.party_id, series);
+                const bool given = node_of.contains(spot_key);
+                const bool repeated = std::ranges::find(node.inputs, spot_key) != node.inputs.end();
+                if (given && !repeated)
+                    node.inputs.push_back(std::move(spot_key));
             }
             nodes.push_back(std::move(node));
         }
@@ -815,7 +1035,8 @@ page_of_produced_objects(std::vector<messaging::produced_object> objects,
 messaging::list_produced_objects_response
 list_produced_objects(const ores::database::context& ctx,
                       const messaging::list_produced_objects_request& request,
-                      std::span<const derived_kind> readable_kinds) {
+                      std::span<const derived_kind> readable_kinds,
+                      bool spots_readable) {
     const std::optional<std::string> party =
         request.party_id.empty() ? std::nullopt : std::optional{request.party_id};
     const std::vector<std::optional<std::string>> params{
@@ -856,23 +1077,33 @@ list_produced_objects(const ores::database::context& ctx,
         if (found != attempts.end())
             fact.messages = messages_after(found->second.messages, fact.built_at, fact.as_of);
     }
-    // A subject with no set in use is a fault, unless the party is not set up
-    // for it: that one is answered as a lack and is no object.
-    std::vector<last_attempt> not_set_up;
+    // A subject with no set in use is a fault, and it is an object: red, with
+    // the messages of its last attempt. The party holds its blueprint, so the
+    // party wants it. One that lacks only an input is also named under that
+    // input, so a reader sees what one missing input stops.
+    std::vector<last_attempt> lacking;
     for (const auto& [key, attempt] : attempts) {
         const bool readable =
             std::ranges::find(readable_kinds, attempt.kind) != readable_kinds.end();
         if (!readable || in_use.contains(key))
             continue;
+        facts.push_back(never_built_of(attempt));
         if (lacks_setup(attempt))
-            not_set_up.push_back(attempt);
-        else
-            facts.push_back(never_built_of(attempt));
+            lacking.push_back(attempt);
     }
 
-    auto objects = produced_objects_of(facts, readable_kinds);
+    std::vector<messaging::produced_object> spots;
+    const bool ladders_readable =
+        std::ranges::find(readable_kinds, derived_kind::fx_forward) != readable_kinds.end();
+    if (spots_readable && ladders_readable) {
+        const auto now = std::chrono::system_clock::now();
+        for (const auto& spot : produced_objects::read_spots(ctx, params, facts))
+            spots.push_back(produced_spot_of(spot, now));
+    }
+
+    auto objects = produced_objects_of(facts, readable_kinds, spots);
     auto response = page_of_produced_objects(std::move(objects), request);
-    response.lacks = lacks_of(not_set_up, request);
+    response.lacks = lacks_of(lacking, request);
     produced_objects::name_parties(ctx, response.objects, response.lacks);
     ORES_LOG_SEV(produced_objects::produced_object_reader_lg(), debug)
         << "Read " << response.objects.size() << " produced object(s) of " << response.total;

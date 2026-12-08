@@ -99,6 +99,10 @@
 \ir ./refdata_fx_vol_surface_blueprints_artefact_populate.sql
 
 \echo ''
+\echo '--- FX Forward Blueprints ---'
+\ir ./refdata_fx_forward_blueprints_artefact_populate.sql
+
+\echo ''
 \echo '--- Interest Rate Volatility Surface Blueprints ---'
 \ir ./refdata_ir_vol_surface_blueprints_populate.sql
 

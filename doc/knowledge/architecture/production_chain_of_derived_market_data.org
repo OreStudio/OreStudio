@@ -96,11 +96,20 @@ Seven rules keep every kind on the chain. Each closes a way a kind could leave i
    other: it subscribes, routes and publishes in the system tenant, and its sets
    are its own.
 4. /A blueprint is catalogued once and copied for each party./ The system tenant
-   holds the catalogue of blueprints — the curve bootstrap configurations and
-   the surface blueprints — and each party holds its own copy, named by the party
-   and the catalogue blueprint so that a second copy is never written. The copy
-   is the party's to change, and its sources name the party's series, which is
-   what binds a build to the party's entitlement.
+   holds the catalogue of blueprints — the curve bootstrap configurations, the
+   forward blueprints and the surface blueprints — and each party holds its own
+   copy, named by the party and the catalogue blueprint so that a second copy is
+   never written. The copy is the party's to change, and its sources name the
+   party's series, which is what binds a build to the party's entitlement. The
+   blueprints a party holds are also its statement of the market it wants: a
+   subject the party holds no blueprint of is not built for it and is in no
+   account of its market's health, and a subject it holds a blueprint of that
+   has no set in use is a failure the party is told of. The two are never
+   told apart by reading the health of an object.
+   A delivered input a set in use read is in the account too: the spot a
+   forward set read is graded on its newest observations, and the set
+   inherits a fault of that spot as it inherits one of a curve. A spot is
+   observed and not built, so it holds no blueprint and no set of its own.
 5. /The kinds are built in dependency order./ A kind is built after every kind
    whose published sets it reads, as the next section draws.
 6. /A kind departs from the chain only where it states why./ The table of kinds
@@ -227,7 +236,7 @@ never curve by curve.
 | Kind | Delivered inputs | Published inputs | Blueprint | Build | Departure from the chain |
 |------+------------------+------------------+-----------+-------+--------------------------|
 | Interest rate curve | rate quotes | the discount curve, for a projection curve | bootstrap configuration | [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][the bootstrap]] | |
-| FX forward set | the spot rate | the two funding curves | none | [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][covered interest parity]] | It has no blueprint. Its subject is a currency pair, whose convention is reference data every party shares, and it names no quote source a party copy would have to rebind. |
+| FX forward set | the spot rate | the two funding curves | forward blueprint | [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][covered interest parity]] | Its blueprint names no quote source: the spot and the two funding curves are found by the pair, so a party's copy rebinds no series. The blueprint states only that the party holds the pair's forward set, because a pair and its convention are reference data every party shares. |
 | FX volatility surface | volatility quotes | the pair's forward set | surface blueprint | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][the calibration]] | |
 | Interest rate volatility surface | swaption quotes | none | surface blueprint | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][the calibration]] | |
 

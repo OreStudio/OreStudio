@@ -84,6 +84,10 @@ BEGIN
     -- Provisioning copies every one of them to each party.
     PERFORM ores_dq_dataset_bundle_members_upsert_fn(ores_utility_system_tenant_id_fn(), 'system_core', 'refdata.fx_vol_surface_blueprints', 22);
 
+    -- The FX forward blueprints: one recipe for each pair that has a spot and a funding
+    -- curve in each currency. Provisioning copies every one of them to each party.
+    PERFORM ores_dq_dataset_bundle_members_upsert_fn(ores_utility_system_tenant_id_fn(), 'system_core', 'refdata.fx_forward_blueprints', 26);
+
     -- Housekeeping: the jobs the scheduler fires and the policies that bound
     -- each store. The platform authors both, so one copy lives in the system
     -- tenant and no tenant holds its own. A policy names a table and not a job,

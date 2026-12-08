@@ -321,6 +321,8 @@ set(files
     "fra_convention_protocol_codec_roundtrip_tests.cpp"
     "future_convention_codec_roundtrip_tests.cpp"
     "future_convention_protocol_codec_roundtrip_tests.cpp"
+    "fx_forward_blueprint_codec_roundtrip_tests.cpp"
+    "fx_forward_blueprint_protocol_codec_roundtrip_tests.cpp"
     "fx_option_convention_codec_roundtrip_tests.cpp"
     "fx_option_convention_protocol_codec_roundtrip_tests.cpp"
     "fx_vol_surface_blueprint_codec_roundtrip_tests.cpp"

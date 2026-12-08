@@ -36,13 +36,44 @@ test('the Market data area offers Market health, and the screen states the objec
     await expect(page.getByRole('img', { name: /^All asset classes: \d+ green/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /^FX: \d+ green/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /^Interest rates: \d+ green/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Objects to open' })).toHaveCount(0);
+});
+
+test('the name of an asset class opens its tab, with a ring for each kind and its objects', async ({
+    page,
+}) => {
+    await page.goto('/market-data/health');
+    await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+    );
+    await page.getByRole('link', { name: 'Interest rates', exact: true }).click();
+    await expect(page).toHaveURL(/\/market-data\/health\?tab=rates$/);
+    await expect(page.getByRole('tab', { name: 'Interest rates' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+    );
+    await expect(page.getByRole('img', { name: /^Curves: \d+ green/ })).toBeVisible();
+    await expect(
+        page.getByRole('img', { name: /^Interest rate volatility surfaces: / }),
+    ).toBeVisible();
+    await expect(page.getByRole('img', { name: /^All asset classes: / })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Objects to open' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'FX' }).click();
+    await expect(page).toHaveURL(/\/market-data\/health\?tab=fx$/);
+    await expect(page.getByRole('img', { name: /^Spots: \d+ green/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^Forward ladders: / })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^FX volatility surfaces: / })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Overview' }).click();
+    await expect(page).toHaveURL(/\/market-data\/health$/);
 });
 
 test('a health in the address lists the objects of that health, and one opens', async ({
     page,
 }) => {
-    await page.goto('/market-data/health?health=green');
+    await page.goto('/market-data/health?tab=rates&health=green');
     await expect(page.getByText('Showing: Green')).toBeVisible();
     const first = page.getByRole('table').last().getByRole('row').nth(1).getByRole('link').first();
     const name = (await first.textContent()) ?? '';
@@ -51,30 +82,19 @@ test('a health in the address lists the objects of that health, and one opens', 
     await expect(page.getByText(name, { exact: false }).first()).toBeVisible();
 });
 
-test('the objects that are not set up are notice lines, and Market readiness lists them', async ({
-    page,
-}) => {
+test('no object of the market was never built, and Market readiness says so', async ({ page }) => {
     await page.goto('/market-data/health');
-    await expect(
-        page.getByText(/^\d+ objects were never built: no spot was observed for them\.$/),
-    ).toBeVisible({ timeout: 30_000 });
-    await expect(
-        page.getByText(/^\d+ objects were never built: a currency of them has no funding curve\.$/),
-    ).toBeVisible();
-
-    await page.goto('/market-data/health?health=red');
-    await expect(page.getByText('Showing: Red')).toBeVisible();
-    await expect(page.getByText(/Never built\./)).toHaveCount(0);
-
-    await page.getByRole('link', { name: 'Open market readiness' }).first().click();
-    await expect(page).toHaveURL(/\/market-data\/readiness#not-set-up$/);
-    const section = page.locator('#not-set-up');
-    await expect(section.getByRole('heading', { name: 'Not set up' })).toBeVisible();
-    await expect(section.getByText('No funding curve', { exact: true })).toBeVisible({
+    await expect(page.getByRole('img', { name: /^All asset classes: \d+ green/ })).toBeVisible({
         timeout: 30_000,
     });
-    await expect(section.getByText('No spot', { exact: true })).toBeVisible();
-    await expect(section.getByText('HUF', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/never built/i)).toHaveCount(0);
+
+    await page.goto('/market-data/readiness#not-set-up');
+    const section = page.locator('#not-set-up');
+    await expect(section.getByRole('heading', { name: 'Not set up' })).toBeVisible();
+    await expect(section.getByText('Every object the parties ask for has its inputs.')).toBeVisible(
+        { timeout: 30_000 },
+    );
 });
 
 test('Market health and Market readiness each link to the other', async ({ page }) => {
@@ -86,7 +106,7 @@ test('Market health and Market readiness each link to the other', async ({ page 
 });
 
 test('a count of Market health opens the list of curves with the health set', async ({ page }) => {
-    await page.goto('/market-data/health');
+    await page.goto('/market-data/health?tab=rates');
     const curves = page.getByRole('link', { name: 'Curves', exact: true });
     await expect(curves).toBeVisible();
     await page.locator('a[href="/market-data/published-curves?f.health=amber"]').click();
@@ -115,4 +135,15 @@ test('the lists of surfaces draw the Health column', async ({ page }) => {
     await expect(page.getByRole('columnheader', { name: 'Health' })).toBeVisible();
     await page.goto('/market-data/published-ir-surfaces');
     await expect(page.getByRole('columnheader', { name: 'Health' })).toBeVisible();
+});
+
+test('a spot of the FX tab opens the page of its series', async ({ page }) => {
+    await page.goto('/market-data/health?tab=fx&health=green');
+    await expect(page.getByText('Showing: Green')).toBeVisible();
+    const row = page.getByRole('row').filter({
+        has: page.getByRole('cell', { name: 'Spot', exact: true }),
+    });
+    await expect(row.first()).toBeVisible({ timeout: 30_000 });
+    await row.first().getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/market-data\/fixings\?uri=.*fx_spot/);
 });

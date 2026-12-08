@@ -20,6 +20,7 @@
 import type { ProducedMessageAbout, ProducedObject, ProducedRef } from '../api/client.js';
 import {
     PATHS,
+    fixingSeriesPath,
     publishedCurvePath,
     publishedIrSurfacePath,
     publishedSurfacePath,
@@ -28,7 +29,8 @@ import {
 /**
  * The page of one produced object. The page of a curve tells the parties of one
  * curve apart by the short code of the party, which is what its list links, so
- * the address names the code and not the id.
+ * the address names the code and not the id. A spot is observed and not built,
+ * so its page is the page of its series.
  */
 export function producedPath(object: ProducedObject): string {
     switch (object.kind) {
@@ -40,6 +42,8 @@ export function producedPath(object: ProducedObject): string {
             return publishedSurfacePath(object.subjectId, object.asOf);
         case 'ir_vol_surface':
             return publishedIrSurfacePath(object.subjectId, object.asOf);
+        case 'fx_spot':
+            return fixingSeriesPath(object.series.uri, object.name, object.series.provider);
     }
 }
 
@@ -56,6 +60,8 @@ export function producedRefPath(ref: ProducedRef, owner: ProducedObject): string
     }
     if (ref.kind === 'fx_forward')
         return `${PATHS.fxForwards}?pair=${encodeURIComponent(ref.name)}`;
+    if (ref.kind === 'fx_spot' && ref.series.uri !== '')
+        return fixingSeriesPath(ref.series.uri, ref.name, ref.series.provider);
     return undefined;
 }
 

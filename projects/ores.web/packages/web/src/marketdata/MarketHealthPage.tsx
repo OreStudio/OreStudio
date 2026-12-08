@@ -18,7 +18,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import {
     api,
@@ -48,6 +48,7 @@ import {
     publishedSurfacePath,
 } from '../shell/paths.js';
 import { Button, Notice, PageHeader, Tag } from '../ui/Primitives.js';
+import { useTabs } from '../ui/Tabs.js';
 import { NotSetUpNotices } from './notSetUp.js';
 
 const FIELD = 'marketdata.health';
@@ -55,20 +56,40 @@ const FIELD = 'marketdata.health';
 /** The most objects the screen lists, which is one page of the read. */
 export const MARKET_HEALTH_ROWS = 100;
 
-/** The key the health of the market is cached under, for the health the address names. */
-export function marketHealthKey(health: ProducedHealth | ''): readonly string[] {
-    return ['produced-objects', 'market-health', health];
+const ASSET_CLASSES: readonly ProducedAssetClass[] = ['fx', 'rates'];
+
+/** The tab that states the whole market. It is the first, so it is the address of the page. */
+const OVERVIEW = 'overview';
+
+/** The tabs of the page: the whole market, and then one for each asset class. */
+export const MARKET_HEALTH_TABS: readonly string[] = [OVERVIEW, ...ASSET_CLASSES];
+
+const HEALTH_KEY = ['produced-objects', 'market-health'] as const;
+
+/**
+ * The key the health of one tab is cached under, for the health the address
+ * names. The overview lists no object, so it names no health.
+ */
+export function marketHealthKey(
+    tab: string = OVERVIEW,
+    health: ProducedHealth | '' = '',
+): readonly string[] {
+    return [...HEALTH_KEY, tab, health];
 }
 
-const ASSET_CLASSES: readonly ProducedAssetClass[] = ['fx', 'rates'];
+/** The address of the tab of an asset class, with one health selected or none. */
+function tabOf(assetClass: ProducedAssetClass, health: ProducedHealth | '' = ''): string {
+    return health === '' ? `?tab=${assetClass}` : `?tab=${assetClass}&health=${health}`;
+}
 
 /** The kinds of each asset class, and the list that holds each kind. */
 const KINDS: Readonly<Record<ProducedAssetClass, readonly ProducedKind[]>> = {
-    fx: ['fx_forward', 'fx_vol_surface'],
+    fx: ['fx_spot', 'fx_forward', 'fx_vol_surface'],
     rates: ['curve', 'ir_vol_surface'],
 };
 
-const LIST_OF: Readonly<Record<ProducedKind, string>> = {
+/** The list that holds each kind. The spots have none: the tab lists them. */
+const LIST_OF: Readonly<Partial<Record<ProducedKind, string>>> = {
     curve: PATHS.publishedCurves,
     fx_forward: PATHS.fxForwards,
     fx_vol_surface: PATHS.publishedSurfaces,
@@ -88,33 +109,43 @@ function worstOf(counts: HealthCounts): ProducedHealth {
 
 /**
  * The list of a kind with one health selected. The forward ladders have no list:
- * their screen draws one pair, so a count opens it as it is.
+ * their screen draws one pair, so a count opens it as it is. A kind with no
+ * screen of its own is listed on the tab of its asset class.
  */
-function listOfHealth(kind: ProducedKind, health: ProducedHealth): string {
-    return kind === 'fx_forward' ? LIST_OF[kind] : `${LIST_OF[kind]}?f.health=${health}`;
+function listOfHealth(
+    assetClass: ProducedAssetClass,
+    kind: ProducedKind,
+    health: ProducedHealth,
+): string {
+    const list = LIST_OF[kind];
+    if (list === undefined) return tabOf(assetClass, health);
+    return kind === 'fx_forward' ? list : `${list}?f.health=${health}`;
 }
 
 /**
  * Whether the curves, the ladders and the surfaces in use can be trusted.
  *
+ * The page reads in steps. The overview states the health of the whole market
+ * and of each asset class. The tab of an asset class draws one ring for each
+ * kind of object and lists the objects to open.
+ *
  * The counts, the grades and the sources of a fault are the server's own, so
  * this screen grades nothing: it adds the counts it was given and draws them.
- * The health the address names selects the objects listed, so a reader can
- * send the view.
+ * The address names the tab and the health of the objects listed, so a reader
+ * can send the view.
  */
 export function MarketHealthPage(): ReactNode {
     const { t } = useTranslation();
     const [params] = useSearchParams();
-    const health = healthOf(params.get('health'));
-    const read = useQuery({
-        queryKey: marketHealthKey(health),
-        queryFn: () =>
-            api.producedObjects({
-                ...(health === '' ? {} : { health }),
-                limit: MARKET_HEALTH_ROWS,
-            }),
-        meta: { quiet: true },
+    const client = useQueryClient();
+    const fetching = useIsFetching({ queryKey: HEALTH_KEY }) > 0;
+    const { tab, bar } = useTabs({
+        label: t(`${FIELD}.views`),
+        tabs: MARKET_HEALTH_TABS,
+        titleOf: (one) =>
+            one === OVERVIEW ? t(`${FIELD}.overview`) : t(`${FIELD}.assetClass.${one}`),
     });
+    const assetClass = ASSET_CLASSES.find((one) => one === tab);
 
     return (
         <div className="space-y-6">
@@ -133,8 +164,10 @@ export function MarketHealthPage(): ReactNode {
                             </Link>
                             <Button
                                 icon="refresh"
-                                pending={read.isFetching}
-                                onClick={() => void read.refetch()}
+                                pending={fetching}
+                                onClick={() =>
+                                    void client.invalidateQueries({ queryKey: HEALTH_KEY })
+                                }
                             >
                                 {t(`${FIELD}.refresh`)}
                             </Button>
@@ -142,26 +175,59 @@ export function MarketHealthPage(): ReactNode {
                     }
                 />
             </div>
-            {read.isPending ? (
-                <p className="text-sm text-ink-muted">{t('common.loading')}</p>
-            ) : read.isError ? (
-                <ReadFailure error={read.error} onRetry={() => void read.refetch()} />
+            {bar}
+            {assetClass === undefined ? (
+                <Overview />
             ) : (
-                <Health view={read.data} health={health} />
+                <AssetClassHealth
+                    key={assetClass}
+                    assetClass={assetClass}
+                    health={healthOf(params.get('health'))}
+                />
             )}
         </div>
     );
 }
 
-/** The health of the market, once the server has answered. */
-function Health({
-    view,
-    health,
+/** What a tab draws while its read is not answered, or the read's failure. */
+function Unread({
+    pending,
+    error,
+    onRetry,
 }: {
-    readonly view: ProducedObjects;
-    readonly health: ProducedHealth | '';
+    readonly pending: boolean;
+    readonly error: unknown;
+    readonly onRetry: () => void;
 }): ReactNode {
     const { t } = useTranslation();
+    return pending ? (
+        <p className="text-sm text-ink-muted">{t('common.loading')}</p>
+    ) : (
+        <ReadFailure error={error} onRetry={onRetry} />
+    );
+}
+
+/**
+ * The health of the whole market and of each asset class. It lists no object,
+ * so it asks for one: the counts are over every object whatever the page holds.
+ */
+function Overview(): ReactNode {
+    const { t } = useTranslation();
+    const read = useQuery({
+        queryKey: marketHealthKey(),
+        queryFn: () => api.producedObjects({ limit: 1 }),
+        meta: { quiet: true },
+    });
+    if (read.data === undefined) {
+        return (
+            <Unread
+                pending={read.isPending}
+                error={read.error}
+                onRetry={() => void read.refetch()}
+            />
+        );
+    }
+    const view = read.data;
     const all = healthCountsOf(view, () => true);
     if (sumOf(all) === 0) {
         return (
@@ -177,43 +243,106 @@ function Health({
             <section className="space-y-3">
                 <div className="grid gap-4 md:grid-cols-3">
                     <Ring name={t(`${FIELD}.all`)} counts={all}>
-                        <CountLine counts={all} to={(one) => `?health=${one}`} />
+                        <CountLine counts={all} />
                     </Ring>
-                    {ASSET_CLASSES.map((assetClass) => (
-                        <Ring
-                            key={assetClass}
-                            name={t(`${FIELD}.assetClass.${assetClass}`)}
-                            counts={healthCountsOf(
-                                view,
-                                (entry) => entry.assetClass === assetClass,
-                            )}
-                        >
-                            <ul className="space-y-1">
-                                {KINDS[assetClass].map((kind) => (
-                                    <li key={kind} className="text-xs">
-                                        <Link
-                                            to={LIST_OF[kind]}
-                                            className="text-accent hover:text-accent-bright"
-                                        >
-                                            {t(`${FIELD}.kinds.${kind}`)}
-                                        </Link>
-                                        <CountLine
-                                            counts={healthCountsOf(
-                                                view,
-                                                (entry) => entry.kind === kind,
-                                            )}
-                                            to={(one) => listOfHealth(kind, one)}
-                                        />
-                                    </li>
-                                ))}
-                            </ul>
-                        </Ring>
-                    ))}
+                    {ASSET_CLASSES.map((assetClass) => {
+                        const counts = healthCountsOf(
+                            view,
+                            (entry) => entry.assetClass === assetClass,
+                        );
+                        return (
+                            <Ring
+                                key={assetClass}
+                                name={t(`${FIELD}.assetClass.${assetClass}`)}
+                                to={tabOf(assetClass)}
+                                counts={counts}
+                            >
+                                <CountLine counts={counts} to={(one) => tabOf(assetClass, one)} />
+                            </Ring>
+                        );
+                    })}
+                </div>
+                <p className="text-xs text-ink-faint">{t(`${FIELD}.overviewHint`)}</p>
+                {all.none > 0 && (
+                    <p className="text-xs text-ink-faint">{t(`${FIELD}.noHealthReason`)}</p>
+                )}
+            </section>
+            <Measures view={view} assetClasses={ASSET_CLASSES} />
+        </div>
+    );
+}
+
+/**
+ * The health of one asset class: one ring for each kind of object, the
+ * measures that fail, and the objects to open.
+ */
+function AssetClassHealth({
+    assetClass,
+    health,
+}: {
+    readonly assetClass: ProducedAssetClass;
+    readonly health: ProducedHealth | '';
+}): ReactNode {
+    const { t } = useTranslation();
+    const read = useQuery({
+        queryKey: marketHealthKey(assetClass, health),
+        queryFn: () =>
+            api.producedObjects({
+                assetClass,
+                ...(health === '' ? {} : { health }),
+                limit: MARKET_HEALTH_ROWS,
+            }),
+        meta: { quiet: true },
+    });
+    if (read.data === undefined) {
+        return (
+            <Unread
+                pending={read.isPending}
+                error={read.error}
+                onRetry={() => void read.refetch()}
+            />
+        );
+    }
+    const view = read.data;
+    const counts = healthCountsOf(view, (entry) => entry.assetClass === assetClass);
+    const lacks = view.lacks.filter((lack) => lack.assetClass === assetClass);
+    if (sumOf(counts) === 0) {
+        return (
+            <div className="space-y-4">
+                <NotSetUpNotices lacks={lacks} />
+                <Notice tone="info">{t(`${FIELD}.emptyOf`)}</Notice>
+            </div>
+        );
+    }
+    return (
+        <div className="space-y-8">
+            <NotSetUpNotices lacks={lacks} />
+            <section className="space-y-3">
+                <div className="grid gap-4 md:grid-cols-3">
+                    {KINDS[assetClass].map((kind) => {
+                        const ofKind = healthCountsOf(view, (entry) => entry.kind === kind);
+                        return (
+                            <Ring
+                                key={kind}
+                                name={t(`${FIELD}.kinds.${kind}`)}
+                                to={LIST_OF[kind]}
+                                counts={ofKind}
+                            >
+                                <CountLine
+                                    counts={ofKind}
+                                    to={(one) => listOfHealth(assetClass, kind, one)}
+                                />
+                            </Ring>
+                        );
+                    })}
                 </div>
                 <p className="text-xs text-ink-faint">{t(`${FIELD}.countsHint`)}</p>
+                {counts.none > 0 && (
+                    <p className="text-xs text-ink-faint">{t(`${FIELD}.noHealthReason`)}</p>
+                )}
             </section>
-            <Measures view={view} />
-            <Objects view={view} health={health} counts={all} />
+            <Measures view={view} assetClasses={[assetClass]} />
+            <Objects view={view} assetClass={assetClass} health={health} counts={counts} />
         </div>
     );
 }
@@ -223,10 +352,13 @@ const RING_RADIUS = 15.915;
 /** One set of objects as a ring of its healths, with its worst health named. */
 function Ring({
     name,
+    to,
     counts,
     children,
 }: {
     readonly name: string;
+    /** Where the name leads: the tab or the list of the set. A set with none is not a link. */
+    readonly to?: string | undefined;
     readonly counts: HealthCounts;
     readonly children: ReactNode;
 }): ReactNode {
@@ -237,7 +369,15 @@ function Ring({
     return (
         <div className="space-y-3 rounded-md border border-line px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-sm font-medium">{name}</h2>
+                <h2 className="text-sm font-medium">
+                    {to === undefined ? (
+                        name
+                    ) : (
+                        <Link to={to} className="text-accent hover:text-accent-bright">
+                            {name}
+                        </Link>
+                    )}
+                </h2>
                 <Tag tone={HEALTH_TONE[worst]}>{t(`${FIELD}.grade.${worst}`)}</Tag>
             </div>
             <div className="flex items-center gap-4">
@@ -279,13 +419,16 @@ function Ring({
     );
 }
 
-/** The counts of one set by health, each a link, and a health with no object left out. */
+/**
+ * The counts of one set by health, with a health that has no object left out.
+ * Each count is a link where the set has a place that lists that health.
+ */
 function CountLine({
     counts,
     to,
 }: {
     readonly counts: HealthCounts;
-    readonly to: (health: ProducedHealth) => string;
+    readonly to?: (health: ProducedHealth) => string;
 }): ReactNode {
     const { t } = useTranslation();
     const stated = HEALTHS.filter((one) => counts[one] > 0);
@@ -294,11 +437,21 @@ function CountLine({
     }
     return (
         <div className="flex flex-wrap gap-x-3 text-xs tabular-nums">
-            {stated.map((one) => (
-                <Link key={one} to={to(one)} className={`${HEALTH_SWATCH[one]} hover:underline`}>
-                    {t(`${FIELD}.count.${one}`, { count: counts[one] })}
-                </Link>
-            ))}
+            {stated.map((one) =>
+                to === undefined ? (
+                    <span key={one} className={HEALTH_SWATCH[one]}>
+                        {t(`${FIELD}.count.${one}`, { count: counts[one] })}
+                    </span>
+                ) : (
+                    <Link
+                        key={one}
+                        to={to(one)}
+                        className={`${HEALTH_SWATCH[one]} hover:underline`}
+                    >
+                        {t(`${FIELD}.count.${one}`, { count: counts[one] })}
+                    </Link>
+                ),
+            )}
         </div>
     );
 }
@@ -309,14 +462,25 @@ function useMeasureName(): (code: string) => string {
     return (code) => (has(`${FIELD}.measure.${code}`) ? t(`${FIELD}.measure.${code}`) : code);
 }
 
-/** The measures that are not green in some asset class, with how many objects state each. */
-function Measures({ view }: { readonly view: ProducedObjects }): ReactNode {
+/**
+ * The measures that are not green in one of the asset classes named, with how
+ * many objects state each. The overview names every class, and a tab its own.
+ */
+function Measures({
+    view,
+    assetClasses,
+}: {
+    readonly view: ProducedObjects;
+    readonly assetClasses: readonly ProducedAssetClass[];
+}): ReactNode {
     const { t, plural } = useTranslation();
     const nameOf = useMeasureName();
-    const codes = [...new Set(view.measureCounts.map((one) => one.code))];
+    const stated = view.measureCounts.filter((one) => assetClasses.includes(one.assetClass));
+    const codes = [...new Set(stated.map((one) => one.code))];
     const failing = codes.filter((code) =>
-        view.measureCounts.some((one) => one.code === code && one.notGreen > 0),
+        stated.some((one) => one.code === code && one.notGreen > 0),
     );
+    const whole = assetClasses.length > 1;
     const cell = (code: string, assetClass: ProducedAssetClass): ReactNode => {
         const entry = view.measureCounts.find(
             (one) => one.code === code && one.assetClass === assetClass,
@@ -332,7 +496,9 @@ function Measures({ view }: { readonly view: ProducedObjects }): ReactNode {
         <section className="space-y-3">
             <h2 className="text-sm font-medium">{t(`${FIELD}.measuresTitle`)}</h2>
             {failing.length === 0 ? (
-                <Notice tone="success">{t(`${FIELD}.measuresNone`)}</Notice>
+                <Notice tone="success">
+                    {t(whole ? `${FIELD}.measuresNone` : `${FIELD}.measuresNoneOf`)}
+                </Notice>
             ) : (
                 <>
                     <table className="w-full text-left text-sm">
@@ -341,7 +507,7 @@ function Measures({ view }: { readonly view: ProducedObjects }): ReactNode {
                                 <th className="py-1 pr-4 font-normal">
                                     {t(`${FIELD}.col.measure`)}
                                 </th>
-                                {ASSET_CLASSES.map((assetClass) => (
+                                {assetClasses.map((assetClass) => (
                                     <th key={assetClass} className="py-1 pr-4 font-normal">
                                         {t(`${FIELD}.assetClass.${assetClass}`)}
                                     </th>
@@ -352,7 +518,7 @@ function Measures({ view }: { readonly view: ProducedObjects }): ReactNode {
                             {failing.map((code) => (
                                 <tr key={code}>
                                     <td className="py-2 pr-4">{nameOf(code)}</td>
-                                    {ASSET_CLASSES.map((assetClass) => (
+                                    {assetClasses.map((assetClass) => (
                                         <td key={assetClass} className="py-2 pr-4 tabular-nums">
                                             {cell(code, assetClass)}
                                         </td>
@@ -363,7 +529,10 @@ function Measures({ view }: { readonly view: ProducedObjects }): ReactNode {
                     </table>
                     {codes.length > failing.length && (
                         <p className="text-xs text-ink-faint">
-                            {plural(`${FIELD}.measuresGreen`, codes.length - failing.length)}
+                            {plural(
+                                whole ? `${FIELD}.measuresGreen` : `${FIELD}.measuresGreenOf`,
+                                codes.length - failing.length,
+                            )}
                         </p>
                     )}
                 </>
@@ -373,15 +542,18 @@ function Measures({ view }: { readonly view: ProducedObjects }): ReactNode {
 }
 
 /**
- * The objects to open, the least healthy first as the server orders them. With
- * no health in the address these are the red and the amber ones.
+ * The objects of one asset class to open, the least healthy first as the server
+ * orders them. With no health in the address these are the red and the amber
+ * ones. The counts of the class select a health.
  */
 function Objects({
     view,
+    assetClass,
     health,
     counts,
 }: {
     readonly view: ProducedObjects;
+    readonly assetClass: ProducedAssetClass;
     readonly health: ProducedHealth | '';
     readonly counts: HealthCounts;
 }): ReactNode {
@@ -395,7 +567,6 @@ function Objects({
     const columns = [
         'object',
         ...(parties ? ['party'] : []),
-        'assetClass',
         'kind',
         'health',
         'notGreenOn',
@@ -405,10 +576,14 @@ function Objects({
         <section className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 className="text-sm font-medium">{t(`${FIELD}.objectsTitle`)}</h2>
+                <CountLine counts={counts} to={(one) => tabOf(assetClass, one)} />
                 {health !== '' && (
                     <span className="flex items-center gap-3 text-xs text-ink-muted">
                         {t(`${FIELD}.showing`, { health: t(`${FIELD}.grade.${health}`) })}
-                        <Link to="?" className="text-accent hover:text-accent-bright">
+                        <Link
+                            to={tabOf(assetClass)}
+                            className="text-accent hover:text-accent-bright"
+                        >
                             {t(`${FIELD}.clear`)}
                         </Link>
                     </span>
@@ -452,7 +627,8 @@ function Objects({
 /**
  * One object: what it is, its health, the measures it is not green on, and whose
  * fault each is. An object with no set in use has no page, so its name is not a
- * link, and the line states why its last build moved no set.
+ * link, and the line states why its last build moved no set. A spot is observed
+ * and not built, so it states no set and opens the page of its series.
  */
 function ObjectRow({
     one,
@@ -482,7 +658,7 @@ function ObjectRow({
     return (
         <tr>
             <td className="py-2 pr-4">
-                {one.publishId === '' ? (
+                {one.publishId === '' && one.kind !== 'fx_spot' ? (
                     <>
                         <span>{one.name}</span>
                         <p className="text-xs text-ink-muted">
@@ -496,7 +672,6 @@ function ObjectRow({
                 )}
             </td>
             {party && <td className="py-2 pr-4 text-ink-muted">{one.party}</td>}
-            <td className="py-2 pr-4">{t(`${FIELD}.assetClass.${one.assetClass}`)}</td>
             <td className="py-2 pr-4">{t(`${FIELD}.kind.${one.kind}`)}</td>
             <td className="py-2 pr-4">
                 <Tag tone={HEALTH_TONE[one.health]}>{t(`${FIELD}.grade.${one.health}`)}</Tag>

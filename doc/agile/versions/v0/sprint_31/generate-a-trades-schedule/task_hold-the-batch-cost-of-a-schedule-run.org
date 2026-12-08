@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/hold-the-batch-cost-of-a-schedule-run
-#+pr:
+#+pr: 5545
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5545][#5545]] | [trading] Write no generated date the store already holds |
 
 * Review
 

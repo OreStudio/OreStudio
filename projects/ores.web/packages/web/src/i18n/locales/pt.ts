@@ -5912,6 +5912,16 @@ const pt: SourceCatalogue = {
             noHealthReason:
                 'Um objeto sem saúde não declara nenhuma medida própria e não herda nenhuma falha do que lê. Uma escada a prazo é um deles: a sua saúde é a das suas curvas.',
             countsHint: 'Uma contagem abre a lista do seu género com o filtro de saúde.',
+            views: 'Vistas da saúde do mercado',
+            overview: 'Visão geral',
+            overviewHint:
+                'O nome de uma classe de ativos abre o seu separador. Uma contagem abre o separador com os objetos dessa saúde.',
+            emptyOf: 'Nenhum objeto desta classe de ativos está em uso.',
+            measuresNoneOf: 'Todas as medidas desta classe de ativos estão verdes.',
+            measuresGreenOf: {
+                one: 'Mais 1 medida desta classe de ativos está verde e não está listada.',
+                other: 'Mais {count} medidas desta classe de ativos estão verdes e não estão listadas.',
+            },
             measuresTitle: 'Que medida falha, e onde',
             measuresNone: 'Todas as medidas estão verdes em todas as classes de ativos.',
             measuresGreen: {

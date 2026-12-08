@@ -5876,6 +5876,16 @@ export const en: SourceCatalogue = {
             noHealthReason:
                 'An object with no health states no measure of its own and takes no fault from what it reads. A forward ladder is one: its health is the health of its curves.',
             countsHint: 'A count opens the list of its kind with the health filter set.',
+            views: 'Views of market health',
+            overview: 'Overview',
+            overviewHint:
+                'The name of an asset class opens its tab. A count opens the tab with the objects of that health.',
+            emptyOf: 'No object of this asset class is in use.',
+            measuresNoneOf: 'Every measure of this asset class is green.',
+            measuresGreenOf: {
+                one: '1 more measure of this asset class is green and is not listed.',
+                other: '{count} more measures of this asset class are green and are not listed.',
+            },
             measuresTitle: 'Which measure fails, and where',
             measuresNone: 'Every measure is green in every asset class.',
             measuresGreen: {

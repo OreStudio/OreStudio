@@ -36,13 +36,43 @@ test('the Market data area offers Market health, and the screen states the objec
     await expect(page.getByRole('img', { name: /^All asset classes: \d+ green/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /^FX: \d+ green/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /^Interest rates: \d+ green/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Objects to open' })).toHaveCount(0);
+});
+
+test('the name of an asset class opens its tab, with a ring for each kind and its objects', async ({
+    page,
+}) => {
+    await page.goto('/market-data/health');
+    await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+    );
+    await page.getByRole('link', { name: 'Interest rates', exact: true }).click();
+    await expect(page).toHaveURL(/\/market-data\/health\?tab=rates$/);
+    await expect(page.getByRole('tab', { name: 'Interest rates' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+    );
+    await expect(page.getByRole('img', { name: /^Curves: \d+ green/ })).toBeVisible();
+    await expect(
+        page.getByRole('img', { name: /^Interest rate volatility surfaces: / }),
+    ).toBeVisible();
+    await expect(page.getByRole('img', { name: /^All asset classes: / })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Objects to open' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'FX' }).click();
+    await expect(page).toHaveURL(/\/market-data\/health\?tab=fx$/);
+    await expect(page.getByRole('img', { name: /^Forward ladders: / })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^FX volatility surfaces: / })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Overview' }).click();
+    await expect(page).toHaveURL(/\/market-data\/health$/);
 });
 
 test('a health in the address lists the objects of that health, and one opens', async ({
     page,
 }) => {
-    await page.goto('/market-data/health?health=green');
+    await page.goto('/market-data/health?tab=rates&health=green');
     await expect(page.getByText('Showing: Green')).toBeVisible();
     const first = page.getByRole('table').last().getByRole('row').nth(1).getByRole('link').first();
     const name = (await first.textContent()) ?? '';
@@ -75,7 +105,7 @@ test('Market health and Market readiness each link to the other', async ({ page 
 });
 
 test('a count of Market health opens the list of curves with the health set', async ({ page }) => {
-    await page.goto('/market-data/health');
+    await page.goto('/market-data/health?tab=rates');
     const curves = page.getByRole('link', { name: 'Curves', exact: true });
     await expect(curves).toBeVisible();
     await page.locator('a[href="/market-data/published-curves?f.health=amber"]').click();

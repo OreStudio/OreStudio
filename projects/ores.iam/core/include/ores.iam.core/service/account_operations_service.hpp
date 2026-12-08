@@ -21,6 +21,7 @@
 #ifndef ORES_IAM_SERVICE_ACCOUNT_SERVICE_HPP
 #define ORES_IAM_SERVICE_ACCOUNT_SERVICE_HPP
 
+#include "ores.database/domain/context.hpp"
 #include "ores.iam.api/domain/account.hpp"
 #include "ores.iam.api/domain/account_credential.hpp"
 #include "ores.iam.api/domain/login_info.hpp"

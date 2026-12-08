@@ -78,9 +78,67 @@ using search = std::function<std::vector<const mcp::operation*>(const std::strin
  * of one keyword left out, then of two, down to one keyword alone; the clauses' matches interleaved
  * best first; one passage for an operation, at most eight. A question costs at most twelve searches
  * however long it is, shared evenly between its clauses.
+ *
+ * A follow-up such as "and why?" has no keywords of its own; its search then
+ * uses @p previous_question, the last question asked in the conversation, so
+ * it continues the topic and does not search for nothing. A question that has
+ * keywords searches with them alone.
  */
 [[nodiscard]] ORES_HTTP_API_EXPORT retrieval retrieve(std::string_view question,
-                                                      const search& find);
+                                                      const search& find,
+                                                      std::string_view previous_question = {});
+
+/**
+ * @brief One exchange of a conversation, as the model's history gives it: the
+ * question as it was asked and the answer as it settled.
+ */
+struct prior_exchange final {
+    std::string question;
+    std::string answer;
+    friend bool operator==(const prior_exchange&, const prior_exchange&) = default;
+};
+
+/**
+ * @brief What one answer's prompt held of the conversation, for the panel's
+ * context line: the bytes the history may take, the earlier exchanges it
+ * held and their bytes, and the answered exchanges it left out.
+ */
+struct history_usage final {
+    std::uint32_t budget = 0;
+    std::uint32_t turns = 0;
+    std::uint32_t bytes = 0;
+    std::uint32_t dropped = 0;
+    friend bool operator==(const history_usage&, const history_usage&) = default;
+};
+
+/**
+ * @brief @p answer with every citation group replaced by "[cited earlier]":
+ * a stored answer's numbers name the operations of its own exchange, which the
+ * current one does not give, so they must not count as citations of it.
+ */
+[[nodiscard]] ORES_HTTP_API_EXPORT std::string neutralise_citations(std::string_view answer);
+
+/// The most earlier exchanges one prompt holds.
+inline constexpr std::size_t history_turn_limit = 8;
+
+/// The most bytes of earlier exchanges one prompt holds, whatever the context.
+inline constexpr std::size_t history_byte_ceiling = 24000;
+
+/**
+ * @brief The newest exchanges, oldest first, that fit the model's history: at
+ * most @p max_turns, and at most @p max_bytes of question and neutralised
+ * answer. An exchange that does not fit drops it and every older one; an
+ * exchange without an answer is left out, since it gives the model nothing.
+ * The window keeps whole exchanges, never half of one.
+ */
+[[nodiscard]] ORES_HTTP_API_EXPORT std::vector<prior_exchange>
+history_window(std::span<const prior_exchange> turns,
+               std::size_t max_turns = history_turn_limit,
+               std::size_t max_bytes = history_byte_ceiling);
+
+/// The bytes @p exchanges take as history, which is what the window counted.
+[[nodiscard]] ORES_HTTP_API_EXPORT std::uint32_t
+history_bytes(std::span<const prior_exchange> exchanges);
 
 /// One message of the chat the model answers.
 struct message final {
@@ -102,16 +160,32 @@ inline constexpr std::size_t question_limit = 2000;
 /**
  * @brief The chat the model answers: the system prompt, which tells the model
  * to answer from the numbered operations alone or, when there are none, to
- * tell the user that no operation matched; and the user's message, the
- * numbered operations and then the question.
+ * tell the user that no operation matched; the conversation's earlier
+ * exchanges, oldest first; and the user's message, the numbered operations
+ * and then the question.
+ *
+ * The messages only grow across a conversation, so llama-server's prompt cache
+ * may reuse the shared start. A stored question is bare, without its
+ * operations, so the reuse stops at the exchange before the current one.
  */
 struct prompt final {
     std::string system;
+    std::vector<message> history;
     std::string user;
 };
 
 [[nodiscard]] ORES_HTTP_API_EXPORT prompt prompt_for(std::string_view question,
-                                                     std::span<const passage> passages);
+                                                     std::span<const passage> passages,
+                                                     std::span<const prior_exchange> history = {});
+
+/**
+ * @brief The bytes of history a context of @p context_tokens leaves after
+ * @p prompt_bytes of system and current user message, the answer's token cap
+ * and @p slack of headroom, at four bytes a token; at most
+ * @ref history_byte_ceiling.
+ */
+[[nodiscard]] ORES_HTTP_API_EXPORT std::size_t
+history_budget(std::uint32_t context_tokens, std::size_t prompt_bytes, std::size_t slack = 1024);
 
 /**
  * @brief The body of llama-server's /v1/chat/completions request for
@@ -137,6 +211,13 @@ struct citations final {
 /// The =passages= event: the searches that ran and the operations they gave.
 [[nodiscard]] ORES_HTTP_API_EXPORT std::string passages_event(const retrieval& found,
                                                               std::uint32_t retrieval_ms);
+
+/// The data of the =passages= event, which a conversation stores with its exchange.
+[[nodiscard]] ORES_HTTP_API_EXPORT std::string passages_json(const retrieval& found,
+                                                             std::uint32_t retrieval_ms);
+
+/// The name a conversation takes from its first question: the question, cut at a word.
+[[nodiscard]] ORES_HTTP_API_EXPORT std::string title_of(std::string_view question);
 
 }
 

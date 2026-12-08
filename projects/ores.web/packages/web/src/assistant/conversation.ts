@@ -22,21 +22,25 @@
 import {
     AssistantRefusal,
     QUESTION_BYTES,
+    type AssistantBackend,
     type AssistantEvent,
+    type ConversationSummary,
     type DoneEvent,
     type FailureEvent,
     type GivenOperation,
     type PassagesEvent,
     type RefusalKind,
+    type StoredConversation,
+    type StoredTurn,
 } from '../api/assistant.js';
 import type { Translator } from '../i18n/translate.js';
 
 /**
  * One conversation with the assistant, as the browser holds it.
  *
- * The gateway answers one question at a time and keeps nothing, so the turns
- * live here until the page reloads or another person signs in. Each turn is
- * built from the events of its stream, and a turn that ended takes no more.
+ * The gateway keeps each conversation, so the turns here are either built from
+ * the events of a stream or restored from what the gateway stored of one. A
+ * turn that ended takes no more.
  */
 
 export type TurnEnd =
@@ -68,6 +72,7 @@ export type ConversationAction =
     | { readonly type: 'event'; readonly id: number; readonly event: AssistantEvent }
     | { readonly type: 'end'; readonly id: number; readonly end: TurnEnd }
     | { readonly type: 'held'; readonly id: number; readonly held: boolean }
+    | { readonly type: 'restore'; readonly turns: readonly Turn[] }
     | { readonly type: 'clear' };
 
 function applyEvent(turn: Turn, event: AssistantEvent): Turn {
@@ -91,6 +96,9 @@ export function conversationReducer(
 ): readonly Turn[] {
     if (action.type === 'clear') {
         return [];
+    }
+    if (action.type === 'restore') {
+        return action.turns;
     }
     if (action.type === 'ask') {
         return [...turns, action.turn];
@@ -121,6 +129,8 @@ export interface ContextUsage {
     readonly generatedTokens: number;
     readonly usedTokens: number;
     readonly leftTokens: number;
+    /** The answered exchanges of the conversation that the model did not read. */
+    readonly droppedTurns: number;
 }
 
 /** The context the last answered turn used, or null before one. */
@@ -138,6 +148,7 @@ export function contextUsageOf(turns: readonly Turn[]): ContextUsage | null {
             generatedTokens: done.generatedTokens,
             usedTokens: used,
             leftTokens: Math.max(0, done.contextTokens - used),
+            droppedTurns: done.droppedTurns,
         };
     }
     return null;
@@ -297,13 +308,61 @@ export function statusText(
 }
 
 /** What a screen draws of the conversation. The object changes only when its content does. */
+function endOf(stored: StoredTurn): TurnEnd | null {
+    switch (stored.status) {
+        case 'streaming':
+            return null;
+        case 'done':
+            return stored.done === null ? { kind: 'cut' } : { kind: 'done', done: stored.done };
+        case 'failed':
+            return stored.failure === null
+                ? { kind: 'cut' }
+                : { kind: 'failure', failure: stored.failure };
+        case 'stopped':
+            return { kind: 'stopped' };
+        case 'cut':
+            return { kind: 'cut' };
+    }
+}
+
+/**
+ * The turns of a stored conversation, numbered from @p firstId. An exchange
+ * the gateway still holds as streaming is a turn without an end.
+ */
+export function turnsOf(stored: StoredConversation, firstId: number): Turn[] {
+    return stored.turns.map((turn, index) => ({
+        id: firstId + index,
+        question: turn.question,
+        asked: Date.parse(turn.askedAt),
+        retrieval: turn.retrieval,
+        text: turn.answer,
+        thought: turn.thought,
+        held: false,
+        end: endOf(turn),
+    }));
+}
+
+/**
+ * The conversations the person may open. `unread` is the state before the
+ * first read; a failed read keeps what was listed before it.
+ */
+export type ListState = 'unread' | 'reading' | 'read' | 'failed';
+
 export interface ConversationView {
     readonly owner: string;
     readonly open: boolean;
     readonly busy: boolean;
     /** The question being typed, kept here so closing the panel does not lose it. */
     readonly draft: string;
+    /** The gateway's id of the conversation shown, or null before its first question. */
+    readonly conversation: string | null;
     readonly turns: readonly Turn[];
+    /** True while the list of conversations is shown in place of the turns. */
+    readonly listing: boolean;
+    readonly listState: ListState;
+    readonly conversations: readonly ConversationSummary[];
+    /** Why a conversation was not opened or deleted, in the server's words. */
+    readonly listError: string | null;
 }
 
 /**
@@ -332,19 +391,38 @@ export const NOBODY: ConversationView = {
     open: false,
     busy: false,
     draft: '',
+    conversation: null,
     turns: [],
+    listing: false,
+    listState: 'unread',
+    conversations: [],
+    listError: null,
 };
+
+/** How often a conversation that another page is still asking in is read again. */
+const STREAMING_POLL_MS = 2000;
+
+function messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
 
 /**
  * The conversation the signed-in person holds, outside any screen, so it stays
  * while they move between screens.
  *
  * It belongs to one person acting for one party. When another owner claims it,
- * the turns and the stream of the owner before are dropped: an answer names
- * the operations its asker may call, and that is not the next person's to read.
+ * the turns, the list and the stream of the owner before are dropped: an
+ * answer names the operations its asker may call, and that is not the next
+ * person's to read.
+ *
+ * Every call to the gateway is tagged with the claim it was made under, and an
+ * answer that comes back under a later claim is dropped.
  */
 export class AssistantConversation {
-    readonly #ask: (question: string, signal: AbortSignal) => AsyncIterable<AssistantEvent>;
+    readonly #backend: AssistantBackend;
+    readonly #pollMs: number;
+    #claim = 0;
+    #poll: ReturnType<typeof setTimeout> | null = null;
     readonly #listeners = new Set<() => void>();
     #view: ConversationView = NOBODY;
     #running: { readonly id: number; readonly abort: AbortController } | null = null;
@@ -352,11 +430,13 @@ export class AssistantConversation {
     #next = 1;
 
     constructor(
-        ask: (question: string, signal: AbortSignal) => AsyncIterable<AssistantEvent>,
+        backend: AssistantBackend,
         wait: PlaceWait = PLACE_WAIT,
+        pollMs: number = STREAMING_POLL_MS,
     ) {
-        this.#ask = ask;
+        this.#backend = backend;
         this.#wait = wait;
+        this.#pollMs = pollMs;
     }
 
     readonly subscribe = (listener: () => void): (() => void) => {
@@ -374,7 +454,62 @@ export class AssistantConversation {
             return;
         }
         this.#abort();
+        ++this.#claim;
         this.#set({ ...NOBODY, owner });
+    }
+
+    /** Shows the list of conversations, read again from the gateway, or the turns. */
+    setListing(listing: boolean): void {
+        if (this.#view.listing === listing) {
+            return;
+        }
+        this.#set({ ...this.#view, listing, listError: null });
+        if (listing) {
+            void this.#list();
+        }
+    }
+
+    /** Shows a stored conversation in place of the one shown, and stops an answer being written. */
+    async open(id: string): Promise<void> {
+        const claim = this.#claim;
+        this.#abort();
+        this.#set({ ...this.#view, busy: false, listError: null });
+        try {
+            const stored = await this.#backend.read(id);
+            if (claim !== this.#claim) {
+                return;
+            }
+            this.#show(stored);
+            this.#set({ ...this.#view, listing: false });
+        } catch (error) {
+            if (claim === this.#claim) {
+                this.#set({ ...this.#view, listError: messageOf(error) });
+            }
+        }
+    }
+
+    /** Deletes a stored conversation. The one shown is emptied when it is the one deleted. */
+    async remove(id: string): Promise<void> {
+        const claim = this.#claim;
+        try {
+            await this.#backend.remove(id);
+        } catch (error) {
+            if (claim === this.#claim) {
+                this.#set({ ...this.#view, listError: messageOf(error) });
+            }
+            return;
+        }
+        if (claim !== this.#claim) {
+            return;
+        }
+        if (this.#view.conversation === id) {
+            this.clear();
+        }
+        this.#set({
+            ...this.#view,
+            listError: null,
+            conversations: this.#view.conversations.filter((c) => c.id !== id),
+        });
     }
 
     setDraft(draft: string): void {
@@ -410,7 +545,7 @@ export class AssistantConversation {
                 end: null,
             },
         });
-        void this.#read(id, question, abort);
+        void this.#read(id, question, abort, this.#claim);
     }
 
     /** Stops the answer being written, and keeps what arrived of it. */
@@ -423,20 +558,87 @@ export class AssistantConversation {
         this.#dispatch({ type: 'end', id: running.id, end: { kind: 'stopped' } });
     }
 
-    /** Starts a new conversation: the turns go, and an answer being written is stopped. */
+    /**
+     * Starts a new conversation: the turns go, and an answer being written is
+     * stopped. The gateway keeps the conversation that was shown.
+     */
     clear(): void {
         this.#abort();
+        this.#set({ ...this.#view, conversation: null });
         this.#dispatch({ type: 'clear' });
     }
 
-    async #read(id: number, question: string, abort: AbortController): Promise<void> {
+    async #list(): Promise<void> {
+        const claim = this.#claim;
+        this.#set({ ...this.#view, listState: 'reading' });
+        try {
+            const conversations = await this.#backend.list();
+            if (claim === this.#claim) {
+                this.#set({ ...this.#view, listState: 'read', conversations });
+            }
+        } catch (error) {
+            if (claim === this.#claim) {
+                this.#set({ ...this.#view, listState: 'failed', listError: messageOf(error) });
+            }
+        }
+    }
+
+    /**
+     * Shows a stored conversation. While the gateway still holds its last
+     * exchange as streaming and no answer is read here, another page is asking
+     * in it, so it is read again until that exchange ends.
+     */
+    #show(stored: StoredConversation): void {
+        const turns = turnsOf(stored, this.#next);
+        this.#next += turns.length;
+        this.#set({ ...this.#view, conversation: stored.id });
+        this.#dispatch({ type: 'restore', turns });
+        if (turns.at(-1)?.end !== null) {
+            return;
+        }
+        const claim = this.#claim;
+        this.#poll = setTimeout(() => {
+            this.#poll = null;
+            void this.#backend.read(stored.id).then(
+                (again) => {
+                    if (
+                        claim === this.#claim &&
+                        this.#running === null &&
+                        this.#view.conversation === stored.id
+                    ) {
+                        this.#show(again);
+                    }
+                },
+                () => undefined,
+            );
+        }, this.#pollMs);
+    }
+
+    async #read(
+        id: number,
+        question: string,
+        abort: AbortController,
+        claim: number,
+    ): Promise<void> {
         const giveUp = Date.now() + this.#wait.forMs;
         let pause = this.#wait.firstMs;
         try {
+            let conversation = this.#view.conversation;
+            if (conversation === null) {
+                conversation = await this.#backend.create();
+                if (abort.signal.aborted || claim !== this.#claim) {
+                    return;
+                }
+                this.#set({ ...this.#view, conversation });
+            }
             let last: AssistantEvent['event'] | undefined;
             for (;;) {
                 try {
-                    for await (const event of this.#ask(question, abort.signal)) {
+                    for await (const event of this.#backend.ask(
+                        conversation,
+                        question,
+                        abort.signal,
+                    )) {
                         if (abort.signal.aborted) {
                             return;
                         }
@@ -486,6 +688,10 @@ export class AssistantConversation {
     #abort(): void {
         this.#running?.abort.abort();
         this.#running = null;
+        if (this.#poll !== null) {
+            clearTimeout(this.#poll);
+            this.#poll = null;
+        }
     }
 
     #dispatch(action: ConversationAction): void {

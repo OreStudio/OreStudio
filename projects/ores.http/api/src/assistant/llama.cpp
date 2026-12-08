@@ -37,6 +37,7 @@
 #include <boost/beast/http.hpp>
 #include <boost/json.hpp>
 #include <algorithm>
+#include <atomic>
 #include <future>
 #include <tuple>
 #include <utility>
@@ -81,11 +82,6 @@ constexpr auto silence_limit = std::chrono::seconds(600);
 
 std::string address(const settings& s) {
     return s.host + ":" + std::to_string(s.port);
-}
-
-std::string file_name(std::string_view path) {
-    const auto slash = path.find_last_of('/');
-    return std::string(slash == std::string_view::npos ? path : path.substr(slash + 1));
 }
 
 asio::awaitable<beast::error_code> connect(beast::tcp_stream& stream, const settings& s) {
@@ -211,6 +207,11 @@ server_status status(const settings& s) {
     return out;
 }
 
+std::string file_name(std::string_view path) {
+    const auto slash = path.find_last_of('/');
+    return std::string(slash == std::string_view::npos ? path : path.substr(slash + 1));
+}
+
 asio::awaitable<server_status> status_of(settings s) {
     return check(std::move(s));
 }
@@ -230,14 +231,41 @@ struct answer_stream::exchange {
              std::string chat,
              std::size_t passages_given,
              std::chrono::steady_clock::time_point asked_at,
-             bool names)
+             const answer_options& options)
         : events(on, 64)
         , stream(on)
         , server(std::move(s))
         , body(std::move(chat))
         , passages(passages_given)
         , asked(asked_at)
-        , names_server(names) {}
+        , names_server(options.names_server)
+        , usage(options.usage)
+        , sink(options.sink)
+        , tenant_id(options.tenant_id)
+        , turn(options.turn)
+        , snapshot_every(options.snapshot_every)
+        , last_snapshot(asked_at) {}
+
+    // A client that leaves cancels the exchange before it settles, and the
+    // exchange is the last to know what the model had written by then.
+    ~exchange() {
+        settle(turn_end::stopped, {});
+    }
+
+    exchange(const exchange&) = delete;
+    exchange& operator=(const exchange&) = delete;
+
+    void settle(turn_end how, std::string event_json) noexcept {
+        if (!sink || settled)
+            return;
+        settled = true;
+        // A read that the leaving client cancelled looks like a failure of
+        // the model server, and is not one.
+        if (left)
+            sink->record({tenant_id, turn, answer, thought, turn_end::stopped, {}});
+        else
+            sink->record({tenant_id, turn, answer, thought, how, std::move(event_json)});
+    }
 
     asio::awaitable<void> run();
     asio::awaitable<void> ask();
@@ -260,7 +288,16 @@ struct answer_stream::exchange {
     bool ended = false;
     std::string out;
     std::string answer;
+    std::string thought;
     answer_tally tally;
+    history_usage usage;
+    std::shared_ptr<turn_sink> sink;
+    std::string tenant_id;
+    std::string turn;
+    std::chrono::milliseconds snapshot_every;
+    std::chrono::steady_clock::time_point last_snapshot;
+    bool settled = false;
+    std::atomic<bool> left = false;
 };
 
 answer_stream::answer_stream(settings server,
@@ -277,18 +314,22 @@ answer_stream::answer_stream(settings server,
     , options_(std::move(options)) {}
 
 answer_stream::~answer_stream() {
-    if (exchange_)
+    if (exchange_) {
+        exchange_->left = true;
         exchange_->leaving.emit(asio::cancellation_type::terminal);
+    } else if (!started_ && options_.sink)
+        options_.sink->record({options_.tenant_id, options_.turn, {}, {}, turn_end::stopped, {}});
 }
 
 void answer_stream::start(const asio::any_io_executor& on) {
     out_ += passages_frame_;
-    exchange_ = std::make_shared<exchange>(on,
-                                           server_,
-                                           chat_body(prompt_for(question_, found_.passages)),
-                                           found_.passages.size(),
-                                           asked_,
-                                           options_.names_server);
+    exchange_ = std::make_shared<exchange>(
+        on,
+        server_,
+        chat_body(prompt_for(question_, found_.passages, options_.history)),
+        found_.passages.size(),
+        asked_,
+        options_);
     asio::co_spawn(
         on,
         [x = exchange_] { return x->run(); },
@@ -449,6 +490,7 @@ void answer_stream::exchange::take_lines() {
                     reasoning = text_of(delta->as_object(), "reasoning");
                 const auto content = text_of(delta->as_object(), "content");
                 if (!reasoning.empty()) {
+                    thought += reasoning;
                     out += event("thought",
                                  boost::json::serialize(boost::json::object{{"text", reasoning}}));
                 } else if (!content.empty()) {
@@ -482,6 +524,13 @@ void answer_stream::exchange::take_lines() {
         }
     }
     text.erase(0, start);
+    if (!ended && sink && (!answer.empty() || !thought.empty())) {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - last_snapshot >= snapshot_every) {
+            last_snapshot = now;
+            sink->record({tenant_id, turn, answer, thought, std::nullopt, {}});
+        }
+    }
     if (!ended && text.size() > line_limit)
         fail(health::failing,
              "llama-server at " + address(server) + " sent a line longer than ORE reads.");
@@ -493,28 +542,33 @@ void answer_stream::exchange::finish() {
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                        std::chrono::steady_clock::now() - asked)
                                        .count());
-    out += event("done",
-                 boost::json::serialize(
-                     boost::json::object{{"cited", boost::json::value_from(named.cited)},
-                                         {"dropped", boost::json::value_from(named.dropped)},
-                                         {"answered", !answer.empty()},
-                                         {"truncated", tally.finish_reason == "length"},
-                                         {"finishReason", tally.finish_reason},
-                                         {"firstTokenMs", tally.first_token_ms},
-                                         {"totalMs", total_ms},
-                                         {"promptTokens", tally.prompt_tokens},
-                                         {"generatedTokens", tally.generated_tokens},
-                                         {"tokensPerSecond", tally.tokens_per_second},
-                                         {"contextTokens", server.context_tokens}}));
+    auto done = boost::json::serialize(
+        boost::json::object{{"cited", boost::json::value_from(named.cited)},
+                            {"dropped", boost::json::value_from(named.dropped)},
+                            {"answered", !answer.empty()},
+                            {"truncated", tally.finish_reason == "length"},
+                            {"finishReason", tally.finish_reason},
+                            {"firstTokenMs", tally.first_token_ms},
+                            {"totalMs", total_ms},
+                            {"promptTokens", tally.prompt_tokens},
+                            {"generatedTokens", tally.generated_tokens},
+                            {"tokensPerSecond", tally.tokens_per_second},
+                            {"contextTokens", server.context_tokens},
+                            {"historyBudget", usage.budget},
+                            {"historyTurns", usage.turns},
+                            {"historyBytes", usage.bytes},
+                            {"droppedTurns", usage.dropped}});
+    out += event("done", done);
+    settle(turn_end::done, std::move(done));
     ended = true;
 }
 
 void answer_stream::exchange::fail(health code, std::string message) {
-    out +=
-        event("failure",
-              boost::json::serialize(boost::json::object{
-                  {"code", to_string(code)},
-                  {"message", names_server ? std::move(message) : failure_without_server(code)}}));
+    auto failure = boost::json::serialize(boost::json::object{
+        {"code", to_string(code)},
+        {"message", names_server ? std::move(message) : failure_without_server(code)}});
+    out += event("failure", failure);
+    settle(turn_end::failed, std::move(failure));
     ended = true;
 }
 

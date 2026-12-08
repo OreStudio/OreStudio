@@ -54,6 +54,13 @@ constexpr std::string_view catalogue_rules =
     "operation, and you hold none of ORE's data: do not state a record, a value or a count.\n\n"
     "If the operations do not answer the question, say so. Answer in at most five sentences.";
 
+constexpr std::string_view no_match_history_rules =
+    "You answer questions about what a person can do in ORE Studio. ORE searched the operations "
+    "this person may call for the user's question and none matched. If the conversation above "
+    "already answers the question, answer it from the conversation and cite nothing; otherwise "
+    "tell the user, in one or two sentences, that no operation matched their question, and "
+    "suggest asking with other words. Do not answer from your own knowledge.";
+
 constexpr std::string_view no_match_rules =
     "You answer questions about what a person can do in ORE Studio. ORE searched the operations "
     "this person may call for the user's question and none matched. Tell the user, in one or two "
@@ -157,10 +164,14 @@ std::vector<std::string> clauses(std::string_view question) {
     return out;
 }
 
-retrieval retrieve(std::string_view question, const search& find) {
+retrieval
+retrieve(std::string_view question, const search& find, std::string_view previous_question) {
     retrieval out;
     std::vector<std::vector<const mcp::operation*>> ranked;
-    const auto parts = clauses(question);
+    auto searched = std::string(question);
+    if (keywords(searched).empty() && !keywords(previous_question).empty())
+        searched = std::string(previous_question);
+    const auto parts = clauses(searched);
     for (const auto& clause : parts)
         ranked.push_back(search_relaxed(clause, find, max_queries / parts.size(), out.queries));
     for (std::size_t i = 0; out.passages.size() < max_passages; ++i) {
@@ -187,10 +198,58 @@ retrieval retrieve(std::string_view question, const search& find) {
     return out;
 }
 
-prompt prompt_for(std::string_view question, std::span<const passage> passages) {
+std::string neutralise_citations(std::string_view answer) {
+    static const std::regex group(R"(\[(\d+(?:\s*,\s*\d+)*)\])");
+    return std::regex_replace(std::string(answer), group, "[cited earlier]");
+}
+
+std::vector<prior_exchange> history_window(std::span<const prior_exchange> turns,
+                                           std::size_t max_turns,
+                                           std::size_t max_bytes) {
+    std::vector<prior_exchange> out;
+    std::size_t bytes = 0;
+    for (auto it = turns.rbegin(); it != turns.rend() && out.size() < max_turns; ++it) {
+        const auto answer = neutralise_citations(it->answer);
+        if (answer.empty())
+            continue;
+        const auto size = it->question.size() + answer.size();
+        if (bytes + size > max_bytes)
+            break;
+        out.push_back({it->question, answer});
+        bytes += size;
+    }
+    std::ranges::reverse(out);
+    return out;
+}
+
+std::uint32_t history_bytes(std::span<const prior_exchange> exchanges) {
+    std::uint32_t bytes = 0;
+    for (const auto& e : exchanges)
+        bytes += static_cast<std::uint32_t>(e.question.size() + e.answer.size());
+    return bytes;
+}
+
+std::size_t
+history_budget(std::uint32_t context_tokens, std::size_t prompt_bytes, std::size_t slack) {
+    constexpr std::size_t bytes_per_token = 4;
+    if (context_tokens <= answer_token_cap)
+        return 0;
+    const auto room = static_cast<std::size_t>(context_tokens - answer_token_cap) * bytes_per_token;
+    if (room <= prompt_bytes + slack)
+        return 0;
+    return std::min(history_byte_ceiling, room - prompt_bytes - slack);
+}
+
+prompt prompt_for(std::string_view question,
+                  std::span<const passage> passages,
+                  std::span<const prior_exchange> history) {
     prompt out;
+    for (const auto& e : history) {
+        out.history.push_back({"user", e.question});
+        out.history.push_back({"assistant", neutralise_citations(e.answer)});
+    }
     if (passages.empty()) {
-        out.system = no_match_rules;
+        out.system = history.empty() ? no_match_rules : no_match_history_rules;
         out.user = "Question: " + std::string(question);
         return out;
     }
@@ -208,6 +267,8 @@ prompt prompt_for(std::string_view question, std::span<const passage> passages) 
 std::string chat_body(const prompt& asked) {
     boost::json::array messages;
     messages.push_back(boost::json::object{{"role", "system"}, {"content", asked.system}});
+    for (const auto& m : asked.history)
+        messages.push_back(boost::json::object{{"role", m.role}, {"content", m.content}});
     messages.push_back(boost::json::object{{"role", "user"}, {"content", asked.user}});
     boost::json::object root;
     root["messages"] = std::move(messages);
@@ -254,6 +315,20 @@ std::string event(std::string_view name, std::string_view data) {
 }
 
 std::string passages_event(const retrieval& found, std::uint32_t retrieval_ms) {
+    return event("passages", passages_json(found, retrieval_ms));
+}
+
+std::string title_of(std::string_view question) {
+    constexpr std::size_t title_bytes = 80;
+    const auto first = question.find_first_not_of(" \t\r\n");
+    if (first == std::string_view::npos)
+        return {};
+    auto line = question.substr(first);
+    line = line.substr(0, line.find_first_of("\r\n"));
+    return cut(line, title_bytes);
+}
+
+std::string passages_json(const retrieval& found, std::uint32_t retrieval_ms) {
     boost::json::array given;
     for (const auto& p : found.passages)
         given.push_back(boost::json::object{{"number", p.number},
@@ -266,7 +341,7 @@ std::string passages_event(const retrieval& found, std::uint32_t retrieval_ms) {
     root["queries"] = boost::json::value_from(found.queries);
     root["retrievalMs"] = retrieval_ms;
     root["passages"] = std::move(given);
-    return event("passages", boost::json::serialize(root));
+    return boost::json::serialize(root);
 }
 
 }

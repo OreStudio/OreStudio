@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: iam
-Tables: 33
+Tables: 35
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -561,6 +561,70 @@ package "iam" #E8F4FD {
     through a session of its own tenant. No retention policy is set.
     The table is internal, so only the data layer and the SQL schema are generated.
     The reads stay hand-written in agent_token_issue_log.
+    end note
+
+    entity ores_iam_assistant_conversations_tbl  #F7E5FF {
+        * id : text <<PK>>
+        --
+        * tenant_id : text <<FK>>
+        * party_id : text <<FK>>
+        * account_id : text <<FK>>
+        * title : text
+        * created_at : timestamptz
+        * updated_at : timestamptz
+    }
+
+    note right of ores_iam_assistant_conversations_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Assistant Conversation Table
+    A row is one conversation of a person with the assistant. It belongs to the
+    tenant, the account and the party that the person acted for when it began, and
+    nobody else reads or deletes it: every statement of the store filters by the
+    three. Its exchanges are rows of [[id:D6C51E92-7AC7-4FA3-A896-9E58754CD874][ores.iam.assistant_turn]].
+    Its tenant_id is an ordinary text column isolated by a policy in
+    iam_rls_policies_create.sql, as the agent call log is. Only ores.http writes
+    it, through a session of the conversation's own tenant.
+    The table is internal, so only the data layer and the SQL schema are generated.
+    The reads and the changes stay hand-written in assistant_conversation_store.
+    end note
+
+    entity ores_iam_assistant_turns_tbl  #F7E5FF {
+        * id : text <<PK>>
+        --
+        * conversation_id : text <<FK>>
+        * ord : integer
+        * tenant_id : text <<FK>>
+        * question : text
+        * asked_at : timestamptz
+        * retrieval : text
+        * answer : text
+        * thought : text
+        * status : text
+        * done : text
+        * failure : text
+        * model : text
+        * updated_at : timestamptz
+    }
+
+    note right of ores_iam_assistant_turns_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Assistant Turn Table
+    A row is one exchange of a [[id:09EF8736-B2BA-4E07-9EEF-DD3F4DD44580][conversation]]: the question, the
+    operations the model was given, the answer and the reasoning as they stand, and
+    how the exchange ended. It is inserted as streaming when the question is
+    asked and settled once, as done, failed or stopped. A row left
+    streaming by a process that stopped is settled as cut when the service
+    starts.
+    retrieval, done and failure hold the events the live stream sent, as
+    JSON text, so a restored conversation cannot differ from the one that streamed.
+    Its tenant_id is an ordinary text column isolated by a policy in
+    iam_rls_policies_create.sql.
+    The table is internal, so only the data layer and the SQL schema are generated.
+    The reads and the changes stay hand-written in assistant_conversation_store.
     end note
 
     entity ores_iam_auth_events_tbl  #F7E5FF {

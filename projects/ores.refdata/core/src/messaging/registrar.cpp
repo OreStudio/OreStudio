@@ -51,6 +51,7 @@
 #include "ores.refdata.core/messaging/book_status_registrar.hpp"
 #include "ores.refdata.core/messaging/business_centre_registrar.hpp"
 #include "ores.refdata.core/messaging/business_day_convention_type_registrar.hpp"
+#include "ores.refdata.core/messaging/business_day_registrar.hpp"
 #include "ores.refdata.core/messaging/business_unit_registrar.hpp"
 #include "ores.refdata.core/messaging/business_unit_type_registrar.hpp"
 #include "ores.refdata.core/messaging/calendar_adjustment_registrar.hpp"
@@ -518,6 +519,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_calendar_date_handlers(nats, ctx, verifier));
     append(register_bundle_import_operations_handlers(nats, ctx, verifier));
     append(register_calendar_materialisation_handlers(nats, ctx, verifier));
+    append(register_business_day_handlers(nats, ctx, verifier));
     append(register_cashflow_type_handlers(nats, ctx, verifier));
     append(register_configuration_document_handlers(nats, ctx, verifier));
     append(register_calendar_adjustment_handlers(nats, ctx, verifier));

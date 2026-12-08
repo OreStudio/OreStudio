@@ -148,6 +148,9 @@ task and name that file in the Command column.
 | Slice 2: proposal, gate and apply cases of the book and the portfolio | 118 cases, 551 assertions, all pass | the six tags =[portfolio_proposal]=, =[portfolio_gate]=, =[portfolio_apply]= and the book's three | the commit that ends slice 2 |
 | Slice 2: suites of the other components reached | trading routes 27 cases, request routes 69, workflow core 72, refdata API 7,262, inbox core 88, refdata service 18: all pass | the test binaries | the commit that ends slice 2 |
 | Slice 2: four eyes on the running environment | 33 checks pass, 0 fail | =evidence/four_eyes_on_the_server.mjs=, log =evidence/four_eyes_on_the_server_2026-12-08.log= | the commit that ends slice 2 |
+| Slice 2: after the review, proposal cases of the book and the portfolio | 85 cases, 378 assertions, all pass | the tags =[book_proposal]= and =[portfolio_proposal]= of =ores.refdata.core.tests= | the commit that answers the review of PR 5546 |
+| Slice 2: after the review, pgTAP | 147 files, 1,391 tests, all pass | =projects/ores.sql/test/run_tests.sh= | the same commit |
+| Slice 2: Requests queue as each of three people | 200 for the two Operations people and the tenant administrator; request routes 69 cases pass | a probe of =GET /api/requests=, and =ores.http.workflow.tests= | the same commit |
 | Slice 2: live checks | step consumers pass (21 streams); subject coverage and answer shapes exit 0 | =build/scripts/check_step_consumers.py=, =check_subject_coverage.py=, =check_answer_shapes.py= | the commit that ends slice 2 |
 | Slice 1: route suites of every HTTP component the template reached | assets 26 cases, dq 32, iam 216 (1 skipped), marketdata 101, refdata 593: all pass | =ores.http.<component>.tests= | the commit that answers the review of PR 5537 |
 | Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
@@ -217,6 +220,13 @@ via its "Verifies task" field.
 | 3 | PR 5537: the book change's filter also gained search and status. | =book_change= model | Decline | The generator writes that model from the book's, and the file says not to edit it. |
 | 4 | PR 5537: test the status filter with mixed statuses. | evidence | Accept | For slice 2, which writes a book that is not Active. |
 | 5 | PR 5537: confirm CI on the 23 rewritten route files. | HTTP components | Accept in part | No check runs on a PR. The route suites of assets, dq, iam, marketdata and refdata were built and run: all pass. |
+| 6 | PR 5546: the pending book line no longer checks its portfolio. | =refdata_book_changes_create.sql= | Accept | The generator removed the check when the portfolio became gated. The real write still refuses: a test proposes a book under an unknown portfolio and the preview refuses it. |
+| 7 | PR 5546: nothing locks the children between the refusal check and the delete. | =refdata_delete_refusals_fn_create.sql= | Decline | A book or portfolio written after the delete is refused by its own parent check. Only a write in flight at that instant passes, and it leaves a child that names a closed parent, which the lists show at the root. Recorded as accepted. |
+| 8 | PR 5546: no unit test for a book that holds trades. | pgTAP | Accept | =refdata_delete_refusals_test.sql=, 6 tests. |
+| 9 | PR 5546: confirm a cycle of portfolios is refused. | =refdata_portfolios_create.sql= | Accept | The table's trigger refuses it, and the proposal writes through it. A test moves a portfolio under its own child and the preview refuses it. |
+| 10 | PR 5546: track the 403 of the Operations person on Requests. | =request_joins.cpp= | Accept | Cause found and fixed in this PR; both Operations people get 200. |
+| 11 | PR 5546: run the full test run before merge. | gate | Decline | The owner asked for the applicable gates only. The suites the change reaches ran on the formatted build. |
+| 12 | PR 5546: run the comment review over the new files. | new hand-written files | Accept | The comments follow the rules: above the code, no history, no end-of-line comment. |
 
 * Result
 
@@ -269,16 +279,24 @@ Not done in this slice:
   already are for a book: the walk's =PUT /api/books/portfolios=, the shell's
   portfolio commands and the ORE import. Slice 4 replaces the walk's write.
   The other two are in the story of the remaining gated write paths.
-- No test writes a trade, so the refusal of a book that holds trades is
-  proved on the running environment only (3 of 24 books refused).
+- The refusal of a book that holds trades is proved in pgTAP
+  (=refdata_delete_refusals_test.sql=, 6 tests) and on the running
+  environment (3 of 24 books refused).
 - The live row names the service account as its last writer. Slice 4 must
   make the history name the proposer and the decider.
-- An Operations person cannot open Requests: =GET /api/requests= answers 403
-  for =leanne.shaw= and =sam.turnbull=, with or without waiting requests, and
-  200 for the tenant administrator. The cause is not found. The decision
-  itself works for the Operations person. Slice 4 needs the queue.
+- An Operations person could not open Requests: =GET /api/requests= answered
+  403 for =leanne.shaw= and =sam.turnbull=. The cause: a join the person may
+  not read throws a refusal, and a refusal is not a standard exception, so the
+  join's catch did not hold it and the route answered the join's 403. Each
+  join of the requests queue now holds the refusal as an absence, and raises
+  it again only when it says the session ended. Both people get 200. The
+  timeline joins have the same catch and are not changed.
+- The approvals mode does not act on a kind that names parts: the
+  counterparty, the engine settings, the book and the portfolio wait for a
+  person in every mode. The owner asked for it to act as on the other kinds.
+  That change is its own PR.
 - Not run: the full test run, the ticks smoke and the web
-  check. The pgTAP suite passes: 146 files, 1,385 tests.
+  check. The pgTAP suite passes: 147 files, 1,391 tests.
 
 ** Slices 3 and 4: not started
 

@@ -612,3 +612,22 @@ TEST_CASE("a_line_that_has_applied_still_shows_what_it_changed", "[book_proposal
     CHECK(status->before == live.book_status);
     CHECK(status->after == edit.book_status);
 }
+
+TEST_CASE("a_preview_refuses_a_book_under_a_portfolio_that_is_not_there", "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    book_proposal_service svc(w.ctx);
+    auto line = new_book_line(h, w);
+    // The pending line no longer checks its portfolio, because a portfolio may
+    // itself wait on a request. The real write still does.
+    line.parent_portfolio_id = boost::uuids::random_generator()();
+
+    const auto preview = svc.preview({line});
+
+    REQUIRE(preview.lines.size() == 1);
+    CHECK(preview.lines[0].refusal.find("parent_portfolio_id") != std::string::npos);
+    CHECK(preview.refused());
+
+    const auto proposal = svc.raise({line}, "Open the desk");
+    CHECK_FALSE(proposal.request.has_value());
+}

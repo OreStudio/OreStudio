@@ -650,3 +650,25 @@ TEST_CASE("a_portfolio_is_removed_in_the_request_that_empties_it", "[portfolio_p
     CHECK(preview.lines[0].refusal.empty());
     CHECK(preview.lines[1].refusal.empty());
 }
+
+TEST_CASE("a_preview_refuses_a_portfolio_placed_under_its_own_child", "[portfolio_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    portfolio_proposal_service svc(w.ctx);
+    const auto parent_line = new_portfolio_line(h, w);
+    const auto parent = make_live(w, parent_line);
+    auto child_line = new_portfolio_line(h, w);
+    child_line.parent_portfolio_id = parent.id;
+    const auto child = make_live(w, child_line);
+
+    // The write of the child gives the parent a new version, so the parent is
+    // read again for the version the move states.
+    const auto current = *ores::refdata::service::portfolio_service(w.ctx).get_portfolio(parent.id);
+    auto move = edit_line(current, parent_line);
+    move.parent_portfolio_id = child.id;
+
+    const auto preview = svc.preview({move});
+
+    REQUIRE(preview.lines.size() == 1);
+    CHECK(preview.lines[0].refusal.find("cycle") != std::string::npos);
+}

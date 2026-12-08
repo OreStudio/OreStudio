@@ -8,7 +8,7 @@
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-the-page-of-one-latent-object-with-its-fixes
-#+pr:
+#+pr: 5538
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -109,7 +109,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5538][#5538]] | [web] Show the page of one latent object with its fixes |
 
 * Review
 

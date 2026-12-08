@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:marketdata:synthetic:lineage:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/trace-a-quote-back-through-its-production-graph
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A super admin opens any produced quote and follows it back through its productio
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -43,9 +43,19 @@ A super admin opens any produced quote and follows it back through its productio
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The gap analysis in =* Notes= comes first and sets the slices. Each slice
+is one pull request.
+
+1. /The way in./ The page of a series states what made the series: for a
+   derived series, the source series its points read, from the stored
+   lineage; for a series the generator publishes, the node of the generator
+   graph that publishes it. Each source is a link to its own page, so a
+   person follows the quote back one step at a time.
+2. /The interest rate volatility./ The generator graph gains the node of
+   the derived interest rate source, with its term fixings, their source
+   and the process of the curve as its inputs.
+3. /The state on the way./ Each step of the trace states the state of its
+   node: the health of a produced object, the state of a generator node.
 
 * Measurements
 
@@ -59,9 +69,43 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Lineage rows of derived points in the store | 12746 rows over 334 series: 9100 of FX surfaces, 2926 of curves, 720 of swaption surfaces | =select= over =ores_marketdata_observation_lineages_tbl= by the instrument of the address, on the Acme environment | d8eb26e84e |
+| Source series of one derived point | 1 to 4 | the same statement, =jsonb_array_length(source_series_ids)= | d8eb26e84e |
+| Derived series by method | 190 =IR_CURVE_BOOTSTRAP=, 140 =FX_VOL_SURFACE_CALIBRATION=, 35 =FX_VOL_DERIVATION= | =select derivation_kind, provider_code, count(*)= over =ores_marketdata_market_series_tbl= | d8eb26e84e |
 
 * Notes
+
+** Gap analysis
+
+/The current screen./ Two screens hold a production graph today, and neither
+starts from a quote.
+
+- The Synthetic screen (=/market-data/synthetic=) is the screen that debugs
+  the publishing of generated market data. The page of a feed draws the
+  graph around its node, read from =/api/synthetic/feed-graph=. The graph is
+  described in [[file:../../../../../knowledge/architecture/synthetic_feed_graph.org][the synthetic feed graph]]. Its nodes are the sources, the spot
+  and curve feeds, the latent FX volatility surfaces and the vendor views.
+  Each node states one of four states: running, stopped, starved or failing,
+  with the input that caused it.
+- The page of a produced object (a curve, a forward ladder, a surface) has
+  the Made from tab. It links an FX volatility surface to its forward ladder
+  and a forward ladder to its two curves, with the health of each.
+
+/What a quote opens today./ The address of a quote opens the page of its
+series (=/market-data/fixings?uri=). The page states the provider, the
+method of derivation and the feeds that carry the series. It states no
+input.
+
+| Goal of the task | Today | Gap |
+|------------------+-------+-----|
+| A quote leads back to what made it | The series page names the provider and the feeds | No link from a series to a source series or to a graph node. The store holds the lineage of every derived point, and no screen reads it. |
+| FX volatility: latent surface, spot, curves, vendor views | The generator graph holds all four, with their states | The graph is reached from a feed and not from a quote. |
+| Interest rate volatility: term fixings, their sources, the process of the curve | The derived source reads them and publishes | The generator graph has no node for the derived interest rate source, so nothing draws its inputs. |
+| Every other produced kind | Curves, forward ladders and surfaces are in the Made from tab | The inputs of a curve (its quotes) and of a surface (its option quotes) are not named there; the lineage names them. |
+| A node that failed, was held or is starved says so | The generator graph and the health of a produced object both state it | The two are not joined in one trace. |
+
+/What the analysis does not cover./ The trade side and the reports that read
+a quote are readers and not makers, so they are out of the trace.
 
 * Test Scenarios
 

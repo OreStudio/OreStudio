@@ -8,7 +8,7 @@
 #+filetags: :agent:llm:llama:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
 #+owner: marco
 #+branch: feature/serve-the-assistant-with-qwen4-and-a-large-context
-#+pr:
+#+pr: 5506
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -90,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5506][#5506]] | [agile] Serve the assistant with Qwen4 at a context of 512K |
 
 * Review
 

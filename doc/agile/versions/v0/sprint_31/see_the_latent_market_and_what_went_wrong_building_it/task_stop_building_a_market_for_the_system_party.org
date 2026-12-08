@@ -106,3 +106,13 @@ via its "Verifies task" field.
 | 6 | Check that the org links resolve. | investigation | Decline | The one link was in the text before this change and is unchanged. |
 
 * Result
+
+Not finished. The task is open and waits for a decision of the owner.
+
+Done so far, in PR #5520: the three reads the investigation left open are
+traced, and the investigation is corrected. The derived volatility quotes and
+the computed term fixings do not depend on the market of the system party. The
+38 curves have a reader, the Calibration screen of the system administrator.
+
+Not done: the job, the subscriptions and the routes are in place, and the
+production chain page is unchanged.

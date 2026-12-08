@@ -1,0 +1,134 @@
+:PROPERTIES:
+:ID: 3D8C4790-70C5-40C6-B456-B0B21F7A9FF8
+:END:
+#+title: Blame: a private instant reader in the assistant panel
+#+description: Blame: the assistant panel reads a stored instant with Date.parse, so the wire-protocol test of the one owner of the wire timestamp fails on trunk.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `brave_hopper` |
+| Found by     | `jolly_knuth` |
+| Commit       | `3285617916`; story 711FBD4C, task FB4E2B61 |
+| First red    | the gate of 2026-12-08 13:07, on a branch that merged main after PR 5518 |
+| Last touched | 2026-12-08 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `brave_hopper` |
+| Agent        | Claude Opus 5.5 (the trailer names it) |
+| Person       | marco |
+| Commit       | `3285617916` /[http,iam,web] Keep the assistant's conversations on the server/ |
+| Pull request | 5518, merged 2026-12-08 11:44 UTC as `738b90844d` |
+| Story        | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
+| Task         | [[id:FB4E2B61-C214-4949-8DC1-9D98FC167DFB][Keep the assistant's conversations on the server]] |
+
+* What happened
+
+=projects/ores.web/packages/wire-protocol/src/time-owner.test.ts= keeps one
+owner of the wire timestamp. It reads the sources of every package and refuses
+four private spellings outside =time.ts=. One of them is a reader of an instant
+that is not =wireMillis=, matched by a =Date.parse(= that does not open a
+template.
+
+The commit added =turnsOf= to
+=projects/ores.web/packages/web/src/assistant/conversation.ts=. Line 336 turns
+the stored time of a turn into milliseconds with =Date.parse(turn.askedAt)=. The
+test names that line, and the =web= check of the gate is red on every tree that
+holds the commit.
+
+The check runs the workspaces in turn and stops at the first that fails. The
+wire-protocol workspace fails, so the gate does not report the workspaces after
+it.
+
+The break is not in the blast radius of the branch that found it. That branch
+changed one cell of =refdata/ProductSetPanel.tsx= and three documents, and
+touched neither file.
+
+* Evidence
+
+The test alone, on =origin/main= at =dad658b691= and later:
+
+```
+$ cd projects/ores.web/packages/wire-protocol && npx vitest run src/time-owner.test.ts
+ ❯ src/time-owner.test.ts (5 tests | 1 failed) 309ms
+   ❯ the one owner of the wire timestamp (5)
+     × has no module outside time.ts with a reader of an instant that is not wireMillis 80ms
+AssertionError: expected [ Array(1) ] to deeply equal []
+- []
++ [
++   "web/src/assistant/conversation.ts:336",
++ ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+```
+
+The line and the commit that wrote it:
+
+```
+$ git blame -L 336,336 origin/main -- projects/ores.web/packages/web/src/assistant/conversation.ts
+32856179168 (Marco Craveiro 2026-12-08 11:14:17 +0000 336)         asked: Date.parse(turn.askedAt),
+
+$ git show -s --format=%B 3285617916
+[http,iam,web] Keep the assistant's conversations on the server
+...
+Story-ID: 711FBD4C-2794-4D9E-B69B-715189B0E593
+Task-ID: FB4E2B61-C214-4949-8DC1-9D98FC167DFB
+Environment: brave_hopper
+```
+
+The rule the line breaks, =time-owner.test.ts= line 33:
+
+```
+{ name: 'a reader of an instant that is not wireMillis', pattern: /Date\.parse\((?!`)/ },
+```
+
+The gate that first showed it, the =web= check of =./compass.sh check= on
+=feature/test-the-approval-matrix-screens=:
+
+```
+ ❯ src/time-owner.test.ts (5 tests | 1 failed) 376ms
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 243 passed (244)
+npm error workspace @ores/wire-protocol@0.0.1
+```
+
+* Proposed fixes
+
+- Read the instant with =wireMillis= of =@ores/wire-protocol=, as
+  =AgentGrantsAdminPage.tsx= and =TicksPanel.tsx= do. This is the fix the test
+  asks for. =wireMillis= returns =NaN= for a value that is not a wire
+  timestamp, so the fix holds only if the server writes =asked_at= in that
+  spelling. Not checked here: what the gateway writes in that field.
+- If the stored time is not a wire timestamp, change the server to write one.
+  The test's purpose is one spelling of an instant across the wire, and a
+  second reader in the panel would defeat it.
+- An exception in the test for this line is the wrong fix: the test holds no
+  list of excused lines today, and the first one would be the pattern the test
+  exists to stop.
+
+A second question for the owner: PR 5518 merged with this test red. The merge
+command did not refuse it, and it did not refuse PR 5523 either. Whether a merge
+should refuse on a red gate is not this report's subject, and it is why the
+break reached trunk.
+
+* Response
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

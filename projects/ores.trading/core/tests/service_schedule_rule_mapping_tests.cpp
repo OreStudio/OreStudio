@@ -165,11 +165,13 @@ TEST_CASE("schedule_rule_convention_reads_every_rendering_the_repository_states"
     }
 }
 
-TEST_CASE("schedule_rule_rule_reads_three_of_the_rules_the_repository_states", "[service]") {
+TEST_CASE("schedule_rule_rule_reads_five_of_the_rules_the_repository_states", "[service]") {
     const std::map<std::string, date_generation_rule> generated = {
         {"Backward", date_generation_rule::backward},
         {"Forward", date_generation_rule::forward},
         {"Zero", date_generation_rule::zero},
+        {"ThirdWednesday", date_generation_rule::third_wednesday},
+        {"LastWednesday", date_generation_rule::last_wednesday},
     };
 
     const auto family = schedule_rule_family_of("date_rules");
@@ -193,8 +195,11 @@ TEST_CASE("schedule_rule_rule_reads_the_rules_the_engine_generates", "[service]"
     CHECK(parse_ore_date_generation_rule("Backward") == date_generation_rule::backward);
     CHECK(parse_ore_date_generation_rule("Forward") == date_generation_rule::forward);
     CHECK(parse_ore_date_generation_rule("Zero") == date_generation_rule::zero);
+    CHECK(parse_ore_date_generation_rule("ThirdWednesday") ==
+          date_generation_rule::third_wednesday);
+    CHECK(parse_ore_date_generation_rule("LastWednesday") == date_generation_rule::last_wednesday);
     CHECK_FALSE(parse_ore_date_generation_rule("CDS2015"));
-    CHECK_FALSE(parse_ore_date_generation_rule("ThirdWednesday"));
+    CHECK_FALSE(parse_ore_date_generation_rule("EighthBusinessDay"));
     CHECK_FALSE(parse_ore_date_generation_rule("backward"));
 }
 

@@ -85,10 +85,12 @@ constexpr std::array<spelling<business_day_convention>, 26> convention_spellings
     {"NotApplicable", business_day_convention::unadjusted},
 }};
 
-constexpr std::array<spelling<date_generation_rule>, 3> rule_spellings{{
+constexpr std::array<spelling<date_generation_rule>, 5> rule_spellings{{
     {"Backward", date_generation_rule::backward},
     {"Forward", date_generation_rule::forward},
     {"Zero", date_generation_rule::zero},
+    {"ThirdWednesday", date_generation_rule::third_wednesday},
+    {"LastWednesday", date_generation_rule::last_wednesday},
 }};
 
 constexpr std::array<spelling<bool>, 12> flag_spellings{{

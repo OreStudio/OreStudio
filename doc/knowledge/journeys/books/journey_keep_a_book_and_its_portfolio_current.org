@@ -109,8 +109,8 @@ a page for the book, and a list and a page for the portfolio. The judgement of
 each step follows. A step the standard already draws is not a design decision,
 and a step no rule draws is what the prototype must settle.
 
-Judged on 2026-12-08 against the [[id:BD492939-118E-4B55-AE5B-300F7A1C3B41][Entity screen specification]] and the record
-screen standard, and against the book page the web draws today. Not yet signed
+Judged on 2026-12-08 against the [[id:BD492939-118E-4B55-AE5B-300F7A1C3B41][Entity screen specification]] and the
+[[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]], and against the book page the web draws today. Not yet signed
 off by the owner.
 
 | Step | Shape on the screen | Judgement |
@@ -172,10 +172,10 @@ assumes, so the prototype can start, and each is open until the owner rules.
 
 * Prototype
 
-None yet. The task [[id:0B6C58A3-2E5F-40AA-A596-D94D0BA431B6][Prototype the books and portfolios screens]] draws one under
-=doc/prototypes/books/=. The prototype of the walk,
-=doc/prototypes/books/shape-the-book-structure/=, draws the tree and the forms
-and not the record screens.
+A static page at =doc/prototypes/books/books-and-portfolios/index.html=, with
+the design note [[id:C9C18AB3-051E-4109-8666-F42ACF6B19A3][Books and portfolios prototype]] beside it. It draws
+nineteen states of the four screens, one for each answer this page assumes,
+and it names what is fake. It carries no verdict yet.
 
 * Entities composed
 

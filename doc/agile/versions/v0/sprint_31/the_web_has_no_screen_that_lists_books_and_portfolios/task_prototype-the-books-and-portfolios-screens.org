@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-08
 #+updated: 2026-12-08
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The owner reads every state of the three screens as a static page before any cod
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | The prototype draws nineteen states of the four screens, and its design note names the five questions and the three shapes. |
+| Waiting on   | The owner's verdict on Q1 to Q5 and S1 to S3 of the design note. |
+| Next         | Redraw what the owner refuses, record each ruling on the story, then merge. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,18 @@ The owner reads every state of the three screens as a static page before any cod
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Draw the answer the journey assumes for each of its five questions, and the
+three shapes no rule draws, so the owner rules on a screen and not on a
+sentence. The other answer of each question is named in the design note and
+not drawn: a second drawing of the same four screens would double the work
+for a choice the owner may make from the note.
+
+The page follows the approval matrix prototype: one static page, the address
+as the state, a rail that opens each state, the application's own tokens. The
+parts are the standard's parts, so the note cites the rule of each.
+
+The prototype does not merge before the verdict. The design note says so of
+every prototype: one that is accepted merges and stays as the design record.
 
 * Measurements
 
@@ -57,7 +66,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| States drawn | 19 | =node evidence/prototype_states.mjs <repo> <out>=, which opens each state and reads its title; output in =evidence/prototype_states_2026-12-08.log= | the commit that adds the prototype |
+| Script errors over the 19 states | 0 | the same run | the same commit |
+| Questions and shapes for the owner | 5 and 3 | the design note | the same commit |
 
 * Notes
 

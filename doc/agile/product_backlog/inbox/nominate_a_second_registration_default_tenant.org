@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 4B999979-5BD4-4076-86C2-7EA1B3B8C366
+:END:
+#+title: Nominating a second tenant as the registration default throu…
+#+description: Nominating a second tenant as the registration default through iam.v1.tenants.put raises the store's own refusal. The write sets is_registration_default on one tenant row, and tenants_registration_default_tenant_uniq_idx admits one flagged row, so an operator who nominates a tenant while another holds the mark reads duplicate key value violates unique constraint. The provisioning race is fixed by taking the nomination out of the provisioner and serialising the move, but the write path the design names for the super administrator is neither serialised nor mapped to a named outcome. Fix: give the nomination its own operation that clears the holder and sets the nominee in one transaction, and answer already_exists rather than the database's words. Reported by the spec review of PR 5498.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

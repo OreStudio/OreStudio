@@ -81,11 +81,14 @@ task and name that file in the Command column.
 | =publication_lifecycle.cpp= | compiles | =-fsyntax-only= with the flags the release tree records for its target | bfd9b7e129 |
 | =messaging_publish_due_curves_tests.cpp= | compiles | same | bfd9b7e129 |
 
-*Not measured.* The suite was not run. The local release tree predates these
-files by three days and about 243 commits, so running the marketdata tests needs
-a full rebuild of the tree. The behaviour this task fixes is a boundary crossing,
-which a single run would not show even if it ran: the assertion added for the
-second set is what a later run reads.
+*What a run can and cannot show.* The suite was not run when the fix was
+committed, because the local release tree predated these files by three days. It
+ran later, once the tree was rebuilt: =ores.marketdata.service.tests= passed
+twice, alone and again inside the whole suite of 116, which exercises the
+assertion this task adds. A single run cannot prove the boundary case that the
+defect needed, because the two sets of a sweep disagree only when it crosses a
+second; the reading that both sets carry the act instant is what a later run
+reads, and that reading is now asserted rather than assumed.
 
 * Notes
 
@@ -103,13 +106,6 @@ passed on four of the five builds and on both previous nights.
 and Catch2 has no string maker for it, so the expectation printed as ={?}= and the
 log could not say what the act claimed. A failure that cannot state its own
 expectation is half a test.
-
-* Result
-
-The apply reads the clock only when it writes the act, and a set that joins an
-open act takes the instant the act states. The test asserts the optional holds a
-value, compares the values, and checks both sets of the sweep. Compilation was
-verified; the suite was not run, for the reason recorded under Measurements.
 
 * Test Scenarios
 
@@ -135,3 +131,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+The apply reads the clock only when it writes the act, and a set that joins an
+open act takes the instant the act states. The test asserts the optional holds a
+value, compares the values, and checks both sets of the sweep. The suite passed,
+alone and inside the whole suite of 116, on the branch that carries this change.

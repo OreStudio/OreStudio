@@ -38,7 +38,10 @@ Provisioning a tenant writes only inside the tenant it creates. The installation
 - Two tenants provisioned at the same time on a fresh database both succeed.
 - ores_iam_provision_tenant_fn writes no row outside the tenant it creates.
 - The registration default moves through an operation the system tenant owns.
-- A second nomination reports a named outcome, not a unique violation.
+- A nomination made by an act takes its turn rather than colliding with
+  another. The operator path still raises the store's own refusal when two
+  tenants are flagged through =iam.v1.tenants.put=, and that is recorded as a
+  capture rather than claimed here.
 
 * Plan
 
@@ -161,30 +164,10 @@ the journeys that ask them are the follow-up below.
 - =ores_iam_roles_nominate_default_fn= carries the same check-then-act shape. It
   is safe today only because a single-threaded seed is its only caller. It wants
   the same lock before anything else calls it at runtime.
-
-* Result
-
-Provisioning a tenant writes only inside the tenant it creates. The nomination
-takes =pg_advisory_xact_lock(hashtextextended('ores_iam_tenants_nominate_registration_default', 0))=
-on entry, the shape =ores_iam_create_initial_admin= already uses, so two callers
-take turns instead of colliding. =iam_tenant_provision_contract_test.sql= states
-the property that keeps a parallel run safe: a provision moves no registration
-mark. The contract test fails on the old provisioner at assertions 3 and 4 and
-passes on this one, and the whole suite of 145 files and 1363 tests passes.
-
-*The gate.* Every check the gate runs passed on this branch, but three of them
-passed only when re-run: the gate's own run of =build= and =ctest= hit its
-two-hour cap, and its =db= check failed before either of them could mean
-anything. That check drops the database first and then drops the roles, and
-=ores_eager_maxwell_owner= still owned =ores_compass_eager_maxwell=, the database
-the compass 0.0.17 work left behind, so the role drop refused and the database
-stayed gone. =pgtap=, =ticks-smoke= and the three service checks then failed on
-a database that no longer existed, and the service checks also on secrets this
-deployment had never provisioned. Moving that database's ownership to =postgres=
-and running =compass vault provision= cleared both, after which the database
-rebuilt from this branch's schema, the suite ran 116 of 116 green, and the
-provisioning smoke passed. None of it is a property of this change, and the
-ownership change is recorded here because it outlives the branch.
+- The write path the design names for the super administrator,
+  =iam.v1.tenants.put=, is neither serialised nor mapped to a named outcome, so
+  nominating a second tenant through it still raises the store's refusal. Filed
+  as [[id:4B999979-5BD4-4076-86C2-7EA1B3B8C366][Nominate a second registration default tenant]].
 
 * Test Scenarios
 
@@ -210,3 +193,24 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+Provisioning a tenant writes only inside the tenant it creates. The nomination
+takes =pg_advisory_xact_lock(hashtextextended('ores_iam_tenants_nominate_registration_default', 0))=
+on entry, the shape =ores_iam_create_initial_admin= already uses, so two callers
+take turns instead of colliding. =iam_tenant_provision_contract_test.sql= states
+the property that keeps a parallel run safe: a provision moves no registration
+mark. The contract test fails on the old provisioner at assertions 3 and 4 and
+passes on this one, and the whole suite of 145 files and 1363 tests passes.
+
+*The gate.* Every check the gate runs passed on this branch, but three of them
+passed only when re-run: the gate's own run of =build= and =ctest= hit its
+two-hour cap, and its =db= check failed before either of them could mean
+anything. That check drops the database first and then drops the roles, and
+=ores_eager_maxwell_owner= still owned =ores_compass_eager_maxwell=, the database
+the compass 0.0.17 work left behind, so the role drop refused and the database
+stayed gone. =pgtap=, =ticks-smoke= and the three service checks then failed on
+a database that no longer existed, and the service checks also on secrets this
+deployment had never provisioned. Moving that database's ownership to =postgres=
+and running =compass vault provision= cleared both, after which the database
+rebuilt from this branch's schema, the suite ran 116 of 116 green, and the
+provisioning smoke passed. None of it is a property of this change, and the
+ownership change is recorded here because it outlives the branch.

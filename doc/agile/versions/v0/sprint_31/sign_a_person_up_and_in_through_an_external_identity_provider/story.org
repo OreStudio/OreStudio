@@ -8,7 +8,7 @@
 #+filetags: :oauth:oidc:identity:iam:http:mcp:sprint_31:v0:
 #+created: 2026-11-25
 #+updated: 2026-11-25
-#+environment: eager_maxwell
+#+environment: brave_hopper
 #+todo: BACKLOG STARTED | DONE ABANDONED
 #+predecessor: AD45EAE5-2FC9-4BCA-BD6B-437054135BF7
 

@@ -94,8 +94,10 @@ select is(
     0,
     'neither provisioned tenant became the one that receives registrations');
 
--- The capability the provisioner gave up is still there, performed by the actor
--- who decides it rather than by the act that creates a tenant.
+-- The capability the provisioner gave up is still there, reachable by an act
+-- rather than by creating a tenant. This file runs as the test database user, so
+-- it states that the function performs the move and not that the caller is
+-- entitled to; the entitlement is the write policy's to enforce.
 select ores_iam_tenants_nominate_registration_default_fn(
     (select id from t_provisioned order by id limit 1));
 
@@ -105,7 +107,7 @@ select is(
        and valid_to = ores_utility_infinity_timestamp_fn()
        and id = (select id from t_provisioned order by id limit 1)),
     1,
-    'the super administrator still nominates the tenant a registration lands in');
+    'an act can still nominate the tenant a registration lands in');
 
 select * from finish();
 

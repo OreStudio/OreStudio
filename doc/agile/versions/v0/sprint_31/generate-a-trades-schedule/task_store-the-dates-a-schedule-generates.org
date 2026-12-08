@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-dates-a-schedule-generates
-#+pr: 5502
+#+pr: 5505
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -111,6 +111,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5505][#5505]] | [trading] Read the rule text of a schedule into engine columns |
 | [[https://github.com/OreStudio/OreStudio/pull/5502][#5502]] | [trading] Add the tables that hold generated schedule dates |
 
 * Review

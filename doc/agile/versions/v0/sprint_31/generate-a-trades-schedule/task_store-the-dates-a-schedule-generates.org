@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/store-the-dates-a-schedule-generates
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ What the engine generates is stored as schedule dates and derived fixing schedul
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -35,16 +35,40 @@ What the engine generates is stored as schedule dates and derived fixing schedul
 
 * Acceptance
 
-- A generated schedule is stored as instrument_schedule_dates rows, and a derived fixing schedule as instrument_schedules rows of kind derived.
+- A generated schedule is stored as a =generated_schedules= row and its dates as =generated_schedule_dates= rows, for the period dates of a leg and for its fixing dates.
 - Each derived row states which schedule it came from, the horizon it was computed over, and when.
 - Editing the schedule or extending the calendar marks the derived rows stale rather than leaving them silent.
 - A schedule that outruns the materialised horizon is refused at the write, naming the horizon, rather than stored half-expanded.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Two decisions of the owner, taken on 2026-12-08, change the task as written.
+
+- *Generated dates have tables of their own.* The task said to reuse
+  =instrument_schedules= with kind =derived=. That kind already means ORE's
+  =DerivedSchedule=, a base schedule and a shift. The two tables also hold the
+  economics a trade states, and the ORE export and the UI read them back to
+  rebuild the document. Two new tables hold what the engine computes, keyed to
+  the stated schedule, so no reader of stated economics needs a filter. This
+  reverses the note "add no table" and the first acceptance line.
+- *The engine runs on request, by batch.* A trading-service request generates
+  the schedules of a list of trades. Database triggers mark the generated rows
+  stale when a schedule or a calendar changes, and a later request recomputes
+  them. Nothing is generated inside the save of a trade.
+
+The scope is interest-rate and FX products, as the story states.
+
+The work is several pull requests, each a unit that is checked alone.
+
+1. The two tables, as entity models: =generated_schedule=, one row per
+   generated schedule with its source, its horizon, when it was computed and
+   whether it is stale; and =generated_schedule_date=, one row per date.
+2. The mapping from the stored rule text of a schedule row to the columns of
+   the engine, and the runner that reads a batch of trades, calls
+   =construct_schedules= and =derive_fixing_dates=, and writes the rows. A
+   schedule that passes the calendar horizon is refused at the write.
+3. The triggers that mark rows stale, and the rule arm of
+   =ores_trading_swap_fixing_days_fn= read from the generated dates.
 
 * Measurements
 
@@ -62,8 +86,9 @@ task and name that file in the Command column.
 
 * Notes
 
-- The tables exist: =instrument_schedules= and =instrument_schedule_dates=.
-  Add columns to their models for provenance and horizon; add no table.
+- The first form of this task reused =instrument_schedules= and
+  =instrument_schedule_dates= and added no table. The Plan states why the
+  owner chose two new tables instead.
 - =ores_trading_swap_fixing_days_fn= already joins the schedule's date arm to
   the fixings, and yields one row with no date for the rule arm. The stored
   dates fill that arm; the function is changed and not replaced.

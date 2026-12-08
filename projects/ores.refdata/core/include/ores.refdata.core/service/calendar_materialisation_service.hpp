@@ -98,8 +98,15 @@ public:
     std::size_t regenerate_all(std::optional<std::chrono::year> end_year = std::nullopt);
 
     /**
-     * @brief Regenerates the calendars a currency or a currency pair
-     * convention names, and fails on the first one that cannot be built.
+     * @brief Regenerates the calendars in use, and fails on the first one
+     * that cannot be built.
+     *
+     * A calendar is in use when a currency or a currency pair convention
+     * names it, and when a calendar name of ORE stands for it. A stated
+     * schedule and an index convention name their calendar in ORE's words,
+     * so the second set holds the calendars the schedule engine can be asked
+     * for. A name that stands for a calendar that is not defined adds
+     * nothing.
      *
      * @return Number of calendar_date rows written, summed across them.
      */

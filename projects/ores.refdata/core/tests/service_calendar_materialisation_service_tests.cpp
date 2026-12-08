@@ -26,6 +26,7 @@
 #include "ores.refdata.api/generators/currency_generator.hpp"
 #include "ores.refdata.core/repository/calendar_date_repository.hpp"
 #include "ores.refdata.core/repository/calendar_exception_repository.hpp"
+#include "ores.refdata.core/repository/calendar_name_repository.hpp"
 #include "ores.refdata.core/repository/calendar_repository.hpp"
 #include "ores.refdata.core/repository/calendar_rule_repository.hpp"
 #include "ores.refdata.core/repository/country_repository.hpp"
@@ -421,6 +422,47 @@ TEST_CASE("regenerate_in_use_builds_only_the_calendars_a_currency_names",
     CHECK(service.regenerate_in_use(today_y) > 0);
     CHECK_FALSE(date_repo.read_latest_by_calendar(calendars[0].code).empty());
     CHECK(date_repo.read_latest_by_calendar(calendars[1].code).empty());
+}
+
+TEST_CASE("regenerate_in_use_builds_the_calendars_a_calendar_name_stands_for",
+          "[service][calendar_materialisation]") {
+    scoped_database_helper h;
+    calendar_repository cal_repo;
+    calendar_date_repository date_repo(h.context());
+    calendar_materialisation_service service(h.context());
+
+    auto gctx = ores::testing::make_generation_context(h);
+    service_calendar_materialisation_service_write_zz_country_sentinel(h, gctx);
+
+    auto calendars = generate_synthetic_calendars(3, gctx);
+    for (auto& c : calendars) {
+        c.source = "user";
+        c.is_editable = true;
+    }
+    cal_repo.write(h.context(), calendars);
+
+    // One name stands for a joint calendar, with a member that is not
+    // defined; another stands for no calendar.
+    std::vector<ores::refdata::domain::calendar_name> names(2);
+    names[0].code = "Name of " + calendars[0].code;
+    names[0].calendar_expression = calendars[0].code + ", Undefined.Calendar," + calendars[1].code;
+    names[1].code = "Name of nothing " + calendars[2].code;
+    for (auto& name : names) {
+        name.tenant_id = h.tenant_id();
+        name.modified_by = h.db_user();
+        name.performed_by = h.db_user();
+        name.change_reason_code = "system.test";
+        name.change_commentary = "Synthetic test data";
+    }
+    ores::refdata::repository::calendar_name_repository().write(h.context(), names);
+
+    const auto today_y = std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(
+                                                         std::chrono::system_clock::now())}
+                             .year();
+    CHECK(service.regenerate_in_use(today_y) > 0);
+    CHECK_FALSE(date_repo.read_latest_by_calendar(calendars[0].code).empty());
+    CHECK_FALSE(date_repo.read_latest_by_calendar(calendars[1].code).empty());
+    CHECK(date_repo.read_latest_by_calendar(calendars[2].code).empty());
 }
 
 TEST_CASE("purge_removes_the_tenant_copies_of_the_installation_days",

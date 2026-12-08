@@ -28,6 +28,7 @@
 #include "ores.refdata.core/mapping/quant_codes.hpp"
 #include "ores.refdata.core/repository/calendar_date_repository.hpp"
 #include "ores.refdata.core/repository/calendar_exception_repository.hpp"
+#include "ores.refdata.core/repository/calendar_name_repository.hpp"
 #include "ores.refdata.core/repository/calendar_repository.hpp"
 #include "ores.refdata.core/repository/calendar_rule_repository.hpp"
 #include "ores.refdata.core/repository/currency_calendar_repository.hpp"
@@ -46,6 +47,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -385,6 +387,29 @@ calendar_materialisation_service::regenerate_in_use(std::optional<std::chrono::y
     for (const auto& link :
          repository::currency_pair_convention_calendar_repository(ctx_).read_latest())
         codes.insert(link.calendar_code);
+
+
+    // A name can stand for a calendar that is not defined, such as the null
+    // calendar of ORE. Such a code has nothing to build and is left out, so
+    // that it does not fail the run.
+    std::set<std::string> defined;
+    for (const auto& calendar : repository::calendar_repository().read_latest(ctx_))
+        defined.insert(calendar.code);
+    for (const auto& name : repository::calendar_name_repository().read_latest(ctx_)) {
+        std::string_view members{name.calendar_expression};
+        while (!members.empty()) {
+            const auto comma = members.find(',');
+            const auto first = members.find_first_not_of(' ');
+            auto member = first == std::string_view::npos ? std::string_view{} :
+                                                            members.substr(first, comma - first);
+            if (const auto last = member.find_last_not_of(' '); last != std::string_view::npos)
+                member = member.substr(0, last + 1);
+            if (const auto found = defined.find(std::string{member}); found != defined.end())
+                codes.insert(*found);
+            members =
+                comma == std::string_view::npos ? std::string_view{} : members.substr(comma + 1);
+        }
+    }
 
     std::size_t total = 0;
     for (const auto& code : codes)

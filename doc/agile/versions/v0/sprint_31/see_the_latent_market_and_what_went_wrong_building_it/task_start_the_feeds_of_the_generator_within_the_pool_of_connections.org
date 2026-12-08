@@ -8,7 +8,7 @@
 #+filetags: :synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/start-the-feeds-of-the-generator-within-the-pool-of-connections
-#+pr:
+#+pr: 5544
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -127,7 +127,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5544][#5544]] | [synthetic] Start the feeds and stop a node within the limits of the service |
 
 * Review
 

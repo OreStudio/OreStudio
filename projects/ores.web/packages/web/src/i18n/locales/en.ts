@@ -6891,6 +6891,11 @@ export const en: SourceCatalogue = {
                 gap: 'The market held no rate for {pillar}, so the curve was built across the gap.',
             },
         },
+        listShape: {
+            column: 'Shape',
+            curve: 'The values of {name} by pillar',
+            surface: 'The at the money volatility of {name} by expiry',
+        },
         notSetUp: {
             title: 'Not set up',
             lead: 'Objects that were never built because the party holds no input for them. They are not faults: a party does not trade every pair. Each line is one missing input and the objects it stops.',

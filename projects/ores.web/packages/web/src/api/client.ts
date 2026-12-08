@@ -257,6 +257,24 @@ export interface ServerPage {
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 
+/** The shape of one row of a list of published sets, as the list answer carries it. */
+const publishedShapeSchema = z.object({
+    publish_id: z.string().default(''),
+    values: z.array(z.number()).default([]),
+});
+
+/**
+ * Each row with the shape the answer carries for it. The shapes travel beside
+ * the rows, so a row with no shape keeps an empty one and draws no plot.
+ */
+function withShapes<Row extends { readonly publish_id: string }>(
+    rows: readonly Row[],
+    shapes: readonly z.infer<typeof publishedShapeSchema>[],
+): (Row & { readonly shape: readonly number[] })[] {
+    const held = new Map(shapes.map((one) => [one.publish_id, one.values]));
+    return rows.map((row) => ({ ...row, shape: held.get(row.publish_id) ?? [] }));
+}
+
 /**
  * One pillar of a published set.
  *
@@ -313,6 +331,12 @@ const publishedCurveSetSchema = z.object({
     superseded_by_request_id: z.string().default(''),
     superseded_as_of: nullableWireTimestampSchema,
     points: z.array(publishedCurvePointSchema).default([]),
+    /**
+     * The value of each pillar in the order of the tenors, for the small plot of
+     * a line of the list. The wire carries it beside the rows and the client
+     * joins it here.
+     */
+    shape: z.array(z.number()).default([]),
 });
 
 const fxForwardCurveSourceSchema = z.object({
@@ -593,6 +617,11 @@ const publishedSurfaceSchema = z.object({
     max_abs_error: z.number().default(0),
     pillars_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
+    shape: z.array(z.number()).default([]),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
     published_at: wireTimestampSchema,
@@ -675,6 +704,11 @@ const publishedIrSurfaceSchema = z.object({
     max_cell_error: z.number().default(0),
     cells_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
+    shape: z.array(z.number()).default([]),
     missing_cell_count: z.int().nonnegative().default(0),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
@@ -4215,6 +4249,7 @@ export const api = {
         const answer = z
             .object({
                 sets: z.array(publishedCurveSetSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4236,7 +4271,7 @@ export const api = {
                     }),
                 }),
             );
-        return { sets: answer.sets, total: answer.total };
+        return { sets: withShapes(answer.sets, answer.shapes), total: answer.total };
     },
 
     /**
@@ -4311,9 +4346,10 @@ export const api = {
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedSurface[]; readonly total: number }> {
-        return z
+        const answer = z
             .object({
                 surfaces: z.array(publishedSurfaceSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4331,6 +4367,7 @@ export const api = {
                     }),
                 }),
             );
+        return { surfaces: withShapes(answer.surfaces, answer.shapes), total: answer.total };
     },
 
     /** One blueprint's published surface at an as-of, with its grid. */
@@ -4371,9 +4408,10 @@ export const api = {
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly surfaces: readonly PublishedIrSurface[]; readonly total: number }> {
-        return z
+        const answer = z
             .object({
                 surfaces: z.array(publishedIrSurfaceSchema).default([]),
+                shapes: z.array(publishedShapeSchema).default([]),
                 total: z.number().default(0),
             })
             .parse(
@@ -4391,6 +4429,7 @@ export const api = {
                     }),
                 }),
             );
+        return { surfaces: withShapes(answer.surfaces, answer.shapes), total: answer.total };
     },
 
     /**

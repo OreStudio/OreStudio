@@ -6932,6 +6932,11 @@ const pt: SourceCatalogue = {
                 gap: 'O mercado nao tinha taxa para {pillar}, por isso a curva foi construida sobre a falha.',
             },
         },
+        listShape: {
+            column: 'Forma',
+            curve: 'Os valores de {name} por pilar',
+            surface: 'A volatilidade no dinheiro de {name} por vencimento',
+        },
         notSetUp: {
             title: 'Não configurado',
             lead: 'Os objetos que nunca foram construídos porque a parte não detém nenhum dado de entrada para eles. Não são falhas: uma parte não negoceia todos os pares. Cada linha é um dado em falta e os objetos que ele bloqueia.',

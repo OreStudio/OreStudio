@@ -86,6 +86,18 @@ test('the Shape tab of an amber curve marks the pillars a measure doubts, and li
     await expect(page.locator('table a[href^="/market-data/fixings?uri="]').first()).toBeVisible();
 });
 
+for (const list of [
+    '/market-data/published-curves',
+    '/market-data/published-surfaces',
+    '/market-data/published-ir-surfaces',
+]) {
+    test(`the list at ${list} draws a small plot in a line`, async ({ page }) => {
+        await page.goto(list);
+        const plot = page.getByRole('table').locator('svg[role="img"] polyline').first();
+        await expect(plot).toBeVisible({ timeout: 30_000 });
+    });
+}
+
 test('an address that names the Points tab of a curve opens its Shape tab', async ({ page }) => {
     await openFirstOf(page, '/market-data/published-curves');
     const address = new URL(page.url());

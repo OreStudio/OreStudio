@@ -1891,17 +1891,17 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     'marketdata.v1.ops.list_published_curves': {
         asOf: false,
         filter: [],
-        rows: ['sets'],
+        rows: ['sets', 'shapes'],
     },
     'marketdata.v1.ops.list_published_fx_vol_surfaces': {
         asOf: false,
         filter: [],
-        rows: ['surfaces'],
+        rows: ['surfaces', 'shapes'],
     },
     'marketdata.v1.ops.list_published_ir_vol_surfaces': {
         asOf: false,
         filter: [],
-        rows: ['surfaces'],
+        rows: ['surfaces', 'shapes'],
     },
     'marketdata.v1.ops.list_series_identities': {
         asOf: false,

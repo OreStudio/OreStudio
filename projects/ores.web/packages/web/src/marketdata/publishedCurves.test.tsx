@@ -100,6 +100,7 @@ function set(overrides: Partial<PublishedCurveSet> = {}): PublishedCurveSet {
         superseded_by_request_id: '',
         superseded_as_of: null,
         points: [point('12M', '0.95803793830235673'), point('2Y', '0.92105010131696952')],
+        shape: [0.95803793830235673, 0.92105010131696952],
         ...overrides,
     };
 }

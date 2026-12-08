@@ -22,6 +22,7 @@
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api, type PublishedCurveSet } from '../api/client.js';
+import { shapeColumn } from './listShape.js';
 import { useTranslation } from '../i18n/Provider.js';
 import type { Translate } from '../inbox/kinds.js';
 import { partyIdOf, usePartyScope } from '../refdata/partyScope.js';
@@ -178,6 +179,11 @@ function columnsOf(t: Translate): readonly ListColumn<WithHealth<PublishedCurveS
                 </span>
             ),
         },
+        shapeColumn(
+            t,
+            (row) => row.shape,
+            (row) => t('marketdata.listShape.curve', { name: row.curve }),
+        ),
         {
             id: 'party',
             header: t('marketdata.published.columns.party'),

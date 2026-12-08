@@ -911,6 +911,29 @@ message that names what failed.
 :default:  ""
 :END:
 
+** published_ir_vol_surface_shape
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shape of one published set, for the small plot of its line in the
+ * list: the at the money
+ * volatility of each expiry at the middle term, in the order of the expiries.
+ *
+ * It travels beside the rows and not in them: a set whose points do not read
+ * has no shape, and its row is whole without one.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** values
+:PROPERTIES:
+:cpp_type: std::vector<double>
+:END:
+
 ** list_published_ir_vol_surfaces_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.list_published_ir_vol_surfaces
@@ -1016,6 +1039,17 @@ message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<published_ir_vol_surface>
 :END:
+
+*** shapes
+:PROPERTIES:
+:cpp_type: std::vector<published_ir_vol_surface_shape>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The shape of each row of the page that has one, by its publish id.
+ */
+#+end_src
 
 *** total
 :PROPERTIES:

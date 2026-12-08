@@ -33,6 +33,13 @@ import { ProviderNodeControl } from './feedNode.js';
 import { ServingTag, useProviderFacts } from './DashboardTab.js';
 import { SourceStrip } from './sourceStrip.js';
 
+import { feedPageOf } from './feedTree.js';
+import { frequencyOf } from './frequency.js';
+import { ProcessTag } from './processSummary.js';
+import { providerName, providersOf, useHiddenProviders, type ProviderEntry } from './providers.js';
+import { FEEDS_KEY, useSelectionRuns } from './selectionRuns.js';
+import { EVERY_MS, useCollections } from './useCollections.js';
+
 /** The asset classes the synthetic feeds are authored in. */
 const ASSET_CLASSES = ['fx', 'interest_rates'] as const;
 
@@ -43,12 +50,6 @@ type FeedKind = (typeof KINDS)[number];
 function isKind(value: string): value is FeedKind {
     return (KINDS as readonly string[]).includes(value);
 }
-import { feedPageOf } from './feedTree.js';
-import { frequencyOf } from './frequency.js';
-import { ProcessTag } from './processSummary.js';
-import { providerName, providersOf, useHiddenProviders, type ProviderEntry } from './providers.js';
-import { FEEDS_KEY, useSelectionRuns } from './selectionRuns.js';
-import { EVERY_MS, useCollections } from './useCollections.js';
 
 function Underlying({ feed }: { readonly feed: FolderFeed }): ReactNode {
     return (

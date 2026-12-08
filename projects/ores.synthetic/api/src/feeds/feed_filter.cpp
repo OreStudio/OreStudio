@@ -84,8 +84,9 @@ std::string selection_problem(const feed_filter& filter) {
     if (auto problem = filter_problem(filter); !problem.empty())
         return problem;
     const bool narrows = !filter.feed_ids.empty() || !filter.folder_id.empty() ||
-                         !filter.provider_code.empty() || !filter.asset_class.empty() || !filter.kind.empty() ||
-                         !filter.search.empty() || !filter.state.empty() || filter.should_run;
+                         !filter.provider_code.empty() || !filter.asset_class.empty() ||
+                         !filter.kind.empty() || !filter.search.empty() || !filter.state.empty() ||
+                         filter.should_run;
     return narrows ? std::string() : "Name the feeds or a filter. A state of all means every feed.";
 }
 

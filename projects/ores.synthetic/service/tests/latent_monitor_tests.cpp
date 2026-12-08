@@ -134,6 +134,39 @@ TEST_CASE("a change older than an hour and an object silent for an hour are forg
     CHECK(readings[0].changes.empty());
 }
 
+TEST_CASE("an object that still runs is not forgotten, however long it states nothing",
+          latent_monitor_tags) {
+    latent_monitor monitor;
+    monitor.observe(spot_sample(1.16, 0s));
+    monitor.observe(spot_sample(0.79, 0s, "gbpusd"));
+
+    const auto readings = monitor.readings(latent_start + 2h, {"eurusd"});
+    REQUIRE(readings.size() == 1);
+    CHECK(readings[0].sample.object == "eurusd");
+    const auto inputs =
+        std::ranges::find(readings[0].checks, "inputs", &ores::synthetic::feed::latent_check::code);
+    REQUIRE(inputs != readings[0].checks.end());
+    CHECK(inputs->grade == ores::synthetic::feed::latent_grade::amber);
+}
+
+TEST_CASE("a move of any value of an object is a move of the object", latent_monitor_tags) {
+    latent_monitor monitor;
+    for (int i = 0; i < 5; ++i)
+        monitor.observe({.object = "curve",
+                         .kind = "ir_curve",
+                         .at = latent_start + std::chrono::seconds{10 * i},
+                         .values = {{.label = "1M", .value = 0.03},
+                                    {.label = "10Y", .value = 0.04 + 0.0001 * i}},
+                         .low = -0.05,
+                         .high = 0.5});
+
+    const auto readings = monitor.readings(latent_start + 41s);
+    const auto motion =
+        std::ranges::find(readings[0].checks, "motion", &ores::synthetic::feed::latent_check::code);
+    REQUIRE(motion != readings[0].checks.end());
+    CHECK(motion->grade == ores::synthetic::feed::latent_grade::green);
+}
+
 TEST_CASE("an object with a longer limit of silence is kept for twice that limit",
           latent_monitor_tags) {
     latent_monitor monitor;

@@ -27,6 +27,7 @@
 #include <deque>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -55,8 +56,10 @@ struct latent_reading final {
  * sample arrives, and a change of a grade is kept for an hour. Nothing is
  * stored: a restart of the service starts the hour again.
  *
- * An object that states no sample for an hour is forgotten. A feed that
- * stopped is one, so the read answers it for an hour after its last sample.
+ * An object that states no sample for an hour is forgotten, unless it still
+ * runs. A feed that stopped is one, so the read answers it for an hour after
+ * its last sample. The level the motion of an object is read from is the sum
+ * of its values, so a move of any value is a move of the object.
  * An object whose own limit of silence is longer, such as a derived source
  * that refreshes once an hour, is kept for twice that limit.
  */
@@ -84,7 +87,10 @@ public:
         auto& held = objects_[sample.object];
         const auto at = sample.at;
         if (!sample.values.empty()) {
-            held.levels.push_back(sample.values.front().value);
+            double level = 0.0;
+            for (const auto& value : sample.values)
+                level += value.value;
+            held.levels.push_back(level);
             while (held.levels.size() > levels_kept)
                 held.levels.pop_front();
         }
@@ -100,10 +106,18 @@ public:
      *
      * The inputs of an object are graded again at the instant given, so an
      * object that stopped stating samples reads as stale and not as it was.
+     * That change is found by the read, so it carries the instant of the read
+     * and not the instant the object became stale.
+     *
+     * @param running The objects that still run. None of them is forgotten,
+     *        so a feed that runs and states nothing stays in the answer.
      */
-    [[nodiscard]] std::vector<latent_reading> readings(time_point now) {
+    [[nodiscard]] std::vector<latent_reading> readings(time_point now,
+                                                       const std::set<std::string>& running = {}) {
         const std::lock_guard lock(mu_);
         std::erase_if(objects_, [&](const auto& entry) {
+            if (running.contains(entry.first))
+                return false;
             const auto& sample = entry.second.sample;
             const std::chrono::duration<double> silent = now - sample.at;
             const std::chrono::duration<double> kept = kept_;

@@ -146,8 +146,8 @@ public:
         const std::set<std::string> running(names.begin(), names.end());
         get_latent_market_response resp;
         resp.as_of = now;
-        resp.objects =
-            latent_objects_of(generators_.latent()->readings(now), running, req->kind, now);
+        resp.objects = latent_objects_of(
+            generators_.latent()->readings(now, running), running, req->kind, now);
         resp.success = true;
         reply(nats_, msg, resp);
     }

@@ -19,6 +19,7 @@
  */
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <format>
 
@@ -26,13 +27,20 @@ namespace ores::synthetic::feed {
 
 namespace {
 
+/// A word with its first letter in upper case, to open a sentence with.
+std::string capitalised(std::string_view word) {
+    std::string out(word);
+    if (!out.empty())
+        out.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(out.front())));
+    return out;
+}
+
 latent_check green(std::string_view code) {
     return {.code = std::string(code), .grade = latent_grade::green, .reason = {}};
 }
 
 /// The names of a list, the first three spelled and the rest counted.
-template <typename Range, typename Name>
-std::string named(const Range& items, Name name) {
+std::string named(std::span<const std::string> items) {
     std::string out;
     std::size_t spelled = 0;
     for (const auto& item : items) {
@@ -40,7 +48,7 @@ std::string named(const Range& items, Name name) {
             break;
         if (spelled > 0)
             out += ", ";
-        out += name(item);
+        out += item;
         ++spelled;
     }
     if (items.size() > spelled)
@@ -74,9 +82,7 @@ latent_check inputs_check(std::string_view refusal,
     if (!left_out.empty())
         return {.code = std::string(code),
                 .grade = latent_grade::amber,
-                .reason = std::format("It left out {}: {}",
-                                      left_out.size(),
-                                      named(left_out, [](const auto& one) { return one; }))};
+                .reason = std::format("It left out {}: {}", left_out.size(), named(left_out))};
     if (age_seconds > stale_after_seconds)
         return {.code = std::string(code),
                 .grade = latent_grade::amber,
@@ -95,9 +101,7 @@ latent_check shape_check(std::string_view kind, std::span<const latent_shape_fau
         return green(kind);
     return {.code = std::string(kind),
             .grade = latent_grade::red,
-            .reason = std::format("{} arbitrage at {}",
-                                  kind == "calendar" ? "Calendar" : "Butterfly",
-                                  named(where, [](const auto& one) { return one; }))};
+            .reason = std::format("{} arbitrage at {}", capitalised(kind), named(where))};
 }
 
 latent_check range_check(std::span<const latent_value> values, double low, double high) {
@@ -112,10 +116,7 @@ latent_check range_check(std::span<const latent_value> values, double low, doubl
         return green(code);
     return {.code = std::string(code),
             .grade = latent_grade::red,
-            .reason = std::format("Out of the range {} to {}: {}",
-                                  low,
-                                  high,
-                                  named(beyond, [](const auto& one) { return one; }))};
+            .reason = std::format("Out of the range {} to {}: {}", low, high, named(beyond))};
 }
 
 latent_check motion_check(std::span<const double> levels, std::size_t fewest) {
@@ -146,13 +147,11 @@ latent_check views_check(std::span<const latent_view> views) {
     if (!silent.empty())
         return {.code = std::string(code),
                 .grade = latent_grade::red,
-                .reason = std::format("No point from {}",
-                                      named(silent, [](const auto& one) { return one; }))};
+                .reason = std::format("No point from {}", named(silent))};
     if (!repeating.empty())
         return {.code = std::string(code),
                 .grade = latent_grade::amber,
-                .reason = std::format("Every point repeats from {}",
-                                      named(repeating, [](const auto& one) { return one; }))};
+                .reason = std::format("Every point repeats from {}", named(repeating))};
     return green(code);
 }
 
@@ -170,7 +169,7 @@ latent_check distance_check(std::span<const latent_view> views) {
     return {.code = std::string(code),
             .grade = latent_grade::amber,
             .reason = std::format("Farther from the clean values than its profile allows: {}",
-                                  named(far, [](const auto& one) { return one; }))};
+                                  named(far))};
 }
 
 double latent_stale_after_seconds(double ticks_per_hour) {

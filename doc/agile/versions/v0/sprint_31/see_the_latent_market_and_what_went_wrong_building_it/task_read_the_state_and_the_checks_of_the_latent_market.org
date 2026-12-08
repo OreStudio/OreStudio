@@ -135,7 +135,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The motion check can flag a flat series of a slow feed | latent_checks.cpp | Declined | A sample arrives only on a tick, so the window is the last ticks of the object and not a fixed time. A latent value is not rounded. |
+| 2 | The motion check reads only the first value of an object | latent_monitor.hpp | Accepted | The level is the sum of the values, so a move of any value counts. Test added. |
+| 3 | The read holds the lock while it grades every object | latent_monitor.hpp | Declined | About 100 objects. A future limit if the count grows by an order. |
+| 4 | A silent feed is forgotten after one hour with no red state | latent_monitor.hpp | Accepted in part | An object that still runs is never forgotten. Test added. A stopped feed states =stopped= and leaves after one hour, by design. Silence stays amber: whether a feed is silent while its market is closed is not known yet. |
+| 5 | A stale change carries the instant of the read | latent_monitor.hpp | Accepted | Stated in the comment of =readings=. |
+| 6 | The same lambda five times; the label of a new shape kind reads Butterfly | latent_checks.cpp | Accepted | =named= takes the strings; the label is the kind with a capital. |
+| 7 | The full gate was not run | PR body | Noted | By instruction of the owner. |
 
 * Result
 
@@ -160,6 +166,6 @@ values and a grade for each check.
 The route =GET /api/synthetic/latent-market= passes the read to the web, with an
 optional =kind=. The next task builds the screen on it.
 
-Known limits. The limits of a range are constants in each feed. A view carries
+Known limits. A feed that runs and never states a sample is not in the answer. Silence grades amber and never red. The limits of a range are constants in each feed. A view carries
 the identifier of its contributor, and the screen must resolve the name. The
 answer is not paged: it holds one object for each feed the generator runs.

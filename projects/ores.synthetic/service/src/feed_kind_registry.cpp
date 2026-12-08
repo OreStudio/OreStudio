@@ -66,8 +66,10 @@
 #include <memory>
 #include <mutex>
 #include <ranges>
+#include <set>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace ores::synthetic::service {
 
@@ -110,6 +112,40 @@ auto& registry_lg() {
 }
 
 /**
+ * The rows every surface of one candidates() call is listed and built from, read once. A surface
+ * reads whole tables and keeps its own rows, so without this each surface read each table again:
+ * six reads to list one surface and three more to build it. A candidate keeps the rows for its
+ * own life, so a build states the tables as its listing read them; the next listing reads again.
+ */
+struct surface_rows final {
+    std::map<boost::uuids::uuid, std::vector<ores::synthetic::domain::fx_vol_surface_feed_expiry>>
+        expiries;
+    std::map<boost::uuids::uuid, ores::synthetic::domain::fx_vol_contributor> contributors;
+    /// In contributor id order: a contributor's noise stream is seeded by its place in the list.
+    std::vector<ores::synthetic::domain::fx_vol_view> views;
+    std::map<boost::uuids::uuid, std::string> provider_of_collection;
+    std::vector<ores::synthetic::domain::fx_spot_generation_config> spots;
+    std::set<std::string> curve_currencies;
+};
+
+std::shared_ptr<const surface_rows> read_surface_rows(const ores::database::context& ctx) {
+    namespace repo = ores::synthetic::repository;
+    auto rows = std::make_shared<surface_rows>();
+    for (auto& e : repo::fx_vol_surface_feed_expiry_repository().read_latest(ctx))
+        rows->expiries[e.feed_id].push_back(std::move(e));
+    for (auto& who : repo::fx_vol_contributor_repository().read_latest(ctx))
+        rows->contributors.emplace(who.id, std::move(who));
+    rows->views = repo::fx_vol_view_repository().read_latest(ctx);
+    std::ranges::sort(rows->views, {}, [](const auto& view) { return view.contributor_id; });
+    for (const auto& collection : repo::market_data_generation_config_repository().read_latest(ctx))
+        rows->provider_of_collection.emplace(collection.id, collection.provider_code);
+    rows->spots = repo::fx_spot_generation_config_repository().read_latest(ctx);
+    for (const auto& curve : repo::ir_curve_generation_config_repository().read_latest(ctx))
+        rows->curve_currencies.insert(curve.currency_code);
+    return rows;
+}
+
+/**
  * @brief The source name of the spot feed a surface names, or why it names none.
  *
  * A URI names what is observed and not who observes it, so two collections may quote one spot
@@ -117,12 +153,8 @@ auto& registry_lg() {
  * collection's.
  */
 std::expected<std::string, std::string>
-spot_feed_named(const ores::database::context& ctx,
-                const ores::synthetic::domain::fx_vol_surface_feed& cfg) {
-    namespace repo = ores::synthetic::repository;
-    std::map<boost::uuids::uuid, std::string> provider_of_collection;
-    for (const auto& collection : repo::market_data_generation_config_repository().read_latest(ctx))
-        provider_of_collection.emplace(collection.id, collection.provider_code);
+spot_feed_named(const surface_rows& rows, const ores::synthetic::domain::fx_vol_surface_feed& cfg) {
+    const auto& provider_of_collection = rows.provider_of_collection;
     // A tenant reads its own rows and the system tenant's, so one URI and provider can name a
     // spot in each. The nearest wins: the surface's own collection, then its own tenant.
     const auto nearness = [&cfg](const ores::synthetic::domain::fx_spot_generation_config& spot) {
@@ -131,7 +163,7 @@ spot_feed_named(const ores::database::context& ctx,
         return spot.tenant_id == cfg.tenant_id ? 1 : 2;
     };
     std::optional<ores::synthetic::domain::fx_spot_generation_config> nearest;
-    for (const auto& spot : repo::fx_spot_generation_config_repository().read_latest(ctx)) {
+    for (const auto& spot : rows.spots) {
         if (spot.oresmd_uri != cfg.spot_oresmd_uri)
             continue;
         const auto provider = provider_of_collection.find(spot.config_id);
@@ -894,6 +926,9 @@ feed_kind make_fx_vol_surface_kind() {
 
         std::vector<feed_kind_candidate> out;
         out.reserve(rows.size());
+        if (rows.empty())
+            return out;
+        const auto shared = read_surface_rows(ctx);
         for (const auto& cfg : rows) {
             feed_kind_candidate c;
             c.feed_config_id = boost::uuids::to_string(cfg.id);
@@ -905,62 +940,49 @@ feed_kind make_fx_vol_surface_kind() {
             c.folder_id = cfg.folder_id;
             c.asset_class_code = cfg.asset_class_code;
             c.fx_pair = std::pair{cfg.base_currency_code, cfg.quote_currency_code};
-            const auto spot = spot_feed_named(ctx, cfg);
+            const auto spot = spot_feed_named(*shared, cfg);
             if (spot)
                 c.inputs.spot = *spot;
             c.inputs.base_curve = cfg.base_curve_name;
             c.inputs.quote_curve = cfg.quote_curve_name;
             // The block the run's market is built from, so it can be made before any feed
             // starts: the segments are the expiry rows and the numbers are the row's own.
-            {
-                repo::fx_vol_surface_feed_expiry_repository count_repo;
-                std::size_t segments = 0;
-                for (const auto& e : count_repo.read_latest(ctx))
-                    if (e.feed_id == cfg.id)
-                        ++segments;
-                if (segments > 0)
-                    c.block = feed_latent_block{.segments = segments,
-                                                .spot_variance = cfg.spot_variance_correlation,
-                                                .spot_skew = cfg.spot_skew_correlation,
-                                                .neighbour = cfg.segment_correlation};
-            }
+            const auto own = shared->expiries.find(cfg.id);
+            const std::size_t segments = own == shared->expiries.end() ? 0 : own->second.size();
+            if (segments > 0)
+                c.block = feed_latent_block{.segments = segments,
+                                            .spot_variance = cfg.spot_variance_correlation,
+                                            .spot_skew = cfg.spot_skew_correlation,
+                                            .neighbour = cfg.segment_correlation};
             // The points the surface quotes, and who quotes them: each expiry at the labels the
             // feed quotes, and each contributor's provider, whose adapter is offered its points.
-            {
-                repo::fx_vol_surface_feed_expiry_repository point_repo;
-                for (const auto& e : point_repo.read_latest(ctx))
-                    if (e.feed_id == cfg.id)
-                        for (const auto label : {"ATM", "25RR", "25BF", "10RR", "10BF"})
-                            c.option_points.push_back(ores::marketdata::vendor::fx_option_quote{
-                                cfg.base_currency_code, cfg.quote_currency_code, e.tenor, label});
-                std::map<std::string, std::string> providers;
-                repo::fx_vol_contributor_repository who_repo;
-                for (const auto& who : who_repo.read_latest(ctx))
-                    providers.emplace(boost::uuids::to_string(who.id), who.provider_code);
-                repo::fx_vol_view_repository view_repo;
-                for (const auto& view : view_repo.read_latest(ctx))
-                    if (view.feed_id == cfg.id)
-                        if (const auto found =
-                                providers.find(boost::uuids::to_string(view.contributor_id));
-                            found != providers.end())
-                            c.views.emplace(
-                                found->first,
-                                surface_view{.provider_code = found->second,
+            if (own != shared->expiries.end())
+                for (const auto& e : own->second)
+                    for (const auto label : {"ATM", "25RR", "25BF", "10RR", "10BF"})
+                        c.option_points.push_back(ores::marketdata::vendor::fx_option_quote{
+                            cfg.base_currency_code, cfg.quote_currency_code, e.tenor, label});
+            for (const auto& view : shared->views) {
+                if (view.feed_id != cfg.id)
+                    continue;
+                const auto who = shared->contributors.find(view.contributor_id);
+                if (who == shared->contributors.end())
+                    continue;
+                c.views.emplace(boost::uuids::to_string(who->first),
+                                surface_view{.provider_code = who->second.provider_code,
                                              .view_id = boost::uuids::to_string(view.id),
                                              .source_name = view.source_name,
                                              .enabled = view.enabled});
             }
             c.build_input =
-                [ctx, cfg, spot](const feed::feed_adapter& adapter) -> feed_build_outcome {
+                [ctx, cfg, spot, shared](const feed::feed_adapter& adapter) -> feed_build_outcome {
                 static_cast<void>(adapter);
                 if (!spot)
                     return {.input = std::nullopt, .skip_reason = spot.error()};
 
-                repo::fx_vol_surface_feed_expiry_repository expiry_repo;
                 std::vector<ores::synthetic::domain::fx_vol_surface_feed_expiry> expiries;
-                for (auto& e : expiry_repo.read_latest(ctx))
-                    if (e.feed_id == cfg.id)
-                        expiries.push_back(std::move(e));
+                if (const auto found = shared->expiries.find(cfg.id);
+                    found != shared->expiries.end())
+                    expiries = found->second;
                 if (expiries.empty())
                     return {.input = std::nullopt,
                             .skip_reason = "Feed config has no Expiry rows: " +
@@ -971,18 +993,12 @@ feed_kind make_fx_vol_surface_kind() {
                  * profile goes with its name. Without the profiles every contributor is the
                  * clean one, and the vendors would quote the same number.
                  */
-                std::map<boost::uuids::uuid, ores::synthetic::domain::fx_vol_contributor>
-                    contributor_rows;
-                for (auto& row : repo::fx_vol_contributor_repository().read_latest(ctx))
-                    contributor_rows.emplace(row.id, std::move(row));
-                repo::fx_vol_view_repository contributor_repo;
+                const auto& contributor_rows = shared->contributors;
                 std::vector<std::string> contributors;
                 std::vector<ores::analytics::quant::service::fx_vol_noise_profile> profiles;
                 // Each contributor's noise stream is seeded by its place in the list, so the
                 // list is in contributor id order and a restart keeps each vendor's stream.
-                auto links = contributor_repo.read_latest(ctx);
-                std::ranges::sort(links, {}, [](const auto& l) { return l.contributor_id; });
-                for (auto& link : links) {
+                for (const auto& link : shared->views) {
                     if (link.feed_id != cfg.id)
                         continue;
                     const auto found = contributor_rows.find(link.contributor_id);
@@ -1013,19 +1029,13 @@ feed_kind make_fx_vol_surface_kind() {
                  * configuration error and it is refused here, naming the currency, rather than
                  * discovered a tick at a time as a surface that publishes nothing.
                  */
-                {
-                    std::set<std::string> quoted;
-                    repo::ir_curve_generation_config_repository curve_repo;
-                    for (const auto& curve : curve_repo.read_latest(ctx))
-                        quoted.insert(curve.currency_code);
-                    for (const auto& ccy : {cfg.base_currency_code, cfg.quote_currency_code})
-                        if (!quoted.contains(ccy))
-                            return {.input = std::nullopt,
-                                    .skip_reason = "No curve feed quotes " + ccy +
-                                                   ", so the surface " + cfg.base_currency_code +
-                                                   "/" + cfg.quote_currency_code +
-                                                   " has no forward to be struck against"};
-                }
+                for (const auto& ccy : {cfg.base_currency_code, cfg.quote_currency_code})
+                    if (!shared->curve_currencies.contains(ccy))
+                        return {.input = std::nullopt,
+                                .skip_reason = "No curve feed quotes " + ccy + ", so the surface " +
+                                               cfg.base_currency_code + "/" +
+                                               cfg.quote_currency_code +
+                                               " has no forward to be struck against"};
 
                 /*
                  * The date each expiry is struck at is the pair's, read the way the forward

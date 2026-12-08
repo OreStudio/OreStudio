@@ -6081,7 +6081,7 @@ const fr: SourceCatalogue = {
                     back: 'Santé du marché latent',
                     tab: { messages: 'Messages' },
                     unknown:
-                        'Le générateur ne détient aucun objet latent de ce nom. Il déclare un objet pendant une heure après son dernier échantillon.',
+                        'Le générateur ne détient aucun échantillon de cet objet, donc aucun contrôle à montrer. Un objet n’en déclare aucun tant que son nœud est arrêté, et le générateur garde un échantillon pendant une heure. Son nœud et ses messages sont ci-dessous.',
                     health: 'Santé',
                     healthHint: 'La pire note parmi les contrôles de cet objet.',
                     stateHint: 'Si le générateur exécute cet objet maintenant.',

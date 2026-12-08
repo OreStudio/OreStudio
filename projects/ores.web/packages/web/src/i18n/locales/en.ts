@@ -6003,7 +6003,7 @@ export const en: SourceCatalogue = {
                     back: 'Health of the latent market',
                     tab: { messages: 'Messages' },
                     unknown:
-                        'The generator holds no latent object of this name. It states an object for one hour after its last sample.',
+                        'The generator holds no sample of this object, so it has no check to show. An object states none while its node is stopped, and the generator keeps a sample for one hour. Its node and its messages are below.',
                     health: 'Health',
                     healthHint: 'The worst grade among the checks of this object.',
                     stateHint: 'Whether the generator runs this object now.',

@@ -8,7 +8,7 @@
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
 #+branch: feature/the-web-has-no-screen-that-lists-books-and-portfolios
-#+pr:
+#+pr: 5527
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -104,7 +104,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5527][#5527]] | [agile,doc] Scaffold the books and portfolios story and write its journey |
 
 * Review
 

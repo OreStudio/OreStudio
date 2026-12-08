@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/show-the-page-of-one-latent-object-with-its-fixes
+#+pr: 5538
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ A super admin opens a latent object that is not green, reads why, and repairs it
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -42,9 +42,24 @@ A super admin opens a latent object that is not green, reads why, and repairs it
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *What the read lacks.* A check gains =where=, the parts it fails on: labels
+   of values, expiries, views. A change gains =from=, the grade before it. An
+   object gains =watched_since=, the instant of the first sample the generator
+   holds.
+2. *The page.* =LatentObjectPage= at =/market-data/synthetic/latent/:name=,
+   with the tabs Dashboard, Shape, Messages and Made from. It reads the latent
+   market read the Health tab reads, so it adds no route.
+3. *The last hour.* The grades of a check over the hour are the present grade
+   walked back through its changes. The time before =watched_since= has no
+   grade.
+4. *The failing cells.* A value is marked when a failing check names its label,
+   or the expiry its label starts with. A view is marked when a failing check
+   names it.
+5. *The fixes.* The Made from tab is the graph tab of a feed page, with one
+   addition: a neighbour that is stopped has a Start control. The node itself
+   has Stop and Start, and each view has its own.
+6. *The settings.* One link to the page the graph gives for the node: the feed
+   page, or the provider for a derived source. The page states no setting.
 
 * Measurements
 
@@ -58,9 +73,26 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Tests of the generator API | 1192 of 1192 cases pass | =./compass.sh build test_ores.synthetic.api.tests -j6= | 30732a78cd |
+| Tests of the generator service | 149 of 149 cases pass | =./compass.sh build test_ores.synthetic.service.tests -j6= | 30732a78cd |
+| Web tests | 3209 of 3209 pass, in 256 files | =npx vitest run= in =packages/web= | 30732a78cd |
+| BFF tests of the generator routes | 100 of 100 pass | =npx vitest run src/synthetic.test.ts= in =packages/bff= | 30732a78cd |
+| Harness spec of the latent market, against the running services | 8 of 8 pass | =npm run harness -- -- latent-market.spec.ts= in =projects/ores.web= | 30732a78cd |
+| Time of the generator to stop a node and to start it again, from the page | about 3 minutes for the two | The harness case that stops and starts a surface | 30732a78cd |
+| Time of the generator to start one stopped node, from the page | 58 s | A probe that clicked Start node | 30732a78cd |
+| Generated-file drift | 0 to write | =./compass.sh diff= | 30732a78cd |
 
 * Notes
+
+- A stop or a start of a node takes the generator about one minute, because it
+  loads its configuration again. This task did not change that; the harness
+  case waits for it.
+- The read of the whole feed graph took 29 s in a probe. The page reads the
+  graph around one node, which answered in about one second.
+- A vendor view on the Shape tab has the identifier of its contributor as its
+  name, because the generator states it so.
+- The full check gate was not run, by instruction. The gates above are the
+  relevant ones.
 
 * Test Scenarios
 
@@ -77,12 +109,39 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5538][#5538]] | [web] Show the page of one latent object with its fixes |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The hour of the tiles assumes the monitor keeps one hour of changes | LatentObjectPage.tsx | Accepted | The constant states the tie to the retention of the generator. |
+| 2 | An hour with no instant draws nothing, with no hint | LatentObjectPage.tsx | Declined | The read always states its instant; the empty case is a guard. |
+| 3 | The key of a span could collide after a later edit | LatentObjectPage.tsx | Accepted | The key holds the start and the grade. |
+| 4 | The match of a value by expiry needs a test of a plain label | latentObject.test.ts | Accepted | Test added for a label of one word. |
+| 5 | A long comment inside JSX | feedNode.tsx | Accepted | The condition has a name, with the comment above it. |
+| 6 | No live object was not green | harness | Declined | Stated as a limit; the system had no fault to read. |
+| 7 | Confirm that the repeated points of a view are a count | latent_checks.hpp | Confirmed | =stale= is a =std::size_t=. |
 
 * Result
+
+A super admin opens a latent object from the Health tab, reads why it has its
+grade, and repairs it from the same page.
+
+- *The tabs of a produced object.* Dashboard has one tile for each check.
+  Shape has the values now and the vendor views, with each one a failing check
+  names marked and the check named. Messages has the journal of the node. Made
+  from has what the object reads and what reads it.
+- *The last hour.* Each tile draws the grades of its check over the last hour,
+  and states them in words for a reader that cannot see the band.
+- *The fixes.* The page stops and starts the node; the harness proves both on
+  the running services. A neighbour that is stopped has a Start control, which
+  is how an input that is missing is started. Each view has Stop and Start.
+- *The settings.* One link opens the page that holds them.
+
+Known limits. No object was not green on the live system, so the marks of the
+failing cells and the start of a stopped input are proven by component tests
+and by the code, not by the harness. To enable a view is to start its node; a
+view that the configuration leaves out is not on the page. A derived source
+is no node of the generator, so it has no Stop or Start. The page reads the
+whole latent market to find one object.

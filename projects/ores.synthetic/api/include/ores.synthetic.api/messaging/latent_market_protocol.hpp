@@ -50,6 +50,9 @@ struct latent_check_state {
     std::string grade;
     /** @brief Why the check is not green; empty for a green check. */
     std::string reason;
+    /** @brief The parts of the object the check fails on: labels of values, expiries or views; none
+     * when the check names no part. */
+    std::vector<std::string> where;
 
     friend bool operator==(const latent_check_state&, const latent_check_state&) = default;
 };
@@ -98,6 +101,8 @@ struct latent_check_change {
     std::string grade;
     /** @brief Why, as the check stated it then. */
     std::string reason;
+    /** @brief The grade the check had before the change. */
+    std::string from;
 
     friend bool operator==(const latent_check_change&, const latent_check_change&) = default;
 };
@@ -116,6 +121,9 @@ struct latent_object {
     std::string health;
     /** @brief The instant of the last sample the object stated. */
     std::chrono::system_clock::time_point observed_at;
+    /** @brief The instant of the first sample the generator holds of the object; the checks are
+     * known from then. */
+    std::chrono::system_clock::time_point watched_since;
     /** @brief The values of the last sample; none when the object produced nothing. */
     std::vector<latent_value_point> values;
     /** @brief The vendor views of a surface; none for another kind. */
@@ -178,6 +186,7 @@ struct get_latent_market_response {
         ::ores::utility::codec::field{"code", &latent_check_state::code},
         ::ores::utility::codec::field{"grade", &latent_check_state::grade},
         ::ores::utility::codec::field{"reason", &latent_check_state::reason},
+        ::ores::utility::codec::field{"where", &latent_check_state::where},
     };
 }
 
@@ -229,6 +238,7 @@ struct get_latent_market_response {
         ::ores::utility::codec::field{"code", &latent_check_change::code},
         ::ores::utility::codec::field{"grade", &latent_check_change::grade},
         ::ores::utility::codec::field{"reason", &latent_check_change::reason},
+        ::ores::utility::codec::field{"from", &latent_check_change::from},
     };
 }
 
@@ -247,6 +257,7 @@ struct get_latent_market_response {
         ::ores::utility::codec::field{"state", &latent_object::state},
         ::ores::utility::codec::field{"health", &latent_object::health},
         ::ores::utility::codec::field{"observed_at", &latent_object::observed_at},
+        ::ores::utility::codec::field{"watched_since", &latent_object::watched_since},
         ::ores::utility::codec::field{"values", &latent_object::values},
         ::ores::utility::codec::field{"views", &latent_object::views},
         ::ores::utility::codec::field{"checks", &latent_object::checks},

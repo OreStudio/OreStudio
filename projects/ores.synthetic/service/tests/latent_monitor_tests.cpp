@@ -103,8 +103,11 @@ TEST_CASE("a check that turns and turns back leaves both changes, the oldest fir
     REQUIRE(changes.size() == 2);
     CHECK(changes[0].check.code == "range");
     CHECK(changes[0].check.grade == ores::synthetic::feed::latent_grade::red);
+    CHECK(changes[0].from == ores::synthetic::feed::latent_grade::green);
     CHECK(changes[0].at == latent_start + 10s);
     CHECK(changes[1].check.grade == ores::synthetic::feed::latent_grade::green);
+    CHECK(changes[1].from == ores::synthetic::feed::latent_grade::red);
+    CHECK(readings[0].since == latent_start);
     CHECK(changes[1].at == latent_start + 20s);
 }
 
@@ -202,12 +205,19 @@ TEST_CASE("the wire states each object with its state, its health and its checks
     CHECK(objects[1].state == "running");
     CHECK(objects[1].health == "green");
     CHECK(objects[1].observed_at == latent_start);
+    CHECK(objects[1].watched_since == latent_start);
     REQUIRE(objects[1].values.size() == 1);
     CHECK(objects[1].values.front().value == 1.16);
     CHECK(objects[2].state == "stopped");
     CHECK(objects[2].health == "red");
     REQUIRE(objects[2].changes.size() == 1);
     CHECK(objects[2].changes.front().code == "range");
+    CHECK(objects[2].changes.front().from == "green");
+    CHECK(objects[2].changes.front().grade == "red");
+    const auto range = std::ranges::find(
+        objects[2].checks, "range", &ores::synthetic::messaging::latent_check_state::code);
+    REQUIRE(range != objects[2].checks.end());
+    CHECK(range->where == std::vector<std::string>{"spot"});
 
     const auto spots = latent_objects_of(readings, {"eurusd"}, "fx_spot", now);
     CHECK(spots.size() == 2);

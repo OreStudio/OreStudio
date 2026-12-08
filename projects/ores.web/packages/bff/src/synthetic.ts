@@ -939,6 +939,7 @@ const latentObjectSchema = z.object({
     state: z.enum(['running', 'stopped']),
     health: latentGradeSchema,
     observed_at: z.string(),
+    watched_since: z.string().default(''),
     values: z.array(z.object({ label: z.string(), value: z.number() })).default([]),
     views: z
         .array(
@@ -953,7 +954,14 @@ const latentObjectSchema = z.object({
         )
         .default([]),
     checks: z
-        .array(z.object({ code: z.string(), grade: latentGradeSchema, reason: z.string() }))
+        .array(
+            z.object({
+                code: z.string(),
+                grade: latentGradeSchema,
+                reason: z.string(),
+                where: z.array(z.string()).default([]),
+            }),
+        )
         .default([]),
     changes: z
         .array(
@@ -962,6 +970,7 @@ const latentObjectSchema = z.object({
                 code: z.string(),
                 grade: latentGradeSchema,
                 reason: z.string(),
+                from: latentGradeSchema.default('green'),
             }),
         )
         .default([]),

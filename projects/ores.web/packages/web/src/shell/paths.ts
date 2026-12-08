@@ -86,6 +86,7 @@ export const PATHS = {
     volFeed: '/market-data/synthetic/vol',
     volView: '/market-data/synthetic/view',
     volContributor: '/market-data/synthetic/vol-contributors',
+    latentObject: '/market-data/synthetic/latent',
     reporting: '/reporting',
     reports: '/reporting/reports',
     configurations: '/reporting/configurations',

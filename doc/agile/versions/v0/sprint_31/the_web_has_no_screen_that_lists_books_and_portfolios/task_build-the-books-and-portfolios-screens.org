@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
-#+branch: feature/build-the-books-and-portfolios-screens
+#+branch: feature/four-eyes-for-the-portfolio
 #+pr: 5537
 #+blocked_on:
 #+blocked_since:

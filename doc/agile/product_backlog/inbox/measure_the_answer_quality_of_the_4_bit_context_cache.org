@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 1B8A5F52-6770-4235-B2B7-068604D215B2
+:END:
+#+title: Measure the answer quality of the 4-bit context cache
+#+description: Qwen4 holds 524,288 tokens on the 11 GB card only with a 4-bit context cache. One hidden-fact test passed at 317,467 tokens. Compare answers and recall at several depths against the 8-bit cache at 262,144 tokens, and choose the unit's setting by the result.
+#+type: capture
+#+level: cross
+#+filetags: :agent:llm:llama:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

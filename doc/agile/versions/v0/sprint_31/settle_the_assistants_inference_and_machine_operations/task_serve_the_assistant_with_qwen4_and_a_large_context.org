@@ -96,7 +96,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The model option is a file name, the unit has an alias | service_registry.org | Kept | The assistant shows it in the command that starts the server, which takes a file. The recipe says so. |
+| 2 | The recipe says three things and lists four | the recipe | Fixed | |
+| 3 | Step 5 names a script that the reader cannot find | the recipe | Fixed | The step runs =evidence/assistant_stream_proof.py= and names the output to compare. |
+| 4 | The unit text is tied to this machine and can become old | the recipe | Fixed | The recipe says how to show the unit in use. |
+| 5 | The evidence scripts are one-off tools with no depth sweep | evidence | No change | A capture covers the sweep. |
+| 6 | The date of Qwen4 support has no source; the 4-bit cache quality is not measured | the recipe | Fixed | The recipe states the two builds that were tried. A capture covers the quality. |
 
 * Result
 

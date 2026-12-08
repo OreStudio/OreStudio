@@ -17,7 +17,7 @@ How do I refresh the llama.cpp build that serves the assistant's model on this m
 
 * Answer
 
-The machine keeps three things apart, so a refresh of one never touches the others.
+The machine keeps four things apart, so a refresh of one never touches the others.
 
 | What | Where |
 |------+-------|
@@ -65,12 +65,22 @@ The machine keeps three things apart, so a refresh of one never touches the othe
    curl -s http://127.0.0.1:8081/health
    #+end_src
 
-5. Ask the assistant a question through the gateway, as the proof script of the
-   model server task does. When the answer is good, delete the build folder that
+5. Ask the assistant through the gateway with the proof script of the model server
+   task, and compare the output with =evidence/assistant_qwen4_proof.txt= beside it.
+
+   #+begin_src sh :results verbatim
+   python3 doc/agile/versions/v0/sprint_31/settle_the_assistants_inference_and_machine_operations/evidence/assistant_stream_proof.py \
+       tenant_admin@acme_corporation "How do I list the currencies?" \
+       "How do I add a new book, and which operation shows the trades of a portfolio?"
+   #+end_src
+
+   When the answer is good, delete the build folder that
    =current= no longer names. When it is not, point =current= back at the old
    folder and restart.
 
-The unit, as installed on 2026-12-08:
+The unit, as installed on 2026-12-08. The unit is not in the repository, so this text
+can become old: =systemctl --user cat llama-server.service= shows the one in use. Its
+memory limit, thread count and expert placement fit this machine.
 
 #+begin_src conf
 [Unit]
@@ -107,12 +117,16 @@ To change the model or the context, edit the unit, then run
 =systemctl --user daemon-reload= and restart it. Change the gateway's
 =--assistant-model= and =--assistant-context-tokens= in
 =projects/modeling/service_registry.org= to match, because the assistant reports
-them and does not read them from the model server.
+them and does not read them from the model server. The model option is the file
+name, not the unit's alias: the assistant shows it in the command that starts the
+server, which takes a file.
 
 Two facts that cost time on the first install:
 
-- A build older than 3 December 2026 refuses Qwen4 with
-  =unknown pre-tokenizer type: 'qwen4'=.
+- The build of 26 November 2026 (commit =1715275=) refuses Qwen4 with
+  =unknown pre-tokenizer type: 'qwen4'=. The build of 7 December 2026 (commit
+  =aa16847d7=) loads it. The commit between them that added the support was not
+  looked for.
 - A context of 524288 tokens fits the 11 GB card only with a 4-bit context cache
   (=--cache-type-k q4_0 --cache-type-v q4_0=). With an 8-bit cache the largest
   context that loads is 262144.

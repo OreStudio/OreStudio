@@ -8,7 +8,7 @@
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
 #+branch: feature/test-the-approval-matrix-screens
-#+pr: 5523
+#+pr: 5524
 #+blocked_on: the owner's run of the scenario and walk of the sheets
 #+blocked_since: 2026-12-08
 #+created: 2026-11-25
@@ -117,6 +117,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5524][#5524]] | [agile] Blame the private instant reader in the assistant panel |
 | [[https://github.com/OreStudio/OreStudio/pull/5523][#5523]] | [web] Draw both yes columns of a book's product types as badges |
 | [[https://github.com/OreStudio/OreStudio/pull/5504][#5504]] | [agile] Test the approval matrix screens, by the agent's run |
 

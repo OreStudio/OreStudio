@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-The gateway has no HTTP forwarder: it forwards to the domain services over NATS, and its one HTTP client reads a whole body. Compass's task Serve compass behind ORE Studio's gateway (MASD-Project/compass, done 2026-12-01) hands ORE this step, and its stand-in =projects/compass.web/packages/web/gateway/gateway.mjs= is the executable form of it. For each request under =/api/compass/= the route:
+The gateway has no HTTP forwarder: it forwards to the domain services over NATS, and its one HTTP client reads a whole body. Compass's task Serve compass behind ORE Studio's gateway (MASD-Project/compass, done 2026-12-01) hands ORE this step, and its stand-in, =projects/compass.web/packages/web/gateway/gateway.mjs= in compass's repository and not in this one, is the executable form of it. For each request under =/api/compass/= the route:
 
 - requires a signed-in caller, and keeps the gateway's rule for a write on the session cookie;
 - drops the browser's =Cookie=, =Authorization= and every =Compass-*= header;

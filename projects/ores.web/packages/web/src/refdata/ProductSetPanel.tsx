@@ -596,8 +596,8 @@ export function ProductSubsetPanel({
                                             </Link>
                                         )}
                                     </td>
-                                    <td className="px-4 py-2 text-xs text-ink-muted">
-                                        {t('refdata.records.productSet.yes')}
+                                    <td className="px-4 py-2">
+                                        <Tag tone="up">{t('refdata.records.productSet.yes')}</Tag>
                                     </td>
                                     <td className="px-4 py-2">
                                         {holds ? (

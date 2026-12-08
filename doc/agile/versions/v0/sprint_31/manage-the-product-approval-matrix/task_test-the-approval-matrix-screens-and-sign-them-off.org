@@ -8,7 +8,7 @@
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
 #+branch: feature/test-the-approval-matrix-screens
-#+pr: 5504
+#+pr: 5523
 #+blocked_on: the owner's run of the scenario and walk of the sheets
 #+blocked_since: 2026-12-08
 #+created: 2026-11-25
@@ -117,6 +117,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5523][#5523]] | [web] Draw both yes columns of a book's product types as badges |
 | [[https://github.com/OreStudio/OreStudio/pull/5504][#5504]] | [agile] Test the approval matrix screens, by the agent's run |
 
 * Review
@@ -130,6 +131,10 @@ via its "Verifies task" field.
 | 5 | The error for an unknown screen does not list the panel titles. | =projects/ores.web/scripts/screen_sign_off.py= | Decline | A panel title is any describe title of the run, and the list would be every describe of every spec. |
 | 6 | The password is written in the runner. | =evidence/scenario_runner.mjs= | Decline | It is the seeded tenant's fixture, the scenario states it for the owner, and the credentials check passes. |
 | 7 | Link the server abort capture from the comment above the retried read. | =evidence/scenario_runner.mjs= | Decline | The two are not one fault. The lost read is the server's thirty second idle close, measured in the task's note; the abort was at a stop of the services. |
+| 8 | PR 5523. The parent column is yes on every row; a not-permitted state would need a condition. | =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx= | Decline | The table lists only the types the parent permits, so the cell has one state. A second state is a change to what the table lists, and belongs with that change. |
+| 9 | PR 5523. A render test that both cells hold the same badge would stop a regression. | =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx= | Decline | The reviewer marked it optional. Such a test asserts the markup of two cells and no behaviour, and the panel has no test file to add it to. |
+| 10 | PR 5523. Step 4's address is tied to the seed data and to a port; say so. | scenario | Accept | The step says where the port and the id come from, and how to read the id on another database. |
+| 11 | PR 5523. =#+pr:= changed from 5504 to 5523; check tooling that reads it. | task | Decline | =compass pr create= wrote the header and the row, and the PRs table holds both. |
 
 * Result
 

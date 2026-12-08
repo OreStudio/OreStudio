@@ -87,7 +87,8 @@ PASS. Asset Swapped Convertible Option Transaction opened /trading/products/Asco
 
 ** Read a book beside its inherited set
 
-- Open Reference data, then Books, then *Liquidity Buffer Bonds*.
+- Open =http://localhost:20801/refdata/books/07fdf420-6e2f-5104-aa5d-d9709e3f2f3a=, the book *Liquidity Buffer Bonds* of the party you act in. Reference data has no list of books: a book's page opens only from a link on a trade, a blotter row, a run result or the authorisation queue, or from its address.
+- The address holds the port of the environment =jolly_knuth= and the id the book had after the provisioning of 2026-12-08. On another environment, or if a later provisioning gives the book another id, read the id of the book of that name and party from =/api/books/tree=.
 - The panel *Product types* stands under the book's facts.
 - The table lists the eleven types the book inherits from its desk, and every one is marked as carried; the pager reads *1–11 of 11*.
 

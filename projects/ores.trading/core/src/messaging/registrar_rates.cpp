@@ -26,6 +26,8 @@
 #include "ores.trading.core/messaging/flexi_swap_instrument_registrar.hpp"
 #include "ores.trading.core/messaging/flexi_swap_lower_notional_registrar.hpp"
 #include "ores.trading.core/messaging/fra_instrument_registrar.hpp"
+#include "ores.trading.core/messaging/generated_schedule_date_registrar.hpp"
+#include "ores.trading.core/messaging/generated_schedule_registrar.hpp"
 #include "ores.trading.core/messaging/inflation_swap_instrument_registrar.hpp"
 #include "ores.trading.core/messaging/instrument_option_exercise_fee_registrar.hpp"
 #include "ores.trading.core/messaging/instrument_option_exercise_price_registrar.hpp"
@@ -158,6 +160,17 @@ register_rates_handlers(ores::nats::service::client& nats,
     subs.insert(subs.end(),
                 std::make_move_iterator(instrument_schedule_date_subs.begin()),
                 std::make_move_iterator(instrument_schedule_date_subs.end()));
+
+    auto generated_schedule_subs = register_generated_schedule_handlers(nats, ctx, verifier);
+    subs.insert(subs.end(),
+                std::make_move_iterator(generated_schedule_subs.begin()),
+                std::make_move_iterator(generated_schedule_subs.end()));
+
+    auto generated_schedule_date_subs =
+        register_generated_schedule_date_handlers(nats, ctx, verifier);
+    subs.insert(subs.end(),
+                std::make_move_iterator(generated_schedule_date_subs.begin()),
+                std::make_move_iterator(generated_schedule_date_subs.end()));
 
     auto instrument_option_subs = register_instrument_option_handlers(nats, ctx, verifier);
     subs.insert(subs.end(),

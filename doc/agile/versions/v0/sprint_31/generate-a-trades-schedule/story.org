@@ -58,7 +58,7 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 | [[id:4781803B-153E-4B15-8888-A98D66D6B3C5][Generate unadjusted dates in bulk]] | DONE | 2026-12-07 | 2026-12-07 | Date generation is arithmetic until a calendar touches it: a start, a tenor and a rule generate every unadjusted date with no calendar read. Nothing generates them for many legs at once. |
 | [[id:99CF9F81-A973-452A-ABD0-E4E91DA72C85][Construct a schedule from its rules]] | DONE | 2026-12-07 | 2026-12-07 | A schedule is generation, then adjustment, then contraction: adjusting can break monotonicity near the end and QuantLib contracts the dates back. Nothing in the tree does the three together. |
 | [[id:E0783C8B-5D6A-466E-9FC3-03255A4A1156][Derive the fixing dates a leg requires]] | DONE | 2026-12-07 | 2026-12-07 | A fixing date is not a coupon date. A term rate fixes once per period at its start less the index's lag, and an overnight rate compounded in arrears fixes every day of the accrual period. Nothing derives either. |
-| [[id:5944DA10-4FF1-4202-A9B0-8CE59B20EEAE][Store the dates a schedule generates]] | BACKLOG | | | The fixing-days join reads fixing_schedule rows and no layer writes them. A floating leg states its coupon schedule and the fixings follow from it, so the row the manager needs is a derived fact with no home in the store. |
+| [[id:5944DA10-4FF1-4202-A9B0-8CE59B20EEAE][Store the dates a schedule generates]] | STARTED | 2026-12-08 | | The fixing-days join reads fixing_schedule rows and no layer writes them. A floating leg states its coupon schedule and the fixings follow from it, so the row the manager needs is a derived fact with no home in the store. |
 | [[id:6AF15AC5-4C78-4D7F-BA40-BC86E5019347][Hold the batch cost of a schedule run]] | BACKLOG | | | A bulk engine is only bulk if its cost is held. Nothing states how many legs a second a schedule run must sustain, or that the path stays allocation-free per leg, so a regression would reach a release rather than a test. |
 | [[id:F845162E-1C23-4C32-8195-90C683C2CCBD][Port the schedule operations rates and FX legs use]] | BACKLOG | | | Two of QuantLib's schedule cases assert operations the constructor does not reach: a schedule given as a list of dates, and truncation. The rules that place a date on a weekday of the month, which IMM-dated rate legs use, have no oracle in the suite. Nothing builds any of them. |
 
@@ -119,6 +119,16 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
   remain, a schedule from a list of dates and truncation, have a task of their
   own. Japan has no calendar here, and the case stated on it runs on a weekend
   calendar.
+
+- *Generated dates have tables of their own, filled on request.* The tables
+  =instrument_schedules= and =instrument_schedule_dates= hold what a trade
+  states, and the export of the document reads them back. The dates the engine
+  computes go to =generated_schedules= and =generated_schedule_dates=, keyed to
+  the leg, so no reader of stated economics needs a filter. Each generated
+  schedule states its source schedule, the calendar horizon, the time of the
+  computation and whether it is stale. A request to the trading service
+  generates the schedules of a batch of trades; the save of a trade generates
+  nothing.
 
 * Out of scope
 

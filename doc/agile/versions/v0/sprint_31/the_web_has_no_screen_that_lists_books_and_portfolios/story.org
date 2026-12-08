@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: 2283D8C8-D393-473E-97F0-C4D149EA0646
+:END:
+#+title: Story: Manage books and portfolios in reference data
+#+description: A person lists the books and the portfolios of a party in Reference data, opens the page of one, and reaches the acts on it, through journeys, a prototype and screens that follow the screen pipeline.
+#+type: story
+#+level: s2
+#+filetags: :ui:ux:web:refdata:books:sprint_31:v0:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: jolly_knuth
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A reference data administrator finds every book and every portfolio of the
+party from the Reference data menu, opens the page of one, and reaches from it
+the acts the system has: the product types a book carries, the correction of a
+book or a portfolio, and the history of each. A portfolio has a page of its
+own. The screens draw what the record screen standard draws and not a shape of
+their own.
+
+The journey /Shape the book structure/ stays. It is the walk that creates or
+corrects one book under one portfolio, and the new screens are where a person
+starts it and where it returns.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]] is written and judged. |
+| Waiting on    | The owner's ruling on the journey's five questions. The prototype starts from the answers the journey assumes. |
+| Next          | Prototype the four screens under =doc/prototypes/books/=. |
+| Last touched  | 2026-12-08                               |
+
+* Acceptance
+
+- The journeys state how a person finds, reads and changes a book and a portfolio from Reference data, and each step is judged against the record screen standard before any prototype exists.
+- A prototype draws every state of the screens, with the query string as its state and the rule identifiers it follows cited, and the owner accepts it before the build.
+- The screens are built from the shared parts, in English, French and Portuguese, with a harness check for every rule the build relies on.
+- A book's page and a portfolio's page open from the Reference data menu, with no address typed.
+- A scenario over a fresh database passes by the owner's own run, and the sign off sheet carries their verdict.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:7322B15D-EBB9-4F09-A32B-31F5A45D8152][Extract and judge the books and portfolios journeys]] | DONE | 2026-12-08 | 2026-12-08 | The person's journeys over the list of books and portfolios, the book's page and the portfolio's page, each step judged against the record screen standard before any prototype exists. |
+| [[id:0B6C58A3-2E5F-40AA-A596-D94D0BA431B6][Prototype the books and portfolios screens]] | BACKLOG | | | A prototype under doc/prototypes/books draws every state of the list, the book's page and the portfolio's page, with the query string as its state, the rule identifiers it follows, and what is fake stated. |
+| [[id:F55A7F99-5F51-4D9A-A7A2-0DE45F7B005E][Build the books and portfolios screens]] | BACKLOG | | | The live screens draw what the prototype draws, through the shared parts, in three languages, with a harness check for every rule the build relies on, and with the server routes the screens need. |
+| [[id:80C32F82-9FE4-4E9F-B943-622CA7D1B6AD][Test the books and portfolios screens and sign them off]] | BACKLOG | | | A scenario over a freshly recreated database drives the screens end to end from the menu, and the owner's own run of it carries the verdict that closes the topic. |
+
+* Decisions
+
+* Out of scope
+
+- The rights on a portfolio. The journey draws them today, and the Access group owns them.
+- The second person's approval of a gated book change. It waits on the four-eyes framework, as the journey's page states.
+- The six gaps of the product types panel. Each is a capture of its own.
+
+* Promoted from capture
+
+Captured 2026-12-08 in the product backlog; promoted preserving the UUID.
+
+** What
+
+The web gives a person no screen that lists the books and the portfolios of a
+party and opens one of them. The wish is such a screen in Reference data: the
+portfolios and their books, each row a link to the record's page, with the
+standard acts of a record screen on it.
+
+What the web has today, read from =projects/ores.web/packages/web/src=:
+
+- /A page of one book/, =refdata/BookPage.tsx=, at =/refdata/books/:id=. It
+  shows the book's facts and the panel *Product types*. No card and no menu
+  entry opens it. A link to it stands on a trade, a blotter row, a run result
+  and a row of the authorisation queue, so a book with none of those is
+  reached only by its address.
+- /No page of one portfolio/. =shell/paths.ts= holds no address for a
+  portfolio, and no screen draws one.
+- /The journey Shape the book structure/, =journeys/BookStructureJourney.tsx=,
+  at =/refdata/books/structure=. It reads the tree of portfolios and books,
+  and it creates or corrects one book under one portfolio, creates a portfolio
+  in the same walk, and reads who may see a portfolio. It is a walk of steps
+  and not a list: it links to no book's page, and it offers no search, no
+  history and no delete.
+- /Titles with no screen/. The catalogue =i18n/locales/en.ts= holds the titles
+  *Books* and *Portfolios* with a description each, and no route uses them.
+
+** Why
+
+Found on 2026-12-08 during the owner's run of the scenario /Verify the approval
+matrix screens/. Step 4 told the owner to open Reference data, then Books, and
+no such card exists. The agent's runner opened the book by its address, so its
+twelve passes did not show the gap.
+
+The cost falls on the approval matrix first. The panel *Product types* is the
+only place where a person narrows what a book may carry, and it stands on a
+page that the menu does not reach. A person who wants to set the approvals of
+a new book has no path to it.
+
+The second cost is the record standard. A party, a counterparty and a currency
+each have a list screen with search, a page, history and the standard verbs.
+A book and a portfolio are records of the same kind and have none of these.
+
+Not known: whether the journey was meant to stand in for the list, or whether
+the list was left for later. The titles in the catalogue suggest the second;
+that is a guess.
+
+** References
+
+- =projects/ores.web/packages/web/src/shell/paths.ts=, =PATHS.books= and =bookPath=.
+- =projects/ores.web/packages/web/src/shell/cards.ts=, the card =bookStructure=.
+- =projects/ores.web/packages/web/src/AppRoutes.tsx=, the routes =${PATHS.books}/:id= and =PATHS.bookStructure=.
+
+** See also
+
+- [[id:2DD69165-9831-417A-A95F-849887B46DEB][Test the approval matrix screens and sign them off]], the task that found it.
+- [[id:50D084BD-F8A5-47DC-BC74-D69180DAF4BF][Verify the approval matrix screens]], the scenario whose step 4 named the missing card.

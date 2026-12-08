@@ -8,7 +8,7 @@
 #+filetags: :synthetic:performance:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/answer-a-node-change-while-the-adapters-re-apply
-#+pr:
+#+pr: 5549
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -109,7 +109,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5549][#5549]] | [synthetic] Answer a node change while the adapters re-apply |
 
 * Review
 

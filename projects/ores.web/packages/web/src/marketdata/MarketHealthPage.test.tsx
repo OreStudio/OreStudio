@@ -198,6 +198,15 @@ describe('MarketHealthPage', () => {
         expect(render(market, 'rates')).toMatch(/aria-selected="true"[^>]*>Interest rates</);
     });
 
+    it('opens the overview for a tab the page does not have', () => {
+        const client = newClient();
+        client.setQueryData(marketHealthKey(), market);
+        const html = page(client, '?tab=equity');
+
+        expect(html).toMatch(/aria-selected="true"[^>]*>Overview</);
+        expect(html).toContain('All asset classes: ');
+    });
+
     it('adds the counts of the server into a ring for all and one for each asset class', () => {
         const html = render(market);
 

@@ -101,7 +101,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A link =?health=X= with no tab lands on the overview, which lists no object; redirect it | MarketHealthPage.tsx | Decline | The link names no asset class, so no tab is the right target. The Result states the change. |
+| 2 | Pin what an unknown =?tab== value opens | MarketHealthPage.test.tsx | Accept | Test added: it opens the overview. |
+| 3 | =whole= in =Measures= carries meaning through a count; use a named prop | MarketHealthPage.tsx | Decline | The wording follows from the classes the table draws, so a second prop could disagree with them. |
+| 4 | Confirm the counts ignore the health filter | MarketHealthPage.tsx | Decline | The reader takes the counts before the health filter, and its test "a page counts the objects by health and each measure, whatever health it shows" pins that. |
+| 5 | Run the full gate before merge | | Decline | Not run, by the owner's instruction. |
 
 * Result
 

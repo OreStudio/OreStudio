@@ -282,7 +282,8 @@ domain::http_response assistant_routes::ask(const domain::http_request& req) {
     auto history = assistant::history_window(answered, assistant::history_turn_limit, usage.budget);
     usage.turns = static_cast<std::uint32_t>(history.size());
     usage.bytes = assistant::history_bytes(history);
-    usage.dropped = state->answered_in_all - usage.turns;
+    // The count and the exchanges come from two reads, so the count may be the smaller.
+    usage.dropped = state->answered_in_all - std::min(state->answered_in_all, usage.turns);
 
     const auto passages = assistant::passages_json(found, retrieval_ms);
     const auto turn = kept_->begin_turn(*who,

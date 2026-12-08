@@ -582,8 +582,8 @@ against the answer the BFF gives.
 | resource | analytics | get | =/api/analytics/sensitivity-templates/{code}/history= | ores.http | projects/ores.http/analytics/src/routes/analytics/sensitivity_template_routes.cpp:407 | A sensitivity template key, answered by ores.http at the address and in the shape the BFF answered: a page of the tenant's keys, the two lookups a key names, one key, its history, and the create, correct and remove writes. |
 | resource | workflow | get | =/api/approvals-mode= | bff | projects/ores.web/packages/bff/src/inbox.ts:579 | Whether auto-approval is on, its scope, and who set it, when and why, read from the one subject the inbox answers it on. |
 | resource | workflow | get | =/api/approvals-mode= | ores.http | projects/ores.http/workflow/src/routes/workflow/lookup_routes.cpp:72 | Whether the tenant enforces approvals at the address and in the shape the BFF answered: the mode read as whether it auto-approves, with its scope and the person who set it, when and why. |
-|  |  | get | =/api/assistant= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:317 |  |
-|  |  | post | =/api/assistant/conversations/{conversation}/answer= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:391 |  |
+|  |  | get | =/api/assistant= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:318 |  |
+|  |  | post | =/api/assistant/conversations/{conversation}/answer= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:392 |  |
 | resource | auth | get | =/api/auth-events= | bff | projects/ores.web/packages/bff/src/audit.ts:114 | The tenant's authentication events, newest first, with the account filter the read takes though the screen does not offer it. |
 | resource | auth | get | =/api/auth-events= | ores.http | projects/ores.http/iam/src/routes/iam/audit_routes.cpp:161 | An audit screen's read or an administrator's end of a session, at the address and in the shape the BFF answered, forwarded to IAM as the caller. |
 |  |  | get | =/api/auth/links= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:327 |  |
@@ -2158,11 +2158,11 @@ against the answer the BFF gives.
 |  |  | post | =/mcp= | ores.http | projects/ores.http/api/src/mcp/endpoint.cpp:324 |  |
 | transport capability | (none) | get | =/{path}= | ores.http | projects/ores.http/core/src/routes/web_bundle_routes.cpp:123 | A file of the built bundle, or the application shell for a screen path, and an /api path is answered 404 so the shell never stands in for JSON. |
 | transport capability | (none) | get | ={bucket_pattern}= | ores.http | projects/ores.http/core/src/routes/storage_routes.cpp:299 | path composed from bucket_pattern (declared at 236). A page of the keys one bucket of the object store holds. |
-|  |  | get | ={collection}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:348 | path composed from collection (declared at 329). |
-|  |  | post | ={collection}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:333 | path composed from collection (declared at 329). |
+|  |  | get | ={collection}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:349 | path composed from collection (declared at 330). |
+|  |  | post | ={collection}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:334 | path composed from collection (declared at 330). |
 | transport capability | (none) | delete | ={object_pattern}= | ores.http | projects/ores.http/core/src/routes/storage_routes.cpp:288 | path composed from object_pattern (declared at 234). One object of the object store, uploaded, downloaded, checked or removed by bucket and key. |
 | transport capability | (none) | get | ={object_pattern}= | ores.http | projects/ores.http/core/src/routes/storage_routes.cpp:262 | path composed from object_pattern (declared at 234). One object of the object store, uploaded, downloaded, checked or removed by bucket and key. |
 | transport capability | (none) | head | ={object_pattern}= | ores.http | projects/ores.http/core/src/routes/storage_routes.cpp:278 | path composed from object_pattern (declared at 234). One object of the object store, uploaded, downloaded, checked or removed by bucket and key. |
 | transport capability | (none) | put | ={object_pattern}= | ores.http | projects/ores.http/core/src/routes/storage_routes.cpp:244 | path composed from object_pattern (declared at 234). One object of the object store, uploaded, downloaded, checked or removed by bucket and key. |
-|  |  | delete | ={one}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:376 | path composed from one (declared at 330). |
-|  |  | get | ={one}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:362 | path composed from one (declared at 330). |
+|  |  | delete | ={one}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:377 | path composed from one (declared at 331). |
+|  |  | get | ={one}= | ores.http | projects/ores.http/core/src/routes/assistant_routes.cpp:363 | path composed from one (declared at 331). |

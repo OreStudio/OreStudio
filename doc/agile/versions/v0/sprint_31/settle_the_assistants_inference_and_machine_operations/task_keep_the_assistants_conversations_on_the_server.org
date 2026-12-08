@@ -77,6 +77,7 @@ task and name that file in the Command column.
 - A question asked as the answer before it ends raced the writer thread: the second run of the proof asked "and why?" before the first answer was stored, and the model read no history. A question now waits, at most two seconds, for the writes before it to be stored. A test with a slow store covers it.
 - The ratchet refused four things, and each was changed and not excused. The writer thread uses the portable thread type and no =std::jthread=. The store writes through the two generated repositories; only its reads are SQL. The primary key of each table begins with =tenant_id=. The stream's inner struct keeps what it was asked with and where it is stored in two types of their own.
 - The stop of the writer thread is requested under its mutex, so it cannot fall between the thread's check and its wait.
+- A person who deletes a conversation and asks in it at the same moment, from two sessions, can leave its rows behind: the delete and the question are each several statements. The conversation can then be deleted again.
 - Two questions asked at once in one conversation may take the same place. The unique index on the place refuses the second, which then fails. One person holds one stream on a gateway, so this needs two gateways or two sessions.
 - A session acts for one party. The proof therefore signs in a second time to act for another party.
 - The new source files changed the grouping of the unity build of =ores.iam.core=, which showed that =account_operations_service.hpp= used =database::context= without its header. The header now includes it.
@@ -105,7 +106,16 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =ask()= blocks the io thread with its wait and its database calls | assistant_routes.cpp | Kept | A route handler runs on the worker pool: =http_session.cpp= hands it to =workers_->run=, and =http_server.cpp= always makes the pool. |
+| 2 | =droppedTurns= can wrap below zero when the count and the exchanges, read apart, disagree | assistant_routes.cpp | Fixed | The count is clamped. |
+| 3 | The turn model says a leftover =streaming= row is settled when the service starts; no sweep exists | ores.iam.assistant_turn.org | Fixed | The text now says what happens: the row stays, and a read states it as =cut= after fifteen minutes. |
+| 4 | The fifteen-minute rule can state a live stream as =cut= | assistant_conversation_store | Kept | A stream fails after ten minutes without a line from the model, so a live one cannot be unchanged for fifteen. The model's text now says so. |
+| 5 | =begin_turn= reads, then rewrites the conversation row; one update statement would be simpler | assistant_conversation_store.cpp | Kept | The entity-writes check refuses a raw update of an entity table; the write goes through the repository. The collision of two questions is in the Notes. |
+| 6 | =remove()= is not one statement; a question asked during a delete can leave rows | assistant_conversation_store.cpp | Kept | The same check refuses a raw delete. It needs one person deleting and asking at once from two sessions; recorded in the Notes. |
+| 7 | The unique index omits =tenant_id= | ores.iam.assistant_turn.org | Fixed | Both indexes of the turns begin with =tenant_id=. |
+| 8 | The row policies are not proven apart from the store's filter; no native reader of pt and fr | - | Kept | Both are stated as limits in the Result. |
+| 9 | The places are keyed by the subject alone | assistant_routes.cpp | Kept | The subject is the account's id, a uuid, which is unique across tenants. |
+| 10 | The list has a limit of 200 and no paging | assistant_conversation_store | Kept | Accepted for now. |
 
 * Result
 

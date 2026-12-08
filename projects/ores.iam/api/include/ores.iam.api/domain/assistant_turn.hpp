@@ -38,8 +38,11 @@ namespace ores::iam::domain {
  * A row is one exchange of a [[id:09EF8736-B2BA-4E07-9EEF-DD3F4DD44580][conversation]]: the
  * question, the operations the model was given, the answer and the reasoning as they stand, and how
  * the exchange ended. It is inserted as streaming when the question is asked and settled once, as
- * done, failed or stopped. A row left streaming by a process that stopped is settled as cut when
- * the service starts.
+ * done, failed or stopped. A row left streaming by a process that stopped stays streaming in the
+ * table: one gateway cannot tell another's live stream from a dead one, so no process settles
+ * another's row. A read states such a row as cut once it has gone fifteen minutes without a change.
+ * A live stream cannot be silent that long, because it fails after ten minutes without a line from
+ * the model.
  *
  * retrieval, done and failure hold the events the live stream sent, as
  * JSON text, so a restored conversation cannot differ from the one that streamed.

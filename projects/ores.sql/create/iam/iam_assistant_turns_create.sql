@@ -28,8 +28,11 @@
  * operations the model was given, the answer and the reasoning as they stand, and
  * how the exchange ended. It is inserted as streaming when the question is
  * asked and settled once, as done, failed or stopped. A row left
- * streaming by a process that stopped is settled as cut when the service
- * starts.
+ * streaming by a process that stopped stays streaming in the table: one
+ * gateway cannot tell another's live stream from a dead one, so no process
+ * settles another's row. A read states such a row as cut once it has gone
+ * fifteen minutes without a change. A live stream cannot be silent that long,
+ * because it fails after ten minutes without a line from the model.
  *
  * retrieval, done and failure hold the events the live stream sent, as
  * JSON text, so a restored conversation cannot differ from the one that streamed.
@@ -64,10 +67,10 @@ create table if not exists "ores_iam_assistant_turns_tbl" (
 
 
 create unique index if not exists assistant_turns_conversation_ord_idx
-on "ores_iam_assistant_turns_tbl" (conversation_id, ord);
+on "ores_iam_assistant_turns_tbl" (tenant_id, conversation_id, ord);
 
 create index if not exists assistant_turns_streaming_idx
-on "ores_iam_assistant_turns_tbl" (conversation_id)
+on "ores_iam_assistant_turns_tbl" (tenant_id, conversation_id)
 where status = 'streaming';
 
 create or replace function ores_iam_assistant_turns_insert_fn()

@@ -18,6 +18,7 @@
  */
 #include "ores.refdata.core/service/business_day_service.hpp"
 #include "ores.analytics.quant/domain/business_day_mask.hpp"
+#include "ores.database/domain/context.hpp"
 #include "ores.refdata.core/service/calendar_day_service.hpp"
 #include <algorithm>
 #include <chrono>

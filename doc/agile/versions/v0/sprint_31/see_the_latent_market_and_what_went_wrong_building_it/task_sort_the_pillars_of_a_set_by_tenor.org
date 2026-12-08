@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:marketdata:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/sort-the-pillars-of-a-set-by-tenor
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The pillars of a set are listed and plotted from the shortest tenor to the longe
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -86,3 +86,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The pillars of a set are listed and plotted from the shortest tenor to the
+longest. The points tab, its plot and the comparison of two sets take their
+order from =compareTenors=, the rule the curve blueprints already use, so the
+web has one rule for the order of tenors.
+
+Acceptance, by line:
+
+- /The newest set of COP-IBR reads 3M, 6M, 12M, 2Y, 5Y, 10Y, 30Y./ Met. A unit
+  test states these seven pillars in the stored order and reads them back in
+  tenor order.
+- /The plot is drawn in the same order./ Met: the plot and the table read the
+  same alignment.
+- /One rule, with a unit test for days, weeks, months, years and a label that
+  is no tenor./ Met. A label that is no period stands before the period tenors,
+  as the rule already states for the meeting codes of a short end.
+- /Each other list or plot of pillars uses the rule, or the task names why
+  not./ Met for the comparison of two sets. The small plot of a line on the
+  lists is not changed, because the server orders its points by period
+  (=published_surface_shapes.cpp=).
+
+Checks: 645 unit tests of the market data screens, and 13 browser cases of a
+produced object, one of them new for this order.

@@ -125,6 +125,7 @@ task and name that file in the Command column.
 | Slice 1: reads on the running environment | 12 of 12 pass | =node evidence/server_reads.mjs <repo>=, signed in as the tenant administrator of ACME Corporation UK plc; output in =evidence/server_reads_2026-12-08.log= | the commit of slice 1 |
 | Slice 1: books the list answers, of the books the database holds | 24 of 42, over 4 parties | the same run, and =compass sql= with a count of the current rows of =ores_refdata_books_tbl= | the same commit |
 | Slice 1: refdata route tests | 593 cases, 3579 assertions, all pass; 53 cases name a book or a portfolio | =ores.http.refdata.tests= | the same commit |
+| Slice 1: route suites of every HTTP component the template reached | assets 26 cases, dq 32, iam 216 (1 skipped), marketdata 101, refdata 593: all pass | =ores.http.<component>.tests= | the commit that answers the review of PR 5537 |
 | Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
 
 * Notes
@@ -186,6 +187,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR 5537: the template's type expression is hard to read. | route implementation template | Accept | A template comment explains the line; the generated files do not change. |
+| 2 | PR 5537: the portfolio entries are out of order in the three lists. | =refdata_routes.cpp= | Accept | They stand after the party entries. |
+| 3 | PR 5537: the book change's filter also gained search and status. | =book_change= model | Decline | The generator writes that model from the book's, and the file says not to edit it. |
+| 4 | PR 5537: test the status filter with mixed statuses. | evidence | Accept | For slice 2, which writes a book that is not Active. |
+| 5 | PR 5537: confirm CI on the 23 rewritten route files. | HTTP components | Accept in part | No check runs on a PR. The route suites of assets, dq, iam, marketdata and refdata were built and run: all pass. |
 
 * Result

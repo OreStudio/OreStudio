@@ -132,9 +132,9 @@ std::string resource_catalogue_body(const ores::http::domain::http_request& req)
         party_counterparty_web_routes::catalogue_entry(req),
         party_country_web_routes::catalogue_entry(req),
         party_currency_web_routes::catalogue_entry(req),
-        portfolio_web_routes::catalogue_entry(req),
         party_id_scheme_web_routes::catalogue_entry(req),
         party_identifier_web_routes::catalogue_entry(req),
+        portfolio_web_routes::catalogue_entry(req),
     };
     std::string out = "{\"resources\":[";
     for (std::size_t i = 0; i < std::size(entries); ++i) {
@@ -180,9 +180,9 @@ void refdata_routes::register_routes(
     party_counterparty_routes::register_routes(router, registry, session);
     party_country_routes::register_routes(router, registry, session);
     party_currency_routes::register_routes(router, registry, session);
-    portfolio_routes::register_routes(router, registry, session);
     party_id_scheme_routes::register_routes(router, registry, session);
     party_identifier_routes::register_routes(router, registry, session);
+    portfolio_routes::register_routes(router, registry, session);
 
     // The record routes the screens name each resource by.
     book_product_type_web_routes::register_routes(router, registry, session);
@@ -213,9 +213,9 @@ void refdata_routes::register_routes(
     party_counterparty_web_routes::register_routes(router, registry, session);
     party_country_web_routes::register_routes(router, registry, session);
     party_currency_web_routes::register_routes(router, registry, session);
-    portfolio_web_routes::register_routes(router, registry, session);
     party_id_scheme_web_routes::register_routes(router, registry, session);
     party_identifier_web_routes::register_routes(router, registry, session);
+    portfolio_web_routes::register_routes(router, registry, session);
 
     // The classification screen's code lists, its catalogue and the label catalogue.
     classification_routes::register_routes(router, registry, session);

@@ -22,6 +22,7 @@
 #include <cctype>
 #include <cmath>
 #include <format>
+#include <utility>
 
 namespace ores::synthetic::feed {
 
@@ -36,7 +37,7 @@ std::string capitalised(std::string_view word) {
 }
 
 latent_check green(std::string_view code) {
-    return {.code = std::string(code), .grade = latent_grade::green, .reason = {}};
+    return {.code = std::string(code), .grade = latent_grade::green, .reason = {}, .where = {}};
 }
 
 /// The names of a list, the first three spelled and the rest counted.
@@ -78,17 +79,20 @@ latent_check inputs_check(std::string_view refusal,
     if (!refusal.empty())
         return {.code = std::string(code),
                 .grade = latent_grade::red,
-                .reason = std::format("It produced nothing: {}", refusal)};
+                .reason = std::format("It produced nothing: {}", refusal),
+                .where = {}};
     if (!left_out.empty())
         return {.code = std::string(code),
                 .grade = latent_grade::amber,
-                .reason = std::format("It left out {}: {}", left_out.size(), named(left_out))};
+                .reason = std::format("It left out {}: {}", left_out.size(), named(left_out)),
+                .where = {}};
     if (age_seconds > stale_after_seconds)
         return {.code = std::string(code),
                 .grade = latent_grade::amber,
                 .reason = std::format("It stated nothing for {:.0f} s; the limit is {:.0f} s",
                                       age_seconds,
-                                      stale_after_seconds)};
+                                      stale_after_seconds),
+                .where = {}};
     return green(code);
 }
 
@@ -101,22 +105,27 @@ latent_check shape_check(std::string_view kind, std::span<const latent_shape_fau
         return green(kind);
     return {.code = std::string(kind),
             .grade = latent_grade::red,
-            .reason = std::format("{} arbitrage at {}", capitalised(kind), named(where))};
+            .reason = std::format("{} arbitrage at {}", capitalised(kind), named(where)),
+            .where = where};
 }
 
 latent_check range_check(std::span<const latent_value> values, double low, double high) {
     constexpr std::string_view code = "range";
     std::vector<std::string> beyond;
+    std::vector<std::string> labels;
     for (const auto& one : values) {
         const bool within = std::isfinite(one.value) && one.value >= low && one.value <= high;
-        if (!within)
+        if (!within) {
             beyond.push_back(std::format("{} = {}", one.label, one.value));
+            labels.push_back(one.label);
+        }
     }
     if (beyond.empty())
         return green(code);
     return {.code = std::string(code),
             .grade = latent_grade::red,
-            .reason = std::format("Out of the range {} to {}: {}", low, high, named(beyond))};
+            .reason = std::format("Out of the range {} to {}: {}", low, high, named(beyond)),
+            .where = std::move(labels)};
 }
 
 latent_check motion_check(std::span<const double> levels, std::size_t fewest) {
@@ -129,7 +138,8 @@ latent_check motion_check(std::span<const double> levels, std::size_t fewest) {
         return green(code);
     return {.code = std::string(code),
             .grade = latent_grade::amber,
-            .reason = std::format("It did not move over its last {} samples", levels.size())};
+            .reason = std::format("It did not move over its last {} samples", levels.size()),
+            .where = {}};
 }
 
 latent_check views_check(std::span<const latent_view> views) {
@@ -147,29 +157,35 @@ latent_check views_check(std::span<const latent_view> views) {
     if (!silent.empty())
         return {.code = std::string(code),
                 .grade = latent_grade::red,
-                .reason = std::format("No point from {}", named(silent))};
+                .reason = std::format("No point from {}", named(silent)),
+                .where = silent};
     if (!repeating.empty())
         return {.code = std::string(code),
                 .grade = latent_grade::amber,
-                .reason = std::format("Every point repeats from {}", named(repeating))};
+                .reason = std::format("Every point repeats from {}", named(repeating)),
+                .where = repeating};
     return green(code);
 }
 
 latent_check distance_check(std::span<const latent_view> views) {
     constexpr std::string_view code = "view_distance";
     std::vector<std::string> far;
+    std::vector<std::string> names;
     for (const auto& view : views) {
         const bool within = std::isfinite(view.distance) && view.distance <= view.allowed;
-        if (!within)
+        if (!within) {
             far.push_back(std::format(
                 "{} at {:.4f}, allowed {:.4f}", view.name, view.distance, view.allowed));
+            names.push_back(view.name);
+        }
     }
     if (far.empty())
         return green(code);
     return {.code = std::string(code),
             .grade = latent_grade::amber,
             .reason = std::format("Farther from the clean values than its profile allows: {}",
-                                  named(far))};
+                                  named(far)),
+            .where = std::move(names)};
 }
 
 double latent_stale_after_seconds(double ticks_per_hour) {

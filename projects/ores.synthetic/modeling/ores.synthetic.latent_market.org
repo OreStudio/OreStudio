@@ -64,6 +64,14 @@ stored, and no tick carries a latent value.
 /** @brief Why the check is not green; empty for a green check. */
 #+end_src
 
+*** where
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+#+begin_src cpp :name comment
+/** @brief The parts of the object the check fails on: labels of values, expiries or views; none when the check names no part. */
+#+end_src
+
 ** latent_value_point
 #+begin_src cpp :name comment
 /**
@@ -187,6 +195,14 @@ stored, and no tick carries a latent value.
 /** @brief Why, as the check stated it then. */
 #+end_src
 
+*** from
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The grade the check had before the change. */
+#+end_src
+
 ** latent_object
 #+begin_src cpp :name comment
 /**
@@ -232,6 +248,14 @@ stored, and no tick carries a latent value.
 :END:
 #+begin_src cpp :name comment
 /** @brief The instant of the last sample the object stated. */
+#+end_src
+
+*** watched_since
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+#+begin_src cpp :name comment
+/** @brief The instant of the first sample the generator holds of the object; the checks are known from then. */
 #+end_src
 
 *** values

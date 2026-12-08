@@ -100,6 +100,7 @@ TEST_CASE("an arbitrage is red, and names where it is", latent_checks_tags) {
 
     CHECK(check.grade == latent_grade::red);
     CHECK(check.reason == "Butterfly arbitrage at 1W, 1M");
+    CHECK(check.where == std::vector<std::string>{"1W", "1M"});
     CHECK(shape_check("calendar", faults).reason == "Calendar arbitrage at 3M");
 }
 
@@ -124,6 +125,7 @@ TEST_CASE("a value out of its range, or one that is no number, is red and is nam
     CHECK(check.reason.find("5Y = 0.74") != std::string::npos);
     CHECK(check.reason.find("10Y") != std::string::npos);
     CHECK(check.reason.find("1Y = 0.031") == std::string::npos);
+    CHECK(check.where == std::vector<std::string>{"5Y", "10Y"});
 }
 
 TEST_CASE("an object that moved over its samples is green", latent_checks_tags) {
@@ -174,6 +176,7 @@ TEST_CASE("a view that stated no point is red, and a view that only repeats is a
 
     CHECK(views_check(silent).grade == latent_grade::red);
     CHECK(views_check(silent).reason == "No point from lseg");
+    CHECK(views_check(silent).where == std::vector<std::string>{"lseg"});
     CHECK(views_check(repeating).grade == latent_grade::amber);
     CHECK(views_check(repeating).reason == "Every point repeats from bloomberg");
 }
@@ -188,6 +191,7 @@ TEST_CASE("a view farther from the clean values than its profile allows is amber
     CHECK(check.grade == latent_grade::amber);
     CHECK(check.reason == "Farther from the clean values than its profile allows: "
                           "lseg at 0.0810, allowed 0.0500");
+    CHECK(check.where == std::vector<std::string>{"lseg"});
 }
 
 TEST_CASE("an object is stale after five of its mean intervals, and no sooner than two minutes",

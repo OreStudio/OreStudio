@@ -74,6 +74,7 @@ latent_objects_of(std::span<const latent_reading> readings,
         object.state = runs ? "running" : "stopped";
         object.health = std::string(feed::to_string(feed::worst_of(reading.checks)));
         object.observed_at = sample.at;
+        object.watched_since = reading.since;
         for (const auto& value : sample.values)
             object.values.push_back({.label = value.label, .value = value.value});
         for (const auto& view : sample.views)
@@ -86,12 +87,14 @@ latent_objects_of(std::span<const latent_reading> readings,
         for (const auto& check : reading.checks)
             object.checks.push_back({.code = check.code,
                                      .grade = std::string(feed::to_string(check.grade)),
-                                     .reason = check.reason});
+                                     .reason = check.reason,
+                                     .where = check.where});
         for (const auto& change : reading.changes)
             object.changes.push_back({.at = change.at,
                                       .code = change.check.code,
                                       .grade = std::string(feed::to_string(change.check.grade)),
-                                      .reason = change.check.reason});
+                                      .reason = change.check.reason,
+                                      .from = std::string(feed::to_string(change.from))});
         objects.push_back(std::move(object));
     }
     return objects;

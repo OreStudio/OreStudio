@@ -8,7 +8,7 @@
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prototype-the-books-and-portfolios-screens
-#+pr:
+#+pr: 5528
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -99,7 +99,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5528][#5528]] | [doc,agile] Prototype the books and portfolios screens |
 
 * Review
 

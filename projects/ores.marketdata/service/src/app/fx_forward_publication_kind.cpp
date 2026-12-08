@@ -36,6 +36,7 @@
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
 #include "ores.refdata.core/repository/currency_repository.hpp"
+#include "ores.refdata.core/repository/fx_forward_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include <boost/lexical_cast.hpp>
@@ -65,6 +66,19 @@ using time_point = std::chrono::system_clock::time_point;
 /// The instant at the precision the store keeps, so a raise and its apply compare equal.
 time_point at_store_precision(time_point t) {
     return std::chrono::floor<std::chrono::microseconds>(t);
+}
+
+/// Whether the party holds a forward blueprint of the pair. A blueprint is the party's statement
+/// that the pair's forward set is one of its sets, so a pair without one is not built for it.
+bool holds_blueprint_of(const context& ctx,
+                        const boost::uuids::uuid& party_id,
+                        const std::string& pair_code) {
+    const auto blueprints =
+        ores::refdata::repository::fx_forward_blueprint_repository{}.read_latest(ctx);
+    return std::ranges::any_of(blueprints, [&](const auto& b) {
+        return b.party_id == party_id &&
+               b.base_currency_code + "/" + b.quote_currency_code == pair_code;
+    });
 }
 
 /// The funding curve one side of a set was built from, and its state now.
@@ -205,9 +219,9 @@ namespace {
 /**
  * @brief The FX forward set, reached only through the interface the lifecycle calls.
  *
- * The subject is a currency pair, the candidate is the ladder the raise computes
- * by covered interest parity from two published curves, and the checks are the
- * inputs' state. The acts are the lifecycle's, in publication_lifecycle.cpp.
+ * The subject is a currency pair the party holds a forward blueprint of, the
+ * candidate is the ladder the raise computes by covered interest parity from two
+ * published curves, and the checks are the inputs' state. The acts are the lifecycle's, in publication_lifecycle.cpp.
  */
 class fx_forward_publication_kind_impl final : public publication_kind {
 public:
@@ -216,7 +230,7 @@ public:
     }
 
     publication_subject
-    resolve_subject(const ores::database::context&,
+    resolve_subject(const ores::database::context& ctx,
                     const boost::uuids::uuid& party_id,
                     const std::string& subject_key,
                     std::chrono::system_clock::time_point as_of) const override {
@@ -228,6 +242,9 @@ public:
             throw std::invalid_argument(
                 "Name the as-of instant the set reads the market at, so the request authorises "
                 "one set.");
+        if (!holds_blueprint_of(ctx, party_id, subject_key))
+            throw std::invalid_argument("Your party holds no forward blueprint of " + subject_key +
+                                        ", so the pair's forward set is not one of its sets.");
         return publication_subject{.kind = derived_kind::fx_forward,
                                    .party_id = party_id,
                                    .subject_id = {},

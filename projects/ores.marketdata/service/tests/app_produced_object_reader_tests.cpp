@@ -662,7 +662,7 @@ last_attempt ladder_attempt(std::string party, std::string pair, std::string kin
 
 }
 
-TEST_CASE("a subject that lacks a spot or a funding curve is not set up, and any other is a fault",
+TEST_CASE("a subject that lacks only a spot or a funding curve is told apart from any other fault",
           produced_object_tags) {
     CHECK(lacks_setup(ladder_attempt("p", "EUR/HUF", "funding_curve", "HUF")));
     CHECK(lacks_setup(ladder_attempt("p", "XPT/USD", "fx_spot", "XPT/USD")));

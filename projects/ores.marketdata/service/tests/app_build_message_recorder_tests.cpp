@@ -22,6 +22,7 @@
 #include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/produced_object_reader.hpp"
+#include "ores.refdata.core/repository/fx_forward_blueprint_repository.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -46,6 +47,26 @@ build_attempt refused_ladder(const boost::uuids::uuid& party, std::string pair) 
             .as_of = std::chrono::sys_days{std::chrono::year{2026} / 12 / 7},
             .outcome = build_outcome::raise_refused,
             .text = "No curve of TRY is published at or before the as-of."};
+}
+
+/// Gives a party the forward blueprint of a pair, which makes the pair a subject of the party.
+void hold_forward_blueprint(ores::testing::scoped_database_helper& h,
+                            const boost::uuids::uuid& party,
+                            const std::string& base,
+                            const std::string& quote) {
+    ores::refdata::domain::fx_forward_blueprint blueprint;
+    blueprint.tenant_id = h.tenant_id();
+    blueprint.id = boost::uuids::random_generator{}();
+    blueprint.party_id = party;
+    blueprint.base_currency_code = base;
+    blueprint.quote_currency_code = quote;
+    blueprint.name = base + quote + "_CIP";
+    blueprint.method = "covered_interest_parity";
+    blueprint.modified_by = h.db_user();
+    blueprint.performed_by = h.db_user();
+    blueprint.change_reason_code = "system.test";
+    blueprint.change_commentary = "A forward blueprint for a test";
+    ores::refdata::repository::fx_forward_blueprint_repository{}.write(h.context(), blueprint);
 }
 
 }
@@ -138,6 +159,7 @@ TEST_CASE("a subject whose every build was refused is read as an object with no 
     ores::testing::scoped_database_helper h;
     const auto ctx = h.context();
     const auto party = boost::uuids::random_generator{}();
+    hold_forward_blueprint(h, party, "EUR", "TRY");
     record_build_attempt(ctx, refused_ladder(party, "EUR/TRY"));
 
     ores::marketdata::messaging::list_produced_objects_request request;
@@ -158,6 +180,23 @@ TEST_CASE("a subject whose every build was refused is read as an object with no 
 
     const std::vector<derived_kind> curves{derived_kind::curve};
     CHECK(list_produced_objects(ctx, request, curves).objects.empty());
+}
+
+TEST_CASE("a pair the party holds no forward blueprint of is not read as an object",
+          build_message_tags) {
+    ores::testing::scoped_database_helper h;
+    const auto ctx = h.context();
+    const auto party = boost::uuids::random_generator{}();
+    hold_forward_blueprint(h, boost::uuids::random_generator{}(), "EUR", "TRY");
+    record_build_attempt(ctx, refused_ladder(party, "EUR/TRY"));
+
+    ores::marketdata::messaging::list_produced_objects_request request;
+    request.party_id = boost::uuids::to_string(party);
+    const std::vector<derived_kind> kinds{derived_kind::fx_forward};
+    const auto answer = list_produced_objects(ctx, request, kinds);
+
+    CHECK(answer.objects.empty());
+    CHECK(answer.lacks.empty());
 }
 
 TEST_CASE("a curve whose configuration is gone is not read as an object with no set",
@@ -210,6 +249,8 @@ TEST_CASE("the read of produced objects states the data a message is about",
     ores::testing::scoped_database_helper h;
     const auto ctx = h.context();
     const auto party = boost::uuids::random_generator{}();
+    hold_forward_blueprint(h, party, "EUR", "TRY");
+    hold_forward_blueprint(h, party, "USD", "TRY");
     auto spot = refused_ladder(party, "EUR/TRY");
     spot.about = {.kind = "fx_spot", .key = "EUR/TRY"};
     record_build_attempt(ctx, spot);
@@ -224,16 +265,22 @@ TEST_CASE("the read of produced objects states the data a message is about",
     const auto answer = list_produced_objects(ctx, request, kinds);
 
     // A curve whose configuration the store does not hold has no name to link.
-    REQUIRE(answer.objects.size() == 1);
-    const auto& object = answer.objects.front();
-    CHECK(object.name == "USD/TRY");
+    REQUIRE(answer.objects.size() == 2);
+    const auto found = std::ranges::find(
+        answer.objects, "USD/TRY", &ores::marketdata::messaging::produced_object::name);
+    REQUIRE(found != answer.objects.end());
+    const auto& object = *found;
     REQUIRE(object.measures.size() == 1);
     REQUIRE(object.measures.front().messages.size() == 1);
     const auto& of_curve = object.measures.front().messages.front().about;
     CHECK(of_curve.kind == "curve");
     CHECK(of_curve.name.empty());
 
-    // A pair with no spot is a lack of the party and not an object.
+    // A pair with no spot is a red object, and it is named under the spot it lacks.
+    const auto no_spot = std::ranges::find(
+        answer.objects, "EUR/TRY", &ores::marketdata::messaging::produced_object::name);
+    REQUIRE(no_spot != answer.objects.end());
+    CHECK(no_spot->health == "red");
     REQUIRE(answer.lacks.size() == 1);
     const auto& lack = answer.lacks.front();
     CHECK(lack.kind == "fx_spot");

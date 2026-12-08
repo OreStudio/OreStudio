@@ -51,6 +51,7 @@ set(files
     "messaging_fixing_read_handler_tests.cpp"
     "messaging_manual_fixing_handler_tests.cpp"
     "messaging_party_curve_blueprints_tests.cpp"
+    "messaging_party_forward_blueprints_tests.cpp"
     "messaging_party_ir_vol_surface_blueprints_tests.cpp"
     "messaging_party_surface_blueprints_tests.cpp"
     "messaging_party_surface_hold_back_tests.cpp"

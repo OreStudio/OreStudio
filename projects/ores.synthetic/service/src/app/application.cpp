@@ -318,20 +318,22 @@ public:
     }
 
     bool stop(const std::string& source_name) override {
-        const auto before = graph({});
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
         const auto done = stop_source(source_name);
         if (done)
-            seal_and_ask_for_a_reapply();
-        journal_->say_changes(before, graph({}));
+            seal_and_ask_for_a_reapply(whole);
+        journal_->say_changes(before, with_states(whole));
         return done;
     }
 
     bool start(const std::string& source_name) override {
-        const auto before = graph({});
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
         const auto done = start_source(source_name);
         if (done)
-            seal_and_ask_for_a_reapply();
-        journal_->say_changes(before, graph({}));
+            seal_and_ask_for_a_reapply(whole);
+        journal_->say_changes(before, with_states(whole));
         return done;
     }
 
@@ -515,8 +517,7 @@ private:
         // The halts land now, so the node states nothing from its next tick. The adapters
         // re-apply their demand on the worker: it takes them minutes on a loaded machine, and
         // the operator's request must answer before the web server gives up on it.
-        seal_the_halts(whole);
-        reapply_due_.store(true);
+        seal_and_ask_for_a_reapply(whole);
         ORES_LOG_SEV(lg(), info) << "Feed node " << name << " (" << found->kind << ")"
                                  << (stopped ? " stopped" : " started");
         return true;
@@ -563,8 +564,8 @@ private:
     }
 
     // The halts land at once; the worker re-applies the demand of the adapters within a second.
-    void seal_and_ask_for_a_reapply() {
-        seal_the_halts(build_graph());
+    void seal_and_ask_for_a_reapply(const feed_graph& whole) {
+        seal_the_halts(whole);
         reapply_due_.store(true);
     }
 
@@ -1272,4 +1273,5 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     event_source.stop();
     co_return;
 }
+
 }

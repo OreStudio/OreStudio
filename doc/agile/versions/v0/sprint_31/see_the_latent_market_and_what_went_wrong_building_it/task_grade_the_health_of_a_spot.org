@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/grade-the-health-of-a-spot
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A spot has a health as the other objects have: Market health counts it, lists it
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -42,9 +42,32 @@ A spot has a health as the other objects have: Market health counts it, lists it
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A spot is observed and not built, so it is no kind of the publish lifecycle and
+holds no blueprint. The spots of interest are the ones a party's market reads:
+each forward set records the spot series it read, so the spots of a party are
+the series its forward sets in use read. A pair whose spot was never observed
+has no forward set, and is already stated as a lack.
+
+- *Grading.* =spot_health= grades the newest 60 observations of the series, the
+  ticks and the stored observations together. A spot with no observation and a
+  latest value that is not positive are red. An old latest observation (36
+  hours), newest observations that all state one value (20, with at least 5),
+  and a recent observation more than 5% from the median of the window are
+  amber. The median is the reference of a jump because one wild observation
+  does not move it.
+- *Reading.* The produced object reader reads the spots with one statement and
+  their observations with a second, for every spot at once. A spot is answered
+  as an object of kind =fx_spot= in FX, named by its pair, with its series as
+  its subject and no publish.
+- *Inheriting.* A forward set reads its spots as it reads its curves, so the
+  propagation that exists carries a fault of a spot to the forward set and to
+  the surface that reads the set, with the spot as the source.
+- *Permission.* The spots are answered to a caller that may read the forward
+  sets and the market series.
+- *Wire.* A series states its provider and a reference states its series, so a
+  screen opens the series page of a spot from the object and from a source.
+- *Web.* The FX tab draws a ring of the spots. A count of the ring lists the
+  spots of that health on the tab, because the spots have no list of their own.
 
 * Measurements
 
@@ -86,3 +109,28 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A spot has a health. The produced object read answers each spot a forward set
+in use read as an object of kind =fx_spot= in FX, graded on its newest 60
+observations: observed, positive, age, motion and a jump from the median. A
+forward set inherits a fault of its spot, and so does the surface that reads
+the set, with the spot named as the source. Market health draws a ring of the
+spots on the FX tab, lists a spot that is not green, and a spot opens the page
+of its series, from its own line and from the line of an object that inherits
+from it.
+
+On the provisioned Acme tenant the read grades 76 spot series over four
+parties. The read of their observations takes 0.28 s. A first version took 13 s,
+because it did not name the party that the index of the observation table
+starts with.
+
+Limits. The age is measured at the instant of the read, so every spot turns
+amber 36 hours after the feeds stop. The limits are a first judgement and are
+constants of the code. A spot is known only through a forward set in use, so a
+spot no set read is not graded; a pair whose spot was never observed is stated
+as a lack, as before. The read does not check the entitlement of the party to
+the provider again: the forward set of the party read the series.
+
+Verified: the market data service tests pass, 557 of 557; the web unit tests
+pass, 3194 of 3194; the harness =market-health.spec.ts= passes 11 of 11 against
+the provisioned Acme tenant. The full check gate was not run.

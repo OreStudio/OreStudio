@@ -978,6 +978,7 @@ package "refdata" #FFF3E0 {
         --
         * version : integer
           description : text
+          calendar_expression : text
         * modified_by : text
         * performed_by : text
         * acting_agent : text

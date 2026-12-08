@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/mark-the-doubtful-cells-on-the-shape-tab
+#+pr: 5503
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,11 +26,11 @@ A person sees on the drawing of an object which of its values a measure doubts, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -41,9 +41,21 @@ A person sees on the drawing of an object which of its values a measure doubts, 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The data shape is a map from the name of a cell to the measures that
+doubt it. The name is the one the measure states in =where=, so the web
+page computes nothing: =marksOf= reads the non-green measures of the
+produced object, and each Shape tab looks its rows up by the same name.
+
+- =cellMarks.tsx= holds the map, the lookups and =CellSign=, a dot in the
+  colour of the worst grade that states each measure and its grade.
+- A curve marks the pillar by its tenor, in the table and as a ring on the
+  chart. =LineChart= takes an optional =marks= prop for the ring.
+- An interest rate surface marks the cell =<expiry> x <term>= of the ladder.
+- A forward ladder marks the tenor.
+- An FX surface marks the expiry row. Its measures name the quoted pillars
+  (=1M/25RR=) and the grid is drawn at delta strikes, so no cell has the
+  name of a pillar. The mark of the row states the pillar.
+- A curve pillar value links to its stored series.
 
 * Measurements
 
@@ -76,12 +88,31 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5503][#5503]] | [marketdata] Mark the doubtful cells on the Shape tab |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The comment of LineChart now sits on ChartMark | LineChart.tsx | Accept | Interface moved above the comment block. |
+| 2 | The ring sits on the newest set with a point | LineChart.tsx | Decline | Stated in the comment; it matches the table, which shows the newest set. |
+| 3 | A row name with a slash could match a longer cell | cellMarks.tsx | Decline | A row is an expiry tenor and holds no slash; the test covers 1M against 10M/ATM. |
+| 4 | Check that the series address is encoded | PublishedPointsTab.tsx | Decline | fixingSeriesPath encodes the address with encodeURIComponent. |
+| 5 | Surface marks have unit tests only | - | Decline | Recorded limit; no amber surface with a named cell is in the live data. |
 
 * Result
+
+The Shape tab of the four pages marks what its measures name: the pillar
+of a curve (table and chart), the cell of an interest rate surface, the
+tenor of a forward ladder and the expiry row of an FX surface. Each mark
+states the measure and its grade. Each quoted value of a curve pillar
+links to its stored series.
+
+Limits. The reads of the surfaces and of the ladder carry no series for
+each cell, so their values have no link: only the curve has a stored
+series for each value. The browser case proves the curve. Unit tests
+prove the marks of the surfaces and the lookup of the ladder; no amber
+surface or ladder with a named cell was at hand in the live data.
+
+Checks: web unit tests 246 files, 3089 tests pass; typecheck clean;
+browser cases =produced-object= and =market-health= 15 pass.

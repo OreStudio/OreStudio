@@ -28,6 +28,7 @@ import { AreaTrail } from '../shell/AreaTrail.js';
 import { Button, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
+import { CellSign, marksOf, marksOfRow } from './cellMarks.js';
 import {
     BUILDING_TAB,
     BuildingTab,
@@ -183,6 +184,7 @@ export function PublishedSurfacePage(): ReactNode {
     }
     const found = surface.data;
     const grid = gridOf(found);
+    const marks = marksOf(object.object);
     return (
         <div className="space-y-6">
             <div>
@@ -308,6 +310,7 @@ export function PublishedSurfacePage(): ReactNode {
                                         <tr key={expiry}>
                                             <th className="py-2 pr-4 text-left font-mono font-normal">
                                                 {expiry}
+                                                <CellSign marks={marksOfRow(marks, expiry)} />
                                             </th>
                                             {(grid[row] ?? []).map((value, column) => (
                                                 <td

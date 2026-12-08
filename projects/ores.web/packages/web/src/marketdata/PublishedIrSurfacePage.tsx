@@ -42,6 +42,7 @@ import {
 } from './objectTabs.js';
 import { CubeReading, LadderReading, SkewReading, SurfaceReading } from './IrReadings.js';
 import { cubeOf } from './irSurfacePlot.js';
+import { marksOf } from './cellMarks.js';
 
 /**
  * One published interest rate surface, read four ways.
@@ -223,7 +224,7 @@ export function PublishedIrSurfacePage(): ReactNode {
                             {t('marketdata.irSurfaces.noGrid')}
                         </p>
                     ) : reading === 'ladder' ? (
-                        <LadderReading cube={cube} level={picked} />
+                        <LadderReading cube={cube} level={picked} marks={marksOf(object.object)} />
                     ) : reading === 'skew' ? (
                         <SkewReading cube={cube} level={picked} />
                     ) : reading === 'surface' ? (

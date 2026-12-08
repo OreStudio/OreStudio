@@ -20,9 +20,18 @@
  */
 
 import { useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { PublishedCurvePoint, PublishedCurveSet } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
+import { fixingSeriesPath } from '../shell/paths.js';
+import {
+    CellSign,
+    MARK_COLOUR,
+    marksAt,
+    useMarkWords,
+    worstMark,
+    type CellMarks,
+} from './cellMarks.js';
 import { LineChart } from './LineChart.js';
 import { curveStyle } from './synthetic/IrTicksPanel.js';
 import { Stat } from './synthetic/TicksPanel.js';
@@ -85,11 +94,14 @@ function useCount(): { readonly count: number; readonly set: (next: string) => v
 export function PublishedPointsTab({
     sets,
     publishedCount,
+    marks,
 }: {
     /** The sets of this curve, oldest first, with the points each holds. */
     readonly sets: readonly PublishedCurveSet[];
     /** How many sets the series holds in all, so the caption can say so. */
     readonly publishedCount: number;
+    /** The pillars the measures of the curve doubt, by tenor. */
+    readonly marks: CellMarks;
 }): ReactNode {
     const { t, language } = useTranslation();
     const { count, set } = useCount();
@@ -140,14 +152,20 @@ export function PublishedPointsTab({
                         </>
                     )}
                 </div>
-                <ChartOf newest={newest} pillars={pillars} values={values} drawn={drawn.length} />
+                <ChartOf
+                    newest={newest}
+                    pillars={pillars}
+                    values={values}
+                    drawn={drawn.length}
+                    marks={marks}
+                />
                 {newest !== undefined && (
                     <p className="text-xs text-ink-faint italic">
                         {t(caption.key, caption.values)}
                     </p>
                 )}
             </section>
-            {newest !== undefined && <PillarTable points={newest.points} />}
+            {newest !== undefined && <PillarTable points={newest.points} marks={marks} />}
         </div>
     );
 }
@@ -158,13 +176,16 @@ function ChartOf({
     pillars,
     values,
     drawn,
+    marks,
 }: {
     readonly newest: PublishedCurveSet | undefined;
     readonly pillars: readonly string[];
     readonly values: readonly (number | null)[][];
     readonly drawn: number;
+    readonly marks: CellMarks;
 }): ReactNode {
     const { t } = useTranslation();
+    const sayOf = useMarkWords();
     if (newest === undefined) {
         return <Notice tone="info">{t('marketdata.published.chart.noPublished')}</Notice>;
     }
@@ -185,6 +206,13 @@ function ChartOf({
                 format={(value) => (value < 1 ? rate(value) : value.toFixed(4))}
                 categories={pillars}
                 padding={0.1}
+                marks={pillars.flatMap((pillar, at) => {
+                    const held = marksAt(marks, pillar);
+                    const worst = worstMark(held);
+                    return worst === undefined
+                        ? []
+                        : [{ at, colour: MARK_COLOUR[worst], title: sayOf(held) }];
+                })}
                 series={values.map((points, index) => ({
                     points,
                     dots: true,
@@ -200,7 +228,13 @@ function ChartOf({
 }
 
 /** The newest set's pillars: the value, the other side it implies, and when it was observed. */
-function PillarTable({ points }: { readonly points: readonly PublishedCurvePoint[] }): ReactNode {
+function PillarTable({
+    points,
+    marks,
+}: {
+    readonly points: readonly PublishedCurvePoint[];
+    readonly marks: CellMarks;
+}): ReactNode {
     const { t, language } = useTranslation();
     return (
         <aside className="space-y-2 rounded-md border border-line p-3">
@@ -229,9 +263,24 @@ function PillarTable({ points }: { readonly points: readonly PublishedCurvePoint
                         const { rate: quotedRate, discount } = quoted(point);
                         return (
                             <tr key={point.oresmd_uri} className="border-b border-line-subtle">
-                                <td className="py-1 font-mono">{point.pillar}</td>
                                 <td className="py-1 font-mono">
-                                    {quotedRate === undefined ? '—' : rate(quotedRate)}
+                                    {point.pillar}
+                                    <CellSign marks={marksAt(marks, point.pillar)} />
+                                </td>
+                                <td className="py-1 font-mono">
+                                    {quotedRate === undefined ? (
+                                        '—'
+                                    ) : point.oresmd_uri === '' ? (
+                                        rate(quotedRate)
+                                    ) : (
+                                        <Link
+                                            to={fixingSeriesPath(point.oresmd_uri)}
+                                            title={t('marketdata.readiness.openSeries')}
+                                            className="text-accent hover:text-accent-bright"
+                                        >
+                                            {rate(quotedRate)}
+                                        </Link>
+                                    )}
                                 </td>
                                 <td className="py-1 font-mono">{decimal(discount)}</td>
                                 <td className="py-1 font-mono text-xs">

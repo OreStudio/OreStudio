@@ -70,12 +70,26 @@ function draw(node: React.ReactNode): string {
 
 describe('reading one interest rate surface', () => {
     it('states the ladder in basis points, an expiry a row and a term a column', () => {
-        const page = draw(<LadderReading cube={cube} level={1} />);
+        const page = draw(<LadderReading cube={cube} level={1} marks={new Map()} />);
+        expect(page).not.toContain('data-mark');
         expect(page).toContain('2Y');
         expect(page).toContain('30Y');
         // The 1Y row at the money, and the 10Y row at the money.
         expect(page).toContain('82.0');
         expect(page).toContain('102.0');
+    });
+
+    it('marks the cell of the ladder a measure doubts, by its expiry and its term', () => {
+        const marks = new Map([
+            [
+                `${EXPIRIES[0] ?? ''} x ${TERMS[0] ?? ''}`,
+                [{ code: 'arbitrage', grade: 'red' as const }],
+            ],
+        ]);
+
+        const page = draw(<LadderReading cube={cube} level={1} marks={marks} />);
+
+        expect(page.match(/data-mark="red"/g) ?? []).toHaveLength(1);
     });
 
     it('draws one line per term for the expiry, and states its slope', () => {

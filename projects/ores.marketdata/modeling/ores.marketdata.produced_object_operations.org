@@ -36,6 +36,7 @@ issue names the object in which the fault arose.
 #+begin_src cpp :name includes
 #include <chrono>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 #+end_src
@@ -824,6 +825,132 @@ issue names the object in which the fault arose.
 #+begin_src cpp :name comment
 /**
  * @brief The inputs the parties are not set up with, over the set the asset class, the kind and the search select. The health and the page do not narrow them.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason a read was refused. Empty on success.
+ */
+#+end_src
+
+** series_source
+
+#+begin_src cpp :name comment
+/**
+ * @brief One series the points of a derived series were made from.
+ *
+ * It is one step of the trace of a quote: a person who reads a derived quote
+ * follows this to the page of the source, and from a derived source to its own
+ * sources.
+ */
+#+end_src
+
+*** series_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** oresmd_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address of the source series, which opens its page. Empty when the
+ * caller cannot read the series.
+ */
+#+end_src
+
+*** provider_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** derivation_kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The method that makes the source: `OBSERVED` for a series that
+ * arrives, and the name of the derivation for one that is made.
+ */
+#+end_src
+
+*** points
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The count of the points of the derived series that read the source.
+ */
+#+end_src
+
+** list_series_sources_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.list_series_sources
+:response: list_series_sources_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series that the last set of points of one derived series was made
+ * from, as its stored lineage names them.
+ */
+#+end_src
+
+*** oresmd_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address of the derived series. Each party holds its own series of
+ * one address, and the read answers for the parties the caller can see.
+ */
+#+end_src
+
+** list_series_sources_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The sources of a series. A series that arrives has none: it is where
+ * the trace ends in the store.
+ */
+#+end_src
+
+*** sources
+:PROPERTIES:
+:cpp_type: std::vector<series_source>
+:END:
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant of the set of points the sources are read for: the last
+ * one the lineage holds. None when the series has no lineage.
  */
 #+end_src
 

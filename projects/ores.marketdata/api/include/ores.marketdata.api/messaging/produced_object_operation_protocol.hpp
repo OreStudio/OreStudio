@@ -31,6 +31,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -392,6 +393,79 @@ struct list_produced_objects_response {
 };
 
 /**
+ * @brief One series the points of a derived series were made from.
+ *
+ * It is one step of the trace of a quote: a person who reads a derived quote
+ * follows this to the page of the source, and from a derived source to its own
+ * sources.
+ */
+struct series_source {
+    std::string series_id;
+    /**
+     * @brief The address of the source series, which opens its page. Empty when the
+     * caller cannot read the series.
+     */
+    std::string oresmd_uri;
+    std::string provider_code;
+    /**
+     * @brief The method that makes the source: `OBSERVED` for a series that
+     * arrives, and the name of the derivation for one that is made.
+     */
+    std::string derivation_kind;
+    /**
+     * @brief The count of the points of the derived series that read the source.
+     */
+    std::uint32_t points = 0;
+
+    friend bool operator==(const series_source&, const series_source&) = default;
+};
+
+/**
+ * @brief The series that the last set of points of one derived series was made
+ * from, as its stored lineage names them.
+ */
+struct list_series_sources_request {
+    using response_type = struct list_series_sources_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.list_series_sources";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The address of the derived series. Each party holds its own series of
+     * one address, and the read answers for the parties the caller can see.
+     */
+    std::string oresmd_uri;
+
+    friend bool operator==(const list_series_sources_request&,
+                           const list_series_sources_request&) = default;
+};
+
+/**
+ * @brief The sources of a series. A series that arrives has none: it is where
+ * the trace ends in the store.
+ */
+struct list_series_sources_response {
+    std::vector<series_source> sources;
+    /**
+     * @brief The instant of the set of points the sources are read for: the last
+     * one the lineage holds. None when the series has no lineage.
+     */
+    std::optional<std::chrono::system_clock::time_point> as_of;
+    bool success = false;
+    /**
+     * @brief The reason a read was refused. Empty on success.
+     */
+    std::string message;
+
+    friend bool operator==(const list_series_sources_response&,
+                           const list_series_sources_response&) = default;
+};
+
+/**
  * @brief The members of produced_message_about, named as the wire names them and in the order
  * the type declares them.
  *
@@ -622,6 +696,55 @@ struct list_produced_objects_response {
     };
 }
 
+/**
+ * @brief The members of series_source, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<series_source>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"series_id", &series_source::series_id},
+        ::ores::utility::codec::field{"oresmd_uri", &series_source::oresmd_uri},
+        ::ores::utility::codec::field{"provider_code", &series_source::provider_code},
+        ::ores::utility::codec::field{"derivation_kind", &series_source::derivation_kind},
+        ::ores::utility::codec::field{"points", &series_source::points},
+    };
+}
+
+/**
+ * @brief The members of list_series_sources_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_series_sources_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"oresmd_uri", &list_series_sources_request::oresmd_uri},
+    };
+}
+
+/**
+ * @brief The members of list_series_sources_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<list_series_sources_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"sources", &list_series_sources_response::sources},
+        ::ores::utility::codec::field{"as_of", &list_series_sources_response::as_of},
+        ::ores::utility::codec::field{"success", &list_series_sources_response::success},
+        ::ores::utility::codec::field{"message", &list_series_sources_response::message},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -752,6 +875,43 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::list_produced_objects_response& v);
     static ores::marketdata::messaging::list_produced_objects_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::series_source> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::series_source& v);
+    static ores::marketdata::messaging::series_source read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::series_source& v);
+    static ores::marketdata::messaging::series_source read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_series_sources_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_series_sources_request& v);
+    static ores::marketdata::messaging::list_series_sources_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_series_sources_request& v);
+    static ores::marketdata::messaging::list_series_sources_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_series_sources_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_series_sources_response& v);
+    static ores::marketdata::messaging::list_series_sources_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_series_sources_response& v);
+    static ores::marketdata::messaging::list_series_sources_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

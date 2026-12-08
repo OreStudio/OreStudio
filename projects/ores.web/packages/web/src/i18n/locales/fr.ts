@@ -6982,6 +6982,15 @@ const fr: SourceCatalogue = {
             curve: 'Les valeurs de {name} par pilier',
             surface: 'La volatilité à la monnaie de {name} par échéance',
         },
+        seriesSources: {
+            title: 'Fait à partir de',
+            lead: 'Les séries à partir desquelles le dernier jeu de points a été fait. Ouvrez-en une pour remonter la cotation.',
+            leadAt: 'Les séries à partir desquelles le jeu de points du {at} a été fait. Ouvrez-en une pour remonter la cotation.',
+            arrives:
+                "Cette série arrive : rien dans le magasin ne l'a faite. Les flux qui la portent sont ci-dessous.",
+            none: 'Le magasin ne nomme aucune source pour les points de cette série.',
+            points: { one: 'Lue par {count} point', other: 'Lue par {count} points' },
+        },
         notSetUp: {
             title: 'Non configuré',
             lead: "Les objets jamais construits parce que la partie ne détient aucune donnée d'entrée pour eux. Ce ne sont pas des défauts : une partie ne traite pas toutes les paires. Chaque ligne est une donnée manquante et les objets qu'elle bloque.",

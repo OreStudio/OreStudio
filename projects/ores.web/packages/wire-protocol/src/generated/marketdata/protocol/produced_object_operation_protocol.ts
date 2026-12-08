@@ -336,8 +336,65 @@ export interface ListProducedObjectsResponse {
     message: string;
 }
 
+/**
+ * @brief One series the points of a derived series were made from.
+ *
+ * It is one step of the trace of a quote: a person who reads a derived quote
+ * follows this to the page of the source, and from a derived source to its own
+ * sources.
+ */
+export interface SeriesSource {
+    series_id: string;
+    /**
+     * @brief The address of the source series, which opens its page. Empty when the
+     * caller cannot read the series.
+     */
+    oresmd_uri: string;
+    provider_code: string;
+    /**
+     * @brief The method that makes the source: `OBSERVED` for a series that
+     * arrives, and the name of the derivation for one that is made.
+     */
+    derivation_kind: string;
+    /**
+     * @brief The count of the points of the derived series that read the source.
+     */
+    points: number;
+}
+
+/**
+ * @brief The series that the last set of points of one derived series was made
+ * from, as its stored lineage names them.
+ */
+export interface ListSeriesSourcesRequest {
+    /**
+     * @brief The address of the derived series. Each party holds its own series of
+     * one address, and the read answers for the parties the caller can see.
+     */
+    oresmd_uri: string;
+}
+
+/**
+ * @brief The sources of a series. A series that arrives has none: it is where
+ * the trace ends in the store.
+ */
+export interface ListSeriesSourcesResponse {
+    sources: SeriesSource[];
+    /**
+     * @brief The instant of the set of points the sources are read for: the last
+     * one the lineage holds. None when the series has no lineage.
+     */
+    as_of: string | null;
+    success: boolean;
+    /**
+     * @brief The reason a read was refused. Empty on success.
+     */
+    message: string;
+}
+
 export const subjects = {
     list_produced_objects_request: 'marketdata.v1.ops.list_produced_objects',
+    list_series_sources_request: 'marketdata.v1.ops.list_series_sources',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -346,4 +403,5 @@ export const subjects = {
  */
 export const requiresSession = {
     list_produced_objects_request: true,
+    list_series_sources_request: true,
 } as const;

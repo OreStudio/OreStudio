@@ -78,3 +78,18 @@ TEST_CASE("ores::marketdata::messaging::list_produced_objects_response",
     ores::testing::check_wire_roundtrip<
         ores::marketdata::messaging::list_produced_objects_response>();
 }
+
+TEST_CASE("ores::marketdata::messaging::series_source", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::series_source>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_series_sources_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::list_series_sources_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_series_sources_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_series_sources_response>();
+}

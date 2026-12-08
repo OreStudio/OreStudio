@@ -1908,6 +1908,11 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['series'],
     },
+    'marketdata.v1.ops.list_series_sources': {
+        asOf: false,
+        filter: [],
+        rows: ['sources'],
+    },
     'marketdata.v1.ops.list_watchable_feeds': {
         asOf: false,
         filter: [],

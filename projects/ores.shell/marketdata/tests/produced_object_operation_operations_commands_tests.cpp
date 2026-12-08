@@ -60,10 +60,11 @@ TEST_CASE("produced_object_operation_operations_registers_every_declared_command
     const auto completions = root_menu.GetCompletions("produced_object_operation ");
     for (const auto& verb : {
              std::string{"list-produced-objects"},
+             std::string{"list-series-sources"},
          })
         CHECK(std::find(completions.begin(), completions.end(), verb) != completions.end());
 
-    ORES_LOG_SEV(lg, debug) << "Registered 1 command(s).";
+    ORES_LOG_SEV(lg, debug) << "Registered 2 command(s).";
 }
 
 TEST_CASE("produced_object_operation_operations_process_list_produced_objects_requires_a_session",
@@ -97,6 +98,72 @@ TEST_CASE(
     command_feedback::reset();
     produced_object_operation_operations_commands::process_list_produced_objects(
         out, session, std::vector<std::string>{});
+
+    ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
+    // Whether the command carries a token or not, everything ahead of the
+    // transport is satisfied, which is what the absence of a connection proves.
+    CHECK(out.str().find("Not connected to NATS") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("produced_object_operation_operations_process_list_series_sources_requires_a_session",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    std::ostringstream out;
+
+    command_feedback::reset();
+    produced_object_operation_operations_commands::process_list_series_sources(
+        out,
+        session,
+        std::vector<std::string>{
+            "sample",
+        });
+
+    ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
+    CHECK(out.str().find("You must be logged in") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE(
+    "produced_object_operation_operations_process_list_series_sources_reports_the_expected_count",
+    "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    produced_object_operation_operations_commands::process_list_series_sources(out, session, {});
+
+    ORES_LOG_SEV(lg, debug) << "Output for an empty argument list: " << out.str();
+    CHECK(out.str().find("Expected 1 arguments, got 0.") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("produced_object_operation_operations_process_list_series_sources_reaches_the_transport",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    produced_object_operation_operations_commands::process_list_series_sources(
+        out,
+        session,
+        std::vector<std::string>{
+            "sample",
+        });
 
     ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
     // Whether the command carries a token or not, everything ahead of the

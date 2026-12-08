@@ -531,6 +531,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                       mm::produced_object_operations_handler h(n, c, v);
                                       h.list(std::move(msg));
                                   }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::list_series_sources_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::produced_object_operations_handler h(n, c, v);
+                                      h.sources(std::move(msg));
+                                  }));
             subs.push_back(n.queue_subscribe(std::string(mm::withdraw_set_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {

@@ -6937,6 +6937,15 @@ const pt: SourceCatalogue = {
             curve: 'Os valores de {name} por pilar',
             surface: 'A volatilidade no dinheiro de {name} por vencimento',
         },
+        seriesSources: {
+            title: 'Feito a partir de',
+            lead: 'As séries a partir das quais o último conjunto de pontos foi feito. Abra uma para seguir a cotação para trás.',
+            leadAt: 'As séries a partir das quais o conjunto de pontos de {at} foi feito. Abra uma para seguir a cotação para trás.',
+            arrives:
+                'Esta série chega: nada no armazém a fez. Os feeds que a transportam estão abaixo.',
+            none: 'O armazém não nomeia nenhuma fonte para os pontos desta série.',
+            points: { one: 'Lida por {count} ponto', other: 'Lida por {count} pontos' },
+        },
         notSetUp: {
             title: 'Não configurado',
             lead: 'Os objetos que nunca foram construídos porque a parte não detém nenhum dado de entrada para eles. Não são falhas: uma parte não negoceia todos os pares. Cada linha é um dado em falta e os objetos que ele bloqueia.',

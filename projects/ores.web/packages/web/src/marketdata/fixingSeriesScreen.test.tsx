@@ -45,6 +45,8 @@ const SERIES: FixingSeries = {
             { date: '2026-10-30', value: '1.15' },
         ],
     },
+    sources: [],
+    sources_as_of: null,
     feeds: [
         {
             id: 'f1',

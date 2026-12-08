@@ -8,12 +8,12 @@
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prototype-the-books-and-portfolios-screens
-#+pr:
+#+pr: 5528
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
 #+updated: 2026-12-08
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The owner reads every state of the three screens as a static page before any cod
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,18 @@ The owner reads every state of the three screens as a static page before any cod
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Draw the answer the journey assumes for each of its five questions, and the
+three shapes no rule draws, so the owner rules on a screen and not on a
+sentence. The other answer of each question is named in the design note and
+not drawn: a second drawing of the same four screens would double the work
+for a choice the owner may make from the note.
+
+The page follows the approval matrix prototype: one static page, the address
+as the state, a rail that opens each state, the application's own tokens. The
+parts are the standard's parts, so the note cites the rule of each.
+
+The prototype does not merge before the verdict. The design note says so of
+every prototype: one that is accepted merges and stays as the design record.
 
 * Measurements
 
@@ -57,7 +66,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| States drawn | 26 | =node evidence/prototype_states.mjs <repo> <out>=, which opens each state and reads its title; output in =evidence/prototype_states_2026-12-08.log= | the commit that closes this task |
+| Link targets checked against the rail | 1021, none outside it | the same run | the same commit |
+| Script errors over the 26 states | 0 | the same run | the same commit |
+| Questions and shapes ruled by the owner | 5 and 5 | the design note | the same commit |
 
 * Notes
 
@@ -72,6 +84,22 @@ Inputs from the journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book a
   portfolio list's filter holds, and whether a list orders by a name on
   another record. The prototype marks a sort or a search that depends on
   either as not yet answered by the server.
+
+Rules of the pipeline's step 2 that the first drawing did not follow, found
+when the owner asked on 2026-12-08:
+
+- The history was a list of the prototype's own invention, not the shared
+  timeline. The runbook warns of this by name. Corrected: the timeline of the
+  [[id:BD492939-118E-4B55-AE5B-300F7A1C3B41][Entity screen specification]], with the revert dialog of RS-HIST-02 and a
+  portfolio's stream that carries its books (RS-HIST-01).
+- The screenshots were read by eye and not against the
+  [[id:21DF0AEE-76FA-4C8B-9C59-A8A490809942][Screen review checklist]]. Corrected: the walk found no icons, a pager
+  with two buttons, no load time under /Refresh/ and one token that differed
+  from the application's; all four are fixed.
+- The journey was not signed off before the prototype started. Its five
+  questions were open at the merge of PR 5527, and the prototype drew the
+  assumed answers. Not corrected: the owner's rulings on the prototype stand
+  in for the sign off, and each is recorded on the journey when given.
 
 * Test Scenarios
 
@@ -88,12 +116,35 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5528][#5528]] | [doc,agile] Prototype the books and portfolios screens |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Every link opens the same sample record, which can read as a bug. | design note | Accept | /What is fake/ says so. |
+| 2 | The Workflows menu item does nothing. | design note | Accept | /What is fake/ says so. |
+| 3 | The stale state's two buttons have no visible effect. | design note | Accept | /What is fake/ says so. |
+| 4 | The dialog has no role and no aria-modal; rows are not reachable by keyboard. | =prototype.js= | Accept in part | The dialog carries =role="dialog"= and =aria-modal=. A row keeps its click; the name's link inside it is the keyboard path, as the reviewer notes. |
+| 5 | =esc()= does not escape quotes. | =prototype.js= | Accept | It escapes the double quote. |
+| 6 | The evidence script checks only the states the rail lists. | =evidence/prototype_states.mjs= | Accept | It now checks that every link and every =data-go= target is a state of the rail. |
 
 * Result
+
+The prototype is at =doc/prototypes/books/books-and-portfolios/=, with its
+design note, and the owner signed it off on 2026-12-08. It draws twenty-six
+states: the three cards of Reference data, the Books list, the Portfolios
+list, the Portfolio tree, the page of a book and of a portfolio with their
+tabs, the dialogs for add, edit, delete and revert, and the History tab as the
+shared timeline. The evidence script opens every state and checks that every
+link leads to a state of the rail: 26 states, 1021 link targets, no error.
+
+The owner's rulings are on the story's =* Decisions=, on the design note's
+table of questions and on the journey. Three of them overruled what the
+journey assumed: a tree as well as the lists and on a card of its own, Delete,
+and four eyes on every change.
+
+Not done, and stated on the design note: the owner did not see the three
+drawings made after the sign off (Delete, the tree as a card, Propose). The
+Requests screens are not redrawn. The shared list states, the reader's view of
+a page and the closing guard are not drawn.

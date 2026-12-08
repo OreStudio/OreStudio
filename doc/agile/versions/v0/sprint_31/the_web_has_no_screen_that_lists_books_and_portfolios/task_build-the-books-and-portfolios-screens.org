@@ -78,6 +78,25 @@ the filter of =refdata.v1.portfolios.list= holds, the parent included, and
 whether a list contract orders by a name that lives on another record, such as
 the portfolio's name on the Books list.
 
+What the owner's sign off of the prototype adds, 2026-12-08:
+
+- Three cards on Reference data: /Books/, /Portfolios/ and /Portfolio tree/.
+  The card /Shape the book structure/ goes, and the walk is under /Workflows/
+  on the Books list.
+- /Delete/ for a book and for a portfolio. =refdata.v1.books.delete= and
+  =refdata.v1.portfolios.delete= exist on the bus and have no HTTP route. Two
+  facts are not checked: whether a book that holds trades may be deleted, and
+  what a delete does to the books and the portfolios under a portfolio.
+- Four eyes on every add, edit, delete and revert, through the regular
+  process. The journey /Shape the book structure/ states that a request holds
+  no pending change of a book and that nothing applies one. So the first step
+  of this task is to read how a kind that already goes through Requests holds
+  and applies its change, and to give the book and the portfolio the same. If
+  the server cannot do it without the deferred framework, say so to the owner
+  before any screen is built.
+- /History/ is the shared timeline through =RecordTimeline=, and it names the
+  proposer and the decider (ES-PROPOSE-05).
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

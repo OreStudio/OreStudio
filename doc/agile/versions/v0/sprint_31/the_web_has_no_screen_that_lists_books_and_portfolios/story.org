@@ -32,9 +32,9 @@ starts it and where it returns.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The journey [[id:0B43A725-78D4-4DF5-939E-02013B49B232][Keep a book and its portfolio current]] is written and judged. |
-| Waiting on    | The owner's ruling on the journey's five questions. The prototype starts from the answers the journey assumes. |
-| Next          | Prototype the four screens under =doc/prototypes/books/=. |
+| Now           | The journey is merged. The prototype of the four screens is drawn and waits for the verdict. |
+| Waiting on    | The owner's verdict on the prototype: five questions and three shapes, in its design note. |
+| Next          | Record the rulings, merge the prototype, and start the build with its server routes. |
 | Last touched  | 2026-12-08                               |
 
 * Acceptance
@@ -50,16 +50,34 @@ starts it and where it returns.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:7322B15D-EBB9-4F09-A32B-31F5A45D8152][Extract and judge the books and portfolios journeys]] | DONE | 2026-12-08 | 2026-12-08 | The person's journeys over the list of books and portfolios, the book's page and the portfolio's page, each step judged against the record screen standard before any prototype exists. |
-| [[id:0B6C58A3-2E5F-40AA-A596-D94D0BA431B6][Prototype the books and portfolios screens]] | BACKLOG | | | A prototype under doc/prototypes/books draws every state of the list, the book's page and the portfolio's page, with the query string as its state, the rule identifiers it follows, and what is fake stated. |
+| [[id:0B6C58A3-2E5F-40AA-A596-D94D0BA431B6][Prototype the books and portfolios screens]] | DONE | 2026-12-08 | 2026-12-08 | A prototype under doc/prototypes/books draws every state of the list, the book's page and the portfolio's page, with the query string as its state, the rule identifiers it follows, and what is fake stated. |
 | [[id:F55A7F99-5F51-4D9A-A7A2-0DE45F7B005E][Build the books and portfolios screens]] | BACKLOG | | | The live screens draw what the prototype draws, through the shared parts, in three languages, with a harness check for every rule the build relies on, and with the server routes the screens need. |
 | [[id:80C32F82-9FE4-4E9F-B943-622CA7D1B6AD][Test the books and portfolios screens and sign them off]] | BACKLOG | | | A scenario over a freshly recreated database drives the screens end to end from the menu, and the owner's own run of it carries the verdict that closes the topic. |
 
 * Decisions
 
+- 2026-12-08, the owner on the prototype's first drawing: the Portfolios
+  screen has the portfolio tree as well as the flat list. This rules Q1 of the
+  journey: both, not one of the two.
+- 2026-12-08, the owner: the History tab of a book and of a portfolio is the
+  standard history, the shared timeline, and no drawing of its own.
+- 2026-12-08, the owner signed off the prototype with these rulings:
+  - A person adds, edits and deletes a book and a portfolio on these screens.
+    This overrules the journey's assumed answer to question 3, that neither
+    is deleted.
+  - Every change needs four eyes, through the regular process: the proposal,
+    the inbox and the approval. The button is /Propose/, not /Save/.
+  - Reference data has three cards: /Books/, a list of books; /Portfolios/, a
+    list of portfolios with their parents; and the tree. Each leads to the
+    page of a book and of a portfolio. The tree is a card, not a view of the
+    Portfolios list, and the card /Shape the book structure/ goes: the walk is
+    under /Workflows/.
+  - Questions 2, 4 and 5 and the shapes S1, S2 and S4 of the design note are
+    accepted as drawn.
+
 * Out of scope
 
 - The rights on a portfolio. The journey draws them today, and the Access group owns them.
-- The second person's approval of a gated book change. It waits on the four-eyes framework, as the journey's page states.
 - The six gaps of the product types panel. Each is a capture of its own.
 
 * Promoted from capture

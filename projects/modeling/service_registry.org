@@ -582,6 +582,8 @@
 - --web-dir ../web
 - --site-config ../web/environments.json
 - --cors-origins http://localhost:{http_port},http://localhost:{bff_port}
+- --assistant-model Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf
+- --assistant-context-tokens 524288
 
 * ores.test.provider
 :PROPERTIES:

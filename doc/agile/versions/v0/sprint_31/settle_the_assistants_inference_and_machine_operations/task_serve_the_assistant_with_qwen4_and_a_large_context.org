@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :agent:llm:llama:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/serve-the-assistant-with-qwen4-and-a-large-context
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,12 +26,12 @@ The assistant answers with Qwen4 35B-A3B from a llama.cpp server whose context h
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                 |
 | Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
-| Now          | Not yet started.                       |
+| Now          | Qwen4 serves the assistant at 512K.    |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-07                               |
+| Next         | Review, then merge.                    |
+| Last touched | 2026-12-08                               |
 
 * Acceptance
 
@@ -41,9 +41,10 @@ The assistant answers with Qwen4 35B-A3B from a llama.cpp server whose context h
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Choose a build of the model that stock llama.cpp loads. The ISTA-DASLab IQ3_XXS build (15.54 GB) reports benchmark scores equal to the full-precision model on its page. The jakeatx build needs a fork, and the Strata recipe needs another engine, so both were set aside. The n-gram table is the 8-bit one (21.76 GB), which its page says is not benchmarked.
+2. Build a llama.cpp that knows the model, and install it per user: builds under =~/.local/opt/llama.cpp/<commit>= with a =current= link, models under =~/.local/share/llama.cpp/models=.
+3. Measure the largest context that loads on the 11 GB card, with a short prompt, a prompt of 20,000 tokens, and one fact hidden in a prompt of 317,467 tokens.
+4. Install the unit, name the model and the context in the gateway's start options, and ask the assistant through the gateway.
 
 * Measurements
 
@@ -57,9 +58,22 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Largest context that loads, 8-bit context cache | 262,144 tokens, GPU 9,742 MiB | =evidence/qwen4_measurements.txt= | llama.cpp aa16847d7 |
+| Largest context that loads, 4-bit context cache | 524,288 tokens, GPU 9,970 MiB | the same | llama.cpp aa16847d7 |
+| Generation, short prompt, warm, at 262,144 | 26.6 tokens per second, one run | =evidence/qwen4_measure.py 8081 0= | llama.cpp aa16847d7 |
+| Generation, short prompt, warm, at 524,288 | 23.2 tokens per second, one run | the same | llama.cpp aa16847d7 |
+| Prompt of 20,033 tokens at 524,288 | read at 404.7 tokens per second, answered at 20.2 | =evidence/qwen4_measure.py 8081 20000= | llama.cpp aa16847d7 |
+| One fact hidden in 317,467 tokens at 524,288 | found; read at 206.3 tokens per second (26 minutes), answered at 9.9 | =evidence/qwen4_needle.py 8081 12350 0.3= | llama.cpp aa16847d7 |
+| Assistant through the gateway, three questions | 14.9 s, 26.4 s and 6.3 s; all answered and cited | =evidence/assistant_stream_proof.py=, output in =evidence/assistant_qwen4_proof.txt= | cfc60195e6 |
 
 * Notes
+
+- Each speed is one run on a machine that also ran builds, so a difference of a few tokens per second between two rows is not a finding. The first run after a load is cold and is not used.
+- The 4-bit context cache is what makes 524,288 fit. Its cost in answer quality is not measured here; the hidden-fact test shows recall at depth and nothing more.
+- A prompt of 300,000 tokens takes 26 minutes to read. The context size is room, not speed: a conversation that grows keeps the tokens already read.
+- With the 9B model the two-part question used all 4,096 tokens on reasoning and gave no answer. Qwen4 answers it in 26.4 s and says which half the operations do not cover.
+- The gateway's two options name a file on this machine, in a registry every environment shares. A second machine with another model needs a setting per machine.
+- The compass unit of the old model is disabled, and the builds it named are deleted. =~/.local/share/compass/models= is a link to the new models folder.
 
 * Test Scenarios
 
@@ -85,3 +99,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The assistant answers with Qwen4 35B-A3B from stock llama.cpp at a context of 524,288 tokens on the RTX 2080 Ti. The unit is =~/.config/systemd/user/llama-server.service=, and the recipe [[id:3CB7CF6A-D92B-418A-B889-3D5325C1920E][How do I refresh the local llama.cpp build?]] holds its text and the refresh steps. Strata was not needed.

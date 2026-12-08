@@ -58,7 +58,7 @@ operations.
 | [[id:FB4E2B61-C214-4949-8DC1-9D98FC167DFB][Keep the assistant's conversations on the server]] | BACKLOG | | | A conversation and its turns are stored for a tenant and a person; the stream settles each turn off the io thread, and the model is given the newest exchanges within a budget. |
 | [[id:A5B45A37-A8CA-4F4A-935A-CCF674A7494A][Talk to the assistant in a panel of ores.web]] | BACKLOG | | | A panel of ores.web asks the assistant, draws the streamed answer with its citations, thinking and context, and manages the person's conversations. |
 | [[id:2C2FC5DE-2259-4AE2-A983-D2FBA640F867][Let the assistant call an operation under a grant]] | BACKLOG | | | The agent loop gains tool calls: the model calls the five catalogue operations through the checks /mcp applies, under an agent grant the panel creates, and a write is held for approval. |
-| [[id:38FF8397-9367-41EF-A908-B43DE88268D7][Serve the assistant with Qwen4 and a large context]] | BACKLOG | | | The model server runs Qwen4 35B-A3B on stock llama.cpp with a context of 256K tokens or more on the 11 GB card, and the assistant's settings name it. |
+| [[id:38FF8397-9367-41EF-A908-B43DE88268D7][Serve the assistant with Qwen4 and a large context]] | DONE | 2026-12-08 | 2026-12-08 | The model server runs Qwen4 35B-A3B on stock llama.cpp with a context of 256K tokens or more on the 11 GB card, and the assistant's settings name it. |
 
 * Decisions
 
@@ -86,6 +86,15 @@ operations.
   assistant then answers "what can I do here, and which operation does it"
   and cites operations. Consequence: nothing is called in the first slice, so
   no grant is needed yet; the second slice adds the calls.
+- *The model is Qwen4 35B-A3B on stock llama.cpp, at 524,288 tokens*
+  (2026-12-08, the product owner). Context: the 9B model spent a whole answer
+  on reasoning, and its context of 65,536 tokens is too small for a
+  conversation with tool results. Decision: the machine's model server runs
+  the IQ3_XXS build of Qwen4 with a 4-bit context cache, which is the
+  largest context that loads on the 11 GB card. llama.cpp is the engine;
+  Strata is considered only if llama.cpp cannot hold a decent context, and it
+  can. Consequence: the compass unit of the old model is retired on this
+  machine, and builds and models live per user under =~/.local=.
 - *Three questions were answered by other stories.* A call is marked as the
   assistant's by the agent grant in its token; a change is confirmed by the
   hold on an agent's write; the data the model may see is the person's

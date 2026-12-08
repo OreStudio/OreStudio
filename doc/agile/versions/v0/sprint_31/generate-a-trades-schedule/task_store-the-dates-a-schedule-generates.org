@@ -124,3 +124,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The task is open: the first of its three pull requests is delivered.
+
+- PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
+  with their generated code, wiring and permissions. Nothing writes to them
+  yet.
+
+Not met yet: the runner that fills the tables and refuses a schedule past the
+calendar horizon, the triggers that mark rows stale, and the rule arm of the
+fixing-days function.

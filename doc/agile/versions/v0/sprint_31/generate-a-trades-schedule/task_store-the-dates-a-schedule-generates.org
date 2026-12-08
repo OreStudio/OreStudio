@@ -82,7 +82,14 @@ The work is several pull requests, each a unit that is checked alone.
    changes.
 7. The fixing dates, with =derive_fixing_dates=. The fixing calendar and the
    lag a leg does not state come from the index conventions of refdata, read
-   over the bus.
+   over the bus. Delivered: =generate_fixing_dates= derives them from the
+   period dates of the same run, and the service stores them as rows of kind
+   =fixing_dates=. The conventions are read with the list requests refdata
+   already has. A convention answers the address it states, and one of an
+   index family answers each tenor. Not derived, and refused with a reason: an
+   overnight leg that states a lookback or a rate cutoff, and a leg that
+   states a fixing schedule by rule. Not done: a change to a leg does not mark
+   its fixing dates stale; step 9 holds this.
 8. The rule arm of =ores_trading_swap_fixing_days_fn= read from the generated
    dates.
 9. The mark on a generated schedule when a calendar it read changes. A
@@ -207,7 +214,7 @@ via its "Verifies task" field.
 
 * Result
 
-The task is open: six of its nine steps are delivered.
+The task is open: seven of its nine steps are delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
   with their generated code, wiring and permissions.
@@ -230,6 +237,12 @@ The task is open: six of its nine steps are delivered.
 - The trigger that marks a generated schedule stale when its stated schedule
   is written or removed.
 
-Not met yet: the fixing dates, the rule arm of the fixing-days function, and
-the mark when a calendar changes. The request was not called on running
-services, and the refdata handler was not called by the trading service.
+- The fixing dates of floating legs, stored as generated rows of kind
+  =fixing_dates= in the transaction of the period dates. What an earlier run
+  stored for a leg, of a kind the new run does not generate for it, is marked
+  stale.
+
+Not met yet: the rule arm of the fixing-days function, and the mark when a
+calendar or a leg changes. The request was not called on running services,
+and no refdata handler was called by the trading service: the tests use
+stand-ins for the calendars and the index conventions.

@@ -52,11 +52,21 @@ const std::string
     schedule_generation_handler_subjects("ores.test.trading.schedule_generation_handler.");
 
 /// The trading handler and a stand-in for refdata, both on the bus.
+/// A port that knows no index: the legs of these tests do not float.
+struct schedule_generation_handler_indexes final : ores::trading::service::index_convention_port {
+    [[nodiscard]] std::vector<answer> of(std::span<const std::string> addresses,
+                                         std::string_view) const override {
+        return std::vector<answer>(addresses.size(),
+                                   std::unexpected{std::string{"no index is known"}});
+    }
+};
+
 struct schedule_generation_handler_fixture final {
     ores::testing::database_helper h;
     ores::nats::service::client nats;
     ores::testing::handler_test_keys keys;
     ores::trading::service::bus_business_days calendars;
+    schedule_generation_handler_indexes indexes;
     std::vector<ores::nats::service::subscription> subs;
     boost::uuids::uuid activity_id = ores::trading::tests::write_parent_activity(h);
     boost::uuids::uuid trade_id = ores::trading::tests::write_parent_trade(h);
@@ -80,7 +90,7 @@ struct schedule_generation_handler_fixture final {
             "ores.test",
             [this](ores::nats::message m) {
                 ores::trading::messaging::schedule_generation_handler(
-                    nats, calendars, h.context(), std::optional(keys.verifier()))
+                    nats, calendars, indexes, h.context(), std::optional(keys.verifier()))
                     .generate_schedules(std::move(m));
             }));
     }

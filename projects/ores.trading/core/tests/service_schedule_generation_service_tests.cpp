@@ -18,9 +18,12 @@
  *
  */
 #include "ores.testing/database_helper.hpp"
+#include "ores.testing/make_generation_context.hpp"
+#include "ores.trading.api/generators/swap_leg_generator.hpp"
 #include "ores.trading.core/repository/generated_schedule_repository.hpp"
 #include "ores.trading.core/repository/instrument_schedule_repository.hpp"
 #include "ores.trading.core/repository/parent_scoped_queries.hpp"
+#include "ores.trading.core/repository/swap_leg_repository.hpp"
 #include "ores.trading.core/service/schedule_generation_service.hpp"
 #include "trade_parent_seed.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -28,6 +31,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cstdint>
+#include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,6 +45,8 @@ using ores::trading::domain::instrument_schedule;
 using ores::trading::repository::instrument_schedule_repository;
 using ores::trading::repository::read_generated_schedule_dates_by_trade_ids;
 using ores::trading::service::business_day_port;
+using ores::trading::service::index_convention_port;
+using ores::trading::service::index_fixing_convention;
 using ores::trading::service::schedule_generation_service;
 using namespace std::chrono;
 
@@ -72,6 +79,32 @@ struct schedule_generation_calendars final : business_day_port {
     }
 };
 
+/// A port that knows the indexes it is given.
+struct schedule_generation_indexes final : index_convention_port {
+    std::map<std::string, index_fixing_convention> known{
+        {"oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M",
+         {.observation = ores::analytics::quant::domain::fixing_observation::per_period,
+          .fixing_calendar = "TARGET",
+          .fixing_days = 2}}};
+
+    [[nodiscard]] std::vector<answer> of(std::span<const std::string> addresses,
+                                         std::string_view) const override {
+        std::vector<answer> answers;
+        for (const auto& address : addresses) {
+            const auto found = known.find(address);
+            if (found == known.end())
+                answers.emplace_back(
+                    std::unexpected{"no index convention states the address '" + address + "'"});
+            else
+                answers.emplace_back(found->second);
+        }
+        return answers;
+    }
+};
+
+const std::string schedule_generation_index =
+    "oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M";
+
 struct schedule_generation_fixture final {
     database_helper h;
     boost::uuids::uuid activity_id = ores::trading::tests::write_parent_activity(h);
@@ -81,6 +114,24 @@ struct schedule_generation_fixture final {
     ores::database::context ctx =
         h.context().with_party(h.tenant_id(), party_id, {party_id}, h.db_user());
     schedule_generation_calendars calendars;
+    schedule_generation_indexes indexes;
+
+    /// Makes a leg a floating leg on an index, or replaces it.
+    void float_on(int leg, const std::string& index, std::optional<int> fixing_days = {}) {
+        auto gen = ores::testing::make_generation_context(h);
+        auto row = ores::trading::generators::generate_synthetic_swap_leg(gen);
+        row.identity.trade_id = trade_id;
+        row.identity.leg_number = leg;
+        row.identity.trade_activity_id = activity_id;
+        row.identity.party_id = party_id;
+        row.floating_index_code = index;
+        row.fixing_days = fixing_days;
+        row.is_in_arrears = false;
+        row.fixing_calendar = std::nullopt;
+        row.lookback = std::nullopt;
+        row.rate_cutoff = std::nullopt;
+        ores::trading::repository::swap_leg_repository().write(ctx, row);
+    }
 
     /// The stated schedule of one leg.
     [[nodiscard]] instrument_schedule stated(int leg,
@@ -124,11 +175,18 @@ struct schedule_generation_fixture final {
     }
 
     [[nodiscard]] auto run() const {
-        return schedule_generation_service(ctx, calendars).generate_period_dates({trade_id}, "");
+        return schedule_generation_service(ctx, calendars, indexes).generate({trade_id}, "");
     }
 
     [[nodiscard]] auto stored_dates() const {
         return read_generated_schedule_dates_by_trade_ids(ctx, {boost::uuids::to_string(trade_id)});
+    }
+
+    /// The stored dates of one kind, in the order of their sequence.
+    [[nodiscard]] auto stored_dates_of(const std::string& kind) const {
+        auto dates = stored_dates();
+        std::erase_if(dates, [&kind](const auto& date) { return date.generated_kind != kind; });
+        return dates;
     }
 
     [[nodiscard]] auto stored_headers() const {
@@ -277,8 +335,8 @@ TEST_CASE("schedule_generation_of_a_trade_named_twice_generates_it_once", "[serv
     schedule_generation_fixture f;
     f.state(1, year{2026} / February / 14, year{2026} / November / 14, "3M");
 
-    const auto result = schedule_generation_service(f.ctx, f.calendars)
-                            .generate_period_dates({f.trade_id, f.trade_id}, "");
+    const auto result = schedule_generation_service(f.ctx, f.calendars, f.indexes)
+                            .generate({f.trade_id, f.trade_id}, "");
 
     CHECK(result.schedules_written == 1);
     CHECK(result.dates_written == 4);
@@ -323,4 +381,101 @@ TEST_CASE("schedule_generation_is_marked_stale_for_each_leg_of_a_bulk_save", "[s
     REQUIRE(headers.size() == 3);
     for (const auto& header : headers)
         CHECK(header.is_stale == (header.owner_number != 3));
+}
+
+TEST_CASE("schedule_generation_stores_the_fixing_dates_of_a_floating_leg", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.state(2, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.float_on(1, schedule_generation_index);
+
+    const auto result = f.run();
+
+    CHECK(result.refusals.empty());
+    CHECK(result.schedules_written == 3);
+    CHECK(result.dates_written == 11);
+
+    const auto fixings = f.stored_dates_of("fixing_dates");
+    REQUIRE(fixings.size() == 3);
+    CHECK(fixings[0].owner_number == 1);
+    CHECK(fixings[0].sequence_number == 1);
+    CHECK(fixings[0].schedule_date == year{2026} / February / 12);
+    CHECK(fixings[1].schedule_date == year{2026} / May / 14);
+    CHECK(fixings[2].schedule_date == year{2026} / August / 13);
+    CHECK_FALSE(fixings[0].is_regular.has_value());
+
+    std::size_t fixing_headers = 0;
+    for (const auto& header : f.stored_headers()) {
+        if (header.generated_kind != "fixing_dates")
+            continue;
+        ++fixing_headers;
+        CHECK(header.owner_number == 1);
+        CHECK(header.source_schedule_role == "schedule");
+        CHECK(header.horizon_last == year{2060} / December / 31);
+        CHECK_FALSE(header.is_stale);
+    }
+    CHECK(fixing_headers == 1);
+}
+
+TEST_CASE("schedule_generation_uses_the_fixing_days_the_leg_states", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.float_on(1, schedule_generation_index, 0);
+
+    REQUIRE(f.run().refusals.empty());
+
+    const auto fixings = f.stored_dates_of("fixing_dates");
+    REQUIRE(fixings.size() == 3);
+    CHECK(fixings[0].schedule_date == year{2026} / February / 16);
+    CHECK(fixings[1].schedule_date == year{2026} / May / 18);
+}
+
+TEST_CASE("schedule_generation_keeps_the_period_dates_of_a_leg_with_no_fixing_dates", "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.float_on(1, schedule_generation_index);
+    REQUIRE(f.run().schedules_written == 2);
+
+    f.indexes.known.clear();
+    const auto result = f.run();
+
+    REQUIRE(result.refusals.size() == 1);
+    CHECK(result.refusals[0].owner_number == 1);
+    CHECK(result.refusals[0].reason.starts_with("fixing dates: "));
+    CHECK(result.refusals[0].reason.find("EURIBOR") != std::string::npos);
+    CHECK(result.schedules_written == 1);
+    CHECK(result.schedules_marked_stale == 1);
+    CHECK(f.stored_dates_of("period_dates").size() == 4);
+    for (const auto& header : f.stored_headers())
+        CHECK(header.is_stale == (header.generated_kind == "fixing_dates"));
+}
+
+TEST_CASE("schedule_generation_marks_stale_the_fixing_dates_of_a_leg_that_stops_floating",
+          "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.float_on(1, schedule_generation_index);
+    REQUIRE(f.run().schedules_written == 2);
+
+    f.float_on(1, "");
+    const auto result = f.run();
+
+    CHECK(result.refusals.empty());
+    CHECK(result.schedules_written == 1);
+    CHECK(result.schedules_marked_stale == 1);
+}
+
+TEST_CASE("schedule_generation_retires_the_fixing_dates_a_shorter_schedule_does_not_reach",
+          "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.float_on(1, schedule_generation_index);
+    REQUIRE(f.run().dates_written == 7);
+
+    f.state(1, year{2026} / February / 16, year{2026} / August / 17, "3M");
+    const auto result = f.run();
+
+    CHECK(result.dates_written == 5);
+    CHECK(result.dates_retired == 2);
+    CHECK(f.stored_dates_of("fixing_dates").size() == 2);
 }

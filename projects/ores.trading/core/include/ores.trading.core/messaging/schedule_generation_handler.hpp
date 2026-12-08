@@ -26,6 +26,7 @@
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.trading.core/export.hpp"
 #include "ores.trading.core/service/business_day_port.hpp"
+#include "ores.trading.core/service/index_convention_port.hpp"
 #include <cstddef>
 #include <optional>
 
@@ -38,14 +39,16 @@ inline constexpr std::size_t max_schedule_generation_trades = 1000;
  * @brief NATS message handler for the command that generates and stores the
  * schedules of a batch of trades.
  *
- * The calendars are asked of @p calendars with the token of the caller, so
- * the rows are stamped with the actor whose calendars the engine read.
+ * The calendars are asked of @p calendars and the index conventions of
+ * @p indexes with the token of the caller, so the rows are stamped with the
+ * actor whose reference data the engine read.
  */
 class ORES_TRADING_CORE_EXPORT schedule_generation_handler {
 public:
-    /// @p calendars must outlive the handler.
+    /// @p calendars and @p indexes must outlive the handler.
     schedule_generation_handler(ores::nats::service::client& nats,
                                 const service::business_day_port& calendars,
+                                const service::index_convention_port& indexes,
                                 const ores::database::context& ctx,
                                 std::optional<ores::security::jwt::jwt_authenticator> verifier);
 
@@ -54,6 +57,7 @@ public:
 private:
     ores::nats::service::client& nats_;
     const service::business_day_port& calendars_;
+    const service::index_convention_port& indexes_;
     ores::database::context ctx_;
     std::optional<ores::security::jwt::jwt_authenticator> verifier_;
 };

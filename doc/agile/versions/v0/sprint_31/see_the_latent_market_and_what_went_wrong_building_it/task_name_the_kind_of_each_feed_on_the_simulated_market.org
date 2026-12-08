@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 960CF00E-07A6-4996-A3B7-9ED5100456F2
+:END:
+#+title: Task: Name the kind of each feed on the simulated market
+#+description: The provider tab of the Simulated market lists every feed of a provider in one table by name. A volatility view of AUD/USD has the same name as the spot feed of AUD/USD, and no column states which is which, so a person cannot find the volatility feeds although three vendors quote 14 pairs. The only filter is the asset class, and a volatility feed is an FX feed. State the kind of each feed, and let a person narrow the table to one kind.
+#+type: task
+#+level: s1
+#+filetags: :web:synthetic:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person opens the Simulated market and finds the volatility feeds at once: each line states its kind, and one control narrows the table to spots, curves, latent surfaces or volatility views.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- Each line of the provider table states the kind of its feed: spot, curve, latent volatility surface or volatility view.
+- A control narrows the table to one kind, and the address names it.
+- The counts of a provider state its volatility feeds apart from its spots.
+- The screen states where no volatility is simulated: an interest rate volatility surface has no generator, and its quotes come from the derived source.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

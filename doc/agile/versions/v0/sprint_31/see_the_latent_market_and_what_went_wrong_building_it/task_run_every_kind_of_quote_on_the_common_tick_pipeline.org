@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: F85FF07D-A228-4FE7-A82B-3C3DB422FA57
+:END:
+#+title: Task: Run every kind of quote on the common tick pipeline
+#+description: The tick pipeline decides when a feed ticks: its arrival law, such as Poisson or Hawkes, and the regime of the market. The original architecture gives every asset class the same pipeline. A spot feed and a curve feed state their arrival on a screen. It was not verified that a volatility feed takes the same settings, or that a vendor view of a latent surface has an arrival of its own. Put every kind of feed on the one pipeline, with the same settings and the same screen, so that a law such as Hawkes applies to volatility quotes.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:web:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-08
+#+updated: 2026-12-08
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every kind of feed of the simulated market takes its arrival law from the one tick pipeline and states it on the same screen, so that Hawkes arrivals apply to volatility quotes as they do to spots.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-08                               |
+
+* Acceptance
+
+- The task states how each kind of feed gets its ticks today: spot, curve, latent volatility surface and volatility view.
+- A latent volatility surface and its views take the arrival settings a spot feed takes, with no second scheduler.
+- A person sets Hawkes arrivals on a volatility feed from the screen that sets them on a spot feed.
+- A test shows that the volatility quotes of a feed with Hawkes arrivals cluster as its law states.
+- A kind of feed added later takes the pipeline with no edit of the pipeline.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

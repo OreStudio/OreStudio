@@ -18,7 +18,7 @@
 #+entity_plural: calendar_names
 #+entity_title: Calendar Name
 #+created: 2026-10-03
-#+updated: 2026-10-03
+#+updated: 2026-12-08
 
 ORE names a calendar by text, and its schema fixes the names it accepts: 471
 of them, such as =TARGET=, =US settlement=, =weekends only= and currency codes
@@ -69,6 +69,23 @@ What the spelling means, in one line, for a reader who does not know ORE.
 
 #+begin_src cpp :name generator
 std::string(faker::lorem::sentence())
+#+end_src
+
+** calendar_expression
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:nullable:    true
+:END:
+
+The calendar the name stands for, as the code of a calendar the platform
+defines, or several codes joined by commas when ORE constructs a joint
+calendar for the name. Unset when the platform defines no calendar for the
+name. Derived from the calendar parser of ORE by
+=projects/ores.sql/utility/extract_calendar_names.py=.
+
+#+begin_src cpp :name generator
+std::string("TARGET")
 #+end_src
 
 
@@ -123,6 +140,7 @@ std::string(faker::lorem::sentence())
 |-------------+-------------+-----------------+-----------+--------+-------------+---------------------|
 | code        | Code        | codeEdit        | line_edit | true   | true        | e.g. TARGET         |
 | description | Description | descriptionEdit | text_edit |        |             | Enter a description |
+| calendar_expression | Calendar | calendarExpressionEdit | line_edit |        |             | e.g. UnitedKingdom.Settlement |
 
 *** Columns
 
@@ -130,6 +148,7 @@ std::string(faker::lorem::sentence())
 |-------------+-------------+-------------+-----------+-------|
 | Code        | code        | Code        | string    | 200   |
 | Description | description | Description | string    | 350   |
+| CalendarExpression | calendar_expression | Calendar | string | 220 |
 | Version     | version     | Version     | int       | 80    |
 | ModifiedBy  | modified_by | Modified By | string    | 120   |
 | RecordedAt  | recorded_at | Recorded At | timestamp | 150   |

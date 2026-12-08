@@ -31,7 +31,9 @@
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <format>
+#include <limits>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -315,7 +317,15 @@ void fx_vol_surface_feed::start() {
         [this](const tick_context& context) { return tick(context); });
 }
 
-std::string fx_vol_surface_feed::refuse(std::string reason) {
+std::string fx_vol_surface_feed::refuse(std::string reason,
+                                        std::chrono::system_clock::time_point at) {
+    if (watch_ && watch_->due(source_name_, at))
+        watch_->observe(
+            {.object = source_name_,
+             .kind = std::string(latent_surface_kind),
+             .at = at,
+             .refusal = reason,
+             .stale_after_seconds = latent_stale_after_seconds(arrival_.ticks_per_hour)});
     if (reason != refusal_) {
         ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
             << "Synthetic surface '" << source_name_ << "' publishes nothing: " << reason;
@@ -327,23 +337,84 @@ std::string fx_vol_surface_feed::refuse(std::string reason) {
     return "no market: " + reason;
 }
 
+void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at) {
+    if (!watch_ || !watch_->due(source_name_, at))
+        return;
+    // The lowest and the highest an ATM volatility may be: a tenth of a percent and five hundred.
+    latent_sample sample{.object = source_name_,
+                         .kind = std::string(latent_surface_kind),
+                         .at = at,
+                         .low = 0.001,
+                         .high = 5.0,
+                         .stale_after_seconds =
+                             latent_stale_after_seconds(arrival_.ticks_per_hour)};
+    const auto& surface = emitter_.surface();
+    for (const auto& expiry : surface.expiries)
+        sample.values.push_back({.label = expiry.expiry_id + " ATM",
+                                 .value = std::sqrt(expiry.atm_total_variance / expiry.years)});
+    for (const auto& violation : ores::analytics::quant::service::ssvi_violations(surface)) {
+        const bool calendar =
+            violation.kind == ores::analytics::quant::service::ssvi_arbitrage_kind::calendar;
+        sample.shape_faults.push_back(
+            {.kind = calendar ? "calendar" : "butterfly", .where = violation.expiry_id});
+    }
+    const auto points = emitter_.points();
+    const auto clean = emitter_.clean();
+    const auto per_contributor = emitter_.points_per_contributor();
+    // A point departs from its clean value by the bias, an outlier, half a quote step and the
+    // noise of its profile. Four deviations of the noise bound it: one point in thirty thousand
+    // goes farther by chance.
+    const std::size_t per_expiry =
+        surface.expiries.empty() ? per_contributor : per_contributor / surface.expiries.size();
+    for (std::size_t c = 0; c < emitter_.contributor_count(); ++c) {
+        const auto& profile = emitter_.profile(c);
+        latent_view view{.name = emitter_.contributor_name(c), .expected = per_contributor};
+        double worst_excess = -std::numeric_limits<double>::infinity();
+        for (std::size_t i = 0; i < per_contributor; ++i) {
+            const auto& point = points[c * per_contributor + i];
+            if (!point.value)
+                continue;
+            ++view.delivered;
+            if (point.stale) {
+                ++view.stale;
+                continue;
+            }
+            const double years = surface.expiries[i / per_expiry].years;
+            const double noise = profile.noise *
+                                 (1.0 + profile.wing_widening * (0.5 - point.delta)) *
+                                 (1.0 + profile.expiry_widening * std::max(0.0, years - 1.0));
+            const double allowed = std::abs(profile.bias) + profile.outlier_size +
+                                   0.5 * profile.quote_step + 4.0 * noise;
+            const double distance = std::abs(*point.value - clean[i]);
+            if (distance - allowed > worst_excess) {
+                worst_excess = distance - allowed;
+                view.distance = distance;
+                view.allowed = allowed;
+            }
+        }
+        sample.views.push_back(std::move(view));
+    }
+    watch_->observe(std::move(sample));
+}
+
 std::string fx_vol_surface_feed::tick(const tick_context& context) {
     // The normals come from the market, one for each forward variance and one for each driver.
     // A surface the market does not drive publishes nothing: its block was never in the market
     // the run built, and stepping it on nothing would move it on noise nobody chose.
     const auto wanted = static_cast<std::size_t>(emitter_.surface().expiries.size() + 2);
     if (context.drivers.size() != wanted)
-        return refuse(std::format("{} of {} driver(s)", context.drivers.size(), wanted));
+        return refuse(std::format("{} of {} driver(s)", context.drivers.size(), wanted),
+                      context.observed_at);
     // The market of each expiry, from the three values this surface reads: the pair's spot
     // and its two currencies' curves. A curve moves when its feed ticks, so a strike moves
     // with it and no restart is needed.
     const auto inputs =
         fx_vol_board_inputs(market_.values(), board_.base_curve, board_.quote_curve, board_.spot);
     if (!inputs)
-        return refuse(inputs.error());
+        return refuse(inputs.error(), context.observed_at);
     if (const auto built = fx_vol_expiry_markets(*inputs, expiry_periods_, expiry_rule_, markets_);
         !built)
-        return refuse(built.error());
+        return refuse(built.error(), context.observed_at);
     if (!refusal_.empty()) {
         ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
             << "Synthetic surface '" << source_name_ << "' publishes again";
@@ -408,6 +479,7 @@ std::string fx_vol_surface_feed::tick(const tick_context& context) {
         }
     }
     published_.fetch_add(sent, std::memory_order_relaxed);
+    state_sample(now);
     return std::format("{} point(s)", sent);
 }
 

@@ -32,6 +32,7 @@
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/adapter_target.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_emitter.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/feeds/node_journal.hpp"
 #include <atomic>
 #include <cstddef>
@@ -233,6 +234,11 @@ public:
         return published_.load(std::memory_order_relaxed);
     }
 
+    /** Where the feed states its latent values as it ticks; none by default. */
+    void set_watch(std::shared_ptr<latent_watch> watch) {
+        watch_ = std::move(watch);
+    }
+
     /// The adapter target of each point a contributor quotes, by expiry and strike label.
     using point_targets = std::map<std::pair<std::string, std::string>, adapter_target>;
 
@@ -251,7 +257,10 @@ public:
 
 private:
     /// The status of a tick that publishes nothing for @p reason, logged when the reason changes.
-    std::string refuse(std::string reason);
+    std::string refuse(std::string reason, std::chrono::system_clock::time_point at);
+
+    /// States the surface, its shape and its views to the watch, when a sample is due.
+    void state_sample(std::chrono::system_clock::time_point at);
 
     /// Where this surface's three inputs are on the run's values, resolved when it is built.
     struct board_members final {
@@ -282,6 +291,7 @@ private:
     /// Why the last tick published nothing, or empty when it published. Only the tick reads it.
     std::string refusal_;
     std::shared_ptr<node_journal> journal_;
+    std::shared_ptr<latent_watch> watch_;
     bool published_once_ = false;
     bool cleared_after_refusal_ = false;
     /// The adapters attached, each with the contributor it serves and that contributor's targets.

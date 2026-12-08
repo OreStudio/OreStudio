@@ -520,6 +520,7 @@ void derived_ir_vol_adapter::serve(clock::time_point now) {
             });
             for (const auto& failure : feed_.failures())
                 ORES_LOG_SEV(lg(), warn) << "The derived source left out " << failure;
+            state_refresh({}, feed_.failures());
             if (sent > 0)
                 ORES_LOG_SEV(lg(), info)
                     << "Sent " << sent << " derived quote(s) of '" << source_name_ << "'";
@@ -527,6 +528,7 @@ void derived_ir_vol_adapter::serve(clock::time_point now) {
             next_refresh_ = now + timing_.refresh_interval;
         } catch (const std::exception& e) {
             ORES_LOG_SEV(lg(), warn) << "Failed to refresh '" << source_name_ << "': " << e.what();
+            state_refresh(e.what(), {});
             next_refresh_ = now + timing_.retry_interval;
             return;
         }

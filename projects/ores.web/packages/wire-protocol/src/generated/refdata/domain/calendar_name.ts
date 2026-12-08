@@ -35,6 +35,7 @@ export interface CalendarName {
     tenant_id: string;
     code: string;
     description: string;
+    calendar_expression: string;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

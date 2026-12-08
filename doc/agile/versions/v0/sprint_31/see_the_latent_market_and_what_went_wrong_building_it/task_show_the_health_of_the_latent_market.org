@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/show-the-health-of-the-latent-market
+#+pr: 5536
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ A super admin opens one view of the market board and reads in one look whether t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -42,9 +42,24 @@ A super admin opens one view of the market board and reads in one look whether t
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *The gate.* The handler of =get_latent_market= refuses a caller that is not
+   of the system tenant, with =feed_kind_registry::is_system_caller=, as the
+   market settings do.
+2. *The client.* =api.latentMarket()= reads =GET /api/synthetic/latent-market=.
+3. *One form.* =Ring= and =CountLine= move from the Market health page to
+   =marketdata/HealthRing.tsx=, so the two screens draw health in one form.
+4. *The view.* =LatentHealthView= is the Health tab of the market board, the
+   second tab, for a system session only. It draws a ring for the whole latent
+   market and one for each kind, then one line for each object: the name, the
+   kind, the state, the values now, the grade, the views that deliver and each
+   check that is not green with its reason. The worst grade is first. The tab
+   reads again every ten seconds, which is the sample interval of the monitor.
+5. *The values now.* An object with many values draws their shape, a spot
+   states its number, and an object with no value states so. The read holds no
+   history of the values, so the plot is the shape now and not a path in time.
+
+The generator grades, so the view grades nothing: it counts the grades it was
+given.
 
 * Measurements
 
@@ -58,9 +73,20 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web tests | 3201 of 3201 pass, in 255 files | =npx vitest run= in =packages/web= | e778634fa0 |
+| Harness specs of the latent market and the market board, against the running services | 22 of 22 pass | =npm run harness -- -- latent-market.spec.ts market-regime.spec.ts= in =projects/ores.web= | e778634fa0 |
+| Latent objects on the Health tab, as the super admin | 133, all green: 51 spots, 66 curves, 14 surfaces, 2 derived sources | Screenshot of =/market-data/synthetic?tab=regime&view=health= | e778634fa0 |
+| Tree build | succeeds | =./compass.sh build -j6= | e778634fa0 |
 
 * Notes
+
+- The market board spec of the harness failed on main before this task: it
+  expected the heading Synthetic, and the screen is named Simulated market.
+  The spec now names the screen, and its 18 tests pass again.
+- The words of the Health tab are under =marketdata.health.latent= in the
+  three locales, beside the words of Market health they share.
+- The full check gate was not run, by instruction. The gates above are the
+  relevant ones.
 
 * Test Scenarios
 
@@ -77,12 +103,38 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5536][#5536]] | [web] Show the health of the latent market at a glance |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A new kind of the generator fails the parse of the whole answer | client.ts | Accepted | The kind is a text in the web client and in the BFF. Test added. |
+| 2 | A new kind shows a raw key | LatentHealthView.tsx | Accepted | A kind this build does not know is shown as its code, as a check is. |
+| 3 | A refresh sorts the lines again, so a line can move | LatentHealthView.tsx | Declined | The order by grade is the purpose of the list: an object that turns red must rise. |
+| 4 | No live object was not green, so the order rests on component tests | harness | Declined | A forced fault needs the fixes of the next task. |
+| 5 | The time of the grades uses the locale of the browser | LatentHealthView.tsx | Accepted | It uses the language of the application. |
+| 6 | The comment of the market tab says six tabs and has a long line | MarketTab.tsx | Accepted | Rewritten. |
 
 * Result
+
+A super admin opens the Health tab of the market board and reads in one look
+whether the latent market is sound.
+
+- *The whole market and each kind.* One ring states the whole latent market,
+  and one ring states each kind: spot feeds, curve feeds, latent FX surfaces
+  and the two derived volatility sources. The rings are the component Market
+  health draws.
+- *One line for each object.* A line states the state, the values now, the
+  grade and how many of the views deliver.
+- *Not green first.* The lines are in the order red, amber, green, and a line
+  that is not green names each check it fails with the reason of the
+  generator.
+- *No party, system only.* The read names no party. The service refuses a
+  caller that is not of the system tenant, and a tenant session has no Health
+  tab. The harness proves both on the running services.
+
+Known limits. A line opens nothing yet: the next task builds the page of one
+latent object. The plot is the shape of the values now, since the read keeps
+no history of them. A view is counted and not named. The list is not filtered
+by kind or by grade.

@@ -30,6 +30,7 @@
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/feeds/node_journal.hpp"
 #include <chrono>
 #include <cstdint>
@@ -91,6 +92,8 @@ struct feed_build_context final {
     ores::analytics::quant::service::run_market& market;
     /// Where a feed says what happens to it and why; none by default.
     std::shared_ptr<node_journal> journal = {};
+    /// Where a feed states its latent values as it ticks; none by default.
+    std::shared_ptr<latent_watch> watch = {};
     /**
      * Whether the node of this name publishes nothing, because an operator stopped it or
      * one of its inputs did. None means every node is assumed to run, which is what a test

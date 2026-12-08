@@ -140,6 +140,7 @@ domain::calendar_name calendar_name_to_domain(const messaging::calendar_name_wri
     domain::calendar_name v;
     v.code = write.code;
     v.description = write.description;
+    v.calendar_expression = write.calendar_expression;
     return v;
 }
 

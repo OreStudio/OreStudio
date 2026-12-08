@@ -1,5 +1,5 @@
 #+title: Sign off sheet of the book product types panel, 2026-12-08
-#+description: The sign off sheet of the book product types panel after the build: the harness run on the panel and the agent's walk through the scenario, with the verdict open for the owner.
+#+description: The sign off sheet of the book product types panel after the build: the harness run on the panel and the agent's walk through the scenario, with the owner's verdict.
 
 Sign off sheet for =the book product types panel=, from the harness run of 2026-12-08T00:47:58.113Z.
 The Harness column is the run's, at commit =ccd9fe26b4= on a database recreated and provisioned on 2026-12-08; a person fills Person with Meets, Gap, N/A or
@@ -91,8 +91,8 @@ Not checked on every line marked walk, and the Note with what was seen.
 | Nothing reloads by itself. Nothing the person typed is lost. | ES-REFRESH-13 |  | Not checked | left for the owner's walk |
 | The screen names the entities it shows, so it hears only their changes. | ES-REFRESH-02 |  | Not checked | left for the owner's walk |
 | *Words, icons and colour* | | | | |
-| The verbs are Add, Edit, Save, Delete, Remove, Revert, Refresh, Cancel and Propose. An own action is a verb and its object. | RS-NAME-02, ES-WORDS-04 |  | Gap | the panel's own verbs are Change and Discard, which the standard's list does not hold; Add, Remove and Save are as listed |
-| Every action carries the icon of the icon table beside its word. | RS-ICON-01 |  | Gap | Add and Remove carry their icons; Save and Discard were seen with none |
+| The verbs are Add, Edit, Save, Delete, Remove, Revert, Refresh, Cancel and Propose. An own action is a verb and its object. | RS-NAME-02, ES-WORDS-04 |  | Gap | the panel's own verbs are Change and Discard, which the standard's list does not hold; Add, Remove and Save are as listed; captured |
+| Every action carries the icon of the icon table beside its word. | RS-ICON-01 |  | Gap | Add and Remove carry their icons; Save and Discard were seen with none; captured |
 | Each idea has one icon, and each icon has one idea. | RS-ICON-02 |  | Not checked | left for the owner's walk |
 | Words are in sentence case. | RS-NAME-01 |  | Meets | every label and sentence seen |
 | Every string exists in English, French and Portuguese before the screen ships. | ES-WORDS-05 |  | Meets | the three locale files hold the panel's keys; the screens were read in English only |
@@ -108,7 +108,7 @@ Not checked on every line marked walk, and the Note with what was seen.
 | The screen needs a typed permission. The menu, the route guard and the button read it. | ES-NEEDS-01 |  | Not checked | left for the owner's walk as a member |
 | A refused read is stated as a refusal in words. It is never shown as a failure. | ES-WORDS-02 |  | Meets | the tab of Acme Corporation Plc says the session does not act in it and what to do |
 | Every write carries a change reason. There is no silent write. | RS-FEEDBACK-06 |  | Gap | Save asks no reason; the removals carry a fixed rectification reason and the additions the new-record reason; captured |
-| A save goes through the shared record dialog, remove dialog or revert dialog. A screen builds no dialog of its own. | RS-WRITE-31 |  | Gap | the panel saves in place, with no dialog; accepted with the prototype on 2026-11-25, and not yet in the standard's list of exceptions |
+| A save goes through the shared record dialog, remove dialog or revert dialog. A screen builds no dialog of its own. | RS-WRITE-31 |  | Gap | the panel saves in place, with no dialog; accepted with the prototype on 2026-11-25, and not yet in the standard's list of exceptions; captured |
 | *The configuration screen* | | | | |
 | The kind is named as the standard names it: *Pricing engine configuration*, *Engine run settings*, and the rest of the table. No screen says *Pricing engines* or *Engine settings* alone. | CFG The name of each kind |  | N/A | the panel is not a configuration screen |
 | The pricing page's parameter tab is *Parameters*. No configuration screen has a *Settings* tab. | CFG The name of each kind |  | N/A | the panel is not a configuration screen |
@@ -138,7 +138,7 @@ Not checked on every line marked walk, and the Note with what was seen.
 | *Set in this configuration* keeps every held value, a filter is drawn only where the data answers it, and no filter hides a problem. | OL-FILTER-02, OL-FILTER-03, OL-FILTER-04; OLS Filters |  | N/A | the panel shows no ORE leaf |
 | A leaf with no documentation entry shows its ORE name, its value and *No documentation is held for {name}.*; a failed read of the documentation still shows every value. | OL-READ-02, OL-STATE-01; OLS Gaps and states |  | N/A | the panel shows no ORE leaf |
 | *Exceptions* | | | | |
-| A part the screen lacks is named in the standard's list of how screens conform, with the reason. | RS-EXCEPT-01 |  | Gap | the standard's list does not name the set panel or its in-place Save |
+| A part the screen lacks is named in the standard's list of how screens conform, with the reason. | RS-EXCEPT-01 |  | Gap | the standard's list does not name the set panel or its in-place Save; captured |
 | An exception changes which parts exist. It never changes how a part looks. | RS-EXCEPT-02 |  | Not checked | left for the owner's walk |
 | *Check on the running screen* | | | | |
 | Try list, page, search, open, edit with a stale version, history, and the empty, error and no-permission states. | RS-BUILD-01 |  | Meets | evidence/scenario_runner.mjs tries list, search, open, add, remove, discard, a stale editor and the refusal; the empty, error and no-permission states were not tried |
@@ -148,4 +148,4 @@ The harness marks 2 lines, 0 of them with a failure; 121 lines need the person, 
 
 Walked by the agent of the session on 2026-12-08, as the tenant administrator acting in ACME Corporation UK plc, with =evidence/scenario_runner.mjs= and its screenshots. The Person column is that walk: 9 Meets, 6 Gap, 76 N/A and 30 Not checked.
 
-Verdict: /not signed off/. No harness mark is ✗. 6 lines are a Gap and 30 are not checked, and the sign off that closes the topic is the owner's walk, which has not been made.
+Verdict: /signed off/ by the owner, marco, on 2026-12-08, after the owner's own run of the scenario. No harness mark is ✗. The 6 Gap lines stand and each is a capture: the reason nobody chose, the stale editor with no warning, and the four differences from the standard under one capture. The 30 Not checked lines keep the agent's mark; the owner stated the verdict for the sheet and did not mark the lines one by one.

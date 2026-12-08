@@ -9,8 +9,6 @@
 #+owner: marco
 #+branch: feature/test-the-approval-matrix-screens
 #+pr: 5524
-#+blocked_on: the owner's run of the scenario and walk of the sheets
-#+blocked_since: 2026-12-08
 #+created: 2026-11-25
 #+updated: 2026-11-25
 #+environment: jolly_knuth
@@ -26,11 +24,11 @@ The two screens are proved on a fresh database by a scripted scenario and by the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | DONE                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | The agent's run passed the scenario's twelve steps on a fresh database, the harness passes fifteen of fifteen, and the two sheets carry the agent's walk with six gaps each. |
-| Waiting on   | The owner's run of the scenario and the owner's walk of the two sheets. The verdict is theirs, and no sheet is signed off without it. |
-| Next         | The owner runs [[id:50D084BD-F8A5-47DC-BC74-D69180DAF4BF][Verify the approval matrix screens]], fills the Not checked lines and writes the verdict; then the task closes. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -139,13 +137,25 @@ via its "Verifies task" field.
 
 * Result
 
-Not closed. The agent's part is done and the owner's is not.
+Closed on 2026-12-08 by the owner's verdict.
 
-Done: the scenario and its runner, twelve of twelve steps on a database
-recreated and provisioned on 2026-12-08; the harness on both panels, fifteen of
-fifteen with no failure that is the screen's; the two sheets, with the run's
-marks and the agent's walk; three captures for what the walk and the run found.
+- /The scenario/. Twelve steps and a runner. The agent's run passed twelve of
+  twelve on a database recreated and provisioned on 2026-12-08. The owner ran
+  the scenario by hand on the same database and passed it.
+- /The harness/. Fifteen of fifteen on both panels, with no failure that is the
+  screen's.
+- /The sheets/. Both are signed off by the owner. The six Gap lines of each
+  stand, and each is a capture.
+- /What the owner's run found/. Reference data has no Books card, so step 4
+  could not be walked as written; the step now gives the book's address. The
+  book's panel drew one yes as a badge and one as plain text; PR 5523 draws
+  both as the badge.
 
-Open: the owner's run of the scenario and the owner's verdict on the sheets,
-which the third acceptance line and the story's fourth both require. Both
-sheets read /not signed off/ until then.
+The captures the task leaves: the reason nobody chose, the stale editor with no
+warning, the four differences from the record standard, the missing screen for
+books and portfolios, the HTTP server's abort at a stop, and the edit hook that
+calls a live exception stale. One blame report names =brave_hopper= for a red
+web test on main that the gate of PR 5523 showed.
+
+Not done: the walk as a member, the screens in French and Portuguese, and the
+Not checked lines one by one. The owner signed the sheets off with those open.

@@ -100,16 +100,24 @@ the design that produced this: "The system party is a party like any other: it s
 and publishes in the system tenant, and its sets are its own." The page gives no consumer of those
 sets.
 
-** What was not verified
+** The three reads traced after the first pass
 
-- Which reader takes the derived volatility quotes of the system tenant. Acme holds =orestudio=
-  series of its own, so a party does not need the copy of the system party. The latent surfaces
-  take their starting quotes from a volatility source, and this read was not traced.
-- Whether a browser test or a harness case opens a curve of the system tenant. A change that stops
-  the curves must look for one.
-- The three term fixings need an overnight curve of the generator. The read was not traced to show
-  that it is the curve of the generator and not one of the 38 published curves. The seed comment
-  says "the run computes it", which points to the generator.
+The first pass left three reads open. They were traced on 2026-12-08, before any change.
+
+- /The derived volatility quotes./ The derived source writes them itself. It keeps the quotes of
+  each day as the observations of a series of its own, under the system party, and it reads them
+  back to know whether a day is already held (=derived_ir_vol_adapter.cpp=, =make_store=, members
+  =ensure_series=, =points_held= and =write=). The system party needs no subscription for them.
+- /The curve of the term fixings./ A computed term fixing names the curve of the generator: its
+  =curve_code= is the member code of a curve generation config that funds the currency
+  (=feed_kind_registry.cpp=, =derived_fixing=). It reads none of the 38 published curves.
+- /A browser case on a curve of the system tenant./ One exists:
+  =ibor-beside-overnight.spec.ts= signs in as the system administrator, opens the interest rate
+  page of Calibration, and follows a projection curve into the curve analytics. The analytics
+  solve the curve when a person opens it: =curve_analytics_reader.cpp= calls
+  =curve_republish_service::compute=, which reads the quotes of the pillars of the system party
+  with =read_pillar_rates=, and reads the published set of the funding curve of a projection with
+  =read_discount_curve=. Both readers are defined in =curve_pillar_reader.cpp=.
 
 * Conclusions
 
@@ -120,14 +128,17 @@ The expectation is right for the market a party would hold, and wrong for the pu
    none.
 2. /The catalogue stays./ The feeds, the curve configurations and the surface blueprints are what a
    party copies. They are configuration and not market data.
-3. /The 38 curves have no reader./ No tenant can read them, and no service reads them. The job that
-   builds them wrote 4,332 publish rows in nine hours, which is about 11,500 rows each day, for a
-   set nobody uses.
-4. /The vendor quotes of the system party have one reader, the 38 curves./ Without the curves the
-   177 series and their routes have no reader.
+3. /The 38 curves have one reader, the Calibration screen of the system administrator./ No tenant
+   can read them. The interest rate page of Calibration lists them and opens each one in the curve
+   analytics. The job that builds them wrote 4,332 publish rows in nine hours, which is about
+   11,500 rows each day, for that one screen. The first pass of this investigation stated that
+   they had no reader, and that was wrong.
+4. /The vendor quotes of the system party have two readers, the 38 curves and the curve
+   analytics./ The analytics solve a curve from those quotes when a person opens it.
 5. /The output series of the surface blueprints hold nothing./ They are rows of the catalogue. They
    read as a market that has no surface, which is what the test saw.
-6. /The derived volatility quotes are not settled./ Their reader was not traced.
+6. /The derived volatility quotes stay./ The derived source keeps them as its own record, and no
+   subscription of the system party writes them.
 
 The system party is treated as a party like any other, and so the system tenant holds a small
 market of its own. That market is the cause of the 38 curves on Market health, and it hides the
@@ -135,17 +146,18 @@ fact that a super admin has no view of the latent market.
 
 * Recommendations
 
-- Stop the market of the system party: remove the scheduled job
-  =ores.marketdata.curve_republish=, and the subscriptions and the routes of the system party to the
-  simulated vendors. Keep the 38 configurations as the catalogue. Change the rule of the production
-  chain page that makes the system party a party like any other. The task
-  [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] holds this.
-- Keep the public fixings and the computed term fixings where they are.
-- Trace the reader of the derived volatility quotes before they move. The same task holds this.
-- Give the super admin the view of the latent market in place of Market health, which then has
-  nothing to state in the system tenant. The tasks of the latent market in the story
-  [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]]
-  hold this.
+- Decide what the Calibration screen shows before the market of the system party stops. The screen
+  is a control of the system, and today it shows the curves the system party bootstraps from
+  vendor quotes. Two ways are open. The first keeps the curves and the vendor quotes for that
+  screen, and stops only the 15 minute job, so a curve is solved when a person opens it. A
+  projection then needs another way to read its funding curve, because no set of that curve is
+  published. The second shows the latent curve of the generator on that screen, and then removes
+  the job, the subscriptions and the routes. The second way works only when the screen reads the
+  latent curve and no vendor quote, because conclusion 4 names the analytics as a reader of those
+  quotes. The task
+  [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] waits for this decision.
+- Keep the public fixings, the computed term fixings and the derived volatility quotes where they
+  are.
 
 * See also
 

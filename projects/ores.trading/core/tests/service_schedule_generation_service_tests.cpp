@@ -528,6 +528,27 @@ TEST_CASE("schedule_generation_leaves_stale_the_fixing_dates_of_a_leg_that_stops
         CHECK(header.is_stale == (header.generated_kind == "fixing_dates"));
 }
 
+TEST_CASE("schedule_generation_makes_current_the_fixing_dates_of_a_leg_that_floats_again",
+          "[service]") {
+    schedule_generation_fixture f;
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+    f.float_on(1, schedule_generation_index);
+    REQUIRE(f.run().schedules_written == 2);
+    f.float_on(1, "");
+    REQUIRE(f.run().schedules_written == 1);
+
+    f.float_on(1, schedule_generation_index);
+    const auto result = f.run();
+
+    // The dates of the stale schedule are still held, so none is written, and
+    // the schedule is current again.
+    CHECK(result.schedules_written == 2);
+    CHECK(result.dates_written == 0);
+    CHECK(f.stored_dates_of("fixing_dates").size() == 3);
+    for (const auto& header : f.stored_headers())
+        CHECK_FALSE(header.is_stale);
+}
+
 TEST_CASE("schedule_generation_retires_the_fixing_dates_a_shorter_schedule_does_not_reach",
           "[service]") {
     schedule_generation_fixture f;
@@ -538,6 +559,9 @@ TEST_CASE("schedule_generation_retires_the_fixing_dates_a_shorter_schedule_does_
     f.state(1, year{2026} / February / 16, year{2026} / August / 17, "3M");
     const auto result = f.run();
 
+    // The fixing dates and the first two period dates are held as generated.
+    // The third period date is now the last, so it loses its flag and is
+    // written.
     CHECK(result.dates_written == 1);
     CHECK(result.dates_retired == 2);
     CHECK(f.stored_dates_of("fixing_dates").size() == 2);

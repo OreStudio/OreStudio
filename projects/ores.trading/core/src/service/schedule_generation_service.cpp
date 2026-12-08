@@ -35,6 +35,7 @@
 #include <array>
 #include <chrono>
 #include <map>
+#include <optional>
 #include <set>
 #include <span>
 #include <tuple>

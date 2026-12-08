@@ -442,10 +442,11 @@ TEST_CASE("regenerate_in_use_builds_the_calendars_a_calendar_name_stands_for",
     cal_repo.write(h.context(), calendars);
 
     // One name stands for a joint calendar, with a member that is not
-    // defined; another stands for no calendar.
+    // defined and two that are blank; another stands for no calendar.
     std::vector<ores::refdata::domain::calendar_name> names(2);
     names[0].code = "Name of " + calendars[0].code;
-    names[0].calendar_expression = calendars[0].code + ", Undefined.Calendar," + calendars[1].code;
+    names[0].calendar_expression =
+        calendars[0].code + ", Undefined.Calendar, ,," + calendars[1].code + ",";
     names[1].code = "Name of nothing " + calendars[2].code;
     for (auto& name : names) {
         name.tenant_id = h.tenant_id();

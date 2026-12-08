@@ -388,7 +388,6 @@ calendar_materialisation_service::regenerate_in_use(std::optional<std::chrono::y
          repository::currency_pair_convention_calendar_repository(ctx_).read_latest())
         codes.insert(link.calendar_code);
 
-
     // A name can stand for a calendar that is not defined, such as the null
     // calendar of ORE. Such a code has nothing to build and is left out, so
     // that it does not fail the run.
@@ -399,15 +398,15 @@ calendar_materialisation_service::regenerate_in_use(std::optional<std::chrono::y
         std::string_view members{name.calendar_expression};
         while (!members.empty()) {
             const auto comma = members.find(',');
-            const auto first = members.find_first_not_of(' ');
-            auto member = first == std::string_view::npos ? std::string_view{} :
-                                                            members.substr(first, comma - first);
-            if (const auto last = member.find_last_not_of(' '); last != std::string_view::npos)
-                member = member.substr(0, last + 1);
-            if (const auto found = defined.find(std::string{member}); found != defined.end())
-                codes.insert(*found);
+            auto member = members.substr(0, comma);
             members =
                 comma == std::string_view::npos ? std::string_view{} : members.substr(comma + 1);
+            const auto first = member.find_first_not_of(' ');
+            if (first == std::string_view::npos)
+                continue;
+            member = member.substr(first, member.find_last_not_of(' ') - first + 1);
+            if (const auto found = defined.find(std::string{member}); found != defined.end())
+                codes.insert(*found);
         }
     }
 

@@ -47,7 +47,10 @@ export interface BusinessDayCalendar {
  *
  * An expression is one calendar code, or several joined by commas. A day of
  * a join is a business day when it is one in every member. The code
- * NullCalendar names the calendar that never closes.
+ * NullCalendar names the calendar that never closes; alone, it answers over
+ * the years 1900 to 2199, which is about 1,700 words.
+ *
+ * A request holds at most 1,000 expressions.
  *
  * The answer of one expression does not depend on the others: an expression
  * that cannot be resolved is answered as such, and the rest are still

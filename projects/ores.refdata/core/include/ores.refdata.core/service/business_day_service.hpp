@@ -23,6 +23,7 @@
 #include "ores.refdata.api/domain/calendar_date.hpp"
 #include "ores.refdata.api/messaging/business_day_protocol.hpp"
 #include "ores.refdata.core/export.hpp"
+#include <cstddef>
 #include <functional>
 #include <span>
 #include <string>
@@ -34,6 +35,9 @@ namespace ores::refdata::service {
 /// The code of the calendar that never closes, as ORE names it.
 inline constexpr std::string_view null_calendar_code = "NullCalendar";
 
+/// The most expressions one request may hold.
+inline constexpr std::size_t max_business_day_expressions = 1000;
+
 /**
  * @brief Answers the business days of calendar expressions as one bit per
  * day, for a caller that computes dates in bulk.
@@ -43,8 +47,8 @@ inline constexpr std::string_view null_calendar_code = "NullCalendar";
  * is read once for the whole request, whatever the count of expressions
  * that name it.
  *
- * An expression is one calendar code, or several joined by commas; a space
- * around a code is not part of it. A join answers over the days all of its
+ * An expression is one calendar code, or several joined by commas; white
+ * space around a code is not part of it. A join answers over the days all of its
  * members hold, and a day is a business day when it is one in every member.
  * @c null_calendar_code closes no day and narrows no horizon; alone, it
  * answers over the years 1900 to 2199.
@@ -68,6 +72,9 @@ public:
     explicit business_day_service(day_source days);
 
     /// One answer per expression, in the order given.
+    ///
+    /// @throws std::invalid_argument if there are more expressions than
+    /// @c max_business_day_expressions.
     [[nodiscard]] std::vector<messaging::business_day_calendar>
     business_days(std::span<const std::string> expressions) const;
 

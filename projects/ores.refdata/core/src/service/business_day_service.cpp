@@ -26,7 +26,11 @@
 #include <cstdint>
 #include <expected>
 #include <map>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace ores::refdata::service {
 
@@ -78,10 +82,11 @@ read_result read_calendar(const business_day_service::day_source& days, const st
 }
 
 std::string_view trimmed(std::string_view text) {
-    const auto first = text.find_first_not_of(' ');
+    constexpr std::string_view white_space = " \t\r\n";
+    const auto first = text.find_first_not_of(white_space);
     if (first == std::string_view::npos)
         return {};
-    return text.substr(first, text.find_last_not_of(' ') - first + 1);
+    return text.substr(first, text.find_last_not_of(white_space) - first + 1);
 }
 
 /// The member codes of an expression, in its order.
@@ -108,6 +113,12 @@ business_day_service::business_day_service(day_source days)
 
 std::vector<messaging::business_day_calendar>
 business_day_service::business_days(std::span<const std::string> expressions) const {
+    if (expressions.size() > max_business_day_expressions)
+        throw std::invalid_argument("A request for business days holds " +
+                                    std::to_string(expressions.size()) +
+                                    " expressions; the most it may hold is " +
+                                    std::to_string(max_business_day_expressions));
+
     std::map<std::string, read_result, std::less<>> calendars;
 
     std::vector<messaging::business_day_calendar> answers;

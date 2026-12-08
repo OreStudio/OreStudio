@@ -154,6 +154,12 @@ via its "Verifies task" field.
 | 12 | PR 5505: linear scan of calendar codes | schedule_rule_mapping.cpp | Declined | A batch holds few distinct calendars; the scan reads a small contiguous vector. |
 | 13 | PR 5505: public columns on the batch | schedule_rule_mapping.hpp | Declined | The runner reads the columns; one function fills them. |
 | 14 | PR 5505: missing includes | schedule_rule_mapping.cpp | Accepted | Added. |
+| 15 | PR 5508: no cap on the size of a request | business_day_service.cpp | Accepted | At most 1,000 expressions; a test pins the cap. |
+| 16 | PR 5508: only spaces are trimmed | business_day_service.cpp | Accepted | All white space around a code is trimmed. |
+| 17 | PR 5508: one test per bit over the members | business_day_service.cpp | Declined | An expression joins two or three calendars; no cost was measured. |
+| 18 | PR 5508: the text of an exception reaches the client | business_day_handler.cpp | Declined | The sibling handlers of refdata reply the same way; a change belongs to all of them. |
+| 19 | PR 5508: handler and day read not tested | refdata core tests | Accepted, next PR | The runner is the first caller over the bus. |
+| 20 | PR 5508: state the size of a NullCalendar answer | business_day_messages model | Accepted | The request comment states the years and the word count. |
 |   |                 |      |          |       |
 
 * Result

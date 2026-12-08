@@ -22,6 +22,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <map>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -194,13 +195,25 @@ TEST_CASE("business_days_refuses_a_join_whose_members_share_no_day", "[service]"
 
 TEST_CASE("business_days_reads_a_calendar_once_for_the_request", "[service]") {
     business_day_fixture fixture;
-    const std::array<std::string, 4> expressions{"EUR", "EUR,USD", " EUR ", "UK"};
+    const std::array<std::string, 4> expressions{"EUR", "EUR,\tUSD", " EUR ", "UK"};
 
     const auto answers = fixture.service().business_days(expressions);
 
     REQUIRE(answers.size() == 4);
+    CHECK(answers[1].resolved);
     CHECK(answers[2].resolved);
     CHECK(fixture.reads.at("EUR") == 1);
     CHECK(fixture.reads.at("USD") == 1);
     CHECK(fixture.reads.at("UK") == 1);
+}
+
+TEST_CASE("business_days_refuses_a_request_of_too_many_expressions", "[service]") {
+    business_day_fixture fixture;
+    const std::vector<std::string> at_the_cap(ores::refdata::service::max_business_day_expressions,
+                                              "EUR");
+    auto past_the_cap = at_the_cap;
+    past_the_cap.emplace_back("EUR");
+
+    CHECK(fixture.service().business_days(at_the_cap).size() == at_the_cap.size());
+    CHECK_THROWS_AS(fixture.service().business_days(past_the_cap), std::invalid_argument);
 }

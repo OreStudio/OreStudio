@@ -8,7 +8,7 @@
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/port-the-schedule-operations-rates-and-fx-legs-use
-#+pr:
+#+pr: 5548
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -125,7 +125,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5548][#5548]] | [analytics] Port schedules from dates, truncation and Wednesday rules |
 
 * Review
 

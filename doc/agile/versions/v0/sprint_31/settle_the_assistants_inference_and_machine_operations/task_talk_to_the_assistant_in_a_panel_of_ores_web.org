@@ -8,7 +8,7 @@
 #+filetags: :agent:llm:web:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
 #+owner: marco
 #+branch: feature/talk-to-the-assistant-in-a-panel-of-ores-web
-#+pr:
+#+pr: 5513
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5513][#5513]] | [ores.web] Talk to the assistant in a panel |
 
 * Review
 

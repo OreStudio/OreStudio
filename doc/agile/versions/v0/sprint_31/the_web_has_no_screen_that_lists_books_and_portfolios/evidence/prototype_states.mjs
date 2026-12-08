@@ -6,6 +6,7 @@ const page0 = 'file://' + path.join(repo, 'doc/prototypes/books/books-and-portfo
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
 const errors = [];
+let targets = 0;
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await page.goto(page0);
@@ -18,6 +19,11 @@ for (const s of states) {
     const dialog = await page.locator('.dialog h2').count() ? await page.locator('.dialog h2').innerText() : '';
     console.log(`${s} | on=${on} | h1=${h} | dialog=${dialog} | rows=${await page.locator('tbody tr').count()}`);
     await page.screenshot({ path: path.join(out, `${s}.png`), fullPage: true });
+    const links = await page.locator('a[href^="?state="], [data-go]').evaluateAll((els) =>
+        els.map((el) => el.dataset.go ?? new URLSearchParams(el.getAttribute('href').slice(1)).get('state')),
+    );
+    for (const target of links) if (!states.includes(target)) errors.push(`${s} links to ${target}, which the rail does not hold`);
+    targets += links.length;
 }
-console.log(`${states.length} states; errors: ${errors.length}`, errors);
+console.log(`${states.length} states; ${targets} link targets, all in the rail unless listed; errors: ${errors.length}`, errors);
 await browser.close();

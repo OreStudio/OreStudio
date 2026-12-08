@@ -45,7 +45,7 @@ function current() {
     return stateOrder.includes(requested) ? requested : 'books';
 }
 
-const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const go = (state, text, cls = 'link') => `<a class="${cls}" href="?state=${state}">${esc(text)}</a>`;
 const dash = '<span class="tag off">—</span>';
 
@@ -247,7 +247,7 @@ function bookDialog(state) {
     const stale = state === 'book-edit-stale';
     const title = adding ? 'Add book' : `Edit ${BOOK.name}`;
     const status = refused ? 'Closed' : BOOK.status;
-    return `<div class="veil"><div class="dialog">
+    return `<div class="veil"><div class="dialog" role="dialog" aria-modal="true">
       <h2>${title}</h2>
       <p class="loaded">${adding ? 'A new book of ' + PARTY : 'Loaded at 10:42 · version ' + BOOK.version}</p>
       ${stale ? `<div class="notice warn"><b>This book changed while the dialog was open.</b> amina.okafor saved version 8 at 10:44: cost centre CC-412 → CC-415. Your save was refused. <button data-go="book-edit">Take the new values</button> <button class="ghost">Keep my edit</button></div>` : ''}
@@ -272,7 +272,7 @@ function bookDialog(state) {
 }
 
 function portfolioDialog(adding) {
-    return `<div class="veil"><div class="dialog">
+    return `<div class="veil"><div class="dialog" role="dialog" aria-modal="true">
       <h2>${adding ? 'Add portfolio' : 'Edit ' + PORTFOLIO.name}</h2>
       <p class="loaded">${adding ? 'A new portfolio of ' + PARTY : 'Loaded at 10:42 · version ' + PORTFOLIO.version}</p>
       <div class="form">

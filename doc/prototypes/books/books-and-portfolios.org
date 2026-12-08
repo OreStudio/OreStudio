@@ -123,6 +123,13 @@ standard must name if the owner accepts it (RS-EXCEPT-01).
   the Acme tenant's; nothing else is read from it.
 - No control writes. A row, a tab and a link move between the states, and
   /Save/ and /Add/ add a line that says nothing is written.
+- Every link to a book opens the one sample book, Cable Options, and every
+  link to a portfolio opens the one sample portfolio, FX Options. So a row of
+  another name, the parent's link and a child's link all open the sample.
+- The item of the /Workflows/ menu closes the menu. The walk is not drawn
+  here; its own prototype draws it.
+- In =book-edit-stale=, /Keep my edit/ does nothing and /Take the new values/
+  opens the dialog as it was. The state draws the notice and not what follows.
 - The search does not search and the sort does not sort. The state
   =books-search= draws a filtered list by hand, and marks it: the book list has
   no filter for a name or a status yet. The /Portfolio/ column's heading is

@@ -17,4 +17,4 @@ portfolio-portfolios | on=portfolio-portfolios | h1=FX Options | dialog= | rows=
 portfolio-history | on=portfolio-history | h1=FX Options | dialog= | rows=0
 portfolio-edit | on=portfolio-edit | h1=FX Options | dialog=Edit FX Options | rows=0
 portfolio-add | on=portfolio-add | h1=Portfolios | dialog=Add portfolio | rows=5
-19 states; errors: 0 []
+19 states; 559 link targets, all in the rail unless listed; errors: 0 []

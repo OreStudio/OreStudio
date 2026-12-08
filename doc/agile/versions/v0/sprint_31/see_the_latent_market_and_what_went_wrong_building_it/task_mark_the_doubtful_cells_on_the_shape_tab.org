@@ -94,7 +94,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The comment of LineChart now sits on ChartMark | LineChart.tsx | Accept | Interface moved above the comment block. |
+| 2 | The ring sits on the newest set with a point | LineChart.tsx | Decline | Stated in the comment; it matches the table, which shows the newest set. |
+| 3 | A row name with a slash could match a longer cell | cellMarks.tsx | Decline | A row is an expiry tenor and holds no slash; the test covers 1M against 10M/ATM. |
+| 4 | Check that the series address is encoded | PublishedPointsTab.tsx | Decline | fixingSeriesPath encodes the address with encodeURIComponent. |
+| 5 | Surface marks have unit tests only | - | Decline | Recorded limit; no amber surface with a named cell is in the live data. |
 
 * Result
 

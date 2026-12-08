@@ -68,6 +68,13 @@ function scale(value: number, low: number, high: number, from: number, to: numbe
     return high === low ? (from + to) / 2 : from + ((value - low) / (high - low)) * (to - from);
 }
 
+/** One point a chart rings: its place on the x axis, the colour and what it says. */
+export interface ChartMark {
+    readonly at: number;
+    readonly colour: string;
+    readonly title: string;
+}
+
 /**
  * Lines drawn over one shared x range, with the low and high values on the
  * y axis and the first and last x labels under it. Every series has as many
@@ -76,13 +83,6 @@ function scale(value: number, low: number, high: number, from: number, to: numbe
  * A price chart puts the values on the right, as a trading screen does, and
  * draws a grid of labelled levels across it with the middle x label too.
  */
-/** One point a chart rings: its place on the x axis, the colour and what it says. */
-export interface ChartMark {
-    readonly at: number;
-    readonly colour: string;
-    readonly title: string;
-}
-
 export function LineChart({
     series,
     xs,

@@ -176,6 +176,7 @@
 #include "ores.refdata.service/messaging/fra_convention_event_registrar.hpp"
 #include "ores.refdata.service/messaging/future_convention_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_option_convention_event_registrar.hpp"
+#include "ores.refdata.service/messaging/fx_forward_blueprint_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_vol_surface_blueprint_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_vol_surface_pillar_event_registrar.hpp"
 #include "ores.refdata.service/messaging/fx_vol_surface_pillar_source_event_registrar.hpp"
@@ -505,6 +506,7 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
     subs.push_back(register_ir_vol_surface_blueprint_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_ir_curve_bootstrap_pillar_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_fx_vol_surface_blueprint_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_fx_forward_blueprint_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_fx_vol_surface_pillar_event_mapping(event_source, event_bus, nats));
     subs.push_back(
         register_fx_vol_surface_pillar_source_event_mapping(event_source, event_bus, nats));

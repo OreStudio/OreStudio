@@ -1,0 +1,240 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ores.sql.schema.domain_entity_artefact_create.enabled: true
+:ID: 8D54CEAC-044F-48F4-95C2-8DFDBD1B4414
+:END:
+#+title: ores.refdata.fx_forward_blueprint
+#+description: Codegen entity model for the refdata fx_forward_blueprint table; the recipe (pair and method) a party's FX forward set of one currency pair is built by.
+#+type: ores.codegen.entity
+#+component: refdata
+#+filetags: :model:entity:refdata:
+#+entity_singular: fx_forward_blueprint
+#+entity_plural: fx_forward_blueprints
+#+entity_title: FX Forward Blueprint
+#+brief: The recipe a party's FX forward set of one currency pair is built by -- the pair and the method.
+#+created: 2026-12-08
+#+updated: 2026-12-08
+
+Records that a party holds the FX forward set of one currency pair, and *how* the
+set is built, as a named, inspectable recipe: the forward set's counterpart of the
+FX volatility surface blueprint and of the IR curve bootstrap config. See
+[[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][covered interest parity]] for the
+construction the blueprint records.
+
+A currency pair and its convention are reference data every party shares, so the
+pair alone does not say which forward sets a party wants. The blueprint is that
+statement. A party's forward sets are the pairs its blueprints name: a pair with no
+blueprint is not a subject of the party, is never built for it, and is in no report
+of it. A pair with a blueprint and no set in use is a failure the party is told of.
+
+The blueprint names no quote source. The build reads the party's delivered spot of
+the pair and the party's published funding curve of each currency, and each of
+those is found by the pair and not by a reference the blueprint holds.
+
+=method= is a small, fixed vocabulary intrinsic to the record, held by a check
+constraint, as the surface blueprint's =smile_model= is.
+
+* Uniqueness
+
+A party holds one active blueprint for a pair: the party and the two currencies are
+the natural key. The name is unique per tenant and per party among the active rows,
+by the declared =party_name= index, as for the surface blueprint.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     refdata
+:profile:       uuid-surrogate-lookup
+:has_tenant_id: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID uniquely identifying this blueprint.
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:END:
+
+Owning party (legal entity) this blueprint belongs to. Set server-side from the
+authenticated session, enforced by RLS.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** name
+:PROPERTIES:
+:type:       text
+:cpp_type:   std::string
+:nullable:   false
+:sortable:   true
+:searchable: true
+:END:
+
+The record's display name, as a person writes it, such as =EURUSD_CIP=. Typed by
+the caller and never derived. Unique per tenant and per party among the active rows.
+
+#+begin_src cpp :name generator
+std::string("EURUSD_CIP")
+#+end_src
+
+** base_currency_code
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:nullable:    false
+:natural_key: true
+:filterable:  true
+:END:
+
+The pair's base currency.
+
+#+begin_src cpp :name generator
+std::string("EUR")
+#+end_src
+
+** quote_currency_code
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:nullable:    false
+:natural_key: true
+:filterable:  true
+:END:
+
+The pair's quote currency.
+
+#+begin_src cpp :name generator
+std::string("USD")
+#+end_src
+
+** method
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The method the set is built by: =covered_interest_parity=, the forward rate the spot
+and the two funding curves imply.
+
+#+begin_src cpp :name generator
+std::string("covered_interest_parity")
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_fx_forward_blueprints_tbl
+:rls_tenant_isolation: true
+:rls_party_isolation: true
+:END:
+
+** Checks
+
+| expression                                    |
+|-----------------------------------------------|
+| "name" <> ''                                  |
+| "base_currency_code" <> "quote_currency_code" |
+| "method" in ('covered_interest_parity')       |
+
+** Indexes
+
+| name       | columns                    | unique | current_only | where_extra |
+|------------+----------------------------+--------+--------------+-------------|
+| party_name | tenant_id, party_id, name  | true   | true         |             |
+
+* Insert trigger
+** Validations
+
+| column              | validation_function              |
+|---------------------+----------------------------------|
+| base_currency_code  | ores_refdata_validate_currency_fn |
+| quote_currency_code | ores_refdata_validate_currency_fn |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: blueprint
+:entity_plural_short:   blueprints
+:entity_singular_words: FX forward blueprint
+:entity_plural_words:   FX forward blueprints
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: b
+:END:
+
+** Custom repository methods
+
+** Presentation
+:PROPERTIES:
+:domain_include:          ores.refdata.api/domain/fx_forward_blueprint.hpp
+:domain_class:            refdata::domain::fx_forward_blueprint
+:protocol_include:        ores.refdata.api/messaging/fx_forward_blueprint_protocol.hpp
+:collection_name:         fx_forward_blueprints
+:key_field:                id
+:has_uuid_primary_key:    true
+:has_pagination:          true
+:has_export_macro:        true
+:save_request_item_field: data
+:END:
+
+*** Detail fields
+
+| field               | label          | widget                | type      | is_key | is_required | placeholder |
+|---------------------+----------------+-----------------------+-----------+--------+-------------+-------------|
+| id                  | Id             | idEdit                | line_edit | true   | true        |             |
+| name                | Name           | nameEdit              | line_edit |        | true        |             |
+| base_currency_code  | Base Currency  | baseCurrencyCodeEdit  | line_edit |        | true        |             |
+| quote_currency_code | Quote Currency | quoteCurrencyCodeEdit | line_edit |        | true        |             |
+| method              | Method         | methodEdit            | line_edit |        | true        |             |
+
+*** Columns
+
+| enum_name         | field               | header  | type   | width | is_badge | badge_key |
+|-------------------+---------------------+---------+--------+-------+----------+-----------|
+| Name              | name                | Name    | string | auto  |          |           |
+| BaseCurrencyCode  | base_currency_code  | Base    | string | 70    |          |           |
+| QuoteCurrencyCode | quote_currency_code | Quote   | string | 70    |          |           |
+| Method            | method              | Method  | string | 160   |          |           |
+| Version           | version             | Version | int    | 70    |          |           |
+
+* See also
+
+- [[id:4E6A70AD-E26F-49DF-B15F-EC01986F8FB6][FX Volatility Surface Blueprint]] -- the surface's recipe this mirrors, which reads the pair's forward set.
+- [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][IR Curve Bootstrap Config]] -- the curve's recipe, whose published curves the forward set reads.
+- [[id:D774690E-B214-42B0-94FC-B636C49F6F37][ores.refdata]] -- component group overview.

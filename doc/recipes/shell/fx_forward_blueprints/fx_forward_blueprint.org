@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: 634014A8-AA7C-5232-A68B-2F5F70E86675
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the fx_forward_blueprints commands from the shell?
+#+description: Every command the fx_forward_blueprints submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:fx_forward_blueprints:
+
+This file documents the fx_forward_blueprints resource at the shell, one section per command. Every command is a subcommand of =fx_forward_blueprints=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 43A4163F-FCA8-5154-B2D5-30FAD2BF528D
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.list=.
+
+#+name: fx_forward_blueprints-list
+#+begin_src ores-shell :tangle fx_forward_blueprints-list.ores :exports none
+fx_forward_blueprints list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: EF8F909D-FCC9-5EB8-BA39-DFB9F57B2028
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints get <id>
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.get=.
+
+#+name: fx_forward_blueprints-get
+#+begin_src ores-shell :tangle fx_forward_blueprints-get.ores :exports none
+fx_forward_blueprints get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 7FF83345-F80A-56A8-91FE-BEA81B7DC628
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints get-many <id>
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.get_many=.
+
+#+name: fx_forward_blueprints-get-many
+#+begin_src ores-shell :tangle fx_forward_blueprints-get-many.ores :exports none
+fx_forward_blueprints get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 7FA860CC-F85C-5814-85AF-427D37F14052
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints add <party_id> <base_currency_code> <quote_currency_code> <name> <method> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.put=.
+
+#+name: fx_forward_blueprints-add
+#+begin_src ores-shell :tangle fx_forward_blueprints-add.ores :exports none
+fx_forward_blueprints add 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 879683BF-70D8-53E6-B974-F8DBDE7233AF
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints set <id> <party_id> <base_currency_code> <quote_currency_code> <name> <method> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.put=.
+
+#+name: fx_forward_blueprints-set
+#+begin_src ores-shell :tangle fx_forward_blueprints-set.ores :exports none
+fx_forward_blueprints set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 047E0D88-569D-5585-A17D-3018DBCFE041
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints put-many --count <n> <id> <party_id> <base_currency_code> <quote_currency_code> <name> <method> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.put_many=.
+
+#+name: fx_forward_blueprints-put-many
+#+begin_src ores-shell :tangle fx_forward_blueprints-put-many.ores :exports none
+fx_forward_blueprints put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: F03074C6-F073-561E-B0FF-0CE89C81ADBA
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.delete=.
+
+#+name: fx_forward_blueprints-delete
+#+begin_src ores-shell :tangle fx_forward_blueprints-delete.ores :exports none
+fx_forward_blueprints delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 376B62D5-8641-5231-B547-B22BDA48C72E
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints.delete_many=.
+
+#+name: fx_forward_blueprints-delete-many
+#+begin_src ores-shell :tangle fx_forward_blueprints-delete-many.ores :exports none
+fx_forward_blueprints delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 92B88304-284E-52C7-B653-1B086807B653
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints_versions.list=.
+
+#+name: fx_forward_blueprints-versions
+#+begin_src ores-shell :tangle fx_forward_blueprints-versions.ores :exports none
+fx_forward_blueprints versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 21E86AD9-4728-5343-8D12-6AA610BA7C28
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+fx_forward_blueprints version <id> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.fx_forward_blueprints_versions.get=.
+
+#+name: fx_forward_blueprints-version
+#+begin_src ores-shell :tangle fx_forward_blueprints-version.ores :exports none
+fx_forward_blueprints version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

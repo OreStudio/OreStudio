@@ -436,6 +436,8 @@
 \ir ./refdata_fx_vol_surface_pillars_drop.sql
 \ir ./refdata_fx_vol_surface_blueprints_notify_trigger_drop.sql
 \ir ./refdata_fx_vol_surface_blueprints_drop.sql
+\ir ./refdata_fx_forward_blueprints_notify_trigger_drop.sql
+\ir ./refdata_fx_forward_blueprints_drop.sql
 
 -- IR curve bootstrap recipe: pillars before config (which they FK to).
 \ir ./refdata_ir_curve_bootstrap_pillars_notify_trigger_drop.sql

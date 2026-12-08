@@ -302,6 +302,7 @@
 \ir ./dq_fx_vol_surface_blueprints_artefact_create.sql
 \ir ./dq_fx_vol_surface_pillars_artefact_create.sql
 \ir ./dq_fx_vol_surface_pillar_sources_artefact_create.sql
+\ir ./dq_fx_forward_blueprints_artefact_create.sql
 \ir ./dq_base_correlation_configs_artefact_create.sql
 \ir ./dq_curve_correlation_configs_artefact_create.sql
 \ir ./dq_curve_report_configurations_artefact_create.sql

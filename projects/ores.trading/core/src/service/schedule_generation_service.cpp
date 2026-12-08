@@ -121,16 +121,23 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
         requested.push_back(boost::uuids::to_string(id));
 
     // A leg is held by its party and a schedule by the tenant. The run keeps
-    // to the trades whose legs the caller can read, so that it does not
-    // generate for a trade of another party.
+    // to the legs the caller can read, so that it does not generate for a leg
+    // of another party.
     const auto swap_legs =
         repository::swap_leg_repository().read_by_instruments_batch(ctx_, requested);
-    std::set<std::string> readable;
-    for (const auto& leg : swap_legs)
-        readable.insert(boost::uuids::to_string(leg.identity.trade_id));
-    const std::vector<std::string> ids(readable.begin(), readable.end());
+    std::set<leg_key> readable;
+    std::set<std::string> readable_trades;
+    for (const auto& leg : swap_legs) {
+        readable.emplace(
+            leg.identity.trade_id, std::string{swap_owner_role}, leg.identity.leg_number);
+        readable_trades.insert(boost::uuids::to_string(leg.identity.trade_id));
+    }
+    const std::vector<std::string> ids(readable_trades.begin(), readable_trades.end());
 
     auto schedules = repository::read_schedules_by_trade_ids(ctx_, ids);
+    std::erase_if(schedules, [&readable](const domain::instrument_schedule& schedule) {
+        return !readable.contains(leg_of(schedule));
+    });
 
     // The swap legs that state a period schedule, and those that state their
     // fixing days themselves, with whether they state them by rule.

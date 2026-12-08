@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: B926BEEB-3F62-4A16-BEDE-6AB031BA9684
 :END:
-#+title: The set panel differs from the record standard in four ways …
+#+title: The set panel differs from the record standard in four ways
 #+description: The in-place editor of a product set uses two verbs the standard does not list, draws two actions with no icon, saves through no shared dialog, and is not in the standard's list of exceptions.
 #+type: capture
 #+level: cross

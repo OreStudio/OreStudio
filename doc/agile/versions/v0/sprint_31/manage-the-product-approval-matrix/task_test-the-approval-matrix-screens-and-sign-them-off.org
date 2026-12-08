@@ -135,6 +135,10 @@ via its "Verifies task" field.
 | 9 | PR 5523. A render test that both cells hold the same badge would stop a regression. | =projects/ores.web/packages/web/src/refdata/ProductSetPanel.tsx= | Decline | The reviewer marked it optional. Such a test asserts the markup of two cells and no behaviour, and the panel has no test file to add it to. |
 | 10 | PR 5523. Step 4's address is tied to the seed data and to a port; say so. | scenario | Accept | The step says where the port and the id come from, and how to read the id on another database. |
 | 11 | PR 5523. =#+pr:= changed from 5504 to 5523; check tooling that reads it. | task | Decline | =compass pr create= wrote the header and the row, and the PRs table holds both. |
+| 12 | PR 5525. The new capture's title ends with an ellipsis. | capture | Accept | =compass capture= cut the title; it is written in full. |
+| 13 | PR 5525. Say on each sheet that the sign off covers the Not checked lines as a whole. | sheets | Decline | Each verdict line says it: the lines keep the agent's mark, and the owner stated the verdict for the sheet. |
+| 14 | PR 5525. The walk as a member and in French and Portuguese has no capture. | task | Accept | Filed as a capture and named in the Result. |
+| 15 | PR 5525. Confirm the blame report exists and links to the task. | task | Accept | It exists, merged by PR 5524, and the Result gives its path. The report names the finding environment and not a task, which is the report's shape. |
 
 * Result
 
@@ -156,7 +160,10 @@ The captures the task leaves: the reason nobody chose, the stale editor with no
 warning, the four differences from the record standard, the missing screen for
 books and portfolios, the HTTP server's abort at a stop, and the edit hook that
 calls a live exception stale. One blame report names =brave_hopper= for a red
-web test on main that the gate of PR 5523 showed.
+web test on main that the gate of PR 5523 showed:
+=doc/agile/versions/v0/sprint_31/blame/a-private-instant-reader-in-the-assistant-panel/blame_report.org=.
 
 Not done: the walk as a member, the screens in French and Portuguese, and the
 Not checked lines one by one. The owner signed the sheets off with those open.
+The first two are the capture /The approval panels were not walked as a member
+or in two languages/.

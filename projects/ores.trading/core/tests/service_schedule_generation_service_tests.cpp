@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -116,8 +117,12 @@ struct schedule_generation_fixture final {
     schedule_generation_calendars calendars;
     schedule_generation_indexes indexes;
 
-    /// Makes a leg a floating leg on an index, or replaces it.
+    std::set<int> legs;
+
+    /// Makes a leg a floating leg on an index, or replaces it. An empty index
+    /// makes a fixed leg.
     void float_on(int leg, const std::string& index, std::optional<int> fixing_days = {}) {
+        legs.insert(leg);
         auto gen = ores::testing::make_generation_context(h);
         auto row = ores::trading::generators::generate_synthetic_swap_leg(gen);
         row.identity.trade_id = trade_id;
@@ -168,6 +173,8 @@ struct schedule_generation_fixture final {
                const std::string& tenor,
                int sequence_number = 1,
                const std::string& kind = "rules") {
+        if (!legs.contains(leg))
+            float_on(leg, "");
         instrument_schedule_repository().write(
             ctx,
             stated(leg, start, end, tenor, sequence_number, kind),
@@ -176,6 +183,13 @@ struct schedule_generation_fixture final {
 
     [[nodiscard]] auto run() const {
         return schedule_generation_service(ctx, calendars, indexes).generate({trade_id}, "");
+    }
+
+    /// A run by a caller of another party.
+    [[nodiscard]] auto run_as_another_party() {
+        const auto other = boost::uuids::random_generator()();
+        const auto as_other = h.context().with_party(h.tenant_id(), other, {other}, h.db_user());
+        return schedule_generation_service(as_other, calendars, indexes).generate({trade_id}, "");
     }
 
     [[nodiscard]] auto stored_dates() const {
@@ -502,4 +516,18 @@ TEST_CASE("schedule_generation_retires_the_fixing_dates_a_shorter_schedule_does_
     CHECK(result.dates_written == 5);
     CHECK(result.dates_retired == 2);
     CHECK(f.stored_dates_of("fixing_dates").size() == 2);
+}
+
+TEST_CASE("schedule_generation_leaves_out_a_trade_of_another_party", "[service]") {
+    schedule_generation_fixture f;
+    f.float_on(1, schedule_generation_index);
+    f.state(1, year{2026} / February / 16, year{2026} / November / 16, "3M");
+
+    const auto result = f.run_as_another_party();
+
+    CHECK(result.schedules_written == 0);
+    CHECK(result.dates_written == 0);
+    CHECK(result.refusals.empty());
+    CHECK(f.stored_headers().empty());
+    CHECK(f.stored_dates().empty());
 }

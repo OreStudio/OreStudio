@@ -115,10 +115,20 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
     using std::chrono::sys_days;
     schedule_generation_result result;
 
-    std::vector<std::string> ids;
-    ids.reserve(trade_ids.size());
+    std::vector<std::string> requested;
+    requested.reserve(trade_ids.size());
     for (const auto& id : trade_ids)
-        ids.push_back(boost::uuids::to_string(id));
+        requested.push_back(boost::uuids::to_string(id));
+
+    // A leg is held by its party and a schedule by the tenant. The run keeps
+    // to the trades whose legs the caller can read, so that it does not
+    // generate for a trade of another party.
+    const auto swap_legs =
+        repository::swap_leg_repository().read_by_instruments_batch(ctx_, requested);
+    std::set<std::string> readable;
+    for (const auto& leg : swap_legs)
+        readable.insert(boost::uuids::to_string(leg.identity.trade_id));
+    const std::vector<std::string> ids(readable.begin(), readable.end());
 
     auto schedules = repository::read_schedules_by_trade_ids(ctx_, ids);
 
@@ -145,7 +155,6 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
 
     // The floating leg of each generated schedule, when the leg states no
     // fixing days of its own.
-    const auto swap_legs = repository::swap_leg_repository().read_by_instruments_batch(ctx_, ids);
     std::map<leg_key, const domain::swap_leg*> floating_legs;
     for (const auto& leg : swap_legs) {
         if (!leg.floating_index_code.empty())

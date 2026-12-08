@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/read-the-state-and-the-checks-of-the-latent-market
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ One read of the generator answers every latent object with its state, its values
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -43,9 +43,41 @@ One read of the generator answers every latent object with its state, its values
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The latent values belong to the thread that ticks the feeds, so a read cannot
+take them from the market board. Each feed states them instead.
+
+1. *The rules.* =latent_checks= in =ores.synthetic.api= holds one pure function
+   for each check: =inputs_check=, =range_check=, =motion_check=, =shape_check=
+   (calendar and butterfly), =views_check= and =distance_check=.
+   =latent_checks_of= selects the checks of a kind, and =worst_of= gives the
+   health of an object.
+2. *The samples.* A feed states a =latent_sample= to a =latent_watch= from its
+   own tick: a spot its price, a curve its pillar rates, a surface its ATM
+   volatilities, its arbitrage faults and its views. A surface that refuses a
+   tick states the reason. A derived source states what each refresh left out,
+   or why the refresh failed. The watch reaches a feed through
+   =feed_build_context=, as the journal does.
+3. *The memory.* =latent_monitor= in the service is the watch. It takes one
+   sample of an object every ten seconds, grades it, and keeps each change of
+   a grade for one hour. It forgets an object that states nothing for one
+   hour. Nothing is stored.
+4. *The read.* The operation =synthetic.v1.ops.get_latent_market= answers the
+   objects of the monitor, with the state from the running set of the fleet.
+   The inputs are graded again at the instant of the read, so an object that
+   went silent reads as stale. The route =GET /api/synthetic/latent-market=
+   passes the read to the web, in the HTTP server and in the BFF.
+
+Three choices came from a probe of the running generator.
+
+- A feed states its own limit of silence: five of its mean intervals, and no
+  less than two minutes. A fixed limit graded a slow surface amber with no
+  fault.
+- The distance of a view is compared with what the noise profile of the view
+  allows: its bias, an outlier, half a quote step and four deviations of its
+  noise. A fixed limit graded a view amber for an outlier its profile asks for.
+  A point that repeats the value before has no part in the distance.
+- A view is named by the identifier of its contributor, because the random
+  stream of a view is keyed by it. The screen resolves the name.
 
 * Measurements
 
@@ -59,9 +91,28 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Generator api tests | 11212 assertions in 1192 test cases, all pass | =./compass.sh build test_ores.synthetic.api.tests -j6= | e6ac43bb23 |
+| Generator service tests | 1004 assertions in 147 test cases, all pass | =./compass.sh build test_ores.synthetic.service.tests -j6= | e6ac43bb23 |
+| HTTP route tests of the generator | 4325 assertions in 176 test cases, all pass | =./compass.sh build test_ores.http.synthetic.tests -j6= | e6ac43bb23 |
+| BFF tests of the generator | 100 of 100 pass | =npx vitest run src/synthetic.test.ts= in =packages/bff= | e6ac43bb23 |
+| Harness spec against the running generator | 2 of 2 pass | =npm run harness -- -- latent-market.spec.ts= in =projects/ores.web= | e6ac43bb23 |
+| Latent objects the read answers, about five minutes after a start | 94: 37 spots, 43 curves, 14 surfaces with 56 views, all running and green | =GET /api/synthetic/latent-market= as the Acme administrator | e6ac43bb23 |
+| Codegen drift | 0 to write | =./compass.sh diff= | e6ac43bb23 |
 
 * Notes
+
+- The feeds of the generator start in steps. A read soon after a start answers
+  fewer objects than a later read, and the count of each kind grows for some
+  minutes.
+- A surface whose curve has not started yet refuses its tick. The read states
+  it red with the input by name, and green once the curve runs. The change log
+  of USD/ZAR held both changes in the probe.
+- A derived source states a sample only when it refreshes, once an hour, so it
+  enters the read at its first refresh after a start.
+- The full check gate was not run, by instruction. The gates above are the
+  relevant ones.
+- Five feed and adapter classes now hold one more field, the watch, and the
+  wide types check warns for each. The warnings do not block.
 
 * Test Scenarios
 
@@ -87,3 +138,28 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+One read of the generator now answers every latent object with its state, its
+values and a grade for each check.
+
+- *Every kind answers.* Each latent FX surface, spot feed, curve feed and
+  derived volatility source is an object of the read. The state is =running=
+  or =stopped=, from the running set of the fleet.
+- *The checks.* A spot and a curve state =inputs=, =range= and =motion=. A
+  surface adds =calendar=, =butterfly=, =views= and =view_distance=. A derived
+  source states =inputs= and =range=. Each check is green, amber or red, and
+  a check that is not green states its reason.
+- *No store, no tick.* The feeds state samples to a monitor in memory. No
+  table and no tick message changed.
+- *The last hour.* The monitor keeps each change of a grade for one hour, and
+  the read answers the changes, the oldest first.
+- *Pure rules.* =latent_checks= holds one pure function for each check, with
+  unit tests in =latent_checks_tests.cpp=. =latent_monitor_tests.cpp= covers
+  the memory and the wire answer.
+
+The route =GET /api/synthetic/latent-market= passes the read to the web, with an
+optional =kind=. The next task builds the screen on it.
+
+Known limits. The limits of a range are constants in each feed. A view carries
+the identifier of its contributor, and the screen must resolve the name. The
+answer is not paged: it holds one object for each feed the generator runs.

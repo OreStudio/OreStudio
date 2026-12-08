@@ -419,11 +419,19 @@ function EntriesPanel({
             <table className="w-full text-sm">
                 <thead className="text-left text-xs text-ink-faint">
                     <tr>
-                        <th className="py-1 font-normal">{t('operations.logs.columns.time')}</th>
-                        <th className="py-1 font-normal">{t('operations.logs.columns.level')}</th>
-                        <th className="py-1 font-normal">{t('operations.logs.columns.source')}</th>
-                        <th className="py-1 font-normal">{t('operations.logs.columns.name')}</th>
-                        <th className="py-1 font-normal">
+                        <th className="whitespace-nowrap py-1 pr-4 font-normal">
+                            {t('operations.logs.columns.time')}
+                        </th>
+                        <th className="whitespace-nowrap py-1 pr-4 font-normal">
+                            {t('operations.logs.columns.level')}
+                        </th>
+                        <th className="whitespace-nowrap py-1 pr-4 font-normal">
+                            {t('operations.logs.columns.source')}
+                        </th>
+                        <th className="whitespace-nowrap py-1 pr-4 font-normal">
+                            {t('operations.logs.columns.name')}
+                        </th>
+                        <th className="whitespace-nowrap py-1 pr-4 font-normal">
                             {t('operations.logs.columns.component')}
                         </th>
                         <th className="py-1 font-normal">{t('operations.logs.columns.message')}</th>
@@ -432,14 +440,27 @@ function EntriesPanel({
                 <tbody className="divide-y divide-line-subtle">
                     {view.entries.map((entry) => (
                         <tr key={entry.id}>
-                            <td className="py-2 font-mono">{logTime(entry.timestamp) ?? '—'}</td>
-                            <td className="py-2">
+                            <td className="whitespace-nowrap py-2 pr-4 align-top font-mono">
+                                {logTime(entry.timestamp) ?? '—'}
+                            </td>
+                            <td className="whitespace-nowrap py-2 pr-4 align-top">
                                 <Tag tone={levelTone(entry.level)}>{entry.level}</Tag>
                             </td>
-                            <td className="py-2 font-mono">{entry.source}</td>
-                            <td className="py-2 font-mono">{entry.source_name}</td>
-                            <td className="py-2 font-mono">{entry.component}</td>
-                            <td className="py-2">{entry.message}</td>
+                            <td className="whitespace-nowrap py-2 pr-4 align-top font-mono">
+                                {entry.source}
+                            </td>
+                            <td className="whitespace-nowrap py-2 pr-4 align-top font-mono">
+                                {entry.source_name}
+                            </td>
+                            <td className="py-2 pr-4 align-top font-mono">
+                                <span
+                                    className="block max-w-[18rem] truncate"
+                                    title={entry.component}
+                                >
+                                    {entry.component}
+                                </span>
+                            </td>
+                            <td className="break-words py-2 align-top">{entry.message}</td>
                         </tr>
                     ))}
                 </tbody>

@@ -210,8 +210,13 @@ export function LogsHistogram({
     }
 
     return (
-        <figure className="m-0 grid gap-1.5 rounded-md border border-line-subtle px-3 py-2">
-            <div className="flex h-24 items-end gap-0.5 overflow-x-auto border-b border-line">
+        <figure className="m-0 grid gap-2 rounded-md border border-line-subtle px-3 py-3">
+            <div
+                className="grid h-32 items-end gap-1 border-b border-line"
+                style={{
+                    gridTemplateColumns: `repeat(${String(view.bucket_count)}, minmax(0, 1fr))`,
+                }}
+            >
                 {Array.from({ length: view.bucket_count }, (_, index) => {
                     const total = bucketTotal(view, index);
                     const isSelected = selected === index;
@@ -220,8 +225,10 @@ export function LogsHistogram({
                         <button
                             type="button"
                             key={index}
-                            className={`flex h-full w-3.5 shrink-0 cursor-pointer flex-col-reverse border-0 bg-transparent p-0 hover:bg-surface-hover disabled:cursor-default disabled:hover:bg-transparent ${
-                                isSelected ? 'bg-accent/10' : ''
+                            className={`flex h-full w-full min-w-0 cursor-pointer flex-col-reverse border-0 bg-transparent p-0 hover:bg-surface-hover disabled:cursor-default disabled:hover:bg-transparent ${
+                                isSelected
+                                    ? 'bg-accent/20 outline outline-1 -outline-offset-1 outline-accent/70'
+                                    : ''
                             }`}
                             title={bucketTitle(view, index, entries)}
                             aria-label={bucketTitle(view, index, entries)}
@@ -250,7 +257,7 @@ export function LogsHistogram({
                 <span>
                     {first === null ? '' : `${first.start.toISOString().slice(11, 16)} UTC`}
                 </span>
-                <span>{last === null ? '' : `${last.start.toISOString().slice(11, 16)} UTC`}</span>
+                <span>{last === null ? '' : `${last.end.toISOString().slice(11, 16)} UTC`}</span>
             </div>
             <figcaption className="flex flex-wrap gap-x-3 gap-y-1 text-[0.75rem] text-ink-muted">
                 {totals.map((entry) => (

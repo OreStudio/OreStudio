@@ -1315,9 +1315,9 @@ describe('the telemetry logs screen', () => {
         expect(html).toContain('error 1 (20%)');
         expect(html).toContain('warn 2 (40%)');
         expect(html).toContain('info 2 (40%)');
-        // The axis states the range the read covered, in UTC.
+        // The axis states the window the read covered, in UTC.
         expect(html).toContain('14:00 UTC');
-        expect(html).toContain('14:55 UTC');
+        expect(html).toContain('15:00 UTC');
     });
 
     it('offers the deployment’s services, once each, in the picker', () => {

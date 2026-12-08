@@ -139,8 +139,8 @@ std::pair<usd_leg, spot_reading> read_usd_leg(const context& ctx,
     if (auto spot = find_spot(ctx, {"USD", currency}, as_of, party_id))
         return {usd_leg{.currency = currency, .value = spot->value, .usd_is_base = true}, *spot};
     throw refused("No spot of " + currency +
-                  " against USD was observed at or before the as-of, "
-                  "so the cross has no USD leg for " +
+                      " against USD was observed at or before the as-of, "
+                      "so the cross has no USD leg for " +
                       currency + ".",
                   spot_of(currency, "USD"));
 }

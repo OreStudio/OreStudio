@@ -76,7 +76,8 @@ ORES_MARKETDATA_SERVICE_EXPORT data_ref data_ref_of(std::string_view stored);
  */
 struct build_refusal final : std::runtime_error {
     explicit build_refusal(const std::string& what, data_ref about_ = {})
-        : std::runtime_error(what), about(std::move(about_)) {}
+        : std::runtime_error(what)
+        , about(std::move(about_)) {}
 
     data_ref about;
 };

@@ -163,8 +163,8 @@ inline derived_graph_source derived_ir_graph_source(
             source.inputs.push_back(
                 {.name = curve->source_name, .role = std::string(edge_role::curve_process)});
     for (const auto& [ccy, curve] : reading.waiting)
-        source.note += (source.note.empty() ? "" : " ") + std::string("It waits for the ") +
-                       curve + " fixings of " + ccy + ", which the store does not hold yet.";
+        source.note += (source.note.empty() ? "" : " ") + std::string("It waits for the ") + curve +
+                       " fixings of " + ccy + ", which the store does not hold yet.";
     return source;
 }
 

@@ -57,13 +57,12 @@ function Underlying({ feed }: { readonly feed: FolderFeed }): ReactNode {
 /**
  * The Provider screen: the feeds of every provider, or of one, gathered under a
  * property of the feed rather than under a folder tree. A provider combo chooses
- * the provider, and an address that names none shows them all,
- * a collection filter narrows it to one collection when it holds several, and
- * the group-by control chooses whether the grid gathers on asset class,
- * instrument or engine. A row's state is that feed's own run, and the header
- * tag is the state of the provider's source, which is a different fact. Start
- * and Stop in the header are the operator test control: they act on every feed
- * of the provider.
+ * the provider, and an address that names none shows them all. With one
+ * provider chosen, a collection filter narrows it to one collection when it
+ * holds several, and the header tag is the state of the provider's source. A
+ * row's state is that feed's own run, which is a different fact. Start and Stop
+ * in the header are the operator test control: they act on every feed of the
+ * chosen provider, so they are not drawn for all providers.
  */
 export function ProviderTab(): ReactNode {
     const { t } = useTranslation();

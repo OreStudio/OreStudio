@@ -82,7 +82,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A person must select a provider before start or stop. | ProviderTab.tsx | Decline | Start and stop act on one source, so they have no meaning for all providers. |
+| 2 | The doc comment of ProviderTab has a short, hard-wrapped line. | ProviderTab.tsx | Accept | Wrapped again, and it no longer names a group-by control the screen does not have. |
+| 3 | The All label comes from the rate ladder namespace. | ProviderTab.tsx | Decline | The text is the same in the three languages, and a second key would repeat it. |
+| 4 | The browser case assumes bloomberg is provisioned. | market-regime.spec.ts | Decline | The catalogue seeds bloomberg in every installation. |
+| 5 | The accessible name Provider of the box must stay unique on the page. | market-regime.spec.ts | Decline | It is unique, and the case fails with a clear message if that changes. |
+| 6 | The full check gate was not run. | - | Decline | The owner asked for the relevant gates only. |
 
 * Result
 

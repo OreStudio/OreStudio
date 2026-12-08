@@ -100,6 +100,12 @@ task and name that file in the Command column.
 | Contract test, provisioner nominating | 2 of 5 assertions failed (3 and 4) | =run_tests.sh iam_tenant_provision_contract_test.sql= → =evidence/contract_test_before.txt= | bfd9b7e129 |
 | Contract test, provisioner not nominating | 5 of 5 assertions passed | =run_tests.sh iam_tenant_provision_contract_test.sql= → =evidence/contract_test_after.txt= | bfd9b7e129 |
 | Whole pgTAP suite, fix applied | 145 files, 1363 tests, all passed | =projects/ores.sql/test/run_tests.sh= | bfd9b7e129 |
+| Whole pgTAP suite, fix applied, inside the gate | passed, 212s | =./compass.sh check --only db --only pgtap= | 9c0fbdb3f9 |
+| Database rebuilt from this branch's schema | passed, 217s | =./compass.sh check --only db= | 9c0fbdb3f9 |
+| Whole suite, fix applied | 116 suites, all passed, 1108s | =./compass.sh test run --preset linux-clang-release-ninja -- -j 4= | 9c0fbdb3f9 |
+| Build | succeeded, 0 errors, 2:56 | =./compass.sh build --preset linux-clang-release-ninja= | 9c0fbdb3f9 |
+| Provisioning smoke on a fresh database | passed, 1203s | =./compass.sh check --only ticks-smoke= | 9c0fbdb3f9 |
+| Every check the gate runs | 18 of 18 passed | =./compass.sh check=, then the heavy checks re-run without the two-hour cap | 9c0fbdb3f9 |
 | Tenants holding the mark after a provision | 0, unchanged from before it | =iam_tenant_provision_contract_test.sql= assertion 3 | bfd9b7e129 |
 
 * Notes
@@ -165,6 +171,20 @@ take turns instead of colliding. =iam_tenant_provision_contract_test.sql= states
 the property that keeps a parallel run safe: a provision moves no registration
 mark. The contract test fails on the old provisioner at assertions 3 and 4 and
 passes on this one, and the whole suite of 145 files and 1363 tests passes.
+
+*The gate.* Every check the gate runs passed on this branch, but three of them
+passed only when re-run: the gate's own run of =build= and =ctest= hit its
+two-hour cap, and its =db= check failed before either of them could mean
+anything. That check drops the database first and then drops the roles, and
+=ores_eager_maxwell_owner= still owned =ores_compass_eager_maxwell=, the database
+the compass 0.0.17 work left behind, so the role drop refused and the database
+stayed gone. =pgtap=, =ticks-smoke= and the three service checks then failed on
+a database that no longer existed, and the service checks also on secrets this
+deployment had never provisioned. Moving that database's ownership to =postgres=
+and running =compass vault provision= cleared both, after which the database
+rebuilt from this branch's schema, the suite ran 116 of 116 green, and the
+provisioning smoke passed. None of it is a property of this change, and the
+ownership change is recorded here because it outlives the branch.
 
 * Test Scenarios
 

@@ -110,6 +110,17 @@ public:
     [[nodiscard]] ores::analytics::quant::service::schedule_adjustment_columns
     adjustments() const noexcept;
 
+    /**
+     * @brief Keeps the legs @p keep names and drops the others, in place.
+     *
+     * @p keep holds one flag per leg. The legs kept stay in their order, and
+     * @c calendar_codes and @c refusals do not change, so the calendar index
+     * of a leg still names its code.
+     *
+     * @throws std::invalid_argument if @p keep is not one flag per leg.
+     */
+    void retain(std::span<const bool> keep);
+
     /// For each leg, which of the stated schedules it was read from.
     std::vector<std::size_t> source;
     std::vector<std::chrono::sys_days> effective;

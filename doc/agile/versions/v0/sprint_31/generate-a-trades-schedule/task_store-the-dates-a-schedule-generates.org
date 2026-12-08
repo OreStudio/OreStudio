@@ -160,16 +160,30 @@ via its "Verifies task" field.
 | 18 | PR 5508: the text of an exception reaches the client | business_day_handler.cpp | Declined | The sibling handlers of refdata reply the same way; a change belongs to all of them. |
 | 19 | PR 5508: handler and day read not tested | refdata core tests | Accepted, next PR | The runner is the first caller over the bus. |
 | 20 | PR 5508: state the size of a NullCalendar answer | business_day_messages model | Accepted | The request comment states the years and the word count. |
+| 21 | Runner, local review: a context with no actor writes no row | schedule_generation_service.cpp | Accepted | The store refuses an empty =modified_by=. The service stamps the actor of the context, and the test gives its context one. |
+| 22 | Runner, local review: a leg refused keeps what an earlier run stored | schedule_generation_service.hpp | Accepted, step 6 | The stale triggers of step 6 mark those rows. The class comment states the behaviour. |
+| 23 | Runner, local review: the bus port is not called over the bus | bus_business_days.cpp | Accepted, next PR | The request of step 5 wires the port into the service process. The conversion of an answer has three tests. |
+| 24 | PR 5502 and 5505 carry-over: a shorter recomputation and the first repository round trip | trading core tests | Accepted | =schedule_generation_retires_the_dates_a_shorter_run_does_not_reach= writes, reads and retires rows in the database. |
 |   |                 |      |          |       |
 
 * Result
 
-The task is open: the first of its four pull requests is delivered.
+The task is open: four of its six steps are delivered.
 
 - PR #5502: the tables =generated_schedules= and =generated_schedule_dates=,
-  with their generated code, wiring and permissions. Nothing writes to them
-  yet.
+  with their generated code, wiring and permissions.
+- PR #5505: the mapping from the stored rule text of a schedule to the columns
+  of the engine.
+- PR #5508: the refdata request that answers the business days of calendar
+  expressions.
+- The runner: =schedule_generation_service= reads the stated schedules of the
+  swap legs of a batch of trades, asks for the calendars through a port,
+  constructs the period dates in one call of the engine and writes them in one
+  transaction. A schedule past the horizon of its calendar is refused, and the
+  refusal names the horizon. A shorter recomputation retires the dates it does
+  not reach.
 
-Not met yet: the runner that fills the tables and refuses a schedule past the
-calendar horizon, the triggers that mark rows stale, and the rule arm of the
-fixing-days function.
+Not met yet: the trading-service request that calls the runner, the fixing
+dates, the triggers that mark rows stale, and the rule arm of the fixing-days
+function. No process calls the runner yet, and the port to refdata was not
+called over the bus.

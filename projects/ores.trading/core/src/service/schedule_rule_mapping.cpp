@@ -25,6 +25,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -287,6 +288,39 @@ schedule_rule_batch::adjustments() const noexcept {
     return {.convention = convention,
             .termination_convention = termination_convention,
             .calendar = calendar};
+}
+
+void schedule_rule_batch::retain(std::span<const bool> keep) {
+    if (keep.size() != size())
+        throw std::invalid_argument("A batch of schedule rules keeps one flag per leg");
+
+    std::size_t kept = 0;
+    for (std::size_t leg = 0; leg < keep.size(); ++leg) {
+        if (!keep[leg])
+            continue;
+        source[kept] = source[leg];
+        effective[kept] = effective[leg];
+        termination[kept] = termination[leg];
+        tenor[kept] = tenor[leg];
+        rule[kept] = rule[leg];
+        first_date[kept] = first_date[leg];
+        next_to_last_date[kept] = next_to_last_date[leg];
+        convention[kept] = convention[leg];
+        termination_convention[kept] = termination_convention[leg];
+        calendar[kept] = calendar[leg];
+        end_of_month[kept] = end_of_month[leg];
+        ++kept;
+    }
+    source.resize(kept);
+    effective.resize(kept);
+    termination.resize(kept);
+    tenor.resize(kept);
+    rule.resize(kept);
+    first_date.resize(kept);
+    next_to_last_date.resize(kept);
+    convention.resize(kept);
+    termination_convention.resize(kept);
+    calendar.resize(kept);
 }
 
 schedule_rule_batch map_schedule_rules(std::span<const domain::instrument_schedule> schedules) {

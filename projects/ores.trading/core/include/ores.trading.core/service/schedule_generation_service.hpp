@@ -1,0 +1,93 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#ifndef ORES_TRADING_CORE_SERVICE_SCHEDULE_GENERATION_SERVICE_HPP
+#define ORES_TRADING_CORE_SERVICE_SCHEDULE_GENERATION_SERVICE_HPP
+
+#include "ores.database/domain/context.hpp"
+#include "ores.trading.core/export.hpp"
+#include "ores.trading.core/service/business_day_port.hpp"
+#include <boost/uuid/uuid.hpp>
+#include <cstddef>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace ores::trading::service {
+
+/// One leg whose schedule was not generated, and why.
+struct schedule_generation_refusal final {
+    boost::uuids::uuid trade_id;
+    std::string owner_role;
+    int owner_number{};
+    std::string reason;
+};
+
+/// What one run of the schedule engine over a batch of trades did.
+struct schedule_generation_result final {
+    /// How many generated schedules were written.
+    std::size_t schedules_written{};
+    /// How many generated dates were written.
+    std::size_t dates_written{};
+    /// How many dates of an earlier, longer run were retired.
+    std::size_t dates_retired{};
+    std::vector<schedule_generation_refusal> refusals;
+};
+
+/**
+ * @brief Generates the schedules of a batch of trades and stores them.
+ *
+ * A trade states the schedule of a leg as rules. This service expands the
+ * rules of every swap leg of a batch of trades into period dates, in one
+ * pass of the schedule engine, and writes them to the generated schedule
+ * tables with their provenance: the stated schedule they came from, the
+ * horizon of the calendar the engine read, and the time of the run.
+ *
+ * The run of a batch is one transaction. A leg generated before is replaced:
+ * its dates are written again, and the dates of a longer earlier run that the
+ * new run does not reach are retired.
+ *
+ * A leg that is not generated is named in the result with a reason, and
+ * writes nothing; what an earlier run stored for it is left as it is. A leg
+ * is refused when it states several schedule blocks, when it states dates and
+ * not rules, and for each reason of @c generate_period_dates.
+ */
+class ORES_TRADING_CORE_EXPORT schedule_generation_service {
+public:
+    using context = ores::database::context;
+
+    /// @p calendars must outlive the service.
+    schedule_generation_service(const context& ctx, const business_day_port& calendars);
+
+    /**
+     * @brief Generates and stores the period dates of the swap legs of
+     * @p trade_ids, asking for calendars as @p actor_token.
+     */
+    [[nodiscard]] schedule_generation_result
+    generate_period_dates(const std::vector<boost::uuids::uuid>& trade_ids,
+                          std::string_view actor_token) const;
+
+private:
+    context ctx_;
+    const business_day_port& calendars_;
+};
+
+} // namespace ores::trading::service
+
+#endif

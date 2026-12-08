@@ -71,7 +71,7 @@ import {
     DEFAULT_LOGS_FILTER,
     logTime,
     levelTone,
-    serviceNamesOf,
+    serviceChoicesOf,
     shownRange,
     hasPrevious,
     hasNext,
@@ -1330,7 +1330,10 @@ describe('the telemetry logs screen', () => {
 
         expect(html).toContain('Service');
         expect(html).toContain('Any service');
-        expect(serviceNamesOf(roster)).toEqual(['ores.compute.wrapper', 'ores.iam.service']);
+        expect(serviceChoicesOf(roster).map((choice) => choice.name)).toEqual([
+            'ores.compute.wrapper',
+            'ores.iam.service',
+        ]);
     });
 
     it('states an empty range on the chart as a state, not as an error', () => {

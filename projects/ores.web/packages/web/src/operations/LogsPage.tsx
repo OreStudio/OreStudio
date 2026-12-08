@@ -202,13 +202,32 @@ export function levelTone(level: string): 'warn' | 'down' | 'muted' | 'neutral' 
     return known === undefined ? 'neutral' : LEVEL_TONES[known];
 }
 
-/** The distinct service names the roster states, in the order a person reads them. */
-export function serviceNamesOf(
-    rows: readonly { readonly service_name: string }[],
-): readonly string[] {
-    return [...new Set(rows.map((row) => row.service_name))].sort((left, right) =>
-        left.localeCompare(right),
-    );
+/** A service the filter offers: the name it matches, and how a person reads it. */
+export interface ServiceChoice {
+    readonly name: string;
+    readonly displayName: string;
+    readonly description: string;
+}
+
+/** The services the roster states, once each, ordered by the name the read matches. */
+export function serviceChoicesOf(
+    rows: readonly {
+        readonly service_name: string;
+        readonly display_name: string;
+        readonly description: string;
+    }[],
+): readonly ServiceChoice[] {
+    const byName = new Map<string, ServiceChoice>();
+    for (const row of rows) {
+        if (!byName.has(row.service_name)) {
+            byName.set(row.service_name, {
+                name: row.service_name,
+                displayName: row.display_name === '' ? row.service_name : row.display_name,
+                description: row.description,
+            });
+        }
+    }
+    return [...byName.values()].sort((left, right) => left.name.localeCompare(right.name));
 }
 
 /**
@@ -219,11 +238,11 @@ export function serviceNamesOf(
  * own source names.
  */
 function ServicePicker({
-    names,
+    services,
     selected,
     onChange,
 }: {
-    readonly names: readonly string[];
+    readonly services: readonly ServiceChoice[];
     readonly selected: readonly string[];
     readonly onChange: (next: readonly string[]) => void;
 }): ReactNode {
@@ -232,11 +251,13 @@ function ServicePicker({
     const root = useRef<HTMLDivElement>(null);
     useDismiss(root, open, () => setOpen(false));
 
+    const nameOf = (name: string): string =>
+        services.find((choice) => choice.name === name)?.displayName ?? name;
     const summary =
         selected.length === 0
             ? t('operations.logs.service.any')
             : selected.length === 1
-              ? selected[0]
+              ? nameOf(selected[0] ?? '')
               : t('operations.logs.service.selected', { count: selected.length });
 
     const toggle = (name: string): void => {
@@ -253,7 +274,7 @@ function ServicePicker({
             <div ref={root} className="relative">
                 <button
                     type="button"
-                    className="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2 text-left text-sm text-ink"
+                    className="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-surface-overlay px-3 py-2 text-left text-sm text-ink"
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
@@ -263,23 +284,37 @@ function ServicePicker({
                     </span>
                 </button>
                 {open && (
-                    <div className="absolute left-0 top-full z-30 mt-1 w-80 rounded-md border border-line bg-surface p-2 shadow-lg">
-                        {names.length === 0 ? (
+                    <div className="absolute left-0 top-full z-30 mt-1 w-96 rounded-md border border-line bg-surface-overlay p-2 shadow-xl">
+                        {services.length === 0 ? (
                             <p className="p-2 text-xs text-ink-faint">
                                 {t('operations.logs.service.none')}
                             </p>
                         ) : (
-                            <ul className="max-h-64 space-y-0.5 overflow-y-auto">
-                                {names.map((name) => (
-                                    <li key={name}>
-                                        <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-surface-hover">
+                            <ul className="max-h-72 space-y-0.5 overflow-y-auto">
+                                {services.map((choice) => (
+                                    <li key={choice.name}>
+                                        <label className="flex cursor-pointer items-start gap-2 rounded px-2 py-1.5 hover:bg-surface-hover">
                                             <input
                                                 type="checkbox"
-                                                checked={selected.includes(name)}
-                                                onChange={() => toggle(name)}
+                                                className="mt-1"
+                                                checked={selected.includes(choice.name)}
+                                                onChange={() => toggle(choice.name)}
                                             />
-                                            <span className="truncate font-mono text-xs">
-                                                {name}
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm text-ink">
+                                                    {choice.displayName}
+                                                </span>
+                                                <span className="block truncate font-mono text-[0.7rem] text-ink-faint">
+                                                    {choice.name}
+                                                </span>
+                                                {choice.description !== '' && (
+                                                    <span
+                                                        className="block truncate text-[0.7rem] text-ink-muted"
+                                                        title={choice.description}
+                                                    >
+                                                        {choice.description}
+                                                    </span>
+                                                )}
                                             </span>
                                         </label>
                                     </li>
@@ -308,7 +343,7 @@ function FilterBar({
     onSearch,
 }: {
     readonly draft: LogsFilter;
-    readonly services: readonly string[];
+    readonly services: readonly ServiceChoice[];
     readonly onChange: (next: LogsFilter) => void;
     readonly onSearch: () => void;
 }): ReactNode {
@@ -359,7 +394,7 @@ function FilterBar({
                 </Select>
             </label>
             <ServicePicker
-                names={services}
+                services={services}
                 selected={draft.services}
                 onChange={(next) => onChange({ ...draft, services: next })}
             />
@@ -519,7 +554,7 @@ export function LogsPage(): ReactNode {
         queryFn: () => api.logsHistogram(applied),
     });
     const roster = useQuery({ queryKey: SERVICES_QUERY_KEY, queryFn: api.services });
-    const services = serviceNamesOf(roster.data ?? []);
+    const services = serviceChoicesOf(roster.data ?? []);
 
     /*
      * Apply re-reads: a new filter moves the query to its own key and starts

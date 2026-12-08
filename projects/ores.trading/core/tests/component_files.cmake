@@ -132,6 +132,7 @@ set(files
     "service_fx_forward_instrument_get_many_tests.cpp"
     "service_product_schema_tests.cpp"
     "service_publish_subject_plan_tests.cpp"
+    "service_schedule_rule_mapping_tests.cpp"
     "service_script_publish_tests.cpp"
     "service_script_validation_tests.cpp"
     "service_trade_batcher_tests.cpp"

@@ -287,7 +287,9 @@
 -- The rule that binds a book's set to its party's, and the two resolutions.
 \ir ./refdata_product_approvals_create.sql
 \ir ./refdata_book_changes_create.sql
+\ir ./refdata_portfolio_changes_create.sql
 \ir ./refdata_book_changes_notify_trigger_create.sql
+\ir ./refdata_portfolio_changes_notify_trigger_create.sql
 \ir ./refdata_counterparty_changes_create.sql
 \ir ./refdata_counterparty_changes_notify_trigger_create.sql
 \ir ./refdata_counterparty_identifier_changes_create.sql
@@ -296,6 +298,8 @@
 \ir ./refdata_party_counterparty_changes_notify_trigger_create.sql
 \ir ./refdata_book_change_parties_fn_create.sql
 \ir ./refdata_counterparty_change_parties_fn_create.sql
+\ir ./refdata_portfolio_change_parties_fn_create.sql
+\ir ./refdata_delete_refusals_fn_create.sql
 
 -- The atomised convention: the kind catalogue, the central row every kind
 -- shares, and the parts each kind's family names.

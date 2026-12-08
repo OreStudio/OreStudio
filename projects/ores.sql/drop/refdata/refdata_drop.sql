@@ -289,7 +289,9 @@
 
 -- Books, portfolios, and business units (drop first, depend on parties and lookup tables)
 \ir ./refdata_book_changes_notify_trigger_drop.sql
+\ir ./refdata_portfolio_changes_notify_trigger_drop.sql
 \ir ./refdata_book_changes_drop.sql
+\ir ./refdata_portfolio_changes_drop.sql
 \ir ./refdata_counterparty_changes_notify_trigger_drop.sql
 \ir ./refdata_counterparty_changes_drop.sql
 \ir ./refdata_counterparty_identifier_changes_notify_trigger_drop.sql

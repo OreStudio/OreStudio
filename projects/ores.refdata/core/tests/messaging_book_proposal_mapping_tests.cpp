@@ -52,7 +52,9 @@ TEST_CASE("a_mix_needs_each_permission_once", "[book_proposal][mapping]") {
 }
 
 TEST_CASE("no_lines_cannot_be_proposed", "[book_proposal][mapping]") {
-    CHECK_FALSE(ores::refdata::messaging::invalid_lines({}).empty());
+    CHECK_FALSE(
+        ores::refdata::messaging::invalid_lines(std::vector<ores::refdata::domain::book_change>{})
+            .empty());
 }
 
 TEST_CASE("an_unknown_operation_cannot_be_proposed_and_is_not_counted_as_a_write",

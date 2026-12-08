@@ -29,6 +29,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/message.hpp"
+#include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.refdata.service/messaging/book_proposal_mapping.hpp"
 #include "ores.refdata.service/service/book_proposal.hpp"
@@ -185,8 +186,11 @@ private:
                 return;
             }
 
-            const auto command =
-                ores::service::messaging::decode<ores::inbox::workflow::apply_step_command>(msg);
+            // The engine commits a step command as JSON text, whatever wire
+            // format this process speaks elsewhere, so the format is stated here
+            // and not inherited from the process default.
+            const auto command = ores::nats::wire_codec(ores::nats::wire_format::json)
+                                     .decode<ores::inbox::workflow::apply_step_command>(msg.data);
             if (!command || command->request_id.empty()) {
                 wf->fail("The command names no request.");
                 std::move(delivery).commit();

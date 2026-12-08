@@ -144,6 +144,11 @@ task and name that file in the Command column.
 | Slice 1: reads on the running environment | 12 of 12 pass | =node evidence/server_reads.mjs <repo>=, signed in as the tenant administrator of ACME Corporation UK plc; output in =evidence/server_reads_2026-12-08.log= | the commit of slice 1 |
 | Slice 1: books the list answers, of the books the database holds | 24 of 42, over 4 parties | the same run, and =compass sql= with a count of the current rows of =ores_refdata_books_tbl= | the same commit |
 | Slice 1: refdata route tests | 593 cases, 3579 assertions, all pass; 53 cases name a book or a portfolio | =ores.http.refdata.tests= | the same commit |
+| Slice 2: refdata core suite | 640 cases, 6,622 assertions, all pass | =ores.refdata.core.tests= on a recreated database | the commit that ends slice 2 |
+| Slice 2: proposal, gate and apply cases of the book and the portfolio | 118 cases, 551 assertions, all pass | the six tags =[portfolio_proposal]=, =[portfolio_gate]=, =[portfolio_apply]= and the book's three | the commit that ends slice 2 |
+| Slice 2: suites of the other components reached | trading routes 27 cases, request routes 69, workflow core 72, refdata API 7,262, inbox core 88, refdata service 18: all pass | the test binaries | the commit that ends slice 2 |
+| Slice 2: four eyes on the running environment | 33 checks pass, 0 fail | =evidence/four_eyes_on_the_server.mjs=, log =evidence/four_eyes_on_the_server_2026-12-08.log= | the commit that ends slice 2 |
+| Slice 2: live checks | step consumers pass (21 streams); subject coverage and answer shapes exit 0 | =build/scripts/check_step_consumers.py=, =check_subject_coverage.py=, =check_answer_shapes.py= | the commit that ends slice 2 |
 | Slice 1: route suites of every HTTP component the template reached | assets 26 cases, dq 32, iam 216 (1 skipped), marketdata 101, refdata 593: all pass | =ores.http.<component>.tests= | the commit that answers the review of PR 5537 |
 | Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
 
@@ -224,7 +229,56 @@ and the books under a portfolio. The generator wrote the routes from the two
 models. The list holds the books of the party the session acts in. The
 measurements above give the proof and what was not run.
 
-** Slices 2 to 4: not started
+** Slice 2, four eyes on the server
 
-Four eyes for the portfolio and the delete refusals; the web's read screens;
-the web's writes as proposals.
+A change to a portfolio is now proposed, approved by a second person and
+applied, as a change to a book is.
+
+- The portfolio's model is gated. The generator derives =portfolio_change=,
+  and the generated service refuses a direct put or removal that the policy
+  names.
+- =portfolio_proposal_service= previews, raises, reads the lines beside the
+  live rows, rechecks and applies. Its operations, handler, mapping and apply
+  workflow follow the book's. The script =evidence/port_book_proposal.py= made
+  the first copy of the book's files.
+- The kind =refdata.portfolio_change= names =portfolio_apply_workflow=. The
+  policy has two new rows: a removal of a book and a removal of a portfolio
+  each need the approval of operations.
+- =POST /api/portfolio-changes/preview= and =POST /api/portfolio-changes=
+  stand beside the book's routes, and the request routes serve a portfolio
+  change's lines and checks.
+- A removal is refused before it is proposed: a book that holds trades, and a
+  portfolio that holds a book or a portfolio. Two SQL functions answer the
+  reason, and both proposal services ask them.
+
+Two defects of main were found and fixed, because the apply could not be
+proved with them:
+
+- Four step handlers (book, counterparty, portfolio copy, and the inbox's
+  tell step) read a step command in the process's default format. The engine
+  commits it as JSON, so the step failed with "The command names no request".
+  They now state JSON, as the reporting handler does.
+- The apply marked a line applied in the name of the signed-in person. An
+  apply runs with nobody signed in, so the database refused the empty name.
+  The three proposal services now name the service account there.
+
+Not done in this slice:
+
+- The callers that write a portfolio directly are now refused, as they
+  already are for a book: the walk's =PUT /api/books/portfolios=, the shell's
+  portfolio commands and the ORE import. Slice 4 replaces the walk's write.
+  The other two are in the story of the remaining gated write paths.
+- No test writes a trade, so the refusal of a book that holds trades is
+  proved on the running environment only (3 of 24 books refused).
+- The live row names the service account as its last writer. Slice 4 must
+  make the history name the proposer and the decider.
+- An Operations person cannot open Requests: =GET /api/requests= answers 403
+  for =leanne.shaw= and =sam.turnbull=, with or without waiting requests, and
+  200 for the tenant administrator. The cause is not found. The decision
+  itself works for the Operations person. Slice 4 needs the queue.
+- Not run: the full test run, the ticks smoke and the web
+  check. The pgTAP suite passes: 146 files, 1,385 tests.
+
+** Slices 3 and 4: not started
+
+The web's read screens; the web's writes as proposals.

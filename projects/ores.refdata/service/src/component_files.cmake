@@ -218,6 +218,7 @@ set(files
     "messaging/person_role_event_registrar.cpp"
     "messaging/portfolio_change_event_registrar.cpp"
     "messaging/portfolio_event_registrar.cpp"
+    "messaging/portfolio_proposal_mapping.cpp"
     "messaging/portfolio_right_event_registrar.cpp"
     "messaging/probability_measure_code_event_registrar.cpp"
     "messaging/producer_kind_event_registrar.cpp"
@@ -258,6 +259,7 @@ set(files
     "messaging/zero_inflation_index_convention_event_registrar.cpp"
     "service/book_proposal.cpp"
     "service/counterparty_proposal.cpp"
+    "service/portfolio_proposal.cpp"
     "service/product_approval.cpp"
 )
 
@@ -464,8 +466,11 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/party_type_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/payment_frequency_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/person_role_event_registrar.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/portfolio_apply_step_handler.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/portfolio_change_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/portfolio_event_registrar.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/portfolio_proposal_handler.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/portfolio_proposal_mapping.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/portfolio_right_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/probability_measure_code_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/messaging/producer_kind_event_registrar.hpp"
@@ -509,6 +514,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/ores.refdata.service.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/service/book_proposal.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/service/counterparty_proposal.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/service/portfolio_proposal.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/service/product_approval.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.service/service/proposal_support.hpp"
 )

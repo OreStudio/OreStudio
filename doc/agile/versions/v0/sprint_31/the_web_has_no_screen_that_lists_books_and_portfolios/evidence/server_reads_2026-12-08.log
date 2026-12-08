@@ -5,8 +5,8 @@ PASS | books, a search that matches nothing | /api/refdata/books?offset=0&limit=
 PASS | books, status Active | /api/refdata/books?offset=0&limit=200&search=&sort=name&descending=false&f.book_status=Active | 24 rows, each Active
 PASS | books, status Closed | /api/refdata/books?offset=0&limit=200&search=&sort=name&descending=false&f.book_status=Closed | 0 rows, each Closed
 PASS | one book by key | /api/refdata/books/key/8491ec35-69ab-5f66-aa5c-45212e879a91 | the book Cable Options
-PASS | the books under a portfolio | /api/refdata/books/by/212e1151-1f91-4d19-9cea-07891e00bf53 | 2 rows, each under the portfolio
-PASS | one portfolio by key | /api/refdata/portfolios/key/212e1151-1f91-4d19-9cea-07891e00bf53 | the portfolio of that book
+PASS | the books under a portfolio | /api/refdata/books/by/a08f393b-cccf-40a5-af22-33def81a62be | 2 rows, each under the portfolio
+PASS | one portfolio by key | /api/refdata/portfolios/key/a08f393b-cccf-40a5-af22-33def81a62be | the portfolio of that book
 PASS | a page of portfolios | /api/refdata/portfolios?offset=0&limit=5&search=&sort=name&descending=false | 5 rows of 29, by name
 PASS | portfolios, a search | /api/refdata/portfolios?offset=0&limit=50&search=rates&sort=name&descending=false | 5 rows, each names rates
 PASS | portfolios, status Active | /api/refdata/portfolios?offset=0&limit=200&search=&sort=name&descending=false&f.status=Active | 29 rows, each Active

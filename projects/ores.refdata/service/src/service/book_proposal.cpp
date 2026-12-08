@@ -29,6 +29,7 @@
 #include "ores.utility/domain/protocol.hpp"
 #include "ores.utility/uuid/uuid_v7_generator.hpp"
 #include "shared_helpers.hpp"
+#include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <cstdint>
 #include <exception>
@@ -94,9 +95,25 @@ precondition claim_of(const domain::book_change& l) {
 }
 
 /**
+ * @brief Why the database says a row may not be removed, or empty when it may.
+ */
+std::string delete_refusal(const ores::database::context& ctx, const boost::uuids::uuid& id) {
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "select ores_refdata_book_delete_refusal_fn($1::uuid)",
+        {boost::uuids::to_string(id)},
+        log(),
+        "Asking whether a book may be removed");
+    if (rows.empty() || rows.front().empty() || !rows.front().front())
+        return {};
+    return *rows.front().front();
+}
+
+/**
  * @brief Runs the real write for one line and returns its refusal, if any.
  */
-std::string run_write(book_service& svc,
+std::string run_write(const ores::database::context& ctx,
+                      book_service& svc,
                       const std::optional<domain::book>& live,
                       const domain::book_change& line,
                       const ores::utility::domain::change_intent& intent) {
@@ -110,6 +127,8 @@ std::string run_write(book_service& svc,
     if (line.operation == "delete") {
         if (!live)
             return "No book with this id to remove.";
+        if (auto why = delete_refusal(ctx, line.entity_id); !why.empty())
+            return why;
         ores::refdata::messaging::delete_book_request req;
         req.removal.key.name = live->name;
         if (line.base_version != 0) {
@@ -159,7 +178,7 @@ book_preview book_proposal_service::preview(const std::vector<domain::book_chang
         in_transaction(ctx, std::string("savepoint ") + savepoint);
         try {
             out.refusal =
-                run_write(svc, live, line, {line.change_reason_code, line.change_commentary});
+                run_write(ctx, svc, live, line, {line.change_reason_code, line.change_commentary});
         } catch (const std::exception& e) {
             // A refusal is the database's answer. A lost connection is not an
             // answer, and reporting it as one would hide it behind a refused line.
@@ -368,7 +387,7 @@ book_apply book_proposal_service::apply(const std::string& request_id) {
                     row.change_reason_code,
                     "Approval request " + request_id +
                         (row.change_commentary.empty() ? "" : ": " + row.change_commentary)};
-                refusal = run_write(svc, live, row, intent);
+                refusal = run_write(ctx, svc, live, row, intent);
             } catch (const std::logic_error& e) {
                 // The service refused the line's content before it reached the
                 // store, and a retry would meet the same answer.
@@ -385,7 +404,9 @@ book_apply book_proposal_service::apply(const std::string& request_id) {
             }
 
             row.applied = true;
-            row.modified_by = ctx.actor();
+            // An apply runs for the tenant with nobody signed in, so the service
+            // account stands where the stamp of a signed-in write names the person.
+            row.modified_by = ctx.actor().empty() ? ctx.service_account() : ctx.actor();
             row.performed_by = ctx.service_account();
             row.change_reason_code = "system.update";
             lines.write(ctx, row);

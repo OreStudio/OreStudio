@@ -420,6 +420,7 @@ set(files
     "portfolio_change_codec_roundtrip_tests.cpp"
     "portfolio_change_protocol_codec_roundtrip_tests.cpp"
     "portfolio_codec_roundtrip_tests.cpp"
+    "portfolio_proposal_operations_protocol_codec_roundtrip_tests.cpp"
     "portfolio_protocol_codec_roundtrip_tests.cpp"
     "portfolio_right_codec_roundtrip_tests.cpp"
     "portfolio_right_protocol_codec_roundtrip_tests.cpp"

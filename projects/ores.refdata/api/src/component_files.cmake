@@ -1350,6 +1350,7 @@ set(files
     "messaging/payment_frequency_protocol_codec.cpp"
     "messaging/person_role_protocol_codec.cpp"
     "messaging/portfolio_change_protocol_codec.cpp"
+    "messaging/portfolio_proposal_operations_protocol_codec.cpp"
     "messaging/portfolio_protocol_codec.cpp"
     "messaging/portfolio_right_protocol_codec.cpp"
     "messaging/probability_measure_code_protocol_codec.cpp"
@@ -1392,6 +1393,7 @@ set(files
     "messaging/zero_inflation_index_convention_protocol_codec.cpp"
     "workflow/book_apply_workflow.cpp"
     "workflow/counterparty_apply_workflow.cpp"
+    "workflow/portfolio_apply_workflow.cpp"
 )
 
 # The headers are listed for the install and IDE targets.
@@ -3196,6 +3198,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/messaging/payment_frequency_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/messaging/person_role_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/messaging/portfolio_change_protocol.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/messaging/portfolio_proposal_operations_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/messaging/portfolio_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/messaging/portfolio_right_protocol.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/messaging/probability_measure_code_protocol.hpp"
@@ -3239,4 +3242,5 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/ores.refdata.api.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/workflow/book_apply_workflow.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/workflow/counterparty_apply_workflow.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/workflow/portfolio_apply_workflow.hpp"
 )

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/keep-the-quotes-of-a-vendor-view-the-store-drops
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ No quote of a vendor view of a latent surface is made and then dropped: the stor
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,28 @@ No quote of a vendor view of a latent surface is made and then dropped: the stor
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *Find the cause.* Read the warning of the market data service, the source
+   lookup of its ingest loop, and the code of the surface feed that names the
+   source.
+2. *Choose.* The task allows two fixes: give the view a feed, or stop the view
+   from quoting. The store names one feed for each adapter of a vendor, such
+   as =demo-a=, and a vendor view reaches the store through that adapter. A
+   feed for each pair of surface and contributor would be a second way to the
+   store for the same quotes. So the view that no adapter serves stops quoting.
+3. *Fix.* =fx_vol_surface_feed::tick= skips a contributor that no attached
+   adapter serves. The sample the feed states to its watch leaves that
+   contributor out, so the health of a surface counts only the views that can
+   deliver.
+4. *Prove.* A unit test, and a watch of the journal of the market data service
+   after a restart.
+
+The cause. A latent surface sent the points of a contributor that no attached
+adapter serves as market ticks of its own, under the source name of the
+surface, a dot and the identifier of the contributor. The ingest loop finds
+the feed of a tick by its source name (=plan_tick=, =tick_drop::unknown_source=).
+The catalogue holds no feed of that name and no code creates one, so each such
+tick was made and dropped. The path dates from the commit that made a surface a
+feed the loop ticks (a9e2e7924b), before the adapters served the views.
 
 * Measurements
 
@@ -57,9 +76,25 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Dropped-tick warnings for a latent surface source in 15 minutes, before the fix | At least 16, for at least 8 surfaces (the list was cut at 8), all of one contributor | =journalctl= of the market data service | 93c4cff77b |
+| Dropped-tick warnings from the restart with the fix (21:03) to 21:21 | 0 | =journalctl= of the market data service since 21:03 | f5c51bfeae |
+| Latent surfaces that publish at 21:21, each with its vendor views and without the unserved contributor | 11 of 12 stated; the last sample of each is between 21:17 and 21:21 | A probe of =GET /api/synthetic/latent-market?kind=fx_vol_surface= | f5c51bfeae |
+| Feeds of the catalogue named =synthetic.latent…= | 0 | SQL on =ores_marketdata_feeds_tbl= | 93c4cff77b |
+| Tests of the generator API | 1192 of 1192 cases pass | =./compass.sh build test_ores.synthetic.api.tests -j6= | f5c51bfeae |
 
 * Notes
+
+- The service warns once for each source name, so the count of warnings is
+  the count of sources seen, not the count of ticks lost.
+- The contributor of the dropped ticks belongs to the provider =demo=. The
+  adapter =demo-a= does send for a tenant, so the contributor is unserved only
+  for the surfaces that no adapter of that provider is attached to.
+- A first watch of 8 minutes proved nothing: the machine was under load
+  (load average 57), the generator logged 541 acquire timeouts of its
+  connection pool, and no surface published in that time. The figures above
+  are from the second watch.
+- The full check gate was not run, by instruction. The gates above are the
+  relevant ones.
 
 * Test Scenarios
 
@@ -85,3 +120,23 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+No quote of a vendor view of a latent surface is made and then dropped.
+
+- *The cause is stated* in the Plan: the surface named a source of its own for
+  a contributor no adapter serves, and the catalogue holds a feed for each
+  adapter and none for a contributor.
+- *No dropped tick.* From the restart with the fix to 21:21 the market data
+  service logged no dropped tick, and 11 surfaces published in the last four
+  minutes of that time. Before the fix it logged one for a new surface source
+  about each minute once the surfaces ran.
+- *A test fails* when a contributor no adapter serves sends a market tick: the
+  test of the surface feed states that the market subject stays empty, and
+  that the sample names only the served view.
+
+Known limits. The clean observation of a surface that no adapter serves is
+recorded nowhere; the surface itself is read through the latent market read.
+The surfaces published for about four minutes of the watch, because the
+generator started late under machine load: one surface still waited for a
+curve and two had stated no sample. The late start is the task Start the
+feeds of the generator within the pool of connections.

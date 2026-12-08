@@ -337,6 +337,11 @@ std::string fx_vol_surface_feed::refuse(std::string reason,
     return "no market: " + reason;
 }
 
+bool fx_vol_surface_feed::serves(const sink_map& sinks, const std::string& contributor) {
+    return std::ranges::any_of(
+        sinks, [&](const auto& entry) { return entry.second.contributor == contributor; });
+}
+
 void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at) {
     if (!watch_ || !watch_->due(source_name_, at))
         return;
@@ -374,9 +379,7 @@ void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at)
     for (std::size_t c = 0; c < emitter_.contributor_count(); ++c) {
         // A contributor no adapter serves quotes nothing, so it is no view that could deliver.
         const auto& who = emitter_.contributor_name(c);
-        const bool served = std::ranges::any_of(
-            *sinks, [&who](const auto& entry) { return entry.second.contributor == who; });
-        if (!served)
+        if (!serves(*sinks, who))
             continue;
         const auto& profile = emitter_.profile(c);
         latent_view view{.name = who, .expected = per_contributor};
@@ -453,9 +456,7 @@ std::string fx_vol_surface_feed::tick(const tick_context& context) {
         // A contributor no adapter serves, such as the clean one no tenant subscribes to, quotes
         // nothing: the store names a feed for a vendor's adapter and none for a contributor, so
         // a tick under the contributor's own name would be made and then dropped.
-        const bool served = std::ranges::any_of(
-            *sinks, [&who](const auto& entry) { return entry.second.contributor == who; });
-        if (!served)
+        if (!serves(*sinks, who))
             continue;
         for (std::size_t i = 0; i < per_contributor; ++i) {
             const auto& point = points[c * per_contributor + i];

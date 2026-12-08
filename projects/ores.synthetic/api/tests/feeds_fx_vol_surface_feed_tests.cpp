@@ -446,6 +446,13 @@ TEST_CASE("a contributor no adapter serves quotes nothing while the vendors quot
         REQUIRE(tick);
         CHECK(tick->id_scheme == "test_ticker");
     }
+
+    // With its one adapter gone the vendor quotes nothing either, and the sample has no view.
+    feed.detach("adapter-vendor");
+    CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at + seconds(1), .drivers = drivers}) ==
+          "0 point(s)");
+    REQUIRE(watch->samples.size() == 2);
+    CHECK(watch->samples.back().views.empty());
 }
 
 TEST_CASE("a vendor view of a surface is named in the vendor's namespace",

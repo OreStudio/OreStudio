@@ -301,6 +301,10 @@ private:
         point_targets targets;
     };
     using sink_map = std::map<std::string, sink>;
+
+    /// Whether an attached adapter serves the contributor. One that none serves quotes nothing
+    /// and is no view of the sample.
+    static bool serves(const sink_map& sinks, const std::string& contributor);
     /// Replaced, never changed, so a tick reads its sinks without holding the lock to publish.
     mutable std::mutex sinks_mu_;
     std::shared_ptr<const sink_map> sinks_ = std::make_shared<const sink_map>();

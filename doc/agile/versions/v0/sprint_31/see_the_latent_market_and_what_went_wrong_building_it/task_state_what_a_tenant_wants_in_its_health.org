@@ -8,7 +8,7 @@
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-what-a-tenant-wants-in-its-health
-#+pr:
+#+pr: 5529
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -103,7 +103,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5529][#5529]] | [marketdata] Give the FX forward set a blueprint so health covers what a party holds |
 
 * Review
 

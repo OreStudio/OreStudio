@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/hold-the-batch-cost-of-a-schedule-run
+#+pr: 5545
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ The cost of a schedule run is measured over thousands of legs and asserted, so a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -42,9 +42,27 @@ The cost of a schedule run is measured over thousands of legs and asserted, so a
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The first run on real trades gave the cost a number, so the task starts from
+the measured run and not from the engine alone.
+
+1. Measure the stages of a run of the service apart: the read, the period
+   dates, the fixing dates and the store. The service states them in its log
+   line.
+2. Remove the cost the measurement names. The store was nine tenths of a run,
+   and a rerun wrote every date again. A run now writes no date the store
+   holds as generated.
+3. Decide the write of a first run with the owner. A date is one insert with
+   a row trigger, about 1 ms a row. A set insert measures 60 us a row. Three
+   ways lead there: reshape the dates table to fit the generated set write,
+   which needs a surrogate identifier and no audit columns; extend the set
+   write template to a composite key and audit columns; or a set write
+   function by hand, which needs an approved gate exception.
+4. Benchmark the three stages of the engine over thousands of legs, assert
+   the cost with a stated margin, and prove the batch free of allocation per
+   leg with a counting allocator.
+
+Steps 1 and 2 are the first pull request. Step 3 waits on the owner. Step 4
+is the second pull request.
 
 * Measurements
 
@@ -58,9 +76,17 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| A run of the 154 swap trades of one party, 431 schedules and 9,188 dates, every date written | 10.3 to 10.4 s; read 22 to 30 ms, period dates 630 to 801 ms, fixing dates 448 to 717 ms, store 8,857 to 9,213 ms | =POST /api/v1/trading/ops/generate_schedules= on the running services, twice; the stage times from the log line of the service | working tree on e5d2c04b44, before the change to the store |
+| The same run, when the store holds every date | 2.5 to 2.9 s; 0 dates written; read 24 to 41 ms, period dates 1,037 to 1,161 ms, fixing dates 663 to 958 ms, store 650 to 814 ms | same | working tree on e5d2c04b44 |
+| A set insert of 42,132 date rows with the row trigger off, rolled back | 2,538 ms, which is 60 us a row | =insert ... select= under =session_replication_role = replica= in psql with timing | working tree on e5d2c04b44 |
+| The store of a first run, a row | about 1 ms, from 9,619 rows in about 9 s | the first row of this table | working tree on e5d2c04b44 |
 
 * Notes
+
+A date that a run does not write keeps the author and the time of the run
+that wrote it. This is by intent, because the row did not change. The header
+of the schedule is written on every run, so its =computed_at= and its author
+state the last run that confirmed the dates.
 
 * Test Scenarios
 
@@ -77,12 +103,34 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5545][#5545]] | [trading] Write no generated date the store already holds |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A date that is not written keeps the author and time of the run that wrote it | =schedule_generation_service.cpp= | Accepted | By intent: the row did not change. The header states the last run in =computed_at= and its author. Noted under Notes. |
+| 2 | Test a leg that is stale and is generated again | =service_schedule_generation_service_tests.cpp= | Accepted | The dates of a stale schedule are still held, so none is written and the header is current again. |
+| 3 | A named key type, or a hash map | =schedule_generation_service.cpp= | Not changed | The key is used in one block of one function. |
+| 4 | Include =optional= | =schedule_generation_service.cpp= | Accepted | |
+| 5 | State the reason for the count in the fixing dates test | =service_schedule_generation_service_tests.cpp= | Accepted | |
 
 * Result
+
+The task is open. The first pull request delivered steps 1 and 2 of the plan.
+
+- The stages of a run of the service are measured apart and stated in its
+  log line.
+- A run writes no date the store holds as generated. A rerun of 154 trades
+  went from 10.3 s to 2.5 s on the environment.
+
+Acceptance, so far:
+
+- A benchmark of legs per second and memory per leg: not met.
+- A performance test with a stated margin: not met.
+- The three stages measured apart: met for a run of the service; not met
+  for the engine alone.
+- The batch proved free of allocation per leg: not met.
+
+Open: the write of a first run, about 1 ms a row, waits on a decision of the
+owner between the three ways in the plan.

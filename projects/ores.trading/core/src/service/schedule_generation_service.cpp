@@ -35,6 +35,7 @@
 #include <array>
 #include <chrono>
 #include <map>
+#include <optional>
 #include <set>
 #include <span>
 #include <tuple>
@@ -115,6 +116,16 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
     using std::chrono::sys_days;
     schedule_generation_result result;
 
+    // The time each stage takes, so that a slow run names its stage.
+    auto stage_start = std::chrono::steady_clock::now();
+    const auto lap = [&stage_start] {
+        const auto now = std::chrono::steady_clock::now();
+        const auto taken =
+            std::chrono::duration_cast<std::chrono::milliseconds>(now - stage_start).count();
+        stage_start = now;
+        return taken;
+    };
+
     std::vector<std::string> requested;
     requested.reserve(trade_ids.size());
     for (const auto& id : trade_ids)
@@ -153,7 +164,9 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
     }
 
     const auto stated = select_period_schedules(std::move(schedules), result.refusals);
+    const auto read_ms = lap();
     const auto periods = service::generate_period_dates(stated, calendars_, actor_token);
+    const auto period_ms = lap();
     for (const auto& refusal : periods.refusals) {
         const auto& schedule = stated[refusal.row];
         result.refusals.push_back(
@@ -197,6 +210,7 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
                                    std::string{fixing_refusal_prefix} + refusal.reason});
     }
 
+    const auto fixing_ms = lap();
     const auto computed_at = std::chrono::system_clock::now();
     std::vector<domain::generated_schedule> headers;
     std::vector<domain::generated_schedule_date> dates;
@@ -281,7 +295,17 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
 
     ores::database::repository::unit_of_work uow(ctx_);
     const auto& ctx = uow.ctx();
+    // A date the store holds as generated is not written again: a run over
+    // legs that did not change then writes no date, and makes no new version
+    // of a row that says the same.
+    using date_key = std::tuple<leg_key, std::string, int>;
+    std::map<date_key, std::pair<std::chrono::year_month_day, std::optional<bool>>> held;
     for (const auto& stored : repository::read_generated_schedule_dates_by_trade_ids(ctx, ids)) {
+        held.insert_or_assign(
+            date_key{leg_key{stored.trade_id, stored.owner_role, stored.owner_number},
+                     stored.generated_kind,
+                     stored.sequence_number},
+            std::pair{stored.schedule_date, stored.is_regular});
         const auto found =
             date_counts.find({leg_key{stored.trade_id, stored.owner_role, stored.owner_number},
                               stored.generated_kind});
@@ -293,6 +317,15 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
         retired_kinds.push_back(stored.generated_kind);
         retired_sequences.push_back(std::to_string(stored.sequence_number));
     }
+
+    std::erase_if(dates, [&held](const domain::generated_schedule_date& date) {
+        const auto found =
+            held.find(date_key{leg_key{date.trade_id, date.owner_role, date.owner_number},
+                               date.generated_kind,
+                               date.sequence_number});
+        return found != held.end() && found->second.first == date.schedule_date &&
+               found->second.second == date.is_regular;
+    });
 
     // What an earlier run stored for a leg, of a kind this run did not
     // generate for it, no longer answers the trade, so it is marked stale.
@@ -338,6 +371,7 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
         date_repository.remove(
             ctx, retired_trades, retired_roles, retired_numbers, retired_kinds, retired_sequences);
     uow.commit();
+    const auto store_ms = lap();
 
     result.schedules_written = headers.size() - marked_stale;
     result.schedules_marked_stale = marked_stale;
@@ -347,7 +381,8 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
         << "Generated " << result.schedules_written << " schedules and " << result.dates_written
         << " dates for " << trade_ids.size() << " trades; " << result.dates_retired
         << " dates retired, " << result.schedules_marked_stale << " schedules marked stale, "
-        << result.refusals.size() << " refusals.";
+        << result.refusals.size() << " refusals. Read " << read_ms << " ms, period dates "
+        << period_ms << " ms, fixing dates " << fixing_ms << " ms, store " << store_ms << " ms.";
     return result;
 }
 

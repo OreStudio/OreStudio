@@ -48,6 +48,7 @@ import {
     publishedSurfacePath,
 } from '../shell/paths.js';
 import { Button, Notice, PageHeader, Tag } from '../ui/Primitives.js';
+import { NotSetUpNotices } from './notSetUp.js';
 
 const FIELD = 'marketdata.health';
 
@@ -163,10 +164,16 @@ function Health({
     const { t } = useTranslation();
     const all = healthCountsOf(view, () => true);
     if (sumOf(all) === 0) {
-        return <Notice tone="info">{t(`${FIELD}.empty`)}</Notice>;
+        return (
+            <div className="space-y-4">
+                <NotSetUpNotices lacks={view.lacks} />
+                <Notice tone="info">{t(`${FIELD}.empty`)}</Notice>
+            </div>
+        );
     }
     return (
         <div className="space-y-8">
+            <NotSetUpNotices lacks={view.lacks} />
             <section className="space-y-3">
                 <div className="grid gap-4 md:grid-cols-3">
                     <Ring name={t(`${FIELD}.all`)} counts={all}>

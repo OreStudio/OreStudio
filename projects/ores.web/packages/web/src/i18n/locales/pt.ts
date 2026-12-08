@@ -6932,6 +6932,31 @@ const pt: SourceCatalogue = {
                 gap: 'O mercado nao tinha taxa para {pillar}, por isso a curva foi construida sobre a falha.',
             },
         },
+        notSetUp: {
+            title: 'Não configurado',
+            lead: 'Os objetos que nunca foram construídos porque a parte não detém nenhum dado de entrada para eles. Não são falhas: uma parte não negoceia todos os pares. Cada linha é um dado em falta e os objetos que ele bloqueia.',
+            none: 'Cada objeto pedido pelas partes tem os seus dados.',
+            unread: 'Os dados não configurados não puderam ser lidos.',
+            open: 'Abrir a prontidão do mercado',
+            notice: {
+                fx_spot: {
+                    one: '{count} objeto nunca foi construído: nenhum spot foi observado para ele.',
+                    other: '{count} objetos nunca foram construídos: nenhum spot foi observado para eles.',
+                },
+                funding_curve: {
+                    one: '{count} objeto nunca foi construído: uma das suas moedas não tem curva de financiamento.',
+                    other: '{count} objetos nunca foram construídos: uma das suas moedas não tem curva de financiamento.',
+                },
+            },
+            kind: {
+                fx_spot: 'Sem spot',
+                funding_curve: 'Sem curva de financiamento',
+            },
+            stops: {
+                one: 'Bloqueia {count} objeto',
+                other: 'Bloqueia {count} objetos',
+            },
+        },
         instruments: {
             title: 'Instrumentos',
             lead: 'Todos os instrumentos da parte, numa só lista: uma curva é uma linha, uma escada é uma linha ao longo dos seus prazos, e uma superfície é uma linha com dois eixos.',

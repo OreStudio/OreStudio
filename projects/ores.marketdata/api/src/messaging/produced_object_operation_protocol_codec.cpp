@@ -218,6 +218,27 @@ wire_traits<ores::marketdata::messaging::produced_measure_count>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::produced_measure_count>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::produced_lack>::write_json(
+    const ores::marketdata::messaging::produced_lack& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::produced_lack
+wire_traits<ores::marketdata::messaging::produced_lack>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::produced_lack>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::produced_lack>::write_msgpack(
+    const ores::marketdata::messaging::produced_lack& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::produced_lack
+wire_traits<ores::marketdata::messaging::produced_lack>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::produced_lack>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::list_produced_objects_request>::write_json(
     const ores::marketdata::messaging::list_produced_objects_request& v) {
     return object::write_json(v);

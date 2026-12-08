@@ -115,9 +115,16 @@ const market: ProducedObjects = {
         { code: 'pillars_quoted', assetClass: 'fx', stated: 140, notGreen: 0 },
         { code: 'a_measure_of_a_later_build', assetClass: 'fx', stated: 140, notGreen: 1 },
     ],
+    lacks: [],
 };
 
-const nothing: ProducedObjects = { objects: [], total: 0, healthCounts: [], measureCounts: [] };
+const nothing: ProducedObjects = {
+    objects: [],
+    total: 0,
+    healthCounts: [],
+    measureCounts: [],
+    lacks: [],
+};
 
 function page(client: QueryClient, query: string): string {
     return renderToStaticMarkup(
@@ -243,6 +250,47 @@ describe('MarketHealthPage', () => {
         expect(render(market)).not.toContain('>ACMCOR</td>');
     });
 
+    it('states the objects that are not set up as one line for each kind, and not as faults', () => {
+        const html = render({
+            ...market,
+            lacks: [
+                {
+                    kind: 'fx_spot',
+                    key: 'XPT/USD',
+                    objectKind: 'fx_forward',
+                    assetClass: 'fx',
+                    partyId: 'party',
+                    party: 'ACMCOR',
+                    objects: ['XPT/USD'],
+                },
+            ],
+        });
+
+        expect(html).toContain('1 object was never built: no spot was observed for it.');
+        expect(html).toContain('href="/market-data/readiness#not-set-up"');
+        expect(html).not.toContain('XPT/USD');
+    });
+
+    it('states the objects that are not set up when nothing is in use', () => {
+        const html = render({
+            ...nothing,
+            lacks: [
+                {
+                    kind: 'funding_curve',
+                    key: 'HUF',
+                    objectKind: 'fx_forward',
+                    assetClass: 'fx',
+                    partyId: 'party',
+                    party: 'ACMCOR',
+                    objects: ['EUR/HUF', 'USD/HUF'],
+                },
+            ],
+        });
+
+        expect(html).toContain('2 objects were never built');
+        expect(html).toContain('No curve, ladder or surface is in use.');
+    });
+
     it('links to Market readiness', () => {
         expect(render(market)).toContain('href="/market-data/readiness"');
     });
@@ -262,6 +310,7 @@ describe('MarketHealthPage', () => {
             measureCounts: [
                 { code: 'pillars_quoted', assetClass: 'rates', stated: 1, notGreen: 0 },
             ],
+            lacks: [],
         };
         const html = render(calm);
 

@@ -243,6 +243,41 @@ export interface ProducedMeasureCount {
 }
 
 /**
+ * @brief One input a party is not set up with, and the objects that were never built for
+ * the lack of it. Such an object is not a fault, so it is not among the produced objects.
+ */
+export interface ProducedLack {
+    /**
+     * @brief What is missing: `fx_spot` for a spot that was never observed, `funding_curve` for a currency with no funding curve.
+     */
+    kind: string;
+    /**
+     * @brief The pair of the spot, or the currency of the funding curve.
+     */
+    key: string;
+    /**
+     * @brief The kind of the objects the lack stops, such as fx_forward.
+     */
+    object_kind: string;
+    /**
+     * @brief The asset class of those objects.
+     */
+    asset_class: string;
+    /**
+     * @brief The party that lacks the input.
+     */
+    party_id: string;
+    /**
+     * @brief The short code of the party.
+     */
+    party: string;
+    /**
+     * @brief The names of the objects that were never built for the lack of the input, by name.
+     */
+    objects: string[];
+}
+
+/**
  * @brief The produced objects in use that the filters select, the least healthy first.
  *
  * The total is the size of the whole filtered set and not of the page, so a
@@ -290,6 +325,10 @@ export interface ListProducedObjectsResponse {
      * that state it and the ones not green on it.
      */
     measure_counts: ProducedMeasureCount[];
+    /**
+     * @brief The inputs the parties are not set up with, over the set the asset class, the kind and the search select. The health and the page do not narrow them.
+     */
+    lacks: ProducedLack[];
     success: boolean;
     /**
      * @brief The reason a read was refused. Empty on success.

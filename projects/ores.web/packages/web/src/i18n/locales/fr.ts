@@ -6977,6 +6977,31 @@ const fr: SourceCatalogue = {
                 gap: "Le marché n'avait aucun taux pour {pillar} : la courbe a été construite par-dessus l'écart.",
             },
         },
+        notSetUp: {
+            title: 'Non configuré',
+            lead: "Les objets jamais construits parce que la partie ne détient aucune donnée d'entrée pour eux. Ce ne sont pas des défauts : une partie ne traite pas toutes les paires. Chaque ligne est une donnée manquante et les objets qu'elle bloque.",
+            none: 'Chaque objet demandé par les parties a ses données.',
+            unread: "Les données non configurées n'ont pas pu être lues.",
+            open: 'Ouvrir la préparation du marché',
+            notice: {
+                fx_spot: {
+                    one: "{count} objet n'a jamais été construit : aucun comptant n'a été observé pour lui.",
+                    other: "{count} objets n'ont jamais été construits : aucun comptant n'a été observé pour eux.",
+                },
+                funding_curve: {
+                    one: "{count} objet n'a jamais été construit : une de ses devises n'a pas de courbe de financement.",
+                    other: "{count} objets n'ont jamais été construits : une de leurs devises n'a pas de courbe de financement.",
+                },
+            },
+            kind: {
+                fx_spot: 'Pas de comptant',
+                funding_curve: 'Pas de courbe de financement',
+            },
+            stops: {
+                one: 'Bloque {count} objet',
+                other: 'Bloque {count} objets',
+            },
+        },
         instruments: {
             title: 'Instruments',
             lead: 'Tous les instruments de la partie, en une seule liste : une courbe est une ligne, une échelle est une ligne sur ses échéances, et une surface est une ligne à deux axes.',

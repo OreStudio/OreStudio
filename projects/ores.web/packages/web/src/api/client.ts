@@ -493,6 +493,30 @@ const producedObjectSchema = z
         messages: o.measures.flatMap((measure) => measure.messages),
     }));
 
+/**
+ * One input a party is not set up with, and the objects that were never built
+ * for the lack of it.
+ */
+const producedLackSchema = z
+    .object({
+        kind: z.string().default(''),
+        key: z.string().default(''),
+        object_kind: z.string().default(''),
+        asset_class: z.string().default(''),
+        party_id: z.string().default(''),
+        party: z.string().default(''),
+        objects: z.array(z.string()).default([]),
+    })
+    .transform((o) => ({
+        kind: o.kind,
+        key: o.key,
+        objectKind: o.object_kind,
+        assetClass: o.asset_class,
+        partyId: o.party_id,
+        party: o.party,
+        objects: o.objects,
+    }));
+
 /** A page of produced objects, with the counts of the whole set the filters select. */
 const producedObjectsSchema = z
     .object({
@@ -518,6 +542,7 @@ const producedObjectsSchema = z
                 }),
             )
             .default([]),
+        lacks: z.array(producedLackSchema).default([]),
     })
     .transform((a) => ({
         objects: a.objects,
@@ -534,6 +559,7 @@ const producedObjectsSchema = z
             stated: c.stated,
             notGreen: c.not_green,
         })),
+        lacks: a.lacks,
     }));
 
 export type ProducedHealth = z.infer<typeof producedHealthSchema>;
@@ -543,6 +569,7 @@ export type ProducedMeasure = z.infer<typeof producedMeasureSchema>;
 export type ProducedMessage = z.infer<typeof producedMessageSchema>;
 export type ProducedMessageAbout = z.infer<typeof producedMessageAboutSchema>;
 export type ProducedRef = z.infer<typeof producedRefSchema>;
+export type ProducedLack = z.infer<typeof producedLackSchema>;
 export type ProducedObject = z.infer<typeof producedObjectSchema>;
 export type ProducedObjects = z.infer<typeof producedObjectsSchema>;
 

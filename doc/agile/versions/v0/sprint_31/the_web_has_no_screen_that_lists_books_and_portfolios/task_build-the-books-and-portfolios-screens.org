@@ -194,3 +194,18 @@ via its "Verifies task" field.
 | 5 | PR 5537: confirm CI on the 23 rewritten route files. | HTTP components | Accept in part | No check runs on a PR. The route suites of assets, dq, iam, marketdata and refdata were built and run: all pass. |
 
 * Result
+
+The task is open. It ships in four slices, each a PR, as the plan states.
+
+** Slice 1, the server reads: merged in PR 5537
+
+The server answers a page of books and a page of portfolios with a search by
+name, an order by name or status and a filter on status; one record by key;
+and the books under a portfolio. The generator wrote the routes from the two
+models. The list holds the books of the party the session acts in. The
+measurements above give the proof and what was not run.
+
+** Slices 2 to 4: not started
+
+Four eyes for the portfolio and the delete refusals; the web's read screens;
+the web's writes as proposals.

@@ -108,12 +108,11 @@ read_surface_shapes(const ores::database::context& ctx,
         return shapes;
 
     // The points of a set are the observations of its series at its own
-    // instant. The at the money point of each expiry of a surface ends its
-    // address with the name of that strike; every point of a curve is a pillar.
-    const std::string wanted = axis == shape_axis::term ?
-                                   "" :
-                                   "   and (o.oresmd_uri like '%strike=ATM'"
-                                   "        or o.oresmd_uri like '%dimension=ATM')";
+    // instant. The at the money point of each expiry of a surface names that
+    // strike in a field of its address, wherever the field stands in it; every
+    // point of a curve is a pillar.
+    const std::string wanted =
+        axis == shape_axis::term ? "" : "   and o.oresmd_uri ~ '[?&](strike|dimension)=ATM(&|$)'";
     const auto sql = std::string("select sp.id::text, o.oresmd_uri, o.value from ") +
                      std::string(publishes_table) +
                      " sp join ores_marketdata_market_observations_tbl o"
@@ -142,12 +141,15 @@ read_surface_shapes(const ores::database::context& ctx,
             const auto* term = named && named->holds(datum::field::term) ?
                                    named->get<datum::field::term>() :
                                    nullptr;
+            // A point that does not read is kept as an empty one, which gives
+            // the whole set no shape: a plot with a point left out would state a
+            // shape the set does not have.
             if (axis == shape_axis::term) {
-                points[*row[0]].push_back(
-                    !value || term == nullptr ?
-                        surface_shape_point{} :
-                        surface_shape_point{
-                            .expiry = term->text(), .term = {}, .volatility = *value});
+                points[*row[0]].push_back(!value || term == nullptr ?
+                                              surface_shape_point{} :
+                                              surface_shape_point{.expiry = term->text(),
+                                                                  .term = {},
+                                                                  .volatility = *value});
                 continue;
             }
             const auto* expiry = named && named->holds(datum::field::expiry) ?

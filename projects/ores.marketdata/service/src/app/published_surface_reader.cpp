@@ -18,10 +18,10 @@
  *
  */
 #include "ores.marketdata.service/app/published_surface_reader.hpp"
-#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
+#include "ores.marketdata.service/app/published_surface_shapes.hpp"
 #include "ores.marketdata.service/app/set_withdrawal.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
@@ -272,7 +272,10 @@ list_published_fx_vol_surfaces(const ores::database::context& ctx,
     for (const auto& one : surfaces)
         publish_ids.push_back(one.publish_id);
     for (auto& [publish_id, values] :
-         read_surface_shapes(ctx, "ores_marketdata_fx_vol_surface_publishes_tbl", shape_axis::expiry_at_the_money, publish_ids))
+         read_surface_shapes(ctx,
+                             "ores_marketdata_fx_vol_surface_publishes_tbl",
+                             shape_axis::expiry_at_the_money,
+                             publish_ids))
         response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.surfaces = std::move(surfaces);
 

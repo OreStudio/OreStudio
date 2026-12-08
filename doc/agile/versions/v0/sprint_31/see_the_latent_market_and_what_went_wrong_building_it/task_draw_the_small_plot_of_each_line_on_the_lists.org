@@ -95,7 +95,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The comment of the curve point schema now sits on the shape schema | client.ts | Accept | The new block moved above the comment. |
+| 2 | One bad point drops the whole shape | published_surface_shapes.cpp | Decline | Intended: a plot with a point left out states a shape the set does not have. A comment now says so. |
+| 3 | Pin the middle term of an even count | app_published_surface_shapes_tests.cpp | Accept | Test added. |
+| 4 | A partial surface draws a shorter plot | published_surface_shapes.cpp | Decline | Accepted limit of a small plot; the missing cell count is on the page of the surface. |
+| 5 | The at the money filter depends on the field order of the address | published_surface_shapes.cpp | Accept | The filter now matches the field wherever it stands; it selects the same 3640 and 288 points on the live data. |
+| 6 | The shape of the row schemas is joined by the client | client.ts | Accept | The comments say so. |
+| 7 | Test gaps | - | Accept | Cases added for the even middle term and for a curve; the database read stays proven by the browser cases. |
+| 8 | Lines over 100 columns | readers | Accept | clang-format run on the changed files. |
 
 * Result
 

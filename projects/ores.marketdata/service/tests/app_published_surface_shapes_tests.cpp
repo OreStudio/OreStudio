@@ -41,6 +41,21 @@ TEST_CASE("the shape of a surface with terms is read at its middle term",
     CHECK(shape == std::vector<double>{0.25, 0.26});
 }
 
+TEST_CASE("a surface with an even count of terms is read at the longer of the two middle terms",
+          "[app][published_surface_shapes]") {
+    const auto shape = surface_shape_of(
+        {{"1Y", "10Y", 0.31}, {"1Y", "2Y", 0.21}, {"1Y", "5Y", 0.26}, {"1Y", "1Y", 0.11}});
+
+    CHECK(shape == std::vector<double>{0.26});
+}
+
+TEST_CASE("a curve is read along its pillars, which hold no term of a second axis",
+          "[app][published_surface_shapes]") {
+    const auto shape = surface_shape_of({{"10Y", "", 0.04}, {"6M", "", 0.03}, {"2Y", "", 0.035}});
+
+    CHECK(shape == std::vector<double>{0.03, 0.035, 0.04});
+}
+
 TEST_CASE("a point whose expiry does not read leaves the surface with no shape",
           "[app][published_surface_shapes]") {
     CHECK(surface_shape_of({{"1Y", "", 0.12}, {"", "", 0.10}}).empty());

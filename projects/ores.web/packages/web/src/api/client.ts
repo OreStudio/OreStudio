@@ -257,14 +257,6 @@ export interface ServerPage {
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 
-/**
- * One pillar of a published set.
- *
- * The pillar is the coordinate the datum stands at and the value is the text the
- * publish wrote. `value_kind` says what the value denotes, so a screen that
- * draws a rate and the discount factor it implies knows which of the two it was
- * given.
- */
 /** The shape of one row of a list of published sets, as the list answer carries it. */
 const publishedShapeSchema = z.object({
     publish_id: z.string().default(''),
@@ -283,6 +275,14 @@ function withShapes<Row extends { readonly publish_id: string }>(
     return rows.map((row) => ({ ...row, shape: held.get(row.publish_id) ?? [] }));
 }
 
+/**
+ * One pillar of a published set.
+ *
+ * The pillar is the coordinate the datum stands at and the value is the text the
+ * publish wrote. `value_kind` says what the value denotes, so a screen that
+ * draws a rate and the discount factor it implies knows which of the two it was
+ * given.
+ */
 const publishedCurvePointSchema = z.object({
     pillar: z.string().default(''),
     value: z.string().default(''),
@@ -331,7 +331,11 @@ const publishedCurveSetSchema = z.object({
     superseded_by_request_id: z.string().default(''),
     superseded_as_of: nullableWireTimestampSchema,
     points: z.array(publishedCurvePointSchema).default([]),
-    /** The value of each pillar in the order of the tenors, for the small plot of a line of the list. */
+    /**
+     * The value of each pillar in the order of the tenors, for the small plot of
+     * a line of the list. The wire carries it beside the rows and the client
+     * joins it here.
+     */
     shape: z.array(z.number()).default([]),
 });
 
@@ -613,7 +617,10 @@ const publishedSurfaceSchema = z.object({
     max_abs_error: z.number().default(0),
     pillars_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
-    /** The at the money volatility of each expiry, for the small plot of the line. */
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
     shape: z.array(z.number()).default([]),
     as_of: wireTimestampSchema,
     published_by: z.string().default(''),
@@ -697,7 +704,10 @@ const publishedIrSurfaceSchema = z.object({
     max_cell_error: z.number().default(0),
     cells_beyond_tolerance: z.int().nonnegative().default(0),
     violation_count: z.int().nonnegative().default(0),
-    /** The at the money volatility of each expiry, for the small plot of the line. */
+    /**
+     * The at the money volatility of each expiry, for the small plot of the
+     * line. The wire carries it beside the rows and the client joins it here.
+     */
     shape: z.array(z.number()).default([]),
     missing_cell_count: z.int().nonnegative().default(0),
     as_of: wireTimestampSchema,

@@ -792,7 +792,10 @@ list_published_ir_vol_surfaces(const context& ctx,
     for (const auto& one : surfaces)
         publish_ids.push_back(one.publish_id);
     for (auto& [publish_id, values] :
-         read_surface_shapes(ctx, "ores_marketdata_ir_vol_surface_publishes_tbl", shape_axis::expiry_at_the_money, publish_ids))
+         read_surface_shapes(ctx,
+                             "ores_marketdata_ir_vol_surface_publishes_tbl",
+                             shape_axis::expiry_at_the_money,
+                             publish_ids))
         response.shapes.push_back({.publish_id = publish_id, .values = std::move(values)});
     response.surfaces = std::move(surfaces);
 

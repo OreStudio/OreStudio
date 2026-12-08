@@ -48,6 +48,7 @@ import {
 } from '../ui/Primitives.js';
 import { LineChart, SERIES_COLOURS } from './LineChart.js';
 import { methodOf } from './derivationKind.js';
+import { SeriesSources } from './seriesSources.js';
 
 /** The most values the table lists; the count states the rest. */
 const LATEST = 100;
@@ -367,6 +368,12 @@ export function FixingSeriesPage(): ReactNode {
                         )}
                     </section>
                     <StateDay uri={uri} />
+                    <SeriesSources
+                        sources={data.sources}
+                        asOf={data.sources_as_of}
+                        read={data.sources_read}
+                        derived={data.series.derivation_kind !== 'OBSERVED'}
+                    />
                     <section className="card space-y-3 p-6">
                         <h2 className="text-sm font-medium">
                             {t('marketdata.fixingSeries.provenance')}

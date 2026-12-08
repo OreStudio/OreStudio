@@ -6896,6 +6896,16 @@ export const en: SourceCatalogue = {
             curve: 'The values of {name} by pillar',
             surface: 'The at the money volatility of {name} by expiry',
         },
+        seriesSources: {
+            title: 'Made from',
+            lead: 'The series the last set of points was made from. Open one to follow the quote back.',
+            leadAt: 'The series the set of points of {at} was made from. Open one to follow the quote back.',
+            arrives:
+                'This series arrives: nothing in the store made it. The feeds that carry it are below.',
+            none: 'The store names no source for the points of this series.',
+            unread: 'The sources of this series were not read.',
+            points: { one: 'Read by {count} point', other: 'Read by {count} points' },
+        },
         notSetUp: {
             title: 'Not set up',
             lead: 'Objects that were never built because the party holds no input for them. They are not faults: a party does not trade every pair. Each line is one missing input and the objects it stops.',

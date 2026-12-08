@@ -69,6 +69,13 @@ public:
     static void process_list_produced_objects(std::ostream& out,
                                               ores::nats::service::nats_client& session,
                                               const std::vector<std::string>& args);
+
+    /**
+     * @brief list-series-sources <oresmd_uri>
+     */
+    static void process_list_series_sources(std::ostream& out,
+                                            ores::nats::service::nats_client& session,
+                                            const std::vector<std::string>& args);
 };
 
 }

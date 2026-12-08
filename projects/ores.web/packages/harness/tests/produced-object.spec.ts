@@ -86,6 +86,26 @@ test('the Shape tab of an amber curve marks the pillars a measure doubts, and li
     await expect(page.locator('table a[href^="/market-data/fixings?uri="]').first()).toBeVisible();
 });
 
+test('a value of a curve leads back to the series it was made from', async ({ page }) => {
+    await openFirstOf(page, '/market-data/published-curves');
+    await page.getByRole('tab', { name: 'Shape', exact: true }).click();
+    await page.locator('table a[href^="/market-data/fixings?uri="]').first().click();
+    await expect(page.getByRole('heading', { name: 'Made from' })).toBeVisible({
+        timeout: 30_000,
+    });
+    const source = page
+        .locator('section', { has: page.getByRole('heading', { name: 'Made from' }) })
+        .locator('a[href^="/market-data/fixings?uri="]')
+        .first();
+    await expect(source).toBeVisible();
+    const made = page.url();
+    await source.click();
+    await expect(page).not.toHaveURL(made);
+    await expect(page.getByRole('heading', { name: 'Made from' })).toBeVisible({
+        timeout: 30_000,
+    });
+});
+
 for (const list of [
     '/market-data/published-curves',
     '/market-data/published-surfaces',

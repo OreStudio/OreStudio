@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :recipe:shell:produced_object_operation:
 
-This file documents declared operations at the shell. Its one command is =ores-shell> produced_object_operation list-produced-objects=, and the section below exports it as a script into =projects/ores.shell/scripts/library/=, which the shell can load.
+This file documents declared operations at the shell, one section per command. Every command is a subcommand of =produced_object_operation=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
 
 * Commands
 
@@ -31,5 +31,26 @@ It is addressed at =marketdata.v1.ops.list_produced_objects=.
 #+name: produced_object_operation-list-produced-objects
 #+begin_src ores-shell :tangle produced_object_operation-list-produced-objects.ores :exports none
 produced_object_operation list-produced-objects
+#+end_src
+
+** =list-series-sources=
+:PROPERTIES:
+:ID: F29DEF56-6177-5C4D-9ED4-EE068F50FED2
+:END:
+
+Sends =list_series_sources_request= and prints =list_series_sources_response=, so the shape is the protocol's and the meaning is the service's. It reads =oresmd_uri=, in that order. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+produced_object_operation list-series-sources <oresmd_uri>
+#+end_example
+
+It is addressed at =marketdata.v1.ops.list_series_sources=.
+
+#+name: produced_object_operation-list-series-sources
+#+begin_src ores-shell :tangle produced_object_operation-list-series-sources.ores :exports none
+produced_object_operation list-series-sources __none__
 #+end_src
 

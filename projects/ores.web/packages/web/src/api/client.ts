@@ -6193,6 +6193,18 @@ const partyFixingRaisedSchema = z.object({
 export type PartyFixing = z.infer<typeof partyFixingSchema>;
 export type PartyFixingRaised = z.infer<typeof partyFixingRaisedSchema>;
 
+/**
+ * One series a derived series was made from: a step of the trace of a quote.
+ */
+const fixingSeriesSourceSchema = z.object({
+    series_id: z.string(),
+    oresmd_uri: z.string().default(''),
+    provider_code: z.string().default(''),
+    derivation_kind: z.string().default('OBSERVED'),
+    points: z.number().default(0),
+});
+export type FixingSeriesSource = z.infer<typeof fixingSeriesSourceSchema>;
+
 const fixingSeriesSchema = z.object({
     series: z
         .object({
@@ -6226,6 +6238,11 @@ const fixingSeriesSchema = z.object({
             }),
         )
         .default([]),
+    /** The series the last set of points of a derived series was made from. */
+    sources: z.array(fixingSeriesSourceSchema).default([]),
+    sources_as_of: z.string().nullable().default(null),
+    /** False when the read of the sources failed, so an empty list is not an answer. */
+    sources_read: z.boolean().default(true),
 });
 
 /** One stored item, named by its oresmd URI: the series, its fixings and the feeds that carry it. */

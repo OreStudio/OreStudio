@@ -57,6 +57,13 @@ void produced_object_operation_operations_commands::register_commands(cli::Menu&
         "list-produced-objects [--party_id <v>] [--asset_class <v>] [--kind <v>] [--health <v>] "
         "[--search <v>] [--offset <v>] [--limit <v>]");
 
+    menu->Insert(
+        "list-series-sources",
+        [&session](std::ostream& out, std::vector<std::string> args) {
+            process_list_series_sources(std::ref(out), std::ref(session), std::move(args));
+        },
+        "list-series-sources <oresmd_uri>");
+
     ores::shell::app::insert_menu(root_menu, std::move(menu));
 }
 
@@ -131,6 +138,60 @@ void produced_object_operation_operations_commands::process_list_produced_object
             out, session, std::string(req.nats_subject), req);
     } else {
         result = do_request<ores::marketdata::messaging::list_produced_objects_response>(
+            out, session, std::string(req.nats_subject), req);
+    }
+    if (!result)
+        return;
+
+    out << ores::utility::codec::wire_traits<std::remove_cvref_t<decltype(*result)>>::write_json(
+               *result)
+        << std::endl;
+}
+
+void produced_object_operation_operations_commands::process_list_series_sources(
+    std::ostream& out, nats_client& session, const std::vector<std::string>& args) {
+    ORES_LOG_SEV(lg(), debug) << "Initiating list-series-sources request.";
+
+    using request_type = ores::marketdata::messaging::list_series_sources_request;
+
+    // Whether the command presents a token is the protocol's own statement, so
+    // a message that establishes the session is never asked for one.
+    if constexpr (request_type::requires_session) {
+        if (!session.is_logged_in()) {
+            fail(out) << "You must be logged in to run list-series-sources." << std::endl;
+            return;
+        }
+    }
+
+    const std::vector<flag_spec> specs{};
+    const auto parsed = parse_args(args, specs);
+    if (!parsed) {
+        fail(out) << parsed.error() << std::endl;
+        return;
+    }
+
+    constexpr std::size_t positional_count = 1;
+    if (parsed->positionals.size() != positional_count) {
+        fail(out) << "Expected " << positional_count << " arguments, got "
+                  << parsed->positionals.size() << "." << std::endl;
+        return;
+    }
+
+    request_type req;
+    std::size_t next = 0;
+    try {
+        req.oresmd_uri = parsed->positionals[next++];
+    } catch (const std::exception& e) {
+        fail(out) << e.what() << std::endl;
+        return;
+    }
+
+    std::optional<ores::marketdata::messaging::list_series_sources_response> result;
+    if constexpr (request_type::requires_session) {
+        result = do_auth_request<ores::marketdata::messaging::list_series_sources_response>(
+            out, session, std::string(req.nats_subject), req);
+    } else {
+        result = do_request<ores::marketdata::messaging::list_series_sources_response>(
             out, session, std::string(req.nats_subject), req);
     }
     if (!result)

@@ -78,10 +78,10 @@ const RASTER_EVERY_MS = 4_000;
 const OUTER = { tab: 'regime' } as const;
 
 /**
- * The market: one clock for every feed of the installation, as six tabs under one strip of
- * figures. Arrivals reads the market whole; Feeds reads it a feed to a row. A system session forces the state and sets what moves the market; a tenant reads
- * the same tabs, less Health: the latent market is the installation's, so only a system session
- * reads how it is doing.
+ * The market: one clock for every feed of the installation, as tabs under one strip of
+ * figures. Arrivals reads the market whole; Feeds reads it a feed to a row. A system session
+ * forces the state and sets what moves the market; a tenant reads the same tabs, less Health:
+ * the latent market is the installation's, so only a system session reads how it is doing.
  */
 export function MarketTab(): ReactNode {
     const { t } = useTranslation();

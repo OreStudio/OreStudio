@@ -140,6 +140,18 @@ describe('the health of the latent market', () => {
         expect(html).toContain('No value');
     });
 
+    it('lists an object of a kind this build does not know under its code', () => {
+        const html = render(
+            <LatentHealth
+                market={{ asOf: '', objects: [latent({ name: 'x', kind: 'equity_spot' })] }}
+            />,
+        );
+        expect(html).toContain('equity_spot');
+        expect(html).toContain(
+            'aria-label="All latent objects: 1 green, 0 amber, 0 red, 0 with no health"',
+        );
+    });
+
     it('says so when no object has stated a sample', () => {
         const html = render(<LatentHealth market={{ asOf: '', objects: [] }} />);
         expect(html).toContain('No latent object has stated a sample yet.');

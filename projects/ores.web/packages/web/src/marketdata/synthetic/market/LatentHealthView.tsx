@@ -56,7 +56,7 @@ export function latentRows(objects: readonly LatentObject[]): readonly LatentObj
     return [...objects].sort(
         (left, right) =>
             RANK[left.health] - RANK[right.health] ||
-            LATENT_KINDS.indexOf(left.kind) - LATENT_KINDS.indexOf(right.kind) ||
+            left.kind.localeCompare(right.kind) ||
             left.name.localeCompare(right.name),
     );
 }
@@ -94,7 +94,7 @@ export function LatentHealthView(): ReactNode {
 
 /** The rings of the latent market and its objects, from one answer of the generator. */
 export function LatentHealth({ market }: { readonly market: LatentMarket }): ReactNode {
-    const { t } = useTranslation();
+    const { t, language } = useTranslation();
     if (market.objects.length === 0) {
         return <Notice tone="info">{t(`${FIELD}.empty`)}</Notice>;
     }
@@ -109,7 +109,7 @@ export function LatentHealth({ market }: { readonly market: LatentMarket }): Rea
                 action={
                     Number.isNaN(graded.getTime()) ? undefined : (
                         <span className="text-xs text-ink-faint tabular-nums">
-                            {t(`${FIELD}.gradedAt`, { time: graded.toLocaleTimeString() })}
+                            {t(`${FIELD}.gradedAt`, { time: graded.toLocaleTimeString(language) })}
                         </span>
                     )
                 }
@@ -160,21 +160,25 @@ export function LatentHealth({ market }: { readonly market: LatentMarket }): Rea
     );
 }
 
-/** The word a check is shown as. A code this build does not know is shown as itself. */
-function useCheckName(): (code: string) => string {
+/**
+ * The word a check or a kind is shown as. A code this build does not know is
+ * shown as itself.
+ */
+function useCodeName(group: 'check' | 'kind'): (code: string) => string {
     const { t, has } = useTranslation();
-    return (code) => (has(`${FIELD}.check.${code}`) ? t(`${FIELD}.check.${code}`) : code);
+    return (code) => (has(`${FIELD}.${group}.${code}`) ? t(`${FIELD}.${group}.${code}`) : code);
 }
 
 /** One latent object: its state, its values now, its grade, its views and the checks it fails. */
 function LatentRow({ object }: { readonly object: LatentObject }): ReactNode {
     const { t } = useTranslation();
-    const checkName = useCheckName();
+    const checkName = useCodeName('check');
+    const kindName = useCodeName('kind');
     const fails = object.checks.filter((check) => check.grade !== 'green');
     return (
         <tr className="border-t border-line-subtle align-top" data-latent-health={object.health}>
             <td className="py-1.5 pr-4 font-mono text-xs break-all">{object.name}</td>
-            <td className="py-1.5 pr-4 whitespace-nowrap">{t(`${FIELD}.kind.${object.kind}`)}</td>
+            <td className="py-1.5 pr-4 whitespace-nowrap">{kindName(object.kind)}</td>
             <td className="py-1.5 pr-4">
                 <Tag tone={object.state === 'running' ? 'neutral' : 'muted'} small>
                     {t(`${FIELD}.state.${object.state}`)}

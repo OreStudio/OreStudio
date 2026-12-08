@@ -934,7 +934,8 @@ const latentGradeSchema = z.enum(['green', 'amber', 'red']);
 
 const latentObjectSchema = z.object({
     name: z.string(),
-    kind: z.enum(LATENT_KINDS),
+    // A kind this build does not know passes as its own code.
+    kind: z.string(),
     state: z.enum(['running', 'stopped']),
     health: latentGradeSchema,
     observed_at: z.string(),

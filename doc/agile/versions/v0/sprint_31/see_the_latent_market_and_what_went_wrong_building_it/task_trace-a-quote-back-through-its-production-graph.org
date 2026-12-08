@@ -8,7 +8,7 @@
 #+filetags: :web:marketdata:synthetic:lineage:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/trace-a-quote-back-through-its-production-graph
-#+pr: 5509
+#+pr: 5511
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -122,6 +122,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5511][#5511]] | [synthetic] Name the generator node that makes a series, with its state |
 | [[https://github.com/OreStudio/OreStudio/pull/5509][#5509]] | [marketdata] State what a series was made from on its page |
 
 * Review

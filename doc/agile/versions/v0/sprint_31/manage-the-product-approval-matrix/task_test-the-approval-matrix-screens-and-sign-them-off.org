@@ -8,7 +8,7 @@
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
 #+branch: feature/test-the-approval-matrix-screens
-#+pr:
+#+pr: 5504
 #+blocked_on: the owner's run of the scenario and walk of the sheets
 #+blocked_since: 2026-12-08
 #+created: 2026-11-25
@@ -117,7 +117,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5504][#5504]] | [agile] Test the approval matrix screens, by the agent's run |
 
 * Review
 

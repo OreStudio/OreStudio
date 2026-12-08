@@ -137,3 +137,21 @@ via its "Verifies task" field.
 | 7 | PR 5509: a derived series with no lineage must not mislead | seriesSources.tsx | accept | The text says the store names no source; a read that failed has its own text |
 
 * Result
+
+** Slice 1: the way in (PR 5509)
+
+The page of a series states what the series was made from. The read
+=list_series_sources= answers the sources of the last set of points of
+each series of an address, from the stored lineage, each once with the
+count of the points that read it. Each source is a link to its own page,
+so a person follows a quote back one step at a time until a series that
+arrives. A read of the sources that fails leaves the page readable and
+the section says so.
+
+Proof: five cases on the database for the read; a browser case that
+opens a value of a curve, reads its sources and follows one. The link
+of a curve pillar value, which opened an empty page, now opens the
+series of the set.
+
+Not in this slice: the node of the derived interest rate source in the
+generator graph (slice 2) and the state of each step (slice 3).

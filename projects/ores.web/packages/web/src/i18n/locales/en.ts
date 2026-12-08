@@ -5873,6 +5873,8 @@ export const en: SourceCatalogue = {
             objectCount: { one: '1 object', other: '{count} objects' },
             noneInUse: 'None in use',
             ringLabel: '{name}: {green} green, {amber} amber, {red} red, {none} with no health',
+            noHealthReason:
+                'An object with no health states no measure of its own and takes no fault from what it reads. A forward ladder is one: its health is the health of its curves.',
             countsHint: 'A count opens the list of its kind with the health filter set.',
             measuresTitle: 'Which measure fails, and where',
             measuresNone: 'Every measure is green in every asset class.',

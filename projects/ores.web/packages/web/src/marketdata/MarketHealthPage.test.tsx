@@ -291,6 +291,10 @@ describe('MarketHealthPage', () => {
         expect(html).toContain('No curve, ladder or surface is in use.');
     });
 
+    it('says why an object has no health', () => {
+        expect(render(market)).toContain('A forward ladder is one');
+    });
+
     it('links to Market readiness', () => {
         expect(render(market)).toContain('href="/market-data/readiness"');
     });

@@ -2,13 +2,13 @@
 :ID: B6798614-DC36-4611-994D-AD4FAA25B32A
 :END:
 #+title: Task: State what a tenant wants in its health
-#+description: Market health counts every object of a tenant, so objects the tenant does not care about show as no health and hide the ones that matter. Let a tenant state up front which objects are of interest, and leave every other object out of the counts, the rings and the lists of health.
+#+description: Market health counted a forward set for every currency pair the tenant shares, so pairs no party wants hid the ones that matter. Give the forward set a blueprint, as every other derived kind has, so a party states the pairs it holds, and health covers exactly those.
 #+type: task
 #+level: s1
 #+filetags: :web:marketdata:synthetic:health:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/state-what-a-tenant-wants-in-its-health
+#+pr: 5529
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -20,31 +20,57 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A tenant states which produced objects are of interest to it, and Market health counts only those, so that no health means a fault and not an object nobody wants.
+A party states the forward sets it holds by a blueprint, as it does for its curves and its surfaces, and Market health covers exactly the subjects a party holds a blueprint of. An object a party does not want is never built and is in no report. An object a party wants and has no data for is a failure.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
 
-- A tenant states its interest up front, and the statement is stored.
-- An object outside the interest of the tenant is in no count, no ring and no list of health.
-- The screen states how many objects are left out, and opens them.
-- An object of interest with no grade still shows, and says why it has none.
+- The platform has one way for a party to state the derived market it wants: the blueprint. No second list exists.
+- The FX forward set has a blueprint. The system tenant holds a catalogue of them, and provisioning gives each party its own copy.
+- A forward set is built for a party only for a pair the party holds a blueprint of.
+- A pair with no blueprint is in no count, no ring and no list of health.
+- A subject a party holds a blueprint of that has no set in use is a red object of health, and it is named under the input it lacks.
+- An object with no grade still shows, and says why it has none.
+- The page on the production chain states the rule.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The first design gave a party a list of the pairs it covers, as a new junction
+in the reference data, and filtered health by it. It was dropped: it was a
+second way to state what a party wants, beside the blueprint, and it needed its
+own row security rule.
+
+The platform already subsets data in three ways, and each answers one question.
+Row security says who may see a row. A restriction set, as in the product
+approval matrix, says what a party is permitted. A blueprint says what derived
+market a party wants, and demand passes down to its inputs. Health asks the
+third question.
+
+The cause was one gap. Every derived kind had a blueprint but the FX forward
+set, so provisioning tried every shared pair for every party. The fix closes the
+gap in the existing pattern.
+
+1. Model =fx_forward_blueprint= in the reference data: the party, the pair and
+   the method. Generate its stack.
+2. Stage the system's catalogue as a DQ dataset, =refdata.fx_forward_blueprints=,
+   with a generator and a methodology: one blueprint for each pair that has a
+   spot and a funding curve in each currency.
+3. The forwards step of provisioning copies the catalogue to each party and
+   builds only the pairs the party holds.
+4. The forward publication kind refuses a pair the party holds no blueprint of.
+5. The health reader reads the last attempt of a forward only where the party
+   holds its blueprint, and answers a subject with no set in use as a red object.
+6. State the rule on the production chain page.
 
 * Measurements
 
@@ -62,6 +88,12 @@ task and name that file in the Command column.
 
 * Notes
 
+The catalogue is the default of a party. Provisioning writes a blueprint for each
+pair of the catalogue the party does not hold, so a blueprint a party removed
+comes back at the next provisioning run. A removal that must stay needs a record
+of it, and none exists today. This is the same for the curve and the surface
+blueprints.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -77,12 +109,42 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5529][#5529]] | [marketdata] Give the FX forward set a blueprint so health covers what a party holds |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A blueprint a party removed comes back on the next provisioning run; say so | party_forward_blueprints.hpp | Accept | Stated in the plan's comment and in Notes. No tombstone: the curve and surface copies behave the same. |
+| 2 | =holds_blueprint_of= reads every blueprint of the party for each subject | fx_forward_publication_kind.cpp | Decline | A party holds about 39 rows. A keyed read is a new repository method for no measured cost. |
+| 3 | Build the party NATS client only when a blueprint is to be written | provisioning_step_handler.hpp | Decline | The curve and surface steps build it the same way; one form across the three steps. |
+| 4 | A doc comment line is past 100 columns | fx_forward_publication_kind.cpp | Accept | Wrapped. |
+| 5 | A lacking object is an object and a lack; check no count sums the two | produced_object_reader.cpp | Decline | The web counts objects only. The lacks feed the notice lines and the readiness list. |
+| 6 | Track the expiry of the =compass:except= marker | refdata_publish_from_dq_create.sql | Decline | The check reads the expiry itself, as for every other publish function. |
+| 7 | Run the full gate; test that =resolve_subject= refuses a pair with no blueprint | app_publication_refusals_tests.cpp | Accept in part | Test added. The full gate is not run, by the owner's instruction. |
 
 * Result
+
+The FX forward set has a blueprint, =fx_forward_blueprint=, as every other
+derived kind has. The system tenant holds 39 of them, staged by the
+=refdata.fx_forward_blueprints= dataset: the 35 pairs of the surface blueprints
+and EUR/CZK, USD/CLP, USD/COP and USD/TRY. Provisioning copies them to each
+party and builds only the pairs a party holds. The forward publication kind
+refuses a pair the party holds no blueprint of.
+
+Market health reads the last attempt of a forward only where the party holds
+its blueprint. A subject with no set in use is a red object, and it is also
+named under the input it lacks. The production chain page states the rule: the
+blueprints a party holds are its statement of the market it wants.
+
+Verified on a recreated database provisioned with Acme: each of the four
+parties published 39 of 39 forward sets, with no pair skipped and no build
+message stored. Before the change each party was asked for 179 pairs and 140
+were never built. The suites of =ores.marketdata.core=, =ores.marketdata.service=,
+=ores.refdata.api=, =ores.refdata.core= and =ores.shell.refdata= pass, the
+database test =refdata_fx_forward_blueprints_publish_test.sql= passes 7 of 7,
+and the harness =market-health.spec.ts= passes 9 of 9. The full check gate was
+not run.
+
+Not done here: a screen to add or remove the forward blueprints of a party. The
+generated shell commands and messages write them today.

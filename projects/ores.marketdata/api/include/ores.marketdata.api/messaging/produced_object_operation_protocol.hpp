@@ -280,8 +280,9 @@ struct produced_measure_count {
 };
 
 /**
- * @brief One input a party is not set up with, and the objects that were never built for
- * the lack of it. Such an object is not a fault, so it is not among the produced objects.
+ * @brief One input a party has no data for, and the objects that were never built for the
+ * lack of it. Each such object is a failure and is among the produced objects too: the
+ * party holds its blueprint. The lack names the one input behind them.
  */
 struct produced_lack {
     /**
@@ -378,7 +379,7 @@ struct list_produced_objects_response {
      */
     std::vector<produced_measure_count> measure_counts;
     /**
-     * @brief The inputs the parties are not set up with, over the set the asset class, the kind and
+     * @brief The inputs the parties have no data for, over the set the asset class, the kind and
      * the search select. The health and the page do not narrow them.
      */
     std::vector<produced_lack> lacks;

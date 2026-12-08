@@ -176,8 +176,9 @@ constexpr const char* ir_vol_surface_sql =
  *
  * A row also names its subject, for the object that has no set in use: a curve
  * by its output series or its configuration, a surface by its blueprint. A
- * pair is its own name. A curve or a surface whose configuration or blueprint
- * is gone is no longer a subject, so its messages are not read.
+ * pair is its own name. A subject is what a party holds a configuration or a
+ * blueprint of, so the messages of a curve, a pair or a surface whose
+ * configuration or blueprint is gone, or was never there, are not read.
  *
  * A message that is about a curve names the curve too, by the output series of
  * its configuration, with the party the curve is of. The join reads the
@@ -204,6 +205,11 @@ constexpr const char* build_message_sql =
     "   on m.kind_code = 'ir_vol_surface' and ib.tenant_id = m.tenant_id"
     "  and ib.id::text = m.subject_key"
     "  and ib.valid_to = ores_utility_infinity_timestamp_fn()"
+    " left join ores_refdata_fx_forward_blueprints_tbl wb"
+    "   on m.kind_code = 'fx_forward' and wb.tenant_id = m.tenant_id"
+    "  and wb.party_id = m.party_id"
+    "  and wb.base_currency_code || '/' || wb.quote_currency_code = m.subject_key"
+    "  and wb.valid_to = ores_utility_infinity_timestamp_fn()"
     " left join ores_refdata_ir_curve_bootstrap_configs_tbl acb"
     "   on acb.tenant_id = m.tenant_id and m.about = 'curve:' || acb.id::text"
     "  and acb.valid_to = ores_utility_infinity_timestamp_fn()"
@@ -213,7 +219,7 @@ constexpr const char* build_message_sql =
     " where m.tenant_id = $1::uuid"
     "   and m.valid_to = ores_utility_infinity_timestamp_fn()"
     "   and ($2::uuid is null or m.party_id = $2::uuid)"
-    "   and (m.kind_code = 'fx_forward' or cb.id is not null or fb.id is not null"
+    "   and (wb.id is not null or cb.id is not null or fb.id is not null"
     "        or ib.id is not null)"
     "   and m.valid_from = (select max(l.valid_from) from ores_marketdata_build_messages_tbl l"
     "     where l.tenant_id = m.tenant_id and l.party_id = m.party_id"
@@ -856,23 +862,24 @@ list_produced_objects(const ores::database::context& ctx,
         if (found != attempts.end())
             fact.messages = messages_after(found->second.messages, fact.built_at, fact.as_of);
     }
-    // A subject with no set in use is a fault, unless the party is not set up
-    // for it: that one is answered as a lack and is no object.
-    std::vector<last_attempt> not_set_up;
+    // A subject with no set in use is a fault, and it is an object: red, with
+    // the messages of its last attempt. The party holds its blueprint, so the
+    // party wants it. One that lacks only an input is also named under that
+    // input, so a reader sees what one missing input stops.
+    std::vector<last_attempt> lacking;
     for (const auto& [key, attempt] : attempts) {
         const bool readable =
             std::ranges::find(readable_kinds, attempt.kind) != readable_kinds.end();
         if (!readable || in_use.contains(key))
             continue;
+        facts.push_back(never_built_of(attempt));
         if (lacks_setup(attempt))
-            not_set_up.push_back(attempt);
-        else
-            facts.push_back(never_built_of(attempt));
+            lacking.push_back(attempt);
     }
 
     auto objects = produced_objects_of(facts, readable_kinds);
     auto response = page_of_produced_objects(std::move(objects), request);
-    response.lacks = lacks_of(not_set_up, request);
+    response.lacks = lacks_of(lacking, request);
     produced_objects::name_parties(ctx, response.objects, response.lacks);
     ORES_LOG_SEV(produced_objects::produced_object_reader_lg(), debug)
         << "Read " << response.objects.size() << " produced object(s) of " << response.total;

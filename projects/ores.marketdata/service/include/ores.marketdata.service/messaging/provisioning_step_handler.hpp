@@ -41,6 +41,7 @@
 #include "ores.marketdata.api/messaging/route_protocol.hpp"
 #include "ores.marketdata.api/messaging/subscription_protocol.hpp"
 #include "ores.marketdata.core/messaging/party_curve_blueprints.hpp"
+#include "ores.marketdata.core/messaging/party_forward_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_ir_vol_surface_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_surface_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_surface_hold_back.hpp"
@@ -74,7 +75,7 @@
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.platform/concurrency/backoff.hpp"
 #include "ores.platform/time/datetime.hpp"
-#include "ores.refdata.api/messaging/currency_pair_convention_protocol.hpp"
+#include "ores.refdata.api/messaging/fx_forward_blueprint_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_vol_surface_blueprint_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_vol_surface_pillar_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_vol_surface_pillar_source_protocol.hpp"
@@ -82,7 +83,7 @@
 #include "ores.refdata.api/messaging/ir_curve_bootstrap_pillar_protocol.hpp"
 #include "ores.refdata.api/messaging/ir_vol_surface_blueprint_protocol.hpp"
 #include "ores.refdata.api/messaging/party_protocol.hpp"
-#include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
+#include "ores.refdata.core/repository/fx_forward_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_pillar_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_pillar_source_repository.hpp"
@@ -1098,16 +1099,39 @@ private:
         wf.complete(ores::utility::codec::json::write(result), step_log);
     }
 
-    /// The pair codes of every currency pair convention the tenant holds, one
-    /// page at a time.
-    static std::vector<std::string> pair_convention_codes(const ores::database::context& ctx) {
-        std::vector<std::string> out;
-        for (const auto& convention :
-             ores::refdata::repository::currency_pair_convention_repository{}.read_latest(ctx))
-            out.push_back(convention.pair_code);
-        std::ranges::sort(out);
-        out.erase(std::unique(out.begin(), out.end()), out.end());
-        return out;
+    /// The forward blueprints the installation keeps, read as the service in
+    /// the system tenant, where the catalogue lives.
+    std::vector<ores::refdata::domain::fx_forward_blueprint> read_forward_catalogue() {
+        const auto system = ores::database::service::tenant_context::with_system_tenant(ctx_);
+        return ores::refdata::repository::fx_forward_blueprint_repository{}.read_latest(system);
+    }
+
+    /// Writes the forward blueprints a plan found the party does not hold.
+    ///
+    /// The write is asked of refdata and not made here, on the same terms as the
+    /// surface plan: the blueprints are refdata's table, and this process holds
+    /// the read privilege on it and no more.
+    static void
+    write_party_forward_plan(ores::nats::service::nats_client& client,
+                             const ores::marketdata::messaging::party_forward_plan& plan,
+                             const std::string& party_name) {
+        constexpr std::string_view commentary =
+            "Created by provisioning: the party's own copy of the system's forward blueprint";
+        constexpr std::string_view reason = "system.new_record";
+        const ores::utility::domain::precondition any{
+            .kind = ores::utility::domain::precondition_kind::any};
+
+        std::vector<ores::refdata::messaging::fx_forward_blueprint_change> blueprints;
+        for (const auto& b : plan.blueprints_to_write)
+            blueprints.push_back({.write = {.id = b.id,
+                                            .party_id = b.party_id,
+                                            .base_currency_code = b.base_currency_code,
+                                            .quote_currency_code = b.quote_currency_code,
+                                            .name = b.name,
+                                            .method = b.method},
+                                  .precondition = any});
+        write_in_batches<ores::refdata::messaging::put_many_fx_forward_blueprints_request>(
+            client, blueprints, reason, commentary, "forward blueprints", party_name);
     }
 
     /// What one pair of a party's forward work came to.
@@ -1229,11 +1253,12 @@ private:
      * @brief Publishes each party's FX forward sets.
      *
      * A forward set is derived data, so it belongs to the party whose spot and
-     * funding curves it reads. Each party is asked for every currency pair
-     * convention the tenant holds, and the forward service decides which it can
-     * build: a pair it refuses before raising a request is skipped, with its
-     * reason. Under the tenant's auto-approval the raise closes and the set
-     * publishes at once.
+     * funding curves it reads. The party copies every forward blueprint the
+     * catalogue holds, and its forward sets are the pairs its blueprints name:
+     * no other pair is built for it. A pair the forward service refuses before
+     * raising a request is skipped, with its reason, and the party's health
+     * shows it as a set that was never built. Under the tenant's auto-approval
+     * the raise closes and the set publishes at once.
      *
      * A set raised and not published fails the step, named with its party. A
      * second run publishes only the pairs that are still missing.
@@ -1254,11 +1279,9 @@ private:
         const auto service_ctx =
             tenant_ctx.with_tenant(tenant_ctx.tenant_id(), ctx_.service_account());
 
-        // The pairs every party is asked for are the tenant's catalogue, read
-        // once rather than asked of refdata.
-        const auto pairs = pair_convention_codes(service_ctx);
-        if (pairs.empty()) {
-            wf.fail("The tenant holds no currency pair convention to publish a forward set for.");
+        const auto catalogue = read_forward_catalogue();
+        if (catalogue.empty()) {
+            wf.fail("The system tenant holds no forward blueprint to copy.");
             return;
         }
 
@@ -1272,7 +1295,22 @@ private:
 
             const auto party_text = boost::uuids::to_string(party->id);
             result.parties.push_back(party_text);
+            ores::nats::service::nats_client party_nats(
+                nats_,
+                ores::iam::client::make_tenant_session_provider(nats_,
+                                                                service_token_,
+                                                                command.tenant_id,
+                                                                std::chrono::seconds{60},
+                                                                party_text));
             const auto party_ctx = context_for_party(service_ctx, party->id);
+
+            const auto plan = ores::marketdata::messaging::plan_party_forwards(
+                catalogue,
+                party->id,
+                ores::refdata::repository::fx_forward_blueprint_repository{}.read_latest(
+                    party_ctx));
+            write_party_forward_plan(party_nats, plan, party_name);
+            const auto& pairs = plan.pairs;
 
             const auto outcomes =
                 run_party_forwards(wf, party_ctx, pairs, publish_reason, party_name);

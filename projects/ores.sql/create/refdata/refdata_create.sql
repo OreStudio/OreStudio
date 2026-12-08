@@ -187,6 +187,11 @@
 \ir ./refdata_fx_vol_surface_pillars_notify_trigger_create.sql
 \ir ./refdata_fx_vol_surface_pillar_sources_create.sql
 \ir ./refdata_fx_vol_surface_pillar_sources_notify_trigger_create.sql
+
+-- FX forward recipe: the pairs a party holds a forward set of; depends on currencies
+-- (validation function).
+\ir ./refdata_fx_forward_blueprints_create.sql
+\ir ./refdata_fx_forward_blueprints_notify_trigger_create.sql
 -- Interest rate volatility surface recipe: the blueprint alone, which depends on
 -- currencies (validation function) and on a swaption series the marketdata seed writes.
 \ir ./refdata_ir_vol_surface_blueprints_create.sql

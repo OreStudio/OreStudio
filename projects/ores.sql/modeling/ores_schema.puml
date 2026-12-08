@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-864 tables in 23 groups.
+866 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -226,6 +226,7 @@ entity "refdata" as refdata {
   ores_refdata_floating_index_types_tbl
   ores_refdata_fra_conventions_tbl
   ores_refdata_future_conventions_tbl
+  ores_refdata_fx_forward_blueprints_tbl
   ores_refdata_fx_option_conventions_tbl
   ores_refdata_fx_vol_surface_blueprints_tbl
   ores_refdata_fx_vol_surface_pillar_sources_tbl
@@ -312,7 +313,7 @@ entity "refdata" as refdata {
 }
 note bottom of refdata
 Reference Data
-226 tables — ores_schema.refdata.puml
+227 tables — ores_schema.refdata.puml
 end note
 
 entity "dq_staging" as dq_staging {
@@ -420,6 +421,7 @@ entity "dq_staging" as dq_staging {
   ores_dq_equity_volatility_configs_artefact_tbl
   ores_dq_fra_conventions_artefact_tbl
   ores_dq_future_conventions_artefact_tbl
+  ores_dq_fx_forward_blueprints_artefact_tbl
   ores_dq_fx_option_conventions_artefact_tbl
   ores_dq_fx_spot_fixing_items_artefact_tbl
   ores_dq_fx_spot_generation_configs_artefact_tbl
@@ -511,7 +513,7 @@ entity "dq_staging" as dq_staging {
 }
 note bottom of dq_staging
 Data Staging
-192 tables — ores_schema.dq_staging.puml
+193 tables — ores_schema.dq_staging.puml
 end note
 
 entity "dq_datasets" as dq_datasets {

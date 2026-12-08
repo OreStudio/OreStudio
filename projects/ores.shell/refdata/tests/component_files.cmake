@@ -160,6 +160,7 @@ set(files
     "floating_index_type_commands_tests.cpp"
     "fra_convention_commands_tests.cpp"
     "future_convention_commands_tests.cpp"
+    "fx_forward_blueprint_commands_tests.cpp"
     "fx_option_convention_commands_tests.cpp"
     "fx_vol_surface_blueprint_commands_tests.cpp"
     "fx_vol_surface_pillar_commands_tests.cpp"

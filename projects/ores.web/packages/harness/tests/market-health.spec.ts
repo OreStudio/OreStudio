@@ -51,30 +51,19 @@ test('a health in the address lists the objects of that health, and one opens', 
     await expect(page.getByText(name, { exact: false }).first()).toBeVisible();
 });
 
-test('the objects that are not set up are notice lines, and Market readiness lists them', async ({
-    page,
-}) => {
+test('no object of the market was never built, and Market readiness says so', async ({ page }) => {
     await page.goto('/market-data/health');
-    await expect(
-        page.getByText(/^\d+ objects were never built: no spot was observed for them\.$/),
-    ).toBeVisible({ timeout: 30_000 });
-    await expect(
-        page.getByText(/^\d+ objects were never built: a currency of them has no funding curve\.$/),
-    ).toBeVisible();
-
-    await page.goto('/market-data/health?health=red');
-    await expect(page.getByText('Showing: Red')).toBeVisible();
-    await expect(page.getByText(/Never built\./)).toHaveCount(0);
-
-    await page.getByRole('link', { name: 'Open market readiness' }).first().click();
-    await expect(page).toHaveURL(/\/market-data\/readiness#not-set-up$/);
-    const section = page.locator('#not-set-up');
-    await expect(section.getByRole('heading', { name: 'Not set up' })).toBeVisible();
-    await expect(section.getByText('No funding curve', { exact: true })).toBeVisible({
+    await expect(page.getByRole('img', { name: /^All asset classes: \d+ green/ })).toBeVisible({
         timeout: 30_000,
     });
-    await expect(section.getByText('No spot', { exact: true })).toBeVisible();
-    await expect(section.getByText('HUF', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/never built/i)).toHaveCount(0);
+
+    await page.goto('/market-data/readiness#not-set-up');
+    const section = page.locator('#not-set-up');
+    await expect(section.getByRole('heading', { name: 'Not set up' })).toBeVisible();
+    await expect(section.getByText('Every object the parties ask for has its inputs.')).toBeVisible(
+        { timeout: 30_000 },
+    );
 });
 
 test('Market health and Market readiness each link to the other', async ({ page }) => {

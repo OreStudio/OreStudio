@@ -5946,6 +5946,8 @@ const fr: SourceCatalogue = {
             objectCount: { one: '1 objet', other: '{count} objets' },
             noneInUse: 'Aucun en usage',
             ringLabel: '{name} : {green} verts, {amber} orange, {red} rouges, {none} sans santé',
+            noHealthReason:
+                "Un objet sans santé n'énonce aucune mesure propre et n'hérite d'aucun défaut de ce qu'il lit. Une échelle à terme en est un : sa santé est celle de ses courbes.",
             countsHint: 'Un nombre ouvre la liste de son genre avec le filtre de santé.',
             measuresTitle: 'Quelle mesure échoue, et où',
             measuresNone: 'Chaque mesure est verte dans chaque classe d’actifs.',

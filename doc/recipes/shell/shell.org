@@ -2377,3 +2377,7 @@ tangled into the runnable script library
 * Produced Object Operation
 
 - [[id:297F6D73-2EB9-5BCC-86A3-74F6586BEE8F][How do I run the produced_object_operation commands from the shell?]]
+
+* Fx Forward Blueprints
+
+- [[id:634014A8-AA7C-5232-A68B-2F5F70E86675][How do I run the fx_forward_blueprints commands from the shell?]]

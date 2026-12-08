@@ -5909,6 +5909,8 @@ const pt: SourceCatalogue = {
             objectCount: { one: '1 objeto', other: '{count} objetos' },
             noneInUse: 'Nenhum em uso',
             ringLabel: '{name}: {green} verdes, {amber} âmbar, {red} vermelhos, {none} sem saúde',
+            noHealthReason:
+                'Um objeto sem saúde não declara nenhuma medida própria e não herda nenhuma falha do que lê. Uma escada a prazo é um deles: a sua saúde é a das suas curvas.',
             countsHint: 'Uma contagem abre a lista do seu género com o filtro de saúde.',
             measuresTitle: 'Que medida falha, e onde',
             measuresNone: 'Todas as medidas estão verdes em todas as classes de ativos.',

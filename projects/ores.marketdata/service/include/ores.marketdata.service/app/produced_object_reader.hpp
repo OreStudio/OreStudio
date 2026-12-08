@@ -114,13 +114,13 @@ struct last_attempt final {
 ORES_MARKETDATA_SERVICE_EXPORT produced_object_facts never_built_of(const last_attempt& attempt);
 
 /**
- * @brief Whether an attempt moved no set only because the party is not set up
- * for the subject.
+ * @brief Whether an attempt moved no set only because an input is missing.
  *
  * Every message of the attempt names a spot that was never observed or a
- * currency with no funding curve. Such a subject is not a build that broke: a
- * party does not trade every pair. An attempt with a message that names
- * neither is a fault.
+ * currency with no funding curve. The object is still a failure: the party
+ * holds its blueprint, so the party wants the object and has no data for it.
+ * Such an attempt is told apart so a reader sees the one missing input behind
+ * many objects. A party that does not want an object holds no blueprint of it.
  *
  * The rule reads the kind of the reference alone. It holds because a step
  * states one of these two kinds only for an input that is missing. A step

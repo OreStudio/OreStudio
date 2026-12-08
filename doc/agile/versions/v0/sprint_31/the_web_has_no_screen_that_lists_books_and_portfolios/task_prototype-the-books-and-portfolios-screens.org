@@ -26,11 +26,11 @@ The owner reads every state of the three screens as a static page before any cod
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
-| Now          | The owner walked the first drawing and asked for two corrections: the portfolio tree, and the standard history. Both are drawn, in twenty-three states. |
-| Waiting on   | The owner's look at the redraw, and their ruling on Q2 to Q5, S1, S2 and S4 of the design note. |
-| Next         | Record each ruling on the story, then merge. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -66,10 +66,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| States drawn | 23 | =node evidence/prototype_states.mjs <repo> <out>=, which opens each state and reads its title; output in =evidence/prototype_states_2026-12-08.log= | the commit that redraws the tree and the history |
-| Link targets checked against the rail | 848, none outside it | the same run | the same commit |
-| Script errors over the 23 states | 0 | the same run | the same commit |
-| Questions and shapes for the owner | 5 and 4 | the design note | the same commit |
+| States drawn | 26 | =node evidence/prototype_states.mjs <repo> <out>=, which opens each state and reads its title; output in =evidence/prototype_states_2026-12-08.log= | the commit that closes this task |
+| Link targets checked against the rail | 1021, none outside it | the same run | the same commit |
+| Script errors over the 26 states | 0 | the same run | the same commit |
+| Questions and shapes ruled by the owner | 5 and 5 | the design note | the same commit |
 
 * Notes
 
@@ -130,3 +130,21 @@ via its "Verifies task" field.
 | 6 | The evidence script checks only the states the rail lists. | =evidence/prototype_states.mjs= | Accept | It now checks that every link and every =data-go= target is a state of the rail. |
 
 * Result
+
+The prototype is at =doc/prototypes/books/books-and-portfolios/=, with its
+design note, and the owner signed it off on 2026-12-08. It draws twenty-six
+states: the three cards of Reference data, the Books list, the Portfolios
+list, the Portfolio tree, the page of a book and of a portfolio with their
+tabs, the dialogs for add, edit, delete and revert, and the History tab as the
+shared timeline. The evidence script opens every state and checks that every
+link leads to a state of the rail: 26 states, 1021 link targets, no error.
+
+The owner's rulings are on the story's =* Decisions=, on the design note's
+table of questions and on the journey. Three of them overruled what the
+journey assumed: a tree as well as the lists and on a card of its own, Delete,
+and four eyes on every change.
+
+Not done, and stated on the design note: the owner did not see the three
+drawings made after the sign off (Delete, the tree as a card, Propose). The
+Requests screens are not redrawn. The shared list states, the reader's view of
+a page and the closing guard are not drawn.

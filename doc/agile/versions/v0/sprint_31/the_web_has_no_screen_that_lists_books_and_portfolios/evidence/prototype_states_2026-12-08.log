@@ -1,3 +1,4 @@
+cards | on=cards | h1=Reference data | dialog= | rows=0
 books | on=books | h1=Books | dialog= | rows=6
 books-search | on=books-search | h1=Books | dialog= | rows=2
 books-none | on=books-none | h1=Books | dialog= | rows=0
@@ -11,9 +12,10 @@ book-edit | on=book-edit | h1=Cable Options | dialog=Edit Cable Options | rows=0
 book-edit-refused | on=book-edit-refused | h1=Cable Options | dialog=Edit Cable Options | rows=0
 book-edit-stale | on=book-edit-stale | h1=Cable Options | dialog=Edit Cable Options | rows=0
 book-add | on=book-add | h1=Books | dialog=Add book | rows=6
+book-delete | on=book-delete | h1=Cable Options | dialog=Delete Cable Options? | rows=0
 portfolios | on=portfolios | h1=Portfolios | dialog= | rows=5
-portfolios-tree | on=portfolios-tree | h1=Portfolios | dialog= | rows=11
-portfolios-tree-closed | on=portfolios-tree-closed | h1=Portfolios | dialog= | rows=11
+tree | on=tree | h1=Portfolio tree | dialog= | rows=11
+tree-closed | on=tree-closed | h1=Portfolio tree | dialog= | rows=11
 portfolio | on=portfolio | h1=FX Options | dialog= | rows=0
 portfolio-books | on=portfolio-books | h1=FX Options | dialog= | rows=2
 portfolio-portfolios | on=portfolio-portfolios | h1=FX Options | dialog= | rows=1
@@ -21,4 +23,5 @@ portfolio-history | on=portfolio-history | h1=FX Options | dialog= | rows=29
 portfolio-history-revert | on=portfolio-history-revert | h1=FX Options | dialog=Revert FX Options to version 3 | rows=30
 portfolio-edit | on=portfolio-edit | h1=FX Options | dialog=Edit FX Options | rows=0
 portfolio-add | on=portfolio-add | h1=Portfolios | dialog=Add portfolio | rows=5
-23 states; 848 link targets, all in the rail unless listed; errors: 0 []
+portfolio-delete | on=portfolio-delete | h1=FX Options | dialog=Delete FX Options? | rows=0
+26 states; 1021 link targets, all in the rail unless listed; errors: 0 []

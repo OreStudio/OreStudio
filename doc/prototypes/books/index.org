@@ -27,7 +27,7 @@ generated alternative kept beside the agreed design, never instead of it.
 | Prototype                             | What it argues | Open it | Review |
 |---------------------------------------+----------------+---------+--------|
 | Shape the book structure              | A book is a leaf under a portfolio, so shaping the structure means showing what a book reads from its portfolio, keeping the tenant’s own books apart from the shared taxonomy they name, refusing a close the book cannot make, and a second person's approval for every gated act: the request waits, the checker decides, and a decline leaves the book alone. | [[file:shape-the-book-structure/][prototype]] | none |
-| [[file:books-and-portfolios.org][Books and portfolios]] | A book and a portfolio are records like any other: a list, a page with tabs and a dialog for each, with the walk under Workflows, no Delete, and the hierarchy drawn as a tree view of the Portfolios list. | [[file:books-and-portfolios/][prototype]] | none |
+| [[file:books-and-portfolios.org][Books and portfolios]] | A book and a portfolio are records like any other: a list, a page with tabs and a dialog for each, with Add, Edit and Delete as proposals a second person approves, the walk under Workflows, and the hierarchy on a card of its own, the Portfolio tree. | [[file:books-and-portfolios/][prototype]] | none |
 
 * Adding a prototype
 

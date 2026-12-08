@@ -1,11 +1,11 @@
 /* Books and portfolios prototype.
  *
  * One page, mock data, no server. The address is the state:
- *   ?state=books | books-search | books-none | books-workflows | books-reader |
+ *   ?state=cards | books | books-search | books-none | books-workflows | books-reader |
  *          book | book-product-types | book-history | book-history-revert |
  *          book-edit |
  *          book-edit-refused | book-edit-stale | book-add |
- *          portfolios | portfolios-tree | portfolios-tree-closed |
+ *          portfolios | tree | tree-closed |
  *          portfolio | portfolio-books | portfolio-portfolios |
  *          portfolio-history | portfolio-history-revert | portfolio-edit |
  *          portfolio-add
@@ -41,15 +41,15 @@ const BOOK = books[0];
 const PORTFOLIO = portfolios[1];
 
 const stateOrder = [
-    'books', 'books-search', 'books-none', 'books-workflows', 'books-reader',
-    'book', 'book-product-types', 'book-history', 'book-history-revert', 'book-edit', 'book-edit-refused', 'book-edit-stale', 'book-add',
-    'portfolios', 'portfolios-tree', 'portfolios-tree-closed',
-    'portfolio', 'portfolio-books', 'portfolio-portfolios', 'portfolio-history', 'portfolio-history-revert', 'portfolio-edit', 'portfolio-add',
+    'cards', 'books', 'books-search', 'books-none', 'books-workflows', 'books-reader',
+    'book', 'book-product-types', 'book-history', 'book-history-revert', 'book-edit', 'book-edit-refused', 'book-edit-stale', 'book-add', 'book-delete',
+    'portfolios', 'tree', 'tree-closed',
+    'portfolio', 'portfolio-books', 'portfolio-portfolios', 'portfolio-history', 'portfolio-history-revert', 'portfolio-edit', 'portfolio-add', 'portfolio-delete',
 ];
 
 function current() {
     const requested = new URLSearchParams(window.location.search).get('state');
-    return stateOrder.includes(requested) ? requested : 'books';
+    return stateOrder.includes(requested) ? requested : 'cards';
 }
 
 const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -67,10 +67,13 @@ function icon(name) {
         cancel: 'M6 6l12 12M18 6L6 18',
         history: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 3',
         revert: 'M3 10h10a5 5 0 1 1 0 10H9M3 10l4-4M3 10l4 4',
+        delete: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+        propose: 'M7 17L17 7M9 7h8v8',
         workflows: 'M5 4h6v5H5zM13 15h6v5h-6zM8 9v4a2 2 0 0 0 2 2h3',
     };
     return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 }
+const PROPOSE_LINE = `<p class="propose">Nothing changes until another person approves.</p>`;
 const refresh = `<div class="refresh"><button>${icon('refresh')} Refresh</button><span>${LOADED}</span></div>`;
 
 function statusTag(status) {
@@ -133,17 +136,11 @@ function booksList(state) {
     ${state === 'books-reader' ? `<p class="hint">A person who holds only <code>refdata::books:read</code> sees no Workflows and no Add.</p>` : ''}`;
 }
 
-/* The Portfolios screen has two views of the same records, held in the
- * address: the list every record has, and the tree. */
-function portfoliosFrame(view, sentence, body) {
-    const seg = [['portfolios', 'List'], ['portfolios-tree', 'Tree']]
-        .map(([state, label]) => `<a href="?state=${state}" class="${state === view ? 'on' : ''}">${label}</a>`)
-        .join('');
+function portfoliosFrame(sentence, body) {
     return `${crumbs(['Reference data', 'Portfolios'])}
     ${listHeader('Portfolios', sentence, true, false, 'portfolio-add')}
     <div class="card">
-      <div class="toolbar"><input type="search" placeholder="Search…" aria-label="Search portfolios">
-        <div class="seg" role="group" aria-label="View">${seg}</div></div>
+      <div class="toolbar"><input type="search" placeholder="Search…" aria-label="Search portfolios"></div>
       ${body}
     </div>`;
 }
@@ -174,16 +171,31 @@ function treeRows(parent, depth, hidden, closed) {
 }
 
 function portfoliosTree(state) {
-    const closed = state === 'portfolios-tree-closed' ? ['Global Markets'] : [];
-    return `${portfoliosFrame(
-        'portfolios-tree',
-        `The portfolios of ${PARTY}, each with the portfolios and the books under it.`,
-        `<table class="tree"><thead><tr><th>Name</th><th>Kind</th><th>Purpose</th><th>Currency</th><th>Status</th></tr></thead>
+    const closed = state === 'tree-closed' ? ['Global Markets'] : [];
+    return `${crumbs(['Reference data', 'Portfolio tree'])}
+    <div class="head"><div><h1>Portfolio tree</h1><p class="lead">The portfolios of ${PARTY}, each with the portfolios and the books under it.</p></div>
+      <div class="actions">${refresh}</div></div>
+    <div class="card">
+      <div class="toolbar"><input type="search" placeholder="Search…" aria-label="Search the tree"></div>
+      <table class="tree"><thead><tr><th>Name</th><th>Kind</th><th>Purpose</th><th>Currency</th><th>Status</th></tr></thead>
           <tbody>${treeRows(null, 0, false, closed)}</tbody></table>
         <div class="pager"><span>${portfolios.length} portfolios, ${books.length} books</span>
-          <div><button data-fold="open">Open all</button><button data-fold="close">Close all</button></div></div>`,
-    )}
-    <p class="hint">The tree reads one answer the server gives today, <code>/api/books/tree</code>. It is not paged and not sorted: a branch lists its portfolios, then its books, each by name. A name opens the record's page, and Add and Edit stay where the list has them.</p>`;
+          <div><button data-fold="open">Open all</button><button data-fold="close">Close all</button></div></div>
+    </div>
+    <p class="hint">The tree reads one answer the server gives today, <code>/api/books/tree</code>. It is not paged and not sorted: a branch lists its portfolios, then its books, each by name. A name opens the record's page. The tree changes nothing: Add is on the two lists, and Edit and Delete are on the record's page.</p>`;
+}
+
+/* The three cards of Reference data that lead to a book or a portfolio. */
+function cards() {
+    const card = (state, title, words) => `<a class="tile" href="?state=${state}"><b>${title}</b><span>${words}</span></a>`;
+    return `${crumbs(['Reference data'])}
+    <div class="head"><div><h1>Reference data</h1><p class="lead">The cards of the book structure. The other cards of the page are not drawn.</p></div></div>
+    <div class="tiles">
+      ${card('books', 'Books', 'Every book, with its portfolio, its status and its classification.')}
+      ${card('portfolios', 'Portfolios', 'Every portfolio, with its parent, its purpose and its currency.')}
+      ${card('tree', 'Portfolio tree', 'The portfolios as a hierarchy, with the books under each.')}
+    </div>
+    <p class="hint">The card Shape the book structure is gone. The walk is under Workflows on the Books list.</p>`;
 }
 
 function portfoliosList() {
@@ -195,13 +207,12 @@ function portfoliosList() {
         )
         .join('');
     return `${portfoliosFrame(
-        'portfolios',
         `The portfolios of ${PARTY}. A portfolio holds books and other portfolios.`,
         `<table><thead><tr><th>Name <span class="sort">▲</span></th><th>Parent portfolio</th><th>Purpose</th>
         <th>Aggregation currency</th><th>Status</th><th>Virtual</th></tr></thead><tbody>${body}</tbody></table>
       ${pager(portfolios.length, portfolios.length)}`,
     )}
-    <p class="hint">The list is flat, with the parent as a column and a link. The Tree view draws the same portfolios as a hierarchy.</p>`;
+    <p class="hint">The list is flat, with the parent as a column and a link. The card Portfolio tree draws the same portfolios as a hierarchy.</p>`;
 }
 
 function tabs(names, active) {
@@ -218,9 +229,9 @@ function fact(label, value) {
  * Entity screen specification's section History and the timeline draws it. */
 const SERVICE = 'ores_refdata_service';
 const bookEvents = [
-    { version: 7, kind: 'Changed', at: '2026-12-02T09:14:22Z', by: 'amina.okafor', reason: 'Rectification', note: 'Reopened after the desk review.', changes: [['Status', 'Dormant', 'Active']] },
-    { version: 6, kind: 'Changed', at: '2026-11-27T15:40:03Z', by: 'amina.okafor', reason: 'Non-material update', note: 'A clearer description.', changes: [['Description', 'Cable vol book', 'Cable options, London']] },
-    { version: 5, kind: 'Changed', at: '2026-11-27T11:02:47Z', by: 'tenant_admin', reason: 'Rectification', note: 'The ledger moved the cost centre.', changes: [['Cost centre', 'CC-410', 'CC-412']] },
+    { version: 7, kind: 'Changed', at: '2026-12-02T09:14:22Z', by: 'amina.okafor', reason: 'Rectification', decider: 'tenant_admin', note: 'Reopened after the desk review.', changes: [['Status', 'Dormant', 'Active']] },
+    { version: 6, kind: 'Changed', at: '2026-11-27T15:40:03Z', by: 'amina.okafor', reason: 'Non-material update', decider: 'tenant_admin', note: 'A clearer description.', changes: [['Description', 'Cable vol book', 'Cable options, London']] },
+    { version: 5, kind: 'Changed', at: '2026-11-27T11:02:47Z', by: 'tenant_admin', reason: 'Rectification', decider: 'amina.okafor', note: 'The ledger moved the cost centre.', changes: [['Cost centre', 'CC-410', 'CC-412']] },
     { version: 4, kind: 'Changed', at: '2026-11-20T02:10:09Z', by: SERVICE, reason: 'External data import', note: 'Written by the nightly ledger feed.', changes: [] },
     { version: 3, kind: 'Changed', at: '2026-11-12T14:26:51Z', by: 'amina.okafor', reason: 'Lifecycle event', note: 'No trades since October.', changes: [['Status', 'Active', 'Dormant']] },
     { version: 2, kind: 'Changed', at: '2026-11-05T08:55:30Z', by: 'tenant_admin', reason: 'Reorganisation', note: '', changes: [['Owner unit', 'Markets', 'FX Desk']] },
@@ -316,6 +327,7 @@ function timeline({ state, events, fields, gaps }) {
                   ${names ? `<span class="what">${esc(names)}</span>` : ''}
                   <span class="when">${stamp(e.at)}</span>
                 </div>
+                ${e.decider ? `<p class="decided">Proposed by ${esc(e.by)} · approved by <a class="link" href="#">${esc(e.decider)}</a></p>` : ''}
                 ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}
                 ${detail}
                 ${current.has(e) ? '' : `<div class="entry-actions"><button data-go="${state}-revert">${icon('revert')} Revert</button></div>`}
@@ -355,11 +367,12 @@ function revertDialog(kind) {
       <h2>Revert ${name} to version ${to}</h2>
       <p class="loaded">Written against version ${now}, the current version</p>
       <p class="state">The values of version ${to} are written back as a new version, version ${now + 1}. No version is lost.</p>
+      ${PROPOSE_LINE}
       <table class="changes"><thead><tr><th>Field</th><th>Now</th><th>After the revert</th></tr></thead><tbody>${back
           .map(([f, is, was]) => `<tr><td>${f}</td><td class="old">${esc(is)}</td><td class="new">${esc(was)}</td></tr>`)
           .join('')}</tbody></table>
       <div class="form" style="margin-top:1rem">${reasonFields(false)}</div>
-      <div class="foot"><button data-go="${kind}-history">${icon('cancel')} Cancel</button><button class="primary" data-save>${icon('revert')} Revert</button></div>
+      <div class="foot"><button data-go="${kind}-history">${icon('cancel')} Cancel</button><button class="primary" data-save>${icon('propose')} Propose</button></div>
     </div></div>`;
 }
 
@@ -389,10 +402,9 @@ function bookPage(state) {
     }
     return `${crumbs(['Reference data', go('books', 'Books'), esc(BOOK.name)])}
     <div class="head"><div><h1>${BOOK.name}</h1><p class="lead">${BOOK.name} · version ${BOOK.version}</p></div>
-      <div class="actions"><span class="mark">Editable</span>${refresh}<button data-go="book-edit">${icon('edit')} Edit</button></div></div>
+      <div class="actions"><span class="mark">Editable</span>${refresh}<button data-go="book-edit">${icon('edit')} Edit</button><button data-go="book-delete">${icon('delete')} Delete</button></div></div>
     ${tabs([['book', 'Details'], ['book-product-types', 'Product types'], ['book-history', 'History']], tab)}
-    <div class="card">${body}</div>
-    <p class="hint">No Delete: a book closes by its status and keeps its trades and its history.</p>`;
+    <div class="card">${body}</div>`;
 }
 
 function portfolioPage(state) {
@@ -410,11 +422,11 @@ function portfolioPage(state) {
         body = `<table><thead><tr><th>Name</th><th>Status</th><th>Regulatory type</th><th>Purpose</th><th>Currency</th><th></th></tr></thead><tbody>${rows
             .map(
                 (b) => `<tr><td>${go('book', b.name)}</td><td>${statusTag(b.status)}</td><td>${b.regulatory}</td><td>${b.purpose}</td>
-                <td class="code">${b.ccy}</td><td style="text-align:right"><button class="ghost" data-go="book-history">${icon('history')} History</button><button class="ghost" data-go="book-edit">${icon('edit')} Edit</button></td></tr>`,
+                <td class="code">${b.ccy}</td><td style="text-align:right"><button class="ghost" data-go="book-history">${icon('history')} History</button><button class="ghost" data-go="book-edit">${icon('edit')} Edit</button><button class="ghost" data-go="book-delete">${icon('delete')} Delete</button></td></tr>`,
             )
             .join('')}</tbody></table>
           <div class="picker"><button data-go="book-add">${icon('add')} Add</button></div>
-          <p class="hint">Add opens the book's dialog with this portfolio given. A row offers History and Edit, and no Delete.</p>`;
+          <p class="hint">Add opens the book's dialog with this portfolio given. A row offers History, Edit and Delete.</p>`;
     } else if (tab === 'portfolio-portfolios') {
         const rows = portfolios.filter((p) => p.parent === PORTFOLIO.name);
         body = `<table><thead><tr><th>Name</th><th>Purpose</th><th>Aggregation currency</th><th>Status</th><th>Virtual</th></tr></thead><tbody>${rows
@@ -429,10 +441,26 @@ function portfolioPage(state) {
     }
     return `${crumbs(['Reference data', go('portfolios', 'Portfolios'), esc(PORTFOLIO.name)])}
     <div class="head"><div><h1>${PORTFOLIO.name}</h1><p class="lead">${PORTFOLIO.name} · version ${PORTFOLIO.version}</p></div>
-      <div class="actions"><span class="mark">Editable</span>${refresh}<button data-go="portfolio-edit">${icon('edit')} Edit</button></div></div>
+      <div class="actions"><span class="mark">Editable</span>${refresh}<button data-go="portfolio-edit">${icon('edit')} Edit</button><button data-go="portfolio-delete">${icon('delete')} Delete</button></div></div>
     ${tabs([['portfolio', 'Details'], ['portfolio-books', 'Books'], ['portfolio-portfolios', 'Portfolios'], ['portfolio-history', 'History']], tab)}
     <div class="card">${body}</div>
     <p class="hint">Who may see this portfolio is not drawn. The rights belong to the Access group; until it has a screen, the workflow's rights step holds them.</p>`;
+}
+
+/* The remove dialog of RS-WRITE-25, as a proposal. */
+function deleteDialog(kind) {
+    const book = kind === 'book';
+    const name = book ? BOOK.name : PORTFOLIO.name;
+    return `<div class="veil"><div class="dialog" role="dialog" aria-modal="true">
+      <h2>Delete ${name}?</h2>
+      <p class="loaded">${LOADED} · version ${book ? BOOK.version : PORTFOLIO.version}</p>
+      ${PROPOSE_LINE}
+      <p class="state">${book ? 'The book leaves the Books list, its portfolio and the tree.' : 'The portfolio leaves the Portfolios list and the tree.'} Its history stays, and each version can still be read.</p>
+      <div class="notice warn unanswered">Not yet answered by the server: ${book ? 'whether a book that holds trades may be deleted.' : 'what a delete does to the 2 books and the 1 portfolio under it.'}</div>
+      <div class="form">${field('Reason', select(['Record created in error', 'Duplicate record', 'No longer in use'], 'No longer in use'))}
+        ${field('Commentary', '<input type="text" value="">')}</div>
+      <div class="foot"><button data-go="${kind}">${icon('cancel')} Cancel</button><button class="primary" data-save>${icon('propose')} Propose</button></div>
+    </div></div>`;
 }
 
 function field(label, control, extra = '', cls = '') {
@@ -457,7 +485,8 @@ function bookDialog(state) {
     return `<div class="veil"><div class="dialog" role="dialog" aria-modal="true">
       <h2>${title}</h2>
       <p class="loaded">${adding ? 'A new book of ' + PARTY : LOADED + ' · version ' + BOOK.version}</p>
-      ${stale ? `<div class="notice warn"><b>This book changed while the dialog was open.</b> amina.okafor saved version 8 at 10:44: cost centre CC-412 → CC-415. Your save was refused. <button data-go="book-edit">Take the new values</button> <button class="ghost">Keep my edit</button></div>` : ''}
+      ${PROPOSE_LINE}
+      ${stale ? `<div class="notice warn"><b>This book changed while the dialog was open.</b> amina.okafor saved version 8 at 10:44: cost centre CC-412 → CC-415. Your proposal was refused. <button data-go="book-edit">Take the new values</button> <button class="ghost">Keep my edit</button></div>` : ''}
       <div class="form">
         ${field('Name', adding ? '<input type="text" value="">' : `<input type="text" value="${BOOK.name}" disabled>`, adding ? '' : '<div class="fixed">The name is the key and is fixed.</div>')}
         ${field('Portfolio', select(portfolios.map((p) => p.name), adding ? 'FX Options' : BOOK.portfolio))}
@@ -474,7 +503,7 @@ function bookDialog(state) {
         ${field('Description', `<textarea rows="2">${adding ? '' : 'Cable options, London'}</textarea>`, '', 'wide')}
         ${reasonFields(adding)}
       </div>
-      <div class="foot"><button data-go="${adding ? 'books' : 'book'}">${icon('cancel')} Cancel</button><button class="primary" data-save>${adding ? icon('add') + ' Add' : icon('save') + ' Save'}</button></div>
+      <div class="foot"><button data-go="${adding ? 'books' : 'book'}">${icon('cancel')} Cancel</button><button class="primary" data-save>${icon('propose')} Propose</button></div>
     </div></div>`;
 }
 
@@ -482,6 +511,7 @@ function portfolioDialog(adding) {
     return `<div class="veil"><div class="dialog" role="dialog" aria-modal="true">
       <h2>${adding ? 'Add portfolio' : 'Edit ' + PORTFOLIO.name}</h2>
       <p class="loaded">${adding ? 'A new portfolio of ' + PARTY : LOADED + ' · version ' + PORTFOLIO.version}</p>
+      ${PROPOSE_LINE}
       <div class="form">
         ${field('Name', adding ? '<input type="text" value="">' : `<input type="text" value="${PORTFOLIO.name}" disabled>`, adding ? '' : '<div class="fixed">The name is the key and is fixed.</div>')}
         ${field('Parent portfolio', select(['None', 'Global Markets', 'Treasury'], adding ? 'None' : 'Global Markets'))}
@@ -493,7 +523,7 @@ function portfolioDialog(adding) {
         ${reasonFields(adding)}
       </div>
       <p class="hint">Virtual and the sandbox are not asked: the server sets them when a sandbox is opened.</p>
-      <div class="foot"><button data-go="${adding ? 'portfolios' : 'portfolio'}">${icon('cancel')} Cancel</button><button class="primary" data-save>${adding ? icon('add') + ' Add' : icon('save') + ' Save'}</button></div>
+      <div class="foot"><button data-go="${adding ? 'portfolios' : 'portfolio'}">${icon('cancel')} Cancel</button><button class="primary" data-save>${icon('propose')} Propose</button></div>
     </div></div>`;
 }
 
@@ -517,9 +547,12 @@ function fold(twist, open) {
 
 function screen(state) {
     if (state.startsWith('books')) return booksList(state);
-    if (state.startsWith('portfolios-tree')) return portfoliosTree(state);
+    if (state.startsWith('tree')) return portfoliosTree(state);
     if (state === 'portfolios') return portfoliosList();
     if (state === 'book-add') return booksList('books') + bookDialog(state);
+    if (state === 'cards') return cards();
+    if (state === 'book-delete') return bookPage('book') + deleteDialog('book');
+    if (state === 'portfolio-delete') return portfolioPage('portfolio') + deleteDialog('portfolio');
     if (state === 'book-history-revert') return bookPage('book-history') + revertDialog('book');
     if (state === 'portfolio-history-revert') return portfolioPage('portfolio-history') + revertDialog('portfolio');
     if (state.startsWith('book-edit')) return bookPage('book') + bookDialog(state);
@@ -565,7 +598,7 @@ function render() {
         el.addEventListener('click', () => {
             el.closest('.dialog').insertAdjacentHTML(
                 'beforeend',
-                `<div class="hint">Nothing is written in the prototype. The states on the rail are the design.</div>`,
+                `<div class="hint">Nothing is written in the prototype. In the build the proposal goes to Requests: the proposer sees its state there and may withdraw it, and another person approves or declines it.</div>`,
             );
         }),
     );

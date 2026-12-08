@@ -213,10 +213,6 @@ table.changes .new { color: var(--ok); }
 .entry-actions { display: flex; justify-content: flex-end; }
 .notice ul { margin: .25rem 0 0; padding-left: 1.1rem; font-size: 13px; }
 
-.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.seg a { padding: .35rem .7rem; font-size: 13px; color: var(--ink-dim); text-decoration: none; background: var(--panel-2); }
-.seg a + a { border-left: 1px solid var(--line); }
-.seg a.on { color: var(--accent-bright); background: var(--accent-dim); }
 .twist { display: inline-block; width: 1.4rem; margin-right: .25rem; padding: 0; border: 0; background: none; color: var(--ink-dim); text-align: center; }
 table.tree tr[hidden] { display: none; }
 
@@ -228,3 +224,10 @@ table.tree tr[hidden] { display: none; }
 
 /* A line of this class is a note to the reviewer. It is not a part of the screen. */
 .hint::before { content: 'Prototype note · '; color: var(--warn); }
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.tile { display: grid; gap: .35rem; padding: 1.25rem; background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.tile:hover { border-color: var(--accent); }
+.tile span { color: var(--ink-dim); font-size: 13px; }
+.propose { margin: 0 0 1rem; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--ink-dim); font-size: 13px; }
+.entry .decided { margin: 0; font-size: 12px; color: var(--ink-faint); }

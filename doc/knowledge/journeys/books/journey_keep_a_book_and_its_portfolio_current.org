@@ -154,8 +154,8 @@ assumes, so the prototype can start, and each is open until the owner rules.
    parent column and the tabs of the portfolio's page. The tree stays in the
    walk. The other answer is one screen that draws the tree, which no rule of
    the standard draws.
-   /Ruled by the owner on 2026-12-08:/ both. The two lists stay, and the
-   Portfolios screen has the tree as a second view.
+   /Ruled by the owner on 2026-12-08:/ both. The two lists stay, and the tree
+   has a card of its own.
 2. *May a person write a book outside the walk?* Assumed: yes, /Add/ and /Edit/
    are the standard dialogs, and the walk stays for the person who wants to be
    led. The cost is two paths to one write, and both must take the second
@@ -176,10 +176,21 @@ assumes, so the prototype can start, and each is open until the owner rules.
 
 A static page at =doc/prototypes/books/books-and-portfolios/index.html=, with
 the design note [[id:C9C18AB3-051E-4109-8666-F42ACF6B19A3][Books and portfolios prototype]] beside it. It draws
-twenty-three states of the four screens, and it names what is fake. The owner
-ruled on question 1 on 2026-12-08: the Portfolios screen has the tree as well
-as the flat list. The other four questions are drawn as this page assumes and
-carry no ruling yet.
+twenty-six states, and it names what is fake. The owner signed it off on
+2026-12-08 and ruled on the five questions above:
+
+1. Both: the two lists, and the tree on a card of its own.
+2. Yes. A person adds and edits on these screens, as a proposal.
+3. Yes. A book and a portfolio are deleted, as a proposal. This overrules the
+   answer this page assumed.
+4. The books of the party the session acts in.
+5. The card of the walk goes. Reference data has three cards: /Books/,
+   /Portfolios/ and the tree.
+
+The owner also ruled that every change needs four eyes through the regular
+process. So the section /Four-eyes controls/ above no longer holds as written:
+these screens propose, and the build must make the server hold and apply a
+proposed change to a book and to a portfolio.
 
 * Entities composed
 

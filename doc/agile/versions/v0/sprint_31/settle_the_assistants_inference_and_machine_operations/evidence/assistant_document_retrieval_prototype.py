@@ -71,25 +71,36 @@ def get_json(url):
 def operations_for(person, question):
     """The operations the assistant found: the passages event of a question, then leave."""
     status, body = person.call('POST', ROOT)
+    assert status == 201, (status, body)
     conversation = json.loads(body)['id']
-    reply = person.opener.open(
-        person.request('POST', f'{ROOT}/{conversation}/answer', {'question': question}))
-    name, found = None, {'queries': [], 'passages': []}
-    for raw in reply:
-        line = raw.decode().rstrip('\n')
-        if line.startswith('event: '):
-            name = line[7:]
-        elif line.startswith('data: ') and name == 'passages':
-            found = json.loads(line[6:])
-            break
-    reply.close()
-    time.sleep(1)
-    person.call('DELETE', f'{ROOT}/{conversation}')
+    found = {'queries': [], 'passages': []}
+    try:
+        reply = person.opener.open(
+            person.request('POST', f'{ROOT}/{conversation}/answer', {'question': question}))
+        name = None
+        for raw in reply:
+            line = raw.decode().rstrip('\n')
+            if line.startswith('event: '):
+                name = line[7:]
+            elif line.startswith('data: ') and name == 'passages':
+                found = json.loads(line[6:])
+                break
+        reply.close()
+    finally:
+        # The gateway learns that the client left when it next writes to the stream,
+        # and settles the exchange then; the delete waits for that.
+        time.sleep(1)
+        person.call('DELETE', f'{ROOT}/{conversation}')
     return found
 
 
 def section_of(body, heading_path):
-    """The text under the last heading of the path, or the page's opening text."""
+    """The text under the last heading of the path, or the page's opening text.
+
+    The heading is found by its words, so two headings that share them can give the
+    wrong one. compass finds a section by its anchor, which is one reason the pick
+    of passages is compass's and not this script's.
+    """
     lines = body.split('\n')
     if not heading_path:
         kept = []
@@ -198,4 +209,5 @@ def main():
               'seconds', seconds)
 
 
-main()
+if __name__ == '__main__':
+    main()

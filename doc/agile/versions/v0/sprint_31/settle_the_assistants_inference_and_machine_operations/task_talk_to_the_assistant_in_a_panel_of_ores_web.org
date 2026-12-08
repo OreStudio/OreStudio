@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :agent:llm:web:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/talk-to-the-assistant-in-a-panel-of-ores-web
+#+pr: 5513
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-07
@@ -26,11 +26,11 @@ A person asks the assistant from ores.web and reads the answer as it is written,
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:711FBD4C-2794-4D9E-B69B-715189B0E593][Settle the assistant's inference server and its machine operations]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-07                               |
 
 * Acceptance
@@ -38,13 +38,25 @@ A person asks the assistant from ores.web and reads the answer as it is written,
 - The panel says whether the model server answers, and how to start it when it does not.
 - An answer streams into the panel; a cited operation is named with its area and entity.
 - The thinking folds into one element once the answer starts, and the context indicator shows the tokens used and the exchanges left out.
-- The panel lists, opens and deletes the person's conversations, in the three locales.
+- The panel keeps the conversation while the person moves between screens, and another person who signs in does not read it.
+- The messages exist in the three locales.
+
+The list of stored conversations, with open and delete, moved to [[id:FB4E2B61-C214-4949-8DC1-9D98FC167DFB][Keep the assistant's conversations on the server]]: the gateway stores no conversation yet, so there is nothing to list.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The panel is a copy of =AgentPanel.tsx=, =agent.ts= and the stream reader of compass.web at 43f98472, changed where ORE differs.
+
+- =api/assistant.ts= reads =GET /api/assistant= and the events of =POST /api/assistant/answer=. Each event is checked against a schema. The question travels in the body of a POST, so the stream is read with fetch.
+- =assistant/conversation.ts= holds the turns. A reducer builds a turn from its events, and a turn that ended takes no more. The store lives outside the screens, so a move between screens keeps the conversation. It belongs to one person acting for one party; another owner gets it empty.
+- =assistant/AssistantPanel.tsx= draws the model and its health, the turns, the context line and the question box.
+- =AppShell.tsx= gains the button that opens the panel. The panel is fixed to the right edge under the header. The screen gives it room on a wide display.
+
+Differences from compass:
+
+- A passage is an operation, so a citation names the tool with its area and entity, and says whether it reads or writes. It is not a link, because ores.web has no page for an operation.
+- The gateway holds one place for each person. The panel does not replace an answer with a new question; it offers Stop. The server frees the place when it next writes to the closed stream, so a question that follows a stop is refused for a moment. The conversation asks again after 300 ms, then after twice as long each time up to 2 s, for up to 20 s, which is longer than the 15 s heartbeat.
+- The gateway sends the model one question at a time. The context line therefore says that the model did not read the earlier exchanges, with their count.
 
 * Measurements
 
@@ -58,9 +70,18 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Tests of ores.web | 254 files, 3163 tests, all pass | =npm run test --workspace @ores/web= | 7866c3ac6f plus this change |
+| New tests | 44 in 3 files | =npx vitest run src/assistant src/api/assistant.test.ts= | 7866c3ac6f plus this change |
+| Browser checks against the live gateway and Qwen4 | 2 of 2 pass: twice through the dev server on 5391, twice on the deployed bundle | =npx playwright test tests/assistant.spec.ts= in =packages/harness= | 7866c3ac6f plus this change |
+| Time the server holds a place after the browser stops | freed between 15 ms and 463 ms, 3 runs | a fetch that aborts, then asks every 250 ms | 7866c3ac6f plus this change |
+| Speed of the model during the checks | 2.3 to 7.2 tokens a second; 23.2 the day before | the panel's own line; =uptime= gave a load of 74 to 87 on 8 cores | 7866c3ac6f plus this change |
 
 * Notes
+
+- =evidence/assistant_panel.png= shows the panel beside the currencies screen after an answer.
+- The model was ten times slower than the day before during these checks. Other environments were building, and the load was 74 to 87 on 8 cores. The model server computes its experts on the CPU, so it competes with the builds. The cause is inferred from the load; I did not measure the model on an idle machine today.
+- =./compass.sh build ores_web_bundle= publishes the bundle to the environment. The browser checks ran on that bundle after the review.
+- The BFF deployment has no assistant routes. On that deployment the panel says that the server did not state whether the assistant answers.
 
 * Test Scenarios
 
@@ -77,12 +98,22 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5513][#5513]] | [ores.web] Talk to the assistant in a panel |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The retry of a held place sends about 65 requests and shows no sign of waiting | conversation.ts | Fixed | The wait doubles from 300 ms to 2 s. The turn says that it waits for the last answer to stop. Only the status 429 is asked again; the route gives it one meaning. |
+| 2 | The stream is not cancelled when a reader leaves early | api/assistant.ts | Fixed | The reader is cancelled before its lock is released. A test covers it. |
+| 3 | Two sentences of the transport stay in English | api/assistant.ts | Fixed | A refusal carries its kind. The panel words the two kinds that have no words of the server. |
+| 4 | The citation pattern also matches the index of an array | conversation.ts | Fixed | A citation follows no word character. |
+| 5 | A numbered list starts again at 1 after a blank line | conversation.ts | Fixed | A list keeps the number of its first item. |
+| 6 | The typed question is lost when the panel closes | AppShell.tsx | Fixed | The draft lives in the conversation, and the next owner gets none. |
+| 7 | The top of the panel is not measured again when the header wraps | AppShell.tsx | Fixed | A ResizeObserver watches the header. |
+| 8 | The browser checks need a live model and can fail in CI | harness | No change | The harness runs by hand against a live environment, and no CI job runs it. |
+| 9 | Run the full gate and have a native speaker read the Portuguese and French | process | No change | The owner asked for the relevant gates only. No native speaker read the two locales; the PR says so. |
 
 * Result
+
+A signed-in person opens the assistant from the header of ores.web, asks a question, and reads the answer as the model writes it. Each cited operation is named with its area and entity, the thinking is folded into one element, and a line states the tokens the answer used. The conversation stays while the person moves between screens. The list of stored conversations waits for the task that stores them.

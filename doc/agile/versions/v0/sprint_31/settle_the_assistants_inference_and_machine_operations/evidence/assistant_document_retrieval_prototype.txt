@@ -1,0 +1,75 @@
+
+== what is ore studio
+  operation queries ['studio']
+  document query 'ore studio' (2084 ms with the page reads)
+  [1] document  doc/recipes/cmake/how_do_i_start_services.org > Question (152 bytes)
+  [2] document  doc/recipes/git/how_do_i_commit_to_git_using_ore_studio_conventions.org >  (124 bytes)
+  [3] document  readme.org > What is ORE Studio? (1230 bytes)
+  [4] document  doc/manual/user_guide/chapter_connecting.org > Overview (1814 bytes)
+  [5] document  doc/recipes/git/how_do_i_commit_to_git_using_ore_studio_conventions.org > Answer (2000 bytes)
+  answer: ORE Studio is a graphical front-end for the Open Source Risk Engine (ORE), which itself builds on QuantLib [3].
+
+Key characteristics:
+
+- **Database-backed UI**: It provides persistent storage for inputs and outputs, CRUD management, and a simple three-layer architecture (client / service / PostgreSQL) designed to be easy to understand and extend [3].
+- **Division of labour**: All the heavy mathematical lifting stays in ORE and QuantLib; ORE Studio focuses on infrastructure, data management, and making the domain accessible to C++ developers without an institutional background [3].
+- **Audience**: The project is built for people who want to *learn quantitative finance by building* [3].
+- **Origin**: ORE Studio was started by Marco Craveiro [3].
+
+Related documentation you can consult: the *Product identity* page (goals, audience, scope and what ORE Studio is not), the *Orientation* page (how to navigate the documentation), and the website at https://orestudio.github.io/OreStudio/ for full documentation, recipes, and architecture reference [3].
+
+If you want to get to a working session, the "Connecting to ORE Studio" chapter covers starting the application, teaching it about the backends it may talk to (via the Connection Browser), authenticating against one of them, and reading the session's state [4].
+  cited [(3, 'document'), (4, 'document')]
+  prompt tokens 1681 generated 300 seconds 30.9
+
+== How do I list the currencies?
+  not for a reader: ['doc/agile/product_backlog/inbox/list_currencies_answers_each_currency_twice.org', 'doc/agile/versions/v0/sprint_24/sprint_24_quick_bug_fixes/scenario_verify_currencies_pagination_stays_in_sync.org', 'doc/agile/versions/v0/sprint_22/commission_currency/task_show-currency-badge-columns-by-default.org', 'doc/agile/versions/v0/sprint_24/sprint_24_quick_bug_fixes/task_currencies-paging-not-working.org']
+  operation queries ['list currencies']
+  document query 'list currencies' (1322 ms with the page reads)
+  [1] document  doc/recipes/http/list_currencies.org >  (148 bytes)
+  [2] operation list_currencies
+  [3] operation list_currency_currency_groups
+  [4] operation list_currency_calendars
+  [5] operation list_currency_countries
+  [6] operation list_currency_groups
+  [7] operation list_currency_pairs
+  answer: To list currencies, use the **list_currencies** operation [2], which retrieves currencies with optional pagination [1].
+
+**How it works:**
+
+- Send a `GET` request to `/currencies` with pagination parameters, e.g. `get /currencies?offset=0&limit=10` [1].
+- Include the header `Accept: application/json` [1].
+- Authenticate with `Authorization: Bearer {{(verb-var token)}}` [1].
+
+**Related operations you can call alongside it:**
+
+- **list_currency_groups** — list currency groups [6]
+- **list_currency_pairs** — list currency pairs [7]
+- **list_currency_countries** — list currency countries [5]
+- **list_currency_calendars** — list currency calendars [4]
+- **list_currency_currency_groups** — list currency currency groups [3]
+  cited [(1, 'document'), (2, 'operation'), (3, 'operation'), (4, 'operation'), (5, 'operation'), (6, 'operation'), (7, 'operation')]
+  prompt tokens 264 generated 285 seconds 17.8
+
+== What is a counterparty and how do I list the counterparties?
+  not for a reader: ['projects/ores.refdata/modeling/ores.refdata.party_counterparty_junction.org', 'doc/agile/versions/v0/sprint_12/multi_party_brainstorm_and_short_codes/task_polish_party_counterparty_list_ui.org', 'projects/ores.refdata/modeling/ores.refdata.party_counterparty_change.org', 'doc/agile/versions/v0/sprint_12/multi_party_brainstorm_and_short_codes/task_polish_party_counterparty_list_ui.org']
+  operation queries ['counterparty', 'list counterparties']
+  document query 'counterparty | list counterparties' (1028 ms with the page reads)
+  [1] document  doc/manual/user_guide/chapter_counterparties.org > Deleting a counterparty (223 bytes)
+  [2] operation list_counterparties
+  [3] operation get_counterparties
+  [4] operation list_party_counterparties
+  [5] operation add_counterparties
+  [6] operation versions_counterparties
+  [7] operation set_counterparties
+  answer: The passages do not explain what a counterparty is as a concept — no definition is given.
+
+For listing, you have these operations:
+
+- **list_counterparties** — list counterparties [2]
+- **get_counterparties** — get one counterparty [3]
+- **list_party_counterparties** — list party counterparties [4]
+
+Related operations you may also need: **versions_counterparties** to list the recorded versions of one counterparty [6], **set_counterparties** to replace one counterparty [7], and **add_counterparties** to create one [5]. If you want to remove one, open it and click *Delete*; ORE Studio asks for confirmation, and the deletion is a soft close, so the record's history stays visible in the History dialog [1].
+  cited [(1, 'document'), (2, 'operation'), (3, 'operation'), (4, 'operation'), (5, 'operation'), (6, 'operation'), (7, 'operation')]
+  prompt tokens 306 generated 395 seconds 24.1

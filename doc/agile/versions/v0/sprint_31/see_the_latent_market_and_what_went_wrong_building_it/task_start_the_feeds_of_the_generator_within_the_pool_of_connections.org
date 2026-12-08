@@ -81,6 +81,8 @@ task and name that file in the Command column.
 | Harness case that stops a node and starts it again | about 3 min before on a quiet machine, a failure under load; 9.9 s after | =npm run harness -- -- latent-market.spec.ts= | 53401aacb5 |
 | Start of a stopped node from the page, the click to the answer | 58 s and 98 s before; 1.0 s after | a probe that clicked Start node | dfccee54cb |
 | The click to the generator that runs again | 35 s | =journalctl=: the start at 22:12:30, the runner at 22:13:05 | 53401aacb5 |
+| After the review fixes, load average 39: acquire timeouts at the start | 0 | start of 22:29:44 | review fix |
+| After the review fixes, load average 39: the harness case that stops a node and starts it again | 47.9 s; the stop answered in 1 s, the start that followed it in 28 s | =journalctl=: 22:35:55 to 22:36:25 | review fix |
 | Harness spec of the latent market | 9 of 9 pass | =npm run harness -- -- latent-market.spec.ts= | dfccee54cb |
 | Tests of the generator service | 149 of 149 cases pass | =./compass.sh build test_ores.synthetic.service.tests -j6= | 53401aacb5 |
 | Web tests of the generator screens and the words | 301 of 301 pass | =npx vitest run src/marketdata/synthetic src/i18n= | dfccee54cb |
@@ -133,7 +135,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A build reads the rows its listing read, which can be old | feed_kind_registry.cpp | Accept, as a comment | A candidate and its build come from one listing, as for the spot kind; the comment on =surface_rows= states the life of the rows |
+| 2 | The copy of the expiries for each build | feed_kind_registry.cpp | Decline | The build moves the rows into its input, so it needs its own |
+| 3 | Two stops close together can seal the halts in the wrong order | application.cpp | Accept | =halts_mu_= lets one caller seal at a time; no caller holds another lock when it seals |
+| 4 | State why the gap without the lock is safe | application.cpp | Accept | Comment on =reapply_adapters= |
+| 5 | The worker does not read the catalogue during a re-apply | application.cpp | Decline | Stated as a known limit; the re-apply ran in the request before |
+| 6 | An address with a tab the object does not have | LatentObjectPage.tsx | Accept, as a test | =useTabs= opens the first tab; the harness case now asks for =?tab=dashboard= |
+| 7 | The notice lost the one hour of a sample | locales | Accept | The clause is back in the three languages |
+| 8 | The typographic apostrophe of the French words | fr.ts | Decline | The file holds both forms; the typographic one is correct French |
+| 9 | No harness case for a node stopped across a restart | latent-market.spec.ts | Decline | It needs a restart of the services inside the spec; a probe proved it on the running services |
 
 * Result
 
@@ -157,6 +167,10 @@ Known limits.
   then.
 - The two timeouts of the second start came from the curve kind, which this
   task did not change. The third start had none, under a lower load.
+- A start sent one second after a stop, while the adapters still re-apply,
+  took 28 s under a load average of 39. That is inside the 30 s of the web
+  server, with no margin. The cause is inferred, not measured. It is the task
+  Answer a node change while the adapters re-apply.
 - An object with no sample is not on the Health tab. That is the task List a
   latent object that states no sample.
 - The stop that answers before the re-apply has no unit test: the fleet is

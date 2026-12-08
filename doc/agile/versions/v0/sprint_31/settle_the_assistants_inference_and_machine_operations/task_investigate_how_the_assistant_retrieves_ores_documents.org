@@ -8,7 +8,7 @@
 #+filetags: :agent:llm:rag:settle_the_assistants_inference_and_machine_operations:sprint_31:v0:
 #+owner: marco
 #+branch: feature/investigate-how-the-assistant-retrieves-ores-documents
-#+pr:
+#+pr: 5534
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -146,7 +146,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5534][#5534]] | [agile] Record how the assistant retrieves ORE's documents |
 
 * Review
 

@@ -35,11 +35,11 @@ rest test fixtures; no compiled service appeared at all.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the telemetry store]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | The sink is installed by the runner, the ingest defect is fixed, and a service's records reach the store with the flag set by hand. |
+| Waiting on   | Nothing. The switch reaches a deployed run through compass; see Next. |
+| Next         | Ask the compass environment for the unit change described in the plan, then enable it in .env. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -100,7 +100,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Rows the store held before | 407 (332 synthetic, rest fixtures) | =select source_name, count(*) ... group by 1= | 665ba8dc8a |
+| Rows from a compiled service before | 0 | same | 665ba8dc8a |
+| Rows the sink delivered from one inbox instance | 234 | same, filtered to =ores.inbox.service= | working tree |
+| Rows with a repaired =recorded_at= | 192 of 437 inbox rows | =count(*) filter (where recorded_at > '2026-01-01')= | working tree |
+| Rows the telemetry service wrote about itself | 0, with the switch on | =select count(*) where source_name = 'ores.telemetry.service'= | working tree |
+| Exporter test cases | 6 in 92 cases of =ores.telemetry.core.tests= (2340 assertions) | =compass build test_ores.telemetry.core.tests= | working tree |
 
 * Notes
 
@@ -128,3 +133,42 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The design and its reasoning are in the plan
+[[id:4C1E9A64-2C7B-4E58-9E3B-7A1B5D2F8C10][One Path for a Service's Own Log
+Records]], which compares five places to install the sink and says why the
+runner wins.
+
+What changed:
+
+- =ores.logging= records whether the running configuration asked for telemetry
+  logs and answers =telemetry_logs_enabled()=, so the installer reads the switch
+  instead of every service passing it.
+- =ores.telemetry.core= gained =log_exporter=, a bounded queue drained by one
+  thread in batches, and =log_sink=, which installs the existing sink backend on
+  a given client and stops it before that client drains. The skip filter moved
+  into =make_telemetry_sink=, so there is one sink implementation, not two.
+- =ores.service= installs the sink in all three runners, after the client is
+  connected and before the IAM key is fetched, and stops it before the drain.
+- The ingest handler sets =recorded_at= — it wrote the epoch — and guards its
+  own body.
+
+Two things the task's plan got wrong, recorded so the next reader does not
+repeat them:
+
+- The plan put the install in =run_host_async=. That function owns the logging
+  manager but has no NATS client, and the application creates its own. Installing
+  there would have meant a second connection per process, which the plan rejects.
+  The install belongs where both the client and the shutdown sequence are, which
+  is the runner.
+- The plan assumed the switch would be a parameter. It is not: the manager
+  already receives the configuration, so it publishes the answer and the
+  installer reads it. That keeps nineteen application files untouched and makes a
+  new service inherit the behaviour instead of having to opt in.
+
+What remains outside this repository, and is why this task is STARTED rather
+than DONE: the generated units do not pass =--log-telemetry=, because the logging
+options come from the command line and compass builds that line. The plan states
+the three changes compass must make, and the generator already treats
+=ORES_SERVICE_LOG_TO_FILE= this way, so the shape is established. Until then the
+sink is proven by starting a service by hand with the flag.

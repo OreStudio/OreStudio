@@ -8,7 +8,7 @@
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-how-the-latent-market-keeps-its-history
-#+pr:
+#+pr: 5586
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5586][#5586]] | [doc] State how the latent market keeps its history |
 
 * Review
 

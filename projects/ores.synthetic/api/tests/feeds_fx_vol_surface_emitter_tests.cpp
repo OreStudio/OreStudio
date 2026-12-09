@@ -397,3 +397,39 @@ TEST_CASE("a surface's quotes do depend on the ratio of its discounts",
     // size of what the unit spot costs while the pair has no curves.
     CHECK(worst > 1e-5);
 }
+
+TEST_CASE("the latent smile runs from the deepest put to the deepest call",
+          "[fx_vol_surface_emitter]") {
+    const std::vector<std::string> expiries{"1M", "3M"};
+    const std::vector<double> deltas{0.25, 0.10};
+    // Each expiry: the ATM, then the risk reversal and the butterfly at 25 and then at 10.
+    const std::vector<double> clean{0.07, 0.004, 0.002, 0.010, 0.006,
+                                    0.08, -0.002, 0.001, -0.006, 0.004};
+
+    const auto smile = fx_vol_smile_values(expiries, deltas, clean);
+
+    REQUIRE(smile.size() == 10);
+    std::vector<std::string> labels;
+    for (const auto& value : smile)
+        labels.push_back(value.label);
+    CHECK(labels == std::vector<std::string>{"1M 10P", "1M 25P", "1M ATM", "1M 25C", "1M 10C",
+                                             "3M 10P", "3M 25P", "3M ATM", "3M 25C", "3M 10C"});
+    CHECK(smile[2].value == Catch::Approx(0.07));
+    CHECK(smile[3].value == Catch::Approx(0.07 + 0.002 + 0.002));
+    CHECK(smile[1].value == Catch::Approx(0.07 + 0.002 - 0.002));
+    CHECK(smile[4].value == Catch::Approx(0.07 + 0.006 + 0.005));
+    CHECK(smile[0].value == Catch::Approx(0.07 + 0.006 - 0.005));
+    // A put skew, from a negative risk reversal, prices the put above the call.
+    CHECK(smile[5].value > smile[9].value);
+}
+
+TEST_CASE("an expiry the clean values do not reach states no smile", "[fx_vol_surface_emitter]") {
+    const std::vector<std::string> expiries{"1M", "3M"};
+    const std::vector<double> deltas{0.25};
+    const std::vector<double> clean{0.07, 0.004, 0.002};
+
+    const auto smile = fx_vol_smile_values(expiries, deltas, clean);
+
+    REQUIRE(smile.size() == 3);
+    CHECK(smile.back().label == "1M 25C");
+}

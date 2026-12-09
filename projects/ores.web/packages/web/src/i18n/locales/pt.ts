@@ -6207,6 +6207,9 @@ const pt: SourceCatalogue = {
                     noValues: 'Este objeto não declara nenhum valor.',
                     views: 'Vistas dos fornecedores',
                     fails: 'Falha: {checks}',
+                    plotSurface:
+                        'Uma linha por vencimento, através dos strikes, todas na mesma escala.',
+                    plotLine: 'O valor em cada pilar, do mais curto ao mais longo.',
                     settingsTitle: 'Definições',
                     settingsLead:
                         'As definições deste objeto estão na sua própria página, e não são declaradas em nenhum outro lugar.',

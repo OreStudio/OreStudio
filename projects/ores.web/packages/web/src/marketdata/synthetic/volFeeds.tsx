@@ -20,6 +20,7 @@
  */
 
 import { useState, type ReactNode } from 'react';
+import { LatentShapeOf } from './market/LatentObjectPage.js';
 import { Link } from 'react-router';
 import { api, type RecordRow } from '../../api/client.js';
 import { useTranslation } from '../../i18n/Provider.js';
@@ -475,6 +476,7 @@ function SurfacePanel({
     return (
         <div className="space-y-4">
             <p className="text-sm text-ink-muted">{t('marketdata.volFeeds.surface.lead')}</p>
+            <LatentShapeOf name={show(feed['source_name'])} />
             {running && <Notice tone="info">{t('marketdata.volFeeds.surface.running')}</Notice>}
             <div className="grid gap-4 lg:grid-cols-3">
                 {SURFACE_CARDS.map((card) => (

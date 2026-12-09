@@ -354,9 +354,11 @@ void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at)
                          .stale_after_seconds =
                              latent_stale_after_seconds(arrival_.ticks_per_hour)};
     const auto& surface = emitter_.surface();
+    std::vector<std::string> expiry_ids;
+    expiry_ids.reserve(surface.expiries.size());
     for (const auto& expiry : surface.expiries)
-        sample.values.push_back({.label = expiry.expiry_id + " ATM",
-                                 .value = std::sqrt(expiry.atm_total_variance / expiry.years)});
+        expiry_ids.push_back(expiry.expiry_id);
+    sample.values = fx_vol_smile_values(expiry_ids, emitter_.deltas(), emitter_.clean());
     for (const auto& violation : ores::analytics::quant::service::ssvi_violations(surface)) {
         const bool calendar =
             violation.kind == ores::analytics::quant::service::ssvi_arbitrage_kind::calendar;

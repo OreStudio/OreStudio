@@ -6175,6 +6175,8 @@ export const en: SourceCatalogue = {
                     noValues: 'This object states no value.',
                     views: 'Vendor views',
                     fails: 'Fails: {checks}',
+                    plotSurface: 'One line for each expiry, across the strikes, all on one scale.',
+                    plotLine: 'The value at each pillar, from the shortest to the longest.',
                     settingsTitle: 'Settings',
                     settingsLead:
                         'The settings of this object are on its own page, and are stated in no second place.',

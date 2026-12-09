@@ -22,6 +22,7 @@
 
 #include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include <cstddef>
 #include <expected>
 #include <optional>
@@ -43,6 +44,21 @@ inline constexpr std::string_view fx_vol_atm_label = "ATM";
  */
 [[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::string fx_vol_point_label(double delta,
                                                                        bool butterfly);
+
+/**
+ * @brief The smile of each expiry, from the clean quotes of the surface.
+ *
+ * @p clean holds, for each expiry in turn, the ATM volatility and then the risk reversal and
+ * the butterfly at each delta of @p deltas, which is the order of the emitter's clean values.
+ * A call at a delta is the ATM plus the butterfly plus half the risk reversal, and a put is
+ * the ATM plus the butterfly less half the risk reversal. The values of an expiry run from
+ * the deepest put to the deepest call, each labelled by its expiry and its delta, such as
+ * "1M 25P", "1M ATM" or "1M 10C". An expiry the clean values do not reach states nothing.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::vector<latent_value>
+fx_vol_smile_values(std::span<const std::string> expiry_ids,
+                    std::span<const double> deltas,
+                    std::span<const double> clean);
 
 /**
  * @brief What one contributor published for one point of the surface, this step.
@@ -147,6 +163,11 @@ public:
     [[nodiscard]] const ores::analytics::quant::service::fx_vol_noise_profile&
     profile(std::size_t c) const {
         return profiles_[c];
+    }
+
+    /// The deltas each expiry is quoted at, besides its ATM.
+    [[nodiscard]] std::span<const double> deltas() const noexcept {
+        return deltas_;
     }
 
     /// The clean value of each point one contributor quotes, in the order of its points.

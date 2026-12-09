@@ -32,6 +32,7 @@ import { HEALTH_SWATCH, HEALTH_TONE } from '../../listHealth.js';
 import { FeedGraphTab, FeedMessagesTab, nodePage, useFeedGraph } from '../feedNode.js';
 import { useSyntheticStep } from '../syntheticTrail.js';
 import { LATENT_MARKET_KEY, READ_EVERY_MS, useCodeName } from './LatentHealthView.js';
+import { LatentShapePlot } from './latentShape.js';
 import { wireMillis } from '@ores/wire-protocol/browser';
 
 const FIELD = 'marketdata.health.latent.object';
@@ -114,6 +115,19 @@ export function failsOfValue(
     const fails = [...(parts.get(label) ?? [])];
     if (expiry !== label) fails.push(...(parts.get(expiry) ?? []));
     return fails;
+}
+
+/** The picture of the object the generator names, read from the latent market. */
+export function LatentShapeOf({ name }: { readonly name: string }): ReactNode {
+    const market = useQuery({
+        queryKey: LATENT_MARKET_KEY,
+        queryFn: () => api.latentMarket(),
+        refetchInterval: READ_EVERY_MS,
+        meta: { quiet: true },
+        enabled: name !== '',
+    });
+    const object = market.data?.objects.find((one) => one.name === name);
+    return object === undefined ? null : <LatentShapePlot object={object} />;
 }
 
 /** The page of one latent object: why it has its grade, and what repairs it. */
@@ -355,6 +369,7 @@ function ShapeTab({ object }: { readonly object: LatentObject }): ReactNode {
               });
     return (
         <div className="space-y-6">
+            <LatentShapePlot object={object} />
             <Card title={t(`${FIELD}.values`)}>
                 {object.values.length === 0 ? (
                     <p className="text-sm text-ink-muted">{t(`${FIELD}.noValues`)}</p>

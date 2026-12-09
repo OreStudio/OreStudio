@@ -6257,6 +6257,9 @@ const fr: SourceCatalogue = {
                     noValues: 'Cet objet ne déclare aucune valeur.',
                     views: 'Vues des fournisseurs',
                     fails: 'Échoue : {checks}',
+                    plotSurface:
+                        'Une ligne par échéance, à travers les strikes, toutes sur une même échelle.',
+                    plotLine: 'La valeur à chaque pilier, du plus court au plus long.',
                     settingsTitle: 'Paramètres',
                     settingsLead:
                         'Les paramètres de cet objet sont sur sa propre page, et ne sont déclarés nulle part ailleurs.',

@@ -149,6 +149,26 @@ describe('the health of the latent market', () => {
         expect(html).toContain('No value');
     });
 
+    it('draws a surface that states its smiles as one small line for each expiry', () => {
+        const smiles = latent({
+            name: 'synthetic.latent.fx.fx_vol_surface.audusd',
+            kind: 'fx_vol_surface',
+            values: [
+                { label: '1M 25P', value: 0.11 },
+                { label: '1M ATM', value: 0.1 },
+                { label: '1M 25C', value: 0.105 },
+                { label: '3M 25P', value: 0.115 },
+                { label: '3M ATM', value: 0.104 },
+                { label: '3M 25C', value: 0.108 },
+            ],
+        });
+        const html = render(<LatentHealth market={{ ...MARKET, objects: [smiles] }} />);
+        const plot = html.slice(
+            html.indexOf('aria-label="Values of synthetic.latent.fx.fx_vol_surface.audusd now"'),
+        );
+        expect(plot.slice(0, plot.indexOf('</svg>')).match(/<path /g)?.length).toBe(2);
+    });
+
     it('lists an object of a kind this build does not know under its code', () => {
         const html = render(
             <LatentHealth

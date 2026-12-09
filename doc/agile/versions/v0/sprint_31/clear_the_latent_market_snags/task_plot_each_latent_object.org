@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/plot-each-latent-object
+#+pr: 5585
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -20,28 +20,29 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+Each latent object a reader opens, from the health of the latent market or from a feed, is drawn: a surface as one line for each expiry across its strikes, a curve as one line across its pillars. The health list draws a small picture of each surface beside its values.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- A latent FX volatility surface states its whole smile: for each expiry, the puts from the deepest, the at-the-money point and the calls to the deepest.
+- The object page and the feed page of a surface or a curve draw the object in the Shape tab.
+- The health list draws a small picture of each surface.
+- A derived source, which states no values, draws nothing.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The latent sample of a surface stated only the at-the-money point of each expiry, so there was nothing to draw. The feed already holds the clean at-the-money, risk reversal and butterfly of each expiry and delta, so the sample now states the smile they imply: the call is ATM + BF + RR/2 and the put ATM + BF − RR/2, labelled =<expiry> <delta>P=, =<expiry> ATM= and =<expiry> <delta>C=. The web reads the labels alone: a label with a space is an expiry and a strike, so one grid serves surfaces; a label without one is a pillar of one line. The chart is the smile chart the published surface page uses, so the latent and the published pictures of one surface read the same way.
 
 * Measurements
 
@@ -55,7 +56,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web tests | 316 passed | =npx vitest run= in =projects/ores.web/packages/web= | 78bc8d3a0d |
+| Synthetic service tests | 152 of 153 passed; the failure reads an AUD/NZD calendar from the shared test database and is not on this change's path | =ctest -R ores.synthetic= | 78bc8d3a0d |
 
 * Notes
 
@@ -74,12 +76,23 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5585][#5585]] | [synthetic,web] Plot each latent object |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5585: the latent ATM is now the clean quote, not the surface's own ATM. | fx_vol_surface_feed.cpp | Decline | The emitter computes the clean quotes from the surface it stepped, on every step, so they are that surface's quotes. |
+| 2 | PR #5585: two deltas that round to one percent give duplicate labels. | fx_vol_surface_emitter.cpp | Decline | The emitter's own point labels round the delta the same way, so such deltas already clash before the smile. |
+| 3 | PR #5585: the emitter header includes latent_checks.hpp for one type. | fx_vol_surface_emitter.hpp | Decline | latent_value is declared there and in no lighter header. |
+| 4 | PR #5585: a surface is told from a curve by a space in its labels. | latentShape.tsx | Accept | The kind decides: an FX volatility surface is a grid, any other object a line. A test reads a curve pillar whose label holds a space. |
+| 5 | PR #5585: a volatility is told by the word vol in the kind. | latentShape.tsx | Accept | A named set of the volatility kinds decides. Tested. |
+| 6 | PR #5585: confirm show returns an empty string for a missing source name. | volFeeds.tsx | Decline | It does, and the read is disabled for an empty name. |
+| 7 | PR #5585: the new imports break the import order. | LatentHealthView.tsx | Decline | The project states no import order rule, and the formatter passes. |
+| 8 | Main moved: expiryColour takes the number of expiries since PR #5583. | latentShape.tsx | Accept | The small picture passes it. |
 
 * Result
+
+* Result
+
+The latent sample of an FX volatility surface states its smile, and the Shape tab of a latent object and of a surface or curve feed draws it. The health list draws a small picture of each surface beside its values.

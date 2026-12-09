@@ -26,6 +26,7 @@
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
 #include "../inputs_awaited.hpp"
+#include "../latent_history_recorder.hpp"
 #include "../latent_market_handler.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
@@ -1285,10 +1286,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 }));
             return subs;
         },
-        [&nats](boost::asio::io_context& ioc) {
+        [&nats, &generators, db_ctx](boost::asio::io_context& ioc) {
             auto hb = std::make_shared<ores::service::service::heartbeat_publisher>(
                 std::string(service_name), std::string(service_version), nats);
             boost::asio::co_spawn(ioc, [hb]() { return hb->run(); }, boost::asio::detached);
+            auto history = std::make_shared<latent_history_recorder>(db_ctx, generators);
+            boost::asio::co_spawn(
+                ioc, [history]() { return history->run(); }, boost::asio::detached);
         });
     co_await std::move(service_run);
 

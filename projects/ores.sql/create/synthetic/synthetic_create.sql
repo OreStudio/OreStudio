@@ -90,3 +90,6 @@
 -- Publish-from-DQ
 \ir ./synthetic_feed_names_create.sql
 \ir ./synthetic_publish_from_dq_create.sql
+
+-- The short history of the latent market
+\ir ./synthetic_latent_samples_create.sql

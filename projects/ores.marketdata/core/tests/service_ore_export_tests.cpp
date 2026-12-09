@@ -539,11 +539,51 @@ const auto surface_as_of =
 const std::string swaption_surface_uri =
     "oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD";
 
-/// The surface's points at the as-of: for an FX surface the 1Y ATM and 25 delta put, for a
-/// swaption surface the 1Y into 5Y at the money and two standard deviations below it.
 enum class surface_kind { fx, swaption };
 
-/// A surface series a blueprint claimed, with two points at the as-of.
+/// The FX surface's points: the 1Y at the money and the 1Y 25 delta put.
+const std::string fx_atm_point =
+    "oresmd://fx/EUR?type=quote&instrument=fx_vol_surface&quote=rate_lnvol&ccy=USD"
+    "&surface_id=EURUSD_SSVI&expiry=1Y&strike=ATM";
+const std::string fx_wing_point =
+    "oresmd://fx/EUR?type=quote&instrument=fx_vol_surface&quote=rate_lnvol&ccy=USD"
+    "&surface_id=EURUSD_SSVI&expiry=1Y&strike=DEL/Spot/Put/25";
+
+/// The swaption surface's points: the 1Y into 5Y at the money and two standard deviations
+/// below it.
+const std::string swaption_atm_point =
+    "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD"
+    "&expiry=1Y&term=5Y&dimension=ATM";
+const std::string swaption_wing_point =
+    "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD"
+    "&expiry=1Y&term=5Y&dimension=Smile&strike_level=-2";
+
+/// The surface's two points at @p as_of, the money at @p atm_value and the wing just above it.
+void write_surface_points(export_tenant& t,
+                          const boost::uuids::uuid& series,
+                          surface_kind kind,
+                          std::chrono::system_clock::time_point as_of,
+                          const std::string& atm_value = "0.0551",
+                          const std::string& wing_value = "0.0552") {
+    boost::uuids::random_generator gen;
+    ores::marketdata::repository::market_observation_repository obs_repo;
+    const auto& [atm, wing] = kind == surface_kind::fx ?
+                                  std::pair{fx_atm_point, fx_wing_point} :
+                                  std::pair{swaption_atm_point, swaption_wing_point};
+    for (const auto& [uri, value] : {std::pair{atm, atm_value}, std::pair{wing, wing_value}}) {
+        ores::marketdata::domain::market_observation o;
+        o.id = gen();
+        o.tenant_id = t.ctx.tenant_id();
+        o.party_id = t.ctx.party_id().value_or(boost::uuids::uuid{});
+        o.series_id = series;
+        o.observation_datetime = as_of;
+        o.oresmd_uri = uri;
+        o.value = value;
+        obs_repo.insert(t.ctx, o);
+    }
+}
+
+/// A surface series a blueprint claimed, with its two points at the as-of.
 boost::uuids::uuid write_surface(export_tenant& t,
                                  const boost::uuids::uuid& blueprint,
                                  surface_kind kind = surface_kind::fx) {
@@ -565,40 +605,16 @@ boost::uuids::uuid write_surface(export_tenant& t,
     s.change_reason_code = "system.derived_series";
     s.change_commentary = "ore_export test";
     ores::marketdata::repository::market_series_repository{}.write(t.ctx, s);
-
-    ores::marketdata::repository::market_observation_repository obs_repo;
-    const std::string swaption_point =
-        "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD"
-        "&expiry=1Y&term=5Y&dimension=";
-    for (const auto& [strike, value] :
-         {std::pair{"ATM", "0.0551"}, std::pair{"DEL/Spot/Put/25", "0.0552"}}) {
-        ores::marketdata::domain::market_observation o;
-        o.id = gen();
-        o.tenant_id = t.ctx.tenant_id();
-        o.party_id = s.party_id;
-        o.series_id = s.id;
-        o.observation_datetime = surface_as_of;
-        if (kind == surface_kind::fx)
-            o.oresmd_uri =
-                "oresmd://fx/EUR?type=quote&instrument=fx_vol_surface&quote=rate_lnvol&ccy=USD"
-                "&surface_id=EURUSD_SSVI&expiry=1Y&strike=" +
-                std::string(strike);
-        else
-            o.oresmd_uri = swaption_point + (std::string(strike) == "ATM" ?
-                                                 std::string("ATM") :
-                                                 std::string("Smile&strike_level=-2"));
-        o.value = value;
-        obs_repo.insert(t.ctx, o);
-    }
+    write_surface_points(t, s.id, kind, surface_as_of);
     return s.id;
 }
 
-/// The publish of the surface at its as-of, under an approval request the store holds.
-template <typename Publish = ores::marketdata::domain::fx_vol_surface_publish,
-          typename Repository = ores::marketdata::repository::fx_vol_surface_publish_repository>
+/// The publish of the surface at @p as_of, under an approval request the store holds.
 void publish_surface(export_tenant& t,
                      const boost::uuids::uuid& blueprint,
-                     const boost::uuids::uuid& series) {
+                     const boost::uuids::uuid& series,
+                     surface_kind kind = surface_kind::fx,
+                     std::chrono::system_clock::time_point as_of = surface_as_of) {
     ores::testing::database_helper h;
     auto gen_ctx = ores::testing::make_generation_context(h);
 
@@ -630,25 +646,34 @@ void publish_surface(export_tenant& t,
                              .code;
     ores::inbox::repository::approval_request_repository{}.write(t.ctx, request);
 
-    Publish p;
-    p.id = boost::uuids::random_generator{}();
-    p.tenant_id = t.ctx.tenant_id();
-    p.request_id = request.id;
-    p.party_id = party.id;
-    p.blueprint_id = blueprint;
-    p.as_of = surface_as_of;
-    p.output_series_id = series;
-    p.calibration_id = boost::uuids::random_generator{}();
-    p.calibration_version = 1;
-    if constexpr (requires { p.converged; })
+    // The two publish records share their fields but not a type.
+    const auto fill = [&](auto& p) {
+        p.id = boost::uuids::random_generator{}();
+        p.tenant_id = t.ctx.tenant_id();
+        p.request_id = request.id;
+        p.party_id = party.id;
+        p.blueprint_id = blueprint;
+        p.as_of = as_of;
+        p.output_series_id = series;
+        p.calibration_id = boost::uuids::random_generator{}();
+        p.calibration_version = 1;
+        p.published_by = "a.trader";
+        p.published_at = std::chrono::floor<std::chrono::seconds>(as_of);
+        p.modified_by = t.ctx.actor();
+        p.performed_by = t.ctx.service_account();
+        p.change_reason_code = "system.test";
+        p.change_commentary = "ore_export test";
+    };
+    if (kind == surface_kind::fx) {
+        ores::marketdata::domain::fx_vol_surface_publish p;
+        fill(p);
         p.converged = true;
-    p.published_by = "a.trader";
-    p.published_at = std::chrono::floor<std::chrono::seconds>(surface_as_of);
-    p.modified_by = t.ctx.actor();
-    p.performed_by = t.ctx.service_account();
-    p.change_reason_code = "system.test";
-    p.change_commentary = "ore_export test";
-    Repository{}.write(t.ctx, p);
+        ores::marketdata::repository::fx_vol_surface_publish_repository{}.write(t.ctx, p);
+    } else {
+        ores::marketdata::domain::ir_vol_surface_publish p;
+        fill(p);
+        ores::marketdata::repository::ir_vol_surface_publish_repository{}.write(t.ctx, p);
+    }
 }
 
 }
@@ -704,9 +729,7 @@ TEST_CASE("export_writes_the_money_of_a_published_swaption_surface", "[service][
     const auto unpublished = ore_export_service(t.ctx).write_all(std::string("2026-11-11"));
     CHECK_FALSE(unpublished.market_data.contains("SWAPTION"));
 
-    publish_surface<ores::marketdata::domain::ir_vol_surface_publish,
-                    ores::marketdata::repository::ir_vol_surface_publish_repository>(
-        t, blueprint, series);
+    publish_surface(t, blueprint, series, surface_kind::swaption);
     const auto result = ore_export_service(t.ctx).write_all(
         std::string("2026-11-11"), std::nullopt, std::set<std::string>{});
     const auto keys = body_keys(result.market_data);
@@ -715,6 +738,37 @@ TEST_CASE("export_writes_the_money_of_a_published_swaption_surface", "[service][
     CHECK(swaptions == 1);
     CHECK(std::ranges::find(keys, "SWAPTION/RATE_NVOL/USD/SURFACE-USD/1Y/5Y/ATM") != keys.end());
     CHECK(result.market_data.contains("# risk_neutral\torestudio\t" + swaption_surface_uri));
+}
+
+TEST_CASE("export_writes_the_swaption_set_published_at_or_before_the_close",
+          "[service][ore_export]") {
+    auto lg(make_logger(test_suite));
+
+    export_tenant t;
+    const auto blueprint = boost::uuids::random_generator{}();
+    const auto series = write_surface(t, blueprint, surface_kind::swaption);
+    publish_surface(t, blueprint, series, surface_kind::swaption);
+    const auto next_day = surface_as_of + std::chrono::days{1};
+    write_surface_points(t, series, surface_kind::swaption, next_day, "0.0601", "0.0602");
+    publish_surface(t, blueprint, series, surface_kind::swaption, next_day);
+
+    const auto atm_value_on = [&](const std::string& date) {
+        const auto text = ore_export_service(t.ctx)
+                              .write_all(date, std::nullopt, std::set<std::string>{})
+                              .market_data;
+        std::istringstream lines(text);
+        std::vector<std::string> atm;
+        for (std::string line; std::getline(lines, line);)
+            if (line.contains("SWAPTION/RATE_NVOL/USD/SURFACE-USD/1Y/5Y/ATM"))
+                atm.push_back(line);
+        return atm;
+    };
+    const auto first = atm_value_on("2026-11-11");
+    REQUIRE(first.size() == 1);
+    CHECK(first.front().ends_with("0.0551"));
+    const auto second = atm_value_on("2026-11-12");
+    REQUIRE(second.size() == 1);
+    CHECK(second.front().ends_with("0.0601"));
 }
 
 TEST_CASE("export_at_a_date_before_the_publish_leaves_the_surface_out", "[service][ore_export]") {

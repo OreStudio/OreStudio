@@ -142,6 +142,12 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | Local review: a surface was told apart by its blueprint id alone, and the derived source series carries a configuration id too, so a full export of its tenant would read it as an unpublished surface and drop its quotes | =ore_export_service.cpp= | Accepted | The test is the series' derivation kind, =IR_VOL_SURFACE_CALIBRATION=, which only a blueprint's output series carries (=ir_vol_surface_calibration_service.cpp=). |
 | 2 | Local review: the evidence query named the tenant and the run time in its text | =evidence/headline_failures_by_key.sql= | Accepted | Both are psql variables, as in =headline_by_type.sql=. |
+| 3 | PR 5595: =publish_surface= takes two template arguments and tests for =converged= with =requires= | =service_ore_export_tests.cpp= | Accepted | It takes the surface kind as an argument and fills either record through one lambda; only the FX record sets =converged=. |
+| 4 | PR 5595: the swaption point URIs were assembled by concatenation | =service_ore_export_tests.cpp= | Accepted | Each point is a named constant, and =write_surface_points= writes a surface's two points at an as-of. |
+| 5 | PR 5595: a surface series with no blueprint is logged at debug | =ore_export_service.cpp= | Accepted | Logged at warn: a series of a surface kind with no blueprint is a data error. |
+| 6 | PR 5595: GBP and HKD must not copy the USD mapping where the index fixes on another basis | follow-up task | Accepted | Stated in the notes of the caps and other currencies task; no code changes here. |
+| 7 | PR 5595: no test picks between two published swaption sets | =service_ore_export_tests.cpp= | Accepted | A new test publishes two sets a day apart and checks each close reads its own set's value. |
+| 8 | PR 5595: rerun the gate and one Headline run before merge | evidence | Partly | The 19:40 Headline runs, on the service built with the derivation-kind fix, fail the same 150 trades and no USD swaption. The full gate stays unrun, because its database recreate would discard the hand-published curves and surfaces. |
 
 * Result
 

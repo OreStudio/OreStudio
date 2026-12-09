@@ -390,8 +390,8 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
             // A surface reaches ORE only as it was published: the newest published set at or before
             // the close. A candidate is never written.
             if (s.derivation_config_id.is_nil()) {
-                ORES_LOG_SEV(lg(), debug) << "market data export: surface series " << s.id
-                                          << " has no blueprint, so it has no published set";
+                ORES_LOG_SEV(lg(), warn) << "market data export: surface series " << s.id
+                                         << " names no blueprint, so it has no published set";
                 continue;
             }
             const auto newest =

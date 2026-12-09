@@ -29,6 +29,7 @@
 #include <boost/uuid/name_generator_sha1.hpp>
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 
@@ -89,15 +90,22 @@ curve_candidate_service::store_in(const context& tx, const prepared_curve& built
     // finds other numbers at that as-of is refused rather than written under them.
     ores::marketdata::messaging::curve_publishes_filter of_this_curve;
     of_this_curve.bootstrap_config_id = built.config.id;
-    for (const auto& publish :
-         repository::curve_publish_repository{}.read_latest(tx, 0, 1000, {}, of_this_curve)) {
-        if (publish.published_at && std::chrono::floor<std::chrono::microseconds>(publish.as_of) ==
-                                        std::chrono::floor<std::chrono::microseconds>(built.as_of))
-            throw std::invalid_argument(
-                "The curve " + built.config.name + " as of " +
-                ores::platform::time::datetime::to_iso8601_utc(built.as_of) +
-                " is already published, and a compute found other numbers. Compute it at a new "
-                "as-of.");
+    constexpr std::uint32_t page_size = 1000;
+    for (std::uint32_t offset = 0;; offset += page_size) {
+        const auto page = repository::curve_publish_repository{}.read_latest(
+            tx, offset, page_size, {}, of_this_curve);
+        for (const auto& publish : page) {
+            if (publish.published_at &&
+                std::chrono::floor<std::chrono::microseconds>(publish.as_of) ==
+                    std::chrono::floor<std::chrono::microseconds>(built.as_of))
+                throw std::invalid_argument(
+                    "The curve " + built.config.name + " as of " +
+                    ores::platform::time::datetime::to_iso8601_utc(built.as_of) +
+                    " is already published, and a compute found other numbers. Compute it at a "
+                    "new as-of.");
+        }
+        if (page.size() < page_size)
+            break;
     }
 
     record.modified_by = ores::service::messaging::delegated_actor(tx);

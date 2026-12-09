@@ -252,7 +252,9 @@ publish_verdict local_verdict(const ores::database::context& ctx,
     // the decision does not cover the numbers it now holds.
     const auto candidate =
         curve_candidate_service::read(ctx, record->bootstrap_config_id, record->as_of);
-    if (!candidate || candidate->health_pillars != record->health_pillars)
+    using pillars = std::vector<curve_pillar>;
+    if (!candidate || ores::utility::codec::json::read<pillars>(candidate->health_pillars) !=
+                          ores::utility::codec::json::read<pillars>(record->health_pillars))
         return {.approved = false,
                 .state_code = request->state_code,
                 .message = "The candidate the request authorises was computed again after the "

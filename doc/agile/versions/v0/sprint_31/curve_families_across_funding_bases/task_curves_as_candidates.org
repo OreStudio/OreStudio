@@ -122,6 +122,12 @@ via its "Verifies task" field.
 | 3 | Run on the provisioned tenant: tenant and synthetic provisioning previewed a curve without storing it, then raised | provisioning_step_handler.hpp, approval_gated_curve_publish_handler.hpp | fixed | the synthetic preview stores the candidate; a person's first publish call computes one when the as-of has none |
 | 4 | Local review: =jsonb= rewrites the stored pillars' text, so an unchanged compute wrote a second version | curve_candidate_service.cpp | fixed | pillars compared as values; =curve_pillar= gained a defaulted equality |
 | 5 | Unity build: a blueprint test borrowed =using namespace ores::logging= from its batch neighbour | messaging_party_curve_blueprints_tests.cpp | fixed | the test states its own include |
+| 6 | PR 5592 review: the published-set guard read only the first page of publishes | curve_candidate_service.cpp | fixed | it pages, as the open-request check does |
+| 7 | PR 5592 review: the verdict compared the pillars as =jsonb= text | curve_publication_kind.cpp | fixed | compared as values, as the store does |
+| 8 | PR 5592 review: a candidate's points may reach readers before a decision | series_snapshot_reader.cpp | deferred | true: the snapshot read serves them; filed as [[id:DF033CD7-32B7-4B51-8B01-A888AD2E083A][Serve a curve's points only from its published set]], and the candidate page states the gap |
+| 9 | PR 5592 review: one curve that cannot be stored aborts the firing | publish_due_curves_handler.hpp | kept | the firing is one act by design; the comment now says so |
+| 10 | PR 5592 review: the open-request check reads then writes, so two raises can race | curve_publication_kind.cpp | declined | every kind checks this way, and the verdict refuses a spent request; a unique index belongs to all kinds, not to one |
+| 11 | PR 5592 review: =prepare()= returning nothing is a no-op | curve_publication_kind.cpp | declined | the interface requires it of every kind; the deferral of the other kinds goes through it |
 
 * Result
 

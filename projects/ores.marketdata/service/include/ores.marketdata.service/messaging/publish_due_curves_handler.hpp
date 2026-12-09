@@ -182,6 +182,8 @@ public:
 
         // Every candidate of the firing is stored before any is raised, so a raise
         // names numbers that exist, and in one transaction, so a fault stores none.
+        // One curve that cannot be stored therefore holds back the firing; the next
+        // firing states a new instant, so it starts from what was last published.
         try {
             ores::database::repository::unit_of_work uow(req_ctx);
             for (const auto& built : batch.outcomes)

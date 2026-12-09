@@ -2113,6 +2113,7 @@ const pt: SourceCatalogue = {
                 'Em vigor é o valor que as operações desta parte leem para o dia. Um fixing que aguarda não está em vigor.',
             legendEnded:
                 'Substituído: uma declaração posterior do mesmo dia substituiu-o. Fora de vigor: uma retirada aprovada terminou-o. Recusado, retomado e expirado nunca entraram em vigor.',
+            notSubscribed: 'sem assinatura de uma fonte',
             legendPlatform:
                 'O valor da plataforma é o que um publicador declarou para o dia. Esta página lê-o e nunca o altera.',
             stateDialog: {

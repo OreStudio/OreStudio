@@ -2100,6 +2100,7 @@ export const en: SourceCatalogue = {
                 "In force is the value this party's trades read for the day. A fixing that waits is not in force.",
             legendEnded:
                 'Overridden: a later statement of the same day replaced it. Out of force: an approved withdrawal ended it. Declined, taken back and expired never came into force.',
+            notSubscribed: 'no subscription to a source',
             legendPlatform:
                 "The platform's value is what a publisher stated for the day. This page reads it and never changes it.",
             stateDialog: {

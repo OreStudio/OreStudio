@@ -67,6 +67,7 @@ function fixing(overrides: Partial<PartyFixing>): PartyFixing {
         withdrawal: { request_id: '', state: '' },
         platform_value: '0.039441',
         auto_approval_code: '',
+        platform_reason: '',
         ...overrides,
     };
 }
@@ -201,6 +202,15 @@ describe('the fixings manager page', () => {
         expect(html).toContain('The terms name a fallback for the day');
         // The FX day is one the platform does not hold, and the row says so.
         expect(html).toContain('no day');
+    });
+
+    it('says a day has no platform value because the party subscribes to no source of it', () => {
+        const html = render([
+            fixing({ platform_value: '', platform_reason: 'not_subscribed' }),
+        ]);
+
+        expect(html).toContain('no subscription to a source');
+        expect(html).not.toContain('no day');
     });
 
     it('offers All asset classes and one choice per class, and counts what waits by class', () => {

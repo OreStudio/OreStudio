@@ -2121,6 +2121,7 @@ const fr: SourceCatalogue = {
                 'En vigueur est la valeur que les opérations de cette partie lisent pour le jour. Un fixing qui attend n’est pas en vigueur.',
             legendEnded:
                 'Remplacé : une déclaration ultérieure du même jour l’a remplacé. Hors vigueur : un retrait approuvé y a mis fin. Refusé, repris et expiré ne sont jamais entrés en vigueur.',
+            notSubscribed: 'aucun abonnement à une source',
             legendPlatform:
                 'La valeur de la plateforme est ce qu’un éditeur a déclaré pour le jour. Cette page la lit et ne la change jamais.',
             stateDialog: {

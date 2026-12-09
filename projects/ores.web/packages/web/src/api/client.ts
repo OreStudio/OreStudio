@@ -6403,6 +6403,8 @@ const partyFixingSchema = z.object({
     platform_value: z.string().default(''),
     /** The rule that approved the request without a person, or empty. */
     auto_approval_code: z.string().default(''),
+    /** Why the platform's value is empty: not_subscribed, or empty. */
+    platform_reason: z.string().default(''),
 });
 const partyFixingsSchema = z.object({
     fixings: z.array(partyFixingSchema).default([]),

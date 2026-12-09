@@ -21,8 +21,11 @@ Share a row only when every tenant has a reason to read it and the row holds no 
 
 Do not share a value of a market data provider. The catalogue of market data,
 the providers, the feeds, the items and the series descriptions, is shared,
-because it holds no value. A quote or a fixing is read through the service, which
-checks the party's subscription; see [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] and
+because it holds no value. A quote is read through the service, which checks the
+party's subscription. A fixing of the installation is read through a select policy
+that admits it only where a party the session sees subscribes to the provider of
+its series, the one read policy here that a subscription, and not ownership,
+decides; see [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] and
 [[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]].
 
 Do not share a row to avoid a token exchange. A service that needs the data of one tenant acts inside that tenant instead. See [[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the information flow]].

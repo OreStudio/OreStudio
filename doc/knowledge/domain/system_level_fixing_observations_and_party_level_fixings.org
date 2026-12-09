@@ -87,7 +87,9 @@ subscription to a source of the index, so that the party subscribes or states th
 day itself. The fixing a party reads for a day is its own fixing in force, else
 the observation of a subscribed source, and every reader of the day takes that one
 answer: the fixings manager, the fixing days of its trades and the export of a
-valuation. A read raises no usage event: the party's use of the source is
+valuation. The check is the read policy of the fixings table rather than a step
+of each reader, so it binds every reader of the table, a reader written later
+included. A read raises no usage event: the party's use of the source is
 charged from its subscription interval
 ([[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]).
 
@@ -121,7 +123,7 @@ observation, remains unbuilt.
 
 The observation lives in the fixing series of its index under the system
 party, once, however many parties read it; no party holds a copy. A party reads it
-through the service after the check, as it reads a stored tick
+after the check above, as it reads a stored tick after its own
 ([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]]). The party fixing lives with the party: the observation it refers to,
 its status, the value used, its origin and its history. Neither is written on
 the trades; see

@@ -144,7 +144,7 @@ select case when not pg_temp.ready()
     then skip('no tenant that people set up holds two parties', 2)
     else collect_tap(
         is(pg_temp.days_read(), 1, 'a party subscribed to the publisher reads its fixing'),
-        is(pg_temp.reason(), null, 'a party subscribed to the publisher is given no reason'))
+        is(pg_temp.reason(), null::text, 'a party subscribed to the publisher is given no reason'))
     end;
 
 -- The party that does not.
@@ -173,7 +173,7 @@ select case when not pg_temp.ready()
     else collect_tap(
         is(pg_temp.days_read(), 1,
            'a session that sees every party reads the fixing one of them subscribes to'),
-        is(pg_temp.reason(), null,
+        is(pg_temp.reason(), null::text,
            'a session that sees every party is given no reason when one of them subscribes'))
     end;
 

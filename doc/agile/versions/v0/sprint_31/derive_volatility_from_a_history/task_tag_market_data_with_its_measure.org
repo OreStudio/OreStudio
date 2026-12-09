@@ -203,7 +203,7 @@ and which this task exists to make impossible. The measure now comes from
 The export states the measure in the files a run reads. =measure_lines= writes one
 comment line for each series =market_data.txt= or =fixings.txt= carries: the
 measure, the provider and the series URI, sorted by URI, under a line saying that
-ORE reads no measure. The provider is on the line because two providers' series of
+ORE reads no measure. A series is stated only when it adds a line to that file. The provider is on the line because two providers' series of
 one item share a URI; without it, 13 lines of a party's file named no single
 series. The statement is per series because one file holds both measures. It
 is a comment because ORE has no notion of measure: its market data loader reads
@@ -227,6 +227,9 @@ carried 20. ORE read both files.
 |---+-----------------+------+----------+-------|
 | 1 | Local review: a line of the =measure_lines= comment runs past the column limit | =ore_export_service.hpp= | Accepted | Wrapped. |
 | 2 | Local checks: the new test lines are not clang-formatted, and the backlog index misses the two new captures | =service_ore_export_tests.cpp=, =inbox.org= | Accepted | Formatted and regenerated. |
+| 3 | PR 5591: a line can name a series that adds no datum to the file | =ore_export_service.cpp= | Accepted | A file states only the series that add a line to it, after the raw FX option quotes a published surface replaces are taken out; a new test pins it. |
+| 4 | PR 5591: the measure and the provider are written unescaped | =ore_export_service.hpp= | Accepted | Both are codes from closed sets with no tab or line break; the header comment says so. |
+| 5 | PR 5591: no test asserts that the fixings file carries its measure lines | =service_ore_export_tests.cpp= | Accepted | The fixings round trip checks the header and one line for each of its two series. |
 
 * PRs
 

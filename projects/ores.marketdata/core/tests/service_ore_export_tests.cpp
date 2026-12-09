@@ -224,6 +224,8 @@ TEST_CASE("export_reproduces_the_fixings_file_it_imported", "[service][ore_expor
 
     CHECK(exported.fixing_count == imported.fixing_count);
     CHECK(exported.observation_count == 0);
+    CHECK(exported.market_data.empty());
+    CHECK(std::ranges::count(exported.fixings, '#') == 3);
 
     // A fixing line is DATE<TAB>INDEX<TAB>VALUE, so the index names are the
     // middle field and have to match the file's second field.
@@ -259,7 +261,8 @@ namespace {
 void write_fx_row(export_tenant& t,
                   const std::string& series_uri,
                   const std::string& datum_uri,
-                  const std::string& value = "1.132337") {
+                  const std::string& value = "1.132337",
+                  bool with_observation = true) {
     ores::marketdata::repository::market_series_repository series_repo;
     ores::marketdata::repository::market_observation_repository obs_repo;
     boost::uuids::random_generator gen;
@@ -278,6 +281,8 @@ void write_fx_row(export_tenant& t,
         std::string(ores::dq::domain::change_reason_constants::codes::external_data_import);
     s.change_commentary = "ore_export test";
     series_repo.write(t.ctx, s);
+    if (!with_observation)
+        return;
 
     ores::marketdata::domain::market_observation o;
     o.id = gen();
@@ -306,6 +311,20 @@ TEST_CASE("export_writes_each_key_from_the_datum_uri_the_row_stores", "[service]
     CHECK(result.market_data.contains("FX/RATE/EUR/USD"));
     CHECK(result.market_data.contains(
         "\n# physical\tore\toresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD\n"));
+}
+
+TEST_CASE("export_states_no_measure_for_a_series_that_adds_no_line", "[service][ore_export]") {
+    auto lg(make_logger(test_suite));
+
+    export_tenant t;
+    const std::string eur_usd = "oresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD";
+    const std::string gbp_usd = "oresmd://fx/GBP?type=series&instrument=fx_spot&quote=rate&ccy=USD";
+    write_fx_row(t, eur_usd, "oresmd://fx/EUR?type=quote&instrument=fx_spot&quote=rate&ccy=USD");
+    write_fx_row(t, gbp_usd, "", "", false);
+
+    const auto result = ore_export_service(t.ctx).write_all();
+    CHECK(result.market_data.contains(eur_usd));
+    CHECK_FALSE(result.market_data.contains(gbp_usd));
 }
 
 TEST_CASE("export_refuses_an_observation_whose_uri_names_no_datum", "[service][ore_export]") {

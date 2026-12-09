@@ -83,7 +83,8 @@ series_to_export(const std::vector<domain::market_series>& series,
  * may hold both, so the statement is one line for each series and not one for the file. A line
  * names the measure, the provider and the URI, because two providers' series of one item share
  * a URI. The lines are sorted by URI, then provider. ORE and the platform's parser skip a line
- * that starts with '#'. No series gives no lines.
+ * that starts with '#'. No series gives no lines. The measure and the provider are codes from
+ * closed sets, which hold no tab and no line break, so neither is escaped.
  */
 ORES_MARKETDATA_CORE_EXPORT std::string
 measure_lines(const std::vector<const domain::market_series*>& series);

@@ -40,6 +40,26 @@
     "position": 3
   },
   {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "5cc6b425-13df-5f46-8853-7a40ecdffaf8",
+    "todays_market_configuration_id": "70712e44-e4d4-5c10-b463-970ad9b4e793",
+    "collection": "SwaptionVolatilities",
+    "reference": "default",
+    "position": 4
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "298858ff-1bf0-597c-9cf6-c84f6f6d0757",
+    "todays_market_configuration_id": "70712e44-e4d4-5c10-b463-970ad9b4e793",
+    "collection": "SwapIndexCurves",
+    "reference": "default",
+    "position": 5
+  },
+  {
     "company_code": "acme_uk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -78,6 +98,26 @@
     "collection": "FxVolatilities",
     "reference": "default",
     "position": 3
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "afea7367-2a05-57bd-9460-cdfade2a03a9",
+    "todays_market_configuration_id": "e1e2476c-f669-5690-9d45-6e73dc39ad23",
+    "collection": "SwaptionVolatilities",
+    "reference": "default",
+    "position": 4
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "9f3a123f-ae07-5495-be04-d9e9af6b963a",
+    "todays_market_configuration_id": "e1e2476c-f669-5690-9d45-6e73dc39ad23",
+    "collection": "SwapIndexCurves",
+    "reference": "default",
+    "position": 5
   },
   {
     "company_code": "acme_us",
@@ -120,6 +160,26 @@
     "position": 3
   },
   {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "6fef3aad-77a2-52e0-ac76-abbd6c269274",
+    "todays_market_configuration_id": "e7b294b0-8797-5bb3-99c4-fb2fd6c263e2",
+    "collection": "SwaptionVolatilities",
+    "reference": "default",
+    "position": 4
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "aa78009e-548e-5ea8-b3dd-ff82c38fcfa7",
+    "todays_market_configuration_id": "e7b294b0-8797-5bb3-99c4-fb2fd6c263e2",
+    "collection": "SwapIndexCurves",
+    "reference": "default",
+    "position": 5
+  },
+  {
     "company_code": "acme_hk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -158,5 +218,25 @@
     "collection": "FxVolatilities",
     "reference": "default",
     "position": 3
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "20870952-293d-5161-87b8-d35c72218e0c",
+    "todays_market_configuration_id": "f7e42a84-3554-5b7d-ad2c-9a888ad7dccd",
+    "collection": "SwaptionVolatilities",
+    "reference": "default",
+    "position": 4
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "e4ab3a92-fcfc-58fd-976f-1264c92c2c52",
+    "todays_market_configuration_id": "f7e42a84-3554-5b7d-ad2c-9a888ad7dccd",
+    "collection": "SwapIndexCurves",
+    "reference": "default",
+    "position": 5
   }
 ]

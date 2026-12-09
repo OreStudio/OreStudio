@@ -45,9 +45,9 @@ is the second instance of both.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Every series states its measure, and the export states it per series in the files a run reads. Caps and swaptions do not price, because no volatility reaches ORE. |
+| Now           | The USD swaptions price from the published surface: 551 of 701 Headline trades value. Caps and the GBP and HKD swaptions fail, each naming the volatility it lacks. |
 | Waiting on    | Nothing.                               |
-| Next          | Export the published swaption volatility to ORE under each index the trades name, then price the swaptions. |
+| Next          | Price the caps and the other currencies' swaptions, after deciding how many rate trades stay on Ibor indices. |
 | Last touched  | 2026-12-09                               |
 
 * Acceptance
@@ -94,7 +94,7 @@ is the second instance of both.
 | [[id:74CAFA8B-016A-4775-A7AD-0503F82FEB9B][Emit the derived interest rate quotes]] | DONE | 2026-11-28 | 2026-11-28 | The adapter that reads each currency's term histories, calls the derivation over all of them, and writes the quotes under the producer orestudio with the method and the version stamped on the series, held internal so no non-system party reads them and no meter counts them. |
 | [[id:9756E44E-AC5F-4BC7-AA3A-C4C05DFDBF9B][Simulate the interest rate volatility cube and its vendor views]] | BACKLOG | | | A latent cube per currency, over expiry, term and strike, whose ATM level starts from the derived volatilities and whose smile evolves on its own. Three or four contributors quote it with noise of their own, so a party's adapters receive several views of one market. |
 | [[id:54228979-C84A-4ED2-B6C2-BA370FD943D8][Calibrate and publish an interest rate surface]] | DONE | 2026-11-28 | 2026-11-29 | A blueprint for a currency's surface and a model that fits it, the arbitrage checks the fit must pass, the approval that lets it be published, and the withdrawal that takes it out of use. The fourth row of the kind table, and the second asset class the lifecycle serves. |
-| [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]] | BACKLOG | | | The published surface reaches ORE as a swaption volatility set with the configuration that names its volatility type and shift. A book whose trades are swaptions or caps prices, and a report states that they did. |
+| [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]] | DONE | 2026-12-09 | 2026-12-09 | The published surface reaches ORE as a swaption volatility set with the configuration that names its volatility type and shift. A book whose trades are swaptions or caps prices, and a report states that they did. |
 | [[id:A49B1E52-4C34-4EA9-B238-D250689B1852][Watch the second class without touching the page]] | BACKLOG | | | Interest rates is the first class the production page was not built for. Add the swaption quote set to the page by adding nothing to it: the surface declares an expiry and a term where an FX surface declares an expiry and a delta. A field the page lacks goes into the surface description, never into a branch. |
 | [[id:D2209924-4F07-40AE-BD0F-477D43356020][Explain the method behind a derived value]] | BACKLOG | | | A note beside every derived value: the assumptions the method rests on, what it fits and what it does not, and how the set was initialised. It is data, versioned with the method, so the note a value shows cannot drift from the code that wrote it, and a method with no note cannot write a value. |
 | [[id:26D8976E-ADE0-4BCB-BD69-96AA12DD3029][Project the derived volatility onto swaption quotes]] | BACKLOG | | | The derivation stops at a level and a smile; nothing turns them into the quotes a surface calibrates from. This extends the derived feed to run its pass and then state realistic swaption quotes at every expiry, term and strike, so a surface has a term structure to show. |
@@ -102,6 +102,7 @@ is the second instance of both.
 | [[id:592D40D1-43A0-489F-8224-90F59D884208][Align the volatility documents with the shared method]] | DONE | 2026-12-03 | 2026-12-03 | A new shared method page states that a realised volatility is P-measure and an implied volatility is a Q-measure price, and that crossing costs one scalar per asset class. Eight documents still contradict, duplicate or silently omit that. This task aligns them so no page defines the premium locally. |
 | [[id:AE7E2E1C-0827-4772-8091-E5E1319E4EFF][Pin the measure in the derivation's tests]] | BACKLOG | | | Once the derivation carries a change of measure, the only way to keep it honest is to assert the properties that make it auditable: a neutral premium changes nothing, a non-neutral one moves the level monotonically, and no emitted value names a market or implied volatility. |
 | [[id:A38CC9D1-9C9D-40B2-9CE9-395F474C7B39][Tag market data with its measure]] | DONE | 2026-12-04 | 2026-12-09 | Nothing says which measure a series is in, so a physical estimate and a risk-neutral quote look alike once stored. |
+| [[id:FCF292D2-37B9-4C0F-A284-B75A9DF22EDB][Price the caps and the other currencies' swaptions]] | BACKLOG | | | Only USD has a swaption surface, and no currency has a cap surface. Calibrate, publish and export cap volatility, and a swaption surface for each currency the books trade, so the GBP and HKD swaptions and every cap price. |
 
 * Decisions
 

@@ -329,6 +329,25 @@ ENTITY_CURRENCIES = {
     "acme_hk": [c for c in parties.CURRENCIES["acme_hk"] if c in OVERNIGHT],
 }
 
+# The swaption volatility each currency is priced on, read from the surface its blueprint
+# publishes. The grid is the blueprint's, in refdata_ir_vol_surface_blueprints_populate.sql,
+# and the quote tag is the one its output series carries. Only the money is written to the
+# run, so the curve is ATM. The swap index bases float on the overnight index, which every
+# entity builds a curve for. A swaption names its floating index, so the surface is mapped
+# under the currency and under each index of it a swaption may float on.
+SWAPTION_SURFACES = {
+    "USD": {
+        "curve_id": "USD_SW_N",
+        "quote_tag": "SURFACE-USD",
+        "option_tenors": "1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y",
+        "swap_tenors": "2Y,5Y,10Y,30Y",
+        "calendar": "US",
+        "short_swap_index_base": "USD-CMS-SOFR-1Y",
+        "swap_index_base": "USD-CMS-SOFR-30Y",
+        "keys": ["USD", "USD-SOFR", "USD-LIBOR-1M", "USD-LIBOR-3M", "USD-LIBOR-6M"],
+    },
+}
+
 # The inflation index each currency's curve is written on, named as the refdata
 # zero inflation index conventions name it. A currency the catalogue carries no
 # index for states no inflation curve, because a curve whose index nothing
@@ -469,9 +488,15 @@ def fx_volatility_pairs(company):
             if base in currencies and quote in currencies]
 
 
+def swaption_currencies(company):
+    """The currencies of the entity that have a published swaption surface."""
+    return [c for c in ENTITY_CURRENCIES[company] if c in SWAPTION_SURFACES]
+
+
 def todays_market():
     """One configuration, default, that discounts every trade on its own overnight curve and
-    reads each FX volatility surface the entity calibrates."""
+    reads each FX volatility surface the entity calibrates and each swaption surface of its
+    currencies."""
     headers, collections, entries, configurations, bindings = [], [], [], [], []
     for company in ENTITY_CURRENCIES:
         header_id = new_uuid(f"todays_market:{company}")
@@ -487,11 +512,12 @@ def todays_market():
             collections.append(row(company, id=cid, todays_market_config_id=header_id,
                                    collection=kind, collection_id=collection_id,
                                    position=position))
-            for index, (key, target) in enumerate(rows):
+            for index, (key, target, *discounting) in enumerate(rows):
                 entries.append(row(
                     company, id=new_uuid(f"todays_market:{company}:{kind}:{key}"),
                     todays_market_config_id=header_id, todays_market_collection_id=cid,
-                    key_value=key, key_value_2=None, target=target, discounting=None,
+                    key_value=key, key_value_2=None, target=target,
+                    discounting=discounting[0] if discounting else None,
                     position=index))
 
         currencies = ENTITY_CURRENCIES[company]
@@ -504,14 +530,24 @@ def todays_market():
         collection(3, "FxVolatilities", "default",
                    [(f"{b}{q}", f"FXVolatility/{b}/{q}/{b}{q}")
                     for b, q in fx_volatility_pairs(company)])
+        kinds = [("DiscountingCurves", "ois"), ("IndexForwardingCurves", "default"),
+                 ("FxSpots", "default"), ("FxVolatilities", "default")]
+        surfaces_of = [SWAPTION_SURFACES[c] | {"ccy": c} for c in swaption_currencies(company)]
+        if surfaces_of:
+            collection(4, "SwaptionVolatilities", "default",
+                       [(key, f"SwaptionVolatility/{v['ccy']}/{v['curve_id']}")
+                        for v in surfaces_of for key in v["keys"]])
+            collection(5, "SwapIndexCurves", "default",
+                       [(base, "", OVERNIGHT[v["ccy"]][0])
+                        for v in surfaces_of
+                        for base in (v["short_swap_index_base"], v["swap_index_base"])])
+            kinds += [("SwaptionVolatilities", "default"), ("SwapIndexCurves", "default")]
 
         configuration_id = new_uuid(f"todays_market:{company}:configuration:default")
         configurations.append(row(
             company, id=configuration_id, todays_market_config_id=header_id,
             configuration_id="default", position=0))
-        for index, (kind, reference) in enumerate(
-                [("DiscountingCurves", "ois"), ("IndexForwardingCurves", "default"),
-                 ("FxSpots", "default"), ("FxVolatilities", "default")]):
+        for index, (kind, reference) in enumerate(kinds):
             bindings.append(row(
                 company, id=new_uuid(f"todays_market:{company}:binding:{kind}"),
                 todays_market_configuration_id=configuration_id, collection=kind,
@@ -639,6 +675,35 @@ def fx_volatility_configuration():
     return definitions, configs, smiles
 
 
+def swaption_volatility_configuration():
+    """An ATM normal swaption volatility curve for each currency of the entity with a published
+    swaption surface. It reads the surface's money quotes, under the surface's quote tag."""
+    definitions, configs = [], []
+    for company in ENTITY_CURRENCIES:
+        for position, ccy in enumerate(swaption_currencies(company)):
+            v = SWAPTION_SURFACES[ccy]
+            curve_id = v["curve_id"]
+            definition_id = new_uuid(f"swaption_volatility_configuration:{company}:{curve_id}")
+            definitions.append(row(
+                company, id=definition_id,
+                curve_configuration_id=new_uuid(f"curve_configuration:{company}"),
+                section_code="SwaptionVolatilities", curve_id=curve_id,
+                description=f"{ccy} normal swaption volatilities at the money, read from the "
+                            f"published {v['quote_tag']} surface",
+                position=position))
+            configs.append(row(
+                company, id=new_uuid(f"swaption_volatility_configuration:{company}:{curve_id}:config"),
+                curve_definition_id=definition_id,
+                dimension="ATM", volatility_type="Normal", interpolation=None,
+                extrapolation="Flat", output_volatility_type=None, model_shift=None,
+                output_shift=None, day_counter="A365", calendar=v["calendar"],
+                business_day_convention="ModifiedFollowing",
+                option_tenors=v["option_tenors"], swap_tenors=v["swap_tenors"],
+                short_swap_index_base=v["short_swap_index_base"],
+                swap_index_base=v["swap_index_base"], quote_tag=v["quote_tag"]))
+    return definitions, configs
+
+
 def main():
     headers, products, parameters = pricing_engines()
     write("pricing_model_configs", headers)
@@ -657,12 +722,15 @@ def main():
     records = list(curve_configuration())
     inflation_definitions, inflation_configs = inflation_curve_configuration()
     volatility_definitions, volatility_configs, volatility_smiles = fx_volatility_configuration()
-    records[1] = records[1] + inflation_definitions + volatility_definitions
+    swaption_definitions, swaption_configs = swaption_volatility_configuration()
+    records[1] = (records[1] + inflation_definitions + volatility_definitions
+                  + swaption_definitions)
     for name, rows in zip(names, records):
         write(name, rows)
     write("inflation_curve_configs", inflation_configs)
     write("fx_volatility_configs", volatility_configs)
     write("fx_volatility_smiles", volatility_smiles)
+    write("swaption_volatility_configs", swaption_configs)
 
 
 if __name__ == "__main__":

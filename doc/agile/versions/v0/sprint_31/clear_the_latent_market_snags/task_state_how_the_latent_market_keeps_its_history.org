@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The architecture states where the latent market's history is kept, which class of retained data it is and how housekeeping bounds it, before the store is built.
 
 * Status
 
@@ -28,20 +28,20 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- A knowledge page states how a latent sample is graded in memory, why that cannot answer whether an object improves or what a settings change did, and how the samples are retained.
+- The page names the class of retained data the samples belong to, and how the housekeeping sweep bounds their store.
+- The simulator hub lists the page.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+No architecture page owned the latent watch; only its code comment and the journey said it stores nothing. The housekeeping cluster already holds the answer: a store joins a class by declaring itself in the retained store catalogue, and the class of telemetry samples takes age-based retention over a fixed window by chunk drops on the write instant. The page therefore adds no mechanism to the architecture. It states the watch, the question it cannot answer, the class, the store, the writer and the read, and it notes the condition a capture raised: a hypertable bound only by a schema retention interval is never bounded on the Apache edition, so the store must be in the catalogue.
 
 * Measurements
 
@@ -55,7 +55,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Latent feeds of the installation | 51 spot, 70 curve, 14 surface | =compass sql= over the current generation configs and feeds | 8f7b341a62 |
+| Latent points | 534 curve pillars, 182 surface expiries | =compass sql= over the current template entries and feed expiries | 8f7b341a62 |
 
 * Notes
 
@@ -83,3 +84,6 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+
+[[id:5BD775A3-91B2-454A-B8E3-C407EAA10DF3][Grading and retention of latent market samples]] states the target: the samples are telemetry, kept one a minute for each object in a time-partitioned store that the retained store catalogue declares, two days by default, swept every six hours. A settings change is found by the =valid_from= of the feed's settings rows. The architecture needed no new mechanism; it needed a page for the watch it lacked.

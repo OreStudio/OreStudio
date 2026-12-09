@@ -84,6 +84,7 @@ run_domain_service(boost::asio::io_context& io_ctx,
                    std::function<void(boost::asio::io_context&)> on_started,
                    std::function<void()> on_shutdown) {
     auto& lg = runner_logger();
+    auto log_sink(ores::telemetry::log::install_log_sink(nats, name));
     // Outlives the startup phase, as the signal handler that emits it does.
     boost::asio::cancellation_signal startup_cancel;
     boost::asio::signal_set signals(io_ctx);
@@ -102,6 +103,7 @@ run_domain_service(boost::asio::io_context& io_ctx,
                                       std::move(bound),
                                       std::move(on_started),
                                       std::move(on_shutdown),
+                                      log_sink ? &*log_sink : nullptr,
                                       lg);
 }
 
@@ -113,6 +115,7 @@ run_domain_service(boost::asio::io_context& io_ctx,
                    std::function<void(boost::asio::io_context&)> on_started,
                    std::function<void()> on_shutdown) {
     auto& lg = runner_logger();
+    auto log_sink(ores::telemetry::log::install_log_sink(nats, name));
     // Outlives the startup phase, as the signal handler that emits it does.
     boost::asio::cancellation_signal startup_cancel;
     boost::asio::signal_set signals(io_ctx);
@@ -131,6 +134,7 @@ run_domain_service(boost::asio::io_context& io_ctx,
                                       std::move(bound),
                                       std::move(on_started),
                                       std::move(on_shutdown),
+                                      log_sink ? &*log_sink : nullptr,
                                       lg);
 }
 

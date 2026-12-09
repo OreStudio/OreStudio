@@ -55,6 +55,7 @@ run_signing_service(boost::asio::io_context& io_ctx,
                     std::function<void()> on_shutdown) {
     using namespace ores::logging;
     auto& lg = signing_runner_logger();
+    auto log_sink(ores::telemetry::log::install_log_sink(nats, name));
 
     boost::asio::signal_set signals(io_ctx);
     add_shutdown_signals(signals);
@@ -73,6 +74,7 @@ run_signing_service(boost::asio::io_context& io_ctx,
                                       std::move(bound),
                                       std::move(on_started),
                                       std::move(on_shutdown),
+                                      log_sink ? &*log_sink : nullptr,
                                       lg);
 }
 

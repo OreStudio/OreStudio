@@ -171,7 +171,8 @@ import { VolViewPage } from './marketdata/synthetic/viewFeeds.js';
 import { VolContributorPage } from './marketdata/synthetic/volContributors.js';
 import { SyntheticScreen } from './marketdata/synthetic/SyntheticScreen.js';
 import { TenantAccountPage } from './access/TenantAccountPage.js';
-import { BookPage } from './refdata/BookPage.js';
+import { BookPage, BooksPage } from './refdata/books.js';
+import { PortfolioPage, PortfolioTreePage, PortfoliosPage } from './refdata/portfolios.js';
 import { ProductPage } from './trading/ProductPage.js';
 import { CounterpartyPage } from './refdata/CounterpartyPage.js';
 import { PartiesPage, PartyPage } from './refdata/parties.js';
@@ -1352,6 +1353,18 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={PATHS.books}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <BooksPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path={`${PATHS.books}/:id`}
                 element={signedIn(
                     gate.version,
@@ -1359,6 +1372,42 @@ export function AppRoutes({
                     shell,
                     () => (
                         <BookPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.portfolios}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PortfoliosPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.portfolios}/:id`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PortfolioPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.portfolioTree}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PortfolioTreePage />
                     ),
                     'workspace',
                 )}

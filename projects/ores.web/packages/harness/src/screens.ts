@@ -98,6 +98,16 @@ export function recordScreens(): readonly Screen[] {
     });
 }
 
+/**
+ * The record kinds only the C++ server serves. The BFF's table does not name
+ * them, so the registry cannot place them, and this table does. A change to a
+ * book or a portfolio is a proposal, so neither screen draws a direct write.
+ */
+const SERVER_SCREENS: readonly Screen[] = [
+    { key: 'books', shape: 'record', list: '/refdata/books', writable: false },
+    { key: 'portfolios', shape: 'record', list: '/refdata/portfolios', writable: false },
+];
+
 /** The classification lists share one screen, under the exception RS-EXCEPT-01 names. */
 export function classificationScreens(): readonly Screen[] {
     return CLASSIFICATION_LISTS.map((list) => ({
@@ -109,5 +119,5 @@ export function classificationScreens(): readonly Screen[] {
 }
 
 export function allScreens(): readonly Screen[] {
-    return [...recordScreens(), ...classificationScreens()];
+    return [...recordScreens(), ...SERVER_SCREENS, ...classificationScreens()];
 }

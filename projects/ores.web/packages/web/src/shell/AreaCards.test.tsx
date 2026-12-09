@@ -39,6 +39,7 @@ function render(
     permissionCodes: readonly string[],
     page: 'area' | 'menu',
     area: CardArea = 'refdata',
+    on = 'parties',
 ): string {
     const client = new QueryClient();
     client.setQueryData(['my-access'], {
@@ -59,7 +60,7 @@ function render(
         <QueryClientProvider client={client}>
             <TranslationProvider>
                 <MemoryRouter>
-                    {page === 'area' ? <AreaCards area={area} /> : <WorkflowMenu on="parties" />}
+                    {page === 'area' ? <AreaCards area={area} /> : <WorkflowMenu on={on} />}
                 </MemoryRouter>
             </TranslationProvider>
         </QueryClientProvider>,
@@ -77,7 +78,6 @@ describe('the Reference data cards', () => {
             'Desk groups',
             'Holiday calendars',
             'Classifications',
-            'Shape the book structure',
             'Conventions',
         ]) {
             expect(words, name).toContain(name);
@@ -91,6 +91,24 @@ describe('the Reference data cards', () => {
         expect(words).not.toContain('Onboard a counterparty');
     });
 
+    it('leave Shape the book structure to the Books screen', () => {
+        expect(textOf(render(['*'], 'area'))).not.toContain('Shape the book structure');
+
+        const menu = render(['*'], 'menu', 'refdata', 'books');
+        expect(textOf(menu)).toContain('Shape the book structure');
+        expect(menu).toContain('href="/refdata/books/structure"');
+    });
+
+    it('offer the books and the portfolios only to a person who may read them', () => {
+        const words = textOf(render(['refdata::parties:read'], 'area'));
+        expect(words).not.toContain('Portfolio tree');
+
+        const html = render(['refdata::books:read', 'refdata::portfolios:read'], 'area');
+        expect(html).toContain('href="/refdata/books"');
+        expect(html).toContain('href="/refdata/portfolios"');
+        expect(html).toContain('href="/refdata/portfolio-tree"');
+    });
+
     it('leave Define instrument conventions to the Conventions screen', () => {
         const words = textOf(render(['*'], 'area'));
 
@@ -102,7 +120,6 @@ describe('the Reference data cards', () => {
 
         expect(html).toContain('href="/refdata/parties"');
         expect(html).toContain('href="/refdata/currencies"');
-        expect(html).toContain('href="/refdata/books/structure"');
     });
 });
 

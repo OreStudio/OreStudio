@@ -390,6 +390,22 @@ TEST_CASE("an_apply_keeps_the_product_type_restriction_of_a_book_it_changes", "[
     CHECK(written->restricts_product_types);
 }
 
+TEST_CASE("a_change_to_the_product_type_restriction_names_that_column", "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    book_proposal_service svc(w.ctx);
+    const auto created = new_book_line(h, w);
+    const auto live = make_live(w, created);
+    auto edit = edit_line(live, created);
+    edit.restricts_product_types = !live.restricts_product_types;
+
+    const auto preview = svc.preview({edit});
+
+    REQUIRE(preview.lines.size() == 1);
+    CHECK(preview.lines[0].refusal.empty());
+    CHECK(preview.lines[0].columns == std::vector<std::string>{"restricts_product_types"});
+}
+
 TEST_CASE("a_refused_line_rolls_the_whole_apply_back_and_fails_the_request", "[book_proposal]") {
     ores::testing::scoped_database_helper h;
     const auto w = seed_world(h);

@@ -64,7 +64,7 @@ task and name that file in the Command column.
 | Harness on the screens | 61 passed, 4 skipped, 2 failed (RS-LIST-03 on books and on portfolios) | =npx playwright test -g "record (books\vert{}portfolios)\vert{}Reference data cards\vert{}Books list\vert{}page of a\vert{}Portfolio tree"= in =packages/harness= | 380f917c97 |
 | Sheet of books | harness 20 lines, 1 ✗; walk 22 Meets, 0 Gap, 29 N/A, 60 Not checked | =screen_sign_off.py books=, =evidence/sign_off_books.org= | 380f917c97 |
 | Sheet of portfolios | harness 20 lines, 1 ✗; walk 22 Meets, 1 Gap, 29 N/A, 59 Not checked | =screen_sign_off.py portfolios=, =evidence/sign_off_portfolios.org= | 380f917c97 |
-| Book proposal and gate tests | 292 assertions in 59 cases pass | =ores.refdata.core.tests "[book_proposal],[book_gate]"= | 380f917c97 |
+| Book proposal and gate tests | 295 assertions in 60 cases pass | =ores.refdata.core.tests "[book_proposal],[book_gate]"= | 380f917c97 |
 
 * Notes
 
@@ -89,7 +89,9 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR 5559: add a case that changes the restriction itself. | service_book_proposal_tests.cpp | Accept | A test changes the flag and expects the preview to name that column alone. |
+| 2 | PR 5559: the write lists every field by hand, so a new column of a book can be dropped again. | book_proposal.cpp | Decline | A check that every field is copied needs reflection over three types and is not in this task. The new tests cover the column that was lost. |
+| 3 | PR 5559: confirm that time-owner.test.ts fails on main. | review | Accept | No check runs on a pull request; the local gate is the check. The test names operations/LogsHistogram.tsx:145, which this branch does not touch. |
 
 * Result
 The scenario and the harness ran on a database recreated and provisioned on 2026-12-09. The verdict is open: it is the owner's.

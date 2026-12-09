@@ -40,6 +40,7 @@ The platform knows exactly which market data each party uses, so that it can cha
 |------+-------+-------+-----+-------------|
 | [[id:AA949C00-17DD-4CF8-B3A4-AF2705357FA5][Scaffold story: Give each party only the market data it subscribes to]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:118054E8-79CB-4C82-AEA9-A80AC6093AA0][Investigate how each party receives market data]] | DONE | 2026-12-09 | 2026-12-09 | Initial task for: Give each party only the market data it subscribes to |
+| [[id:1D9046BE-3522-406C-BDEE-264260C2E729][State the target entitlement of market data on the knowledge pages]] | DONE | 2026-12-09 | 2026-12-09 | The knowledge pages state how the system party acquires all market data once, how each party reads only what it subscribes to, and how every use is metered, quotes and fixings alike. |
 
 * Decisions
 

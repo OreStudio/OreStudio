@@ -221,6 +221,24 @@ function passwordSecretOf(entry: ServiceDetails): string | null {
     return `services/${entry.db_access.psql_var}_password`;
 }
 
+/**
+ * The secrets a service reads: what the registry lists, and the password the
+ * vault holds for it.
+ *
+ * The registry lists a unit's publisher keys and the secrets the deployment
+ * places for it. A database service's own password is not in those lists: the
+ * vault names it by convention, so it is added here rather than left to read as
+ * no secret at all.
+ */
+function secretRowsOf(entry: ServiceDetails): readonly { ref_kind: string; name: string }[] {
+    const rows: { ref_kind: string; name: string }[] = [...entry.secret_refs];
+    const password = passwordSecretOf(entry);
+    if (password !== null) {
+        rows.push({ ref_kind: 'password', name: password });
+    }
+    return rows;
+}
+
 /** The details the registry states for one entry. */
 function ServiceDetails({ service }: { readonly service: string }): ReactNode {
     const { t } = useTranslation();
@@ -235,6 +253,8 @@ function ServiceDetails({ service }: { readonly service: string }): ReactNode {
     if (entry === null) {
         return <Notice tone="warn">{t('operations.catalogue.unknown', { service })}</Notice>;
     }
+
+    const secrets = secretRowsOf(entry);
 
     return (
         <div className="grid gap-5">
@@ -359,7 +379,7 @@ function ServiceDetails({ service }: { readonly service: string }): ReactNode {
 
             <section className="space-y-2">
                 <h3 className="text-sm font-medium">{t('operations.catalogue.field.secrets')}</h3>
-                {entry.secret_refs.length === 0 ? (
+                {secrets.length === 0 ? (
                     <p className="text-sm text-ink-muted">
                         {t('operations.catalogue.field.noSecrets')}
                     </p>
@@ -376,7 +396,7 @@ function ServiceDetails({ service }: { readonly service: string }): ReactNode {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-line-subtle">
-                            {entry.secret_refs.map((ref) => (
+                            {secrets.map((ref) => (
                                 <tr key={`${ref.ref_kind}:${ref.name}`}>
                                     <td className="whitespace-nowrap py-2 pr-4 align-top text-xs">
                                         {ref.ref_kind}

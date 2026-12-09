@@ -315,7 +315,11 @@ design:
 - the *curve role*, discount or projection. A role says how a consumer uses a
   curve, and the same series can serve more than one use. A role is a
   property of the consumer, such as a bootstrap configuration or a synthetic
-  feed, and each of them states it in its own data;
+  feed, and each of them states it in its own data. The anchor a curve
+  discounts off, its funding basis and its family are facts of use in the same
+  sense, and
+  [[id:F6758079-B74F-4CEB-BDAA-567112A5DCEE][Identity, use and entitlement across the market data chain]]
+  states the rule for every such fact;
 - a *requirement* that leaves fields open, for example "the EUR discount
   curve" before a source is chosen. The pages
   [[id:41200F4A-BAC1-4C7A-8998-2EDCC8C8787F][Market Data Requirement]] and

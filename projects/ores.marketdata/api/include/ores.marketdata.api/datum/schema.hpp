@@ -248,16 +248,56 @@ ORES_MARKETDATA_API_EXPORT std::optional<field> field_named(std::string_view nam
  */
 ORES_MARKETDATA_API_EXPORT std::span<const std::string_view> codes_of(field f);
 
+/// One field of one instrument type.
+struct type_field {
+    instrument_type type;
+    field name;
+};
+
+/**
+ * @brief The fields an ORE instrument type holds that ORE's key does not carry.
+ *
+ * A name holds only what is observed or made, never how a reader uses it: the
+ * page Identity, use and entitlement across the market data chain states the
+ * rule. ORE's key states what is observed, so a field of an ORE type outside
+ * that key is a fact of use written into a name. The four of each curve row are
+ * such facts: the role, the funding basis, and the index and tenor a projection
+ * projects all belong on the blueprint.
+ *
+ * The list may shrink and must not grow, and an assertion below the schema holds
+ * it to that. It is empty once each curve row states only what ORE's key states.
+ */
+inline constexpr std::array fields_outside_the_ore_key{
+    type_field{instrument_type::zero, field::role},
+    type_field{instrument_type::zero, field::basis},
+    type_field{instrument_type::zero, field::index},
+    type_field{instrument_type::zero, field::index_tenor},
+    type_field{instrument_type::discount, field::role},
+    type_field{instrument_type::discount, field::basis},
+    type_field{instrument_type::discount, field::index},
+    type_field{instrument_type::discount, field::index_tenor},
+};
+
+/**
+ * @brief The fields that name an object a party makes, which no ORE key carries.
+ *
+ * A type ORE has no key for, such as a calibrated surface, is named by fields an
+ * ORE key carries and by these alone. Each names the object made and not how it
+ * is used: @c surface_id names one calibrated surface among a pair's surfaces.
+ */
+inline constexpr std::array made_object_fields{field::surface_id};
+
 /**
  * @brief Whether ORE's key of type @p t carries field @p f.
  *
- * A curve's role, basis, index and index tenor name the series in ORE Studio
- * alone, so a key written for ORE leaves them out.
+ * A key written for ORE leaves out the fields of fields_outside_the_ore_key.
  */
 constexpr bool in_ore_key(instrument_type t, field f) {
-    if (t != instrument_type::zero && t != instrument_type::discount)
-        return true;
-    return f != field::role && f != field::basis && f != field::index && f != field::index_tenor;
+    for (const auto& outside : fields_outside_the_ore_key) {
+        if (outside.type == t && outside.name == f)
+            return false;
+    }
+    return true;
 }
 
 struct field_spec {
@@ -682,6 +722,55 @@ constexpr bool every_title_names_the_subject() {
 
 }
 
+/**
+ * @brief Whether some ORE type of @p rows holds field @p f in its key.
+ */
+constexpr bool carried_by_an_ore_key(std::span<const schema_row> rows, field f) {
+    for (const auto& row : rows) {
+        if (!is_ore_type(row.type))
+            continue;
+        for (const auto& spec : row.fields) {
+            if (spec.name == f && in_ore_key(row.type, f))
+                return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @brief Whether every type of @p rows that ORE has no key for is named by what
+ * was made.
+ *
+ * Each identity field of such a type is a field some ORE key carries, or one of
+ * @p made. A fact of use, such as a role, is neither, so a type that names
+ * itself by one is refused. The test is any ORE key: a field that one ORE type
+ * carries in its key passes for every type ORE has no key for.
+ */
+constexpr bool names_only_what_was_made(std::span<const schema_row> rows,
+                                        std::span<const field> made) {
+    for (const auto& row : rows) {
+        if (is_ore_type(row.type))
+            continue;
+        for (const auto& spec : row.fields) {
+            if (spec.role != field_role::identity || carried_by_an_ore_key(rows, spec.name))
+                continue;
+            bool listed = false;
+            for (const auto m : made)
+                listed = listed || m == spec.name;
+            if (!listed)
+                return false;
+        }
+    }
+    return true;
+}
+
+static_assert(fields_outside_the_ore_key.size() <= 8,
+              "fields_outside_the_ore_key may shrink and must not grow: a field of an ORE type "
+              "that ORE's key does not carry is a fact of use, which belongs on the reader's "
+              "record, as Identity, use and entitlement across the market data chain states");
+static_assert(names_only_what_was_made(schema, made_object_fields),
+              "a type ORE has no key for names itself by a field that is neither in an ORE key "
+              "nor in made_object_fields; a name holds only what is observed or made");
 static_assert(detail::rows_follow_the_enum(), "schema rows must follow instrument_type's order");
 static_assert(detail::no_row_repeats_a_field(), "a schema row names a field twice");
 static_assert(detail::every_row_has_an_identity(),

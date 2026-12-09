@@ -68,6 +68,7 @@ in when history is genuinely needed.
 | [[id:5A481E9C-281A-43A1-A85E-9F4A5F415540][Fit the GMM components by Expectation-Maximisation]] | BACKLOG | | | The documented synthetic GMM is fitted to historical daily observations by Expectation-Maximisation, and the P-measure label names that fit; the seeded components are random parameters, so the document describes a provenance the tree does not implement. |
 | [[id:52C65B81-A286-4368-8008-8DA833570005][Publish each party's discount curve at its one address]] | BACKLOG | | | Each party's funding curve is published under the one address its trades resolve, and ORE's discounting id is a mapping onto that address. Moved here from the folded discount curve story. |
 | [[id:1FDECD04-44A9-4816-8703-520465DFA8F8][Build a projection curve that discounts off the funding curve]] | ABANDONED | | 2026-12-09 | Superseded by Discount a projection off its funding curve, which delivered its acceptance. Moved here from the folded discount curve story. |
+| [[id:B2A56EEA-040B-4DED-9E04-E53D4D22415B][State identity, use and entitlement across the market data chain]] | DONE | 2026-12-09 | 2026-12-09 | One page states which facts a market data name may hold, where a fact of use and a fact of entitlement live, and why an internal value never crosses the port, and a check refuses an identity field that states no reason to be in a name. |
 
 * Decisions
 

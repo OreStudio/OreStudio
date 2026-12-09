@@ -99,12 +99,6 @@ public:
     list_by_trade_id_generated_schedule_dates(
         const ::ores::trading::messaging::list_by_trade_id_generated_schedule_dates_request&
             request);
-    ::ores::trading::messaging::list_generated_schedule_date_versions_response
-    list_generated_schedule_date_versions(
-        const ::ores::trading::messaging::list_generated_schedule_date_versions_request& request);
-    ::ores::trading::messaging::get_generated_schedule_date_version_response
-    get_generated_schedule_date_version(
-        const ::ores::trading::messaging::get_generated_schedule_date_version_request& request);
     /**@}*/
 
     /**
@@ -146,41 +140,21 @@ public:
 
 
     /**
-     * @brief Retrieves a single generated schedule date as it stood at a specific
-     * version. See the "Temporal composite entity versioning" architecture doc.
-     *
-     * @param version The version to fetch.
-     * @return The generated schedule date at that version if found, std::nullopt otherwise.
-     */
-    std::optional<domain::generated_schedule_date>
-    get_generated_schedule_date_at_version(const std::string& trade_id,
-                                           const std::string& owner_role,
-                                           const std::string& owner_number,
-                                           const std::string& generated_kind,
-                                           const std::string& sequence_number,
-                                           std::uint32_t version);
-
-    /**
      * @brief Retrieves a single generated schedule date by its primary key.
+     *
+     * The storage key is a uuid, so the signature says which key is meant and
+     * the human-readable key cannot be passed here by mistake.
      *
      * @return The generated schedule date if found, std::nullopt otherwise.
      */
     std::optional<domain::generated_schedule_date>
-    get_generated_schedule_date(const std::string& trade_id,
-                                const std::string& owner_role,
-                                const std::string& owner_number,
-                                const std::string& generated_kind,
-                                const std::string& sequence_number);
+    get_generated_schedule_date(const boost::uuids::uuid& id);
 
     /**
      * @brief Retrieves a batch of generated schedule dates by primary key.
      */
     std::vector<domain::generated_schedule_date>
-    get_generated_schedule_dates(const std::vector<std::string>& trade_ids,
-                                 const std::vector<std::string>& owner_roles,
-                                 const std::vector<std::string>& owner_numbers,
-                                 const std::vector<std::string>& generated_kinds,
-                                 const std::vector<std::string>& sequence_numbers);
+    get_generated_schedule_dates(const std::vector<std::string>& ids);
 
     /**
      * @brief Saves a generated schedule date (creates or updates).
@@ -205,20 +179,12 @@ public:
      *
      * @throws std::exception on failure.
      */
-    void delete_generated_schedule_date(const std::string& trade_id,
-                                        const std::string& owner_role,
-                                        const std::string& owner_number,
-                                        const std::string& generated_kind,
-                                        const std::string& sequence_number);
+    void delete_generated_schedule_date(const boost::uuids::uuid& id);
 
     /**
      * @brief Deletes generated schedule dates by their primary keys.
      */
-    void delete_generated_schedule_dates(const std::vector<std::string>& trade_ids,
-                                         const std::vector<std::string>& owner_roles,
-                                         const std::vector<std::string>& owner_numbers,
-                                         const std::vector<std::string>& generated_kinds,
-                                         const std::vector<std::string>& sequence_numbers);
+    void delete_generated_schedule_dates(const std::vector<std::string>& ids);
 
     /**
      * @brief Retrieves all historical versions of a generated schedule date.
@@ -226,11 +192,7 @@ public:
      * Addressed by the entity's key, which is its storage key.
      */
     std::vector<domain::generated_schedule_date>
-    get_generated_schedule_date_history(const std::string& trade_id,
-                                        const std::string& owner_role,
-                                        const std::string& owner_number,
-                                        const std::string& generated_kind,
-                                        const std::string& sequence_number);
+    get_generated_schedule_date_history(const std::string& id);
 
 private:
     context ctx_;

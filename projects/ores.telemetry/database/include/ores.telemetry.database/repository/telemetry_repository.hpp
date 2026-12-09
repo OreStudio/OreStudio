@@ -42,6 +42,24 @@ namespace ores::telemetry::database::repository {
 inline constexpr std::chrono::minutes service_running_window{2};
 
 /**
+ * @brief The entries a query selects, counted per time bucket and level.
+ *
+ * The axis is regular: bucket i starts at start plus i times bucket_seconds,
+ * and every column holds bucket_count entries. Every bucket is a measurement,
+ * including one that holds no entry, so a zero is a zero and never a gap.
+ */
+struct telemetry_log_histogram {
+    std::chrono::system_clock::time_point start;
+    int bucket_seconds = 0;
+    int bucket_count = 0;
+    std::vector<int> error_count;
+    std::vector<int> warn_count;
+    std::vector<int> info_count;
+    std::vector<int> debug_count;
+    std::vector<int> other_count;
+};
+
+/**
  * @brief Repository for telemetry log persistence and querying.
  *
  * Handles CRUD operations for telemetry log records stored in a TimescaleDB
@@ -91,6 +109,19 @@ public:
      * Useful for pagination.
      */
     std::uint64_t count(const context& ctx, const messaging::telemetry_query& q);
+
+    /**
+     * @brief Counts the entries a query selects, per time bucket and level.
+     *
+     * The count happens in the database and answers one column per level,
+     * never the rows: a 24 hour range at an hour bucket is a few dozen numbers,
+     * and the table is never pulled into the service. The range widens to whole
+     * buckets from the Unix epoch, so two reads of the same bucket width share
+     * an axis, and a range that needs more than 5000 buckets is refused. The
+     * query's limit and offset are ignored: the reply states every bucket.
+     */
+    telemetry_log_histogram
+    histogram(const context& ctx, const messaging::telemetry_query& q, int bucket_seconds);
 
     /**
      * @brief Reads logs for a specific session.

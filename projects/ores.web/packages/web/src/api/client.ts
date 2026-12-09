@@ -117,6 +117,8 @@ import {
     loginInfoSchema,
     type LoginResult,
     loginResultSchema,
+    type LogsHistogramView,
+    logsHistogramViewSchema,
     type LogsView,
     logsViewSchema,
     type MarketReadinessView,
@@ -943,17 +945,35 @@ export type AuditPeriod = 'hour' | 'day' | 'week' | 'all';
  *
  * An empty level or source means the filter is not applied rather than a value
  * to match, because the read's fields are optional and combine with AND. The
- * component, tag and message are the text the person searched for.
+ * component, tag and message are the text the person searched for. The services
+ * are the source names the person picked, and an empty list is every service.
+ *
+ * The start and end are the window a click on the chart drilled into. They are
+ * absent while the read covers the range preset.
  */
 export interface LogsQuery {
     readonly range: LogsRange;
     readonly level: string;
     readonly source: string;
+    readonly services: readonly string[];
     readonly component: string;
     readonly tag: string;
     readonly message: string;
+    readonly start?: string;
+    readonly end?: string;
     readonly offset: number;
     readonly limit: number;
+}
+
+/** The filter the histogram reads, which states no page. */
+export interface LogsHistogramQuery {
+    readonly range: LogsRange;
+    readonly level: string;
+    readonly source: string;
+    readonly services: readonly string[];
+    readonly component: string;
+    readonly tag: string;
+    readonly message: string;
 }
 
 /** One node of the synthetic feed graph, with the state the service derives for it. */
@@ -5566,8 +5586,10 @@ export const api = {
      * reason the bus range does: the window is the deployment's to compute.
      * Every other filter travels only when the person set it, because an empty
      * one means the filter is off and a value the store cannot match is worse
-     * than no filter at all. The source is offered as `server` alone, the one
-     * word the store stamps today.
+     * than no filter at all. The services travel as one comma-separated
+     * parameter, so every server reads them from one map entry. A drilled
+     * window replaces the preset with the two instants the person picked on the
+     * chart.
      */
     async logs(query: LogsQuery): Promise<LogsView> {
         const params = new URLSearchParams({
@@ -5581,6 +5603,9 @@ export const api = {
         if (query.source !== '') {
             params.set('source', query.source);
         }
+        if (query.services.length > 0) {
+            params.set('service', query.services.join(','));
+        }
         if (query.component !== '') {
             params.set('component', query.component);
         }
@@ -5590,8 +5615,46 @@ export const api = {
         if (query.message !== '') {
             params.set('message', query.message);
         }
+        if (query.start !== undefined && query.end !== undefined) {
+            params.set('start', query.start);
+            params.set('end', query.end);
+        }
         return logsViewSchema.parse(
             await request(`/api/operations/logs?${params.toString()}`, { method: 'GET' }),
+        );
+    },
+
+    /**
+     * The entries the same filter selects, counted per time bucket and level.
+     *
+     * The read is the list's filter without its page, so the chart covers the
+     * whole range however far the person has paged. It travels as its own
+     * request, so paging through the entries never re-reads the chart.
+     */
+    async logsHistogram(query: LogsHistogramQuery): Promise<LogsHistogramView> {
+        const params = new URLSearchParams({ range: query.range });
+        if (query.level !== '') {
+            params.set('level', query.level);
+        }
+        if (query.source !== '') {
+            params.set('source', query.source);
+        }
+        if (query.services.length > 0) {
+            params.set('service', query.services.join(','));
+        }
+        if (query.component !== '') {
+            params.set('component', query.component);
+        }
+        if (query.tag !== '') {
+            params.set('tag', query.tag);
+        }
+        if (query.message !== '') {
+            params.set('message', query.message);
+        }
+        return logsHistogramViewSchema.parse(
+            await request(`/api/operations/logs/histogram?${params.toString()}`, {
+                method: 'GET',
+            }),
         );
     },
 

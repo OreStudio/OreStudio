@@ -100,6 +100,51 @@ public:
         ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Completed " << msg.subject;
     }
 
+    /**
+     * @brief Counts the entries a filter selects, per time bucket and level.
+     *
+     * The read aggregates in the database and answers columns, never rows, so
+     * a 24 hour chart never pulls the table into the service. The permission
+     * is the one the log list needs: the same entries, counted rather than
+     * paged.
+     */
+    void logs_histogram(ores::nats::message msg) {
+        ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Handling " << msg.subject;
+        const auto authorised = authorise(nats_, ctx_, msg, verifier_, samples_read_permission);
+        if (!authorised)
+            return;
+        const auto& ctx = *authorised;
+        get_telemetry_logs_histogram_response resp;
+        if (auto req = decode<get_telemetry_logs_histogram_request>(msg)) {
+            try {
+                database::repository::telemetry_repository repo;
+                const auto histogram = repo.histogram(ctx, req->query, req->bucket_seconds);
+                resp.start_time = histogram.start;
+                resp.bucket_seconds = histogram.bucket_seconds;
+                resp.bucket_count = histogram.bucket_count;
+                resp.error_count = histogram.error_count;
+                resp.warn_count = histogram.warn_count;
+                resp.info_count = histogram.info_count;
+                resp.debug_count = histogram.debug_count;
+                resp.other_count = histogram.other_count;
+                resp.success = true;
+                ORES_LOG_SEV(telemetry_handler_lg(), debug)
+                    << "Returning " << resp.bucket_count << " log bucket(s)";
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(telemetry_handler_lg(), error)
+                    << "Failed to count logs per bucket: " << e.what();
+                resp.success = false;
+                resp.message = e.what();
+            }
+        } else {
+            ORES_LOG_SEV(telemetry_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            resp.success = false;
+            resp.message = "Failed to decode request";
+        }
+        reply(nats_, msg, resp);
+        ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Completed " << msg.subject;
+    }
+
     void nats_server_samples_list(ores::nats::message msg) {
         ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Handling " << msg.subject;
         const auto authorised = authorise(nats_, ctx_, msg, verifier_, samples_read_permission);

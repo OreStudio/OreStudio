@@ -44,6 +44,7 @@ namespace {
 
 const std::string services_pattern = "/api/operations/services";
 const std::string logs_pattern = "/api/operations/logs";
+const std::string histogram_pattern = "/api/operations/logs/histogram";
 const std::string bus_pattern = "/api/operations/bus";
 
 const std::string logs_refused =
@@ -108,7 +109,12 @@ TEST_CASE("the_logs_take_the_filters_the_journey_names", "[workflow_operations]"
         {{"range", "1h"}, {"offset", "-1"}},
         {{"range", "1h"}, {"offset", "ten"}},
         {{"range", "1h"}, {"limit", "0"}},
-        {{"range", "1h"}, {"limit", "501"}}};
+        {{"range", "1h"}, {"limit", "501"}},
+        {{"range", "1h"}, {"start", "2026-10-04T14:05:00.000000Z"}},
+        {{"range", "1h"}, {"start", "not-a-time"}, {"end", "2026-10-04T14:10:00.000000Z"}},
+        {{"range", "1h"},
+         {"start", "2026-10-04T14:05:00.000000Z"},
+         {"end", "2026-10-06T14:10:00.000000Z"}}};
     for (const auto& query : queries) {
         const auto refused = answer_at<workflow_routes>(
             http_method::get, logs_pattern, logs_at(query), logs_pattern);
@@ -130,11 +136,66 @@ TEST_CASE("a_page_of_logs_reaches_the_service", "[workflow_operations]") {
          {"component", "ores.comms"},
          {"tag", "feed"},
          {"message", "timed out"}},
-        {{"range", "1h"}, {"offset", "100"}, {"limit", "50"}}};
+        {{"range", "1h"}, {"offset", "100"}, {"limit", "50"}},
+        {{"range", "1h"}, {"service", "ores.compute.a,ores.compute.b"}},
+        {{"range", "1h"},
+         {"start", "2026-10-04T14:05:00.000000Z"},
+         {"end", "2026-10-04T14:10:00.000000Z"}}};
     for (const auto& query : queries)
         CHECK(
             answer_at<workflow_routes>(http_method::get, logs_pattern, logs_at(query), logs_pattern)
                 .status == http_status::bad_gateway);
+}
+
+TEST_CASE("the_histogram_names_a_range_or_it_is_refused", "[workflow_operations]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the range a histogram read states";
+
+    const std::vector<std::vector<std::pair<std::string, std::string>>> queries = {
+        {}, {{"range", "1y"}}, {{"range", ""}}};
+    for (const auto& query : queries) {
+        const auto refused = answer_at<workflow_routes>(
+            http_method::get, histogram_pattern, logs_at(query), histogram_pattern);
+        CHECK(refused.status == http_status::bad_request);
+        CHECK(operations_holds(refused.body, logs_refused));
+    }
+}
+
+TEST_CASE("the_histogram_takes_neither_a_page_nor_a_drilled_window", "[workflow_operations]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the fields a histogram read does not take";
+
+    const std::vector<std::vector<std::pair<std::string, std::string>>> queries = {
+        {{"range", "1h"}, {"offset", "100"}},
+        {{"range", "1h"}, {"limit", "50"}},
+        {{"range", "1h"},
+         {"start", "2026-10-04T14:05:00.000000Z"},
+         {"end", "2026-10-04T14:10:00.000000Z"}}};
+    for (const auto& query : queries) {
+        const auto refused = answer_at<workflow_routes>(
+            http_method::get, histogram_pattern, logs_at(query), histogram_pattern);
+        CHECK(refused.status == http_status::bad_request);
+    }
+}
+
+TEST_CASE("a_histogram_reaches_the_service", "[workflow_operations]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing a histogram read with no service behind it";
+
+    const std::vector<std::vector<std::pair<std::string, std::string>>> queries = {
+        {{"range", "15m"}},
+        {{"range", "24h"}},
+        {{"range", "6h"},
+         {"level", "warn"},
+         {"source", "server"},
+         {"service", "ores.compute.wrapper,ores.iam.service"},
+         {"component", "ored/configuration/conventions.cpp:2866"},
+         {"tag", "compute.fetch"},
+         {"message", "not recognized"}}};
+    for (const auto& query : queries)
+        CHECK(answer_at<workflow_routes>(
+                  http_method::get, histogram_pattern, logs_at(query), histogram_pattern)
+                  .status == http_status::bad_gateway);
 }
 
 TEST_CASE("the_bus_names_a_range_or_it_is_refused", "[workflow_operations]") {

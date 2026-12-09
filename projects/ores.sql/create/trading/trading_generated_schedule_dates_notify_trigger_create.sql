@@ -29,47 +29,27 @@ declare
     notification_payload jsonb;
     change_action text;
     changed_version integer := 0;
-    changed_trade_id uuid;
-    changed_owner_role text;
-    changed_owner_number integer;
-    changed_generated_kind text;
-    changed_sequence_number integer;
+    changed_id uuid;
     changed_key jsonb;
     changed_tenant_id text;
 begin
     if TG_OP = 'DELETE' then
         change_action := 'deleted';
-        changed_trade_id := OLD.trade_id;
-        changed_owner_role := OLD.owner_role;
-        changed_owner_number := OLD.owner_number;
-        changed_generated_kind := OLD.generated_kind;
-        changed_sequence_number := OLD.sequence_number;
-        changed_version := OLD.version;
+        changed_id := OLD.id;
         changed_tenant_id := OLD.tenant_id::text;
     elsif TG_OP = 'UPDATE' then
-        -- A versioned table's update is the internal close of the current
-        -- row; the insert that follows it carries the change. Announcing
-        -- both would report one change twice, so the close announces
-        -- nothing.
-        return null;
+        change_action := 'updated';
+        changed_id := NEW.id;
+        changed_version := 0;
+        changed_tenant_id := NEW.tenant_id::text;
     else
-        -- The first version of a row is a create; every later one is an
-        -- update, because the row it replaces was already there.
-        if NEW.version <= 1 then
-            change_action := 'created';
-        else
-            change_action := 'updated';
-        end if;
-        changed_version := NEW.version;
-        changed_trade_id := NEW.trade_id;
-        changed_owner_role := NEW.owner_role;
-        changed_owner_number := NEW.owner_number;
-        changed_generated_kind := NEW.generated_kind;
-        changed_sequence_number := NEW.sequence_number;
+        change_action := 'created';
+        changed_version := 0;
+        changed_id := NEW.id;
         changed_tenant_id := NEW.tenant_id::text;
     end if;
 
-    changed_key := jsonb_build_object('trade_id', changed_trade_id, 'owner_role', changed_owner_role, 'owner_number', changed_owner_number, 'generated_kind', changed_generated_kind, 'sequence_number', changed_sequence_number);
+    changed_key := jsonb_build_object('id', changed_id);
 
     notification_payload := jsonb_build_object(
         'event_id', gen_random_uuid()::text,

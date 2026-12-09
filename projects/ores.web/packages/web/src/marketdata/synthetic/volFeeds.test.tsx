@@ -34,6 +34,7 @@ import {
     SURFACE_FIELDS,
     VolFeedPage,
     completeVolFeed,
+    keptBeside,
     tenorDays,
     upstreamsOf,
 } from './volFeeds.js';
@@ -264,6 +265,41 @@ describe('the vol surface feed screens', () => {
     it('never writes the gamma that the start card edit dialog shows', () => {
         const write = completeVolFeed({ ...feed, gamma: '0.5' }, 'latent');
         expect(write).not.toHaveProperty('gamma');
+    });
+
+    it('carries every field of the row in a save that edits none of them', () => {
+        // The write of a surface feed, field by field: fx_vol_surface_feed_write in
+        // ores.synthetic.api/messaging/fx_vol_surface_feed_protocol.hpp owns this list.
+        const written = [
+            'id',
+            'config_id',
+            'base_currency_code',
+            'quote_currency_code',
+            'source_name',
+            'ticks_per_hour',
+            'enabled',
+            'auto_start',
+            'folder_id',
+            'asset_class_code',
+            'arrival_mode',
+            'branching_ratio',
+            'decay',
+            'sensitivity',
+            'skew_reversion',
+            'skew_volatility',
+            'curvature_reversion',
+            'curvature_volatility',
+            'spot_variance_correlation',
+            'spot_skew_correlation',
+            'segment_correlation',
+            'start_skew',
+            'start_curvature',
+            'spot_oresmd_uri',
+            'spot_provider_code',
+            'base_curve_name',
+            'quote_curve_name',
+        ];
+        expect([...keptBeside([])].sort()).toEqual([...written].sort());
     });
 
     it('offers a reader no change to the surface', () => {

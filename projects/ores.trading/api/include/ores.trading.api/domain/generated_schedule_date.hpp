@@ -47,14 +47,16 @@ namespace ores::trading::domain {
  */
 struct generated_schedule_date final {
     /**
-     * @brief Version number for optimistic locking and change tracking.
-     */
-    int version = 0;
-
-    /**
      * @brief Tenant identifier for multi-tenancy isolation.
      */
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();
+
+    /**
+     * @brief Surrogate identifier of this row. The key a reader uses is the leg, the kind and the
+     * ordinal. A date that changes is a new row with a new identifier, so the identifier is not a
+     * lasting handle of a date.
+     */
+    boost::uuids::uuid id;
 
     /**
      * @brief The trade whose leg the dates were generated for.
@@ -72,7 +74,7 @@ struct generated_schedule_date final {
     /**
      * @brief Ordinal of the leg within its list, counting from one.
      */
-    int owner_number{};
+    int owner_number = 0;
 
     /**
      * @brief What the dates are: period_dates, the dates that bound the periods of the leg, or
@@ -86,7 +88,7 @@ struct generated_schedule_date final {
     /**
      * @brief Ordinal of this date within the generated schedule, counting from one.
      */
-    int sequence_number{};
+    int sequence_number = 0;
 
     /**
      * @brief The date.
@@ -98,39 +100,6 @@ struct generated_schedule_date final {
      * Unset for the last date of a schedule, which starts no period, and for a fixing date.
      */
     std::optional<bool> is_regular;
-
-    /**
-     * @brief Username of the person who last modified this generated schedule date.
-     */
-    std::string modified_by;
-
-    /**
-     * @brief Username of the account that performed this action.
-     */
-    std::string performed_by;
-
-    /**
-     * @brief Code identifying the reason for the change.
-     *
-     * References change_reasons table (soft FK).
-     */
-    std::string change_reason_code;
-
-    /**
-     * @brief Free-text commentary explaining the change.
-     */
-    std::string change_commentary;
-
-    /**
-     * @brief Timestamp when this version of the record was recorded.
-     *
-     * The transaction-time window's start, which the store sets from its own
-     * clock. It travels with the audit members because it is only ever read
-     * with them: the history builder takes a version type that carries an
-     * actor *and* this timestamp, so an entity without the actor has no use
-     * for the timestamp either.
-     */
-    std::chrono::system_clock::time_point recorded_at;
 
     /**
      * @brief Value equality.

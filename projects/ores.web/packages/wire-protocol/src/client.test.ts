@@ -838,6 +838,7 @@ describe('OresClient authenticated calls', () => {
             startTime: '2026-10-04T13:31:02Z',
             endTime: '2026-10-04T14:31:02Z',
             source: 'server',
+            sourceNames: ['ores.compute.a', 'ores.compute.b'],
             level: 'error',
             component: 'ores.compute.poller',
             tag: 'compute.fetch',
@@ -854,7 +855,7 @@ describe('OresClient authenticated calls', () => {
                 start_time: '2026-10-04T13:31:02Z',
                 end_time: '2026-10-04T14:31:02Z',
                 source: 'server',
-                source_name: null,
+                source_names: ['ores.compute.a', 'ores.compute.b'],
                 session_id: null,
                 account_id: null,
                 level: 'error',
@@ -891,7 +892,7 @@ describe('OresClient authenticated calls', () => {
                 start_time: '2026-10-04T14:16:02Z',
                 end_time: '2026-10-04T14:31:02Z',
                 source: null,
-                source_name: null,
+                source_names: [],
                 session_id: null,
                 account_id: null,
                 level: null,
@@ -919,6 +920,93 @@ describe('OresClient authenticated calls', () => {
             client.listLogs({
                 startTime: '2026-10-04T14:16:02Z',
                 endTime: '2026-10-04T14:31:02Z',
+            }),
+        ).rejects.toBeInstanceOf(OperationFailedError);
+    });
+
+    it('counts the entries of a filter per bucket, and reads every column', async () => {
+        const transport = new ScriptedTransport({
+            'iam.v1.ops.login': [{ body: loginReply() }],
+            'telemetry.v1.logs.histogram': [
+                {
+                    body: {
+                        success: true,
+                        message: '',
+                        start_time: '2026-10-04T14:00:00Z',
+                        bucket_seconds: 300,
+                        bucket_count: 2,
+                        error_count: [0, 1],
+                        warn_count: [2, 0],
+                        info_count: [1, 1],
+                        debug_count: [0, 0],
+                        other_count: [0, 0],
+                    },
+                },
+            ],
+        });
+        const client = new OresClient({ transport });
+        await client.login({ principal: 'probe', password: 'secret' });
+
+        const histogram = await client.logHistogram({
+            startTime: '2026-10-04T14:00:00Z',
+            endTime: '2026-10-04T15:00:00Z',
+            bucketSeconds: 300,
+            sourceNames: ['ores.compute.a'],
+            level: 'warn',
+        });
+
+        expect(transport.calls[1]?.subject).toBe('telemetry.v1.logs.histogram');
+        expect(transport.decodeCall(1)).toMatchObject({
+            bucket_seconds: 300,
+            query: {
+                start_time: '2026-10-04T14:00:00Z',
+                end_time: '2026-10-04T15:00:00Z',
+                source_names: ['ores.compute.a'],
+                level: 'warn',
+                limit: 100,
+                offset: 0,
+            },
+        });
+        expect(histogram).toEqual({
+            startTime: '2026-10-04T14:00:00Z',
+            bucketSeconds: 300,
+            bucketCount: 2,
+            errorCount: [0, 1],
+            warnCount: [2, 0],
+            infoCount: [1, 1],
+            debugCount: [0, 0],
+            otherCount: [0, 0],
+        });
+    });
+
+    it('refuses a histogram the server did not read', async () => {
+        const transport = new ScriptedTransport({
+            'iam.v1.ops.login': [{ body: loginReply() }],
+            'telemetry.v1.logs.histogram': [
+                {
+                    body: {
+                        success: false,
+                        message: 'denied',
+                        start_time: '2026-10-04T14:00:00Z',
+                        bucket_seconds: 300,
+                        bucket_count: 0,
+                        error_count: [],
+                        warn_count: [],
+                        info_count: [],
+                        debug_count: [],
+                        other_count: [],
+                    },
+                },
+            ],
+        });
+        const client = new OresClient({ transport });
+        await client.login({ principal: 'probe', password: 'secret' });
+
+        await expect(
+            client.logHistogram({
+                startTime: '2026-10-04T14:00:00Z',
+                endTime: '2026-10-04T15:00:00Z',
+                bucketSeconds: 300,
             }),
         ).rejects.toBeInstanceOf(OperationFailedError);
     });

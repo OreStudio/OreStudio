@@ -3,7 +3,7 @@
 :ID: F83BEB1B-FD97-4159-887F-B30AFAF64E0E
 :END:
 #+title: ores.telemetry.logs
-#+description: Codegen operation model for the telemetry log list and the log ingest publish, rendered to C++ and TypeScript from one source.
+#+description: Codegen operation model for the telemetry log list, the log histogram and the log ingest publish, rendered to C++ and TypeScript from one source.
 #+type: ores.codegen.operation
 #+component: telemetry
 #+subcomponent: core
@@ -12,14 +12,16 @@
 #+brief: telemetry log query and ingest messages.
 #+filetags: :model:operation:telemetry:
 #+created: 2026-09-26
-#+updated: 2026-09-26
+#+updated: 2026-12-08
 
-The log surface: a filtered read of the stored log entries, and a
-fire-and-forget publish that ingests entries from a wrapper node.
+The log surface: a filtered read of the stored log entries, the same entries
+counted per time bucket and level, and a fire-and-forget publish that ingests
+entries from a wrapper node.
 
 These are operations rather than entity verbs. The list is a filtered read
-over the log store, and the publish arrives from outside the service and is
-stored as it arrives, so neither is a row a caller reaches by primary key.
+over the log store, the histogram is that read counted rather than paged, and
+the publish arrives from outside the service and is stored as it arrives, so
+none is a row a caller reaches by primary key.
 
 * Physical space
 
@@ -221,14 +223,14 @@ serve the UI and the log pipeline rather than a REPL session.
  */
 #+end_src
 
-*** source_name
+*** source_names
 :PROPERTIES:
-:cpp_type: std::optional<std::string>
+:cpp_type: std::vector<std::string>
 :END:
 
 #+begin_src cpp :name comment
 /**
- * @brief Filter by source application name.
+ * @brief Filter by one or more source application names. Empty means no filter.
  */
 #+end_src
 
@@ -409,6 +411,178 @@ serve the UI and the log pipeline rather than a REPL session.
 #+begin_src cpp :name comment
 /**
  * @brief How many entries the filter matches in total.
+ */
+#+end_src
+
+** get_telemetry_logs_histogram_request
+:PROPERTIES:
+:subject: telemetry.v1.logs.histogram
+:response: get_telemetry_logs_histogram_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for the entries a filter selects, counted per time bucket and level.
+ *
+ * The read serves the whole installation and needs the permission that
+ * logs.list needs. The query's limit and offset are ignored: the reply states
+ * every bucket of the range. The range widens to whole buckets counted from the
+ * Unix epoch, so two reads of the same bucket width share an axis. A range that
+ * needs more than 5000 buckets is refused, so the caller widens the bucket and
+ * never pulls raw rows.
+ */
+#+end_src
+
+*** query
+:PROPERTIES:
+:cpp_type: telemetry_query
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The time range and filters the read applies.
+ */
+#+end_src
+
+*** bucket_seconds
+:PROPERTIES:
+:cpp_type: int
+:default:  60
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Width of a bucket in seconds.
+ */
+#+end_src
+
+** get_telemetry_logs_histogram_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The entries of the range, counted per bucket and level.
+ *
+ * Bucket i starts at start_time plus i times bucket_seconds, so the axis is
+ * implicit and every column has bucket_count entries. Every bucket is a
+ * measurement, including one that holds no entry, so no column marks a gap.
+ * The levels are the four the store names, and other_count holds every other
+ * word, such as trace. The columns of a bucket add up to its entries, which is
+ * the height a chart scales.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the histogram was read.
+ */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why it was not, when it was not.
+ */
+#+end_src
+
+*** start_time
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief ISO-8601 start of the first bucket.
+ */
+#+end_src
+
+*** bucket_seconds
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Width of a bucket in seconds.
+ */
+#+end_src
+
+*** bucket_count
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Number of buckets, and the length of every column.
+ */
+#+end_src
+
+*** error_count
+:PROPERTIES:
+:cpp_type: std::vector<int>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Entries at level error, per bucket.
+ */
+#+end_src
+
+*** warn_count
+:PROPERTIES:
+:cpp_type: std::vector<int>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Entries at level warn, per bucket.
+ */
+#+end_src
+
+*** info_count
+:PROPERTIES:
+:cpp_type: std::vector<int>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Entries at level info, per bucket.
+ */
+#+end_src
+
+*** debug_count
+:PROPERTIES:
+:cpp_type: std::vector<int>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Entries at level debug, per bucket.
+ */
+#+end_src
+
+*** other_count
+:PROPERTIES:
+:cpp_type: std::vector<int>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Entries at every other level, such as trace, per bucket.
  */
 #+end_src
 

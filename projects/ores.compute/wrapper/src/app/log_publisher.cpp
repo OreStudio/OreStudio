@@ -40,6 +40,14 @@ inline auto& log_publisher_lg() {
 
 constexpr std::size_t batch_size = 200;
 
+/*
+ * The name every line the wrapper publishes carries as its source, whether it
+ * came from the engine's own log or from the wrapper's. The store's service
+ * filter reads this field, so one service is one name: the ORE log is the
+ * wrapper's output, and the engine's file is named in the component instead.
+ */
+constexpr const char* service_source_name = "ores.compute.wrapper";
+
 void publish_batch(ores::nats::service::client& nats,
                    ores::telemetry::messaging::publish_log_entries_request& req) {
     if (req.entries.empty())
@@ -63,7 +71,7 @@ void publish_ore_logs(ores::nats::service::client& nats,
     }
 
     ores::telemetry::messaging::publish_log_entries_request req;
-    req.source_name = "ores.compute.ore_log";
+    req.source_name = service_source_name;
     req.tag = result_id;
 
     std::string text;
@@ -107,7 +115,7 @@ void publish_engine_logs(ores::nats::service::client& nats,
     }
 
     ores::telemetry::messaging::publish_log_entries_request req;
-    req.source_name = "ores.compute.wrapper";
+    req.source_name = service_source_name;
     req.tag = result_id;
 
     // Base timestamp at job completion time; each line gets +1ms so that

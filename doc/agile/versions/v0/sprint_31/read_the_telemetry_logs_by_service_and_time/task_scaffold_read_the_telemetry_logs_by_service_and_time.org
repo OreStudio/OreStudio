@@ -1,0 +1,96 @@
+:PROPERTIES:
+:ID: 759A73AD-4DA0-4BBF-A684-4C6F39F8396C
+:END:
+#+title: Task: Scaffold story: Read the telemetry logs by service and see their shape
+#+description: Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR.
+#+type: task
+#+level: s1
+#+filetags: :read_the_telemetry_logs_by_service_and_time:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-telemetry-logs-by-service-and-time
+#+pr: 5553
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:450FDDF5-259D-468D-8D13-0E59437D1604][Read the telemetry logs by service and see their shape]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Scaffold the story, and carry the telemetry logs work onto its branch: the
+distribution chart, the service filter and the ores.http route.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:450FDDF5-259D-468D-8D13-0E59437D1604][Read the telemetry logs by service and see their shape]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- The story, this task and the implement task exist and are wired into sprint 31.
+- The five work commits are on the story branch, on top of current main.
+- The affected suites pass and the PR is raised.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Affected C++ suites | 2279 + 115 + 795 + 19 assertions | =./compass.sh build test_ores.telemetry.core.tests= and the three sibling targets | 3891e13a17 |
+| Affected TypeScript suites | 120 + 58 + 47 tests | =npm test= in @ores/web, @ores/bff and @ores/wire-protocol | 3891e13a17 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5553][#5553]] | [telemetry] Show the shape of the logs and filter them by service |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Raised as PR #5553. The branch carries the histogram read, the source-name
+normalisation, the chart and table improvements, the service picker and the
+ores.http route, merged onto main after 38 intervening PRs; the route inventory
+was regenerated to resolve its conflict. The affected suites pass, the
+typecheck and the formatters are clean, and =compass diff= reports nothing to
+write. The full gate was not run, at the owner's request.

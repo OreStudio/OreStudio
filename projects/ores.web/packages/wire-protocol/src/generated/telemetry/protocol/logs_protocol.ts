@@ -92,9 +92,9 @@ export interface TelemetryQuery {
      */
     source: string | null;
     /**
-     * @brief Filter by source application name.
+     * @brief Filter by one or more source application names. Empty means no filter.
      */
-    source_name: string | null;
+    source_names: string[];
     /**
      * @brief Filter by session identifier.
      */
@@ -166,6 +166,80 @@ export interface GetTelemetryLogsResponse {
 }
 
 /**
+ * @brief Asks for the entries a filter selects, counted per time bucket and level.
+ *
+ * The read serves the whole installation and needs the permission that
+ * logs.list needs. The query's limit and offset are ignored: the reply states
+ * every bucket of the range. The range widens to whole buckets counted from the
+ * Unix epoch, so two reads of the same bucket width share an axis. A range that
+ * needs more than 5000 buckets is refused, so the caller widens the bucket and
+ * never pulls raw rows.
+ */
+export interface GetTelemetryLogsHistogramRequest {
+    /**
+     * @brief The time range and filters the read applies.
+     */
+    query: TelemetryQuery;
+    /**
+     * @brief Width of a bucket in seconds.
+     */
+    bucket_seconds: number;
+}
+
+/**
+ * @brief The entries of the range, counted per bucket and level.
+ *
+ * Bucket i starts at start_time plus i times bucket_seconds, so the axis is
+ * implicit and every column has bucket_count entries. Every bucket is a
+ * measurement, including one that holds no entry, so no column marks a gap.
+ * The levels are the four the store names, and other_count holds every other
+ * word, such as trace. The columns of a bucket add up to its entries, which is
+ * the height a chart scales.
+ */
+export interface GetTelemetryLogsHistogramResponse {
+    /**
+     * @brief Whether the histogram was read.
+     */
+    success: boolean;
+    /**
+     * @brief Why it was not, when it was not.
+     */
+    message: string;
+    /**
+     * @brief ISO-8601 start of the first bucket.
+     */
+    start_time: string;
+    /**
+     * @brief Width of a bucket in seconds.
+     */
+    bucket_seconds: number;
+    /**
+     * @brief Number of buckets, and the length of every column.
+     */
+    bucket_count: number;
+    /**
+     * @brief Entries at level error, per bucket.
+     */
+    error_count: number[];
+    /**
+     * @brief Entries at level warn, per bucket.
+     */
+    warn_count: number[];
+    /**
+     * @brief Entries at level info, per bucket.
+     */
+    info_count: number[];
+    /**
+     * @brief Entries at level debug, per bucket.
+     */
+    debug_count: number[];
+    /**
+     * @brief Entries at every other level, such as trace, per bucket.
+     */
+    other_count: number[];
+}
+
+/**
  * @brief A single log entry for the fire-and-forget publish protocol.
  */
 export interface PublishLogEntryItem {
@@ -210,6 +284,7 @@ export interface PublishLogEntriesRequest {
 
 export const subjects = {
     get_telemetry_logs_request: 'telemetry.v1.logs.list',
+    get_telemetry_logs_histogram_request: 'telemetry.v1.logs.histogram',
     publish_log_entries_request: 'telemetry.v1.ops.publish_log_entries',
 } as const;
 /**
@@ -219,5 +294,6 @@ export const subjects = {
  */
 export const requiresSession = {
     get_telemetry_logs_request: true,
+    get_telemetry_logs_histogram_request: true,
     publish_log_entries_request: false,
 } as const;

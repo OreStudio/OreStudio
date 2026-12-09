@@ -32,7 +32,7 @@ import type {
     GridView,
 } from '@ores/wire-protocol/browser';
 import type { BusView } from '@ores/wire-protocol/browser';
-import type { LogsView } from '@ores/wire-protocol/browser';
+import type { LogsHistogramView, LogsView } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { enFlat } from '../i18n/locales/en.js';
 import { frFlat } from '../i18n/locales/fr.js';
@@ -66,10 +66,12 @@ import {
 } from './GridPage.js';
 import {
     LogsPage,
+    LOGS_HISTOGRAM_QUERY_KEY,
     LOGS_QUERY_KEY,
     DEFAULT_LOGS_FILTER,
     logTime,
     levelTone,
+    serviceChoicesOf,
     shownRange,
     hasPrevious,
     hasNext,
@@ -200,6 +202,7 @@ function withProviders(
     permissionCodes: readonly string[] = [],
     gridSeries: GridSeriesView | undefined = undefined,
     gridUsage: GridUsageView | undefined = undefined,
+    histogram: LogsHistogramView = logsHistogramView(),
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['my-access'], {
@@ -228,7 +231,8 @@ function withProviders(
         client.setQueryData(GRID_USAGE_QUERY_KEY, gridUsage);
     }
     client.setQueryData([BUS_QUERY_KEY, '1h'], bus);
-    client.setQueryData([LOGS_QUERY_KEY, DEFAULT_LOGS_FILTER, 0], logs);
+    client.setQueryData([LOGS_QUERY_KEY, DEFAULT_LOGS_FILTER, 0, null], logs);
+    client.setQueryData([LOGS_HISTOGRAM_QUERY_KEY, DEFAULT_LOGS_FILTER], histogram);
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
             <TranslationProvider>
@@ -450,6 +454,22 @@ function logsView(overrides: Partial<LogsView> = {}): LogsView {
         total: 2431,
         limit: 100,
         offset: 0,
+        ...overrides,
+    };
+}
+
+/** The histogram the BFF answers: the range counted per bucket and level. */
+function logsHistogramView(overrides: Partial<LogsHistogramView> = {}): LogsHistogramView {
+    return {
+        read_at: '2026-10-04T14:32:12Z',
+        start_time: '2026-10-04T14:00:00.000000Z',
+        bucket_seconds: 300,
+        bucket_count: 12,
+        error_count: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        warn_count: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        info_count: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        debug_count: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        other_count: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         ...overrides,
     };
 }
@@ -1286,6 +1306,60 @@ describe('the telemetry logs screen', () => {
         expect(html).not.toContain('>ERROR<');
     });
 
+    it('draws the range as bars split by level, and states each level’s share', () => {
+        const html = withProviders(<LogsPage />);
+
+        expect(html).toContain('Distribution');
+        expect(html).toContain('Entries per time bucket, split by level');
+        // Five entries in the seeded range: one error, two warnings, two infos.
+        expect(html).toContain('error 1 (20%)');
+        expect(html).toContain('warn 2 (40%)');
+        expect(html).toContain('info 2 (40%)');
+        // The axis states the window the read covered, in UTC.
+        expect(html).toContain('2026-10-04 14:00 UTC');
+        expect(html).toContain('2026-10-04 15:00 UTC');
+    });
+
+    it('offers the deployment’s services, once each, in the picker', () => {
+        const roster = [
+            rosterRow({ service_name: 'ores.compute.wrapper', slot: 0 }),
+            rosterRow({ service_name: 'ores.compute.wrapper', slot: 1 }),
+            rosterRow({ service_name: 'ores.iam.service', slot: 0 }),
+        ];
+        const html = withProviders(<LogsPage />, '/', roster);
+
+        expect(html).toContain('Service');
+        expect(html).toContain('Any service');
+        expect(serviceChoicesOf(roster).map((choice) => choice.name)).toEqual([
+            'ores.compute.wrapper',
+            'ores.iam.service',
+        ]);
+    });
+
+    it('states an empty range on the chart as a state, not as an error', () => {
+        const html = withProviders(
+            <LogsPage />,
+            '/',
+            [],
+            gridView(),
+            busView(),
+            logsView({ entries: [], total: 0 }),
+            [],
+            undefined,
+            undefined,
+            logsHistogramView({
+                bucket_count: 0,
+                error_count: [],
+                warn_count: [],
+                info_count: [],
+                debug_count: [],
+                other_count: [],
+            }),
+        );
+
+        expect(html).toContain('No entries in this range.');
+    });
+
     it('draws the prototype’s columns, newest entry first', () => {
         const html = withProviders(<LogsPage />);
         const panel = section(html, 'Entries');
@@ -1295,7 +1369,7 @@ describe('the telemetry logs screen', () => {
         expect(panel.indexOf('>Source<')).toBeLessThan(panel.indexOf('>Name<'));
         expect(panel.indexOf('>Name<')).toBeLessThan(panel.indexOf('>Component<'));
         expect(panel.indexOf('>Component<')).toBeLessThan(panel.indexOf('>Message<'));
-        expect(panel).toContain('14:31:02 UTC');
+        expect(panel).toContain('2026-10-04 14:31:02 UTC');
         expect(panel).toContain('ores.compute.poller');
         expect(panel).toContain('fetch failed, retrying');
     });
@@ -1305,7 +1379,7 @@ describe('the telemetry logs screen', () => {
 
         expect(html).toContain('3 of 2431');
         expect(html).toContain('Showing 1–3 of 2431 entries');
-        expect(html).toContain('Read at 14:32:12 UTC');
+        expect(html).toContain('Read at 2026-10-04 14:32:12 UTC');
         // The read answers one page at a time; the reply carries the limit,
         // the offset and the total.
         expect(html).toContain('the total is everything the filter matches');
@@ -1368,11 +1442,11 @@ describe('the telemetry logs screen', () => {
     });
 
     it('states entry times in UTC, and paints the levels the store holds', () => {
-        expect(logTime('2026-10-04T14:31:02Z')).toBe('14:31:02 UTC');
+        expect(logTime('2026-10-04T14:31:02Z')).toBe('2026-10-04 14:31:02 UTC');
         expect(logTime(null)).toBeUndefined();
         expect(logTime('')).toBeUndefined();
         expect(logTime('not a time')).toBeUndefined();
-        expect(levelTone('error')).toBe('warn');
+        expect(levelTone('error')).toBe('down');
         expect(levelTone('warn')).toBe('warn');
         expect(levelTone('info')).toBe('neutral');
         expect(levelTone('debug')).toBe('muted');

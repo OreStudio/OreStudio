@@ -36,7 +36,7 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:98705AFE-AD07-4F0D-BE67-C0E8FEB4162B][Scaffold story: Describe a service and read its details]] | STARTED | 2026-12-09 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:98705AFE-AD07-4F0D-BE67-C0E8FEB4162B][Scaffold story: Describe a service and read its details]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:B6CF6054-0DCC-4E95-878A-1132FB0F5EBA][Model the service catalogue in SQL]] | BACKLOG | | | Initial task for: Describe a service and read its details |
 
 * Decisions

@@ -42,6 +42,8 @@ export const PATHS = {
     newParty: '/refdata/parties/new',
     onboardCounterparty: '/refdata/counterparties/onboard',
     bookStructure: '/refdata/books/structure',
+    portfolios: '/refdata/portfolios',
+    portfolioTree: '/refdata/portfolio-tree',
     conventions: '/refdata/conventions',
     conventionAuthoring: '/refdata/conventions/define',
     tenors: '/refdata/tenors',
@@ -314,6 +316,11 @@ export function tradePath(id: string): string {
 /** The page of one book. */
 export function bookPath(id: string): string {
     return `/refdata/books/${encodeURIComponent(id)}`;
+}
+
+/** The page of one portfolio. */
+export function portfolioPath(id: string): string {
+    return `/refdata/portfolios/${encodeURIComponent(id)}`;
 }
 
 /** The page of one counterparty. */

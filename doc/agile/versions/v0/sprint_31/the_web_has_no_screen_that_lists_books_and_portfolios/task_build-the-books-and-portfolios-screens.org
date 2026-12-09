@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
-#+branch: feature/approvals-mode-acts-on-requests-with-parts
-#+pr: 5551
+#+branch: feature/web-screens-for-books-and-portfolios
+#+pr: 5556
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -157,6 +157,10 @@ task and name that file in the Command column.
 | Slice 2: live checks | step consumers pass (21 streams); subject coverage and answer shapes exit 0 | =build/scripts/check_step_consumers.py=, =check_subject_coverage.py=, =check_answer_shapes.py= | the commit that ends slice 2 |
 | Slice 1: route suites of every HTTP component the template reached | assets 26 cases, dq 32, iam 216 (1 skipped), marketdata 101, refdata 593: all pass | =ores.http.<component>.tests= | the commit that answers the review of PR 5537 |
 | Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
+| Slice 3: web unit tests | 257 files, 3221 tests, all pass | =npx vitest run= in =projects/ores.web/packages/web= | the commit of slice 3 |
+| Slice 3: harness, shared list and record specs for books and portfolios | 33 pass, 16 skipped (the Edit dialog and the ORE document checks, which a read-only kind does not have) | =npx playwright test tests/list.spec.ts tests/record.spec.ts -g "record (books\vert{}portfolios)"= in =packages/harness=, on the running environment | the same commit |
+| Slice 3: harness, cards, menu, filter, tabs and tree | 15 of 15 pass | =npx playwright test tests/books-and-portfolios.spec.ts= | the same commit |
+| Slice 3: lines of the tree on the running environment | 29 portfolios and 24 books, 53 lines | the Portfolio tree screen, signed in as the tenant administrator of ACME Corporation UK plc | the same commit |
 
 * Notes
 
@@ -211,6 +215,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5556][#5556]] | [web] Add the books and portfolios read screens |
 | [[https://github.com/OreStudio/OreStudio/pull/5551][#5551]] | [inbox,refdata,reporting,sql] Make the approvals mode act on a request that names parts |
 | [[https://github.com/OreStudio/OreStudio/pull/5546][#5546]] | [refdata,http,inbox,sql] Propose, approve and apply portfolio changes |
 | [[https://github.com/OreStudio/OreStudio/pull/5537][#5537]] | [refdata,http,codegen] Give the book and the portfolio the record routes |
@@ -237,6 +242,11 @@ via its "Verifies task" field.
 | 16 | PR 5551: say why trading gets no grant on the parts. | =service_registry.org= | Accept | The registry says that an operational authorisation names no part. |
 | 17 | PR 5551: move the starter to a source file. | =apply_starter.hpp= | Decline | The inbox's own handlers are headers of the same shape; the compile time was not measured as a cost. |
 | 18 | PR 5551: run the full test run. | gate | Accept in part | The owner asked for the applicable gates only. The suites of the components that raise a request were run. |
+| 19 | PR 5556: portfolios that name each other as parent disappear from the tree, against the comment. | review | Accept | The first of them by name now stands at the root, and what is under it follows. A test proves it. |
+| 20 | PR 5556: the page of a portfolio reads every portfolio to find its children. | review | Decline | The server has no read of portfolios by parent. The page already holds the whole list, because each row names its parent from it. |
+| 21 | PR 5556: the history of a book is keyed by its name; say so. | review | Accept | A comment states that the server keys the history by the name, and that the name never changes. |
+| 22 | PR 5556: a failed read of the books replaces the tree with an error. | review | Decline | A tree with no books would state that the portfolios hold nothing, which is false. The error is the honest answer. |
+| 23 | PR 5556: hide Change on the Product types tab until it is a proposal; Close all also closes leaves; the open state is not kept. | review | Decline | Slice 4 is the next change and makes that write a proposal. The other two change nothing a person sees. |
 
 * Result
 
@@ -347,6 +357,45 @@ Not done:
 - The cut take and the trading authorisation gain the grant; they were not
   driven with the mode set to auto approved.
 
-** Slices 3 and 4: not started
+** Slice 3, the web reads
 
-The web's read screens; the web's writes as proposals.
+The area page of Reference data holds three cards: Books, Portfolios and
+Portfolio tree. The card "Shape the book structure" left the area page. The
+walk is now in the Workflows menu of the Books list.
+
+- /Books list/ (=/refdata/books=). The lead names the party the session acts
+  in. The list has a search box, a status filter and the standard pager. The
+  portfolio of a row is a link to that portfolio.
+- /Portfolios list/ (=/refdata/portfolios=). One flat list. The parent of a
+  row is a link.
+- /Portfolio tree/ (=/refdata/portfolio-tree=). One table, indented by depth,
+  with the portfolios before the books under each parent. A portfolio that
+  holds something opens and closes. Open all and Close all act on the whole
+  tree. A count stands in place of the pager. The tree draws no write.
+- /Page of a book./ Tabs Details, Product types and History. Details ends with
+  a block that names what the book reads from its portfolio.
+- /Page of a portfolio./ Tabs Details, Books, Portfolios and History. History
+  merges the versions of the portfolio with the versions of its books.
+
+All strings are in English, French and Portuguese. The screens are made from
+the shared parts of the record screen standard. =refdata/bookStructure.tsx=
+holds the field tables of both kinds, so the list, the page and the timeline
+name a field the same way.
+
+The harness now checks both kinds. Its screen table names the kinds that only
+the C++ server serves, because the BFF's table does not hold them. A new spec,
+=books-and-portfolios.spec.ts=, checks the cards, the menu, the filter, the
+tabs and the tree.
+
+Not in this slice:
+
+- The page of a book and of a portfolio read "Read only". Add, Edit, Delete
+  and Revert are slice 4.
+- The Product types tab still draws Change, and that write goes direct to the
+  server, which refuses it. Slice 4 makes it a proposal.
+- =time-owner.test.ts= fails on main in the assistant and the latent market
+  files. This branch touches neither.
+
+** Slice 4: not started
+
+The web's writes as proposals.

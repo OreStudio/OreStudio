@@ -430,6 +430,25 @@ export {
 } from './operations.js';
 export type { ServiceRosterRow, ServiceRosterView } from './operations.js';
 
+// The catalogue entry the operations screen reads: the strict request, the wire
+// reply, the entry with its child rows, and the view the BFF serves.
+export {
+    serviceDbAccessSchema,
+    serviceDetailsReplySchema,
+    serviceDetailsRequestSchema,
+    serviceDetailsSchema,
+    serviceDetailsViewSchema,
+    serviceGrantSchema,
+    serviceSecretRefSchema,
+} from './operations.js';
+export type {
+    ServiceDbAccess,
+    ServiceDetails,
+    ServiceDetailsView,
+    ServiceGrant,
+    ServiceSecretRef,
+} from './operations.js';
+
 // The compute grid the operations screen reads: the empty request, the wire
 // reply with the stored counters, the host page the node names are joined from,
 // and the view the BFF serves the browser.

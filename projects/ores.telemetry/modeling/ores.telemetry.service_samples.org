@@ -802,6 +802,130 @@ and the operations dashboard reads the samples.
  */
 #+end_src
 
+** service_summary
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One catalogue entry named, before its details are asked for.
+ */
+#+end_src
+
+*** service_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The registry's name for the service.
+ */
+#+end_src
+
+*** display_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The name a person reads.
+ */
+#+end_src
+
+*** description
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The short label, such as IAM.
+ */
+#+end_src
+
+*** enabled
+:PROPERTIES:
+:cpp_type: bool
+:default:  true
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the installation runs the service.
+ */
+#+end_src
+
+*** replicas
+:PROPERTIES:
+:cpp_type: int
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many instances the installation expects.
+ */
+#+end_src
+
+** get_service_catalogue_request
+:PROPERTIES:
+:subject: telemetry.v1.services.catalogue
+:response: get_service_catalogue_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for every catalogue entry, enabled or not.
+ *
+ * It carries no fields: the catalogue covers the whole installation.
+ */
+#+end_src
+
+** get_service_catalogue_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Every catalogue entry, ordered by the name a person reads.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the catalogue was read.
+ */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why it was not, when it was not.
+ */
+#+end_src
+
+*** services
+:PROPERTIES:
+:cpp_type: std::vector<service_summary>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One entry per catalogue service, ordered by display name.
+ */
+#+end_src
+
 * See also
 
 - [[id:8A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D][ores.telemetry.core]] — the part this model generates into.

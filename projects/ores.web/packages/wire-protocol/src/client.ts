@@ -23,6 +23,7 @@ import type { ListPartiesRequest } from './generated/refdata/protocol/party_prot
 import { readGridUsage } from './grid-usage.js';
 import {
     subjects as serviceSampleSubjects,
+    type ServiceDetails,
     type ServiceHeartbeatMessage,
     type ServiceRosterSlot,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
@@ -93,6 +94,8 @@ import {
     toPasswordPolicy,
     serviceRosterReplySchema,
     serviceRosterRequestSchema,
+    serviceDetailsReplySchema,
+    serviceDetailsRequestSchema,
     gridStatsReplySchema,
     gridStatsRequestSchema,
     gridSeriesReplySchema,
@@ -1163,6 +1166,26 @@ export class OresClient {
             throw new OperationFailedError(SUBJECTS.serviceRoster, reply.message);
         }
         return reply.slots;
+    }
+
+    /**
+     * One catalogue entry, with the rows the registry states for it.
+     *
+     * The read names one service and answers with the entry and its child rows.
+     * A name the catalogue does not carry answers with no service, which is a
+     * fact the screen states, so it is not an error.
+     */
+    async serviceDetails(serviceName: string): Promise<ServiceDetails | null> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.serviceDetails,
+            serviceDetailsRequestSchema.parse({ service_name: serviceName }),
+            serviceDetailsReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.serviceDetails, reply.message);
+        }
+        return reply.service;
     }
 
     /**

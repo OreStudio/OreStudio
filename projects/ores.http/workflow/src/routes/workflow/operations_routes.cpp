@@ -406,6 +406,14 @@ std::string roster_row_json(const telemetry_messaging::service_roster_slot& slot
 }
 
 /// One telemetry log entry, in the shape the logs screen reads.
+std::string service_summary_json(const telemetry_messaging::service_summary& service) {
+    return "{\"service_name\":" + json::write(service.service_name) +
+           ",\"display_name\":" + json::write(service.display_name) +
+           ",\"description\":" + json::write(service.description) +
+           ",\"enabled\":" + (service.enabled ? "true" : "false") +
+           ",\"replicas\":" + std::to_string(service.replicas) + "}";
+}
+
 std::string service_grant_json(const telemetry_messaging::service_grant& grant) {
     return "{\"grant_kind\":" + json::write(grant.grant_kind) +
            ",\"prefix\":" + json::write(grant.prefix) +
@@ -570,6 +578,32 @@ void operations_routes::register_routes(
                     return http_response::json(
                         "{\"read_at\":" + json::write(std::chrono::system_clock::now()) +
                         ",\"service\":" + service_details_json(reply.service) + "}");
+                });
+            }));
+
+    add(router->get("/api/operations/services/catalogue")
+            .catalogue("web_get_operations_services_catalogue", "operations", "services", false)
+            .summary("Every catalogue entry, enabled or not")
+            .description("The list the catalogue screen opens on: one row per service the registry "
+                         "describes, ordered by the name a person reads, with the short label, "
+                         "whether the installation runs it and how many instances it expects. A "
+                         "disabled entry keeps its row, because the catalogue describes a process "
+                         "the installation chose not to run rather than one it does not have. The "
+                         "read takes no fields, and the reach is the telemetry service's "
+                         "judgement.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<telemetry_messaging::get_service_catalogue_request>([&] {
+                    rr::refuse_unknown_params(req, {});
+                    const auto reply = forwarding::forward(
+                        req, session, telemetry_messaging::get_service_catalogue_request{});
+                    require_answered(reply.success,
+                                     reply.message,
+                                     "The telemetry service refused the catalogue read.");
+                    std::vector<std::string> services;
+                    services.reserve(reply.services.size());
+                    for (const auto& summary : reply.services)
+                        services.push_back(service_summary_json(summary));
+                    return http_response::json("{\"services\":" + rr::array_of(services) + "}");
                 });
             }));
 

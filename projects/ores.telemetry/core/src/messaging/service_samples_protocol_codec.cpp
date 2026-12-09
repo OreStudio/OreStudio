@@ -309,4 +309,69 @@ wire_traits<ores::telemetry::messaging::get_service_details_response>::read_msgp
     return object::read_msgpack<ores::telemetry::messaging::get_service_details_response>(data);
 }
 
+std::string wire_traits<ores::telemetry::messaging::service_summary>::write_json(
+    const ores::telemetry::messaging::service_summary& v) {
+    return object::write_json(v);
+}
+
+ores::telemetry::messaging::service_summary
+wire_traits<ores::telemetry::messaging::service_summary>::read_json(std::string_view text) {
+    return object::read_json<ores::telemetry::messaging::service_summary>(text);
+}
+
+std::string wire_traits<ores::telemetry::messaging::service_summary>::write_msgpack(
+    const ores::telemetry::messaging::service_summary& v) {
+    return object::write_msgpack(v);
+}
+
+ores::telemetry::messaging::service_summary
+wire_traits<ores::telemetry::messaging::service_summary>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::telemetry::messaging::service_summary>(data);
+}
+
+std::string wire_traits<ores::telemetry::messaging::get_service_catalogue_request>::write_json(
+    const ores::telemetry::messaging::get_service_catalogue_request& v) {
+    return object::write_json(v);
+}
+
+ores::telemetry::messaging::get_service_catalogue_request
+wire_traits<ores::telemetry::messaging::get_service_catalogue_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::telemetry::messaging::get_service_catalogue_request>(text);
+}
+
+std::string wire_traits<ores::telemetry::messaging::get_service_catalogue_request>::write_msgpack(
+    const ores::telemetry::messaging::get_service_catalogue_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::telemetry::messaging::get_service_catalogue_request
+wire_traits<ores::telemetry::messaging::get_service_catalogue_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::telemetry::messaging::get_service_catalogue_request>(data);
+}
+
+std::string wire_traits<ores::telemetry::messaging::get_service_catalogue_response>::write_json(
+    const ores::telemetry::messaging::get_service_catalogue_response& v) {
+    return object::write_json(v);
+}
+
+ores::telemetry::messaging::get_service_catalogue_response
+wire_traits<ores::telemetry::messaging::get_service_catalogue_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::telemetry::messaging::get_service_catalogue_response>(text);
+}
+
+std::string wire_traits<ores::telemetry::messaging::get_service_catalogue_response>::write_msgpack(
+    const ores::telemetry::messaging::get_service_catalogue_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::telemetry::messaging::get_service_catalogue_response
+wire_traits<ores::telemetry::messaging::get_service_catalogue_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::telemetry::messaging::get_service_catalogue_response>(data);
+}
+
 }

@@ -262,6 +262,34 @@ public:
     }
 
     /**
+     * @brief Replies with every catalogue entry, enabled or not.
+     */
+    void service_catalogue(ores::nats::message msg) {
+        ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Handling " << msg.subject;
+        const auto authorised = authorise(nats_, ctx_, msg, verifier_, samples_read_permission);
+        if (!authorised)
+            return;
+        const auto& ctx = *authorised;
+        if (decode<get_service_catalogue_request>(msg)) {
+            database::repository::telemetry_repository repo;
+            get_service_catalogue_response resp;
+            try {
+                resp.services = repo.service_catalogue(ctx);
+                resp.success = true;
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(telemetry_handler_lg(), error)
+                    << "Failed to read the service catalogue: " << e.what();
+                resp.success = false;
+                resp.message = e.what();
+            }
+            reply(nats_, msg, resp);
+        } else {
+            ORES_LOG_SEV(telemetry_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+        }
+        ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Completed " << msg.subject;
+    }
+
+    /**
      * @brief Replies with one catalogue entry and the rows the registry states
      * for it.
      */

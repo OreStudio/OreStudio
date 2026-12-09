@@ -425,6 +425,75 @@ struct get_service_details_response {
 };
 
 /**
+ * @brief One catalogue entry named, before its details are asked for.
+ */
+struct service_summary {
+    /**
+     * @brief The registry's name for the service.
+     */
+    std::string service_name;
+    /**
+     * @brief The name a person reads.
+     */
+    std::string display_name;
+    /**
+     * @brief The short label, such as IAM.
+     */
+    std::string description;
+    /**
+     * @brief Whether the installation runs the service.
+     */
+    bool enabled = true;
+    /**
+     * @brief How many instances the installation expects.
+     */
+    int replicas{};
+
+    friend bool operator==(const service_summary&, const service_summary&) = default;
+};
+
+/**
+ * @brief Asks for every catalogue entry, enabled or not.
+ *
+ * It carries no fields: the catalogue covers the whole installation.
+ */
+struct get_service_catalogue_request {
+    using response_type = struct get_service_catalogue_response;
+    static constexpr std::string_view nats_subject = "telemetry.v1.services.catalogue";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+
+    friend bool operator==(const get_service_catalogue_request&,
+                           const get_service_catalogue_request&) = default;
+};
+
+/**
+ * @brief Every catalogue entry, ordered by the name a person reads.
+ */
+struct get_service_catalogue_response {
+    /**
+     * @brief Whether the catalogue was read.
+     */
+    bool success = false;
+    /**
+     * @brief Why it was not, when it was not.
+     */
+    std::string message;
+    /**
+     * @brief One entry per catalogue service, ordered by display name.
+     */
+    std::vector<service_summary> services;
+
+    friend bool operator==(const get_service_catalogue_response&,
+                           const get_service_catalogue_response&) = default;
+};
+
+/**
  * @brief The members of service_sample, named as the wire names them and in the order
  * the type declares them.
  *
@@ -645,6 +714,52 @@ struct get_service_details_response {
     };
 }
 
+/**
+ * @brief The members of service_summary, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<service_summary>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"service_name", &service_summary::service_name},
+        ::ores::utility::codec::field{"display_name", &service_summary::display_name},
+        ::ores::utility::codec::field{"description", &service_summary::description},
+        ::ores::utility::codec::field{"enabled", &service_summary::enabled},
+        ::ores::utility::codec::field{"replicas", &service_summary::replicas},
+    };
+}
+
+/**
+ * @brief The members of get_service_catalogue_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_service_catalogue_request>) {
+    return ::ores::utility::codec::field_list{};
+}
+
+/**
+ * @brief The members of get_service_catalogue_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_service_catalogue_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_service_catalogue_response::success},
+        ::ores::utility::codec::field{"message", &get_service_catalogue_response::message},
+        ::ores::utility::codec::field{"services", &get_service_catalogue_response::services},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -792,6 +907,44 @@ struct ORES_TELEMETRY_CORE_EXPORT
     static std::string
     write_msgpack(const ores::telemetry::messaging::get_service_details_response& v);
     static ores::telemetry::messaging::get_service_details_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT wire_traits<ores::telemetry::messaging::service_summary> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::telemetry::messaging::service_summary& v);
+    static ores::telemetry::messaging::service_summary read_json(std::string_view text);
+    static std::string write_msgpack(const ores::telemetry::messaging::service_summary& v);
+    static ores::telemetry::messaging::service_summary
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_service_catalogue_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::telemetry::messaging::get_service_catalogue_request& v);
+    static ores::telemetry::messaging::get_service_catalogue_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_service_catalogue_request& v);
+    static ores::telemetry::messaging::get_service_catalogue_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_service_catalogue_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::telemetry::messaging::get_service_catalogue_response& v);
+    static ores::telemetry::messaging::get_service_catalogue_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_service_catalogue_response& v);
+    static ores::telemetry::messaging::get_service_catalogue_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

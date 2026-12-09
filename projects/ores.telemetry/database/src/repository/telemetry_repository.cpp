@@ -924,4 +924,37 @@ telemetry_repository::service_details(const context& ctx, const std::string& ser
     return details;
 }
 
+std::vector<messaging::service_summary>
+telemetry_repository::service_catalogue(const context& ctx) {
+    ores::telemetry::log::skip_telemetry_guard guard;
+    ORES_LOG_SEV(lg(), debug) << "Reading the service catalogue";
+
+    const auto rows = query_builder::execute_raw_multi_column_query(
+        ctx,
+        "SELECT service_name, display_name, description, enabled, replicas "
+        "FROM ores_telemetry_services_tbl ORDER BY display_name, service_name",
+        lg(),
+        "Reading the service catalogue");
+
+    std::vector<messaging::service_summary> result;
+    result.reserve(rows.size());
+    for (const auto& row : rows) {
+        if (row.size() < 5) {
+            ORES_LOG_SEV(lg(), warn)
+                << "Skipping a catalogue row with " << row.size() << " column(s); it reads 5";
+            continue;
+        }
+        messaging::service_summary summary;
+        summary.service_name = row[0].value_or("");
+        summary.display_name = row[1].value_or("");
+        summary.description = row[2].value_or("");
+        summary.enabled = row[3].value_or("") == "t" || row[3].value_or("") == "true";
+        summary.replicas = std::stoi(row[4].value_or("0"));
+        result.push_back(std::move(summary));
+    }
+
+    ORES_LOG_SEV(lg(), debug) << "Catalogue has " << result.size() << " entry(ies)";
+    return result;
+}
+
 }

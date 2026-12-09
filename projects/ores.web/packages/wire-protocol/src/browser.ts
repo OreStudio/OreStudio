@@ -276,6 +276,12 @@ export type {
 export { serviceRosterViewSchema } from './operations.js';
 export type { ServiceRosterRow, ServiceRosterView } from './operations.js';
 
+// The catalogue entry the operations screen reads, as the BFF serves it: one
+// entry with its child rows, or no entry when the catalogue does not carry the
+// name.
+export { serviceDetailsViewSchema } from './operations.js';
+export type { ServiceDetails, ServiceDetailsView } from './operations.js';
+
 // The compute grid the operations screen reads, as the BFF serves it: the
 // stored counters with their sample time, and one row per node carrying its
 // hostname and the runner that reports for it.

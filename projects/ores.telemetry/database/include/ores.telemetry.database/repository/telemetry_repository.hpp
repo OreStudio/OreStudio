@@ -250,6 +250,11 @@ public:
      */
     std::optional<messaging::service_details> service_details(const context& ctx,
                                                               const std::string& service_name);
+
+    /**
+     * @brief Every catalogue entry, ordered by the name a person reads.
+     */
+    std::vector<messaging::service_summary> service_catalogue(const context& ctx);
 };
 
 }

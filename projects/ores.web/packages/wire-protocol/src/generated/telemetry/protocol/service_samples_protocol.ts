@@ -336,11 +336,63 @@ export interface GetServiceDetailsResponse {
     service: ServiceDetails | null;
 }
 
+/**
+ * @brief One catalogue entry named, before its details are asked for.
+ */
+export interface ServiceSummary {
+    /**
+     * @brief The registry's name for the service.
+     */
+    service_name: string;
+    /**
+     * @brief The name a person reads.
+     */
+    display_name: string;
+    /**
+     * @brief The short label, such as IAM.
+     */
+    description: string;
+    /**
+     * @brief Whether the installation runs the service.
+     */
+    enabled: boolean;
+    /**
+     * @brief How many instances the installation expects.
+     */
+    replicas: number;
+}
+
+/**
+ * @brief Asks for every catalogue entry, enabled or not.
+ *
+ * It carries no fields: the catalogue covers the whole installation.
+ */
+export interface GetServiceCatalogueRequest {}
+
+/**
+ * @brief Every catalogue entry, ordered by the name a person reads.
+ */
+export interface GetServiceCatalogueResponse {
+    /**
+     * @brief Whether the catalogue was read.
+     */
+    success: boolean;
+    /**
+     * @brief Why it was not, when it was not.
+     */
+    message: string;
+    /**
+     * @brief One entry per catalogue service, ordered by display name.
+     */
+    services: ServiceSummary[];
+}
+
 export const subjects = {
     service_heartbeat_message: 'telemetry.v1.ops.service_heartbeat',
     get_service_samples_request: 'telemetry.v1.services.list',
     get_service_roster_request: 'telemetry.v1.ops.get_service_roster',
     get_service_details_request: 'telemetry.v1.services.details',
+    get_service_catalogue_request: 'telemetry.v1.services.catalogue',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -352,4 +404,5 @@ export const requiresSession = {
     get_service_samples_request: true,
     get_service_roster_request: true,
     get_service_details_request: true,
+    get_service_catalogue_request: true,
 } as const;

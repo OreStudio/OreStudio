@@ -196,6 +196,8 @@ import {
     type SeriesRange,
     type ServiceRosterRow,
     serviceRosterViewSchema,
+    type ServiceDetails,
+    serviceDetailsViewSchema,
     type Session,
     sessionSchema,
     type SessionStatisticsRow,
@@ -5191,6 +5193,24 @@ export const api = {
             await request('/api/operations/services', { method: 'GET' }),
         );
         return payload.rows;
+    },
+
+    /**
+     * One catalogue entry, with the rows the registry states for it.
+     *
+     * The catalogue belongs to the deployment, so the read names a service
+     * rather than a tenant. A name the catalogue does not carry answers with no
+     * service, which the screen states as an unknown service rather than an
+     * error.
+     */
+    async serviceDetails(name: string): Promise<ServiceDetails | null> {
+        const payload = serviceDetailsViewSchema.parse(
+            await request(
+                `/api/operations/services/details?service=${encodeURIComponent(name)}`,
+                { method: 'GET' },
+            ),
+        );
+        return payload.service;
     },
 
     /**

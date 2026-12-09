@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: 05F4DCAC-0392-44A4-883B-03E020492566
+:END:
+#+title: Task: Route service logs through the telemetry sink
+#+description: Initial task for: Sync every service's logs to the telemetry store
+#+type: task
+#+level: s1
+#+filetags: :sync_service_logs_to_telemetry:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the telemetry store]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every service publishes its log records to the telemetry store through the one
+path the library already provides — the telemetry sink — behind an option that
+is off by default. The engine-log publisher and the synthetic feed journal are
+the two documented exceptions, and the synthetic one is analysed before it
+stays.
+
+The present state is neither: the sink exists and nothing installs it, and two
+services publish by hand. Measuring it, the store held 407 rows whose newest was
+written during provisioning, 332 of them from =ores.synthetic.service= and the
+rest test fixtures; no compiled service appeared at all.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the telemetry store]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- The [[id:EC792BCB-EB4B-47E8-B279-9929A83C8949][Log Aggregation]] pattern and
+  [[id:57C4B9A6-DA79-403E-984E-50D2561352B3][Read the telemetry logs]] state the
+  target: one path, an option off by default, and the two exceptions with the
+  reason each earns its place.
+- The service host installs the telemetry sink when the option is on, publishing
+  under the service's registry name, and does not forward the telemetry
+  service's own records.
+- The option reaches the units the way the file-logging option does, and is off
+  by default.
+- The synthetic exception is analysed: whether its feed journal is a log or an
+  event stream, and whether it should become a sink user.
+- Tests cover the record mapping, the option being off, and the loop guard.
+
+* Plan
+
+The documentation goes first, because the target state is the thing to agree
+before any code moves. Then the wiring, then the switch, then the analysis of
+the synthetic exception.
+
+1. Documentation. The pattern page states the target: services log to the
+   console and to the store, through one sink, behind an option that is off by
+   default, with the engine publisher and the synthetic journal as exceptions.
+   The journey records that the store's only publishers today are those two and
+   that the sink is unwired. The diagram gains the sink and the option.
+2. The host. =run_host_async= and =run_host_sync= build the telemetry lifecycle
+   manager and never call =add_telemetry_sink=. The sink, its backend and the
+   publish subject all exist; the call and a handler that publishes
+   =publish_log_entries_request= under the service's registry name are what is
+   missing.
+3. The switch. A logging option, =ORES_SERVICE_LOG_TO_TELEMETRY=, off by
+   default, generated into the units as the file-logging option is.
+4. The guard. The telemetry service must not forward its own records, or
+   ingestion logs ingestion. The library already carries =skip_telemetry_guard=
+   and the backend maps a record's attributes, so the guard belongs at the
+   handler that publishes.
+5. The synthetic exception. Its journal publishes each feed node's line as it
+   happens, tagged by node, to answer a node's page. Decide whether that is a
+   log at all or an event feed the node page reads, and either move it onto the
+   sink or document it as an event stream that also happens to be stored as
+   lines.
+
+The engine publisher stays: it reads a file the ORE binary wrote in its own
+shape and translates it, which no log sink can do.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

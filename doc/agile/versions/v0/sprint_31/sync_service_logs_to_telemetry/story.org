@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: 30DC7CDF-0C89-454E-B66F-F31A0086EE0B
+:END:
+#+title: Story: Sync every service's logs to the telemetry store
+#+description: Every service's log records reach the telemetry store through one path, the telemetry sink, behind an option that is off by default. The engine-log publisher and the synthetic feed journal are the documented exceptions, and the synthetic one is analysed before it stays.
+#+type: story
+#+level: s2
+#+filetags: :operations:telemetry:logging:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+(Describe the user-visible outcome this story delivers.)
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+-
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:60CAAE0A-1261-4719-9142-EA96C47AD0A5][Scaffold story: Sync every service's logs to the telemetry store]] | STARTED | 2026-12-09 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:05F4DCAC-0392-44A4-883B-03E020492566][Route service logs through the telemetry sink]] | BACKLOG | | | Initial task for: Sync every service's logs to the telemetry store |
+
+* Decisions
+
+* Out of scope
+
+-

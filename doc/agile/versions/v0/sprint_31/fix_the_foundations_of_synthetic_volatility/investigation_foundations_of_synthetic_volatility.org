@@ -1,0 +1,170 @@
+:PROPERTIES:
+:ID: 3A666BBF-F6E6-4002-8F14-853F93EE1E15
+:END:
+#+title: Investigation: Foundations of synthetic volatility and the bridge from physical to risk-neutral
+#+description: How the generator and the derived sources produce volatility today, where the physical measure becomes the risk-neutral one, and what the foundations need before a premium model can be added.
+#+type: investigation
+#+level: s1
+#+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into how the generator and the derived sources produce volatility, and where the physical measure becomes the risk-neutral one.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The volatility story
+[[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]]
+reached its task
+[[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived volatility]],
+which plans Duan's (1995) local risk-neutral valuation. Reading the engine showed that the
+plan cannot run as written. Duan's device changes a variance only through GARCH feedback, and the
+derived engine measures a sample variance over a window and fits no GARCH. Asking how else to cross
+from the physical measure P to the risk-neutral measure Q led to a wider question. Is the generator
+built so that a crossing can be added once, for every asset class, and keep the generated market
+consistent? This record answers that question. It was written on 2026-12-09, and it describes the
+tree at that date.
+
+* Methodology
+
+Read-only. The sources were the knowledge pages
+[[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
+(sections "P-to-Q measure bridge", "Option vol surfaces" and "Swaption vol surfaces"),
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]] and
+[[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and Q (risk-neutral)]];
+the headers of =projects/ores.synthetic/api/include/ores.synthetic.api/feeds/= and of
+=projects/ores.analytics/quant/include/ores.analytics.quant/{domain,math,service/processes}/=;
+the seed =projects/ores.sql/populate/synthetic/synthetic_feeds_latent_populate.sql=; and one query
+against a database recreated from main on 2026-12-09, counting every tenant's live series, kept in
+=evidence/volatility_series_by_kind_and_measure.sql=.
+
+* Paths taken
+
+** The planned crossing does not fit the engine
+
+The task's plan follows the method page: one scalar λ per class, applied by Duan's local
+risk-neutral valuation. Duan's λ enters the GARCH recursion, so a model without GARCH dynamics has
+nothing for λ to act on. The derived engine has a scaling knob instead, =level_multiplier=, in
+=measurement_settings= (=volatility_measurement.hpp=) and again in =fx_derivation_settings=
+(=fx_vol_derivation.hpp=). Its comment says it stands for the volatility risk premium. Nothing sets
+it, and it defaults to one.
+
+A first proposal replaced the knob with λ as a log variance ratio, σ_Q = σ_P · exp(λ/2), the units
+Carr and Wu (2009) measure the premium in. It was set aside because it moves only the level. The
+premium is not spread evenly across strikes. Bakshi, Kapadia and Madan (2003) find the risk-neutral
+skew of equity indices steeper than the physical one, and Brunnermeier, Nagel and Pedersen (2008)
+link FX risk reversals to the crash risk of carry currencies. A level scale cannot reproduce either.
+
+** The bridge is a pricing kernel, and the published kernels differ in what they need
+
+The literature treats the crossing as a pricing kernel: the Q density is the P density reweighted
+and normalised, and the kernel's shape decides where the premium goes. Five candidates were
+compared, with the identity as the neutral case.
+
+| Model                                          | Parameters | Moves                              | Needs                      |
+|------------------------------------------------+------------+------------------------------------+----------------------------|
+| Variance ratio                                 | 1          | level                              | a physical law             |
+| Esscher (Gerber and Shiu 1994)                 | 1          | mostly the mean, which the forward fixes | a physical law       |
+| Power utility (Bliss and Panigirtzoglou 2004)  | 1          | level and skew together            | a physical law             |
+| Duan (1995); Heston and Nandi (2000)           | 1          | level and skew, through leverage   | a GARCH state              |
+| Christoffersen, Heston and Jacobs (2013)       | 2          | level and skew, separately         | a GARCH state              |
+
+The citations were not reread for this record. They are to be verified before any page cites them.
+
+** The derived quotes are a physical grid used as a risk-neutral one
+
+The derived sources measure realised volatility, skew and kurtosis from fixing histories and
+project them to each expiry. The result has the coordinates of a volatility surface, but it states
+what an option is worth on average under real-world probabilities, not what it costs. It is then
+used as Q in two places: parties fit and publish surfaces from it, and ORE prices from those. With
+the knob at one, the crossing assumes a premium of zero, and nothing on the values says so.
+
+** The labels claim a crossing that did not happen
+
+The measure task stamped the derived kinds =physical= in code (=vol_derivation_kind.cpp=). The
+database disagrees. Every live volatility series is stamped =risk_neutral=, the derived ones
+included, because the seeds and the classification rule stamp every volatility series so.
+
+| Derivation kind            | Measure      | Provider  | Series |
+|----------------------------+--------------+-----------+--------|
+| FX_VOL_DERIVATION          | risk_neutral | orestudio | 35     |
+| FX_VOL_SURFACE_CALIBRATION | risk_neutral | ore       | 107    |
+| FX_VOL_SURFACE_CALIBRATION | risk_neutral | orestudio | 18     |
+| IR_VOL_DERIVATION          | risk_neutral | orestudio | 1      |
+| IR_VOL_SURFACE_CALIBRATION | risk_neutral | orestudio | 14     |
+| OBSERVED                   | risk_neutral | five providers | 680 |
+
+** The generator, read for where a bridge could plug in
+
+- *There is no latent swaption surface.* The feeds are FX spot, rate curves, index fixings, the
+  SSVI FX surface, and the two derived sources. Swaption quotes come only from the derived IR
+  source, once a day, from one provider. The GMM and SABR cube the approach page describes is not
+  built.
+- *The FX latent surface does not start from the derived quotes.* The approach page says it does.
+  The seed starts every expiry at the volatility of the main component of the spot's mixture, and
+  the skew and the curvature at the models' defaults. That ignores the mixture's other components
+  and the GARCH, and gives a flat term structure.
+- *The surface's volatility and the spot's volatility are two numbers.* The spot's GJR-GARCH,
+  whose parameters are estimated from five years of public fixings, sets the size of the spot's
+  moves. The surface's ATM variance follows its own CIR processes. One correlation matrix joins
+  their shocks through the latent market. Nothing joins their levels, so a calm simulated spot can
+  sit under a stressed surface.
+- *The market board does not carry a volatility state.* It holds curves, spots and index rates
+  (=market_member_kind=). =gjr_garch_variance_process::daily_variance()= exposes the spot's
+  variance, and nothing publishes it.
+- *One link exists already.* The derived IR source takes its mean reversion from the generated
+  curve's process (=derived_ir_readers::model=), so the swaption projection follows the generated
+  rate model.
+- *=mixture_tilt= is not a kernel.* It fattens the spot mixture's tails for stress scenarios, in
+  P, at fixed variance.
+
+* Conclusions
+
+1. The P to Q crossing is not missing from one place. It is missing from two, the derived sources
+   and the FX latent surface, and they cross by different routes. A bridge added to the engine
+   alone would leave the generator's surface uncrossed.
+2. The foundations are not uniform across asset classes. FX has a latent surface, swaptions and
+   caps do not, and the one latent surface is seeded from a fragment of its underlying's law.
+3. A latent surface should start from the generated underlying's own physical law, not from the
+   derived quotes. The surface is struck against the generated spot, so it must price the
+   volatility the generated spot has. The derived quotes describe the real pair. They stay a
+   provider of their own and become a check on the fit: both are estimated from the same public
+   fixings, so a large gap between them shows a bad fit.
+4. The board's rule is sound. It holds the values one feed needs from another to stay consistent,
+   and no prices, history or lineage. Under that rule it should carry each underlying's physical
+   volatility state. Surfaces belong on it only when FX crosses need their legs' surfaces. A premium
+   configuration does not belong on it, because it is fixed for a run.
+5. No single premium model is right. The models differ in what they move and in what they need, so
+   the choice must be a stated configuration, and each value must name it.
+
+* Recommendations
+
+- Fix the foundations first, in
+  [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]].
+  Correct the documented foundations to these conclusions, then align the code with them by one
+  latent surface pattern that FX, swaptions and caps all implement: an underlying, its physical
+  law, state processes, a smile parameterisation, a correlation with the underlying, and
+  contributors. No asset class takes a path of its own.
+- Then add the bridge, as a closed set of premium models between a physical law and a risk-neutral
+  one, chosen by configuration per asset class, and applied by every latent surface and every
+  derived source alike.
+- Two existing items overlap this work and should be reconciled with the two stories: the empty
+  story [[id:018E6E3E-006A-433C-A154-4C80209C59E9][Simulate a latent interest rate volatility surface]],
+  and, in the volatility story, the tasks
+  [[id:9756E44E-AC5F-4BC7-AA3A-C4C05DFDBF9B][Simulate the interest rate volatility cube and its vendor views]],
+  [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived volatility]] and
+  [[id:AE7E2E1C-0827-4772-8091-E5E1319E4EFF][Pin the measure in the derivation's tests]].
+
+* See also
+
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
+- [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]]
+- [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and Q (risk-neutral)]]
+- [[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]]
+- [[id:675E89FC-B5AA-4250-8B86-78062F0F22BC][Forwards for synthetic volatility surfaces]]
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]
+- [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]
+- [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]]
+- [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH volatility models]]

@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: F4D24296-3644-4A63-B012-299AE82969BD
+:END:
+#+title: Task: Correct the documented foundations of synthetic volatility
+#+description: Bring the pages that own synthetic volatility into line with the investigation: how a latent surface starts, what the board carries, what the derived sources are for, and the one pattern every asset class follows.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The pages that own synthetic volatility state the foundations the investigation concluded, so the code tasks that follow align the code with a written design rather than with one another. Where a page describes a design the code does not have, it says so, or it states the design the story will build.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- The approach page no longer says the FX latent surface starts from the derived quotes; it states that a latent surface starts from its generated underlying's physical law.
+- The approach page no longer presents the GMM and SABR swaption cube as the system; it states the latent surface pattern swaptions and caps will follow.
+- One page states the latent surface pattern every asset class implements: the underlying, its physical law, the state processes, the smile parameterisation, the correlation with the underlying and the contributors.
+- The market board's page states what the board carries under its rule, including an underlying's volatility state.
+- The derived sources are described as a provider and as a check on the generator's fit, not as the latent surface's starting state.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -106,6 +106,8 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] | DONE | 2026-12-09 | 2026-12-09 | One task per snag a review of the latent market health and the tenant's published surfaces found: plots, a short housekept history, filters and paging, and the current party's surfaces. |
 | [[id:BC2D795D-73A0-4E66-A242-96473B59FBCA][Record the latent market as time series]] | BACKLOG | | | Record every latent value and every grade as narrow time series that the health screen and the history both read and housekeeping bounds, in place of the JSON store and the watch's memory. |
 | [[id:037914DE-18AC-45AE-98DB-FB09A1F9F404][Value a trade with the party's fixing in force]] | BACKLOG | | | The valuation export writes the published fixing of each day, even where the party has approved an override or stated the day itself. A trade must be valued with the fixing the party uses. |
+| [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] | BACKLOG | | | Make every asset class generate its volatility surface by one pattern: a latent surface anchored to the generated underlying's own physical law, moving with it, and observed by contributors. |
+| [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]] | BACKLOG | | | Carry every physical volatility law to a risk-neutral one through a stated premium model, chosen by configuration per asset class. |
 
 * Achievements
 

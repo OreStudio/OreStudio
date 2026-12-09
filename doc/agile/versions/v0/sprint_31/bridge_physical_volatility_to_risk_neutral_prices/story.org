@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID: 6138245B-30D1-4A28-9ED2-1D6D75490835
+:END:
+#+title: Story: Bridge physical volatility to risk-neutral prices
+#+description: Carry every physical volatility law to a risk-neutral one through a stated premium model, chosen by configuration per asset class, so the generated surfaces carry a realistic volatility risk premium in their level and their wings.
+#+type: story
+#+level: s2
+#+filetags: :synthetic:volatility:marketdata:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A user who prices an option on the synthetic market pays for volatility the way a real market charges for it: above the volatility the underlying goes on to realise, and more in the wings than at the money. Every risk-neutral volatility the platform generates or derives comes from a physical law through one stated premium model, chosen by configuration per asset class, and names that model on its values.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+- One bridge carries a physical law to a risk-neutral one, and every latent surface and every derived source crosses through it.
+- The premium models are a closed set that a configuration chooses from per asset class, with an identity model that changes nothing.
+- A configuration that names a model whose input the run lacks is refused when the run is built.
+- Every risk-neutral value names the model, its parameters and the configuration version it came from.
+- The bridge refuses a result with calendar or butterfly arbitrage.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+|      |       |       |     |             |
+
+* Decisions
+
+The starting point is [[id:3A666BBF-F6E6-4002-8F14-853F93EE1E15][Investigation: Foundations of synthetic volatility and the bridge from physical to risk-neutral]]. Tasks are to be broken out later. The analysis behind the story:
+
+- *The bridge is a pricing kernel.* The risk-neutral law is the physical law reweighted and normalised. The kernel's shape decides whether the premium lifts the level, the wings or the skew.
+- *No model is right.* The candidates are the identity, a variance ratio (level only), an exponential-quadratic kernel (level and wings), power utility (Bliss and Panigirtzoglou 2004; level and skew together), Duan (1995) with the Heston and Nandi (2000) closed form, and Christoffersen, Heston and Jacobs (2013). The last two need a GARCH state; the others need only a law. The citations are to be verified before a page cites them.
+- *The shapes.* A physical law holds a horizon's variance, skewness and excess kurtosis, and may carry a GARCH state. A risk-neutral law has the same shape plus the stamp of the model that made it.
+- *One configuration per run.* A versioned entity holds, per asset class and optionally per currency or pair, the model, its parameters and the source the values were taken from. It is fixed for a run, so it sits beside the feed configuration and not on the market board.
+- *Providers differ by observation, not by premium.* Contributors keep their own noise and bias; no provider gets a kernel of its own.
+- *Later.* A premium that varies over time, as a slow state process, and a rate volatility process so the GARCH models can serve swaptions.
+
+* Out of scope
+
+- The foundations the bridge plugs into: the latent surface pattern, the volatility state on the board, and the swaption and cap surfaces. Those are [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]].

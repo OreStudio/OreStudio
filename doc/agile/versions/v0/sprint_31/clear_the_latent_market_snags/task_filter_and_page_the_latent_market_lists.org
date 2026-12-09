@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/filter-and-page-the-latent-market-lists
+#+pr: 5588
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -20,28 +20,29 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The latent objects of the health tab and the lanes of the feeds tab narrow by the same filters, held in the address: asset class and a part of a name for both, and kind and grade for the latent objects. Both lists show a page at a time with the pager every list draws.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- The health tab of the simulated market narrows its latent objects by asset class, kind, grade and a part of a name, and says so when nothing matches.
+- The feeds tab narrows its lanes by asset class and a part of a name, with the same controls.
+- The filters live in the address, so a link carries them.
+- Each list shows fifteen rows a page, with the shared pager and its page sizes, once it holds more.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Both lists hold their rows whole: the latent market comes in one answer and the raster in another. So the filters and the pages run in the browser, with =usePaging= and =Pager=, the pair the record screens use for a list in hand. One module, =narrowing.tsx=, owns the filters, their address parameters, the bar that draws them and the pager, so the two tabs cannot drift apart. The bar uses the segmented choices and the micro labels the market tabs already use. The class toggle of the feeds tab, which hid classes one at a time, gives way to the same single choice the health tab has; the string it used goes with it. A latent object's asset class follows from its kind.
 
 * Measurements
 
@@ -55,7 +56,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web tests | 3293 passed | =npx vitest run= in =projects/ores.web/packages/web= | 7e7da204b3 |
 
 * Notes
 
@@ -74,12 +75,21 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5588][#5588]] | [web] Filter and page the latent market lists |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The page does not go back to the first when a filter changes | narrowing.tsx | Accept | usePagedRows takes the values the list narrows by; a change of any moves to the first page. The feeds pass the law and process filters too. |
+| 2 | The comment says a link carries the page | narrowing.tsx | Accept | The comment says the page and its size are not in the address. |
+| 3 | A kind missing from the class map drops out silently | LatentHealthView.tsx | Accept | The map is a Record of LatentKind, so the compiler refuses a kind with no class. |
+| 4 | The stopped count covers the page only | FeedsView.tsx | Accept | The count is over every feed the filters keep. |
+| 5 | An unknown filter value shows no rows | narrowing.tsx | Decline | The notice says nothing matches, and with fix 6 the choice is drawn so it can be cleared. |
+| 6 | A set filter with one option has no control to clear it | narrowing.tsx | Accept | A choice is drawn when the address sets it, whatever its options. Test added. |
+| 7 | No test of the feeds pages or of the bar writing the address | market.test.tsx | Accept in part | Feed paging test added. The suite renders to static markup with no DOM, so a click, and the page reset, are not testable here. |
+| 8 | The paged return type is an intersection | narrowing.tsx | Decline | It extends the return of usePaging, which Pager.tsx owns inline; naming it belongs in a change to Pager.tsx. |
 
 * Result
+
+The health and feeds tabs of the simulated market narrow by the same filters, held in the address, and page their rows with the shared pager.

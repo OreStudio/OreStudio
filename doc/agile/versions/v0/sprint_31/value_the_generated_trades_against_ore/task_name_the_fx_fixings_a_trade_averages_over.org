@@ -26,11 +26,11 @@ Every FX fixing a generated trade names reaches the run as a requirement, so rea
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -60,6 +60,9 @@ task and name that file in the Command column.
 | FxAverageForwards failing on a WM/R fixing | 65 of 68 | =evidence/inv14.sql= | 298db841cf |
 | FX series in the run fixings file | 0 | awk over job =320a4f49= (=run/wrappers/node_4/jobs/320a4f49-1858-4dbc-a5f2-74ccb10edc52/Input=) | 298db841cf |
 | WM/R series the trades name, held by the system tenant | 5 of 5, 520 fixings each | =evidence/inv10.sql= | 298db841cf |
+| FxAverageForwards failing after the fix, over 27 re-run reports | 0 of 68 | =evidence/inv28.sql= | eb3f8abe56 |
+| Other IR and FX types failing after the fix, over the same runs | FRA 0, Swap 55, CapFloor 90, Swaption 90, XCCY 75 | =evidence/inv28.sql= | eb3f8abe56 |
+| References pgTAP test | 7 of 7 pass; tests 6 and 7 fail with the asian forward column removed | =run_tests.sh trading_market_references_test.sql= | eb3f8abe56 |
 
 * Notes
 
@@ -133,3 +136,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=ores_trading_market_reference_columns_fn= now names the column list, and the
+references function reads it. The list gained 18 columns: every FX index
+column, the second floating index and the indexings of a swap leg, the rate
+digital option's index, a bond repo's and a bond TRS's funding index, and the
+equity barrier fixing index. A pgTAP test compares the list with every text
+column of a trade table whose name holds =index=, with three named exceptions
+that hold no address and the bond issue tables, which are keyed by issue.
+
+On a fresh Acme provisioning, the 27 reports that hold IR or FX trades were
+re-run once the curves were published. No FxAverageForward fails, against 65 of
+68 before. The other types fail as before (=evidence/inv28.sql=), except 4 more
+CrossCurrencySwaps that miss a EURIBOR index curve this provisioning did not
+publish. That is a timing gap in provisioning, not this change, and it is
+captured as [[id:DB92D616-7268-41EC-B28A-99A6B40E0CE7][party curves publish before their vendor quotes exist]].
+

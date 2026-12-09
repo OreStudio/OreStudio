@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: DB92D616-7268-41EC-B28A-99A6B40E0CE7
+:END:
+#+title: On the provisioning of 2026-12-09 14:00 on clever_dijkstra, …
+#+description: On the provisioning of 2026-12-09 14:00 on clever_dijkstra, publish_party_curves completed with 42 warnings. Acme Corporation Plc (ACMCOR) published no curve at all: each failed with no series of ice or bloomberg or tradeweb for an ir_swap quote, because the synthetic vendor feeds had not yet produced those series. publish_system_curves deferred 38 curves the same way (no quote for a pillar). The same step on the provisioning of the morning published curves in 20 currencies for ACMCOR, so the outcome depends on timing. Nothing retries a deferred or failed party curve afterwards, so the tenant keeps the gap: 4 CrossCurrencySwaps failed for a missing EUR-EURIBOR index curve that a complete provisioning publishes. Provisioning should wait for the quotes a blueprint needs, or retry the publish when they arrive, and the run should name the unpublished curve as its cause.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

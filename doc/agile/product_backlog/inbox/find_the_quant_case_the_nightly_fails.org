@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 657C7776-A6E4-4AEA-ACF8-8F01029459F8
+:END:
+#+title: ores.analytics.quant.tests failed one case of 908 on the 202…
+#+description: ores.analytics.quant.tests failed one case of 908 on the 2026-12-09 nightly (linux-clang-debug, revision 1eb910), with 1 of 304863 assertions failing. The CDash capture holds 68800 characters and none of them is the failing assertion: there is no FAILED line and no 'with expansion', only the per-case timings and the summary, so the case cannot be named from CDash and the capture is truncated. Run locally against the binary built on 2026-12-08 with the RNG seed CDash prints (684471480), the suite passes: 2282446 assertions in 835 cases. The 73-case gap between 835 and 908 means the failing case is newer than that binary. Naming it needs the current tree built, which is five to ten hours on this machine; alternatively raise the CDash output capture so the assertion survives. Filed rather than guessed.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

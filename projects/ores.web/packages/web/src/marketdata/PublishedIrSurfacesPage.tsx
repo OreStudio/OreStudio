@@ -138,24 +138,19 @@ export function sourceOf(
 ): ListSource<WithHealth<PublishedIrSurface>> {
     return {
         key: 'published-ir-surfaces',
-        read: (page) =>
-            readWithHealth(
-                'ir_vol_surface',
-                page,
-                partyIdOf(page.filters) ?? '',
-                t,
-                async (publishIds) => {
-                    const partyId = partyIdOf(page.filters) ?? '';
-                    const answer = await api.publishedIrSurfaces({
-                        ...(partyId === '' ? {} : { partyId }),
-                        offset: page.offset,
-                        limit: page.limit,
-                        search: page.search,
-                        ...(publishIds === undefined ? {} : { publishIds }),
-                    });
-                    return { rows: answer.surfaces, total: answer.total };
-                },
-            ),
+        read: (page) => {
+            const partyId = partyIdOf(page.filters) ?? '';
+            return readWithHealth('ir_vol_surface', page, partyId, t, async (publishIds) => {
+                const answer = await api.publishedIrSurfaces({
+                    ...(partyId === '' ? {} : { partyId }),
+                    offset: page.offset,
+                    limit: page.limit,
+                    search: page.search,
+                    ...(publishIds === undefined ? {} : { publishIds }),
+                });
+                return { rows: answer.surfaces, total: answer.total };
+            });
+        },
         search: true,
         sortable: [],
         filters: [...(partyFilter === undefined ? [] : [partyFilter]), healthFilterOf(t)],

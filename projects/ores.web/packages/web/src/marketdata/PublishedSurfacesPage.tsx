@@ -139,24 +139,19 @@ export function sourceOf(
 ): ListSource<WithHealth<PublishedSurface>> {
     return {
         key: 'published-surfaces',
-        read: (page) =>
-            readWithHealth(
-                'fx_vol_surface',
-                page,
-                partyIdOf(page.filters) ?? '',
-                t,
-                async (publishIds) => {
-                    const partyId = partyIdOf(page.filters) ?? '';
-                    const answer = await api.publishedSurfaces({
-                        ...(partyId === '' ? {} : { partyId }),
-                        offset: page.offset,
-                        limit: page.limit,
-                        search: page.search,
-                        ...(publishIds === undefined ? {} : { publishIds }),
-                    });
-                    return { rows: answer.surfaces, total: answer.total };
-                },
-            ),
+        read: (page) => {
+            const partyId = partyIdOf(page.filters) ?? '';
+            return readWithHealth('fx_vol_surface', page, partyId, t, async (publishIds) => {
+                const answer = await api.publishedSurfaces({
+                    ...(partyId === '' ? {} : { partyId }),
+                    offset: page.offset,
+                    limit: page.limit,
+                    search: page.search,
+                    ...(publishIds === undefined ? {} : { publishIds }),
+                });
+                return { rows: answer.surfaces, total: answer.total };
+            });
+        },
         search: true,
         sortable: [],
         filters: [...(partyFilter === undefined ? [] : [partyFilter]), healthFilterOf(t)],

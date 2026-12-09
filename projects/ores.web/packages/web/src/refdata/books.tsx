@@ -392,6 +392,7 @@ function BookBody({ row }: { readonly row: RecordRow }): ReactNode {
                 </div>
             )}
             {tab === 'productTypes' && <BookProductTypesTab id={id} />}
+            {/* The server keys the history of a book by its name, which never changes. */}
             {tab === 'history' && <RecordTimeline entityType={BOOK_ENTITY} entityId={name} />}
         </div>
     );

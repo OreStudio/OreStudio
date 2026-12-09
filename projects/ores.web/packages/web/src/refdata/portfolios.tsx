@@ -276,8 +276,9 @@ interface TreeLine {
 /**
  * The lines of the tree, depth first: a portfolio, then the portfolios under
  * it, then its books. A portfolio whose parent the session cannot read stands
- * at the root, so no portfolio is lost from the tree. A closed portfolio keeps
- * its own line and hides what is under it.
+ * at the root. Portfolios that name each other as parent have no root, so the
+ * first of them by name stands at the root too. No portfolio is lost from the
+ * tree. A closed portfolio keeps its own line and hides what is under it.
  */
 export function treeLines(
     portfolios: readonly RecordRow[],
@@ -310,7 +311,21 @@ export function treeLines(
             lines.push({ kind: 'book', row: book, depth: depth + 1, branches: false });
         }
     };
-    for (const root of roots) walk(root, 0, new Set());
+    const reached = new Set<string>();
+    const reach = (row: RecordRow): void => {
+        const id = show(row['id']);
+        if (reached.has(id)) return;
+        reached.add(id);
+        for (const child of under(id)) reach(child);
+    };
+    for (const root of roots) reach(root);
+    const stranded: RecordRow[] = [];
+    for (const row of [...portfolios].sort(byName)) {
+        if (reached.has(show(row['id']))) continue;
+        stranded.push(row);
+        reach(row);
+    }
+    for (const root of [...roots, ...stranded]) walk(root, 0, new Set());
     return lines;
 }
 

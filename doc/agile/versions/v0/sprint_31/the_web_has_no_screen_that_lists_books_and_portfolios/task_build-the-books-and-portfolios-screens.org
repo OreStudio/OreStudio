@@ -242,6 +242,11 @@ via its "Verifies task" field.
 | 16 | PR 5551: say why trading gets no grant on the parts. | =service_registry.org= | Accept | The registry says that an operational authorisation names no part. |
 | 17 | PR 5551: move the starter to a source file. | =apply_starter.hpp= | Decline | The inbox's own handlers are headers of the same shape; the compile time was not measured as a cost. |
 | 18 | PR 5551: run the full test run. | gate | Accept in part | The owner asked for the applicable gates only. The suites of the components that raise a request were run. |
+| 19 | PR 5556: portfolios that name each other as parent disappear from the tree, against the comment. | review | Accept | The first of them by name now stands at the root, and what is under it follows. A test proves it. |
+| 20 | PR 5556: the page of a portfolio reads every portfolio to find its children. | review | Decline | The server has no read of portfolios by parent. The page already holds the whole list, because each row names its parent from it. |
+| 21 | PR 5556: the history of a book is keyed by its name; say so. | review | Accept | A comment states that the server keys the history by the name, and that the name never changes. |
+| 22 | PR 5556: a failed read of the books replaces the tree with an error. | review | Decline | A tree with no books would state that the portfolios hold nothing, which is false. The error is the honest answer. |
+| 23 | PR 5556: hide Change on the Product types tab until it is a proposal; Close all also closes leaves; the open state is not kept. | review | Decline | Slice 4 is the next change and makes that write a proposal. The other two change nothing a person sees. |
 
 * Result
 

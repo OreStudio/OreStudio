@@ -85,13 +85,18 @@ describe('the lines of the portfolio tree', () => {
         expect(drawn(lines)).toEqual(['portfolio Desk', '  book Spot']);
     });
 
-    it('end when two portfolios name each other as parent', () => {
+    it('keep two portfolios that name each other as parent, the first by name at the root', () => {
         const lines = treeLines(
             [portfolio('Root', null), portfolio('Left', 'Right'), portfolio('Right', 'Left')],
-            [],
+            [book('Spot', 'Right')],
             new Set(),
         );
 
-        expect(drawn(lines)).toEqual(['portfolio Root']);
+        expect(drawn(lines)).toEqual([
+            'portfolio Root',
+            'portfolio Left',
+            '  portfolio Right',
+            '    book Spot',
+        ]);
     });
 });

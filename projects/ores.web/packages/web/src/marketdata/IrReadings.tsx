@@ -338,9 +338,14 @@ const PICTURE_HEIGHT = 560;
 export function SurfaceReading({
     cube,
     level,
+    lead,
+    label,
 }: {
     readonly cube: IrCube;
     readonly level: number;
+    /** What the picture shows, when it is not an interest rate surface's level. */
+    readonly lead?: string;
+    readonly label?: string;
 }): ReactNode {
     const { t } = useTranslation();
     const turning = useTurning();
@@ -350,19 +355,24 @@ export function SurfaceReading({
     const ticks = ticksOf(cube, screen);
     return (
         <div className="space-y-3">
-            <p className="text-sm text-ink-muted">{t('marketdata.irSurfaces.surfaceLead')}</p>
+            <p className="text-sm text-ink-muted">
+                {lead ?? t('marketdata.irSurfaces.surfaceLead')}
+            </p>
             <div
                 {...turning.handlers}
                 tabIndex={0}
                 role="application"
-                aria-label={t('marketdata.irSurfaces.readings.surface')}
+                aria-label={label ?? t('marketdata.irSurfaces.readings.surface')}
                 className="cursor-grab touch-none rounded-md border border-line-subtle bg-surface p-2 focus-visible:outline focus-visible:outline-accent"
             >
                 <svg
                     viewBox={`0 0 ${PICTURE_WIDTH} ${PICTURE_HEIGHT}`}
                     className="w-full"
                     role="img"
-                    aria-label={`${t('marketdata.irSurfaces.readings.surface')}, level ${cube.levels[level] ?? ''}`}
+                    aria-label={
+                        label ??
+                        `${t('marketdata.irSurfaces.readings.surface')}, level ${cube.levels[level] ?? ''}`
+                    }
                 >
                     {edges.map((edge, index) => (
                         <line

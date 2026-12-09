@@ -92,6 +92,19 @@ describe('the published surface page', () => {
         expect(page).toContain('7.5500%');
     });
 
+    it('draws the surface a reader turns, and one smile for each expiry', () => {
+        const page = draw();
+        expect(page).toContain('The surface: expiry across, strike in depth, volatility up.');
+        expect(page).toContain('data-smile="1M"');
+        expect(page).toContain('role="application"');
+    });
+
+    it('draws no picture of a surface that holds no grid', () => {
+        const page = draw({ ...surface, grid: { expiries: [], strikes: [], points: [] } });
+        expect(page).not.toContain('data-smile');
+        expect(page).toContain('This surface holds no grid.');
+    });
+
     it('opens on the Dashboard, with the tabs of a produced object in the order of the map', () => {
         const page = draw(surface, 'dashboard');
         const order = ['Dashboard', 'Shape', 'Building it', 'Made from', 'Details'].map((title) =>

@@ -6668,6 +6668,9 @@ const pt: SourceCatalogue = {
             asOf: 'Data de mercado',
             publishedAt: 'Publicada',
             grid: 'A grelha',
+            surfacePicture:
+                'A superfície: o vencimento na horizontal, o strike em profundidade, a volatilidade na vertical.',
+            smiles: 'Uma linha por vencimento, através dos strikes, todas na mesma escala.',
             gridSummary: '{expiries} vencimentos e {strikes} strikes.',
             noGrid: 'Esta superfície não contém nenhuma grelha. Um ajustamento que nada ajustou não publica nada.',
             expiry: 'Vencimento',

@@ -205,9 +205,7 @@ describe('the fixings manager page', () => {
     });
 
     it('says a day has no platform value because the party subscribes to no source of it', () => {
-        const html = render([
-            fixing({ platform_value: '', platform_reason: 'not_subscribed' }),
-        ]);
+        const html = render([fixing({ platform_value: '', platform_reason: 'not_subscribed' })]);
 
         expect(html).toContain('no subscription to a source');
         expect(html).not.toContain('no day');

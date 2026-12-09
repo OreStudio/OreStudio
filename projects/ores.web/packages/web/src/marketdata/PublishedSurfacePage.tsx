@@ -29,6 +29,9 @@ import { Button, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
 import { CellSign, marksOf, marksOfRow } from './cellMarks.js';
+import { SurfaceReading } from './IrReadings.js';
+import { cubeOfGrid, type IrCube } from './irSurfacePlot.js';
+import { SmileChart } from './SmileChart.js';
 import {
     BUILDING_TAB,
     BuildingTab,
@@ -64,6 +67,25 @@ export function gridOf(
             );
             return found === undefined ? undefined : found.volatility;
         }),
+    );
+}
+
+/** The surface as a picture a reader turns, and its smiles on one scale. */
+function SurfacePictures({ cube }: { readonly cube: IrCube }): ReactNode {
+    const { t } = useTranslation();
+    return (
+        <div className="space-y-6">
+            <SurfaceReading
+                cube={cube}
+                level={0}
+                lead={t('marketdata.surfaces.surfacePicture')}
+                label={t('marketdata.surfaces.surfacePicture')}
+            />
+            <div className="space-y-2">
+                <p className="text-sm text-ink-muted">{t('marketdata.surfaces.smiles')}</p>
+                <SmileChart sets={[{ cube }]} label={t('marketdata.surfaces.smiles')} />
+            </div>
+        </div>
     );
 }
 
@@ -288,6 +310,11 @@ export function PublishedSurfacePage(): ReactNode {
                     {found.grid.expiries.length === 0 || found.grid.strikes.length === 0 ? (
                         <p className="text-sm text-ink-muted">{t('marketdata.surfaces.noGrid')}</p>
                     ) : (
+                        <SurfacePictures
+                            cube={cubeOfGrid(found.grid.expiries, found.grid.strikes, grid)}
+                        />
+                    )}
+                    {found.grid.expiries.length > 0 && found.grid.strikes.length > 0 && (
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead className="text-left text-xs text-ink-faint">

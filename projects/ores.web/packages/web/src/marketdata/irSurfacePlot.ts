@@ -88,6 +88,26 @@ export function cubeOf(surface: PublishedIrSurfaceGrid): IrCube {
     };
 }
 
+/**
+ * A two-axis surface as a cube of one level: an FX surface of expiries by
+ * strikes, for one. A cell the grid lacks stays a hole.
+ */
+export function cubeOfGrid(
+    rows: readonly string[],
+    columns: readonly string[],
+    cells: readonly (readonly (number | undefined)[])[],
+): IrCube {
+    const values = cells.flat().filter((value): value is number => value !== undefined);
+    return {
+        expiries: rows,
+        terms: columns,
+        levels: [''],
+        at: (row, column, level) => (level === 0 ? cells[row]?.[column] : undefined),
+        min: values.length === 0 ? 0 : Math.min(...values),
+        max: values.length === 0 ? 0 : Math.max(...values),
+    };
+}
+
 /** Where a point of the box lands, and how deep it is. */
 export function project(x: number, y: number, z: number, view: View): Projected {
     const yaw = (view.yaw * Math.PI) / 180;

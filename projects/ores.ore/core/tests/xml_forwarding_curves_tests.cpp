@@ -222,6 +222,22 @@ TEST_CASE("an_fx_trade_brings_in_the_currencies_it_buys_and_sells", forwarding_c
           std::vector<std::string>{"ois:GBP=Yield/GBP/GBP1D", "ois:HKD=Yield/HKD/HKD-HONIA"});
 }
 
+TEST_CASE("a_curve_the_forwarding_step_built_is_discounted_on_without_a_second_copy",
+          forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    auto input = discounted_package();
+    const auto built = ores::ore::xml::name_discounting_curves(
+        input, discount_market_data, "<Currency>HKD</Currency>");
+    input["curveconfig.xml"] = built.at("curveconfig.xml");
+
+    const auto out = ores::ore::xml::name_discounting_curves(
+        input, discount_market_data, "<Currency>HKD</Currency>");
+
+    CHECK(curve_ids(out) == std::vector<std::string>{"HKD-HONIA"});
+    CHECK(discounted(out) ==
+          std::vector<std::string>{"ois:GBP=Yield/GBP/GBP1D", "ois:HKD=Yield/HKD/HKD-HONIA"});
+}
+
 TEST_CASE("a_currency_is_left_alone_when_no_overnight_curve_answers_it", forwarding_curves_tags) {
     auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
     const auto input = discounted_package();

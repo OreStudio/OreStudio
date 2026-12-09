@@ -138,6 +138,9 @@ std::string yield_curve_xml(const published_curve& c, std::string_view conventio
 
 /**
  * @brief The text between every open and close tag of a name, in order.
+ *
+ * A plain text scan: a tag that carries attributes, or a value padded with
+ * whitespace, is not matched. The portfolios the platform writes hold neither.
  */
 std::vector<std::string_view> tagged(std::string_view xml, std::string_view tag) {
     const auto open = std::format("<{}>", tag);
@@ -295,7 +298,6 @@ input_files name_forwarding_curves(const input_files& files,
     out[market_file] = domain::todays_market_projection::write(market);
     return out;
 }
-
 
 input_files name_discounting_curves(const input_files& files,
                                     std::string_view market_data,

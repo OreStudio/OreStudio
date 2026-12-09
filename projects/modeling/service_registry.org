@@ -362,6 +362,8 @@
 # tell the deciders. It writes one decision: the system's, when a policy closes
 # the request on the raise. Every decision of a person belongs to the inbox
 # service.
+# An operational authorisation names no part, so the service writes no part
+# row.
 - ores_inbox_approval_requests_
 - ores_inbox_approval_decisions_
 - ores_inbox_notifications_

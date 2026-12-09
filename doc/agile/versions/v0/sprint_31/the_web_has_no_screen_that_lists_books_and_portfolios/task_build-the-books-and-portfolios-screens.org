@@ -231,6 +231,12 @@ via its "Verifies task" field.
 | 10 | PR 5546: track the 403 of the Operations person on Requests. | =request_joins.cpp= | Accept | Cause found and fixed in this PR; both Operations people get 200. |
 | 11 | PR 5546: run the full test run before merge. | gate | Decline | The owner asked for the applicable gates only. The suites the change reaches ran on the formatted build. |
 | 12 | PR 5546: run the comment review over the new files. | new hand-written files | Accept | The comments follow the rules: above the code, no history, no end-of-line comment. |
+| 13 | PR 5551: confirm the retry picks up a request approved on the raise. | =inbox_approval_stalled_applies_fn_create.sql= | Accept | Confirmed by reading: the function selects every approved request whose kind names an apply workflow, whoever approved it. No change. |
+| 14 | PR 5551: the starter reads the request and the kind again. | =apply_starter.hpp= | Decline | The engine settings raise answers only the request's id, so one call by id serves the four handlers. The read runs after the reply. |
+| 15 | PR 5551: add a test of the mode for the counterparty. | =service_counterparty_proposal_tests.cpp= | Accept | One case: raise, approved by the tenant's mode with no part, apply writes the three lines. |
+| 16 | PR 5551: say why trading gets no grant on the parts. | =service_registry.org= | Accept | The registry says that an operational authorisation names no part. |
+| 17 | PR 5551: move the starter to a source file. | =apply_starter.hpp= | Decline | The inbox's own handlers are headers of the same shape; the compile time was not measured as a cost. |
+| 18 | PR 5551: run the full test run. | gate | Accept in part | The owner asked for the applicable gates only. The suites of the components that raise a request were run. |
 
 * Result
 
@@ -328,9 +334,16 @@ Done:
 
 Not done:
 
-- The counterparty and the engine settings have no test of their own for the
-  mode. The lifecycle tests and the shared starter cover the rule; the book
-  and the portfolio are proved in unit tests and on the running environment.
+- The engine settings have no test of their own for the mode. The lifecycle
+  tests and the shared starter cover the rule; the book, the portfolio and
+  the counterparty are proved in unit tests, and the book and the portfolio
+  on the running environment.
+- Found, not fixed: the retry tests of =ores.inbox.core.tests= sweep every
+  tenant of the database they run on, with an engine that knows no run. On
+  the development database they move the approved requests of every tenant
+  to =apply_failed=. The changes of those requests were applied; only the
+  requests' state is wrong. The tests need a database or a tenant of their
+  own.
 - The cut take and the trading authorisation gain the grant; they were not
   driven with the mode set to auto approved.
 

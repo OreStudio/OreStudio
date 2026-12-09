@@ -734,10 +734,10 @@
     },
     {
       "name": "FR",
-      "expression": "France",
+      "expression": null,
       "source": "OREData/ored/utilities/calendarparser.cpp:181",
       "construction": "QuantExt::France()",
-      "quantext": "France"
+      "reason": "the QuantExt calendar differs in holidays from the platform calendar of the same code"
     },
     {
       "name": "FRA",
@@ -747,10 +747,10 @@
     },
     {
       "name": "FRF",
-      "expression": "France",
+      "expression": null,
       "source": "OREData/ored/utilities/calendarparser.cpp:286",
       "construction": "QuantExt::France()",
-      "quantext": "France"
+      "reason": "the QuantExt calendar differs in holidays from the platform calendar of the same code"
     },
     {
       "name": "Federal Reserve Bankwire System",

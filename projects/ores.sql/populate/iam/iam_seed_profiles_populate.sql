@@ -344,7 +344,10 @@ cross join (values
     -- the IBOR ladders Bloomberg leaves out, and a curve reads the quotes of its own party, so
     -- every entity takes both: without them its IBOR curves wait for series nobody delivered. The
     -- step's own provider is the one a party the row does not name takes, so a fifth entity lands
-    -- on Bloomberg without this row changing -- and on no IBOR quotes.
+    -- on Bloomberg without this row changing -- and on no IBOR quotes. Every entity books trades
+    -- that fix, and it reads a fixing only through a subscription to its publisher, so each one
+    -- subscribes to every fixing publisher. The fixings are the system party's, acquired once, so
+    -- the entities take no route to a publisher.
     ('acme_demo', 'subscribe_market_data', 60, '{"provider": "bloomberg", "source": "bloomberg-a", "parties": [
         {"party": "Acme Corporation Plc", "provider": "bloomberg", "source": "bloomberg-a"},
         {"party": "ACME Corporation UK plc", "provider": "demo", "source": "demo-a"},
@@ -368,6 +371,11 @@ cross join (values
         {"party": "ACME Corporation US Inc", "provider": "tradeweb", "source": "tradeweb-a"},
         {"party": "ACME Corporation HK Ltd", "provider": "ice", "source": "ice-a"},
         {"party": "ACME Corporation HK Ltd", "provider": "tradeweb", "source": "tradeweb-a"}
+    ], "fixing_subscribers": [
+        "Acme Corporation Plc",
+        "ACME Corporation UK plc",
+        "ACME Corporation US Inc",
+        "ACME Corporation HK Ltd"
     ]}'::jsonb),
     -- A curve is derived data, so each legal entity bootstraps its own funding curves from the
     -- quotes its subscriptions deliver, and publishes them under the run's auto-approval. The

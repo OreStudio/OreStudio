@@ -382,14 +382,29 @@ private:
         // wrong one fails before any party is subscribed.
         source_of(arguments.provider, arguments.source);
 
+        // A party named as a fixing subscriber takes every fixing publisher,
+        // with no route: it reads the fixings the system party acquires through
+        // its subscription.
+        const auto publishers = arguments.fixing_subscribers.empty() ?
+                                    std::set<std::string>{} :
+                                    fixing_publishers(
+                                        ores::database::service::tenant_context::with_system_tenant(ctx_));
+
         std::vector<std::string> subscribed;
         std::set<std::string> matched;
+        std::set<std::string> matched_fixing_subscribers;
         for (const auto& party :
              ores::refdata::repository::party_repository{}.read_latest(service_ctx)) {
             const auto id_text = boost::uuids::to_string(party.id);
             for (const auto& assignment : arguments.parties)
                 if (assignment.party == id_text || assignment.party == party.full_name)
                     matched.insert(assignment.party);
+            bool takes_fixings = false;
+            for (const auto& name : arguments.fixing_subscribers)
+                if (name == id_text || name == party.full_name) {
+                    matched_fixing_subscribers.insert(name);
+                    takes_fixings = true;
+                }
             const auto party_feeds =
                 ores::iam::workflow::feeds_of_party(arguments, id_text, party.full_name);
             // A subscription and a route name the party they belong to, so they
@@ -404,6 +419,12 @@ private:
                     named += (named.empty() ? "" : ", ") + feed.provider;
                 }
                 wf.record(party.full_name + ": subscribed to " + named);
+                if (takes_fixings) {
+                    for (const auto& publisher : publishers)
+                        ensure_subscription(party_ctx, party.id, publisher);
+                    wf.record(party.full_name + ": subscribed to " +
+                              std::to_string(publishers.size()) + " fixing publishers");
+                }
             }
             subscribed.push_back(id_text);
         }
@@ -412,6 +433,10 @@ private:
             if (!matched.contains(assignment.party))
                 throw std::runtime_error("The tenant holds no party the market data step names: '" +
                                          assignment.party + "'.");
+        for (const auto& name : arguments.fixing_subscribers)
+            if (!matched_fixing_subscribers.contains(name))
+                throw std::runtime_error("The tenant holds no party the market data step names: '" +
+                                         name + "'.");
 
         ORES_LOG_SEV(lg(), ores::logging::info) << "subscribe_market_data: " << subscribed.size()
                                                 << " part(y/ies) subscribed; completing the step";
@@ -422,24 +447,31 @@ private:
             provision_step_result{.kind = command.kind, .parties = subscribed}));
     }
 
-    /// Gives one party a subscription to a provider and a route to a source.
-    ///
-    /// Both rows are marketdata's own, so they are read and written where the
-    /// step stands, in a context scoped to the party: the service stamps the
-    /// party from that context, as it stamped it from the session before. A
-    /// subscription or a route the party already holds is left as it is, so the
-    /// step can run again.
-    static void subscribe_party(const ores::database::context& party_ctx,
-                                const boost::uuids::uuid& party_id,
-                                const std::string& provider,
-                                const boost::uuids::uuid& source_id) {
-        const auto party_text = boost::uuids::to_string(party_id);
-        boost::uuids::random_generator uuid_gen;
-        constexpr std::string_view commentary =
-            "Created by provisioning: the party takes the shared market data";
-        const ores::utility::domain::precondition any{
-            .kind = ores::utility::domain::precondition_kind::any};
+    /// The providers whose catalogue maps an instrument to a fixing index.
+    static std::set<std::string> fixing_publishers(const ores::database::context& ctx) {
+        std::set<boost::uuids::uuid> fixing_instruments;
+        for (const auto& m :
+             ores::marketdata::repository::market_data_mapping_repository{}.read_latest(ctx))
+            if (ores::marketdata::datum::oresmd_uri_codec::read_index(m.oresmd_uri))
+                fixing_instruments.insert(m.vendor_instrument_id);
+        std::set<std::string> out;
+        for (const auto& v :
+             ores::marketdata::repository::market_data_vendor_instrument_repository{}.read_latest(
+                 ctx))
+            if (fixing_instruments.contains(v.id))
+                out.insert(v.provider_code);
+        return out;
+    }
 
+    /// Gives one party a subscription to a provider, unless it already holds one.
+    ///
+    /// The row is marketdata's own, so it is read and written where the step
+    /// stands, in a context scoped to the party: the service stamps the party
+    /// from that context. A subscription the party already holds is left as it
+    /// is, so the step can run again.
+    static void ensure_subscription(const ores::database::context& party_ctx,
+                                    const boost::uuids::uuid& party_id,
+                                    const std::string& provider) {
         const auto subscriptions =
             ores::marketdata::repository::subscription_repository{}.read_latest(party_ctx);
         // The context of a parent party also sees the rows of its child parties,
@@ -448,23 +480,44 @@ private:
         const bool has_subscription = std::ranges::any_of(subscriptions, [&](const auto& s) {
             return s.party_id == party_id && s.provider_code == provider;
         });
-        if (!has_subscription) {
-            ores::marketdata::messaging::put_subscription_request put;
-            put.change.write.id = uuid_gen();
-            put.change.write.party_id = party_id;
-            put.change.write.provider_code = provider;
-            put.change.write.display = true;
-            put.change.write.non_display = true;
-            put.change.write.derived = true;
-            put.change.precondition = any;
-            put.intent.reason_code = "system.new_record";
-            put.intent.commentary = std::string(commentary);
-            const auto saved =
-                ores::marketdata::service::subscription_service{party_ctx}.put_subscription(put);
-            if (saved.result.outcome != ores::utility::domain::outcome::ok)
-                throw std::runtime_error("The subscription of party " + party_text + " to '" +
-                                         provider + "' was not saved: " + saved.result.message);
-        }
+        if (has_subscription)
+            return;
+
+        boost::uuids::random_generator uuid_gen;
+        ores::marketdata::messaging::put_subscription_request put;
+        put.change.write.id = uuid_gen();
+        put.change.write.party_id = party_id;
+        put.change.write.provider_code = provider;
+        put.change.write.display = true;
+        put.change.write.non_display = true;
+        put.change.write.derived = true;
+        put.change.precondition = {.kind = ores::utility::domain::precondition_kind::any};
+        put.intent.reason_code = "system.new_record";
+        put.intent.commentary = "Created by provisioning: the party takes the shared market data";
+        const auto saved =
+            ores::marketdata::service::subscription_service{party_ctx}.put_subscription(put);
+        if (saved.result.outcome != ores::utility::domain::outcome::ok)
+            throw std::runtime_error("The subscription of party " +
+                                     boost::uuids::to_string(party_id) + " to '" + provider +
+                                     "' was not saved: " + saved.result.message);
+    }
+
+    /// Gives one party a subscription to a provider and a route to a source.
+    ///
+    /// A route the party already holds is left as it is, so the step can run
+    /// again.
+    static void subscribe_party(const ores::database::context& party_ctx,
+                                const boost::uuids::uuid& party_id,
+                                const std::string& provider,
+                                const boost::uuids::uuid& source_id) {
+        ensure_subscription(party_ctx, party_id, provider);
+
+        const auto party_text = boost::uuids::to_string(party_id);
+        boost::uuids::random_generator uuid_gen;
+        constexpr std::string_view commentary =
+            "Created by provisioning: the party takes the shared market data";
+        const ores::utility::domain::precondition any{
+            .kind = ores::utility::domain::precondition_kind::any};
 
         // One route for each feed, because a route records that the party takes
         // that feed and nothing about the classes the feed serves.

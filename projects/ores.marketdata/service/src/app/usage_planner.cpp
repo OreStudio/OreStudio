@@ -75,22 +75,30 @@ auto usage_planner_key_of(const domain::demand_interval& i) {
 
 std::vector<subscription_state> subscription_states(const demand_catalogue& catalogue) {
     std::vector<subscription_state> out;
-    for (const auto& route : catalogue.routes) {
-        for (const auto& s : catalogue.subscriptions) {
-            if (s.tenant_id != route.tenant_id || s.party_id != route.party_id ||
-                s.provider_code != route.publisher_code)
+    for (const auto& s : catalogue.subscriptions) {
+        if (!(s.display || s.non_display || s.derived))
+            continue;
+        const auto state_of = [&s](const boost::uuids::uuid& feed_id) {
+            return subscription_state{s.tenant_id, s.party_id, s.provider_code,
+                                      feed_id,     s.display,  s.non_display, s.derived};
+        };
+        bool routed = false;
+        for (const auto& route : catalogue.routes) {
+            if (route.tenant_id != s.tenant_id || route.party_id != s.party_id ||
+                route.publisher_code != s.provider_code)
                 continue;
-            if (!(s.display || s.non_display || s.derived))
-                continue;
-            out.push_back({route.tenant_id,
-                           route.party_id,
-                           route.publisher_code,
-                           route.feed_id,
-                           s.display,
-                           s.non_display,
-                           s.derived});
-            break;
+            out.push_back(state_of(route.feed_id));
+            routed = true;
         }
+        if (routed)
+            continue;
+        // A party that reads a provider's stored values needs no route, and its
+        // subscription is priced on the card of the provider's default source.
+        const auto source = std::ranges::find_if(catalogue.feeds, [&s](const auto& f) {
+            return f.publisher_code == s.provider_code && f.is_default;
+        });
+        if (source != catalogue.feeds.end())
+            out.push_back(state_of(source->id));
     }
     return out;
 }

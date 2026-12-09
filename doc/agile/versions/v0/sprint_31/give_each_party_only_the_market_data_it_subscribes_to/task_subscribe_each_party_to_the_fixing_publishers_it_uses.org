@@ -8,12 +8,12 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/subscribe-each-party-to-the-fixing-publishers-it-uses
-#+pr:
+#+pr: 5568
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ Every party that holds trades which fix holds a subscription to each publisher o
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +41,14 @@ Every party that holds trades which fix holds a subscription to each publisher o
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A fixing publisher is a provider whose catalogue maps an instrument to a fixing
+index; the catalogue holds 36 (the 35 public publishers and ICE). The
+provisioning step gains a =fixing_subscribers= list, and each party it names
+subscribes to every fixing publisher with no route, so the ingest makes no copy
+for it. A subscription with no route records its interval on the provider's
+default source, so billing prices it. Every reference provider's source gets a
+card: priced for the four administrators that license their benchmarks (WMR,
+IBA, EMMI, CME), zero for the rest.
 
 * Measurements
 
@@ -76,12 +81,36 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5568][#5568]] | [marketdata,sql] Subscribe the Acme entities to every fixing publisher |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5568: a party named only as a fixing subscriber is skipped. | provisioning handler | Decline | =feeds_of_party= never returns an empty list: a party no entry names takes the step's own provider and source, so every party gets a context and its publisher subscriptions. |
+| 2 | PR #5568: the card insert relies on file order. | instruments populate | Accept in part | The order is explicit in =populate.sql=; the file now reports the reference sources with no card, which should be zero. |
+| 3 | PR #5568: the fixing cards lost two drivers. | instruments populate | Keep, stated | A publisher licenses use, not volume, so its card has no per_instrument or per_thousand_ticks component; the comment says so, as the rate card page does. |
+| 4 | PR #5568: say what a zero charge means. | instruments populate | Accept | The comment says zero means free, not unpriced. |
+| 5 | PR #5568: one subscription read per publisher. | provisioning handler | Decline | Provisioning runs once for a tenant; 144 reads cost nothing worth a second code path. |
+| 6 | PR #5568: double counting from one state per route. | usage planner | No change | =read_latest= returns one current row per subscription, and the interval key is party, provider and source, so a route yields one state. |
+| 7 | PR #5568: log a routeless subscription with no default source. | usage planner | Decline | The planner is a pure function with no logger; the test states the rule. |
 
 * Result
+
+Provisioning gives each Acme entity a subscription to the 36 fixing publishers
+and no route to them: 145 reference subscriptions across the four entities, the
+same 9 reference routes as before. Every source of a reference provider has a
+card; CME, EMMI, IBA and WMR price, the rest are zero. The usage recorder opened
+163 subscription intervals for Acme, the publisher subscriptions included.
+
+- =provision_step_arguments.hpp= reads =fixing_subscribers=; three tests cover
+  it.
+- =provisioning_step_handler.hpp= names the publishers from the catalogue's
+  fixing mappings and subscribes the named parties without a route.
+- =usage_planner.cpp= gives a subscription with no route a state on the
+  provider's default source; two tests cover it.
+- The cards are written at the end of
+  =marketdata_fixing_publishers_instruments_populate.sql=, after every catalogue.
+- The rate card page states how a subscription with no route is priced.
+
+Not checked: the subscriptions screen, which lists the rows read above.

@@ -32,6 +32,7 @@
 #include <boost/asio/this_coro.hpp>
 #include <boost/asio/use_awaitable.hpp>
 #include <boost/system/system_error.hpp>
+#include <algorithm>
 #include <chrono>
 #include <exception>
 #include <set>
@@ -40,6 +41,12 @@
 #include <utility>
 
 namespace ores::synthetic::service {
+
+/// Whether the history keeps an object: one the generator holds no sample of has nothing to keep.
+[[nodiscard]] inline bool
+latent_history_keeps(const ores::synthetic::messaging::latent_object& object) {
+    return object.health != "none";
+}
 
 /**
  * @brief The rows of the latent history at one instant, as one JSON array.
@@ -53,7 +60,7 @@ latent_history_rows(std::span<const ores::synthetic::messaging::latent_object> o
     using traits = ores::utility::codec::wire_traits<ores::synthetic::messaging::latent_object>;
     std::string out = "[";
     for (const auto& object : objects) {
-        if (object.health == "none")
+        if (!latent_history_keeps(object))
             continue;
         if (out.size() > 1)
             out += ',';
@@ -67,7 +74,8 @@ latent_history_rows(std::span<const ores::synthetic::messaging::latent_object> o
  * @brief Writes a sample of every latent object to the latent history, once an interval.
  *
  * The recorder reads what the latent watch already holds, so recording adds no work to a feed.
- * One statement writes the rows of an instant. A failed write is logged and the next interval
+ * One statement writes the rows of an instant, kept at its minute, so two writers in one minute
+ * keep one row for each object. A failed write is logged and the next interval
  * writes again: the watch grades whether or not the store accepts a row. The store is bounded
  * by the housekeeping sweep, under the policy the retained store catalogue derives for it.
  */
@@ -92,16 +100,16 @@ public:
         const std::set<std::string> running(names.begin(), names.end());
         const auto objects =
             latent_objects_of(generators_->latent()->readings(now, running), running, "", now);
-        std::size_t written = 0;
-        for (const auto& object : objects)
-            written += object.health == "none" ? 0 : 1;
+        const auto written =
+            static_cast<std::size_t>(std::ranges::count_if(objects, latent_history_keeps));
         if (written == 0)
             return 0;
         ores::database::query_builder::execute_parameterized_command(
             ctx_,
             "insert into ores_synthetic_latent_samples_tbl"
             " (sampled_at, object_name, kind, health, observed_at, latent_values, checks)"
-            " select $1::timestamptz, r.name, r.kind, r.health, r.observed_at,"
+            " select date_trunc('minute', $1::timestamptz), r.name, r.kind, r.health,"
+            " r.observed_at,"
             " coalesce(r.\"values\", '[]'::jsonb), coalesce(r.checks, '[]'::jsonb)"
             " from jsonb_to_recordset($2::jsonb) as r(name text, kind text, health text,"
             " observed_at timestamptz, \"values\" jsonb, checks jsonb)"

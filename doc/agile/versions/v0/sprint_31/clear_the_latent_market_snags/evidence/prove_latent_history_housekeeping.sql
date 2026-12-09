@@ -1,5 +1,9 @@
 -- Proves the housekeeping sweep bounds the latent history, and leaves the
 -- database as it found it: everything runs in one transaction that rolls back.
+-- The sweep applies every due policy, not only this one. Its two actions, a
+-- chunk drop and a row delete, are both transactional, so the rollback undoes
+-- what it did to every store; an object prefix is expired by another action,
+-- which the sweep does not run.
 --
 -- Run: ./compass.sh sql -- -At -f <this file>
 \set ON_ERROR_STOP on

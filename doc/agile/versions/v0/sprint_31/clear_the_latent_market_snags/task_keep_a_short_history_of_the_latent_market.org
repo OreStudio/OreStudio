@@ -89,9 +89,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
-
-* Result
+| 1 | The write blocks the executor that serves the handlers | latent_history_recorder.hpp | Decline | Every handler of the service runs its statements on that executor in the same way; one statement a minute adds nothing a request does not. |
+| 2 | The lifetime of the fleet the recorder points at | application.cpp | Decline | The fleet lives in the scope that runs the io_context, and the latent market handler captures it the same way. |
+| 3 | Two filters of the objects kept can drift apart | latent_history_recorder.hpp | Accept | One predicate, latent_history_keeps, serves the count and the rows. |
+| 4 | Storage, and a period longer than two days | — | Decline | Measured at about 420 MB. A chunk is dropped once wholly past the period and the sweep runs daily, so a row can live up to about three days and six hours; the comparison needs hours. |
+| 5 | Two writers would write two rows for an object | latent_history_recorder.hpp | Accept | The row is kept at the minute of the write, so the primary key holds one row for each object a minute. |
+| 6 | The timer drifts by the time of the write | latent_history_recorder.hpp | Accept | Answered by 5: the drift moves the write within its minute, never two into one. |
+| 7 | The proof runs every due policy | prove_latent_history_housekeeping.sql | Accept | The script states that both actions of the sweep are transactional, so the rollback undoes all of them. |
+| 8 | No database test of the write | latent_history_recorder_tests.cpp | Decline | The generated codec's round trip tests pin the field names the statement reads, and the live run wrote rows through it; a database test is left for a story on service database tests. |
+| 9 | Without TimescaleDB the sweep drops nothing | — | Decline | The sweep records the run as skipped with the reason, like the store samples table, the other chunked store. |
 
 * Result
 

@@ -8,7 +8,7 @@
 #+filetags: :trading:schedule:performance:database:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/write-the-generated-dates-of-a-run-as-a-set
-#+pr:
+#+pr: 5552
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -125,7 +125,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5552][#5552]] | [trading] Write the generated dates of a run as a set |
 
 * Review
 

@@ -19,6 +19,7 @@
  */
 #include "../src/feed_graph.hpp"
 #include "../src/feed_node_journal.hpp"
+#include "../src/source_control.hpp"
 #include "ores.synthetic.api/feeds/fx_spot_feed.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_feed.hpp"
@@ -447,4 +448,39 @@ TEST_CASE("the derived FX source says that the graph lists none of its inputs", 
     CHECK(source.inputs.empty());
     CHECK(node_named(g, "derived-fx-vol").state == "running");
     CHECK(node_named(g, "derived-fx-vol").reason.starts_with("It reads the daily levels"));
+}
+
+TEST_CASE("the latent nodes are the spots, the curves and the surfaces, each with its state",
+          "[feed_graph]") {
+    using ores::synthetic::service::latent_nodes_of;
+    auto expected_curve = upstream(curve_kind, usd);
+    expected_curve.row.candidate.enabled = true;
+    expected_curve.row.candidate.auto_start = true;
+    expected_curve.container_found = true;
+    expected_curve.container_enabled = true;
+    auto index = upstream(curve_kind, "synthetic.cme.ir.yield_curve.sofr.usd.1m");
+    index.row.candidate.derived = {.curve_code = usd};
+    const std::vector<feed_start_target> targets{
+        upstream(spot_kind, spot), upstream(curve_kind, aud), expected_curve, surface(), index};
+    auto g = build_feed_graph(targets, {{.name = "bloomberg-a", .provider_code = "bloomberg"}});
+    derive_states(g, {spot});
+
+    const auto nodes = latent_nodes_of(targets, g);
+    REQUIRE(nodes.size() == 4);
+    CHECK(nodes[0].name == spot);
+    CHECK(nodes[0].kind == "fx_spot");
+    CHECK(nodes[0].state == "stopped");
+    CHECK_FALSE(nodes[0].reason.empty());
+    CHECK(nodes[1].name == aud);
+    CHECK(nodes[1].kind == "ir_curve");
+    CHECK(nodes[1].state == "running");
+    CHECK_FALSE(nodes[1].expected);
+    CHECK(nodes[2].name == usd);
+    CHECK(nodes[2].expected);
+    CHECK(nodes[3].name == latent);
+    CHECK(nodes[3].kind == "fx_vol_surface");
+    CHECK(nodes[3].state == "starved");
+
+    const std::vector<feed_start_target> one_more{upstream(spot_kind, "not.in.the.graph")};
+    CHECK(latent_nodes_of(one_more, g).empty());
 }

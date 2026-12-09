@@ -307,6 +307,61 @@ TEST_CASE("a_deployment_that_does_not_enforce_approvals_closes_every_kind", "[ap
           std::string::npos);
 }
 
+TEST_CASE("a_deployment_that_does_not_enforce_approvals_closes_a_request_that_names_parts",
+          "[approval][auto]") {
+    ores::testing::scoped_database_helper h;
+    const auto asker = seed_account(h);
+    approvals_mode mode(h, "auto_approved");
+    approval_lifecycle lifecycle(acting(h));
+
+    const auto seeded = lifecycle.kind("iam.role_grant");
+    REQUIRE(seeded);
+    const auto raised =
+        lifecycle.raise(*seeded, "Open a book", asker.id, {"controller", "finance"});
+
+    CHECK(raised.state_code == "approved");
+    CHECK(raised.auto_approval_code == "tenant");
+    const auto id = boost::uuids::to_string(raised.id);
+    CHECK(lifecycle.parts_of(id).empty());
+    CHECK(lifecycle.open_parts_of(id).empty());
+    const auto decisions = decisions_on(h, id);
+    REQUIRE(decisions.size() == 1);
+    CHECK(decisions.front()[2].value_or("").find("does not enforce approvals") !=
+          std::string::npos);
+}
+
+TEST_CASE("a_request_that_names_parts_waits_for_them_where_approvals_are_enforced",
+          "[approval][auto]") {
+    ores::testing::scoped_database_helper h;
+    const auto asker = seed_account(h);
+    approvals_mode mode(h, "enforced");
+    approval_lifecycle lifecycle(acting(h));
+
+    const auto seeded = lifecycle.kind("iam.role_grant");
+    REQUIRE(seeded);
+    const auto raised =
+        lifecycle.raise(*seeded, "Open a book", asker.id, {"controller", "finance"});
+
+    CHECK(raised.state_code == "waiting");
+    CHECK(raised.auto_approval_code.empty());
+    CHECK(lifecycle.parts_of(boost::uuids::to_string(raised.id)).size() == 2);
+}
+
+TEST_CASE("a_kinds_own_rule_does_not_close_a_request_that_names_parts", "[approval][auto]") {
+    ores::testing::scoped_database_helper h;
+    const auto asker = seed_account(h);
+    approvals_mode mode(h, "enforced");
+    test_kind every(h, test_kind_code("every_with_parts"), "every_request", 1);
+    approval_lifecycle lifecycle(acting(h));
+
+    const auto kind = lifecycle.kind(every.code());
+    REQUIRE(kind);
+    const auto raised = lifecycle.raise(*kind, "Open a book", asker.id, {"controller"});
+
+    CHECK(raised.state_code == "waiting");
+    CHECK(lifecycle.parts_of(boost::uuids::to_string(raised.id)).size() == 1);
+}
+
 TEST_CASE("a_person_in_another_party_is_bound_by_the_tenants_mode", "[approval][auto]") {
     ores::testing::scoped_database_helper h;
     const auto asker = seed_account(h);

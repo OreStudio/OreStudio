@@ -278,13 +278,15 @@ void approval_lifecycle::set_approvals_mode(bool auto_approved, const std::strin
 
 std::optional<auto_approval_rule>
 approval_lifecycle::auto_approval_of(const domain::approval_kind& kind, bool names_parts) const {
-    // The parts are people answering, and a close that skipped them would leave
-    // them open forever.
-    if (names_parts)
-        return std::nullopt;
-
+    // The mode speaks for every kind. A request it closes names no part, so no
+    // part is left open.
     if (const auto mode = approvals_mode(); !mode.enforced)
         return mode.stated_by_tenant ? auto_approval_rule::tenant : auto_approval_rule::deployment;
+
+    // The parts are people answering, and a kind's own rule does not speak for
+    // them.
+    if (names_parts)
+        return std::nullopt;
 
     if (kind.auto_approval_code == "every_request")
         return auto_approval_rule::every_request;
@@ -383,11 +385,16 @@ approval_lifecycle::raise_under(const raise_policy& policy,
                                 const std::string& reason,
                                 const boost::uuids::uuid& requested_by,
                                 const std::vector<std::string>& part_codes) {
-    const auto codes = distinct_part_codes(part_codes);
     const auto& rule = policy.rule;
-    if (rule && !codes.empty())
-        throw std::logic_error("A request that names parts is decided by its parts, so no policy "
-                               "closes it; read the policy with the parts named.");
+    const auto named = distinct_part_codes(part_codes);
+    const auto closed_by_mode =
+        rule && (*rule == auto_approval_rule::tenant || *rule == auto_approval_rule::deployment);
+    if (rule && !closed_by_mode && !named.empty())
+        throw std::logic_error("A request that names parts is decided by its parts, so no rule "
+                               "of its kind closes it; read the policy with the parts named.");
+    // A request the mode closes waits on nobody, so it names no part: a part
+    // row is a person who must answer.
+    const auto codes = closed_by_mode ? std::vector<std::string>{} : named;
     if (!rule && kind.approvals_required <= 0)
         throw std::logic_error("The " + kind.code +
                                " kind asks for no approvals and names no policy, so a request of "

@@ -631,3 +631,29 @@ TEST_CASE("a_preview_refuses_a_book_under_a_portfolio_that_is_not_there", "[book
     const auto proposal = svc.raise({line}, "Open the desk");
     CHECK_FALSE(proposal.request.has_value());
 }
+
+TEST_CASE("a_raise_where_approvals_are_not_enforced_is_approved_with_no_part_and_applies",
+          "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    ores::inbox::service::approval_lifecycle lifecycle(w.ctx);
+    lifecycle.set_approvals_mode(true, "A test bed asks nobody");
+    book_proposal_service svc(w.ctx);
+    const auto line = new_book_line(h, w);
+
+    const auto proposal = svc.raise({line}, "Open the desk");
+
+    REQUIRE(proposal.request);
+    CHECK(proposal.request->state_code == "approved");
+    CHECK(proposal.request->auto_approval_code == "tenant");
+    const auto id = boost::uuids::to_string(proposal.request->id);
+    CHECK(lifecycle.parts_of(id).empty());
+
+    const auto applied = svc.apply(id);
+
+    CHECK(applied.applied);
+    CHECK(applied.lines_applied == 1);
+    ores::refdata::service::book_service live(w.ctx);
+    CHECK(live.get_book(line.entity_id).has_value());
+    lifecycle.set_approvals_mode(false, "People decide from here on");
+}

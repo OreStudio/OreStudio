@@ -24,7 +24,7 @@ Source: [[proj:doc/knowledge/architecture/auto_approval_rule.puml][=auto_approva
 
 | Order | Rule | Applies when | Why it exists |
 |-------+------+--------------+---------------|
-| 0 | none | the request names parts | The parts are people who answer for their part ([[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][Four-eyes framework]]). A close that skipped them would leave their parts open with no one to answer. |
+| 0 | none | the request names parts, and the approvals mode in force is =enforced= | The parts are people who answer for their part ([[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][Four-eyes framework]]). A provisioning grant and a kind's own rule do not speak for them. The approvals mode does: where it is =auto_approved= there is no second person for a part either, so the request is written with no part and closes under rule 2 or rule 3. |
 | 1 | =provisioning= | a provisioning run of the tenant holds an unexpired grant for the request's kind | A tenant being provisioned has no people yet, and its own sets must be published before it has them ([[id:F8559BFA-9FF8-4F6D-8D70-780ECE9C5737][Automatic approval during provisioning]]). |
 | 2 | =tenant= | the tenant's approvals mode is =auto_approved= | A demonstration tenant, or one whose administrator chooses so for a stated reason, decides nothing by hand. |
 | 3 | =deployment= | the tenant states no mode, and the installation's mode is =auto_approved= | An installation for one person, such as a development or evaluation environment, has no second person at all. |

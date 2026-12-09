@@ -8,12 +8,12 @@
 #+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/price-ceased-ibor-legs-on-the-market-the-platform-states
-#+pr:
+#+pr: 5579
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A generated trade on a ceased IBOR prices on the curves and fixings the platform
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -61,6 +61,10 @@ task and name that file in the Command column.
 | CrossCurrencySwaps failing on an overnight fixing | 35 | =evidence/inv14.sql= | 298db841cf |
 | CrossCurrencySwaps failing on a LIBOR fallback curve | 16 | =evidence/inv16.sql= | 298db841cf |
 | Overnight series in the run fixings file | 0 of 18 series | awk over job =320a4f49= (=run/wrappers/node_4/jobs/320a4f49-1858-4dbc-a5f2-74ccb10edc52/Input=) | 298db841cf |
+| Swaps failing in the Headline Position runs of UK, US and HK at 15:50 | 0 of 93 (55 before) | =evidence/headline.sql= | a308d63bcb |
+| CrossCurrencySwaps failing in the same runs | 4 of 93, each a EURIBOR curve the provisioning did not publish | =evidence/headline.sql=, =evidence/headline_causes.sql= | a308d63bcb |
+| Failures naming an overnight fixing or a LIBOR fallback curve in the same runs | 0 | =evidence/headline_causes.sql= | a308d63bcb |
+| ores.ore.core.tests on ibor_fallbacks | 3 test cases pass | =ores.ore.core.tests [ibor_fallbacks]= | a308d63bcb |
 
 * Notes
 
@@ -136,12 +140,31 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5579][#5579]] | [ore] Price ceased IBOR legs on the market the platform states |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Include string_view explicitly | =ibor_fallbacks.cpp= | Accepted | Added. |
+| 2 | The test checks two of the three flags and not the Fallbacks element | =xml_ibor_fallbacks_tests.cpp= | Accepted | The test checks all three flags and the empty Fallbacks element. |
+| 3 | The name without_ibor_fallbacks suggests removal | =ibor_fallbacks.hpp= | Accepted | Renamed with_ibor_fallbacks_disabled. |
+| 4 | Comment that a named but missing config is kept | =ibor_fallbacks.cpp= | Declined | The header states that a run document naming its own configuration keeps it. |
 
 * Result
+
+=with_ibor_fallbacks_disabled= (=ibor_fallbacks.cpp=) runs when the package is laid
+out. When the run document names no =iborFallbackConfig=, it names
+=iborfallbackconfig.xml= and writes that file with =EnableIborFallbacks= false and
+both =UseRfrCurve= flags false. A run document that names its own configuration
+keeps it. ORE then prices a LIBOR coupon on the LIBOR curve and fixings the
+platform publishes, as the market the platform states has no cessation.
+
+In the Headline Position runs of the three trading parties at 15:50, on a
+service holding this change and the discounting change, no Swap fails, against
+55 before, and 4 of 93 CrossCurrencySwaps fail, against 75. None of the failures
+names an overnight fixing or a fallback curve. The 4 left miss a EURIBOR curve
+the provisioning did not publish, which the capture on party curves publishing
+before their vendor quotes owns. Readiness and the run now agree on fixings,
+because no run fails for one.
+

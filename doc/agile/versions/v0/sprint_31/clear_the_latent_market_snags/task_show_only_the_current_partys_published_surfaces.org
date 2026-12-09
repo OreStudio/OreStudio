@@ -26,9 +26,9 @@ A person who works in several parties reads the published FX and interest rate s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Done. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
 | Last touched | 2026-12-09                               |

@@ -52,7 +52,7 @@ starts it and where it returns.
 | [[id:7322B15D-EBB9-4F09-A32B-31F5A45D8152][Extract and judge the books and portfolios journeys]] | DONE | 2026-12-08 | 2026-12-08 | The person's journeys over the list of books and portfolios, the book's page and the portfolio's page, each step judged against the record screen standard before any prototype exists. |
 | [[id:0B6C58A3-2E5F-40AA-A596-D94D0BA431B6][Prototype the books and portfolios screens]] | DONE | 2026-12-08 | 2026-12-08 | A prototype under doc/prototypes/books draws every state of the list, the book's page and the portfolio's page, with the query string as its state, the rule identifiers it follows, and what is fake stated. |
 | [[id:F55A7F99-5F51-4D9A-A7A2-0DE45F7B005E][Build the books and portfolios screens]] | DONE | 2026-12-08 | 2026-12-09 | The live screens draw what the prototype draws, through the shared parts, in three languages, with a harness check for every rule the build relies on, and with the server routes the screens need. |
-| [[id:80C32F82-9FE4-4E9F-B943-622CA7D1B6AD][Test the books and portfolios screens and sign them off]] | BACKLOG | | | A scenario over a freshly recreated database drives the screens end to end from the menu, and the owner's own run of it carries the verdict that closes the topic. |
+| [[id:80C32F82-9FE4-4E9F-B943-622CA7D1B6AD][Test the books and portfolios screens and sign them off]] | STARTED | 2026-12-09 | | A scenario over a freshly recreated database drives the screens end to end from the menu, and the owner's own run of it carries the verdict that closes the topic. |
 
 * Decisions
 

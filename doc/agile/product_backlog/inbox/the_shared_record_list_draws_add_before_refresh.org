@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 5D3D8F90-F8E7-4625-B635-10B954699A46
+:END:
+#+title: The shared RecordList draws the kind's actions, then Add, th…
+#+description: The shared RecordList draws the kind's actions, then Add, then Refresh, and its comment says Refresh is always the right-hand action. The record screen standard (RS-LIST-03) and the harness want Refresh first and Add last. The harness check fails on every list a person may write: books, portfolios and currencies on 2026-12-09. Decide which is right, then change the component or the rule and the check together.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

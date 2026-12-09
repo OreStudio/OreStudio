@@ -8,7 +8,7 @@
 #+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/value-the-generated-trades-against-ore
-#+pr:
+#+pr: 5574
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -127,7 +127,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5574][#5574]] | [sql,agile] Name the FX fixings a trade averages over |
 
 * Review
 

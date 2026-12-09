@@ -25,6 +25,8 @@
 #include "shared_helpers.hpp"
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <boost/log/attributes/value_extraction.hpp>
+#include <boost/log/expressions.hpp>
+#include <boost/make_shared.hpp>
 
 namespace ores::telemetry::log {
 
@@ -103,6 +105,21 @@ void telemetry_sink_backend::consume(const boost::log::record_view& rec) {
     if (handler_) {
         handler_(std::move(telemetry_rec));
     }
+}
+
+boost::shared_ptr<telemetry_sink>
+make_telemetry_sink(std::shared_ptr<domain::resource> resource,
+                    telemetry_sink_backend::log_record_handler handler) {
+    auto backend =
+        boost::make_shared<telemetry_sink_backend>(std::move(resource), std::move(handler));
+    auto sink = boost::make_shared<telemetry_sink>(backend);
+
+    // Records that telemetry code marks as its own must not be exported again,
+    // or the pipeline that writes them feeds itself.
+    sink->set_filter(!boost::log::expressions::has_attr<bool>(skip_telemetry_attribute) ||
+                     boost::log::expressions::attr<bool>(skip_telemetry_attribute) != true);
+
+    return sink;
 }
 
 }

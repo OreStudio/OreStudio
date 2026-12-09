@@ -53,16 +53,7 @@ lifecycle_manager::~lifecycle_manager() {
 void lifecycle_manager::add_telemetry_sink(std::shared_ptr<domain::resource> resource,
                                            telemetry_sink_backend::log_record_handler handler) {
 
-    auto backend =
-        boost::make_shared<telemetry_sink_backend>(std::move(resource), std::move(handler));
-
-    telemetry_sink_ = boost::make_shared<telemetry_sink_type>(backend);
-
-    // Filter out records marked to skip telemetry (prevents recursive logging deadlock)
-    telemetry_sink_->set_filter(
-        !boost::log::expressions::has_attr<bool>(skip_telemetry_attribute) ||
-        boost::log::expressions::attr<bool>(skip_telemetry_attribute) != true);
-
+    telemetry_sink_ = make_telemetry_sink(std::move(resource), std::move(handler));
     boost::log::core::get()->add_sink(telemetry_sink_);
 }
 

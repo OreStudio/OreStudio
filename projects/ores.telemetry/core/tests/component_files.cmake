@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "boost_severity_tests.cpp"
+    "log_exporter_tests.cpp"
     "logging_configuration_tests.cpp"
     "logging_options_tests.cpp"
     "logging_options_validator_tests.cpp"

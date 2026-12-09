@@ -21,7 +21,7 @@ A person who reads the latent market sees each object drawn, not only tabled, an
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | The tasks are written; none has started. |
 | Waiting on    | Nothing.                               |
@@ -47,7 +47,7 @@ A person who reads the latent market sees each object drawn, not only tabled, an
 | [[id:90EF7F17-4C3C-42E6-A704-F22AD28F2F50][Compare a latent object before and after a change]] | BACKLOG | | | Read the history of one latent object and draw it at two instants on its page, one before and one after a settings change, so a person sees what the change did. |
 | [[id:132611FD-6419-4FEA-8652-A7C91D7DD0BD][Filter and page the latent market lists]] | BACKLOG | | | The latent health and feeds lists have no filter by asset class or by name and no paging. Give them the filters and the paging every other list has. |
 | [[id:993ED9AF-F226-4765-AC1B-1B43A78C7183][Plot a party's published surfaces]] | BACKLOG | | | A party's published FX surface shows a table and no plot. Draw it as the read-a-published-surface prototype does. |
-| [[id:E445992D-F2FC-4DD5-A45E-7F9E28D5AC37][Show only the current party's published surfaces]] | BACKLOG | | | The published surfaces lists show the surfaces of every party of the tenant. Scope them to the current party, as the published curves list is. |
+| [[id:E445992D-F2FC-4DD5-A45E-7F9E28D5AC37][Show only the current party's published surfaces]] | STARTED | 2026-12-09 | | The published surfaces lists show the surfaces of every party of the tenant. Scope them to the current party, as the published curves list is. |
 
 * Decisions
 

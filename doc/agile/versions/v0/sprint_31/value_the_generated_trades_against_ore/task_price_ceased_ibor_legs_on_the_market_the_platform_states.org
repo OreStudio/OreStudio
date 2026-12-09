@@ -8,7 +8,7 @@
 #+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/price-ceased-ibor-legs-on-the-market-the-platform-states
-#+pr:
+#+pr: 5579
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -140,7 +140,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5579][#5579]] | [ore] Price ceased IBOR legs on the market the platform states |
 
 * Review
 

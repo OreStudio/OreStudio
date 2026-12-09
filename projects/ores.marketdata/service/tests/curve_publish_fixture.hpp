@@ -268,10 +268,11 @@ public:
     }
 
     /// @brief The snapshot a consumer reads, which states who published the set.
-    ores::marketdata::messaging::get_curve_snapshot_response snapshot() const {
+    ores::marketdata::messaging::get_curve_snapshot_response
+    snapshot(std::chrono::system_clock::time_point at = as_of) const {
         ores::marketdata::messaging::get_curve_snapshot_request req;
         req.series_identity = identity();
-        return ores::marketdata::service::series_snapshot_reader::read(*party, req, as_of);
+        return ores::marketdata::service::series_snapshot_reader::read(*party, req, at);
     }
 
     /// @brief The published record of the output series, if any.

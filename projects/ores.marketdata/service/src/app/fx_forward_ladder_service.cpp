@@ -25,6 +25,7 @@
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/provider_repository.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.marketdata.service/app/build_message_recorder.hpp"
 #include "ores.marketdata.service/app/catalogue_page.hpp"
 #include "ores.refdata.core/mapping/quant_codes.hpp"
@@ -179,9 +180,9 @@ funding_curve read_funding_curve(const context& ctx,
                                  const std::string& currency,
                                  const ores::refdata::domain::ir_curve_bootstrap_config& config,
                                  time_point as_of) {
-    repository::curve_publish_repository publish_repo;
-    const auto sets = publish_repo.read_applied_for_series(ctx, config.output_series_id);
-    const auto set = select_published_set(sets, as_of);
+    const auto published =
+        ores::marketdata::service::published_curve_set::read(ctx, config.output_series_id, as_of);
+    const auto* set = published ? &published->set : nullptr;
     if (!set)
         throw refused("No curve of " + currency + " is published at or before the as-of.",
                       {.kind = "curve", .key = boost::uuids::to_string(config.id)});
@@ -189,8 +190,7 @@ funding_curve read_funding_curve(const context& ctx,
     const auto reference = date_of(set->as_of);
     const auto refctx = build_refdata_context(ctx, reference, config.tenor_convention_code);
     funding_curve out;
-    out.points = anchor_curve(read_discount_curve(ctx, config.output_series_id, set->as_of, refctx),
-                              reference);
+    out.points = anchor_curve(discount_curve_of(published->points, refctx), reference);
     out.interpolation =
         ores::refdata::mapping::parse_interpolation_method_code(config.interpolation_method);
     out.source = {.currency = currency,

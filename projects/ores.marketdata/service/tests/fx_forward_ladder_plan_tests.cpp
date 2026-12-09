@@ -19,6 +19,7 @@
  */
 #include "../src/fx_forward_ladder_plan.hpp"
 #include "ores.analytics.quant/service/fx_forward_calculator.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.marketdata.service/app/fx_forward_ladder_service.hpp"
 #include "ores.refdata.core/service/pair_expiry_date_rule.hpp"
 #include "ores.testing/database_helper.hpp"
@@ -93,6 +94,8 @@ const auto& row(const fx_ladder_dates& l, const std::string& id) {
 
 }
 
+using ores::marketdata::service::published_curve_set;
+
 TEST_CASE("a USD pair splits into base and quote", "[fx_forward_ladder]") {
     const auto eur = parse_pair("EUR/USD");
     REQUIRE(eur.has_value());
@@ -120,7 +123,7 @@ TEST_CASE("a reader takes the latest set at or before its as-of", "[fx_forward_l
     const std::vector sets{applied(2026y / November / 6d, 2026y / November / 6d),
                            applied(monday, monday),
                            applied(2026y / November / 10d, 2026y / November / 10d)};
-    const auto chosen = select_published_set(sets, at(monday));
+    const auto chosen = published_curve_set::select(sets, at(monday));
     REQUIRE(chosen.has_value());
     CHECK(chosen->as_of == at(monday));
 }
@@ -131,7 +134,7 @@ TEST_CASE("the set applied last wins among equal as-ofs", "[fx_forward_ladder]")
     auto second = applied(monday, 2026y / November / 10d);
     second.published_by = "second";
     const std::vector sets{second, first};
-    CHECK(select_published_set(sets, at(2026y / November / 11d))->published_by == "second");
+    CHECK(published_curve_set::select(sets, at(2026y / November / 11d))->published_by == "second");
 }
 
 TEST_CASE("a withdrawn set is passed over and a superseded one is kept", "[fx_forward_ladder]") {
@@ -140,14 +143,14 @@ TEST_CASE("a withdrawn set is passed over and a superseded one is kept", "[fx_fo
     auto superseded = applied(2026y / November / 6d, 2026y / November / 6d);
     superseded.superseded_at = at(monday);
     const std::vector sets{withdrawn, superseded};
-    CHECK(select_published_set(sets, at(monday))->as_of == at(2026y / November / 6d));
+    CHECK(published_curve_set::select(sets, at(monday))->as_of == at(2026y / November / 6d));
 }
 
 TEST_CASE("no set stands when every set is later or waiting", "[fx_forward_ladder]") {
     curve_publish waiting;
     waiting.as_of = at(monday);
     const std::vector sets{waiting, applied(2026y / November / 10d, 2026y / November / 10d)};
-    CHECK_FALSE(select_published_set(sets, at(monday)).has_value());
+    CHECK_FALSE(published_curve_set::select(sets, at(monday)).has_value());
 }
 
 TEST_CASE("a stored curve gains its reference date once", "[fx_forward_ladder]") {

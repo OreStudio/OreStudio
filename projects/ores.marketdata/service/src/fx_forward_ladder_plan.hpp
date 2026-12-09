@@ -76,17 +76,6 @@ struct usd_leg final {
     return usd_per_unit(base) / usd_per_unit(quote);
 }
 
-/**
- * @brief The set a reader at @p as_of should use: the applied set with the latest as-of at or
- * before @p as_of, and the latest applied among equals.
- *
- * A withdrawn set is never used. A superseded one still is, because it was the set in force when
- * the market stood at its own as-of.
- */
-ORES_MARKETDATA_SERVICE_EXPORT std::optional<domain::curve_publish>
-select_published_set(std::span<const domain::curve_publish> sets,
-                     std::chrono::system_clock::time_point as_of);
-
 /// One source of a party's spot of a pair: its provider, the provider's rank, and the source's
 /// latest observation at or before the as-of, if it has one.
 struct spot_source final {

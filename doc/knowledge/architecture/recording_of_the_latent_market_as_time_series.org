@@ -1,0 +1,212 @@
+:PROPERTIES:
+:ID: 5BD775A3-91B2-454A-B8E3-C407EAA10DF3
+:END:
+#+title: Recording of the latent market as time series
+#+description: The latent values, grades, faults and views as narrow time series that health and history both read and housekeeping bounds.
+#+type: knowledge
+#+level: cross
+#+filetags: :synthetic:latent:timeseries:housekeeping:retention:architecture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+* Summary
+
+The latent market is recorded as four narrow time series, of its values, its
+grades, the cells where its checks fail and the measures of its vendor views, and
+every reader of the latent market, the health of an object now as much as its
+last hour, reads them. The latent market is the state each synthetic feed steps
+before any vendor observes it: the spot of a pair, the pillars of a curve and the
+smile of each expiry of a volatility surface. Each of those quantities evolves
+with every sample, and the platform records what evolves over time as a time
+series in a time-partitioned table, as it records the ticks of a market. The
+tables are telemetry, so they take the short, age-based retention of that class,
+applied by the housekeeping sweep like every other store, and the platform keeps
+no second record of the latent market, in memory or elsewhere.
+
+* Detail
+
+** The sample and its grading
+
+A feed states a sample of its latent object at most once every ten seconds. The
+sample carries the object's name and kind, the instant, the values with their
+labels, the views its vendors quote of it, the bounds a value must lie within and
+the longest the object may stay silent; a feed that could not produce states why
+instead (=latent_checks.hpp=, =latent_sample=). The label of a value places it on
+the object. A spot states one value. A curve labels each value by its pillar. A
+surface labels each value by its expiry and its strike, such as =1M 25P= or
+=3M ATM=, and runs from the deepest put to the deepest call
+(=fx_vol_smile_values= in =fx_vol_surface_emitter.cpp=). A derived source states
+its refusals and what it left out, and no values.
+
+The latent watch (=latent_monitor= in the synthetic service) grades the checks of
+an object: whether its inputs are present and fresh, whether its values lie in
+their range, whether it moves, whether a surface is free of calendar and
+butterfly arbitrage, whether its views deliver, and how far its views stray. A
+grade is green, amber or red, with a reason, and a check that is not green names
+the cells where it fails. Some checks are graded from the sample alone; the motion
+check reads the recent levels of the object, and the freshness of the inputs
+depends on the instant of the grading and not on the sample. The watch therefore
+holds the state a grading needs, the last sample and the recent levels of each
+object, and grades every object it holds once every interval. That state is
+working memory for the computation and is not a record: no reader asks the watch
+for an object's grade.
+
+** What is recorded
+
+Four quantities evolve with the latent market, and each is a time series of its
+own.
+
+- *Values.* One row for each value of each sample: the object, the coordinate of
+  the value on the object, the instant of the sample and the value. The shape is
+  that of a tick, a value of a coordinate of a stream at an instant
+  ([[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]]),
+  because a latent value is exactly that.
+- *Grades.* One row for each check of each object at each grading: the object,
+  the check, the instant of the grading, the grade and its reason.
+- *Faults.* One row for each cell where a check fails at a grading: the object,
+  the check, the instant of the grading and the cell. A check that is green
+  names no cell and writes no row here.
+- *Views.* One row for each vendor view of each sample: the object, the view,
+  the instant of the sample, and the counts and distances the views check
+  grades: the points expected, delivered and repeated, the worst distance and the
+  distance allowed.
+
+An object is named in every row by an identifier derived from its name, as a
+tick stream's identifier is derived from its provider and its series
+(=datum::stream_id=), so a writer and a reader compute the same identifier and no
+table of objects is consulted on the path of a write. A value's coordinate is a
+small integer; the label it stands for is held once, in a table of the
+coordinates of each object, unique on the object and the label and on the object
+and the coordinate. That table is not a time series: a label, once given a
+coordinate, keeps it, and a new expiry or pillar adds a coordinate rather than
+changing one. The writer holds the coordinates of each object in memory, loaded
+from the table when the service starts; a label it has not seen takes the next
+coordinate of its object, and the row that records it is written in the
+transaction of the round that first states the label. The service runs one
+writer, so no two writers assign a coordinate; were a second to race, the unique
+keys refuse the later round, which reloads the coordinates and writes again. No
+row holds a list, a document or a JSON value; a quantity with many parts is many
+rows.
+
+#+caption: The four latent time series and the coordinates that name a value's label.
+[[proj:doc/knowledge/architecture/latent_market_time_series_tables.png]]
+
+Source: =latent_market_time_series_tables.puml=, rendered with
+=plantuml -tpng latent_market_time_series_tables.puml=.
+
+Each table is a time-partitioned table, partitioned on its instant, modelled as
+an entity of the =timeseries= shape of the code generator
+([[id:BDE309BA-71DA-4A52-AA10-00F17AFDA476][Codegen org-entity meta-model]]), as
+the market observations and the node samples are, and indexed on the object,
+the coordinate, check or view, and the instant, newest first. The tables carry no
+tenant, because every generator is owned by the system tenant
+([[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]),
+and they are read through the synthetic service under the permission that reads
+the latent market.
+
+** The writer
+
+The synthetic service writes a round each interval: the values and views of the
+samples the watch took in the interval, and the grades and faults of every object
+the watch graded at the end of it. Each table receives the rows of a round in one
+statement over arrays of typed columns, and the statements of all four tables,
+with any new coordinates, run in one transaction, so a reader sees a round whole
+or not at all across the tables, and the cost of the write grows with the size of
+the round and not with the number of objects. A grading grades every check of
+every object the watch holds, a silent object included, whose inputs are graded
+stale; so a round always holds a grade for each check of each object. A failed
+write is logged and the next round writes again; the round that failed is
+missing from the record.
+
+** The readers
+
+Every reader of the latent market reads the tables, and none reads the watch.
+
+- *The health of an object now* is read from the object's latest grading, the
+  latest instant of its grades: the grade of each check at that instant, and the
+  worst of them. Because a grading grades every check, no check is read from an
+  older grading than the others, so a stale green cannot hide a later fault.
+- *A gap in the record is told apart from a silent feed.* A feed that falls
+  silent is still graded each round, and its inputs check records it as stale;
+  its rows keep arriving. An object with no grade within the last rounds is
+  therefore not silent but unrecorded, and the reader states it as such, so a
+  fault of the store is not read as every feed going quiet.
+- *The values now* are the values of the object's latest sample, drawn as its
+  shape: one line for each expiry of a surface, one line for a curve, and one
+  value for a spot.
+- *The last hour* is the grades of the hour, from which the changes of a grade
+  are found as consecutive rows that differ, and the values of the hour, from
+  which the movement of each point is drawn.
+- *A troubleshooting comparison* finds the last instant an object was green and
+  the first instant after it that it was not, from the grades, and draws the
+  values of the samples at those two instants against each other.
+
+Because the health and the history read the same rows, they cannot disagree, and
+a restart of the service loses nothing a reader sees.
+
+#+caption: A latent sample from the feed that states it, through the round the service writes, to the readers and the sweep.
+[[proj:doc/knowledge/architecture/latent_market_time_series_flow.png]]
+
+Source: =latent_market_time_series_flow.puml=, rendered with
+=plantuml -tpng latent_market_time_series_flow.puml=.
+
+** Retention
+
+The rows record how the generator behaved. No party reads them and nothing is
+priced from them, and their worth decays within hours, so they belong to the
+class of telemetry samples in
+[[id:21D539CD-AF3B-4479-81D5-F195756C064F][Classification of retained data]] and
+not to the class of market observations, whose ticks are kept for ninety days.
+The class's treatment follows: age-based retention over a fixed window, applied
+by dropping whole chunks. Each table is declared in the retained store catalogue,
+which derives its policy, and the single sweep of
+[[id:E92D8CA4-C33F-4AE2-808B-9092B100E9C5][Housekeeping of retained data]] applies
+it and records what it removed. The declaration is what binds a table: the
+Apache edition of TimescaleDB runs no retention jobs, and the sweep visits only
+the stores the catalogue names.
+
+The installation keeps six hours, in chunks of one hour, and each policy is due
+every hour. A row is dropped once the whole of its chunk is past the period and
+the sweep has looked, so a row lives at most the period, one chunk and one tick
+of the sweep: eight hours. The sweep's tick is the schedule of its job, which
+bounds the finest cadence any policy can have; a period of hours therefore needs
+the job to fire hourly rather than daily. A policy is applied only when it is
+due, so an hourly tick leaves every policy of a longer cadence as it was.
+
+The volume follows from the size of a round. The installation's 133 latent
+objects state 1,486 values and 453 check grades a round, measured from the
+latent samples of 2026-12-09. A round every ten seconds writes 2,160 rounds in
+six hours, so the value table holds about 3.2 million rows and the grade table
+about one million. A tick row of the same shape measures 80 bytes, so the value
+table holds a few hundred megabytes with its index; this is an estimate, and the
+store samples measure the size the tables reach once they run. The faults and the
+views add rows in proportion to the cells where checks fail and to the vendors
+that quote, and neither was measured; the faults are bounded, because a check
+names no more cells than its object states values, so a grading writes at most
+the object's values times its checks.
+
+** Limits
+
+The record has a resolution of one round: a move that reverts within ten seconds
+is not seen. A restart of the service begins the motion check's window of levels
+again, so the motion grade is less informed for its first rounds, though the
+record itself is unaffected. A derived source states no values, so it has a
+record of grades and none of shape. The coordinates of an object outlive its
+rows, because they are not a time series; an object removed from the generator
+leaves its few coordinates behind.
+
+* See also
+
+- [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this page.
+- [[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]] — completes: the latent nodes whose samples this page records.
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — exemplifies: the tick, whose shape the latent value takes.
+- [[id:21D539CD-AF3B-4479-81D5-F195756C064F][Classification of retained data]] — answers: the class the rows belong to and the treatment it takes.
+- [[id:E92D8CA4-C33F-4AE2-808B-9092B100E9C5][Housekeeping of retained data]] — completes: the policy, the sweep and the telemetry that bound the tables.
+- [[id:BDE309BA-71DA-4A52-AA10-00F17AFDA476][Codegen org-entity meta-model]] — answers: the =timeseries= shape the tables are modelled with.
+- [[id:09349DF6-74D5-4D90-8B48-17271C928878][User journey: see the latent market]] — exemplifies: the screens that read the tables.
+
+* Sources
+
+The page cites no work outside the corpus. Its claims about the platform are
+derived from the code and the pages it names, and its counts from the
+measurement it states.

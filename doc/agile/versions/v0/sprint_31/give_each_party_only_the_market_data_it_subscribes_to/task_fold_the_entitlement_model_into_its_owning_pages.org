@@ -8,7 +8,7 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/fold-the-entitlement-model-into-its-owning-pages
-#+pr:
+#+pr: 5562
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -78,7 +78,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5562][#5562]] | [doc] Fold the entitlement model into the pages that own it |
 
 * Review
 

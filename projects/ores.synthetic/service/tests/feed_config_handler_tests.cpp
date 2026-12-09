@@ -1024,6 +1024,31 @@ TEST_CASE("feed_config_calibrate_reads_a_class_with_no_fx_spot_feed_as_no_feed",
     CHECK(resp->feeds.empty());
 }
 
+TEST_CASE("feed_config_calibrate_refuses_a_run_that_writes_for_a_class_with_no_fx_spot_feed",
+          "[feed_config_handler][integration]") {
+    config_fixture f;
+    const auto test_party = resolve_test_party(f.db);
+    const auto token =
+        mint_token(std::string(ores::database::service::tenant_context::system_tenant_id),
+                   test_party,
+                   {"synthetic::fx_spot_generation_configs:read",
+                    "synthetic::fx_spot_generation_configs:write",
+                    "synthetic::gmm_components:write"});
+    const auto reply =
+        f.nats.request_sync(test_calibrate_subject,
+                            ores::nats::default_wire_codec().encode(calibrate_request{
+                                .asset_class_code = "ir", .config_id = {}, .apply = true}),
+                            {{std::string(ores::nats::headers::authorization),
+                              std::string(ores::nats::headers::bearer_prefix) + token}},
+                            reply_timeout());
+    REQUIRE_FALSE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
+    const auto resp = ores::nats::default_wire_codec().decode<calibrate_response>(reply.data);
+    REQUIRE(resp);
+    CHECK_FALSE(resp->success);
+    CHECK(resp->feeds.empty());
+    CHECK(resp->message.find("class ir") != std::string::npos);
+}
+
 TEST_CASE("feed_config_calibrate_refuses_a_config_the_class_does_not_hold",
           "[feed_config_handler][integration]") {
     config_fixture f;

@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A person who works in several parties reads the published FX and interest rate surfaces of the party they work in, as the published curves list already reads curves, and may still ask for every party.
 
 * Status
 
@@ -28,20 +28,19 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Done. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- Both published surface lists open on the current party, and their read and their health read name that party to the server.
+- The party column and filter show only to an account that works in several parties.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The published curves list already narrows by =usePartyScope=: a party filter that opens on the account's default party, and a read that names the party it holds. The two surface lists take the same scope; the server's reads already accept the party and narrow by it (=published_surface_reader.cpp=), so no server change is needed. The read is narrowed at the server, never after paging, so the count is the party's.
 
 * Measurements
 
@@ -55,7 +54,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Published FX surfaces of the three Acme entities the list mixed before | ACCOHK 70, ACCOUK 32, ACCOUS 70 | =compass sql= over the FX surface publishes by party | f58305468e |
+| Party test of the two lists | 4 pass | =vitest run src/marketdata/publishedSurfacesParty.test.ts= | f58305468e |
+| Published surface and curve screen tests | 46 pass | =vitest run= on the three screen tests | f58305468e |
 
 * Notes
 
@@ -83,3 +84,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The published FX and interest rate surface lists open on the party the account works in, and ask the server for that party's surfaces and that party's health only; an account in several parties may still choose every party. The lists were reading every party of the tenant: the three Acme entities hold 70, 32 and 70 published FX surfaces.
+
+The screen was not opened in a browser; the test proves the reads name the party, and the server narrows by it.

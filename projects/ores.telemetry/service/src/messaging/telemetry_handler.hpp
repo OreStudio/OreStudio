@@ -29,6 +29,7 @@
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
 #include "ores.telemetry.core/domain/telemetry_batch.hpp"
+#include "ores.telemetry.core/log/skip_telemetry_guard.hpp"
 #include "ores.telemetry.core/messaging/logs_protocol.hpp"
 #include "ores.telemetry.core/messaging/nats_samples_protocol.hpp"
 #include "ores.telemetry.core/messaging/service_samples_protocol.hpp"
@@ -326,6 +327,9 @@ public:
      * Published by wrapper nodes to ingest ORE engine logs. No reply is sent.
      */
     void logs_publish(ores::nats::message msg) {
+        // This handler writes the store, so nothing it logs on this thread may
+        // be written back into it.
+        const ores::telemetry::log::skip_telemetry_guard guard;
         ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Handling " << msg.subject;
         if (auto req = decode<publish_log_entries_request>(msg)) {
             try {
@@ -333,6 +337,7 @@ public:
                 domain::telemetry_batch batch;
                 batch.source = domain::telemetry_source::server;
                 batch.source_name = req->source_name;
+                const auto recorded_at = std::chrono::system_clock::now();
                 boost::uuids::random_generator rng;
                 for (const auto& item : req->entries) {
                     telemetry_log_entry entry;
@@ -345,6 +350,7 @@ public:
                     entry.component = item.component;
                     entry.message = item.message;
                     entry.tag = req->tag;
+                    entry.recorded_at = recorded_at;
                     batch.entries.push_back(std::move(entry));
                 }
                 repo.create_batch(ctx_, batch);

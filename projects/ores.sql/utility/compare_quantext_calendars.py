@@ -26,7 +26,7 @@ calendar, over the years the seed covers.
 Usage: compare_quantext_calendars.py
 
 The rules are transcribed from QuantExt/qle/calendars/austria.cpp,
-switzerland.cpp and france.cpp of the Engine tree at a092efc5b. NewZealand has
+switzerland.cpp and france.cpp of the Engine tree at c3ffbae78 (ENGINE_COMMIT). NewZealand has
 no QuantExt class: QuantExt::NewZealand() is QuantLib's class, seen through the
 namespace, so it needs no comparison.
 
@@ -35,8 +35,10 @@ name of a QuantExt class resolve to the platform calendar.
 """
 
 import datetime
+import functools
 import pathlib
 import re
+import subprocess
 import sys
 
 SEED = (pathlib.Path(__file__).resolve().parents[1] / "populate" / "refdata" /
@@ -77,19 +79,52 @@ QUANTEXT = {
 QUANTLIB_THROUGH_QUANTEXT = {"NewZealand"}
 
 
+# The commit of the Engine tree the rules were transcribed from.
+ENGINE_COMMIT = "c3ffbae78"
+
+
+def engine_commit_warning(ore):
+    """A warning when the Engine tree at ore is not at ENGINE_COMMIT, so its
+    QuantExt rules may differ from the ones transcribed here, or None."""
+    try:
+        head = subprocess.run(["git", "-C", ore, "rev-parse", "HEAD"], capture_output=True,
+                              text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return f"the commit of the Engine tree at {ore} could not be read"
+    if head.startswith(ENGINE_COMMIT):
+        return None
+    return (f"the Engine tree at {ore} is at {head[:9]}, and the QuantExt rules were "
+            f"transcribed at {ENGINE_COMMIT}")
+
+
+@functools.lru_cache(maxsize=None)
 def seeded():
-    """The seeded holidays of each platform calendar: code to a set of dates."""
-    rows = re.findall(r"\('([^']+)','(\d{4})-(\d\d)-(\d\d)',false\)", SEED.read_text())
+    """The seeded holidays of each platform calendar: code to a set of dates.
+
+    A row of the seed is a day that the weekly rule of its calendar answers
+    wrongly: false is a holiday, true a business day. The seed of a calendar
+    closed at weekends lists its weekday holidays alone, so the comparison
+    keeps the weekday holidays of QuantExt alone."""
+    text = SEED.read_text()
+    rows = re.findall(r"\('([^']+)','(\d{4})-(\d\d)-(\d\d)',(true|false)\)", text)
+    dated = len(re.findall(r"'\d{4}-\d\d-\d\d'", text))
+    if len(rows) != dated:
+        raise SystemExit(f"{SEED} holds {dated} dates and the comparison reads {len(rows)} rows "
+                         "of them: the form of the seed changed")
     result = {}
-    for code, year, month, day in rows:
-        result.setdefault(code, set()).add(datetime.date(int(year), int(month), int(day)))
+    for code, year, month, day, open_day in rows:
+        if open_day == "false":
+            result.setdefault(code, set()).add(datetime.date(int(year), int(month), int(day)))
     return result
 
 
 def compare(cls, platform):
-    """(first year, last year, QuantExt holidays, platform holidays) of one class."""
+    """(first year, last year, QuantExt holidays, platform holidays) of one
+    class, or None when the platform seeds no holiday of its calendar."""
     code, fixed_days, offsets = QUANTEXT[cls]
-    days = platform[code]
+    days = platform.get(code)
+    if not days:
+        return None
     first, last = min(days).year, max(days).year
     quantext = set()
     for year in range(first, last + 1):
@@ -107,7 +142,10 @@ def difference(cls):
         return None
     if cls not in QUANTEXT:
         return "the QuantExt calendar is not compared with the platform calendar of the same code"
-    _, _, quantext, days = compare(cls, seeded())
+    compared = compare(cls, seeded())
+    if compared is None:
+        return "the platform seeds no holiday of the calendar of the same code"
+    _, _, quantext, days = compared
     if quantext == days:
         return None
     return "the QuantExt calendar differs in holidays from the platform calendar of the same code"
@@ -126,7 +164,11 @@ def main():
     platform = seeded()
     for cls in QUANTEXT:
         code, _, offsets = QUANTEXT[cls]
-        first, last, quantext, days = compare(cls, platform)
+        compared = compare(cls, platform)
+        if compared is None:
+            print(f"QuantExt::{cls}: the platform seeds no holiday of {code}")
+            continue
+        first, last, quantext, days = compared
         only_quantext = sorted(quantext - days)
         only_platform = sorted(days - quantext)
         print(f"QuantExt::{cls} against platform {code}, {first} to {last}: "

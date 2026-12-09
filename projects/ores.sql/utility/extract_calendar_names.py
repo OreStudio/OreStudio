@@ -209,6 +209,9 @@ def main():
 
     codes = set(SEEDED_CODE.findall(open(CALENDAR_SEED, encoding="utf-8").read()))
     names = sorted(set(SEEDED_NAME.findall(open(NAME_SEED, encoding="utf-8").read())))
+    warning = compare_quantext_calendars.engine_commit_warning(args.ore)
+    if warning:
+        print(f"warning: {warning}", file=sys.stderr)
     default_market, display_name = read_quantlib(os.path.join(args.ore, QUANTLIB_CALENDARS))
     resolver = Resolver(codes, default_market)
 

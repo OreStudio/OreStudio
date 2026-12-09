@@ -66,7 +66,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Austria, 2020 to 2060 | 426 holidays on weekdays in both; no difference | =python3 projects/ores.sql/utility/compare_quantext_calendars.py= | Engine =a092efc5b=; the seed of this branch |
+| Austria, 2020 to 2060 | 426 holidays on weekdays in both; no difference | =python3 projects/ores.sql/utility/compare_quantext_calendars.py= | Engine =c3ffbae78=; the seed of this branch |
 | Switzerland, 2020 to 2060 | 337 in both; no difference | The same | The same |
 | France, 2020 to 2060 | 425 in QuantExt, 334 in the platform; 145 only in QuantExt, 54 only in the platform | The same | The same |
 | Names after the change | 471 names, 243 resolved; 11 from a QuantExt class; 2 refused because the QuantExt calendar differs | =python3 projects/ores.sql/utility/extract_calendar_names.py= | The same |
@@ -124,7 +124,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The capture keeps the template placeholders | =define-the-quantext-france-calendar.org= | Accept | The body holds the What, the Why and the references. |
+| 2 | =compare()= fails with =KeyError= on a calendar with no seeded days | =compare_quantext_calendars.py= | Accept | Such a calendar is refused with a reason. |
+| 3 | The seed is parsed on every call | =compare_quantext_calendars.py= | Accept | =seeded()= is cached. |
+| 4 | The seed pattern fails silently if the seed changes form | =compare_quantext_calendars.py= | Accept | The script stops when it reads fewer rows than the seed holds dates. |
+| 5 | The transcribed rules can drift from the Engine tree | =compare_quantext_calendars.py=, =extract_calendar_names.py= | Accept | The resolution warns when the Engine tree is not at the commit of the transcription. The check found that the record named the QuantLib commit, =a092efc5b=, in place of the Engine commit, =c3ffbae78=; both now name the Engine commit. |
+| 6 | Only weekday holidays are compared | =compare_quantext_calendars.py= | Accept | The seed lists no weekend row for the three calendars (0 each), and false marks a holiday. =seeded()= now says so. |
+| 7 | The refusal of =FR= should point to the capture | | No change | A refusal names the reason the resolution records. A backlog item is not a message for a user of the platform. |
 
 * Result
 

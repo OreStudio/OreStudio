@@ -13,16 +13,35 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-(One paragraph: the idea.)
+Define on the platform a calendar with the holidays of =QuantExt::France=,
+and resolve the calendar names =FR= and =FRF= to it.
+
+1. A calendar code for it, beside the platform calendar =France=, which
+   follows QuantLib's French settlement calendar.
+2. Its days in the calendar exceptions seed. The seed is written by
+   =projects/ores.ore/scripts/quantlib_calendars/generate.sh=, which links
+   QuantLib alone today, so the script must also reach QuantExt, or the rules
+   of =QuantExt/qle/calendars/france.cpp= must be stated as calendar rules.
+3. The two names resolved to the new code by
+   =projects/ores.sql/utility/extract_calendar_names.py=, with
+   =compare_quantext_calendars.py= finding the holidays equal.
 
 * Why
 
-(Motivation, problem being solved, related context.)
+ORE constructs the calendar names =FR= and =FRF= from =QuantExt::France=. Its
+holidays differ from the platform calendar =France=: over 2020 to 2060
+QuantExt closes on Good Friday, on Ascension Thursday and Whit Monday counted
+from Easter, and on 26 December, and the platform closes on 10 May and 21 May
+of every year. The two names therefore resolve to no calendar, and a schedule
+that names one is refused. No ORE sample in this tree names =FR= or =FRF=.
 
 * References
 
--
+- =projects/ores.sql/utility/compare_quantext_calendars.py= prints the
+  comparison.
+- =projects/ores.sql/utility/calendar_name_resolutions.json= records the
+  refusal of the two names.
 
 * See also
 
--
+- [[id:A963F531-630D-4EBB-BFF1-39F9E987EE0C][Task: Check the QuantExt calendars that calendar names resolve to]]

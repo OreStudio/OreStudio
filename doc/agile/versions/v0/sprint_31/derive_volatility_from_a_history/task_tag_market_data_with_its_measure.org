@@ -221,6 +221,13 @@ of volatility. The UK run's =market.txt= carried 194 measure lines, 159 =physica
 and 35 =risk_neutral=, ahead of its 266 discount curve quotes, and its =fixings.txt=
 carried 20. ORE read both files.
 
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: a line of the =measure_lines= comment runs past the column limit | =ore_export_service.hpp= | Accepted | Wrapped. |
+| 2 | Local checks: the new test lines are not clang-formatted, and the backlog index misses the two new captures | =service_ore_export_tests.cpp=, =inbox.org= | Accepted | Formatted and regenerated. |
+
 * PRs
 
 | PR | Title |

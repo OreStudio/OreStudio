@@ -8,7 +8,7 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/subscribe-each-party-to-the-fixing-publishers-it-uses
-#+pr:
+#+pr: 5568
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -81,7 +81,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5568][#5568]] | [marketdata,sql] Subscribe the Acme entities to every fixing publisher |
 
 * Review
 

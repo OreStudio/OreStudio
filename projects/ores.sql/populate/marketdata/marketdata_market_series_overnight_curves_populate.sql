@@ -37,8 +37,8 @@
  *    term from 1M to 30Y. The ingest loop finds this row by its identity,
  *    provider and party and writes the feed's ticks into it.
  *
- * The system party's subscription and route to bloomberg-a, seeded by the USD
- * script, cover these ladders too.
+ * The system party holds no subscription and no route to bloomberg-a, so these
+ * ladders hold no tick in the system tenant: they are rows of the catalogue.
  *
  * This script is idempotent - uses INSERT ON CONFLICT DO NOTHING.
  */

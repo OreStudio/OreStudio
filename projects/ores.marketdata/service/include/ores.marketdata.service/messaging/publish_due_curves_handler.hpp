@@ -65,8 +65,6 @@ using ores::service::messaging::log_handler_entry;
 using ores::service::messaging::reply;
 using ores::marketdata::service::curve_build_refusal;
 using ores::marketdata::service::curve_build_refusal_kind;
-using ores::marketdata::service::app::curve_batch_outcome;
-using ores::marketdata::service::app::curve_batch_status;
 using ores::marketdata::service::app::prepared_curve;
 using ores::marketdata::service::app::prepared_state;
 using ores::marketdata::service::app::apply_publication_in;
@@ -224,13 +222,13 @@ public:
         for (std::size_t i = 0; i < batch.outcomes.size(); ++i) {
             const auto& built = batch.outcomes[i];
             auto& outcome = outcomes[i];
-            outcome.bootstrap_config_id = boost::uuids::to_string(built.config_id);
-            outcome.name = built.name;
+            outcome.bootstrap_config_id = boost::uuids::to_string(built.config.id);
+            outcome.name = built.config.name;
             // One instant for every curve of the firing, so the published sets
             // and the as-of they are recorded at cannot disagree.
             outcome.as_of = as_of;
 
-            if (built.status == curve_batch_status::failed) {
+            if (built.state == prepared_state::failed) {
                 // The firing knows the build broke, so it raises no request for a
                 // set that could never apply: a break is reported, not queued.
                 outcome.status = std::string(publish_status_failed);
@@ -253,10 +251,9 @@ public:
                     outcome.message = "Raised. The publish waits on the decision.";
                     continue;
                 }
-                authorised[i] =
-                    authorised_curve{.subject = raised.raised.front(),
-                                     .request_id = raised.request_id,
-                                     .payload = prepared_of(built, configs_by_id, as_of)};
+                authorised[i] = authorised_curve{.subject = raised.raised.front(),
+                                                 .request_id = raised.request_id,
+                                                 .payload = built};
             } catch (const std::exception& e) {
                 outcome.status = std::string(publish_status_failed);
                 outcome.message = e.what();
@@ -349,26 +346,6 @@ private:
     static std::string name_of(const std::string& config_id, const config_by_id& configs_by_id) {
         const auto it = configs_by_id.find(config_id);
         return it == configs_by_id.end() ? config_id : it->second->name;
-    }
-
-    /// The set the firing solved, in the shape the apply writes it.
-    ///
-    /// A curve that solved is stated as solved, and one that waits on an input is
-    /// stated as deferred with the input named. A broken curve never reaches here:
-    /// the firing reports it rather than raising a request for it.
-    static prepared_curve prepared_of(const curve_batch_outcome& built,
-                                      const config_by_id& configs_by_id,
-                                      std::chrono::system_clock::time_point as_of) {
-        prepared_curve out;
-        out.config = *configs_by_id.at(boost::uuids::to_string(built.config_id));
-        out.as_of = as_of;
-        out.state = built.status == curve_batch_status::solved ? prepared_state::solved :
-                                                                 prepared_state::deferred;
-        out.reason = built.reason;
-        out.points = built.points;
-        out.health_pillars = built.health_pillars;
-        out.source_series_ids = built.source_series_ids;
-        return out;
     }
 
     /// Why the firing could not order its curves, naming them so the fault is

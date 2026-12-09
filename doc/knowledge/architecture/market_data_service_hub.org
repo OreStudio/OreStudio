@@ -84,7 +84,7 @@ universe is checked against the catalogue and never defines it.
 ** The party's series and entitlements
 
 The system party acquires every value once, a party reads only the providers it
-subscribes to, and every delivery and every read is recorded against the party.
+subscribes to, and each party is charged from the period of its subscriptions.
 The pages below state each part, and the model they share is drawn here.
 
 #+caption: The market data model: the shared catalogue, the store of the installation that holds each value once, what a party holds, and the usage events that hold no price.

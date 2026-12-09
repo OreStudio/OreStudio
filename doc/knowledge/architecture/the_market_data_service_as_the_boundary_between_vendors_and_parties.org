@@ -67,8 +67,9 @@ agreement is mandatory for all commercial use of its registered benchmarks.
 
 To a party the system is a pass-through provider. The party subscribes to the
 provider, the service checks the subscription on every read, and the service
-records every delivery and every read against the party, so that the provider's
-cost is charged back from the recorded use
+records the period and the rights of each subscription against the party, with
+the demand and the deliveries where a provider charges by volume, so that the
+provider's cost is charged back from the recorded use
 ([[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]).
 The provider's kind grants no access.
 

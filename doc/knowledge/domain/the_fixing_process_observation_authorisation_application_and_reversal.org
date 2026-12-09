@@ -58,8 +58,8 @@ Source: [[./fixing_process_sequence.puml][=fixing_process_sequence.puml=]]. Rege
 
 ** Subscribe and observe
 
-Booking a trade that needs fixings puts them in the party's demand, so a
-party's process concerns only the sources its live trades need. The party reads
+Booking a trade that needs fixings puts them in the party's fixings manager, so
+a party's process concerns only the sources its live trades need. The party reads
 each observation through its subscription to a source of the index, and a day
 whose index no subscribed source publishes shows no observation, with that
 reason ([[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]]).

@@ -81,6 +81,18 @@ component.
 A composite has no card. Its demand counts as demand on its input providers, so
 their components allocate its cost. See [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]].
 
+** Running cost of a party
+
+A party's running cost needs no count of its reads. Each subscription interval
+holds the party, the source, the rights and the dates it opened and closed. The
+=fixed_per_period=, =per_party= and =per_licence= components of the source's card
+price each billing period the interval overlaps, whole, whatever part of the
+period it covers. The cost of a party to a date is therefore the sum of the bills
+of the periods since each of its subscriptions started, under the card in force in
+each period. A card
+with a =per_instrument= or =per_thousand_ticks= component adds the party's demand
+intervals and delivery counts; a fixing publisher's card has neither.
+
 ** Real bill and shadow bill
 
 The system pays the bill of a =live= source. The bill of a =simulated= source is a

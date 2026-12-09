@@ -118,14 +118,7 @@ package "Usage events (no price)" {
     period
     count
   }
-  class ReadCount {
-    party
-    provider
-    instrument
-    read
-    period
-    count
-  }
+
 }
 
 Provider "1" -- "*" Source
@@ -152,10 +145,8 @@ Composite "1" -- "*" QuoteSeries : inputs
 Subscription ..> SubscriptionInterval : records
 Party "1" -- "*" DemandInterval
 Party "1" -- "*" DeliveryCount
-Party "1" -- "*" ReadCount
 DemandInterval "*" ..> "1" InternalItem : instrument
 DeliveryCount "*" ..> "1" Stream : counts ticks of
-ReadCount "*" ..> "1" Provider : counts values of
 
 note top of Mapping
   Provider level. Every source of a provider

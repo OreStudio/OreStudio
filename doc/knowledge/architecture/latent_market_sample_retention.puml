@@ -1,0 +1,41 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title A latent sample from the feed that states it to the sweep that drops it
+
+participant "Feed\n(spot, curve, surface)" as feed
+participant "Latent watch\n(in memory)" as watch
+participant "Sample recorder\n(synthetic service)" as recorder
+database "Latent samples\n(time-partitioned on sampled_at)" as store
+participant "Housekeeping sweep\n(scheduler)" as sweep
+actor "Reader" as reader
+
+feed -> watch : sample, at most one each 10 s
+watch -> watch : grade the checks;\nkeep the changes of the last hour
+loop each minute
+    recorder -> watch : readings now
+    recorder -> store : one row for each object
+end
+reader -> store : the samples of one object\nand the instants its settings changed
+loop each cadence of the policy
+    sweep -> store : drop the chunks past the retention period
+    sweep -> sweep : record the rows and the size before and after
+end
+
+@enduml

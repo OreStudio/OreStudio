@@ -1,0 +1,117 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The data model of acquisition, entitlement and metering
+
+hide empty methods
+skinparam classAttributeIconSize 0
+
+package "Catalogue (shared, no values)" {
+  class Provider {
+    code
+    rate_card
+  }
+  class Feed {
+    provider
+    session
+    service
+  }
+  class Item {
+    oresmd_uri
+  }
+}
+
+package "Store of the installation (values, once)" {
+  class Tick {
+    stream
+    time
+    coordinate
+    value
+  }
+  class FixingObservation {
+    provider
+    index
+    fixing_date
+    value
+  }
+}
+
+package "Party (entitlement and decisions)" {
+  class Subscription {
+    party
+    provider
+    rights
+    valid_from
+    valid_to
+  }
+  class Route {
+    party
+    feed
+  }
+  class Series {
+    party
+    provider
+    item
+  }
+  class PartyFixing {
+    party
+    index
+    fixing_date
+    value
+    state
+  }
+}
+
+package "Usage events (no price)" {
+  abstract class UsageEvent {
+    party
+    provider
+    period
+  }
+  class SubscriptionInterval
+  class DemandInterval {
+    item
+  }
+  class DeliveryCount {
+    item
+    count
+  }
+  class ReadCount {
+    item
+    read
+    count
+  }
+}
+
+Provider "1" -- "*" Feed
+Feed "1" -- "*" Tick : carries
+Provider "1" -- "*" FixingObservation : publishes
+Subscription "*" --> "1" Provider : grants the right to
+Route "*" --> "1" Feed : picks
+Series "*" --> "1" Item
+Series ..> Tick : views, after\nthe check
+Series ..> FixingObservation : views, after\nthe check
+PartyFixing ..> FixingObservation : adopts or\nreplaces
+UsageEvent <|-- SubscriptionInterval
+UsageEvent <|-- DemandInterval
+UsageEvent <|-- DeliveryCount
+UsageEvent <|-- ReadCount
+Subscription ..> SubscriptionInterval : records
+
+@enduml

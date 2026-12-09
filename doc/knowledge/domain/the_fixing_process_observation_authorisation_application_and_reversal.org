@@ -14,7 +14,8 @@
 
 The fixing process takes an observation from its source to the trades that
 need it, across two levels. At system level, the source publishes the
-observation and it is stored once for every party. At party level, each party
+observation and it is stored once, for every party that subscribes to the
+source. At party level, each party
 that holds trades on the source runs the process in its own fixings manager:
 its operations authorise the observation after the publication time, against
 the prevailing front-office rate; authorisation raises an event, and every
@@ -57,8 +58,11 @@ Source: [[./fixing_process_sequence.puml][=fixing_process_sequence.puml=]]. Rege
 
 ** Subscribe and observe
 
-Booking a trade that needs fixings subscribes the trade's party to its
-sources, so a party's process concerns only the sources its live trades need.
+Booking a trade that needs fixings puts them in the party's demand, so a
+party's process concerns only the sources its live trades need. The party reads
+each observation through its subscription to a source of the index, and a day
+whose index no subscribed source publishes shows no observation, with that
+reason ([[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]]).
 Observations of sources with a producer arrive at system level whether or not
 any party needs them, and the super administrator can view them across every
 source. A party keys a value only for its own fixing: where its source has no

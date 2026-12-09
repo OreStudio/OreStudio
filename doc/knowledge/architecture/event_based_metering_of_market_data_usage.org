@@ -23,8 +23,9 @@ old events.
 | Event | Fields | Recorded when |
 |-------+--------+---------------|
 | Subscription interval | party, provider, source, rights, from, to | A subscription or route opens or closes |
-| Demand interval | party, instrument, from, to | An instrument enters or leaves a party's demand |
+| Demand interval | party, instrument, from, to | An instrument enters or leaves a party's demand, a fixing a live trade requires included |
 | Delivery count | party, instrument, period, count | The fan-out delivers ticks (batched) |
+| Read count | party, provider, instrument, read, period, count | The service answers a read of stored values: a history read, an as-of read, a valuation export or the fixing of a day (batched) |
 | Access record | party, user, provider, period | A person views the data (later) |
 
 ** Rationale for events over amounts
@@ -36,7 +37,10 @@ price under today's card, a new card, or a what-if card.
 
 Demand intervals and subscription intervals are by-products of control actions,
 so they cost nothing at tick time. Delivery counts are the only per-tick cost.
-The loop batches them with the store write.
+The loop batches them with the store write. Read counts are counted where the
+service answers a read, after the check of the subscription, and batched in the
+same way. A stored read is a use of the provider as much as a delivery is; see
+[[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]].
 
 ** Readers of the events
 
@@ -54,4 +58,5 @@ shows what the same use would cost on a live source. See [[id:1B8A3DB7-006A-4E14
 - [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] — the structure note that orders this cluster.
 - [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] — completes: how events become money.
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]] — completes: the source of demand intervals.
+- [[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]] — completes: the reads and deliveries that raise the events.
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the source of subscription intervals.

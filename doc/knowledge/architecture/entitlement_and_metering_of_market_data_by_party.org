@@ -1,0 +1,195 @@
+:PROPERTIES:
+:ID: CAB2E04B-3480-4D26-AAB4-B3C593065F52
+:END:
+#+title: Entitlement and metering of market data by party
+#+description: The system party acquires all market data once; each party reads only what it subscribes to, and every use is metered.
+#+type: knowledge
+#+level: cross
+#+filetags: :marketdata:entitlement:subscription:metering:fixings:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+* Summary
+
+Market data reaches a party through one model, whatever its provider and whatever
+its kind: the system party acquires the data of every provider and stores each
+value once, a party reads only the values of the providers it subscribes to, and
+every delivery and every read is recorded against the party as a usage event.
+Quotes and fixings follow the same rule. The system holds the licence agreement
+with each provider, and to a party it is a pass-through provider: the party
+subscribes to the provider, the service checks the subscription where the party
+reads, and the cost of the provider is charged back from the recorded use. The
+model has one acquisition, one store, one check and one meter, so that the
+platform knows exactly what each party uses.
+
+* Detail
+
+** Three roles
+
+| Role | Who | What it holds |
+|------+-----+---------------|
+| Provider | A vendor, a publisher of fixings, the derived source | Its data, and the terms on which it is licensed |
+| Acquirer | The system party | The licence agreements, the adapters and the store |
+| Subscriber | A party | Its subscriptions and routes, its series, its party fixings |
+
+A provider licenses its data to the system, and not to the parties. A benchmark
+administrator states that the use of its benchmarks requires a licence: the
+ICE Benchmark Administration (IBA) states that "clients wishing to use or
+redistribute IBA's benchmarks and other information and data require a license",
+and the European Money Markets Institute (EMMI) states that a licensing agreement
+is mandatory for all commercial use of its registered benchmarks. A provider may
+also charge nothing for its data. The model treats every provider alike: each is a provider
+with terms, accepted by the system administrator
+([[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]),
+and each is priced by its rate card, which is zero for a free publisher
+([[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]).
+The kind of a provider grants no access.
+
+#+caption: The flow of a value from its provider, through the system party's one store, to the reads of a party, with the check and the meter between them.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/entitlement_and_metering_of_market_data_by_party_flow.png]]
+
+Source: [[proj:doc/knowledge/architecture/entitlement_and_metering_of_market_data_by_party_flow.puml][=entitlement_and_metering_of_market_data_by_party_flow.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/entitlement_and_metering_of_market_data_by_party_flow.puml=.
+
+** One acquisition
+
+The system party is the only acquirer. It receives the data every provider offers
+and its adapters are the only connections to the providers
+([[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]).
+What "every" means depends on how the provider charges. A publisher of daily
+fixings is fetched whole, because a day of its values costs nothing more to take
+than one of them. A vendor that charges for each item is asked for the union of
+the items the parties demand and the items the platform's own derivations need
+([[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]]),
+because an item no one uses is a cost with no reader.
+
+The ingest stores each value once. A quote tick is a point of its source's stream
+([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]]).
+A fixing is an observation of its provider for an index and a fixing date
+([[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]]).
+Both are facts about the provider and belong to the installation. No value is
+copied into a party's series, however many parties read it; a party's series is
+its view of the store.
+
+** One check
+
+Every read by a party of a provider's value passes the check of the party's
+subscription to that provider and of the right the read needs
+([[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]],
+[[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]]).
+The service makes the check, in the party's tenant, before it returns or sends a
+value. No read reaches a value around it.
+
+| Read | What it returns | Right |
+|------+-----------------+-------|
+| Live watch | The ticks of a routed feed ([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]) | Display or non-display |
+| History read | The ticks of a series over a span | Display or non-display |
+| As-of read and valuation export | The quotes at a close, and the fixings of each index the trades name | Non-display or derived |
+| Fixing of a day | The party's fixing in force, else the provider's observation | Non-display |
+| Fixings manager and fixing days | The days the party's trades fix on, with the provider's value of each | Display |
+
+The catalogue is the exception, because it holds no value. The providers, the
+feeds, the items and the series descriptions are shared by every tenant
+([[id:0EAAEDFD-7954-4649-A463-9EE377B023F7][Data read across tenants]]),
+so that a party can find what it may subscribe to. A value is never shared that
+way.
+
+** One meter
+
+Every use is recorded against the party as an event that holds no price
+([[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]).
+
+| Event | Records | Written when |
+|-------+---------+--------------|
+| Subscription interval | Party, provider, rights, period | A subscription or a route opens or closes |
+| Demand interval | Party, item, period | An item enters or leaves the party's demand, a fixing a live trade requires included |
+| Delivery count | Party, provider, item, period, count | The service delivers live ticks |
+| Read count | Party, provider, item, read, period, count | The service answers a read of stored values |
+
+A fixing that a party's live trade requires is in the party's demand, as an item a
+party requests is, so the fixing days of the party's trades open its demand
+intervals for the indices they name. The read count makes a stored read visible to
+the bill: a valuation that reads ten years of fixings is a use of the provider as
+much as a live tick is. Rating applies the provider's card to the events, and
+allocation charges each party its share
+([[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]).
+
+#+caption: The data model: the shared catalogue, the store of the installation that holds each value once, the party's entitlement and decisions, and the usage events that hold no price.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/entitlement_and_metering_of_market_data_by_party_model.png]]
+
+Source: [[proj:doc/knowledge/architecture/entitlement_and_metering_of_market_data_by_party_model.puml][=entitlement_and_metering_of_market_data_by_party_model.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/entitlement_and_metering_of_market_data_by_party_model.puml=.
+
+** History
+
+A party uses ticking data where it can, and stored values where its use is about
+the past. Three uses of a party read stored fixings and cannot be served by live
+ticks, because a trade fixes on days before the read:
+
+- the valuation export, which writes the fixing history of every index the trades
+  name, for coupons that have fixed and for compounded and averaged rates;
+- the fixings manager, which lists the historic and future fixing days of the
+  party's live trades with the provider's value of each
+  ([[id:B5CA0D8F-D9C5-4F09-ABD7-7ED6F0FEF1A5][Fixing management and its controls]]);
+- the fixing days and the coverage of the party's requirements.
+
+The history read of a series and the publication of a party's own curves and
+surfaces read stored quotes as well
+([[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]).
+Each of these is a read under the party's subscription, recorded by a read count.
+
+A subscription grants the stored values of its provider, those observed before
+its start included, because a valuation cannot run without the past fixings of a
+trade booked today. The provider's terms decide what that history costs, and its
+rate card prices it: EMMI, for one, licenses historical data under an agreement
+of its own. A provider whose terms do not allow the history to be passed on is
+stated on its card, and the read refuses the values before the subscription's
+start with that reason.
+
+The platform's own uses of history charge no party. The calibration of the
+generators, the derivation of volatility quotes from stored fixings and the
+backfill of a publisher's history are the system party's uses
+([[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]],
+[[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]).
+What they produce reaches a party as the values of the derived source, under a
+subscription to that source.
+
+** The fixings manager
+
+The two levels of a fixing are unchanged by the model
+([[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]]).
+The observation is the provider's, stored once; the party fixing is the party's
+decision, stated, authorised, overridden and withdrawn in its fixings manager
+([[id:CA61B445-B6DC-41D3-ACF9-D3FB32D0D342][The fixing process: observation, authorisation, application and reversal]]).
+The model adds the check between them. The provider's value that the manager shows
+beside a party's fixing comes from a provider the party subscribes to. A day whose
+index no subscribed provider publishes shows no provider value, with the reason
+that the party holds no subscription to a provider of the index, so that the
+party subscribes or states its own fixing. The fixing a party reads for a day is
+its own fixing in force, else the observation of a subscribed provider, and every
+reader of the day takes that one answer: the fixings manager, the fixing days and
+the valuation export.
+
+* See also
+
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] — the structure note that orders this cluster.
+- [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] — exemplifies: the store and the check for quotes.
+- [[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]] — exemplifies: the check on the live path.
+- [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the entitlement a read checks.
+- [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]] — completes: the events of the meter.
+- [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] — completes: how the events become a charge.
+- [[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]] — completes: the two levels of a fixing the check sits between.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — exemplifies: one acquisition for the publishers of fixings.
+- [[id:0EAAEDFD-7954-4649-A463-9EE377B023F7][Data read across tenants]] — completes: what is shared, the catalogue, and what is not, the values.
+
+* Sources
+
+- ICE Benchmark Administration. /ICE Benchmark Administration: About/ and
+  /Licensing/. Intercontinental Exchange. https://www.ice.com/iba/licensing
+- European Money Markets Institute. /Disclaimer/. EMMI.
+  https://www.emmi-benchmarks.eu/disclaimer/
+- European Money Markets Institute. /EMMI Historical Data License Agreement/
+  (sample). EMMI.
+  https://inte.emmi-benchmarks.eu/contentassets/4f4b2611ad574aeb997ef633aaefc9cd/emmi-historical-data-license-agreement_sample.pdf

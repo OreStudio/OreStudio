@@ -8,7 +8,7 @@
 #+filetags: :synthetic:web:record_the_latent_market_as_time_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-latent-health-and-history-from-the-time-series
-#+pr:
+#+pr: 5598
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -79,7 +79,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5598][#5598]] | [synthetic] Read the latent health and its hour from the time series |
 
 * Review
 

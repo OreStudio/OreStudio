@@ -84,9 +84,11 @@ no retention jobs, and the sweep visits only the stores the catalogue names.
 ** The store
 
 The samples are held in one table, =ores_synthetic_latent_samples_tbl=,
-partitioned on =sampled_at= in chunks of six hours. A row is one object at one
-instant: the instant of the write, the object, its kind, its grade, the instant
-of the sample it was graded from, its values with their labels and its checks. The table carries no tenant, because every generator is
+partitioned on =sampled_at= in chunks of six hours. A row is one object in one
+minute: the minute of the write, the object, its kind, its grade, the instant of
+the sample it was graded from, its values with their labels and its checks. The
+key is the minute and the object, so a second write in the same minute keeps
+the first row. The table carries no tenant, because every generator is
 owned by the system tenant
 ([[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]),
 and it is read through the synthetic service under the permission that reads the

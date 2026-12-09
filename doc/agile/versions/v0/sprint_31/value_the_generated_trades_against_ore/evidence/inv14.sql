@@ -1,8 +1,9 @@
+-- psql -v tenant=<acme tenant id> -f inv14.sql
 with e as (
   select t.trade_type, coalesce(nullif(e.cause, ''), e.message) as m, e.subject_id
   from ores_reporting_report_error_events_tbl e
   join ores_trading_trades_tbl t on t.id::text = e.subject_id and t.valid_to = ores_utility_infinity_timestamp_fn()
-  where e.tenant_id = '609e027d-92e1-4f3f-9abe-e3eed82cca36' and e.subject = 'trade' and e.severity = 'error'
+  where e.tenant_id = :'tenant' and e.subject = 'trade' and e.severity = 'error'
     and e.event_time > now() - interval '1 day'
 )
 select trade_type,

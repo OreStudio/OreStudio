@@ -158,6 +158,8 @@ select results_eq(
 -- A column named for an index holds a fixing the trade needs, so the function
 -- must read it. The exceptions hold no address: a quantity, a term and a
 -- script variable. The bond issue tables are keyed by issue, not by trade.
+-- The match is on the name, so an address column whose name holds no "index",
+-- such as an underlying or a credit curve, is not checked here.
 select is_empty(
     $$select c.table_name::text, c.column_name::text
       from information_schema.columns c

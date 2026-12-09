@@ -2,7 +2,7 @@
 :ID: 3147D526-C6E4-4D8E-9267-0AFDA7A6BC8F
 :END:
 #+title: ores.sql.service.expected_services_populate
-#+description: The installation's expected services, one row per enabled registry entry, with its replica count, what it does and its service account. Output =projects/ores.sql/populate/telemetry/telemetry_expected_services_populate.sql=.
+#+description: The service catalogue from the registry — every entry with its details, its dependencies, its grants, its database access and its secret references. Output =projects/ores.sql/populate/telemetry/telemetry_expected_services_populate.sql=.
 #+type: archetype
 #+output: projects/ores.sql/populate/telemetry/telemetry_expected_services_populate.sql
 #+facet: ores.sql.service
@@ -11,14 +11,16 @@
 #+created: 2026-10-06
 #+updated: 2026-10-06
 
-The installation's expected services, one row per enabled registry entry:
-the replica count, what the service does, and the IAM service account it
-signs in as. Output
+The service catalogue, from the registry: every entry with its display name,
+description, summary, email, replica count, enabled flag, runtime, entry point
+and IAM account, and the child rows the entry states — its dependencies, its
+grant prefixes with their comments, its database access and the secrets it
+reads. Output
 =projects/ores.sql/populate/telemetry/telemetry_expected_services_populate.sql=.
 
-The services roster reads these rows, so a service the registry expects keeps
-its row on the services screen whether or not it reports. A disabled entry is
-not expected and has no row.
+Every entry is written, enabled or not. The services roster reads only the
+enabled ones, so a disabled process keeps its catalogue row and expects no
+slot.
 
 See the [[id:C4E8A91F-3B7D-4F2E-85A6-1D9C7E3B2F4A][Template variable reference]] for the complete list of available
 variables and their semantics.
@@ -39,31 +41,123 @@ The full template source. Edit here and re-tangle with
  *
  * Expected Services
  *
- * The installation's expected services and their replica counts, from the
- * service registry. The services roster reads these rows.
+ * The registry's services, with their details, dependencies, grants, database
+ * access and secret references. The services roster reads the enabled rows.
  *
  * This script is idempotent.
  */
 
-\echo '--- Expected Services ---'
+\echo '--- Services ---'
 
 {{#service_registry.services}}
-{{#enabled}}
-insert into ores_telemetry_expected_services_tbl
-    (service_name, replicas, display_name, description, service_account)
-values ('{{name}}', {{replicas}}, '{{display_name_sql}}', '{{summary_sql}}',
-        {{#account_var}}:'{{account_var}}'{{/account_var}}{{^account_var}}null{{/account_var}})
+insert into ores_telemetry_services_tbl
+    (service_name, display_name, description, summary, email, replicas, enabled,
+     runtime, entry_point, service_account, vault_consumer, password_secret)
+values ('{{name}}', '{{display_name_sql}}', '{{description_sql}}', '{{summary_sql}}',
+        '{{email_sql}}', {{replicas}}, {{#enabled}}true{{/enabled}}{{^enabled}}false{{/enabled}},
+        '{{runtime_sql}}', '{{entry_point_sql}}',
+        {{#account_var}}:'{{account_var}}'{{/account_var}}{{^account_var}}null{{/account_var}},
+        {{#vault_consumer}}'{{vault_consumer_sql}}'{{/vault_consumer}}{{^vault_consumer}}null{{/vault_consumer}},
+        {{#password_secret}}'{{password_secret_sql}}'{{/password_secret}}{{^password_secret}}null{{/password_secret}})
 on conflict (service_name) do update set
-    replicas = excluded.replicas,
     display_name = excluded.display_name,
     description = excluded.description,
-    service_account = excluded.service_account;
+    summary = excluded.summary,
+    email = excluded.email,
+    replicas = excluded.replicas,
+    enabled = excluded.enabled,
+    runtime = excluded.runtime,
+    entry_point = excluded.entry_point,
+    service_account = excluded.service_account,
+    vault_consumer = excluded.vault_consumer,
+    password_secret = excluded.password_secret;
 
-{{/enabled}}
 {{/service_registry.services}}
+
+\echo '--- Service Dependencies ---'
+
+{{#service_registry.services}}
+insert into ores_telemetry_service_dependencies_tbl
+    (service_name, depends_on_service_name)
+select '{{name}}', v.depends_on
+from (values {{#depends_on}}('{{name_sql}}'),{{/depends_on}}(null)) as v(depends_on)
+where v.depends_on is not null
+  and v.depends_on <> '{{name}}'
+on conflict do nothing;
+
+{{/service_registry.services}}
+
+\echo '--- Service Grants ---'
+
+{{#service_registry.services}}
+insert into ores_telemetry_service_grants_tbl
+    (service_name, grant_kind, prefix, comment)
+select '{{name}}', 'dml', v.prefix, v.comment
+from (values {{#dml_prefixes}}('{{prefix_sql}}', $comment${{comment}}$comment$),{{/dml_prefixes}}(null, null)) as v(prefix, comment)
+where v.prefix is not null
+on conflict do nothing;
+
+insert into ores_telemetry_service_grants_tbl
+    (service_name, grant_kind, prefix, comment)
+select '{{name}}', 'select', v.prefix, v.comment
+from (values {{#select_prefixes}}('{{prefix_sql}}', $comment${{comment}}$comment$),{{/select_prefixes}}(null, null)) as v(prefix, comment)
+where v.prefix is not null
+on conflict do nothing;
+
+insert into ores_telemetry_service_grants_tbl
+    (service_name, grant_kind, prefix, comment)
+select '{{name}}', 'execute', v.prefix, v.comment
+from (values {{#execute_prefixes}}('{{prefix_sql}}', $comment${{comment}}$comment$),{{/execute_prefixes}}(null, null)) as v(prefix, comment)
+where v.prefix is not null
+on conflict do nothing;
+
+{{/service_registry.services}}
+
+\echo '--- Service Database Access ---'
+
+{{#service_registry.services}}
+{{#psql_var}}
+insert into ores_telemetry_service_db_access_tbl
+    (service_name, psql_var, env_key, iam_role, account_var)
+values ('{{name}}', '{{psql_var}}', '{{env_key}}', '{{iam_role}}',
+        {{#account_var}}:'{{account_var}}'{{/account_var}}{{^account_var}}null{{/account_var}})
+on conflict (service_name) do update set
+    psql_var = excluded.psql_var,
+    env_key = excluded.env_key,
+    iam_role = excluded.iam_role,
+    account_var = excluded.account_var;
+
+{{/psql_var}}
+{{/service_registry.services}}
+
+\echo '--- Service Secret References ---'
+
+{{#service_registry.services}}
+insert into ores_telemetry_service_secret_refs_tbl
+    (service_name, ref_kind, name)
+select '{{name}}', 'publisher_key', v.key
+from (values {{#publisher_keys}}('{{key_sql}}'),{{/publisher_keys}}(null)) as v(key)
+where v.key is not null
+on conflict do nothing;
+
+insert into ores_telemetry_service_secret_refs_tbl
+    (service_name, ref_kind, name)
+select '{{name}}', 'placed_secret', v.secret
+from (values {{#placed_secrets}}('{{name_sql}}'),{{/placed_secrets}}(null)) as v(secret)
+where v.secret is not null
+on conflict do nothing;
+
+{{/service_registry.services}}
+
 -- Summary
-select 'Expected Services' as entity, count(*) as count
-from ores_telemetry_expected_services_tbl;
+select 'Services' as entity, count(*) as count from ores_telemetry_services_tbl;
+select 'Service Dependencies' as entity, count(*) as count
+from ores_telemetry_service_dependencies_tbl;
+select 'Service Grants' as entity, count(*) as count from ores_telemetry_service_grants_tbl;
+select 'Service Database Access' as entity, count(*) as count
+from ores_telemetry_service_db_access_tbl;
+select 'Service Secret References' as entity, count(*) as count
+from ores_telemetry_service_secret_refs_tbl;
 #+end_src
 
 * See also

@@ -360,7 +360,7 @@ TEST_CASE("list_service_roster_states_every_expected_instance", "[repository]") 
     const auto reporting = "ores.test.roster-" + suffix + ".service";
     const auto silent = "ores.test.silent-" + suffix + ".service";
     const std::string insert_expected =
-        "INSERT INTO ores_telemetry_expected_services_tbl "
+        "INSERT INTO ores_telemetry_services_tbl "
         "(service_name, replicas, display_name, description, service_account) "
         "VALUES ($1, $2::integer, $3, $4, nullif($5, ''))";
     ores::database::query_builder::execute_parameterized_command(
@@ -375,6 +375,16 @@ TEST_CASE("list_service_roster_states_every_expected_instance", "[repository]") 
         {silent, "1", "Silent Test Service", "Never reports.", ""},
         lg,
         "Expecting the silent service");
+
+    const auto disabled = "ores.test.disabled-" + suffix + ".service";
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_services_tbl "
+        "(service_name, replicas, display_name, description, enabled) "
+        "VALUES ($1, $2::integer, $3, $4, false)",
+        {disabled, "1", "Disabled Test Service", "Not expected."},
+        lg,
+        "Expecting the disabled service");
 
     const auto now = std::chrono::system_clock::now();
     const auto report =
@@ -425,12 +435,20 @@ TEST_CASE("list_service_roster_states_every_expected_instance", "[repository]") 
     CHECK_FALSE(silent_slots[0].instance_id.has_value());
     CHECK_FALSE(silent_slots[0].sampled_at.has_value());
 
+    std::size_t disabled_slots = 0;
+    for (const auto& slot : roster) {
+        if (slot.service_name == disabled) {
+            ++disabled_slots;
+        }
+    }
+    CHECK(disabled_slots == 0);
+
     ores::database::query_builder::execute_parameterized_command(
         h.context(),
-        "DELETE FROM ores_telemetry_expected_services_tbl WHERE service_name IN ($1, $2)",
-        {reporting, silent},
+        "DELETE FROM ores_telemetry_services_tbl WHERE service_name IN ($1, $2, $3)",
+        {reporting, silent, disabled},
         lg,
-        "Removing the test's expected services");
+        "Removing the test's catalogue entries");
 }
 
 TEST_CASE("read_by_account_reads_the_account_inside_the_window", "[repository]") {

@@ -21,6 +21,7 @@
 #define ORES_REPORTING_SERVICE_MESSAGING_ENGINE_SETTINGS_PROPOSAL_HANDLER_HPP
 
 #include "ores.database/domain/context.hpp"
+#include "ores.inbox.core/messaging/apply_starter.hpp"
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/message.hpp"
@@ -93,6 +94,9 @@ public:
         try {
             auto raised = service::engine_settings_proposal_service(*ctx).raise(*req);
             ores::service::messaging::reply(nats_, msg, raised);
+            if (!raised.request_id.empty())
+                ores::inbox::messaging::start_apply_when_approved(
+                    nats_, msg, *ctx, raised.request_id);
         } catch (const std::exception& e) {
             ORES_LOG_SEV(lg(), ores::logging::error)
                 << "Error raising an engine run settings proposal: " << e.what();

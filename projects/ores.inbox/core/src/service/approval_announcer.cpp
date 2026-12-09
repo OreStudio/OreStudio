@@ -34,6 +34,9 @@ approval_announcer::approval_announcer(const ores::database::context& ctx)
 void approval_announcer::tell_open_parts(approval_lifecycle& lifecycle,
                                          const domain::approval_kind& kind,
                                          const domain::approval_request& raised) {
+    // A request a policy closed on the raise waits on nobody.
+    if (raised.state_code != "waiting")
+        return;
     const auto id = boost::uuids::to_string(raised.id);
     const auto parts = lifecycle.parts_of(id);
     if (parts.empty()) {

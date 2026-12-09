@@ -21,6 +21,7 @@
 #define ORES_REFDATA_SERVICE_MESSAGING_PORTFOLIO_PROPOSAL_HANDLER_HPP
 
 #include "ores.database/domain/context.hpp"
+#include "ores.inbox.core/messaging/apply_starter.hpp"
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/message.hpp"
@@ -32,6 +33,7 @@
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
 #include "ores.utility/domain/protocol.hpp"
+#include <boost/uuid/uuid_io.hpp>
 #include <optional>
 #include <string>
 #include <utility>
@@ -136,6 +138,9 @@ public:
                     result_of(outcome::invalid, refusal_code(proposal), proposal.message);
             }
             ores::service::messaging::reply(nats_, msg, response);
+            if (proposal.request)
+                ores::inbox::messaging::start_apply_when_approved(
+                    nats_, msg, *ctx, boost::uuids::to_string(proposal.request->id));
         } catch (const std::exception& e) {
             ORES_LOG_SEV(lg(), ores::logging::error)
                 << "Error raising portfolio changes: " << e.what();

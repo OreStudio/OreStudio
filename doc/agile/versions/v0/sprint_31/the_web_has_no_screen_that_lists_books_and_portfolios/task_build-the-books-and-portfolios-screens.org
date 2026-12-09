@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
-#+branch: feature/four-eyes-for-the-portfolio
+#+branch: feature/approvals-mode-acts-on-requests-with-parts
 #+pr: 5546
 #+blocked_on:
 #+blocked_since:
@@ -151,6 +151,9 @@ task and name that file in the Command column.
 | Slice 2: after the review, proposal cases of the book and the portfolio | 85 cases, 378 assertions, all pass | the tags =[book_proposal]= and =[portfolio_proposal]= of =ores.refdata.core.tests= | the commit that answers the review of PR 5546 |
 | Slice 2: after the review, pgTAP | 147 files, 1,391 tests, all pass | =projects/ores.sql/test/run_tests.sh= | the same commit |
 | Slice 2: Requests queue as each of three people | 200 for the two Operations people and the tenant administrator; request routes 69 cases pass | a probe of =GET /api/requests=, and =ores.http.workflow.tests= | the same commit |
+| Approvals mode: inbox core suite | 91 cases, 481 assertions, all pass; 3 new cases for the mode and the parts | =ores.inbox.core.tests= | the commit that makes the mode act on a request with parts |
+| Approvals mode: proposal cases of the book and the portfolio | 87 cases, 392 assertions, all pass; 1 new case each | the tags =[book_proposal]= and =[portfolio_proposal]= of =ores.refdata.core.tests= | the same commit |
+| Approvals mode on the running environment | auto approved: 9 checks pass, 0 fail; enforced: 4 pass, 0 fail | =evidence/approvals_mode_on_the_server.mjs <repo> auto= and =enforced=, the mode set with the shell's =approval_operations set-approvals-mode=; log =evidence/approvals_mode_on_the_server_2026-12-08.log= | the same commit |
 | Slice 2: live checks | step consumers pass (21 streams); subject coverage and answer shapes exit 0 | =build/scripts/check_step_consumers.py=, =check_subject_coverage.py=, =check_answer_shapes.py= | the commit that ends slice 2 |
 | Slice 1: route suites of every HTTP component the template reached | assets 26 cases, dq 32, iam 216 (1 skipped), marketdata 101, refdata 593: all pass | =ores.http.<component>.tests= | the commit that answers the review of PR 5537 |
 | Slice 1: route files the template change rewrote | 23, each in its lookup block only | =compass generate= over the whole tree | the same commit |
@@ -291,12 +294,44 @@ Not done in this slice:
   join of the requests queue now holds the refusal as an absence, and raises
   it again only when it says the session ended. Both people get 200. The
   timeline joins have the same catch and are not changed.
-- The approvals mode does not act on a kind that names parts: the
-  counterparty, the engine settings, the book and the portfolio wait for a
-  person in every mode. The owner asked for it to act as on the other kinds.
-  That change is its own PR.
 - Not run: the full test run, the ticks smoke and the web
   check. The pgTAP suite passes: 147 files, 1,391 tests.
+
+** The approvals mode acts on a request that names parts
+
+The owner's ruling: the auto approvals setting must act on the book and the
+portfolio as it acts on the other kinds that need an approval.
+
+Found: the lifecycle never closed a request that names parts, so the
+counterparty, the engine settings, the book and the portfolio waited for a
+person in every mode. A second cause stood behind it: only the market data
+service's database role could write the decision that closes a request, so
+with the mode set to auto approved a raise by the refdata, reporting or
+trading service failed with a permission error.
+
+Done:
+
+- The mode is read first. Where approvals are not enforced, a request that
+  names parts is written with no part and the system approves it, under the
+  rule =tenant= or =deployment=. A kind's own rule still does not close a
+  request that names parts.
+- The service that raised the request starts its apply after the raise, in
+  the handlers of the book, the portfolio, the counterparty and the engine
+  settings, and in the inbox's own raise. The starter is one shared function.
+- The refdata, reporting and trading services may write a decision.
+- The announcer tells no decider of a request that no longer waits.
+- A direct write stays refused in both modes, so every change leaves a
+  request on record.
+- The knowledge page of the automatic approval rules and its diagram state
+  the new order.
+
+Not done:
+
+- The counterparty and the engine settings have no test of their own for the
+  mode. The lifecycle tests and the shared starter cover the rule; the book
+  and the portfolio are proved in unit tests and on the running environment.
+- The cut take and the trading authorisation gain the grant; they were not
+  driven with the mode set to auto approved.
 
 ** Slices 3 and 4: not started
 

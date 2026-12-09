@@ -60,11 +60,17 @@ export interface Comparison {
     readonly after: LatentHistorySample;
 }
 
-/** The instants a comparison can be made at: the changes, the newest first, then the oldest sample. */
+/**
+ * The instants a comparison can be made at: the changes, the newest first, then
+ * the oldest sample. An instant with no sample kept on one side of it, such as
+ * the creation of a feed, offers nothing to compare and is left out.
+ */
 export function compareInstants(history: LatentHistory): readonly string[] {
     const oldest = history.samples[0]?.observedAt;
     const changes = [...history.settingsChanged].reverse();
-    return oldest === undefined || changes.includes(oldest) ? changes : [...changes, oldest];
+    const instants =
+        oldest === undefined || changes.includes(oldest) ? changes : [...changes, oldest];
+    return instants.filter((at) => comparisonAt(history, at) !== undefined);
 }
 
 /**

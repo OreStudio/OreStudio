@@ -87,6 +87,15 @@ TEST_CASE("the rows one save writes a moment apart are one change of settings",
     CHECK(changes[1] == saved + 7min);
 }
 
+TEST_CASE("a slow save whose rows run past a minute is still one change", history_handler_tags) {
+    const std::chrono::system_clock::time_point saved{std::chrono::hours{490000}};
+
+    const auto changes = settings_changes({saved, saved + 40s, saved + 80s, saved + 120s});
+
+    REQUIRE(changes.size() == 1);
+    CHECK(changes[0] == saved);
+}
+
 TEST_CASE("a comparison reads the oldest, the latest and the last sample before each change",
           history_handler_tags) {
     const std::chrono::system_clock::time_point t0{std::chrono::hours{490000}};

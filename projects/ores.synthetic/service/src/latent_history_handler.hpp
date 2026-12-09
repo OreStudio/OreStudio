@@ -77,16 +77,16 @@ latent_history_samples(const latent_history_rows_t& rows) {
  * @brief The changes of settings, from the instants their rows began, the oldest first.
  *
  * One save writes a feed's row and each of its expiries' rows a moment apart, and the history
- * keeps one sample a minute, so instants less than a minute after the first of a run are one
- * change, at the first instant.
+ * keeps one sample a minute, so an instant less than a minute after the one before it belongs
+ * to the same change, which is dated by the first instant of the run.
  */
 [[nodiscard]] inline std::vector<std::chrono::system_clock::time_point>
 settings_changes(std::vector<std::chrono::system_clock::time_point> instants) {
     std::ranges::sort(instants);
     std::vector<std::chrono::system_clock::time_point> out;
-    for (const auto at : instants)
-        if (out.empty() || at - out.back() >= std::chrono::minutes{1})
-            out.push_back(at);
+    for (std::size_t i = 0; i < instants.size(); ++i)
+        if (i == 0 || instants[i] - instants[i - 1] >= std::chrono::minutes{1})
+            out.push_back(instants[i]);
     return out;
 }
 
@@ -201,6 +201,8 @@ public:
                     kept.push_back({*row[0], datetime::from_iso8601_utc(*row[1])});
             const auto picks = latent_history_picks(kept, resp.settings_changed);
             if (!picks.empty()) {
+                // The minutes go back as kept_sql wrote them, to the microsecond and with no
+                // space or comma, so they need no quoting in the array literal and match exactly.
                 std::string minutes = "{";
                 for (const auto& at : picks)
                     minutes += (minutes.size() > 1 ? "," : "") + at;

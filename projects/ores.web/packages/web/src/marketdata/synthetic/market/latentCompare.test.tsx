@@ -90,6 +90,11 @@ describe('the comparison of a latent object before and after a change', () => {
         ]);
     });
 
+    it('leaves out a change with no sample kept before it, such as the creation of the feed', () => {
+        const created = { ...HISTORY, settingsChanged: ['2026-12-09T09:59:00Z'] };
+        expect(compareInstants(created)).toEqual(['2026-12-09T10:00:00Z']);
+    });
+
     it('draws the last sample before a change against the last one before the next change', () => {
         const comparison = comparisonAt(HISTORY, '2026-12-09T10:01:30Z');
         expect(comparison?.before.sampledAt).toBe('2026-12-09T10:01:00Z');

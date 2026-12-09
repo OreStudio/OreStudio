@@ -40,7 +40,8 @@ using ores::utility::domain::precondition;
 using ores::utility::domain::precondition_kind;
 
 constexpr std::string_view calendar_stale_reason_code = "system.update";
-constexpr std::string_view calendar_stale_commentary = "A calendar the dates were read from changed";
+constexpr std::string_view calendar_stale_commentary =
+    "A calendar the dates were read from changed";
 
 auto& calendar_staleness_lg() {
     static auto instance =

@@ -101,7 +101,7 @@ export interface CalendarDaysChangedEvent {
 export const subjects = {
     regenerate_calendar_dates_request: 'refdata.v1.ops.regenerate_calendar_dates',
     purge_calendar_date_copies_request: 'refdata.v1.ops.purge_calendar_date_copies',
-    calendar_days_changed_event: 'refdata.v1.events.calendar_dates.changed',
+    calendar_days_changed_event: 'refdata.v1.events.calendar_dates.updated',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that

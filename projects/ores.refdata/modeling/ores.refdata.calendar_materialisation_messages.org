@@ -174,7 +174,7 @@ Purge one calendar's copies; absent means every calendar the installation owns.
 
 ** calendar_days_changed_event
 :PROPERTIES:
-:subject: refdata.v1.events.calendar_dates.changed
+:subject: refdata.v1.events.calendar_dates.updated
 :auth: none
 :END:
 

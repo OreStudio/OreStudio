@@ -8,7 +8,7 @@
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/clear-the-latent-market-snags
-#+pr:
+#+pr: 5581
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5581][#5581]] | [web] Show only the current party's published surfaces |
 
 * Review
 

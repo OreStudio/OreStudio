@@ -8,7 +8,7 @@
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/plot-a-partys-published-surfaces
-#+pr:
+#+pr: 5583
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -73,7 +73,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5583][#5583]] | [web] Plot a party's published surfaces |
 
 * Review
 

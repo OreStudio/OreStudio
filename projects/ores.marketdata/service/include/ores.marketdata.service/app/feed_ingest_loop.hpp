@@ -223,6 +223,11 @@ public:
      */
     [[nodiscard]] std::shared_ptr<adapter_tick_translator> translator() const;
 
+    /// The fixing ingest, whose counts say how many fixings were stored and how many wait.
+    [[nodiscard]] const fixing_ingest& fixings() const {
+        return *fixings_;
+    }
+
     /**
      * @brief Checks and maps the tick of an adapter, and queues it for the store.
      *

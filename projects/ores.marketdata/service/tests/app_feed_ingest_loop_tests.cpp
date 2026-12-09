@@ -1384,7 +1384,7 @@ TEST_CASE("a_small_batch_does_not_pass_the_batches_that_are_in_the_stages",
     CHECK(std::adjacent_find(values.begin(), values.end(), std::greater_equal<>{}) == values.end());
 }
 
-TEST_CASE("a_fixing_of_yesterday_and_a_backfill_reach_the_fixings_and_not_the_ticks",
+TEST_CASE("a_fixing_routed_to_a_party_makes_no_copy_for_it_and_is_not_dropped",
           "[app][feed_ingest_loop]") {
     app_feed_ingest_loop_fixture f;
     const auto source = bound_prefix + run_tag();
@@ -1415,25 +1415,16 @@ TEST_CASE("a_fixing_of_yesterday_and_a_backfill_reach_the_fixings_and_not_the_ti
         REQUIRE_FALSE(loop.accept_adapter_tick(source, t).has_value());
     }
 
+    // A fixing is stored once, under the system party; a party's route to its source makes no
+    // copy, and the fixing is neither dropped as stale nor taken for a tick.
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
-    std::vector<ores::marketdata::domain::market_fixing> fixings;
-    while (std::chrono::steady_clock::now() < deadline) {
-        const auto series = market_series_repository{}.read_latest_by_key(
-            f.h.context(), index_uri, "ore", boost::uuids::to_string(f.party_id));
-        if (!series.empty()) {
-            fixings =
-                ores::marketdata::repository::market_fixing_repository{}.read_latest_for_series(
-                    f.h.context(), series.front().id);
-            if (fixings.size() == 10)
-                break;
-        }
+    while (loop.fixings().pending() != 0 && std::chrono::steady_clock::now() < deadline)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    }
-    REQUIRE(fixings.size() == 10);
-    CHECK(fixings.back().fixing_date == std::chrono::year_month_day{today - std::chrono::days(1)});
-    CHECK(fixings.back().value == "1.0851");
-    CHECK(fixings.front().value == "1.0860");
-    CHECK(fixings.back().source == source);
+    REQUIRE(loop.fixings().pending() == 0);
+    CHECK(loop.fixings().stored() == 0);
+    CHECK(market_series_repository{}
+              .read_latest_by_key(f.h.context(), index_uri, "ore", boost::uuids::to_string(f.party_id))
+              .empty());
     CHECK(loop.translator()->drops(source,
                                    ores::marketdata::service::app::adapter_tick_drop::stale) == 0);
 }

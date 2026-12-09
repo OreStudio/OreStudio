@@ -21,11 +21,11 @@ A super admin opens one screen beside the market board and sees the produced sid
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                           |
+| State         | DONE                           |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | State what a tenant wants in its health. |
-| Waiting on    | The owner, for one task: what Calibration shows once the system party builds no curve. |
-| Next          | The market of the system party, the scope and the tabs of Market health, the health of a spot, then the health of the latent market and the common tick pipeline. |
+| Now           | Nothing. |
+| Waiting on    | Nothing. |
+| Next          | Nothing. |
 | Last touched  | 2026-12-08                               |
 
 * Acceptance
@@ -70,7 +70,7 @@ A super admin opens one screen beside the market board and sees the produced sid
 | [[id:86F09337-C5B2-4232-9685-237379D9E229][Show the page of one latent object with its fixes]] | DONE | 2026-12-08 | 2026-12-08 | A line of the latent health view must open somewhere a fault can be understood and repaired. Build the page of one latent object: its values now with the failing cells marked, one tile for each check with the last hour, the journal of its node, what it reads and what reads it, and the actions that repair it. |
 | [[id:2560F100-19AC-4F49-8BD4-CA900762B5FF][Keep the quotes of a vendor view the store drops]] | DONE | 2026-12-08 | 2026-12-08 | The market data service drops the quotes of one vendor view of 14 latent surfaces, with the warning that the catalogue names no feed for a source of the form synthetic.latent.fx.fx_vol_surface, then the pair, then the contributor. The quotes are made and are lost, and no screen says so. Find why the catalogue has no feed for that view, and either give it one or stop the view from quoting. |
 | [[id:EF740921-EBDF-443F-A640-732ECFFB96F5][Sort the pillars of a set by tenor]] | DONE | 2026-12-08 | 2026-12-08 | The newest set of a published curve lists its pillars in text order: 10Y, 12M, 2Y, 30Y, 3M, 5Y, 6M, as seen on COP-IBR. The plot is drawn in the same order, so the curve zigzags. Order the pillars by the length of their tenor wherever a set is listed or plotted. |
-| [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] | STARTED | 2026-12-08 | | The system party subscribes to every simulated vendor, and a scheduled job builds and publishes 38 curves from their quotes each 15 minutes. No tenant can read those curves. Their one reader is the Calibration screen of the system administrator, and the job writes about 11,500 publish rows each day for it. Stop the job and the vendor routes of the system party, keep the configurations as the catalogue, and trace the reader of the derived volatility quotes before they move. |
+| [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]] | DONE | 2026-12-08 | 2026-12-09 | The system party subscribes to every simulated vendor, and a scheduled job builds and publishes 38 curves from their quotes each 15 minutes. No tenant can read those curves. Their one reader is the Calibration screen of the system administrator, and the job writes about 11,500 publish rows each day for it. Stop the job and the vendor routes of the system party, keep the configurations as the catalogue, and trace the reader of the derived volatility quotes before they move. |
 | [[id:BA89899C-A544-4825-BF39-3C60702E12A7][Show all providers by default on the simulated market]] | DONE | 2026-12-08 | 2026-12-08 | The provider box of the Simulated market screen has no entry for all providers, so a person reads one provider at a time and cannot see the whole market. Add an All entry and make it the default. |
 | [[id:960CF00E-07A6-4996-A3B7-9ED5100456F2][Name the kind of each feed on the simulated market]] | DONE | 2026-12-08 | 2026-12-08 | The provider tab of the Simulated market lists every feed of a provider in one table by name. A volatility view of AUD/USD has the same name as the spot feed of AUD/USD, and no column states which is which, so a person cannot find the volatility feeds although three vendors quote 14 pairs. The only filter is the asset class, and a volatility feed is an FX feed. State the kind of each feed, and let a person narrow the table to one kind. |
 | [[id:F85FF07D-A228-4FE7-A82B-3C3DB422FA57][Run every kind of quote on the common tick pipeline]] | DONE | 2026-12-09 | 2026-12-09 | The tick pipeline decides when a feed ticks: its arrival law, such as Poisson or Hawkes, and the regime of the market. The original architecture gives every asset class the same pipeline. A spot feed and a curve feed state their arrival on a screen. It was not verified that a volatility feed takes the same settings, or that a vendor view of a latent surface has an arrival of its own. Put every kind of feed on the one pipeline, with the same settings and the same screen, so that a law such as Hawkes applies to volatility quotes. |
@@ -183,3 +183,21 @@ Acceptance, by line:
   preview./ Not met by this story. The decision above leaves it with the
   capture
   [[id:F0733BA3-EC35-4E5D-AE06-0227872AD310][Control the settings of a derived volatility source from a screen]].
+
+The later tasks of the story added the latent side and removed the market of the
+system party:
+
+- /The latent market is graded and listed./ A super admin reads the health of
+  every latent object, with no party and no use of the object. An object the
+  generator holds no sample of is listed with the reason.
+- /A node stops and starts in about one second./ Each adapter has its own lock,
+  and a stop reads the feed graph once.
+- /Every kind of quote is on the one tick pipeline./ A test shows that the quotes
+  of a volatility surface follow a periodic, a Poisson and a Hawkes law, and the
+  arrivals tab of a volatility feed saves and restarts.
+- /The system tenant builds no market of its own./ The curve job and the vendor
+  subscriptions and routes of the system party are removed, and the interest
+  rate page of Calibration ends at the latent curve. What that page shows was a
+  choice of the owner; a default was taken, and the task
+  [[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]]
+  states how to reverse it.

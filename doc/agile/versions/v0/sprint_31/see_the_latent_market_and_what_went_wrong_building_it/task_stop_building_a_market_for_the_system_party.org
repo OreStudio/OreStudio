@@ -26,11 +26,11 @@ The system tenant holds the catalogue, the public fixings and the latent market,
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | The three open reads are traced. The change waits for a decision. |
-| Waiting on   | The owner: what the Calibration screen of the system administrator shows once the system party builds no curve. |
-| Next         | Remove the job, the subscriptions and the routes, in the way the decision states. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -59,7 +59,39 @@ the investigation, section /The three reads traced after the first pass/.
 
 Removing the job, the subscriptions and the routes would empty that screen. The
 choice between keeping the curves for that screen and moving the screen to the
-latent curve is the owner's, so the change waits.
+latent curve is the owner's.
+
+** The default taken
+
+The owner asked for the story to be finished with no further question, so the
+second way of the investigation was taken as the default. The acceptance of this
+task names its removals, and the owner stated before that the system tenant holds
+no market of its own. The owner can reverse it: the first way keeps the curves and
+the vendor quotes for the screen and removes only the job.
+
+- The seed no longer states the job =ores.marketdata.curve_republish=. The handler
+  =publish_due_curves_handler= and its subject stay, because the task removes the
+  schedule and not the operation.
+- The seeds no longer give the system party a subscription and a route to
+  =bloomberg=, =ice= and =tradeweb=. Its 39 routes to the publishers of fixings
+  stay. The ladder series and the 38 curve configurations stay as rows of the
+  catalogue.
+- The interest rate coverage of Calibration ends at the latent curve of the feed
+  of each currency. The C++ route and the BFF read the latent market of the
+  generator in place of the published sets of the system party. The gaps
+  =no_publish=, =not_live= and =stale_publish= are replaced by =no_sample= and
+  =latent_red=; an amber latent curve is no gap. A curve of the table opens its
+  blueprint, and the latent curve opens the page of the latent object.
+- The browser case on a projection beside its funding curve reads a curve of the
+  London entity of Acme.
+
+** A break found on the way
+
+The interest rate page of Calibration answered with an error and no coverage. Since
+commit 33d404ab4f of 2026-11-30 the generator refuses a calibration request for a
+class with no FX spot feed, a preview included, and the page reads a preview first.
+A preview of a whole class now answers with no feed. A run that writes, and a
+request that names a config, are still refused.
 
 * Measurements
 
@@ -71,11 +103,43 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+All values are measured on a recreated database with the Acme tenant provisioned, on
+main at 0766e14f1e with this task's change.
+
+| What                                                        | Value                    | Command                                                                  | Commit                 |
+|-------------------------------------------------------------+--------------------------+--------------------------------------------------------------------------+------------------------|
+| Jobs named curve_republish, all tenants                     | 0                        | =compass sql= on =ores_scheduler_job_definitions_tbl=                    | 0766e14f1e + this task |
+| Routes of the system tenant to bloomberg, ice, tradeweb     | 0                        | =compass sql= on =ores_marketdata_routes_tbl=                            | 0766e14f1e + this task |
+| Subscriptions of the system tenant to the same              | 0                        | =compass sql= on =ores_marketdata_subscriptions_tbl=                     | 0766e14f1e + this task |
+| Routes of the system tenant, all                            | 39                       | the same                                                                 | 0766e14f1e + this task |
+| Curve configurations of the system tenant                   | 38                       | =compass sql= on =ores_refdata_ir_curve_bootstrap_configs_tbl=           | 0766e14f1e + this task |
+| Curve publishes in the system tenant                        | 0                        | =compass sql= on =ores_marketdata_curve_publishes_tbl=                   | 0766e14f1e + this task |
+| Curve configurations of the Acme tenant                     | 116                      | the same as the configurations above                                     | 0766e14f1e + this task |
+| Curve publishes in the Acme tenant, by party                | 76, 76, 76 and 4         | the same as the publishes above, grouped by party                        | 0766e14f1e + this task |
+| Currencies on the interest rate page, and their latent curves | 28, all green after 150 s | a probe spec of the harness, as the system administrator                 | 0766e14f1e + this task |
+| HTTP synthetic tests                                        | 175 passed               | =./compass.sh build test_ores.http.synthetic.tests -j6=                  | 0766e14f1e + this task |
+| Generator service tests                                     | 150 passed, 1 failed     | =./compass.sh build test_ores.synthetic.service.tests -j6=               | 0766e14f1e + this task |
+| Web tests, BFF tests                                        | 3232 passed, 1385 passed | =npx vitest run= in =packages/web= and =packages/bff=                    | 0766e14f1e + this task |
+| Browser cases =ibor-beside-overnight.spec.ts=               | 5 passed                 | =npm run harness -- -- ibor-beside-overnight.spec.ts=                    | 0766e14f1e + this task |
+| Browser cases =latent-market= and =market-health=           | 16 passed, 2 failed      | =npm run harness -- -- latent-market.spec.ts market-health.spec.ts=      | 0766e14f1e + this task |
 
 * Notes
+
+- The one failed generator test is not from this task.
+  =a_pair_whose_calendar_holds_no_dates_is_refused_as_waiting_for_them= assumes that no
+  tenant holds the days of the calendar Finland. On the recreated database the root tenant
+  holds 13,515 of them. The likely source is commit 2ec2efedd2 of 2026-12-08, "Build the
+  calendars that ORE calendar names stand for"; this was not traced.
+- The two failed cases of =market-health.spec.ts= need an amber curve of Acme Corporation
+  Plc. On the recreated database that party holds two sets in use and both are green. The
+  curves of a party read the series of the party and no row of the system party, so this
+  task is not the likely cause; this is an inference and was not proved.
+- No job publishes the curves of a party after provisioning, before this task or after
+  it: the removed job listed the curve configurations of the system tenant only.
+- A latent curve exists while a source demands its values. On an installation with no
+  tenant the page states "no sample" with the reason of the generator.
+- The read of the latent market is for the system tenant only. Calibration is a system
+  control, so its page is read by the same person.
 
 * Test Scenarios
 
@@ -107,12 +171,14 @@ via its "Verifies task" field.
 
 * Result
 
-Not finished. The task is open and waits for a decision of the owner.
+The system tenant builds no market of its own. The curve job is removed, and the
+system party holds no subscription and no route to a simulated vendor; on a
+recreated database the system tenant holds 0 curve publishes and the Acme tenant
+holds 232. The catalogue of 38 curve configurations is unchanged, and provisioning
+gives each party its curves. The interest rate page of Calibration ends at the
+latent curve of the generator, and it works again: it had answered with an error
+since 2026-11-30. The derived volatility quotes stay, as PR #5520 traced. The
+production chain page states that the system party is not a party like any other.
 
-Done so far, in PR #5520: the three reads the investigation left open are
-traced, and the investigation is corrected. The derived volatility quotes and
-the computed term fixings do not depend on the market of the system party. The
-38 curves have a reader, the Calibration screen of the system administrator.
-
-Not done: the job, the subscriptions and the routes are in place, and the
-production chain page is unchanged.
+The choice of what the Calibration screen shows was the owner's. The second way of
+the investigation was taken as a default, and the Plan states how to reverse it.

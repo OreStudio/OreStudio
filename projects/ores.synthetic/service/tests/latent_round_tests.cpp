@@ -141,3 +141,30 @@ TEST_CASE("an array literal quotes each element and escapes its quotes", round_t
     CHECK(latent_pg_array({}) == "{}");
     CHECK(latent_pg_array({"1M ATM", "a \"b\"", "c\\d"}) == R"({"1M ATM","a \"b\"","c\\d"})");
 }
+
+TEST_CASE("a round on forgotten knowledge states the names and coordinates again", round_tags) {
+    latent_known known;
+    const std::vector readings{surface({"1M ATM", "1M 25P"})};
+    (void)latent_round_of(readings, graded_at, known);
+
+    known = {};
+    const auto round = latent_round_of(readings, graded_at + std::chrono::seconds{10}, known);
+
+    CHECK(round.names.size() == 1);
+    REQUIRE(round.coords.size() == 2);
+    CHECK(round.coords[0].coord == 1);
+    CHECK(round.coords[1].coord == 2);
+}
+
+TEST_CASE("a time column keeps the microsecond of each instant", round_tags) {
+    using ores::synthetic::service::latent_column;
+    using ores::synthetic::service::latent_value_row;
+    const std::vector<latent_value_row> rows{
+        {.coord = 1, .ts = sampled_at + std::chrono::microseconds{123}, .value = 0.5},
+        {.coord = 1, .ts = sampled_at + std::chrono::microseconds{124}, .value = 0.6}};
+
+    const auto column = latent_column(rows, [](auto& r) { return r.ts; });
+
+    CHECK(column.find(".000123Z") != std::string::npos);
+    CHECK(column.find(".000124Z") != std::string::npos);
+}

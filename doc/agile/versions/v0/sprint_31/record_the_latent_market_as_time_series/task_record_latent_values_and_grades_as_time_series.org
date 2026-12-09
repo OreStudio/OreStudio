@@ -88,6 +88,13 @@ via its "Verifies task" field.
 | 1 | A raw write to an entity table fails =entity_writes= | latent_series_writer.hpp | Accept | A file exception, signed off by the owner on 2026-12-09, as the tick writer has. |
 | 2 | =latent_round.hpp= uses =std::max= with no =<algorithm>= | latent_round.hpp | Accept | Included. |
 | 3 | Misspell check | changed files | Accept | Clean, exit 0. |
+| 4 | PR 5596: the coordinates insert has no conflict clause | latent_series_writer.hpp | Decline | Deliberate: a second writer's number is refused loudly under the unique keys, and the reset reloads them; the page states this. |
+| 5 | PR 5596: a time key may lose its fraction | latent_series_writer.hpp | Accept | The formatter keeps microseconds; a test now pins them in the writer's time column. |
+| 6 | PR 5596: a new label scans its object's labels | latent_round.hpp | Decline | Only on the round that first states a label; about 65 labels for the largest object. |
+| 7 | PR 5596: no test that a failed round states names and coordinates again | latent_round_tests.cpp | Accept | Test added. |
+| 8 | PR 5596: nan or inf may fail a round | latent_series_writer.hpp | Decline | PostgreSQL parses nan, inf and -inf in a double array; checked on the live database. |
+| 9 | PR 5596: a warning every ten seconds while the store is down | latent_series_writer.hpp | Decline | The JSON recorder does the same; a steady warning is the signal the store is down. |
+| 10 | PR 5596: run compass check and the pgTAP suite | — | Decline | The owner's rule forbids compass check here; the pgTAP assertions need a database built from the branch. |
 
 * Result
 

@@ -146,8 +146,7 @@ answer_publication(const ores::database::context& ctx,
                    const std::string& reason,
                    const boost::uuids::uuid& party_id = {},
                    const boost::uuids::uuid& publication_id = {},
-                   std::string_view origin_code = "manual",
-                   const prepared_curve* prepared = nullptr);
+                   std::string_view origin_code = "manual");
 
 /**
  * @brief The subject a caller names, read through the kind the declaration names.
@@ -209,8 +208,7 @@ apply_publication(const ores::database::context& ctx,
                   const publication_subject& attempted,
                   const std::string& publisher = {},
                   const boost::uuids::uuid& publication_id = {},
-                  std::string_view origin_code = "manual",
-                  const prepared_curve* prepared = nullptr);
+                  std::string_view origin_code = "manual");
 
 /**
  * @brief Applies an approved request in a transaction the caller opened and commits.
@@ -231,8 +229,7 @@ apply_publication_in(const ores::database::context& tx,
                      const publication_subject& attempted,
                      const std::string& publisher = {},
                      const boost::uuids::uuid& publication_id = {},
-                     std::string_view origin_code = "manual",
-                     const prepared_curve* prepared = nullptr);
+                     std::string_view origin_code = "manual");
 
 }
 

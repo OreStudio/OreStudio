@@ -23,6 +23,7 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/curve_republish_service.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
@@ -51,9 +52,11 @@ using ores::service::messaging::reply;
 using namespace ores::logging;
 
 /**
- * @brief NATS request/reply handler for republish_curve_request/compute_curve_request -- the
- * on-demand triggers for curve_republish_service::republish()/compute() respectively, the same
- * entry points the shell, an HTTP caller, or a scheduler job would all call.
+ * @brief NATS request/reply handler for republish_curve_request/compute_curve_request.
+ *
+ * republish_curve computes and stores a curve's candidate, which a publish request
+ * then names; it publishes nothing. compute_curve previews a bootstrap and stores
+ * nothing.
  */
 class curve_republish_handler {
 public:
@@ -83,12 +86,14 @@ public:
             try {
                 const auto bootstrap_config_id =
                     boost::lexical_cast<boost::uuids::uuid>(req->bootstrap_config_id);
-                const auto built =
-                    ores::marketdata::service::app::curve_republish_service::republish(
-                        req_ctx, bootstrap_config_id, req->as_of);
-                resp.success = built.has_value();
-                if (!built)
-                    resp.message = "Deferred. " + built.error().reason;
+                using ores::marketdata::service::app::prepared_state;
+                const auto built = ores::marketdata::service::app::curve_candidate_service::compute(
+                    req_ctx, bootstrap_config_id, req->as_of);
+                resp.success = built.state == prepared_state::solved;
+                if (built.state == prepared_state::deferred)
+                    resp.message = "Deferred. " + built.reason;
+                else if (built.state == prepared_state::failed)
+                    resp.message = "The bootstrap did not converge: " + built.reason;
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(curve_republish_handler_lg(), error)
                     << msg.subject << " failed: " << e.what();

@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.logging/logger.hpp"
 #include "ores.marketdata.core/messaging/party_curve_blueprints.hpp"
 #include "ores.testing/uuid_of.hpp"
 #include "party_blueprint_fixture.hpp"
@@ -37,6 +38,7 @@ using ores::refdata::domain::ir_curve_bootstrap_pillar;
 using ores::marketdata::tests::market_series_row;
 using ores::marketdata::tests::system_party;
 using ores::testing::uuid_of;
+using namespace ores::logging;
 
 const auto acme_us = uuid_of("00000000-0000-4000-8000-0000000000a1");
 const auto eur_config = uuid_of("00000000-0000-4000-8000-0000000000c1");

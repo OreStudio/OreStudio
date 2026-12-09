@@ -36,6 +36,7 @@ set(files
     "fx_vol_surface_calibration_commands_tests.cpp"
     "fx_vol_surface_operation_operations_commands_tests.cpp"
     "fx_vol_surface_publish_commands_tests.cpp"
+    "ir_curve_candidate_commands_tests.cpp"
     "ir_vol_surface_calibration_commands_tests.cpp"
     "ir_vol_surface_operation_operations_commands_tests.cpp"
     "ir_vol_surface_publish_commands_tests.cpp"

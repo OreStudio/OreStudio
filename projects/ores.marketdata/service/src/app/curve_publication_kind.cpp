@@ -22,8 +22,8 @@
 #include "ores.marketdata.core/repository/curve_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/curve_notices.hpp"
-#include "ores.marketdata.service/app/curve_republish_service.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
@@ -247,6 +247,20 @@ publish_verdict local_verdict(const ores::database::context& ctx,
                            ", at " + datetime::to_iso8601_utc(*record->published_at) + ", by " +
                            record->published_by + ". Raise a request for the next publish."};
 
+    // The raise copied the candidate's pillars, which hold every discount factor,
+    // so a candidate whose pillars moved on was computed again after the raise and
+    // the decision does not cover the numbers it now holds.
+    const auto candidate =
+        curve_candidate_service::read(ctx, record->bootstrap_config_id, record->as_of);
+    using pillars = std::vector<curve_pillar>;
+    if (!candidate || ores::utility::codec::json::read<pillars>(candidate->health_pillars) !=
+                          ores::utility::codec::json::read<pillars>(record->health_pillars))
+        return {.approved = false,
+                .state_code = request->state_code,
+                .message = "The candidate the request authorises was computed again after the "
+                           "raise, so the decision does not cover the curve it now holds. Raise a "
+                           "request for it."};
+
     return {.approved = true, .state_code = request->state_code, .record = std::move(record)};
 }
 
@@ -268,6 +282,37 @@ live_as_of(const ores::database::context& ctx, const boost::uuids::uuid& output_
             newest = live.as_of;
     }
     return newest;
+}
+
+/**
+ * @brief Refuses a second request for a set that already has one waiting or approved.
+ *
+ * Two open requests for one set would let a decision cover a set another
+ * decision already covers, so the second is refused while the first is open.
+ */
+std::optional<std::string> curve_open_raise_refusal(const ores::database::context& ctx,
+                                                    const publication_subject& subject) {
+    ores::marketdata::messaging::curve_publishes_filter raised_here;
+    raised_here.bootstrap_config_id = subject.subject_id;
+    ores::marketdata::repository::curve_publish_repository repo;
+    for (std::uint32_t offset = 0;; offset += 1000) {
+        const auto page = repo.read_latest(ctx, offset, 1000, {}, raised_here);
+        for (const auto& pending : page) {
+            if (pending.published_at ||
+                at_store_precision(pending.as_of) != at_store_precision(subject.as_of))
+                continue;
+            const auto open = ores::inbox::service::approval_lifecycle(ctx).request(
+                boost::uuids::to_string(pending.request_id));
+            if (open && (open->state_code == "waiting" || open->state_code == "approved"))
+                return publication_refusals::second_open_request(
+                    publication_refusals::candidate_named("curve set", subject),
+                    boost::uuids::to_string(pending.request_id),
+                    open->state_code);
+        }
+        if (page.size() < 1000)
+            break;
+    }
+    return std::nullopt;
 }
 
 /// The facts of a curve publish, in the shape every kind shares.
@@ -343,23 +388,31 @@ public:
             .as_of = subject.as_of};
     }
 
-    /**
-     * @brief Nothing, because a curve has no candidate before its apply.
-     *
-     * The bootstrap runs at the apply, and a request whose inputs have not
-     * arrived is deferred rather than refused, so there is no candidate version
-     * to check at the raise and no second open request to guard against. This
-     * is the one kind that does not state the raise's checks, and the departures
-     * are recorded against the page that states them.
-     */
-    std::optional<std::string> refusal_of_raise(const ores::database::context&,
-                                                const publication_subject&) const override {
-        return std::nullopt;
+    std::optional<std::string> refusal_of_raise(const ores::database::context& ctx,
+                                                const publication_subject& subject) const override {
+        const auto candidate =
+            curve_candidate_service::read(ctx, subject.subject_id, subject.as_of);
+        if (!candidate)
+            return publication_refusals::no_candidate(
+                publication_refusals::candidate_named("curve set", subject));
+        // A rule closes a raise without a person, so a bootstrap that did not
+        // converge is refused here and never left to a decider who may not exist.
+        if (!candidate->failure_reason.empty())
+            return publication_refusals::blocking_check(
+                publication_refusals::candidate_named("curve set", subject),
+                candidate->failure_reason);
+        return curve_open_raise_refusal(ctx, subject);
     }
 
     void write_publish(const ores::database::context& tx,
                        const boost::uuids::uuid& request_id,
                        const publication_subject& subject) const override {
+        const auto candidate = curve_candidate_service::read(tx, subject.subject_id, subject.as_of);
+        if (!candidate)
+            throw std::invalid_argument(
+                "The curve " + subject.subject_name + " has no candidate as of " +
+                datetime::to_iso8601_utc(subject.as_of) + ", so the request names nothing.");
+
         domain::curve_publish record;
         record.id = boost::uuids::random_generator{}();
         record.tenant_id = tx.tenant_id();
@@ -370,6 +423,7 @@ public:
         record.as_of = subject.as_of;
         record.published_by = "";
         record.published_at = std::nullopt;
+        record.health_pillars = candidate->health_pillars;
         record.modified_by = ores::service::messaging::delegated_actor(tx);
         record.performed_by = tx.service_account();
         record.change_reason_code = "system.new_record";
@@ -397,99 +451,21 @@ public:
     }
 
     /**
-     * @brief The bootstrap, which the curve runs at its apply and not before its raise.
-     *
-     * A deferred build writes nothing and stamps nothing, so the request is not
-     * spent on a curve whose inputs have not arrived: the next attempt applies
-     * it.
+     * @brief Nothing, because the candidate was computed and stored before the raise.
      */
-    std::optional<std::string> prepare(const ores::database::context& ctx,
-                                       const publication_subject& subject) const override {
-        const auto built =
-            curve_republish_service::republish(ctx, subject.subject_id, subject.as_of);
-        if (!built)
-            return built.error().reason;
+    std::optional<std::string> prepare(const ores::database::context&,
+                                       const publication_subject&) const override {
         return std::nullopt;
     }
 
     /**
-     * @brief Decides what the apply does with the set a firing already built.
+     * @brief Writes the record that publishes the candidate the request names.
      *
-     * A firing solves every curve of its set in one pass and states each result
-     * here, so the apply builds nothing: a solved curve is reported ready, a
-     * waiting one in the firing's own words, and a broken one as the fault it is.
-     *
-     * A caller that states nothing, which is a person publishing one curve, is
-     * built here as it always was, so the apply of that publish writes only the
-     * record.
+     * The candidate's points are already on the output series and its pillars on
+     * the record, so the apply writes the record and computes nothing.
      */
-    std::optional<std::string> prepare_with(const ores::database::context& ctx,
-                                            const publication_subject& subject,
-                                            const prepared_curve* prepared) const override {
-        if (!prepared)
-            return prepare(ctx, subject);
-        // The subject states the instant at the column's precision, so the two are
-        // compared there and not at the caller's clock, which carries finer digits.
-        const auto same_instant =
-            at_store_precision(prepared->as_of) == at_store_precision(subject.as_of);
-        if (prepared->config.id != subject.subject_id || !same_instant)
-            throw std::invalid_argument(
-                "A firing stated a built curve that is not the one being applied: '" +
-                prepared->config.name + "'");
-
-        switch (prepared->state) {
-            case prepared_state::deferred:
-                return prepared->reason;
-            case prepared_state::failed:
-                throw std::runtime_error(prepared->reason);
-            case prepared_state::solved:
-                return std::nullopt;
-        }
-        return std::nullopt;
-    }
-
-    /**
-     * @brief Writes the points a firing built, and then the set that publishes them.
-     *
-     * Both go in the apply's transaction, so the candidate and the record that
-     * publishes it are one act: a fault between them leaves neither behind. This
-     * is the half of a publish a firing writes together, and nothing else in the
-     * apply writes a curve's values.
-     */
-    publication_facts publish_with(const ores::database::context& tx,
-                                   publication_facts set,
-                                   const prepared_curve* prepared) const override {
-        if (prepared && prepared->state == prepared_state::solved) {
-            // prepare_with refuses this too, but a caller that reaches here without
-            // it would publish a set with no values behind it: refuse rather than
-            // write a record the store cannot account for.
-            if (prepared->config.id != set.subject.subject_id)
-                throw std::invalid_argument(
-                    "A firing stated a built curve that is not the one being published: '" +
-                    prepared->config.name + "'");
-            curve_republish_service::write_points(tx,
-                                                  prepared->config,
-                                                  prepared->points,
-                                                  prepared->source_series_ids,
-                                                  set.subject.as_of);
-        }
-        return publish_set(tx, set, prepared ? &prepared->health_pillars : nullptr);
-    }
-
     publication_facts publish(const ores::database::context& tx,
                               publication_facts set) const override {
-        return publish_set(tx, set, nullptr);
-    }
-
-    /**
-     * @brief Writes the record that publishes a set, with the facts its health is graded from.
-     *
-     * A firing states the facts of the curve it built. A person who publishes
-     * one curve states none, so the facts are built here at the as-of of the set.
-     */
-    publication_facts publish_set(const ores::database::context& tx,
-                                  publication_facts set,
-                                  const std::vector<curve_pillar>* built) const {
         ores::marketdata::repository::curve_publish_repository repo;
         const auto stored = repo.read_latest(tx, boost::uuids::to_string(set.publish_id));
         if (stored.empty())
@@ -501,10 +477,6 @@ public:
         // the version this one replaced and not the one it wrote.
         set.replaced_as_of = live_as_of(tx, record.output_series_id);
 
-        record.health_pillars = ores::utility::codec::json::write(
-            built ? *built :
-                    curve_republish_service::health_pillars(
-                        tx, record.bootstrap_config_id, record.as_of));
         record.published_at = set.published_at;
         record.published_by = set.published_by;
         record.publication_id = set.publication_id;

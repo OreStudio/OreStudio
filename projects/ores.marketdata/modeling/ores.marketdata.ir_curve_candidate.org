@@ -1,0 +1,200 @@
+:PROPERTIES:
+:ID: 2C7E4B1A-9D35-4F60-8A21-6B0E3C9F5D47
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.ir_curve_candidate
+#+description: The candidate one bootstrap of an interest rate curve configuration wrote at an as-of: whether it converged, the configuration version it followed and the facts its health is graded from.
+#+type: ores.codegen.entity
+#+component: marketdata
+#+filetags:
+#+entity_singular: ir_curve_candidate
+#+entity_plural: ir_curve_candidates
+#+entity_title: Ir Curve Candidate
+#+brief: The candidate of one interest rate curve bootstrap and its checks.
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+A bootstrap solves a curve configuration's pillars against the quotes they read
+at an as-of, and writes the discount factors as observations of the
+configuration's output series. Those observations are the candidate's points.
+This record is what the bootstrap found beside them: whether it converged, the
+configuration version it followed and the facts the curve's health is graded
+from. The series each point read are on the point's =observation_lineage=, and
+the output series is the one the configuration version names. A publish names a version of this record, so a decision
+covers the numbers it was raised for.
+
+The configuration and the as-of are the natural key, and the id is derived from
+both, so a bootstrap of the same configuration at the same as-of names the same
+record. A bootstrap whose result is unchanged writes nothing; one whose result
+changed writes a new version, and its history keeps the earlier one.
+
+A bootstrap that did not converge is a candidate too, with no points and the
+reason it failed, so the raise can refuse it in words a person reads. A
+bootstrap whose inputs have not arrived is not: it waits, and writes nothing.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     marketdata
+:profile:       uuid-identified-lookup
+:client_read_only: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:primary_key: true
+:END:
+Surrogate UUID identifying this record, derived from the configuration and the as-of so a rerun names the same record.
+** bootstrap_config_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:END:
+The =ir_curve_bootstrap_config= (in ores.refdata) the bootstrap followed.
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+** as_of
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:natural_key: true
+:sortable: true
+:END:
+The instant the bootstrap read its quotes at, and the instant its points are dated.
+#+begin_src cpp :name generator
+ctx.past_timepoint()
+#+end_src
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:filterable: true
+:END:
+The party that owns the configuration, and so the curve.
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+** bootstrap_config_version
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+The version of the configuration the bootstrap followed.
+#+begin_src cpp :name generator
+1
+#+end_src
+** failure_reason
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+Why the bootstrap did not converge, in the words a person reads. Empty when it converged, which is how a converged candidate is told from one that is not.
+
+#+begin_src cpp :name generator
+std::string("")
+#+end_src
+
+** health_pillars
+:PROPERTIES:
+:type:     jsonb
+:cpp_type: std::string
+:nullable: false
+:END:
+
+Serialised JSON array of the facts the curve's health is graded from, one per pillar and so one per point written, in the shape the publish record holds. Empty when the bootstrap did not converge.
+
+#+begin_src cpp :name generator
+std::string("[]")
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_marketdata_ir_curve_candidates_tbl
+:rls_tenant_isolation: true
+:rls_party_isolation:  true
+:END:
+
+The record is party-scoped, as the output series it describes is.
+
+** Checks
+
+| expression                                                   |
+|--------------------------------------------------------------|
+| "as_of" > '1970-01-01 00:00:00+00'::timestamp with time zone |
+| jsonb_typeof("health_pillars") = 'array'                     |
+
+** Indexes
+
+| name                            | columns                                    | unique | current_only |
+|---------------------------------+--------------------------------------------+--------+--------------|
+| ir_curve_candidates_config      | tenant_id, bootstrap_config_id, as_of desc | false  | true         |
+
+* Foreign keys
+
+** party_id
+:PROPERTIES:
+:table:          ores_refdata_parties_tbl
+:parent_entity:  party
+:reuse_existing: true
+:nullable:       false
+:error_message:  Invalid party_id: %. No active party found with this id.
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: candidate
+:entity_plural_short:   candidates
+:entity_singular_words: interest rate curve candidate
+:entity_plural_words:   interest rate curve candidates
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: c
+:END:
+
+** Table display
+
+| column         | header  |
+|----------------+---------|
+| as_of          | As Of   |
+| failure_reason | Failure |
+
+* See also
+
+- [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]] -- the rule this record brings the curve to.
+- [[id:1A88AD06-3C1A-4FAB-B3AD-D5CC95195D5F][ores.marketdata.fx_vol_surface_calibration]] -- the surface's candidate, whose shape this record takes.

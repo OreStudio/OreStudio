@@ -177,9 +177,6 @@ void apply(const ores::database::context& publishing,
     const auto subject = f.subject();
     const auto verdict = verdict_on_publish(publishing, request_id, subject);
     REQUIRE(verdict.approved);
-    const auto built = ores::marketdata::service::app::curve_republish_service::republish(
-        *f.party, subject.bootstrap_config_id, subject.as_of);
-    REQUIRE(built.has_value());
     // The record's own write raises the notice, once, so this is the whole of
     // what a publish tells.
     published = record_publication(as_the_publisher, *verdict.record, as_the_publisher.actor());
@@ -307,7 +304,6 @@ TEST_CASE("a_refused_publish_sends_nothing", "[curve_notices]") {
     CHECK_FALSE(verdict.approved);
 
     CHECK(notices_of(f, reader.account()).empty());
-    CHECK(f.output_point_count() == 0);
     CHECK_FALSE(f.published().has_value());
 }
 

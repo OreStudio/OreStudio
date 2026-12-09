@@ -205,6 +205,8 @@ struct curve_pillar final {
     /// Whether a jump of the forward into this pillar is expected, as at the
     /// turn of a year.
     bool expected_jump = false;
+
+    friend bool operator==(const curve_pillar&, const curve_pillar&) = default;
 };
 
 /**

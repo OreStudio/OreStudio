@@ -68,6 +68,8 @@ set(files
     "fx_vol_surface_operation_protocol_codec_roundtrip_tests.cpp"
     "fx_vol_surface_publish_codec_roundtrip_tests.cpp"
     "fx_vol_surface_publish_protocol_codec_roundtrip_tests.cpp"
+    "ir_curve_candidate_codec_roundtrip_tests.cpp"
+    "ir_curve_candidate_protocol_codec_roundtrip_tests.cpp"
     "ir_vol_surface_calibration_codec_roundtrip_tests.cpp"
     "ir_vol_surface_calibration_protocol_codec_roundtrip_tests.cpp"
     "ir_vol_surface_operation_protocol_codec_roundtrip_tests.cpp"

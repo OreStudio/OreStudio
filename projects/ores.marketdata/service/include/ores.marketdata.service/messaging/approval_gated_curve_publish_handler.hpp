@@ -23,8 +23,8 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/curve_publish_operations_protocol.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/curve_notices.hpp"
-#include "ores.marketdata.service/app/curve_republish_service.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.nats/domain/message.hpp"
@@ -64,9 +64,9 @@ using namespace ores::logging;
  * @c marketdata.curve_publish request for the signed-in person and answers
  * waiting, so the publish waits on the decision. The second names the request
  * the decider approved, and only then does the published set move: the handler
- * asks the record whether the request permits the publish before it calls
- * @c curve_republish_service::republish(), so a refusal leaves the curve as it
- * was.
+ * asks the record whether the request permits the publish before it publishes
+ * the stored candidate, so a refusal leaves the curve as it was. The first call
+ * computes and stores the candidate when the as-of has none.
  *
  * The permission is the maker's, and it is the one the kind names in
  * =raise_permission_code=: the pair is per kind, so the handler asks the kind and
@@ -169,9 +169,32 @@ public:
                        const publish_curve_request& req,
                        publish_curve_response& resp,
                        boost::uuids::uuid& act,
-                       std::string_view origin_code,
-                       const service::app::prepared_curve* prepared = nullptr) {
+                       std::string_view origin_code) {
         using namespace ores::marketdata::service::app;
+
+        // A person who asks to publish a curve with no candidate at the as-of has
+        // it computed and stored first, so the raise names numbers that exist. The
+        // subject resolves against the person's party before anything is computed,
+        // so a curve of another party is refused without a write. A stored
+        // candidate is left as it is: computing it again could move the numbers an
+        // open request already names.
+        if (req.approval_request_id.empty()) {
+            const auto subject =
+                publication_kind_of(derived_kind::curve)
+                    .resolve_subject(req_ctx,
+                                     req_ctx.party_id().value_or(boost::uuids::uuid{}),
+                                     req.bootstrap_config_id,
+                                     req.as_of);
+            if (!curve_candidate_service::read(req_ctx, subject.subject_id, req.as_of)) {
+                const auto built =
+                    curve_candidate_service::compute(req_ctx, subject.subject_id, req.as_of);
+                if (built.state == prepared_state::deferred) {
+                    resp.status = service::app::publish_status_deferred;
+                    resp.message = "Deferred. " + built.reason;
+                    return;
+                }
+            }
+        }
 
         const auto answered = answer_publication(req_ctx,
                                                  derived_kind::curve,
@@ -181,8 +204,7 @@ public:
                                                  req.reason,
                                                  {},
                                                  act,
-                                                 origin_code,
-                                                 prepared);
+                                                 origin_code);
         if (!answered.publication_id.empty())
             act = boost::uuids::string_generator{}(answered.publication_id);
         resp.approval_request_id = answered.request_id;

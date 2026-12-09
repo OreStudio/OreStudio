@@ -23,6 +23,7 @@
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
@@ -30,6 +31,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <stdexcept>
 #include <string>
@@ -195,86 +197,81 @@ TEST_CASE("a_batch_fails_a_projection_its_funding_curve_cannot_span", curve_batc
     CHECK(projection.reason.contains("does not cover it"));
 }
 
-TEST_CASE("an_apply_writes_the_curve_a_firing_built_instead_of_building_it_again",
-          curve_batch_tags) {
-    curve_fixture f;
-    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
-    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
-    const auto configs = configs_of(*f.party, {f.config_id});
-    const auto built = curve_batch_service::build(*f.party, configs, as_of);
-    REQUIRE_FALSE(built.refusal.has_value());
-    REQUIRE(built.outcomes.size() == 1);
-    REQUIRE(built.outcomes[0].state == prepared_state::solved);
-
-    // A factor no market behind the fixture can produce. The apply writes it only
-    // if it writes what the firing stated; a rebuild would write its own solved
-    // factor and this one would reach no row.
-    constexpr double planted = 0.5;
-    ores::marketdata::service::app::prepared_curve prepared;
-    prepared.config = configs.front();
-    prepared.as_of = as_of;
-    prepared.state = prepared_state::solved;
-    prepared.points = built.outcomes[0].points;
-    prepared.source_series_ids = built.outcomes[0].source_series_ids;
-    prepared.points.front().discount_factor = planted;
-
-    const auto ctx =
-        f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
-    const auto answered = ores::marketdata::service::app::answer_publication(
-        ctx,
-        ores::marketdata::service::app::derived_kind::curve,
-        boost::uuids::to_string(f.config_id),
-        as_of,
-        {},
-        "A curve a firing built",
-        {},
-        {},
-        "manual",
-        &prepared);
-    REQUIRE(answered.outcome == ores::marketdata::service::app::publication_outcome::published);
-
-    ores::marketdata::repository::market_observation_repository repo;
-    const auto written = repo.read_latest_for_series(ctx, f.output_series_id);
-    CHECK(written.size() == prepared.points.size());
-    const auto holds_planted = std::ranges::any_of(
-        written, [](const auto& observation) { return observation.value == "0.5"; });
-    CHECK(holds_planted);
-}
-
 namespace {
 
+namespace app = ores::marketdata::service::app;
+
+/// A context that acts for the fixture's party as @p user.
+ores::database::context acting_for(curve_fixture& f, const std::string& user) {
+    return f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, user);
+}
+
+/// The fixture's curve, solved by a batch at the as-of.
+app::prepared_curve solved_curve(curve_fixture& f) {
+    const auto built =
+        curve_batch_service::build(*f.party, configs_of(*f.party, {f.config_id}), as_of);
+    REQUIRE(built.outcomes.size() == 1);
+    REQUIRE(built.outcomes[0].state == prepared_state::solved);
+    return built.outcomes[0];
+}
+
+/// A raise and, under a rule that needs no person, its apply.
+app::publication_answer publish_the_fixture(const ores::database::context& ctx, curve_fixture& f) {
+    return app::answer_publication(ctx,
+                                   app::derived_kind::curve,
+                                   boost::uuids::to_string(f.config_id),
+                                   as_of,
+                                   {},
+                                   "A curve a person publishes",
+                                   {},
+                                   {},
+                                   "manual");
+}
+
 /// The pillars the publish of the fixture's curve stored, as the read grades them.
-std::vector<ores::marketdata::service::app::curve_pillar>
-stored_pillars(const ores::database::context& ctx, const boost::uuids::uuid& config_id) {
+std::vector<app::curve_pillar> stored_pillars(const ores::database::context& ctx,
+                                              const boost::uuids::uuid& config_id) {
     ores::marketdata::messaging::curve_publishes_filter by_config;
     by_config.bootstrap_config_id = config_id;
     const auto records = ores::marketdata::repository::curve_publish_repository{}.read_latest(
         ctx, 0, 10, {}, by_config);
     REQUIRE(records.size() == 1);
-    return ores::utility::codec::json::read<
-        std::vector<ores::marketdata::service::app::curve_pillar>>(records.front().health_pillars);
+    return ores::utility::codec::json::read<std::vector<app::curve_pillar>>(
+        records.front().health_pillars);
 }
 
 }
 
-TEST_CASE("a_publish_of_one_curve_stores_the_pillars_of_the_curve_it_built", curve_batch_tags) {
+TEST_CASE("an_apply_publishes_the_points_its_candidate_stored", curve_batch_tags) {
     curve_fixture f;
     ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
     const auto maker = ores::marketdata::service::tests::seed_person(f.h);
-    const auto ctx =
-        f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
+    const auto ctx = acting_for(f, maker.account.username);
 
-    const auto answered = ores::marketdata::service::app::answer_publication(
-        ctx,
-        ores::marketdata::service::app::derived_kind::curve,
-        boost::uuids::to_string(f.config_id),
-        as_of,
-        {},
-        "A curve a person publishes",
-        {},
-        {},
-        "manual");
-    REQUIRE(answered.outcome == ores::marketdata::service::app::publication_outcome::published);
+    // A factor no market behind the fixture can produce. The published set holds it
+    // only if the apply publishes the candidate and does not build the curve again.
+    auto planted = solved_curve(f);
+    planted.points.front().discount_factor = 0.5;
+    REQUIRE(app::curve_candidate_service::store(ctx, planted).has_value());
+
+    REQUIRE(publish_the_fixture(ctx, f).outcome == app::publication_outcome::published);
+
+    const auto written =
+        ores::marketdata::repository::market_observation_repository{}.read_latest_for_series(
+            ctx, f.output_series_id);
+    CHECK(written.size() == planted.points.size());
+    CHECK(std::ranges::any_of(written, [](const auto& o) { return o.value == "0.5"; }));
+}
+
+TEST_CASE("a_publish_of_one_curve_stores_the_pillars_of_its_candidate", curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+
+    const auto computed = app::curve_candidate_service::compute(ctx, f.config_id, as_of);
+    REQUIRE(computed.state == prepared_state::solved);
+    REQUIRE(publish_the_fixture(ctx, f).outcome == app::publication_outcome::published);
 
     const auto pillars = stored_pillars(ctx, f.config_id);
     const auto written =
@@ -288,66 +285,121 @@ TEST_CASE("a_publish_of_one_curve_stores_the_pillars_of_the_curve_it_built", cur
     }
 }
 
-TEST_CASE("an_apply_stores_the_pillars_a_firing_stated", curve_batch_tags) {
+TEST_CASE("an_apply_stores_the_pillars_its_candidate_stated", curve_batch_tags) {
     curve_fixture f;
     ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
     const auto maker = ores::marketdata::service::tests::seed_person(f.h);
-    const auto configs = configs_of(*f.party, {f.config_id});
-    const auto built = curve_batch_service::build(*f.party, configs, as_of);
-    REQUIRE(built.outcomes.size() == 1);
-    REQUIRE(built.outcomes[0].state == prepared_state::solved);
-    REQUIRE_FALSE(built.outcomes[0].health_pillars.empty());
+    const auto ctx = acting_for(f, maker.account.username);
 
-    // A tenor no pillar of the fixture has. The record holds it only if the
-    // apply stores what the firing stated and does not build the curve again.
-    ores::marketdata::service::app::prepared_curve prepared;
-    prepared.config = configs.front();
-    prepared.as_of = as_of;
-    prepared.state = prepared_state::solved;
-    prepared.points = built.outcomes[0].points;
-    prepared.source_series_ids = built.outcomes[0].source_series_ids;
-    prepared.health_pillars = built.outcomes[0].health_pillars;
-    prepared.health_pillars.front().tenor = "planted";
+    // A tenor no pillar of the fixture has. The record holds it only if the publish
+    // stores the candidate's pillars and does not build the curve again.
+    auto planted = solved_curve(f);
+    REQUIRE_FALSE(planted.health_pillars.empty());
+    planted.health_pillars.front().tenor = "planted";
+    REQUIRE(app::curve_candidate_service::store(ctx, planted).has_value());
 
-    const auto ctx =
-        f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
-    const auto answered = ores::marketdata::service::app::answer_publication(
-        ctx,
-        ores::marketdata::service::app::derived_kind::curve,
-        boost::uuids::to_string(f.config_id),
-        as_of,
-        {},
-        "A curve a firing built",
-        {},
-        {},
-        "manual",
-        &prepared);
-    REQUIRE(answered.outcome == ores::marketdata::service::app::publication_outcome::published);
+    REQUIRE(publish_the_fixture(ctx, f).outcome == app::publication_outcome::published);
 
     const auto pillars = stored_pillars(ctx, f.config_id);
-    REQUIRE(pillars.size() == prepared.health_pillars.size());
+    REQUIRE(pillars.size() == planted.health_pillars.size());
     CHECK(pillars.front().tenor == "planted");
 }
 
-TEST_CASE("an_apply_refuses_a_built_curve_that_is_not_the_one_it_applies", curve_batch_tags) {
+TEST_CASE("a_raise_refuses_a_curve_with_no_candidate", curve_batch_tags) {
     curve_fixture f;
-    const auto second_id = f.seed_second_curve();
-    const auto configs = configs_of(*f.party, {f.config_id});
-    const auto built = curve_batch_service::build(*f.party, configs, as_of);
-    REQUIRE(built.outcomes.size() == 1);
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
 
-    const auto& kind = ores::marketdata::service::app::publication_kind_of(
-        ores::marketdata::service::app::derived_kind::curve);
-    const auto subject =
-        kind.resolve_subject(*f.party, {}, boost::uuids::to_string(second_id), as_of);
+    CHECK_THROWS_WITH(publish_the_fixture(acting_for(f, maker.account.username), f),
+                      Catch::Matchers::ContainsSubstring("Compute it first"));
+}
 
-    // The points belong to another curve. Applying them under this one would put a
-    // curve's set under another's name, so the apply refuses rather than writes.
-    ores::marketdata::service::app::prepared_curve prepared;
-    prepared.config = configs.front();
-    prepared.as_of = as_of;
-    prepared.state = prepared_state::solved;
-    prepared.points = built.outcomes[0].points;
+TEST_CASE("a_raise_refuses_a_candidate_that_did_not_converge", curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
 
-    CHECK_THROWS_AS(kind.prepare_with(*f.party, subject, &prepared), std::invalid_argument);
+    auto broken = solved_curve(f);
+    broken.state = prepared_state::failed;
+    broken.reason = "the pillars cross";
+    const auto stored = app::curve_candidate_service::store(ctx, broken);
+    REQUIRE(stored.has_value());
+    CHECK(stored->failure_reason == "the pillars cross");
+
+    CHECK_THROWS_WITH(publish_the_fixture(ctx, f),
+                      Catch::Matchers::ContainsSubstring("the pillars cross"));
+}
+
+TEST_CASE("an_apply_refuses_a_candidate_computed_again_after_the_raise", curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+
+    auto curve = solved_curve(f);
+    REQUIRE(app::curve_candidate_service::store(ctx, curve).has_value());
+    const auto raised = app::raise_publication(
+        ctx,
+        app::derived_kind::curve,
+        {{.subject_key = boost::uuids::to_string(f.config_id), .as_of = as_of}},
+        "A curve a person publishes",
+        {},
+        app::set_raise::whole_set);
+    REQUIRE(raised.state_code == "approved");
+
+    // The candidate moves on after the decision, so the decision covers numbers
+    // the curve no longer holds.
+    curve.points.front().discount_factor = 0.5;
+    curve.health_pillars.front().discount_factor = 0.5;
+    REQUIRE(app::curve_candidate_service::store(ctx, curve).has_value());
+
+    const auto applied = app::apply_publication(
+        ctx, app::derived_kind::curve, raised.request_id, raised.raised.front());
+    CHECK(applied.status == app::publication_status::refused);
+    CHECK(applied.message.find("computed again after the raise") != std::string::npos);
+}
+
+TEST_CASE("a_compute_that_finds_the_same_curve_writes_no_new_version", curve_batch_tags) {
+    curve_fixture f;
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+
+    const auto curve = solved_curve(f);
+    const auto first = app::curve_candidate_service::store(ctx, curve);
+    const auto second = app::curve_candidate_service::store(ctx, curve);
+    REQUIRE(first.has_value());
+    REQUIRE(second.has_value());
+    CHECK(second->version == first->version);
+}
+
+TEST_CASE("a_deferred_curve_stores_no_candidate", curve_batch_tags) {
+    curve_fixture f;
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+
+    auto waiting = solved_curve(f);
+    waiting.state = prepared_state::deferred;
+    waiting.reason = "a pillar has no quote yet";
+    CHECK_FALSE(app::curve_candidate_service::store(ctx, waiting).has_value());
+    CHECK_FALSE(app::curve_candidate_service::read(ctx, f.config_id, as_of).has_value());
+}
+
+TEST_CASE("a_compute_that_moves_a_published_curve_is_refused", curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+
+    auto curve = solved_curve(f);
+    REQUIRE(app::curve_candidate_service::store(ctx, curve).has_value());
+    REQUIRE(publish_the_fixture(ctx, f).outcome == app::publication_outcome::published);
+
+    // The same numbers are no new version, so the published set is untouched.
+    CHECK_NOTHROW(app::curve_candidate_service::store(ctx, curve));
+
+    // Other numbers at the published as-of would move the points readers read.
+    curve.health_pillars.front().discount_factor = 0.5;
+    CHECK_THROWS_WITH(app::curve_candidate_service::store(ctx, curve),
+                      Catch::Matchers::ContainsSubstring("already published"));
 }

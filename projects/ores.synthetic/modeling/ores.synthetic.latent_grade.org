@@ -103,11 +103,17 @@ and one tick of the sweep.
 | name  | columns          | unique | current_only | where_extra |
 |-------+------------------+--------+--------------+-------------|
 | point | object_id, check_code, ts desc | true   | false        |             |
+| not_green | object_id, check_code, ts desc | false | false | grade > 0 |
 
-One index serves the reader that takes the latest grading of an object and the
-grades of an object over a span of time. The index is unique, so it is also the key of a point: a round
-written twice changes nothing. It includes =ts= because a unique index on a
-hypertable must include the partition column.
+The point index serves the reader that takes the latest grading of an object
+and the grades of an object over a span of time. It is unique, so it is also the
+key of a point: a round written twice changes nothing. It includes =ts= because a
+unique index on a hypertable must include the partition column.
+
+The not_green index holds only the grades that are not green. A change of a
+grade has one side that is not green, so the reader of the changes of the hour
+finds from it the checks that can have a change, and reads the whole series of
+those checks alone.
 
 * Physical space
 

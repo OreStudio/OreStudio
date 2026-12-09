@@ -198,6 +198,8 @@ import {
     serviceRosterViewSchema,
     type ServiceDetails,
     serviceDetailsViewSchema,
+    type ServiceSummary,
+    serviceCatalogueViewSchema,
     type Session,
     sessionSchema,
     type SessionStatisticsRow,
@@ -5205,12 +5207,25 @@ export const api = {
      */
     async serviceDetails(name: string): Promise<ServiceDetails | null> {
         const payload = serviceDetailsViewSchema.parse(
-            await request(
-                `/api/operations/services/details?service=${encodeURIComponent(name)}`,
-                { method: 'GET' },
-            ),
+            await request(`/api/operations/services/details?service=${encodeURIComponent(name)}`, {
+                method: 'GET',
+            }),
         );
         return payload.service;
+    },
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * The list is the screen's way in: it opens on the entries rather than on a
+     * name the caller already knows. A disabled entry keeps its row, because the
+     * catalogue describes a process the installation chose not to run.
+     */
+    async serviceCatalogue(): Promise<readonly ServiceSummary[]> {
+        const payload = serviceCatalogueViewSchema.parse(
+            await request('/api/operations/services/catalogue', { method: 'GET' }),
+        );
+        return payload.services;
     },
 
     /**

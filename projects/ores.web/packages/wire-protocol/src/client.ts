@@ -26,6 +26,7 @@ import {
     type ServiceDetails,
     type ServiceHeartbeatMessage,
     type ServiceRosterSlot,
+    type ServiceSummary,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
 import type { Host } from './generated/compute/domain/host.js';
 import type {
@@ -96,6 +97,8 @@ import {
     serviceRosterRequestSchema,
     serviceDetailsReplySchema,
     serviceDetailsRequestSchema,
+    serviceCatalogueReplySchema,
+    serviceCatalogueRequestSchema,
     gridStatsReplySchema,
     gridStatsRequestSchema,
     gridSeriesReplySchema,
@@ -1186,6 +1189,25 @@ export class OresClient {
             throw new OperationFailedError(SUBJECTS.serviceDetails, reply.message);
         }
         return reply.service;
+    }
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * A refusal the read states in its body is an error rather than an empty
+     * list: an empty list would read as an installation with no services.
+     */
+    async serviceCatalogue(): Promise<readonly ServiceSummary[]> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.serviceCatalogue,
+            serviceCatalogueRequestSchema.parse({}),
+            serviceCatalogueReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.serviceCatalogue, reply.message);
+        }
+        return reply.services;
     }
 
     /**

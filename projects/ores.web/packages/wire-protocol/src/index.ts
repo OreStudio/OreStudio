@@ -449,6 +449,16 @@ export type {
     ServiceSecretRef,
 } from './operations.js';
 
+// The catalogue list the operations screen opens on: the strict empty request,
+// the wire reply, one row per entry, and the view the BFF serves.
+export {
+    serviceCatalogueReplySchema,
+    serviceCatalogueRequestSchema,
+    serviceCatalogueViewSchema,
+    serviceSummarySchema,
+} from './operations.js';
+export type { ServiceCatalogueView, ServiceSummary } from './operations.js';
+
 // The compute grid the operations screen reads: the empty request, the wire
 // reply with the stored counters, the host page the node names are joined from,
 // and the view the BFF serves the browser.

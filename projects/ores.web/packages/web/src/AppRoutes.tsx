@@ -84,6 +84,7 @@ import {
     AuthorisationRequestPage,
 } from './operations/AuthorisationQueuePage.js';
 import { ServicesPage } from './operations/ServicesPage.js';
+import { ServiceCataloguePage } from './operations/ServiceCataloguePage.js';
 import { ConnectivityPage } from './marketdata/ConnectivityPage.js';
 import { IdentityShapePage, IdentityShapesPage } from './marketdata/IdentityShapesPage.js';
 import { FixingObservationsPage } from './marketdata/FixingObservationsPage.js';
@@ -754,6 +755,30 @@ export function AppRoutes({
                     shell,
                     () => (
                         <ServicesPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path="/operations/services/catalogue"
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <ServiceCataloguePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path="/operations/services/catalogue/:serviceName"
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <ServiceCataloguePage />
                     ),
                     'workspace',
                 )}

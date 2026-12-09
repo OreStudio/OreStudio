@@ -53,6 +53,8 @@ import { subjects as countrySubjects } from './generated/refdata/protocol/countr
 import { subjects as imageSubjects } from './generated/assets/protocol/image_protocol.js';
 import {
     subjects as serviceSampleSubjects,
+    type GetServiceCatalogueRequest,
+    type GetServiceCatalogueResponse,
     type GetServiceDetailsRequest,
     type GetServiceDetailsResponse,
     type GetServiceRosterRequest,
@@ -62,15 +64,19 @@ import {
     type ServiceGrant,
     type ServiceRosterSlot,
     type ServiceSecretRef,
+    type ServiceSummary,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
 
 export type {
+    GetServiceCatalogueRequest,
+    GetServiceCatalogueResponse,
     GetServiceDetailsRequest,
     GetServiceDetailsResponse,
     ServiceDbAccess,
     ServiceDetails,
     ServiceGrant,
     ServiceSecretRef,
+    ServiceSummary,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
 import {
     subjects as computeTelemetrySubjects,
@@ -142,6 +148,7 @@ export const SUBJECTS = {
     listImages: imageSubjects.list_images_request,
     serviceRoster: serviceSampleSubjects.get_service_roster_request,
     serviceDetails: serviceSampleSubjects.get_service_details_request,
+    serviceCatalogue: serviceSampleSubjects.get_service_catalogue_request,
     gridStats: computeTelemetrySubjects.get_grid_stats_request,
     gridSeries: computeTelemetrySubjects.get_grid_series_request,
     gridUsage: computeTelemetrySubjects.get_grid_usage_request,
@@ -1898,6 +1905,38 @@ export const serviceDetailsViewSchema = z.object({
 });
 
 export type ServiceDetailsView = z.infer<typeof serviceDetailsViewSchema>;
+
+/**
+ * The catalogue list: every entry the registry describes, enabled or not.
+ *
+ * The list answers one row per service, ordered by the name a person reads, so
+ * the screen opens on something to choose from. A disabled entry keeps its row:
+ * the catalogue describes a process the installation chose not to run.
+ */
+export const serviceSummarySchema = z.object({
+    service_name: z.string(),
+    display_name: text,
+    description: text,
+    enabled: z.boolean(),
+    replicas: z.int().positive(),
+}) satisfies z.ZodType<ServiceSummary>;
+
+export const serviceCatalogueRequestSchema = z
+    .object({})
+    .strict() satisfies z.ZodType<GetServiceCatalogueRequest>;
+
+export const serviceCatalogueReplySchema = z.object({
+    success: z.boolean().default(false),
+    message: text,
+    services: z.array(serviceSummarySchema).default([]),
+}) satisfies z.ZodType<GetServiceCatalogueResponse>;
+
+/** The body of the browser's catalogue list read. */
+export const serviceCatalogueViewSchema = z.object({
+    services: z.array(serviceSummarySchema).default([]),
+});
+
+export type ServiceCatalogueView = z.infer<typeof serviceCatalogueViewSchema>;
 
 /**
  * The compute grid: the stored summary, one row per node, and the wrappers.

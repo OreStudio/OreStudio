@@ -64,6 +64,7 @@ import { RelatedJourneys, type JourneyId } from './RelatedJourneys.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { SERVICES_QUERY_KEY } from './InstallationHealth.js';
 import { LogsHistogram, bucketWindow, clockRange, selectedBucket } from './LogsHistogram.js';
+import { Link } from 'react-router';
 
 /** The range presets the screen offers, in the order it shows them. */
 const RANGES: readonly LogsRange[] = ['15m', '1h', '6h', '24h'];
@@ -486,7 +487,12 @@ function EntriesPanel({
                                 {entry.source}
                             </td>
                             <td className="whitespace-nowrap py-2 pr-4 align-top font-mono">
-                                {entry.source_name}
+                                <Link
+                                    to={`/operations/services/catalogue/${encodeURIComponent(entry.source_name)}`}
+                                    className="text-accent underline"
+                                >
+                                    {entry.source_name}
+                                </Link>
                             </td>
                             <td className="py-2 pr-4 align-top font-mono">
                                 <span

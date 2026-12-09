@@ -38,6 +38,8 @@ import {
     logsViewSchema,
     serviceRosterRequestSchema,
     serviceRosterViewSchema,
+    serviceCatalogueRequestSchema,
+    serviceCatalogueViewSchema,
     serviceDetailsViewSchema,
     toWireTimestamp,
     type BusView,
@@ -503,10 +505,29 @@ export function registerOperationsRoutes(
             query['service'] === '' ||
             Object.keys(query).some((key) => key !== 'service')
         ) {
-            throw invalidRequest('The catalogue read names the service it reads, and nothing else.');
+            throw invalidRequest(
+                'The catalogue read names the service it reads, and nothing else.',
+            );
         }
         const service = await session.client.serviceDetails(query['service']);
         return serviceDetailsViewSchema.parse({ service });
+    });
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * The list is the screen's way in: it opens on the entries rather than on a
+     * name the caller already knows. The read takes no fields, and the request
+     * schema is strict, so a query that names one is refused at the boundary.
+     */
+    server.get('/api/operations/services/catalogue', async (request) => {
+        const session = requireSession(request);
+        await requireDeploymentRead(session, 'The catalogue of a deployment');
+        if (!serviceCatalogueRequestSchema.safeParse(request.query ?? {}).success) {
+            throw invalidRequest('The catalogue list read takes no query fields.');
+        }
+        const services = await session.client.serviceCatalogue();
+        return serviceCatalogueViewSchema.parse({ services });
     });
 
     /**

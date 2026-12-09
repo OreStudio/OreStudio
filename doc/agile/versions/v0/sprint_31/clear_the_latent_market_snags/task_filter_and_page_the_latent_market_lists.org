@@ -20,28 +20,29 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The latent objects of the health tab and the lanes of the feeds tab narrow by the same filters, held in the address: asset class and a part of a name for both, and kind and grade for the latent objects. Both lists show a page at a time with the pager every list draws.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- The health tab of the simulated market narrows its latent objects by asset class, kind, grade and a part of a name, and says so when nothing matches.
+- The feeds tab narrows its lanes by asset class and a part of a name, with the same controls.
+- The filters live in the address, so a link carries them.
+- Each list shows fifteen rows a page, with the shared pager and its page sizes, once it holds more.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Both lists hold their rows whole: the latent market comes in one answer and the raster in another. So the filters and the pages run in the browser, with =usePaging= and =Pager=, the pair the record screens use for a list in hand. One module, =narrowing.tsx=, owns the filters, their address parameters, the bar that draws them and the pager, so the two tabs cannot drift apart. The bar uses the segmented choices and the micro labels the market tabs already use. The class toggle of the feeds tab, which hid classes one at a time, gives way to the same single choice the health tab has; the string it used goes with it. A latent object's asset class follows from its kind.
 
 * Measurements
 
@@ -55,7 +56,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web tests | 3293 passed | =npx vitest run= in =projects/ores.web/packages/web= | 7e7da204b3 |
 
 * Notes
 
@@ -83,3 +84,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+The health and feeds tabs of the simulated market narrow by the same filters, held in the address, and page their rows with the shared pager.

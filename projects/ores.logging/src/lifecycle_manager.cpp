@@ -31,6 +31,7 @@
 #include <boost/log/sources/logger.hpp>
 #include <boost/log/support/date_time.hpp>
 #include <boost/make_shared.hpp>
+#include <atomic>
 #include <optional>
 #include <string_view>
 
@@ -44,6 +45,11 @@ auto& lg() {
     static auto instance = ores::logging::make_logger("ores.logging.lifecycle_manager");
     return instance;
 }
+
+/**
+ * @brief The switch the running configuration set, as the sink installer reads it.
+ */
+std::atomic<bool> telemetry_logs{false};
 
 /**
  * @brief Builds the log filename, optionally including replica index and PID.
@@ -149,6 +155,8 @@ lifecycle_manager::lifecycle_manager(std::optional<logging_options> ocfg) {
     auto& core(*boost::log::core::get());
     if (!ocfg) {
         core.set_logging_enabled(false);
+        // A configuration that disables logging still answers for the switch.
+        telemetry_logs_previous_ = telemetry_logs.exchange(false);
         return;
     }
 
@@ -178,6 +186,11 @@ lifecycle_manager::lifecycle_manager(std::optional<logging_options> ocfg) {
 
     if (cfg.replica_index)
         ORES_LOG_SEV(lg(), ores::logging::info) << "Replica index: " << *cfg.replica_index;
+
+    // Published last: a configuration this constructor refuses must leave the
+    // process answering as it did, and a constructor that throws runs no
+    // destructor to put it back.
+    telemetry_logs_previous_ = telemetry_logs.exchange(cfg.telemetry);
 }
 
 lifecycle_manager::~lifecycle_manager() {
@@ -188,6 +201,12 @@ lifecycle_manager::~lifecycle_manager() {
 
     if (console_sink_)
         core->remove_sink(console_sink_);
+
+    telemetry_logs.store(telemetry_logs_previous_);
+}
+
+bool telemetry_logs_enabled() noexcept {
+    return telemetry_logs.load(std::memory_order_relaxed);
 }
 
 }

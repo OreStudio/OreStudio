@@ -142,17 +142,21 @@ TEST_CASE("kicks while a pass leaves work wait out the backoff", "[reconciler]")
     // A hundred curves start while the market data service is away: each one
     // kicks, and none of them may cut the wait short.
     std::atomic<int> passes{0};
-    reconciler r({.name = "test", .first_delay = milliseconds(200), .max_delay = milliseconds(200)},
-                 [&] {
-                     ++passes;
-                     return reconcile_result::pending("no service is handling subject");
-                 });
+    // The wait is a second and the check falls a fifth of the way into it. A
+    // tighter pair measured the assertion against scheduling jitter: at 200ms
+    // against 100ms the margin was the same 100ms a loaded runner can lose, and
+    // a second pass arrived before the check on macOS debug.
+    reconciler r(
+        {.name = "test", .first_delay = milliseconds(1000), .max_delay = milliseconds(1000)}, [&] {
+            ++passes;
+            return reconcile_result::pending("no service is handling subject");
+        });
     r.kick();
     REQUIRE(eventually([&] { return passes.load() == 1; }));
 
     for (int i = 0; i < 100; ++i)
         r.kick();
-    std::this_thread::sleep_for(milliseconds(100));
+    std::this_thread::sleep_for(milliseconds(200));
     CHECK(passes.load() == 1);
 
     CHECK(eventually([&] { return passes.load() == 2; }));

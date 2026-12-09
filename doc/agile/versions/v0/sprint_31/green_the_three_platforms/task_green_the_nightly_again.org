@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: A96A6B60-0047-4477-A617-783BB900364B
+:END:
+#+title: Task: Green the nightly again after the registration race
+#+description: Task for: Green the three platforms at once
+#+type: task
+#+level: s1
+#+filetags: :green_the_three_platforms:sprint_31:v0:
+#+owner: marco
+#+branch: feature/green-the-nightly-again
+#+pr: 5571
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The three defects the 2026-12-09 runs report are gone: a web module reads its instant through the one owner, and the reconciler backoff test stops racing the clock. The analytics quant failure is captured, not guessed, because it needs a build to name.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- No module outside time.ts reads an instant or writes a date by hand.
+- The reconciler backoff test does not race scheduling jitter.
+- The analytics quant failure is recorded with what is known and what is not.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5571][#5571]] | [web,service] Green the nightly again after the registration race |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Provisioning no longer sets the registration default, so the race that cost the
+nightly nine suites on 2026-12-07 and two on 2026-12-08 is gone: the 2026-12-09
+runs report no tenants_registration_default_tenant_uniq_idx failure at all, and
+the suites that used to lose it pass.
+
+Of the six failures those runs did report, two are fixed here. The web packages
+held four hand-written instants that bypassed time.ts: conversation.ts and three
+readers in LatentObjectPage.tsx went through Date.parse, and LogsHistogram.tsx
+wrote a date with toISOString().slice(0, 10). They read and write through
+wireMillis and toWireDate now. time-owner.test.ts passes 5 of 5, the assistant
+suite 47 of 47, and the suites of the two files 609 tests across 36 files.
+
+The reconciler backoff test measured a 200ms wait against a 100ms check, so its
+margin was the same 100ms a loaded runner can lose. The wait is a second and the
+check falls a fifth of the way in. Compile-checked; not run, because running it
+needs the C++ tree built and that is five to ten hours on this machine.
+
+The analytics quant failure is not fixed. CDash captures 68800 characters of the
+run with no failing assertion among them, so the case cannot be named from it;
+run here with the seed CDash prints, the suite passes 2282446 assertions in 835
+cases, and the failing case is among the 75 newer ones. Filed as
+find_the_quant_case_the_nightly_fails.
+

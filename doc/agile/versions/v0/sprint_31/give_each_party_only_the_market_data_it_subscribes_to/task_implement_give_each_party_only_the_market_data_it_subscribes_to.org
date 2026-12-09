@@ -8,7 +8,7 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-each-party-only-the-market-data-it-subscribes-to
-#+pr:
+#+pr: 5560
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5560][#5560]] | [agile] Investigate how each party receives market data |
 
 * Review
 

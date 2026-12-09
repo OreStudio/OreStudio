@@ -18,4 +18,4 @@
  *
  */
 
-drop table if exists ores_telemetry_expected_services_tbl;
+drop table if exists ores_telemetry_service_secret_refs_tbl;

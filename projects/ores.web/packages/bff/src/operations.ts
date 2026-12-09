@@ -38,6 +38,9 @@ import {
     logsViewSchema,
     serviceRosterRequestSchema,
     serviceRosterViewSchema,
+    serviceCatalogueRequestSchema,
+    serviceCatalogueViewSchema,
+    serviceDetailsViewSchema,
     toWireTimestamp,
     type BusView,
     type SeriesRange,
@@ -482,6 +485,49 @@ export function registerOperationsRoutes(
                 age_seconds: secondsSinceReport(slot.sampled_at, now),
             })),
         });
+    });
+
+    /**
+     * One catalogue entry, with the rows the registry states for it.
+     *
+     * The catalogue belongs to the deployment, and the read serves all of it.
+     * The request names one service and nothing else, so a query that carries
+     * another field is refused at the boundary rather than stripped. A name the
+     * catalogue does not carry answers with no service, which is the screen's
+     * fact and not an error.
+     */
+    server.get('/api/operations/services/details', async (request) => {
+        const session = requireSession(request);
+        await requireDeploymentRead(session, 'The catalogue of a deployment');
+        const query = (request.query ?? {}) as Record<string, unknown>;
+        if (
+            typeof query['service'] !== 'string' ||
+            query['service'] === '' ||
+            Object.keys(query).some((key) => key !== 'service')
+        ) {
+            throw invalidRequest(
+                'The catalogue read names the service it reads, and nothing else.',
+            );
+        }
+        const service = await session.client.serviceDetails(query['service']);
+        return serviceDetailsViewSchema.parse({ service });
+    });
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * The list is the screen's way in: it opens on the entries rather than on a
+     * name the caller already knows. The read takes no fields, and the request
+     * schema is strict, so a query that names one is refused at the boundary.
+     */
+    server.get('/api/operations/services/catalogue', async (request) => {
+        const session = requireSession(request);
+        await requireDeploymentRead(session, 'The catalogue of a deployment');
+        if (!serviceCatalogueRequestSchema.safeParse(request.query ?? {}).success) {
+            throw invalidRequest('The catalogue list read takes no query fields.');
+        }
+        const services = await session.client.serviceCatalogue();
+        return serviceCatalogueViewSchema.parse({ services });
     });
 
     /**

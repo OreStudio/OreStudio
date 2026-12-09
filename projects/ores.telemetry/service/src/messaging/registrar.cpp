@@ -85,6 +85,20 @@ registrar::register_handlers(ores::nats::service::client& nats,
                                             h.service_roster_list(std::move(msg));
                                         }));
 
+    subs.push_back(nats.queue_subscribe(std::string(get_service_details_request::nats_subject),
+                                        queue,
+                                        [&nats, ctx, verifier](ores::nats::message msg) mutable {
+                                            telemetry_handler h(nats, ctx, verifier);
+                                            h.service_details(std::move(msg));
+                                        }));
+
+    subs.push_back(nats.queue_subscribe(std::string(get_service_catalogue_request::nats_subject),
+                                        queue,
+                                        [&nats, ctx, verifier](ores::nats::message msg) mutable {
+                                            telemetry_handler h(nats, ctx, verifier);
+                                            h.service_catalogue(std::move(msg));
+                                        }));
+
     // Fire-and-forget log ingestion from wrapper nodes.
     subs.push_back(nats.queue_subscribe(std::string(publish_log_entries_request::nats_subject),
                                         queue,

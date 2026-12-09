@@ -38,7 +38,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { fromWireTimestamp, isWireTimestamp, toWireTimestamp } from '@ores/wire-protocol/browser';
+import { fromWireTimestamp, isWireTimestamp, toWireDate, toWireTimestamp } from '@ores/wire-protocol/browser';
 import type { LogsHistogramView, WireTimestamp } from '@ores/wire-protocol/browser';
 import { useTranslation } from '../i18n/Provider.js';
 
@@ -142,7 +142,7 @@ export function stampOf(instant: Date): string {
  * window across midnight names each day rather than repeating one of them.
  */
 export function clockRange(start: Date, end: Date): string {
-    const sameDay = start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10);
+    const sameDay = toWireDate(start) === toWireDate(end);
     const from = stampOf(start);
     const to = sameDay ? end.toISOString().slice(11, 16) : stampOf(end);
     return `${from}–${to} UTC`;

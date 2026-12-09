@@ -19,6 +19,7 @@
  */
 
 \ir ./marketdata_requirement_coverage_functions_drop.sql
+\ir ./marketdata_market_fixings_subscribed_read_drop.sql
 
 -- Drop observations, fixings and the asset-class junction before series
 -- (they reference it).

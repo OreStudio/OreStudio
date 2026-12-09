@@ -63,7 +63,8 @@ constexpr std::size_t k_withdrawal_request_id = 11;
 constexpr std::size_t k_withdrawal_state = 12;
 constexpr std::size_t k_platform_value = 13;
 constexpr std::size_t k_auto_approval_code = 14;
-constexpr std::size_t k_columns = 15;
+constexpr std::size_t k_platform_reason = 15;
+constexpr std::size_t k_columns = 16;
 
 std::string text_of(const std::optional<std::string>& value) {
     return value.value_or(std::string{});
@@ -83,7 +84,7 @@ constexpr std::string_view fixing_columns =
     "request_id::text, party_id::text, oresmd_uri, fixing_date::text, value,"
     " reason_code, explanation, stated_by, stated_at::text, state,"
     " authorised_at::text, withdrawal_request_id::text, withdrawal_state, platform_value,"
-    " auto_approval_code";
+    " auto_approval_code, platform_reason";
 
 /// One fixing, read from the list's columns at the head of a row.
 ::ores::marketdata::messaging::party_fixing_state
@@ -107,6 +108,7 @@ fixing_of(const std::vector<std::optional<std::string>>& row) {
     fixing.withdrawal.state = text_of(row[k_withdrawal_state]);
     fixing.platform_value = text_of(row[k_platform_value]);
     fixing.auto_approval_code = text_of(row[k_auto_approval_code]);
+    fixing.platform_reason = text_of(row[k_platform_reason]);
     return fixing;
 }
 

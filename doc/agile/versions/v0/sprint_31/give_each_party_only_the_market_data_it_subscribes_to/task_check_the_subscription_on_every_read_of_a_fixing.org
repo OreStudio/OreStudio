@@ -8,12 +8,12 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/check-the-subscription-on-every-read-of-a-fixing
-#+pr:
+#+pr: 5576
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A party reads a published fixing only from a source it subscribes to, in every r
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +41,13 @@ A party reads a published fixing only from a source it subscribes to, in every r
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The check lives in the fixings table's read policy, not in each reader. The readers of stored fixings are more than the four the acceptance names: the fixing reader service, the series summaries, the coverage query of the requirement repository and the export all read the table under the session's tenant. A policy binds every one of them, and a reader written later, with no code of its own.
+
+- The model drops =rls_own_or_system_tenant_rows=, so the generated shared read policy goes. The repository keeps =system_tenant_visible=: its reads still ask for the system tenant's rows, and the policy decides which return.
+- A hand-written select policy admits a system-tenant fixing when its series' provider is one that a party the session sees holds a current subscription to: the visible parties, or every party of the tenant when the session sees all of them. =ores_marketdata_subscribed_providers_fn= states that set once per statement.
+- =ores_marketdata_fixing_unread_reason_fn= names why the session reads no fixing of an address: =not_subscribed= when the installation holds a series of it and no party the session sees subscribes to that series' provider.
+- The fixings manager carries the reason as =platform_reason= beside =platform_value=; the fixing days carry it as =reason= on a day with no fixing.
+- pgTAP tests prove a subscribed party reads the system fixing, an unsubscribed one reads none and sees the reason.
 
 * Measurements
 
@@ -57,7 +61,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| System fixings an Acme entity with 40 subscriptions reads, as the test role | 839221 of 839221 | =psql= as ORES_TEST_DB_USER, visible parties set to the entity, count of system-tenant fixings | 31f480eacf |
+| System fixings Acme's system party reads, with one subscription to no fixing publisher | 0 | the same query, visible parties set to that party | 31f480eacf |
+| pgTAP: fixing subscription read, party fixing, fixing days, route visibility | 65 tests, all pass | =pg_prove= as ORES_TEST_DB_USER | 31f480eacf |
+| ores.marketdata.core.tests and ores.marketdata.service.tests | both pass | =ctest -R ^ores.marketdata.(core|service).tests$= | 31f480eacf |
+| Web typecheck and the fixings manager, inbox and i18n tests | 26 pass | =tsc --build --force=; =vitest run= | 31f480eacf |
 
 * Notes
 
@@ -76,12 +84,23 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5576][#5576]] | [sql] Check the subscription on every read of a fixing |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5576: not_subscribed is given without checking that a fixing exists for the day. | reason function | No change | Intended: the reason names what stands in the way; subscribing is the next step whether or not the source published the day. |
+| 2 | PR #5576: the fixing days reason has no pgTAP case. | fixing days | Decline | The fixing days test builds its trades in the system tenant, where every fixing reads; the reason function it calls is tested directly. |
+| 3 | PR #5576: the reason runs per day with no value. | reason function | No change | It runs only where the platform value is null, and reads the series by address. |
+| 4 | PR #5576: cast the expected null in the test. | pgTAP test | Accept | =null::text=. |
+| 5 | PR #5576: run compass check. | | Decline | The project's instructions keep compass check out of agent runs; the suites the change touches were run, as the PR states. |
 
 * Result
+
+A party reads a fixing of the installation only from a source it subscribes to, and every reader of the fixings table is bound by it. The shared read policy is gone; a select policy admits a system fixing where a party the session sees holds a current subscription to the provider of its series.
+
+- The fixings manager shows "no subscription to a source" where the platform has the day and the party does not subscribe; the fixing days carry the same reason on a day with no fixing.
+- The export, the fixing reader, the series summaries and the coverage read under the policy with no change of their own.
+- pgTAP proves a subscribed party reads the fixing, an unsubscribed one reads none and is told why, and a session that sees every party reads what one of them subscribes to.
+- The fixing days reason has no pgTAP case of its own: the fixing days test builds trades in the system tenant, where every fixing reads.

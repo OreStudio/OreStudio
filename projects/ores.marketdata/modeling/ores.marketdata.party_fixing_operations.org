@@ -469,8 +469,22 @@ list with the state of each row through the list message here.
 /**
  * @brief The platform's value of the same day, as a decimal string.
  *
- * Empty when no series the session sees holds the day, which is a day the party
+ * Empty when no fixing the session reads holds the day, which is a day the party
  * fixed and the platform did not.
+ */
+#+end_src
+
+*** platform_reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the platform's value is empty, or empty when nothing stands in its way.
+ *
+ * not_subscribed when the installation holds a series of the address and no
+ * party the session sees subscribes to a source of it.
  */
 #+end_src
 

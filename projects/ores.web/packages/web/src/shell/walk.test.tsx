@@ -294,6 +294,9 @@ describe('the routes of the application', () => {
         PATHS.housekeepingCapacity,
         // Opened from the secrets list's own button, so no card leads to it.
         PATHS.secretsConsumers,
+        // Opened from the services screen's own link to one catalogue entry, so
+        // no card leads to it.
+        '/operations/services/catalogue',
     ]);
 
     /**

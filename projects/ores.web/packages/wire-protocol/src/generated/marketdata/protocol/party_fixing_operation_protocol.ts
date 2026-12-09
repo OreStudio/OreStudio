@@ -201,10 +201,17 @@ export interface PartyFixingState {
     /**
      * @brief The platform's value of the same day, as a decimal string.
      *
-     * Empty when no series the session sees holds the day, which is a day the party
+     * Empty when no fixing the session reads holds the day, which is a day the party
      * fixed and the platform did not.
      */
     platform_value: string;
+    /**
+     * @brief Why the platform's value is empty, or empty when nothing stands in its way.
+     *
+     * not_subscribed when the installation holds a series of the address and no
+     * party the session sees subscribes to a source of it.
+     */
+    platform_reason: string;
     /**
      * @brief The rule that approved the request without a person, or empty.
      *

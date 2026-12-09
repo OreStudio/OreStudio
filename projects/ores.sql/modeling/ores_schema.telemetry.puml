@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: telemetry
-Tables: 5
+Tables: 9
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -41,31 +41,6 @@ end note
 ' ==================== telemetry (Telemetry & Logging) ====================
 '
 package "telemetry" #FCE4EC {
-    entity ores_telemetry_expected_services_tbl  #F7E5FF {
-        * service_name : text <<PK>>
-        --
-        * replicas : integer
-        * display_name : text
-        * description : text
-          service_account : text
-    }
-
-    note right of ores_telemetry_expected_services_tbl
-    Expected Services
-    The services the installation runs and how many instances of each it
-    expects. The rows are generated from the service registry
-    (projects/modeling/service_registry.org) into
-    populate/telemetry/telemetry_expected_services_populate.sql, so the registry
-    stays the one source. The services roster joins these rows with the last
-    heartbeat of each instance, so an expected instance that never reports
-    still has a row.
-    The display name is the name a person reads, such as Analytics Service,
-    and the description says what the service does. The service account is the
-    IAM account the process signs in as, null for a process that signs in as
-    no account of its own.
-    Installation-level, like the heartbeat samples: no tenant owns a service.
-    end note
-
     entity ores_telemetry_logs_tbl  #F7E5FF {
         * id : uuid <<PK>>
         * timestamp : timestamptz <<PK>>
@@ -123,6 +98,62 @@ package "telemetry" #FCE4EC {
     Designed for TimescaleDB hypertable, partitioned by sampled_at.
     end note
 
+    entity ores_telemetry_service_db_access_tbl  #F7E5FF {
+        * service_name : text <<PK, FK>>
+        --
+        * psql_var : text
+        * env_key : text
+        * iam_role : text
+          account_var : text
+          references : ores_telemetry_services_tbl (service_name)
+          on : delete cascade
+    }
+
+    note right of ores_telemetry_service_db_access_tbl
+    Service Database Access
+    The database-facing half of a registry entry, for the services that hold a
+    database of their own. A service with no row here opens no pool; the official
+    rates adapter is one, and it still holds an IAM account.
+    The psql variable names the role in the generated SQL, the environment key
+    names the variable the process reads its password from, and the IAM role is
+    the role the account holds.
+    end note
+
+    entity ores_telemetry_service_dependencies_tbl  #F7E5FF {
+        * service_name : text <<PK, FK>>
+        * depends_on_service_name : text <<PK, FK>>
+        --
+          references : ores_telemetry_services_tbl (service_name)
+          on : delete cascade
+          references : ores_telemetry_services_tbl (service_name)
+          on : delete cascade
+    }
+
+    note right of ores_telemetry_service_dependencies_tbl
+    Service Dependencies
+    Which registry services a service starts after, one row per pair. Both sides
+    are catalogue entries, so a dependency on a service the registry does not
+    describe cannot be stored.
+    end note
+
+    entity ores_telemetry_service_grants_tbl  #F7E5FF {
+        * service_name : text <<PK, FK>>
+        * grant_kind : text <<PK>>
+        * prefix : text <<PK>>
+        --
+        * comment : text
+          references : ores_telemetry_services_tbl (service_name)
+          on : delete cascade
+    }
+
+    note right of ores_telemetry_service_grants_tbl
+    Service Grants
+    The catalogue prefixes a service's database role may reach, from the three
+    grant sections of the registry entry. The kind says which section named the
+    prefix: DML, select on a table, or execute on a function. The comment carries
+    the registry's reason for the grant, when it states one.
+    end note
+
     entity ores_telemetry_service_samples_tbl  #F7E5FF {
         * sampled_at : timestamptz <<PK>>
         * service_name : text <<PK>>
@@ -140,12 +171,65 @@ package "telemetry" #FCE4EC {
     Designed for TimescaleDB hypertable, partitioned by sampled_at.
     end note
 
+    entity ores_telemetry_service_secret_refs_tbl  #F7E5FF {
+        * service_name : text <<PK, FK>>
+        * ref_kind : text <<PK>>
+        * name : text <<PK>>
+        --
+          references : ores_telemetry_services_tbl (service_name)
+          on : delete cascade
+    }
+
+    note right of ores_telemetry_service_secret_refs_tbl
+    Service Secret References
+    The named secrets a service reads, never their values. A publisher key is one
+    a unit proves itself with at the vault; a placed secret is one the deployment
+    stores for the unit's account. The name is what the registry states, and the
+    deployment resolves it.
+    end note
+
+    entity ores_telemetry_services_tbl  #F7E5FF {
+        * service_name : text <<PK>>
+        --
+        * display_name : text
+        * description : text
+        * summary : text
+        * email : text
+        * replicas : integer
+        * enabled : boolean
+        * runtime : text
+        * entry_point : text
+          service_account : text
+          vault_consumer : text
+          password_secret : text
+    }
+
+    note right of ores_telemetry_services_tbl
+    Services
+    The catalogue of the fleet's processes, from the service registry
+    (projects/modeling/service_registry.org). Every registry entry is here,
+    enabled or not: a disabled entry is a process the installation describes but
+    does not run, and the service page can say so.
+    The display name is the name a person reads, the description is the short
+    label, and the summary is the sentence that says what the service does. The
+    runtime and entry point name how the process starts, and are empty for a
+    compiled service. The service account is the IAM account the process signs in
+    as, null for a process that signs in as no account of its own; it is a soft
+    reference to ores_iam_accounts_tbl(username), which is seeded separately, so
+    there is no foreign key.
+    Installation-level, like the heartbeat samples: no tenant owns a service.
+    end note
+
 }
 
 
 '
 ' ==================== Relationships ====================
 '
+ores_telemetry_services_tbl ||--o{ ores_telemetry_service_db_access_tbl : "has"
+ores_telemetry_services_tbl ||--o{ ores_telemetry_service_dependencies_tbl : "has"
+ores_telemetry_services_tbl ||--o{ ores_telemetry_service_grants_tbl : "has"
+ores_telemetry_services_tbl ||--o{ ores_telemetry_service_secret_refs_tbl : "has"
 
 ' Local Variables:
 ' compile-command: "java -Djava.awt.headless=true -DPLANTUML_LIMIT_SIZE=131072 -jar /usr/share/plantuml/plantuml.jar ores_schema.telemetry.puml"

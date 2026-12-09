@@ -1,0 +1,185 @@
+:PROPERTIES:
+:ID: F6758079-B74F-4CEB-BDAA-567112A5DCEE
+:END:
+#+title: Identity, use and entitlement across the market data chain
+#+description: Which facts a market data name may hold, where facts of use and entitlement live, and why internal values have no name.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:architecture:marketdata:oresmd:identity:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+* Summary
+
+Every fact the market data chain holds is one of three kinds, and each kind has
+one place: a fact of /identity/ says what a value is of and lives in its oresmd
+name; a fact of /use/ says how a reader uses the value and lives on the reader's
+own record; and a fact of /entitlement/ says who may read it and lives on the
+subscription and the route. The line that keeps the production side apart from
+the parties is not drawn between production and consumption. It is drawn between
+/internal/ values, which have no oresmd name and never cross the adapter port,
+and /external/ values, whose one oresmd name is shared on both sides of the port
+by design. A name therefore holds only what is observed or made, never who reads
+it or how. The datum schema enforces the rule through its tests and its build.
+
+* Detail
+
+** Three kinds of fact
+
+A single test sorts a fact: /would it differ if another party, or another use,
+read the same values?/
+
+- A fact of *identity* does not differ. The currency of a rate, the tenor of a
+  swap, the identifier of a surface a party made: each is a property of the thing
+  observed or made, so every reader agrees on it. It belongs in the name.
+- A fact of *use* differs with the use. One series of discount factors can be the
+  anchor of one family and a projection in another, and the same quotes can feed
+  two blueprints. The role, the anchor a curve discounts off, the funding basis
+  and the family are therefore properties of the reader, as
+  [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]]
+  already states for the role.
+- A fact of *entitlement* differs with the party. Whether a party may read a
+  provider's values, for which period, and through which route is a relation
+  between the party and the provider, not a property of the value.
+
+The test is the normal-form rule of relational design applied to names: a field
+of a record must state a fact about the record's key, the whole key and nothing
+but the key (Kent, 1983). A name is the key of a series. A fact about a pair --
+the series and its reader, or the series and a party -- is not a fact about the
+series, and a field that holds it makes the series appear once for each reader.
+A second reason is stability: a name should hold nothing that changes while the
+thing named does not (Berners-Lee, 1998). How a value is used changes with each
+new reader; what was observed does not.
+
+** Where each fact lives
+
+#+caption: Each kind of fact has one place on the chain: identity in the oresmd name of an item, entitlement on the subscription and the route, use on the party's blueprint and published set, and an internal value has a graph name that never crosses the port.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/identity_use_and_entitlement_across_the_market_data_chain.png]]
+
+Source: [[./identity_use_and_entitlement_across_the_market_data_chain.puml][=identity_use_and_entitlement_across_the_market_data_chain.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/identity_use_and_entitlement_across_the_market_data_chain.puml=.
+
+| Fact | Kind | Where it lives | Owning page |
+|------+------+----------------+-------------|
+| What is observed: currency, instrument, quote, tenor, index of a fixing | identity | the oresmd URI | [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] |
+| What a party made: the curve or surface a blueprint outputs | identity | the oresmd URI of the output series, named by =curve_id= or =surface_id= | [[id:CE99CD2A-B31F-4306-865F-CBC519FBC1B8][The oresmd datum identity]] |
+| Who produced a value | provenance | the provider of the stream and of the party's series, beside the name | [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] |
+| Which party may read which provider, for which period | entitlement | the subscription | [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] |
+| Which source a party reads for an asset class | entitlement | the route | [[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]] |
+| Discount or projection, the anchor a curve discounts off | use | the blueprint | [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] |
+| The funding basis, and so the family a curve belongs to | use | the blueprint of the funding curve; a projection inherits it from its anchor | [[id:f9945224-7199-47ca-9897-a67c0c4105c4][Funding basis of a curve family]] |
+| The index and tenor a projection curve projects | use | the blueprint | [[id:7AE57098-08D4-4D4A-83D6-918FE520B68E][Market series identity in curve pillars]] |
+| Which version is in force, who approved it, as of when | use of the result | the publication record | [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] |
+| A value of the latent market, or an intermediate of a derivation | internal | a node of the feed graph, under its graph name | [[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]] |
+| The spelling of a datum in an ORE file | boundary | the ORE key, written only at the ORE XML boundary | [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]] |
+
+The provider is a fact of provenance and not of identity: one spot quoted by two
+providers is one thing observed twice, so it has one name and two series, each
+keyed by the name and the provider.
+
+** One name on both sides of the port
+
+The adapter port divides production from consumption
+([[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]),
+and the port is a module boundary that hides how a value is produced (Parnas,
+1972; Cockburn, 2005). An external value keeps one oresmd name on both sides of
+it. A producer is asked for values by their oresmd names, and the consumption
+side stores and delivers them under the same names. That shared name is what lets
+acquisition replace generation with no change below the port
+([[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production]]).
+An oresmd name on the production side is therefore not a leak: it is the
+vocabulary of the port.
+
+A producer that reads an input names it by the kind of the input. An external
+input, which a party could also read, is named by its oresmd URI and its provider:
+a latent volatility surface reads its spot that way, and a derived source reads a
+stored fixing series that way. An internal input is named by its graph name: the
+latent surface reads its two curves by the names of their graph nodes.
+
+** Internal values have no name that crosses the port
+
+An internal value is one the market never publishes: the state of the latent
+market, or the measured spread of a derivation before it becomes a quote. It has a
+graph name, is held under a provider of the kind =system=, carries no tick and
+never becomes a party's series. The chain page gives the three reasons: a party
+that read it could build on a value acquisition can never supply, would mark from
+the answer the tests compare against, and would read a value no subscription
+covers. An internal value is therefore never given an oresmd name, and its graph
+name never appears on the consumption side.
+
+** What a fact of use in a name breaks
+
+A fact of use in a name is not only a matter of form. The mechanism is narrow and
+each step is derived from the code.
+
+1. /The name stops being one per thing./ Two readers that use one series
+   differently would need two names for one series, so either one reader is
+   wrong or the series is stored twice.
+2. /The ORE key stops reading back./ The ORE key writer writes every field a datum
+   holds, and ORE's reader accepts a fixed number of tokens for each type. A curve
+   point that carries a role and a basis writes a key ORE refuses, so the export
+   of every report fails until the writer is taught to drop the fields again.
+3. /The shapes split the family./ The identity shapes read a family as the asset
+   class, the subclass and the index. An index of projection written into a curve's
+   name splits one family of yield curves into one per benchmark, each without a
+   shape.
+
+Each of these is repaired in the wrong place if the fact stays in the name: the
+writer learns to drop fields, and the shapes learn exceptions. The repair that
+holds is to move the fact to the reader's record.
+
+** The guard
+
+The datum schema, =ores.marketdata.api/datum/schema.hpp=, is the one statement of
+which fields a name of each instrument type holds. Two mechanisms hold it to the
+rule, and each covers one kind of type.
+
+- /A type ORE has a key for./ The ORE key writer writes every field a datum
+  holds, and the codec's tests read each key back through ORE's grammar, so a new
+  field on such a type fails those tests. The only way past them is
+  =fields_outside_the_ore_key=, which the writer leaves out of the key, and an
+  assertion bounds that list when the code is built, so it can shrink and never
+  grow.
+- /A type ORE has no key for./ An assertion requires each of its identity fields
+  to be a field some ORE key carries, or one of =made_object_fields=, such as
+  =surface_id=, which names an object a party builds. A role or a basis is
+  neither, so the build refuses a type named by one.
+
+The assertion takes the schema as its argument, and its tests feed it a row that
+breaks the rule.
+
+** Limits
+
+The two curve rows, =zero= and =discount=, hold four fields of use today: =role=,
+=basis=, =index= and =index_tenor=. They are the entries of
+=fields_outside_the_ore_key=, and the task that publishes an interest rate curve by
+one path removes them and empties the list. Until then the ORE key writer drops
+them, which is the repair this page calls the wrong one.
+
+The guard checks the lists and not the judgement behind them. A field added to
+=made_object_fields= passes, whatever it states, so the list is the place a
+reviewer reads; the rule of this page is what that review applies.
+
+The page does not decide where a latent volatility surface takes its spot. It
+reads one provider's spot today; whether the latent market should hold its own
+spot as an internal value is a question for the simulator's pages.
+
+* See also
+
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the hub that orders this page beside the datum identity and the subscription.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the stages and the line between internal and external values this page applies to names.
+- [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] — completes: the grammar of the name, and the ideas it does not hold.
+- [[id:CE99CD2A-B31F-4306-865F-CBC519FBC1B8][The oresmd datum identity]] — completes: the datum a name is the name of.
+- [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] — completes: where entitlement is checked.
+- [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the record that holds entitlement.
+- [[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]] — exemplifies: internal values named by the graph and external inputs named by their address.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][Funding basis of a curve family]] — answers: the basis is a fact of the blueprint, not of the name.
+
+* Sources
+
+- Berners-Lee, T. (1998). /Hypertext style: cool URIs don't change/. W3C. https://www.w3.org/Provider/Style/URI
+- Cockburn, A. (2005). /Hexagonal architecture/. https://alistair.cockburn.us/hexagonal-architecture/
+- Kent, W. (1983). A simple guide to five normal forms in relational database theory. /Communications of the ACM/, 26(2), 120–125. https://doi.org/10.1145/358024.358054
+- Parnas, D. L. (1972). On the criteria to be used in decomposing systems into modules. /Communications of the ACM/, 15(12), 1053–1058. https://doi.org/10.1145/361598.361623

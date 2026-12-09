@@ -102,6 +102,10 @@ stream it points at, and the observations that make up its history.
 then states the name of one value, which is what lets a series of one provider and
 a series of another be compared without a vendor's spelling.
 
+[[id:F6758079-B74F-4CEB-BDAA-567112A5DCEE][Identity, use and entitlement across the market data chain]]
+follows the identity because it bounds it: it states which facts a name may hold,
+and where a fact of use and a fact of entitlement live instead.
+
 [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]]
 is read after the identity because it records what the identity cannot: which
 values a datum was made from, and by which act it became current.

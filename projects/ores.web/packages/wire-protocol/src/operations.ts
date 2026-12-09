@@ -53,9 +53,30 @@ import { subjects as countrySubjects } from './generated/refdata/protocol/countr
 import { subjects as imageSubjects } from './generated/assets/protocol/image_protocol.js';
 import {
     subjects as serviceSampleSubjects,
+    type GetServiceCatalogueRequest,
+    type GetServiceCatalogueResponse,
+    type GetServiceDetailsRequest,
+    type GetServiceDetailsResponse,
     type GetServiceRosterRequest,
     type GetServiceRosterResponse,
+    type ServiceDbAccess,
+    type ServiceDetails,
+    type ServiceGrant,
     type ServiceRosterSlot,
+    type ServiceSecretRef,
+    type ServiceSummary,
+} from './generated/telemetry/protocol/service_samples_protocol.js';
+
+export type {
+    GetServiceCatalogueRequest,
+    GetServiceCatalogueResponse,
+    GetServiceDetailsRequest,
+    GetServiceDetailsResponse,
+    ServiceDbAccess,
+    ServiceDetails,
+    ServiceGrant,
+    ServiceSecretRef,
+    ServiceSummary,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
 import {
     subjects as computeTelemetrySubjects,
@@ -126,6 +147,8 @@ export const SUBJECTS = {
     listChangeReasons: 'dq.v1.change_reasons.list',
     listImages: imageSubjects.list_images_request,
     serviceRoster: serviceSampleSubjects.get_service_roster_request,
+    serviceDetails: serviceSampleSubjects.get_service_details_request,
+    serviceCatalogue: serviceSampleSubjects.get_service_catalogue_request,
     gridStats: computeTelemetrySubjects.get_grid_stats_request,
     gridSeries: computeTelemetrySubjects.get_grid_series_request,
     gridUsage: computeTelemetrySubjects.get_grid_usage_request,
@@ -1817,6 +1840,103 @@ export const serviceRosterViewSchema = z.object({
 });
 
 export type ServiceRosterView = z.infer<typeof serviceRosterViewSchema>;
+
+/**
+ * One catalogue entry, with the rows the registry states for it.
+ *
+ * The read names one service and answers with the entry and its child rows:
+ * its dependencies, the prefixes its database role may reach, its database
+ * access and the secret references it reads. A name the catalogue does not
+ * carry answers with no service, which the screen states rather than treating
+ * as a failed read.
+ */
+export const serviceGrantSchema = z.object({
+    grant_kind: z.string(),
+    prefix: z.string(),
+    comment: text,
+}) satisfies z.ZodType<ServiceGrant>;
+
+export const serviceDbAccessSchema = z.object({
+    psql_var: z.string(),
+    env_key: z.string(),
+    iam_role: z.string(),
+    account_var: z.string().nullable().default(null),
+}) satisfies z.ZodType<ServiceDbAccess>;
+
+export const serviceSecretRefSchema = z.object({
+    ref_kind: z.string(),
+    name: z.string(),
+}) satisfies z.ZodType<ServiceSecretRef>;
+
+export const serviceDetailsSchema = z.object({
+    service_name: z.string(),
+    display_name: text,
+    description: text,
+    summary: text,
+    email: text,
+    replicas: z.int().positive(),
+    enabled: z.boolean(),
+    runtime: text,
+    entry_point: text,
+    service_account: z.string().nullable().default(null),
+    vault_consumer: z.string().nullable().default(null),
+    password_secret: z.string().nullable().default(null),
+    dependencies: z.array(z.string()).default([]),
+    grants: z.array(serviceGrantSchema).default([]),
+    db_access: serviceDbAccessSchema.nullable().default(null),
+    secret_refs: z.array(serviceSecretRefSchema).default([]),
+}) satisfies z.ZodType<ServiceDetails>;
+
+/** `get_service_details_request`, strict, so a field it does not take is refused. */
+export const serviceDetailsRequestSchema = z
+    .object({ service_name: z.string().min(1) })
+    .strict() satisfies z.ZodType<GetServiceDetailsRequest>;
+
+/** `get_service_details_response`, before the screen reads it. */
+export const serviceDetailsReplySchema = z.object({
+    success: z.boolean().default(false),
+    message: text,
+    service: serviceDetailsSchema.nullable().default(null),
+}) satisfies z.ZodType<GetServiceDetailsResponse>;
+
+/** The body of the browser's catalogue-entry read. */
+export const serviceDetailsViewSchema = z.object({
+    service: serviceDetailsSchema.nullable().default(null),
+});
+
+export type ServiceDetailsView = z.infer<typeof serviceDetailsViewSchema>;
+
+/**
+ * The catalogue list: every entry the registry describes, enabled or not.
+ *
+ * The list answers one row per service, ordered by the name a person reads, so
+ * the screen opens on something to choose from. A disabled entry keeps its row:
+ * the catalogue describes a process the installation chose not to run.
+ */
+export const serviceSummarySchema = z.object({
+    service_name: z.string(),
+    display_name: text,
+    description: text,
+    enabled: z.boolean(),
+    replicas: z.int().positive(),
+}) satisfies z.ZodType<ServiceSummary>;
+
+export const serviceCatalogueRequestSchema = z
+    .object({})
+    .strict() satisfies z.ZodType<GetServiceCatalogueRequest>;
+
+export const serviceCatalogueReplySchema = z.object({
+    success: z.boolean().default(false),
+    message: text,
+    services: z.array(serviceSummarySchema).default([]),
+}) satisfies z.ZodType<GetServiceCatalogueResponse>;
+
+/** The body of the browser's catalogue list read. */
+export const serviceCatalogueViewSchema = z.object({
+    services: z.array(serviceSummarySchema).default([]),
+});
+
+export type ServiceCatalogueView = z.infer<typeof serviceCatalogueViewSchema>;
 
 /**
  * The compute grid: the stored summary, one row per node, and the wrappers.

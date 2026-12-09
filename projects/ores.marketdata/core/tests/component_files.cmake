@@ -29,6 +29,7 @@ set(files
     "datum_ore_index_codec_tests.cpp"
     "datum_ore_key_codec_tests.cpp"
     "datum_oresmd_uri_codec_tests.cpp"
+    "datum_schema_tests.cpp"
     "demand_interval_eventing_integration_tests.cpp"
     "derived_notation_tests.cpp"
     "feed_eventing_integration_tests.cpp"

@@ -123,17 +123,18 @@ run on are.
 | Entity | What it contributes | Model |
 |--------+---------------------+-------|
 | =service_sample= | State, instance id, host id, version and last heartbeat; one row per reporting instance | [[id:34CDC835-C72C-44F1-A0E2-B163014E0D74][ores.telemetry.service_samples]] |
-| =service_registry= | The expected roster: which services exist and how many replicas each runs | [[id:DBB7FE01-0C33-4EF9-BB2A-039674E71AB1][Service registry]] |
+| =service_registry= | The fleet's processes and what the registry states about each: its details, dependencies, grants, database access and secret references | [[id:DBB7FE01-0C33-4EF9-BB2A-039674E71AB1][Service registry]] |
 
 The row is the instance's latest sample, joined to the roster the registry
 states. The samples serve "who is running"; the registry serves "who should
 be". Neither alone is the screen: samples without the roster cannot show a
 service that never reported, and the roster without samples cannot show a
 version or an age. The registry is a code-generation model for the deployment
-tooling, and codegen renders its expected services into
-=ores_telemetry_expected_services_tbl=, which the roster read serves. The
-heartbeat carries a host id, so a row can say which machine the instance runs
-on.
+tooling, and codegen renders it into the catalogue,
+=ores_telemetry_services_tbl=, with the child tables that hold its dependencies,
+grants, database access and secret references. The roster read serves the
+enabled entries. The heartbeat carries a host id, so a row can say which machine
+the instance runs on.
 
 * Operations and messages
 
@@ -179,9 +180,9 @@ caller's token and then checks =telemetry::samples:read=.
 
 1. *The roster has a read.* Closed by
    [[id:D495FB06-E711-4DCB-A4C6-2E4722FF973F][Serve the services roster]]: the
-   expected services come from the registry, codegen renders them into
-   =ores_telemetry_expected_services_tbl= with their replica counts, and
-   =telemetry.v1.ops.get_service_roster= answers one slot per expected
+   services come from the registry, codegen renders them into
+   =ores_telemetry_services_tbl= with their replica counts, and
+   =telemetry.v1.ops.get_service_roster= answers one slot per enabled
    instance. A service that never reports now shows as *missing* rather than
    absent.
 2. *The states have a read.* Closed by

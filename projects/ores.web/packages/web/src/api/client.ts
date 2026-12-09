@@ -196,6 +196,10 @@ import {
     type SeriesRange,
     type ServiceRosterRow,
     serviceRosterViewSchema,
+    type ServiceDetails,
+    serviceDetailsViewSchema,
+    type ServiceSummary,
+    serviceCatalogueViewSchema,
     type Session,
     sessionSchema,
     type SessionStatisticsRow,
@@ -5194,6 +5198,37 @@ export const api = {
     },
 
     /**
+     * One catalogue entry, with the rows the registry states for it.
+     *
+     * The catalogue belongs to the deployment, so the read names a service
+     * rather than a tenant. A name the catalogue does not carry answers with no
+     * service, which the screen states as an unknown service rather than an
+     * error.
+     */
+    async serviceDetails(name: string): Promise<ServiceDetails | null> {
+        const payload = serviceDetailsViewSchema.parse(
+            await request(`/api/operations/services/details?service=${encodeURIComponent(name)}`, {
+                method: 'GET',
+            }),
+        );
+        return payload.service;
+    },
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * The list is the screen's way in: it opens on the entries rather than on a
+     * name the caller already knows. A disabled entry keeps its row, because the
+     * catalogue describes a process the installation chose not to run.
+     */
+    async serviceCatalogue(): Promise<readonly ServiceSummary[]> {
+        const payload = serviceCatalogueViewSchema.parse(
+            await request('/api/operations/services/catalogue', { method: 'GET' }),
+        );
+        return payload.services;
+    },
+
+    /**
      * The stores the installation keeps, each with what bounds it, what that
      * bound last did and how large the store is.
      *
@@ -6403,6 +6438,8 @@ const partyFixingSchema = z.object({
     platform_value: z.string().default(''),
     /** The rule that approved the request without a person, or empty. */
     auto_approval_code: z.string().default(''),
+    /** Why the platform's value is empty: not_subscribed, or empty. */
+    platform_reason: z.string().default(''),
 });
 const partyFixingsSchema = z.object({
     fixings: z.array(partyFixingSchema).default([]),

@@ -262,10 +262,15 @@ TENANT_001 ores_compute_app_version_platforms_tbl
 TENANT_001 ores_telemetry_service_samples_tbl
 
 # =============================================================================
-# Expected services - the installation's roster, generated from the service
-# registry. Services belong to the installation, not to a tenant.
+# Service catalogue - the registry's services and the rows each states,
+# generated from the service registry. Services belong to the installation, not
+# to a tenant, so the catalogue and its child tables carry no tenant_id.
 # =============================================================================
-TENANT_001 ores_telemetry_expected_services_tbl
+TENANT_001 ores_telemetry_services_tbl
+TENANT_001 ores_telemetry_service_dependencies_tbl
+TENANT_001 ores_telemetry_service_grants_tbl
+TENANT_001 ores_telemetry_service_db_access_tbl
+TENANT_001 ores_telemetry_service_secret_refs_tbl
 
 # =============================================================================
 # Trade classification lookups - closed, immutable code sets.

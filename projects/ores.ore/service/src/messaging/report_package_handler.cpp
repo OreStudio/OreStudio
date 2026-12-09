@@ -27,6 +27,7 @@
 #include "ores.ore.core/market/market_data_parser.hpp"
 #include "ores.ore.core/xml/exporter.hpp"
 #include "ores.ore.core/xml/forwarding_curves.hpp"
+#include "ores.ore.core/xml/ibor_fallbacks.hpp"
 #include "ores.ore.core/xml/run_package.hpp"
 #include "ores.ore.service/messaging/nats_call.hpp"
 #include "ores.ore.service/messaging/run_configuration_operations.hpp"
@@ -357,6 +358,10 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
             std::move(delivery).commit();
             return;
         }
+
+        // The platform publishes curves and fixings for every IBOR a trade names,
+        // so the run prices them as live indices rather than on ORE's fallbacks.
+        run_input = ores::ore::xml::with_ibor_fallbacks_disabled(run_input);
 
         const auto projection =
             ores::ore::service::messaging::ore_projection_of(owners, req.definition_id);

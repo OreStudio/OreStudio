@@ -30,9 +30,14 @@ import {
     RecordList,
     type ListColumn,
     type ListNote,
+    type ListFilter,
     type ListSource,
 } from '../refdata/RecordList.js';
+import { PARTY_COLUMN_ID, partyIdOf, usePartyScope } from '../refdata/partyScope.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
+import { ScreenFrame } from '../shell/ScreenFrame.js';
+import { Crumbs } from '../refdata/shared.js';
+import { Notice } from '../ui/Primitives.js';
 import { publishedIrSurfacePath } from '../shell/paths.js';
 import { formatDateTime } from '../ui/Time.js';
 import { healthColumn, healthFilterOf, readWithHealth, type WithHealth } from './listHealth.js';
@@ -99,7 +104,7 @@ function columnsOf(
             cell: (row) => row.smile_model,
         },
         {
-            id: 'party',
+            id: PARTY_COLUMN_ID,
             header: t('marketdata.surfaces.columns.party'),
             cell: (row) => partyName(row.party_id),
         },
@@ -126,22 +131,29 @@ function notesOf(t: Translate): readonly ListNote[] {
     return [{ tone: 'info', text: t('marketdata.irSurfaces.readOnly') }];
 }
 
-function sourceOf(t: Translate): ListSource<WithHealth<PublishedIrSurface>> {
+/** The list's reads, narrowed to the party the party filter names. */
+export function sourceOf(
+    t: Translate,
+    partyFilter: ListFilter | undefined,
+): ListSource<WithHealth<PublishedIrSurface>> {
     return {
         key: 'published-ir-surfaces',
-        read: (page) =>
-            readWithHealth('ir_vol_surface', page, '', t, async (publishIds) => {
+        read: (page) => {
+            const partyId = partyIdOf(page.filters) ?? '';
+            return readWithHealth('ir_vol_surface', page, partyId, t, async (publishIds) => {
                 const answer = await api.publishedIrSurfaces({
+                    ...(partyId === '' ? {} : { partyId }),
                     offset: page.offset,
                     limit: page.limit,
                     search: page.search,
                     ...(publishIds === undefined ? {} : { publishIds }),
                 });
                 return { rows: answer.surfaces, total: answer.total };
-            }),
+            });
+        },
         search: true,
         sortable: [],
-        filters: [healthFilterOf(t)],
+        filters: [...(partyFilter === undefined ? [] : [partyFilter]), healthFilterOf(t)],
         mayAdd: false,
     };
 }
@@ -149,14 +161,38 @@ function sourceOf(t: Translate): ListSource<WithHealth<PublishedIrSurface>> {
 export function PublishedIrSurfacesPage(): ReactNode {
     const { t, language } = useTranslation();
     const partyName = usePartyName();
+    const scope = usePartyScope({
+        label: t('marketdata.irSurfaces.columns.party'),
+        all: t('marketdata.published.allParties'),
+    });
     const trail = [...useAreaRoot('marketdata'), { label: t('marketdata.irSurfaces.title') }];
+    if (scope.pending || scope.error !== null) {
+        return (
+            <ScreenFrame
+                trail={<Crumbs parts={trail} />}
+                title={t('marketdata.irSurfaces.title')}
+                description={t('marketdata.irSurfaces.lead')}
+            >
+                {scope.error === null ? (
+                    <p className="text-sm text-ink-muted" role="status">
+                        {t('common.loading')}
+                    </p>
+                ) : (
+                    <Notice tone="error">{scope.error}</Notice>
+                )}
+            </ScreenFrame>
+        );
+    }
+    const columns = columnsOf(t, language, partyName);
     return (
         <RecordList
-            source={sourceOf(t)}
+            source={sourceOf(t, scope.filter)}
             title={t('marketdata.irSurfaces.title')}
             lead={t('marketdata.irSurfaces.lead')}
             crumbs={trail}
-            columns={columnsOf(t, language, partyName)}
+            columns={
+                scope.several ? columns : columns.filter((column) => column.id !== PARTY_COLUMN_ID)
+            }
             notes={notesOf(t)}
             pathOf={(row) => publishedIrSurfacePath(row.blueprint_id, row.as_of)}
         />

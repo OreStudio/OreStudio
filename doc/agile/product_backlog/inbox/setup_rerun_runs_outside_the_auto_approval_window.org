@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 432D2FD7-FBA8-4410-A2D4-BF4972E4C644
+:END:
+#+title: A setup-rerun of a provisioning step raises its publish requ…
+#+description: A setup-rerun of a provisioning step raises its publish requests after the setup's auto-approval window has closed, so they wait for a person, and approving them does not publish them. The setup approves its own requests only between its start_auto_approval and end_auto_approval steps (provision_tenant_workflow.hpp). On 2026-12-09 the Acme setup left 41 party curves unpublished because the vendor quotes did not yet exist, among them the UK party's EUR-EURIBOR-1W and 12M, which 4 CrossCurrencySwaps need. setup-rerun publish_party_curves bootstrapped them and left two curve_publish requests waiting; they were approved through inbox.v1.ops.decide_approval. A second rerun did not apply them: it bootstrapped at a new as-of and raised two new waiting requests, because an approved request authorises only the as-of it was raised for. The approved curves were published by calling marketdata.v1.ops.publish_curve for each curve with the request's configuration, as-of and id, logged in as each owning party. The two new requests stay waiting until they expire: only the asker may withdraw a request, and the asker is the marketdata service. The fix: a rerun of a setup step runs under the setup's auto-approval, or the step applies a request already approved for the curve before it raises another.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

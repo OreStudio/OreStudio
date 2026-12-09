@@ -1,0 +1,30 @@
+:PROPERTIES:
+:ID: AEC8CF56-9F66-4143-AC9B-09D7585CCEF4
+:END:
+#+title: A person cannot cancel a report run that is queued or runnin…
+#+description: A person cannot cancel a report run that is queued or running. The report instance machine has a cancelled state (dq_fsm_report_instance_lifecycle_populate.sql), but no operation reaches it: the shell's report_operations offers no cancel, and fail-report is a workflow compensation step that rejects a message without workflow headers (report_execution_handler::fail). On 2026-12-09 six Acme runs sat queued from 14:30 for over an hour, and each blocked its definition, because the in-flight check counts any state that is not terminal (ores_reporting_in_flight_instance_fn). To quieten the grid, the only lever was to unschedule definitions and wait for running runs to drain. The fix: a cancel operation that moves a queued or running instance to cancelled, tells the compute grid to stop its job, and is offered in the shell, the HTTP API and the UI.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-
+
+The workaround on 2026-12-09 was SQL as postgres: write a new version of each queued or pending instance in the cancelled state, through the table's insert trigger. That cancelled 21 waiting runs. It cannot stop a running run, because the compute grid holds a job the database does not reach, so 19 running runs were left to drain.

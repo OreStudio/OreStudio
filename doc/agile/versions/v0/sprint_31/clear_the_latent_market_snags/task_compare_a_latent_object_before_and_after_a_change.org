@@ -8,7 +8,7 @@
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/compare-a-latent-object-before-and-after-a-change
-#+pr:
+#+pr: 5590
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -85,7 +85,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5590][#5590]] | [synthetic,http,web] Compare a latent object before and after a change |
 
 * Review
 

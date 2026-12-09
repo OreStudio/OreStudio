@@ -148,6 +148,7 @@ via its "Verifies task" field.
 | 6 | PR 5595: GBP and HKD must not copy the USD mapping where the index fixes on another basis | follow-up task | Accepted | Stated in the notes of the caps and other currencies task; no code changes here. |
 | 7 | PR 5595: no test picks between two published swaption sets | =service_ore_export_tests.cpp= | Accepted | A new test publishes two sets a day apart and checks each close reads its own set's value. |
 | 8 | PR 5595: rerun the gate and one Headline run before merge | evidence | Partly | The 19:40 Headline runs, on the service built with the derivation-kind fix, fail the same 150 trades and no USD swaption. The full gate stays unrun, because its database recreate would discard the hand-published curves and surfaces. |
+| 9 | Sync with main: the published-curve read that main added writes a curve's points without recording them, so a run's file would state no measure for any curve | =ore_export_service.cpp= | Accepted | The curve branch records each key it adds, as the other branches do; main's published-curve export test now checks the curve's measure line. |
 
 * Result
 

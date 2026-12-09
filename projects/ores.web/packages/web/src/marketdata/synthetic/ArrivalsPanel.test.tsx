@@ -23,7 +23,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import type { MarketRegime, RecordRow } from '../../api/client.js';
 import { TranslationProvider } from '../../i18n/Provider.js';
-import { ArrivalsDialog, ArrivalsPanel, saveFeedSettings } from './ArrivalsPanel.js';
+import {
+    ArrivalsDialog,
+    ArrivalsPanel,
+    restartThroughNode,
+    saveFeedSettings,
+} from './ArrivalsPanel.js';
 
 const noSave = (): Promise<void> => Promise.resolve();
 
@@ -179,5 +184,76 @@ describe('saving a feed’s arrivals', () => {
             kind: 'saved',
         });
         expect(run.calls).toEqual(['save', 'saved']);
+    });
+});
+
+describe('a restart through the node of a feed', () => {
+    const steps = (runs: readonly boolean[], said: string[]) => {
+        let look = 0;
+        return {
+            stop: async () => void said.push('stop'),
+            start: async () => void said.push('start'),
+            runs: async () => {
+                said.push('look');
+                const answer = runs[Math.min(look, runs.length - 1)] ?? true;
+                look += 1;
+                return answer;
+            },
+            pause: async () => undefined,
+            looks: 3,
+        };
+    };
+
+    it('starts the node only once the feed no longer runs', async () => {
+        const said: string[] = [];
+        await restartThroughNode(steps([true, false], said));
+        expect(said).toEqual(['stop', 'look', 'look', 'start']);
+    });
+
+    it('starts the node and says so when the feed never stopped', async () => {
+        const said: string[] = [];
+        await expect(restartThroughNode(steps([true], said))).rejects.toThrow(
+            'did not stop the feed in time',
+        );
+        expect(said).toEqual(['stop', 'look', 'look', 'look', 'start']);
+    });
+
+    it('asks for a start and tells the stop failure when the stop fails', async () => {
+        const said: string[] = [];
+        const failing = {
+            ...steps([false], said),
+            stop: async (): Promise<void> => {
+                throw new Error('stop refused');
+            },
+            start: async (): Promise<void> => {
+                said.push('start');
+                throw new Error('start refused');
+            },
+        };
+        await expect(restartThroughNode(failing)).rejects.toThrow('stop refused');
+        expect(said).toEqual(['start']);
+    });
+
+    it('tells a start that fails after a clean stop', async () => {
+        const said: string[] = [];
+        const failing = {
+            ...steps([false], said),
+            start: async (): Promise<void> => {
+                throw new Error('start refused');
+            },
+        };
+        await expect(restartThroughNode(failing)).rejects.toThrow('start refused');
+    });
+
+    it('starts the node when the look itself fails', async () => {
+        const said: string[] = [];
+        const failing = {
+            ...steps([true], said),
+            runs: async (): Promise<boolean> => {
+                throw new Error('no answer');
+            },
+        };
+        await expect(restartThroughNode(failing)).rejects.toThrow('no answer');
+        expect(said).toEqual(['stop', 'start']);
     });
 });

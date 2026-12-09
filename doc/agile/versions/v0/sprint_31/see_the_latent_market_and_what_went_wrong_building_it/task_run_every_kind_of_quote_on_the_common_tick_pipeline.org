@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:web:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/run-every-kind-of-quote-on-the-common-tick-pipeline
+#+pr: 5555
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ Every kind of feed of the simulated market takes its arrival law from the one ti
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -43,9 +43,43 @@ Every kind of feed of the simulated market takes its arrival law from the one ti
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+** How each kind of feed gets its ticks today
+
+One =tick_scheduler= runs in a generator, inside the =run_market= of the run. A feed joins it in
+its =start()= with =market_.loop().add(series_spec, body)= and leaves it in its =stop()=. The
+=series_spec= holds the arrival law of the feed. The scheduler draws the next tick of each series
+from that law and from the regime of the market, and calls the body of the feed.
+
+| Kind                      | Where it joins                 | Where its law comes from                                  |
+|---------------------------+--------------------------------+-----------------------------------------------------------|
+| FX spot                   | =fx_spot_feed.cpp=             | =to_arrival_spec= of its =fx_spot_generation_config= row  |
+| IR curve                  | =ir_curve_feed.cpp=            | =to_arrival_spec= of its =ir_curve_generation_config= row |
+| Latent FX volatility      | =fx_vol_surface_feed.cpp=      | =to_arrival_spec= of its =fx_vol_surface_feed= row        |
+| Index fixing              | =index_fixing_feed.cpp=        | the feed states its own periodic law                      |
+| Vendor view of a surface  | does not join                  | it has no law; it quotes in the tick of its surface       |
+
+The three rows hold the same four fields: =ticks_per_hour=, =arrival_mode=, =branching_ratio= and
+=decay=. A vendor view is a projection of its surface. Its quotes go out in the tick that moves
+the surface, so the law of the surface is the law of every view of it. A second law for a view
+would let a view quote a surface that did not move, so a view gets none.
+
+** Why a later kind needs no edit of the pipeline
+
+The scheduler knows no kind of feed. It takes a =series_spec= and a body. A new kind writes a
+=to_arrival_spec= for its row and calls =loop().add= in its =start()=. No file of the scheduler or
+of =run_market= changes. The volatility surface is the proof: it joined this way.
+
+** What was missing, and what this task does
+
+- No test showed that the quotes of a surface follow its law. A new test runs a surface feed on
+  the real scheduler with each law and measures the gaps between its quotes.
+- The arrivals tab of a volatility feed could not save. The save left out the two curve names of
+  the row, and the route refuses a write that lacks a field. =FEED_KEPT= now carries them, and a
+  test compares the fields of a save with the fields of the write.
+- The "Restart it to apply" box of that tab could not restart. A surface runs while a source
+  holds it, so the service refuses to start it by hand. The tab now restarts a surface through
+  its node of the feed graph (=restartThroughNode=). The generator applies a stop and a start
+  that arrive together as no change, so the start waits until the feed no longer runs.
 
 * Measurements
 
@@ -57,11 +91,35 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+| What                                                             | Value        | Command                                                                                             | Commit                  |
+|------------------------------------------------------------------+--------------+-----------------------------------------------------------------------------------------------------+-------------------------|
+| Spread of 1500 gaps between quotes of a surface, periodic law    | 0.0036       | =ores.synthetic.api.tests "the quotes of a surface arrive as its arrival law states" -s=            | ebbe5f6bae + this task  |
+| The same, Poisson law                                            | 0.978        | the same                                                                                            | ebbe5f6bae + this task  |
+| The same, Hawkes law, branching ratio 0.8, decay 0.05            | 2.515        | the same                                                                                            | ebbe5f6bae + this task  |
+| Generator API tests                                              | 1193 passed  | =./compass.sh build test_ores.synthetic.api.tests -j6=                                              | ebbe5f6bae + this task  |
+| Web tests of the synthetic screens                               | 303 passed   | =npx vitest run src/marketdata/synthetic= in =packages/web=                                         | ebbe5f6bae + this task  |
+| Save of Hawkes on the AUD/USD surface from the screen, before    | refused, 400 | a probe spec of the harness on the running system                                                   | ebbe5f6bae              |
+| Save of Hawkes with a restart from the screen, after             | 58 s         | the same; the tab then reads "Running now: Hawkes"                                                  | ebbe5f6bae + this task  |
+| Save of periodic with a restart from the screen, after           | 139 s        | the same, at a machine load of 60; the tab then reads "Running now: Periodic"                       | ebbe5f6bae + this task  |
+
+The spread is the standard deviation of the gaps over their mean, in the operational time of the
+market. It is near zero for equal gaps, one for arrivals with no memory, and above one for
+arrivals in bursts. In clock time the regime of the market changes the pace, and the same test
+read 0.67 for the periodic law, so the test measures operational time.
 
 * Notes
+
+- A stop and an immediate start of a node change nothing. The service records both, and its
+  worker applies them in one pass, one second later or more. Measured: the surface kept its old
+  law after such a pair, and took the new law when 45 s passed between the two.
+- The restart of a surface stops its node. Its views have no values until the surface runs
+  again, and the surface states no latent sample for some minutes.
+- No harness case covers the restart. It takes one to two minutes and leaves the surface with no
+  sample, which fails the other cases of the latent market when they run at the same time.
+- The message "The generator did not stop the feed in time" is English in every language. It
+  goes in the place of the tab that already shows the English text of the service.
+- The restart waits at most four minutes (48 looks, 5 s apart). After that it starts the node and
+  says the feed runs on its old law. The node is started on every path.
 
 * Test Scenarios
 
@@ -78,12 +136,29 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5555][#5555]] | [synthetic] Prove and repair Hawkes arrivals on volatility quotes |
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| #  | Comment summary                                                        | File                               | Decision | Notes                                                                                   |
+|----+------------------------------------------------------------------------+------------------------------------+----------+-----------------------------------------------------------------------------------------|
+| 1  | Two checks of the Hawkes spread overlap.                               | feeds_fx_vol_surface_feed_tests.cpp | Accept   | The check against the Poisson spread stays.                                             |
+| 2  | Move the setup of the test to a helper when a second test needs it.    | feeds_fx_vol_surface_feed_tests.cpp | Decline  | One test uses it.                                                                       |
+| 3  | A start that fails hides the first failure.                            | ArrivalsPanel.tsx                  | Accept   | The first failure is told; the start is still asked for.                                |
+| 4  | A stop that fails part way could leave the node stopped.               | ArrivalsPanel.tsx                  | Accept   | A failed stop now also asks for a start.                                                |
+| 5  | The message of a late stop is not translated.                          | ArrivalsPanel.tsx                  | Decline  | Recorded as a limit; its place already shows the English text of the service.          |
+| 6  | The commentary of the stop is English.                                 | volFeeds.tsx                       | Decline  | Intended: the reason code is the neutral part, and a commentary is free text.           |
+| 7  | The new comment detaches the JSDoc of FEED_KEPT.                       | volFeeds.tsx                       | Accept   | One JSDoc comment holds both sentences.                                                 |
+| 8  | Name the literals of the restart, and reuse REASON_CODE.               | volFeeds.tsx                       | Accept   | restartSurface, RESTART_LOOK_MS, RESTART_LOOKS, and the exported REASON_CODE.           |
+| 9  | The list of written fields is a copy by hand.                          | volFeeds.test.tsx                  | Accept   | The comment names the file that owns the list. No runtime list of the write exists.     |
+| 10 | Test a start that fails.                                               | ArrivalsPanel.test.tsx             | Accept   | Two cases: a failed stop, and a failed start after a clean stop.                        |
+| 11 | Run the full check gate.                                               |                                    | Decline  | The owner asked for the relevant gates only.                                            |
 
 * Result
+
+Every kind of quote was already on the one tick pipeline; the task proves it and repairs the
+screen. A test shows that the quotes of a surface follow its law: spread 0.004 for periodic, 0.98
+for Poisson and 2.5 for Hawkes. A person can now set Hawkes on a volatility feed from the tab a
+spot feed uses, and the "Restart it to apply" box makes the running surface take the law. Both
+were broken before: the save was refused and the restart was refused. A vendor view has no law of
+its own by design, and a later kind joins the scheduler with no edit of it.

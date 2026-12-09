@@ -40,7 +40,7 @@ import { PATHS } from '../../shell/paths.js';
 import { Card } from '../../ui/Card.js';
 import { Button, Notice } from '../../ui/Primitives.js';
 import { ParameterTable } from '../calibration/VarianceCalibration.js';
-import { ArrivalsTab } from './ArrivalsPanel.js';
+import { ArrivalsTab, REASON_CODE, restartThroughNode } from './ArrivalsPanel.js';
 import { FeedPage } from './FeedScreens.js';
 import { volViewPath } from './viewFeeds.js';
 import { feedPath, type FeedKind } from './feedKind.js';
@@ -187,8 +187,12 @@ const FEED_FIELDS: readonly FieldSpec[] = [
     },
 ];
 
-/** The fields the server needs that the form does not edit. */
-const FEED_KEPT = ['folder_id', 'asset_class_code'];
+/**
+ * The fields the server needs that the form does not edit. The two curves are the surface's own
+ * and no dialog edits them; a save that leaves them out is refused, because the write needs
+ * every field of the row.
+ */
+const FEED_KEPT = ['folder_id', 'asset_class_code', 'base_curve_name', 'quote_curve_name'];
 
 const NEW_FEED: FieldValues = {
     ticks_per_hour: '12',
@@ -396,8 +400,30 @@ function useVolFeedCheck(): (values: FieldValues) => readonly string[] {
     };
 }
 
+const RESTART_LOOK_MS = 5000;
+
+/** Four minutes of looks: a loaded generator took more than two to stop a surface. */
+const RESTART_LOOKS = 48;
+
+/** Restarts a running surface through its node, so it draws its arrival law again. */
+function restartSurface(feed: RecordRow): Promise<void> {
+    const name = show(feed['source_name']);
+    return restartThroughNode({
+        stop: () =>
+            api.stopFeedNode(name, {
+                reason_code: REASON_CODE,
+                commentary: 'Restarted to apply its tick arrival law.',
+            }),
+        start: () => api.startFeedNode(name),
+        runs: async () =>
+            (await api.syntheticRecord(VOL_FEEDS, show(feed['id'])))['running'] === true,
+        pause: () => new Promise((resolve) => setTimeout(resolve, RESTART_LOOK_MS)),
+        looks: RESTART_LOOKS,
+    });
+}
+
 /** The fields of a feed a dialog does not edit, carried over as they stand. */
-function keptBeside(specs: readonly FieldSpec[]): readonly string[] {
+export function keptBeside(specs: readonly FieldSpec[]): readonly string[] {
     return [
         'id',
         ...FEED_FIELDS.filter((spec) => !specs.includes(spec)).map((spec) => spec.field),
@@ -741,6 +767,7 @@ export const VOL_FEED_KIND: FeedKind = {
                     feed={feed}
                     mayWriteFeed={mayWrite}
                     running={running === true}
+                    restart={() => restartSurface(feed)}
                     save={async (model, ratio, decay, sensitivity, intent) => {
                         await api.saveSynthetic(
                             VOL_FEEDS,

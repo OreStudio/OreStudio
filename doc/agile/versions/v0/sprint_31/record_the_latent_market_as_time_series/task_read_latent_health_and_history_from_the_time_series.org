@@ -87,6 +87,17 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | The changes read walks every grade of the hour | latent_record.hpp | Accept | A partial index of the grades that are not green; 238 ms to 36 ms. |
 | 2 | A computed double compared with a literal in a test | latent_record_tests.cpp | Accept | Compared with the same expression. |
+| 3 | A failed read of the record leaves the caller to time out | latent_market_handler.hpp | Accept | The read is caught, logged, and answered with success false and a message, as the feed overview handler does. |
+| 4 | An object whose grading stops reads as a gap for up to an hour | latent_market_handler.hpp | Accept | Intended: the page now states that a writer outage loses the changes of its interval. |
+| 5 | The partial index reaches only a fresh create | synthetic_latent_grades_create.sql | Decline | The project has no migration path; a database is recreated, and a recreate from this branch holds the index and no JSON table. |
+| 6 | A gap in the rounds reads the first grade after it against green | latent_record.hpp | Decline | The record holds no grade for the gap, so none is inferred; the page states the behaviour. |
+| 7 | The read instant may precede the writer's stamp | latent_record.hpp | Decline | Both run in one process on one clock, and the next read sees the round. |
+| 8 | <map> after <optional> | latent_market_handler.hpp | Accept | Sorted. |
+| 9 | <algorithm> is not included | latent_market_handler.hpp | Decline | It is included. |
+| 10 | Some comments restate the code | latent_record.hpp | Decline | They are the documentation comments of the members and of the queries; each states what the code does not. |
+| 11 | Microseconds through numeric may lose precision | latent_record.hpp | Decline | Postgres stores microseconds, and the round-trip tests compare the instants exactly. |
+| 12 | Two readings of one name keep the first silently | latent_market_handler.hpp | Decline | The watch holds one reading per object, keyed by its name. |
+| 13 | Test inputs red, and kind filtering | latent_monitor_tests.cpp | Decline | Inputs red is tested; kind filtering is unchanged by this task and tested by the wire test. |
 
 * Result
 
@@ -94,4 +105,4 @@ The health screen and its hour strip read the record. =latent_record_reader= rea
 
 Acceptance is met. The health and the hour strip read the grade table, which a restart does not clear; three tests write rounds with the writer's own function and read them back from the database. The JSON table, its recorder and its read are gone from the code; the read never reached main.
 
-The live database still holds the JSON table, because dropping it deletes data; a rebuild of the database, or a drop on the owner's word, removes it. The partial index was created on the live database by hand, and the environment's owner, read-write and read-only roles were granted the six latent tables, as a build does.
+A database recreated from this branch holds the six latent tables, the partial index and no JSON table; its retention tests pass, and the hour's changes read the same before and after a restart of the service.

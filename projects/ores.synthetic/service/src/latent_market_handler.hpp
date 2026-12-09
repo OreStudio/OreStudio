@@ -25,6 +25,7 @@
 #include "latent_monitor.hpp"
 #include "latent_record.hpp"
 #include "ores.database/domain/context.hpp"
+#include "ores.logging/logger.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
@@ -36,8 +37,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <optional>
+#include <exception>
 #include <map>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -45,6 +47,14 @@
 #include <vector>
 
 namespace ores::synthetic::service {
+
+namespace {
+inline auto& latent_market_handler_lg() {
+    static auto instance =
+        ores::logging::make_logger("ores.synthetic.service.latent_market_handler");
+    return instance;
+}
+}
 
 /**
  * @brief The latent objects as the wire states them, from their record and the watch.
@@ -227,15 +237,22 @@ public:
         const std::set<std::string> running(names.begin(), names.end());
         get_latent_market_response resp;
         resp.as_of = now;
-        const auto nodes = sources_.latent_nodes();
-        const auto records = latent_record_reader(ctx_).read(now);
-        resp.objects = latent_objects_of(records,
-                                         generators_.latent()->readings(now, running),
-                                         running,
-                                         req->kind,
-                                         now,
-                                         nodes);
-        resp.success = true;
+        try {
+            const auto nodes = sources_.latent_nodes();
+            const auto records = latent_record_reader(ctx_).read(now);
+            resp.objects = latent_objects_of(records,
+                                             generators_.latent()->readings(now, running),
+                                             running,
+                                             req->kind,
+                                             now,
+                                             nodes);
+            resp.success = true;
+        } catch (const std::exception& e) {
+            resp.message = "The request failed. The service log says why.";
+            using namespace ores::logging;
+            ORES_LOG_SEV(latent_market_handler_lg(), error)
+                << "get_latent_market failed: " << e.what();
+        }
         reply(nats_, msg, resp);
     }
 

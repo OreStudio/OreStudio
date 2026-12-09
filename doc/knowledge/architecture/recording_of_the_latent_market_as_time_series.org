@@ -130,7 +130,10 @@ Every reader of the latent market reads the tables, and none reads the watch.
   silent is still graded each round, and its inputs check records it as stale;
   its rows keep arriving. An object with no grade within the last minute, six
   rounds, is therefore not silent but unrecorded, and the reader states it as such, so a
-  fault of the store is not read as every feed going quiet.
+  fault of the store is not read as every feed going quiet. While the writer
+  fails, the record holds no grade, so the changes of that interval are lost
+  rather than inferred; a grade after such a gap has no recorded predecessor and
+  is read against green.
 - *The values now* are the values of the object's latest sample, drawn as its
   shape: one line for each expiry of a surface, one line for a curve, and one
   value for a spot.

@@ -37,6 +37,7 @@ Every latent sample's values and views, and every grading's grades and the cells
 
 - The four tables are generated from timeseries entity models and declared in the retained store catalogue with a period of six hours.
 - A sweep drops their chunks past the period and records the run.
+- The housekeeping sweep job fires hourly.
 
 * Plan
 

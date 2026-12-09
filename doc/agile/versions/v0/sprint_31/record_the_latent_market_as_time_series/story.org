@@ -15,7 +15,7 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 * Goal
 
-A person troubleshooting a latent object that stopped behaving opens it and sees its last hour: its grade over time, how each point moved, and the object at the last good sample against the first bad one. The values and grades are time series tables that the health screen and the history both read, that survive a restart, and that housekeeping keeps for six hours.
+A person troubleshooting a latent object that stopped behaving opens it and sees its last hour: its grade over time, how each point moved, and the object at the last good sample against the first bad one. The values, grades, failing cells and vendor views are time series tables that the health screen and the history both read, that survive a restart, and that housekeeping keeps for six hours.
 
 * Status
 
@@ -23,15 +23,16 @@ A person troubleshooting a latent object that stopped behaving opens it and sees
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | The architecture is stated and signed off. |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Record the latent values and grades as time series. |
 | Last touched  | 2026-12-09                               |
 
 * Acceptance
 
-- The architecture states the latent values and the latent grades as time series, modelled as codegen timeseries entities, declared in the retained store catalogue with a period of six hours.
-- The synthetic service writes every latent sample's values and every grading's results to those tables, with no JSON.
+- The architecture states the latent values, grades, failing cells and vendor views as time series, modelled as codegen timeseries entities, declared in the retained store catalogue with a period of six hours.
+- The synthetic service writes every latent sample's values and views and every grading's grades and failing cells to those tables, with no JSON.
+- The housekeeping job fires hourly, so a six-hour period holds.
 - The health screen and the history read the tables; the watch keeps no record in memory, and a restart loses nothing.
 - The JSON store, its recorder and the before-and-after read are removed.
 - The page of a latent object traces its last hour: the grade over time, the movement of each point, and the last good sample against the first bad one.
@@ -47,12 +48,12 @@ A person troubleshooting a latent object that stopped behaving opens it and sees
 
 * Decisions
 
-- *What evolves over time is a time series.* The latent values and the latent grades change with every sample, so each is a narrow time series table, modelled with the codegen =timeseries= shape, as the ticks are; nothing is recorded as JSON. Signed off on 2026-12-09.
+- *What evolves over time is a time series.* The latent values, grades, failing cells and vendor views change with every sample or grading, so each is a narrow time series table, modelled with the codegen =timeseries= shape, as the ticks are; nothing is recorded as JSON. Signed off on 2026-12-09.
 - *One store for every reader.* The health screen and the history read the same tables; the watch grades in memory but keeps no record there. Signed off on 2026-12-09.
 - *Every grading is written.* A grade row is written each time an object is graded, not only on a change; the volume can be trimmed later. Signed off on 2026-12-09.
-- *Six hours.* Both tables are telemetry, declared in the retained store catalogue with a period of six hours, which the housekeeping sweep applies. Signed off on 2026-12-09.
+- *Six hours.* The tables are telemetry, declared in the retained store catalogue with a period of six hours, which the housekeeping sweep applies. Signed off on 2026-12-09.
 - *No exception without sign-off.* A design that seems to need a departure from the architecture stops for sign-off before it is built.
 
 * Out of scope
 
--
+- Compression of the tables, and any retention longer than six hours.

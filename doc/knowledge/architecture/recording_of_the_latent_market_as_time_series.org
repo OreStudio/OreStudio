@@ -76,10 +76,17 @@ tick stream's identifier is derived from its provider and its series
 (=datum::stream_id=), so a writer and a reader compute the same identifier and no
 table of objects is consulted on the path of a write. A value's coordinate is a
 small integer; the label it stands for is held once, in a table of the
-coordinates of each object. That table is not a time series: a label, once
-given a coordinate, keeps it, and a new expiry or pillar adds a coordinate
-rather than changing one. No row holds a list, a document or a JSON value; a
-quantity with many parts is many rows.
+coordinates of each object, unique on the object and the label and on the object
+and the coordinate. That table is not a time series: a label, once given a
+coordinate, keeps it, and a new expiry or pillar adds a coordinate rather than
+changing one. The writer holds the coordinates of each object in memory, loaded
+from the table when the service starts; a label it has not seen takes the next
+coordinate of its object, and the row that records it is written in the
+transaction of the round that first states the label. The service runs one
+writer, so no two writers assign a coordinate; were a second to race, the unique
+keys refuse the later round, which reloads the coordinates and writes again. No
+row holds a list, a document or a JSON value; a quantity with many parts is many
+rows.
 
 #+caption: The four latent time series and the coordinates that name a value's label.
 [[proj:doc/knowledge/architecture/latent_market_time_series_tables.png]]
@@ -102,19 +109,28 @@ the latent market.
 The synthetic service writes a round each interval: the values and views of the
 samples the watch took in the interval, and the grades and faults of every object
 the watch graded at the end of it. Each table receives the rows of a round in one
-statement over arrays of typed columns, in one transaction, so a reader sees a
-round whole or not at all, and the cost of the write grows with the size of the
-round and not with the number of objects. A failed write is logged and the next
-round writes again; the round that failed is missing from the record, and a
-reader sees the gap as an object that stated nothing.
+statement over arrays of typed columns, and the statements of all four tables,
+with any new coordinates, run in one transaction, so a reader sees a round whole
+or not at all across the tables, and the cost of the write grows with the size of
+the round and not with the number of objects. A grading grades every check of
+every object the watch holds, a silent object included, whose inputs are graded
+stale; so a round always holds a grade for each check of each object. A failed
+write is logged and the next round writes again; the round that failed is
+missing from the record.
 
 ** The readers
 
 Every reader of the latent market reads the tables, and none reads the watch.
 
-- *The health of an object now* is the latest grade of each of its checks; the
-  object's health is the worst of them. An object with no grade within its limit
-  of silence has no health, because nothing grades it.
+- *The health of an object now* is read from the object's latest grading, the
+  latest instant of its grades: the grade of each check at that instant, and the
+  worst of them. Because a grading grades every check, no check is read from an
+  older grading than the others, so a stale green cannot hide a later fault.
+- *A gap in the record is told apart from a silent feed.* A feed that falls
+  silent is still graded each round, and its inputs check records it as stale;
+  its rows keep arriving. An object with no grade within the last rounds is
+  therefore not silent but unrecorded, and the reader states it as such, so a
+  fault of the store is not read as every feed going quiet.
 - *The values now* are the values of the object's latest sample, drawn as its
   shape: one line for each expiry of a surface, one line for a curve, and one
   value for a spot.
@@ -165,7 +181,9 @@ about one million. A tick row of the same shape measures 80 bytes, so the value
 table holds a few hundred megabytes with its index; this is an estimate, and the
 store samples measure the size the tables reach once they run. The faults and the
 views add rows in proportion to the cells where checks fail and to the vendors
-that quote; neither was measured.
+that quote, and neither was measured; the faults are bounded, because a check
+names no more cells than its object states values, so a grading writes at most
+the object's values times its checks.
 
 ** Limits
 

@@ -84,7 +84,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The story's status is stale and its out of scope empty | story.org | Accept | Now and Next state the position; out of scope names compression and longer retention. |
+| 2 | The story still says two tables | story.org | Accept | Goal, acceptance and decisions name the four series. |
+| 3 | The faults are unmeasured and unbounded | recording_of_the_latent_market_as_time_series.org | Accept | The page bounds them: a grading writes at most the object's values times its checks. |
+| 4 | How a coordinate is assigned, and whether the tables share a transaction | recording_of_the_latent_market_as_time_series.org | Accept | The writer caches the coordinates, assigns a new one in the round's transaction under unique keys, and all four tables write in one transaction. |
+| 5 | Which grades the health reads | recording_of_the_latent_market_as_time_series.org | Accept | Health reads the latest grading only; every grading grades every check, so no stale green is read. |
+| 6 | A gap in the record looks like a silent feed | recording_of_the_latent_market_as_time_series.org | Accept | A silent feed is still graded stale each round, so no rows means unrecorded, and the reader says so. |
+| 7 | The hourly job is a cross-cutting change | task_record_latent_values_and_grades_as_time_series.org | Accept | The record task's acceptance includes the hourly job; the housekeeping page already allows it. |
+| 8 | Dangling links to the old page | — | Decline | The page keeps its ID; only the file was renamed, and the page built with no failure. |
 
 * Result
 

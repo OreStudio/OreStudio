@@ -98,7 +98,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5560: the counts depend on one database; give the queries. | investigation | Accept | The queries are in =evidence/how_each_party_receives_market_data_queries.sql=, linked from the Methodology. |
+| 2 | PR #5560: name the function or file of each read. | investigation | Accept | The table of Finding 2 has a Where column; requirement coverage has its own row. |
+| 3 | PR #5560: say who pays for an item only the derivations need. | investigation | Accept | Recommendation 1 states it is the platform's cost, and that a party's demand opens a vendor item. |
+| 4 | PR #5560: record the pricing of history in the story's Decisions. | story.org | Accept | Both defaults are in Decisions, with the owner's right to replace them. |
+| 5 | PR #5560: the Out of scope section is empty. | story.org | Accept | It names the valuation's read of a party's fixing in force. |
+| 6 | PR #5560: check the indexes and the drift before the merge. | none | Accept | =compass diff= reports 0 to write. |
 
 * Result
 

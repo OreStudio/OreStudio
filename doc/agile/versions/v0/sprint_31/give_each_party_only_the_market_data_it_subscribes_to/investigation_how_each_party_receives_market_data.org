@@ -48,7 +48,8 @@ store, and no tenant subscribes to them. Quotes do not work that way.
   =trading_fixing_days_functions_create.sql=).
 - Measured the store with =./compass.sh sql= on a database recreated on
   2026-12-09 at main 0766e14f1e plus PR #5558, with the Acme tenant provisioned.
-  The counts below come from that database.
+  The counts below come from that database, and the queries are in
+  [[file:evidence/how_each_party_receives_market_data_queries.sql][=evidence/how_each_party_receives_market_data_queries.sql=]].
 
 * Paths taken
 
@@ -86,14 +87,15 @@ each hold their own copy of 27 ICE swap rate indices, which is 108 series.
 
 Source: [[file:how_each_party_receives_market_data_reads.puml][=how_each_party_receives_market_data_reads.puml=]].
 
-| Read | Store | Subscription checked | Use recorded |
-|------+-------+----------------------+--------------|
-| Live watch of a feed | Ticks, on the feed's subject | Yes: route and right, where the watch starts ([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]) | Yes: delivery count |
-| History read of a series | Ticks | Yes: =may_read_ticks= | No |
-| Export of a valuation run, quotes | The party's observations and the ticks at the close | Yes: =computable_providers= (display, non-display or derived) | No |
-| Export of a valuation run, fixings | The party's own fixing series, then the system party's | No | No |
-| Fixings manager, platform value of a day | The system party's fixings, through =ores_marketdata_platform_fixing_fn= | No | No |
-| Fixing days of a party's trades, requirement coverage | The system party's fixings | No | No |
+| Read | Where | Store | Subscription checked | Use recorded |
+|------+-------+-------+----------------------+--------------|
+| Live watch of a feed | =watchable_feeds=, =tick_entitlement.cpp= | Ticks, on the feed's subject | Yes: route and right, where the watch starts ([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]) | Yes: delivery count |
+| History read of a series | =may_read_ticks=, =tick_entitlement.cpp=; =series_tick_reader.cpp= | Ticks | Yes | No |
+| Export of a valuation run, quotes | =streams_of_every_series=, =market_observation_repository.cpp= | The party's observations and the ticks at the close | Yes: =computable_providers= (display, non-display or derived) | No |
+| Export of a valuation run, fixings | =series_to_export= and the fixing read, =ore_export_service.cpp= | The party's own fixing series, then the system party's | No | No |
+| Fixings manager, platform value of a day | =ores_marketdata_platform_fixing_fn= and =ores_marketdata_party_fixings_fn=, =marketdata_party_fixing_functions_create.sql= | The system party's fixings | No | No |
+| Fixing days of a party's trades | =trading_fixing_days_functions_create.sql= | The system party's fixings | No | No |
+| Requirement coverage | =marketdata_requirement_coverage_functions_create.sql=; =requirement_coverage_repository.cpp= | The system party's fixings | No | No |
 
 The fixings table has a select policy that admits the system tenant's rows to
 every tenant (=market_fixings_tbl_shared_reference_read_policy=). The policy
@@ -181,7 +183,8 @@ fetched whole.
    and every tenant reads the system party's copy with no check.
 2. Four reads of a party pass no subscription: the fixings of a valuation export,
    the platform value of the fixings manager, the fixing days and the
-   requirement coverage. All four read fixings.
+   requirement coverage. All four read fixings. Finding 2 names the function of
+   each.
 3. No stored read is recorded. A party's use of history, which is most of its
    use of fixings, does not reach the bill.
 4. History is a real need of a party and not an exception that can be designed
@@ -203,8 +206,10 @@ fetched whole.
    the shared store, as it is for quotes. For a live vendor, "all the data"
    means every item any party demands plus what the platform's own derivations
    need, because demand is what the vendor charges for; for a publisher of daily
-   fixings it means everything it publishes. The owner should confirm this
-   reading.
+   fixings it means everything it publishes. An item that only the platform's
+   own derivations need is the platform's cost and is charged to no party. A
+   vendor's item enters the demand when a party demands it, so a new party's
+   demand opens it then. The owner should confirm this reading.
 2. *One entitlement.* Every read of a provider's value by a party passes the
    check of its subscription to that provider: live, history, export, the
    fixings manager and the fixing days. The fixings table stops sharing its rows;

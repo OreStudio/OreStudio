@@ -43,6 +43,20 @@ The platform knows exactly which market data each party uses, so that it can cha
 
 * Decisions
 
+- *What the system party receives.* The system party is the only acquirer. A
+  publisher of daily fixings is fetched whole; a vendor that charges by item is
+  asked for the union of the parties' demand and the platform's own needs. An
+  item only the platform needs is the platform's cost. Default taken on
+  2026-12-09 under the owner's standing instruction to proceed; the owner may
+  replace it.
+- *History before a subscription.* A subscription grants the stored values of
+  its provider, those observed before its start included, and the provider's
+  rate card prices that history. A late subscriber therefore pays for history
+  stored before it subscribed. Default taken on 2026-12-09; the owner may
+  replace it.
+
 * Out of scope
 
--
+- The valuation reading a party's fixing in force. The investigation found that
+  the export does not read it; that defect gets a task of its own, and this story
+  only requires that the target does not depend on it.

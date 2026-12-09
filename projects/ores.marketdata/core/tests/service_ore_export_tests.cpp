@@ -932,8 +932,13 @@ TEST_CASE("each_series_states_its_own_measure_in_the_export", "[service][ore_exp
 
     CHECK(ores::marketdata::service::measure_lines({&derived, &quoted, &other}) ==
           "# ORE reads no measure. The measure each series below states:\n"
-          "# risk_neutral\tice\t" + world_estr + "\n"
-          "# risk_neutral\tbloomberg\t" + world_sonia + "\n"
-          "# physical\torestudio\t" + world_sonia + "\n");
+          "# risk_neutral\tice\t" +
+              world_estr +
+              "\n"
+              "# risk_neutral\tbloomberg\t" +
+              world_sonia +
+              "\n"
+              "# physical\torestudio\t" +
+              world_sonia + "\n");
     CHECK(ores::marketdata::service::measure_lines({}).empty());
 }

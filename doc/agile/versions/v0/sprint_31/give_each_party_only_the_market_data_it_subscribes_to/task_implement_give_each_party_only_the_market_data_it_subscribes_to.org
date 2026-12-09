@@ -1,0 +1,116 @@
+:PROPERTIES:
+:ID: 118054E8-79CB-4C82-AEA9-A80AC6093AA0
+:END:
+#+title: Task: Investigate how each party receives market data
+#+description: Initial task for: Give each party only the market data it subscribes to
+#+type: task
+#+level: s1
+#+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-each-party-only-the-market-data-it-subscribes-to
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A record states how each kind of market data reaches a party today, where a read
+passes no subscription, which uses need history and how the fixings manager reads
+a fixing, and ends with recommendations for one entitlement model. The target
+state documentation and the stories are written from it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- An investigation beside the story states how each kind of market data reaches
+  a party today, where a read passes no subscription, the cases that need
+  history, and how the fixings manager reads a fixing.
+- It ends with recommendations, and it states each claim with its evidence: a
+  page, a file or a measurement.
+- Its diagrams show the storage paths and the reads of a party.
+
+* Plan
+
+Read the pages that own delivery, storage, routing, subscriptions, rights,
+metering, demand and fixings; read the code of the ingest, the entitlement check,
+the history and export reads and the fixing functions; measure the store on a
+recreated database; write the findings in the investigation
+[[id:0B5B04A6-C7FD-4DC3-B841-6ED908835A2F][How each party receives market data]].
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+All values are measured with =./compass.sh sql= on a database recreated on
+2026-12-09, at main 0766e14f1e plus PR #5558, with the Acme tenant provisioned.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Fixing series of the system party, and their publishers | 236 series, 35 publishers | =compass sql= on =ores_marketdata_market_fixings_tbl= joined to the series | 0766e14f1e + #5558 |
+| Fixing series of the Acme parties | 108 series: 27 ICE indices for each of 4 parties | the same, for the Acme tenant | 0766e14f1e + #5558 |
+| Routes of the system party, and of Acme | 39 and 46 | =compass sql= on =ores_marketdata_routes_tbl= | 0766e14f1e + #5558 |
+| Subscription intervals, demand intervals, delivery counts | 62, 26,860, 126,844 rows | =compass sql= on the three metering tables | 0766e14f1e + #5558 |
+| Ticks delivered to Acme from vendors and from reference providers | 7,353,044 and 647,782 | =compass sql= on =ores_marketdata_delivery_counts_tbl= by provider kind | 0766e14f1e + #5558 |
+| Providers of kind reference | 39 | =compass sql= on =ores_marketdata_providers_tbl= | 0766e14f1e + #5558 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The investigation
+[[id:0B5B04A6-C7FD-4DC3-B841-6ED908835A2F][How each party receives market data]]
+is written. Quotes are stored once and read through the subscription. Fixings are
+stored in the series of each routed party, and every tenant reads the system
+party's fixings with no check. Four reads of a party pass no subscription, all
+of fixings, and no stored read is metered. A party needs history for three uses,
+the valuation export, the fixings manager and the fixing days, because trades
+fix in the past. The fixings manager's two levels fit the target unchanged. The
+export of a valuation does not read a party's fixing in force; this is a
+separate defect. The recommendations are one acquisition, one entitlement, one
+meter, every provider alike, history under the subscription, and the
+documentation and stories that follow.

@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/serve-a-curve-only-from-its-published-set
-#+pr:
+#+pr: 5594
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -111,7 +111,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5594][#5594]] | [marketdata] Serve a curve's points only from its published set |
 
 * Review
 

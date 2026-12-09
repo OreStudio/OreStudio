@@ -20,7 +20,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { cubeOfGrid } from './irSurfacePlot.js';
-import { smilePaths } from './SmileChart.js';
+import { expiryColour, smilePaths } from './SmileChart.js';
 
 /**
  * The smiles a reader trusts: a higher volatility is drawn higher up the page,
@@ -67,5 +67,13 @@ describe('the smiles of a surface', () => {
 
         expect(line.match(/M/g)?.length).toBe(2);
         expect(line).not.toContain('L');
+    });
+});
+
+describe('the colours of the smiles', () => {
+    it('gives every expiry of a dense surface a hue of its own', () => {
+        const hues = Array.from({ length: 13 }, (_, row) => expiryColour(row, 13));
+
+        expect(new Set(hues).size).toBe(13);
     });
 });

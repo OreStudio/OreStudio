@@ -70,17 +70,22 @@ export function gridOf(
     );
 }
 
-/** The surface as a picture a reader turns, and its smiles on one scale. */
+/**
+ * The surface as a picture a reader turns, and its smiles on one scale. A plane
+ * needs two expiries and two strikes, so a narrower grid draws its smiles alone.
+ */
 function SurfacePictures({ cube }: { readonly cube: IrCube }): ReactNode {
     const { t } = useTranslation();
     return (
         <div className="space-y-6">
-            <SurfaceReading
-                cube={cube}
-                level={0}
-                lead={t('marketdata.surfaces.surfacePicture')}
-                label={t('marketdata.surfaces.surfacePicture')}
-            />
+            {cube.expiries.length > 1 && cube.terms.length > 1 && (
+                <SurfaceReading
+                    cube={cube}
+                    level={0}
+                    lead={t('marketdata.surfaces.surfacePicture')}
+                    label={t('marketdata.surfaces.surfacePicture')}
+                />
+            )}
             <div className="space-y-2">
                 <p className="text-sm text-ink-muted">{t('marketdata.surfaces.smiles')}</p>
                 <SmileChart sets={[{ cube }]} label={t('marketdata.surfaces.smiles')} />

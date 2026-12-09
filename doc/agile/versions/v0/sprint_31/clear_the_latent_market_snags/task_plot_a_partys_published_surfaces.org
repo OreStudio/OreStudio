@@ -79,7 +79,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5583: a grid of one expiry or one strike divides by zero in the turnable picture. | PublishedSurfacePage.tsx | Accept | The plane is drawn only from two expiries and two strikes; a narrower grid draws its smiles alone. Tested both ways. |
+| 2 | PR #5583: the picture's label is announced twice. | IrReadings.tsx | Decline | The interest rate page labels the wrapper and the picture the same way; the FX page keeps that structure. |
+| 3 | PR #5583: the hues repeat past eleven expiries. | SmileChart.tsx | Accept | The hues spread over the expiries the surface holds; a surface of the installation holds thirteen on average. |
+| 4 | PR #5583: run compass check. | | Decline | The project's instructions keep compass check out of agent runs. |
 
 * Result
 

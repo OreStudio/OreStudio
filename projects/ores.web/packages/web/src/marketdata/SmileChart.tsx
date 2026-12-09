@@ -60,9 +60,13 @@ export function smilePaths(
     });
 }
 
-/** The colour of an expiry's line, from the shortest expiry to the longest. */
-export function expiryColour(row: number): string {
-    return `hsl(${(30 + row * 34) % 360} 55% 62%)`;
+/**
+ * The colour of an expiry's line, from the shortest expiry to the longest. The
+ * hues spread over the expiries the surface holds, so no two lines share one.
+ */
+export function expiryColour(row: number, count: number): string {
+    const step = count > 1 ? 300 / (count - 1) : 0;
+    return `hsl(${Math.round(30 + row * step) % 360} 55% 62%)`;
 }
 
 function rangeOf(sets: readonly SmileSet[]): readonly [number, number] {
@@ -150,7 +154,7 @@ export function SmileChart({
                                 stroke={
                                     set.dashed === true
                                         ? 'var(--color-ink-muted)'
-                                        : expiryColour(row)
+                                        : expiryColour(row, first.cube.expiries.length)
                                 }
                                 strokeWidth={set.dashed === true ? 1.2 : 1.6}
                                 strokeDasharray={set.dashed === true ? '5 4' : undefined}
@@ -165,7 +169,7 @@ export function SmileChart({
                     <span key={expiry} className="inline-flex items-center gap-1">
                         <i
                             className="inline-block h-0.5 w-3"
-                            style={{ background: expiryColour(row) }}
+                            style={{ background: expiryColour(row, first.cube.expiries.length) }}
                         />
                         {expiry}
                     </span>

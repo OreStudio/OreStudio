@@ -17,25 +17,25 @@
 '
 @startuml
 
-title A latent sample from the feed that states it to the sweep that drops it
+title A latent sample from the feed that states it to the readers and the sweep
 
 participant "Feed\n(spot, curve, surface)" as feed
-participant "Latent watch\n(in memory)" as watch
-participant "Sample recorder\n(synthetic service)" as recorder
-database "Latent samples\n(time-partitioned on sampled_at)" as store
-participant "Housekeeping sweep\n(scheduler)" as sweep
-actor "Reader" as reader
+participant "Latent watch\n(working state only)" as watch
+participant "Round writer\n(synthetic service)" as writer
+database "Latent time series\n(values, grades,\nfaults, views)" as store
+actor "Health and history\nreaders" as reader
+participant "Housekeeping sweep\n(scheduler, hourly)" as sweep
 
 feed -> watch : sample, at most one each 10 s
-watch -> watch : grade the checks;\nkeep the changes of the last hour
-loop each minute
-    recorder -> watch : readings now,\none of the 10 s samples of each object
-    recorder -> store : one row for each object
+loop each 10 s round
+    watch -> watch : grade every object it holds
+    writer -> watch : the samples and the grades of the round
+    writer -> store : one statement per table,\nin one transaction
 end
-reader -> store : the samples of one object\nand the instants its settings changed
-loop each cadence of the policy
-    sweep -> store : drop the chunks past the retention period
-    sweep -> sweep : record the rows and the size before and after
+reader -> store : latest grades and values;\nthe last hour of them
+loop each hour
+    sweep -> store : drop the chunks past six hours
+    sweep -> sweep : record what it removed
 end
 
 @enduml

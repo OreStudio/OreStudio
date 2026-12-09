@@ -20,28 +20,33 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A person who changes a setting of a latent feed opens the latent object and sees it before and after the change: the sample before it dashed against the sample after it, with the values that moved most.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- The synthetic service answers the history of one latent object and the instants the settings of its feed changed, to the system tenant only.
+- The HTTP server forwards it as =GET /api/synthetic/latent-history?object=&hours==.
+- The Shape tab of a latent object draws the sample before a chosen change, dashed, against the sample after it, and lists the values that moved most.
+- The answer's size follows the number of changes, not the length of the history.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Add =get_latent_history_request= and its response to the latent market operation model, and generate the C++ and TypeScript.
+- A change of settings is the =valid_from= of a version of the rows the object's source name keys: the spot and curve generation configs, the surface feed and its expiries. One save writes a feed and its expiries a moment apart, so instants less than a minute apart are one change.
+- The service reads the minutes kept and the instants they were graded from, picks the oldest, the latest and the last graded at or before each change, and reads the values of those samples only.
+- A row is kept at the minute of its write, so the page places a sample by the instant it was graded from.
+- The page reuses =SmileChart=, which draws a second set dashed over the first.
 
 * Measurements
 
@@ -55,9 +60,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Bytes of values in one AUD/USD surface sample | 3,313, 65 values | =compass sql= on =length(latent_values::text)= | f1540cc22a |
+| Size of two days of that surface, had every sample been answered | about 9.5 MB (2,880 × 3,313 bytes) | derived from the row above | f1540cc22a |
+| =ores.synthetic.service.tests= | 160 of 161; the failure is =feed_config_handler_tests.cpp:787=, the AUD/NZD calendar, which fails on main | =ctest -R ores.synthetic.service.tests= | f1540cc22a |
+| =ores.synthetic.api.tests=, =ores.http.synthetic.tests= | passed | =ctest -R= | f1540cc22a |
+| Web suite | 3,304 of 3,304 | =npx vitest run= | f1540cc22a |
 
 * Notes
+
+The route was not called with a login: the credentials are in =.env=, which this session may not read. The queries were run on the live database, and the handler, the codec and the page are tested.
 
 * Test Scenarios
 
@@ -83,3 +94,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The Shape tab of a latent object draws it before and after a change of its settings. The synthetic service answers the samples a comparison needs and the instants the settings changed; the HTTP server forwards them; the page offers each change, the newest first, and the oldest sample, draws the sample before dashed against the sample after, and lists the values that moved most.

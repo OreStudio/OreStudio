@@ -21,11 +21,11 @@ A person who reads the latent market sees each object drawn, not only tabled, an
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The published surface lists show the current party's surfaces. |
+| Now           | Every snag is cleared: the latent objects and published surfaces are drawn, the latent history is kept and housekept, an object compares before and after a change, and the lists filter and page. |
 | Waiting on    | Nothing.                               |
-| Next          | Start with the plots of the latent objects. |
+| Next          | Nothing.                               |
 | Last touched  | 2026-12-09                               |
 
 * Acceptance
@@ -44,7 +44,7 @@ A person who reads the latent market sees each object drawn, not only tabled, an
 | [[id:F0F8B03D-B672-4546-AC6E-0358679CAA3F][Plot each latent object]] | DONE | 2026-12-09 | 2026-12-09 | The latent object page and the health list show only tables. Plot each object as the see-the-latent-market prototype does: the smile of each expiry of an FX surface, the line of a curve, the spot; the generator states the smile points an FX surface plot needs. |
 | [[id:4C5B4B0F-6DBE-412F-8CA2-907DEB0E345B][State how the latent market keeps its history]] | DONE | 2026-12-09 | 2026-12-09 | The latent monitor stores nothing and keeps a grade change for an hour, so no one can tell whether an object gets better or worse or compare it before and after a settings change. State on the architecture pages where a short history of latent samples is kept, which class of retained data it is and how housekeeping bounds it. |
 | [[id:B70C3612-59E0-4D38-9CB3-852C51144163][Keep a short history of the latent market]] | DONE | 2026-12-09 | 2026-12-09 | Store the latent samples in a time-partitioned table under a retention policy the housekeeping executor applies, and prove a sweep removes the samples past the period and records it. |
-| [[id:90EF7F17-4C3C-42E6-A704-F22AD28F2F50][Compare a latent object before and after a change]] | STARTED | 2026-12-09 | | Read the history of one latent object and draw it at two instants on its page, one before and one after a settings change, so a person sees what the change did. |
+| [[id:90EF7F17-4C3C-42E6-A704-F22AD28F2F50][Compare a latent object before and after a change]] | DONE | 2026-12-09 | 2026-12-09 | Read the history of one latent object and draw it at two instants on its page, one before and one after a settings change, so a person sees what the change did. |
 | [[id:132611FD-6419-4FEA-8652-A7C91D7DD0BD][Filter and page the latent market lists]] | DONE | 2026-12-09 | 2026-12-09 | The latent health and feeds lists have no filter by asset class or by name and no paging. Give them the filters and the paging every other list has. |
 | [[id:993ED9AF-F226-4765-AC1B-1B43A78C7183][Plot a party's published surfaces]] | DONE | 2026-12-09 | 2026-12-09 | A party's published FX surface shows a table and no plot. Draw it as the read-a-published-surface prototype does. |
 | [[id:E445992D-F2FC-4DD5-A45E-7F9E28D5AC37][Show only the current party's published surfaces]] | DONE | 2026-12-09 | 2026-12-09 | The published surfaces lists show the surfaces of every party of the tenant. Scope them to the current party, as the published curves list is. |
@@ -52,8 +52,8 @@ A person who reads the latent market sees each object drawn, not only tabled, an
 * Decisions
 
 - *The latent history is a telemetry sample, not a market observation.* No party reads it and nothing is priced from it; it serves to diagnose the generator, and its worth decays within days. It therefore takes the treatment of the telemetry samples class in the classification of retained data: age-based retention over a short, fixed window. The store is declared in the retained store catalogue, as the capacity samples are, and the housekeeping executor drops its chunks; no new mechanism is built. Default taken on 2026-12-09; the period is the installation's to change.
-- *What a sample holds.* One row for each latent object at most once a minute: the instant, the object, its kind, its grade, its values by label and its checks. The monitor already takes a sample every ten seconds; the history thins it.
-- *How a before and after is found.* A feed's settings are versioned rows, so the instant of a change is the =valid_from= of the new row. The page draws the object at the last sample before that instant and at the latest sample.
+- *What a sample holds.* One row for each latent object in each minute: the minute of the write, the object, its kind, its grade, the instant it was graded from, its values by label and its checks. The monitor already takes a sample every ten seconds; the history thins it. The minute is the key, so a second writer in a minute keeps the first row.
+- *How a before and after is found.* A feed's settings are versioned rows, so the instant of a change is the =valid_from= of the new row; instants less than a minute apart are one save. The page draws the last sample graded at or before a change against the last one graded before the next change, or the latest. The service answers only those samples, with the oldest and the latest, so the answer stays small however long the history.
 
 * Out of scope
 

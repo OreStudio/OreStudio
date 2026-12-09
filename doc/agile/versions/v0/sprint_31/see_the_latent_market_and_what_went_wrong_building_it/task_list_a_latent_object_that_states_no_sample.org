@@ -84,7 +84,7 @@ task and name that file in the Command column.
 | Time of the read, load average 47 | 227 ms, 607 ms and 450 ms | the same probe | e7f9b6d482 |
 | Rows with no health on the Health tab, 90 s after a restart | 56, each with its reason; the page of one shows the reason and its two tabs | a probe with two screenshots | e7f9b6d482 |
 | Harness spec of the latent market | 9 of 9 pass | =npm run harness -- -- latent-market.spec.ts= | e7f9b6d482 |
-| Tests of the generator service | 150 of 150 cases pass | =./compass.sh build test_ores.synthetic.service.tests -j6= | e7f9b6d482 |
+| Tests of the generator service | 151 of 151 cases pass after the review fix | =./compass.sh build test_ores.synthetic.service.tests -j6= | e7f9b6d482 |
 | Web tests of the generator screens | 299 of 299 pass | =npx vitest run src/marketdata/synthetic= | e7f9b6d482 |
 | BFF tests of the generator | 100 of 100 pass | =npx vitest run src/synthetic.test.ts= | e7f9b6d482 |
 
@@ -120,7 +120,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Each read builds the feed graph; consider a cache of a few seconds | application.cpp | Decline | A read measured 0.2 s to 0.6 s under load, and the tab is a super admin's. A cache is one more state that can be old; the cost is recorded as a limit |
+| 2 | Confirm that nothing else depends on the moved subscription | registrar.cpp | Confirmed | Only the application subscribes to the read; the other uses are the codec, the BFF and the HTTP route, which send requests |
+| 3 | The notice of the page reads as not found | LatentObjectPage.tsx | Decline | The notice says that the generator holds no sample of the object, and the reason of the object is below it |
+| 4 | The words of the two latent states may be unused | LatentHealthView.tsx | Decline | The dashboard of an object with a sample still uses them |
+| 5 | The two reasons of the handler are English on the wire | latent_market_handler.hpp | Decline | The reasons of the graph travel the same way; a code is for the day the web translates them |
+| 6 | The mapping of the latent nodes has no test | application.cpp | Accept | =latent_nodes_of= is a free function; a test covers the derived index, the feed with no node and the expected flag |
 
 * Result
 
@@ -144,6 +149,4 @@ Known limits.
   object exists after a restart only. The harness checks the shape of each
   one it meets; a unit test of the generator and a test of the web cover the
   rules.
-- The fleet's =latent_nodes= has no unit test: the fleet is private to the
-  application. The live probe covers it.
 - The full check gate was not run, by instruction.

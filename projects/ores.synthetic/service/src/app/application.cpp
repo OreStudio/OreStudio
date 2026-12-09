@@ -399,26 +399,7 @@ public:
     [[nodiscard]] std::vector<latent_node> latent_nodes() const override {
         const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
         const auto targets = registry_.targets(sys_ctx);
-        const auto graph = with_states(build_graph(targets, derived_sources()));
-        std::map<std::string, const ores::synthetic::messaging::feed_graph_node*> by_name;
-        for (const auto& node : graph.nodes)
-            by_name.emplace(node.name, &node);
-        std::vector<latent_node> out;
-        for (const auto& target : targets) {
-            const auto found = by_name.find(target.row.candidate.source_name);
-            if (found == by_name.end() || !states_latent_samples(target.row.kind->kind))
-                continue;
-            // A derived index is a view of its curve: it states fixings and no latent sample.
-            if (found->second->kind != node_kind::upstream &&
-                found->second->kind != node_kind::latent)
-                continue;
-            out.push_back({.name = found->second->name,
-                           .kind = target.row.kind->kind,
-                           .state = found->second->state,
-                           .reason = found->second->reason,
-                           .expected = target.startable() && target.row.candidate.auto_start});
-        }
-        return out;
+        return latent_nodes_of(targets, with_states(build_graph(targets, derived_sources())));
     }
 
     [[nodiscard]] std::string node_of_series(const std::string& uri,

@@ -23,7 +23,9 @@
 #include "feed_graph.hpp"
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
+#include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -61,6 +63,37 @@ struct latent_node final {
     /// Its row and its collection are enabled and it starts with the service.
     bool expected = false;
 };
+
+/**
+ * @brief The feeds that state latent samples when they run, each with the state of its node.
+ *
+ * A feed with no node in the graph is left out, and so is a derived index: it is a view of
+ * its curve, and it states fixings and no latent sample.
+ *
+ * @param targets The feeds the graph was built from.
+ * @param graph That graph, with the state of each node.
+ */
+[[nodiscard]] inline std::vector<latent_node>
+latent_nodes_of(std::span<const feed_start_target> targets, const feed_graph& graph) {
+    std::map<std::string, const ores::synthetic::messaging::feed_graph_node*> by_name;
+    for (const auto& node : graph.nodes)
+        by_name.emplace(node.name, &node);
+    std::vector<latent_node> out;
+    for (const auto& target : targets) {
+        const auto found = by_name.find(target.row.candidate.source_name);
+        if (found == by_name.end() || !states_latent_samples(target.row.kind->kind))
+            continue;
+        const auto& node = *found->second;
+        if (node.kind != node_kind::upstream && node.kind != node_kind::latent)
+            continue;
+        out.push_back({.name = node.name,
+                       .kind = target.row.kind->kind,
+                       .state = node.state,
+                       .reason = node.reason,
+                       .expected = target.startable() && target.row.candidate.auto_start});
+    }
+    return out;
+}
 
 /**
  * @brief The nodes of the feed graph an operator stops and starts by name: the simulated sources

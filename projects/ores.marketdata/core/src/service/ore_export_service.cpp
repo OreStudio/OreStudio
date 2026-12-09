@@ -25,6 +25,7 @@
 #include "ores.marketdata.core/repository/market_fixing_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.ore.core/market/market_data_serializer.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -352,6 +353,21 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
             continue;
         }
         auto observations = std::move(latest[s.id]);
+        if (published_curve_set::is_curve_output(s)) {
+            // A curve reaches ORE only as it was published: the set the read rule
+            // selects at the close, or the live set when the run names no date. The
+            // series also holds every candidate's points, and none is written.
+            const auto set = published_curve_set::read(
+                ctx_, s.id, date ? close : std::chrono::system_clock::time_point::max());
+            if (!set) {
+                ORES_LOG_SEV(lg(), debug) << "market data export: curve series " << s.id
+                                          << " has no published set at or before the close";
+                continue;
+            }
+            for (const auto& o : set->points)
+                data.push_back(to_datum(o, date));
+            continue;
+        }
         if (quote_series->type() == datum::instrument_type::fx_vol_surface) {
             // A surface reaches ORE only as it was published: the newest published set at or before
             // the close, each point an FX option quote. A candidate is never written.

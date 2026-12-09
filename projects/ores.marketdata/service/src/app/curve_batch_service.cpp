@@ -22,6 +22,7 @@
 #include "../published_curve.hpp"
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.refdata.core/mapping/quant_codes.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_pillar_repository.hpp"
@@ -154,8 +155,11 @@ prepared_curve solve_curve(const ir_curve_bootstrap_config& config,
                              "', which this firing did not build";
                 return out;
             } else {
-                discount_curve =
-                    read_discount_curve(batch.market, funding->output_series_id, refctx);
+                // A funding curve outside the firing is read as it was published:
+                // the firing's snapshot holds every candidate's points as well.
+                if (const auto published = ores::marketdata::service::published_curve_set::read(
+                        batch.ctx, funding->output_series_id, batch.as_of))
+                    discount_curve = discount_curve_of(published->points, refctx);
                 if (discount_curve.empty()) {
                     out.state = prepared_state::deferred;
                     out.reason = "curve '" + config.name + "' discounts off '" + funding->name +

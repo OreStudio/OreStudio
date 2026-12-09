@@ -21,6 +21,9 @@
 #include "ores.database/pq/statement.hpp"
 #include "ores.marketdata.core/repository/curve_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
+#include "ores.marketdata.core/service/ore_export_service.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
+#include "ores.marketdata.core/service/series_evolution_reader.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
 #include "ores.marketdata.service/app/curve_candidate_service.hpp"
@@ -33,6 +36,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -402,4 +406,116 @@ TEST_CASE("a_compute_that_moves_a_published_curve_is_refused", curve_batch_tags)
     curve.health_pillars.front().discount_factor = 0.5;
     CHECK_THROWS_WITH(app::curve_candidate_service::store(ctx, curve),
                       Catch::Matchers::ContainsSubstring("already published"));
+}
+
+namespace {
+
+/// Whether the export wrote a discount factor of @p value.
+bool exports_a_factor_of(const std::string& market_data, std::string_view value) {
+    std::istringstream lines(market_data);
+    std::string line;
+    while (std::getline(lines, line))
+        if (line.contains("DISCOUNT/") && line.ends_with(value))
+            return true;
+    return false;
+}
+
+/// The fixture's curve, solved at the as-of and planted with a factor no market gives,
+/// then stored as a candidate @p later than the as-of.
+app::prepared_curve planted_candidate(curve_fixture& f,
+                                      const ores::database::context& ctx,
+                                      std::chrono::system_clock::duration later) {
+    auto curve = solved_curve(f);
+    curve.as_of = as_of + later;
+    curve.points.front().discount_factor = 0.5;
+    curve.health_pillars.front().discount_factor = 0.5;
+    REQUIRE(app::curve_candidate_service::store(ctx, curve).has_value());
+    return curve;
+}
+
+}
+
+TEST_CASE("a_read_of_a_curve_serves_its_published_set_and_not_a_later_candidate",
+          curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+
+    REQUIRE(app::curve_candidate_service::compute(ctx, f.config_id, as_of).state ==
+            prepared_state::solved);
+    REQUIRE(publish_the_fixture(ctx, f).outcome == app::publication_outcome::published);
+    planted_candidate(f, ctx, std::chrono::hours{1});
+    const auto read_at = as_of + std::chrono::hours{2};
+
+    const auto resolved =
+        ores::marketdata::service::published_curve_set::read(ctx, f.output_series_id, read_at);
+    REQUIRE(resolved.has_value());
+    CHECK(resolved->set.as_of == as_of);
+    REQUIRE_FALSE(resolved->points.empty());
+    CHECK(std::ranges::none_of(resolved->points, [](const auto& o) { return o.value == "0.5"; }));
+
+    const auto snapshot = f.snapshot(read_at);
+    REQUIRE(snapshot.success);
+    CHECK(snapshot.published_as_of == as_of);
+    CHECK(std::ranges::none_of(snapshot.values, [](const auto& v) { return v == "0.5"; }));
+    CHECK(std::ranges::any_of(snapshot.values, [](const auto& v) { return !v.empty(); }));
+
+    const auto exported =
+        ores::marketdata::service::ore_export_service(ctx).write_all(std::nullopt);
+    CHECK(exported.market_data.contains("DISCOUNT/"));
+    CHECK_FALSE(exports_a_factor_of(exported.market_data, "0.5"));
+}
+
+TEST_CASE("a_read_of_a_curve_that_holds_only_a_candidate_serves_nothing", curve_batch_tags) {
+    curve_fixture f;
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+    planted_candidate(f, ctx, {});
+
+    CHECK_FALSE(ores::marketdata::service::published_curve_set::read(ctx, f.output_series_id, as_of)
+                    .has_value());
+
+    const auto snapshot = f.snapshot();
+    CHECK_FALSE(snapshot.success);
+    CHECK(snapshot.message.find("no published set") != std::string::npos);
+
+    const auto exported =
+        ores::marketdata::service::ore_export_service(ctx).write_all(std::nullopt);
+    CHECK_FALSE(exports_a_factor_of(exported.market_data, "0.5"));
+}
+
+TEST_CASE("a_curves_evolution_shows_its_published_sets_and_no_candidate", curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+
+    REQUIRE(app::curve_candidate_service::compute(ctx, f.config_id, as_of).state ==
+            prepared_state::solved);
+    REQUIRE(publish_the_fixture(ctx, f).outcome == app::publication_outcome::published);
+    planted_candidate(f, ctx, std::chrono::hours{1});
+
+    ores::marketdata::messaging::get_series_evolution_request range;
+    range.series_identity = f.identity();
+    range.from_instant = as_of - std::chrono::hours{1};
+    range.to_instant = as_of + std::chrono::hours{2};
+    const auto evolution = ores::marketdata::service::series_evolution_reader::read(ctx, range);
+    REQUIRE(evolution.success);
+    REQUIRE(evolution.instants.size() == 1);
+    CHECK(evolution.instants.front().as_of == as_of);
+
+    // An instant the caller names is shown even outside the range, when a set was published there.
+    range.from_instant = as_of + std::chrono::hours{1};
+    range.instants = {as_of};
+    const auto outside = ores::marketdata::service::series_evolution_reader::read(ctx, range);
+    REQUIRE(outside.success);
+    REQUIRE(outside.instants.size() == 1);
+    CHECK(outside.instants.front().as_of == as_of);
+
+    // An instant the caller names that is only a candidate's shows nothing.
+    range.instants = {as_of + std::chrono::hours{1}};
+    const auto named = ores::marketdata::service::series_evolution_reader::read(ctx, range);
+    REQUIRE(named.success);
+    CHECK(named.instants.empty());
 }

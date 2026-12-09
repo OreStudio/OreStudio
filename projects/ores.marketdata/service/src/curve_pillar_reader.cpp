@@ -136,47 +136,22 @@ curve_market_snapshot read_market_snapshot(const ores::database::context& ctx,
 }
 
 std::vector<ores::analytics::quant::service::bootstrapped_point>
-read_discount_curve(const curve_market_snapshot& snapshot,
-                    const boost::uuids::uuid& output_series_id,
-                    const curve_republish_refdata_context& refctx) {
-    const auto found = snapshot.observations_by_series.find(output_series_id);
-    if (found == snapshot.observations_by_series.end())
-        return {};
-
-    std::vector<ores::analytics::quant::service::bootstrapped_point> points;
-    for (const auto& obs : found->second) {
+discount_curve_of(const std::vector<domain::market_observation>& points,
+                  const curve_republish_refdata_context& refctx) {
+    std::vector<ores::analytics::quant::service::bootstrapped_point> curve;
+    curve.reserve(points.size());
+    for (const auto& obs : points) {
         ores::analytics::quant::service::bootstrapped_point p;
         p.point_id = discount_point_of(obs);
         p.date = resolve_tenor_date(refctx, p.point_id);
         p.discount_factor = observation_value(obs);
-        points.push_back(p);
+        curve.push_back(p);
     }
-    std::sort(points.begin(), points.end(), [](const auto& a, const auto& b) {
+    std::sort(curve.begin(), curve.end(), [](const auto& a, const auto& b) {
         return std::chrono::sys_days(a.date) < std::chrono::sys_days(b.date);
     });
-    return points;
+    return curve;
 }
-
-std::vector<ores::analytics::quant::service::bootstrapped_point>
-read_discount_curve(const ores::database::context& ctx,
-                    const boost::uuids::uuid& output_series_id,
-                    std::chrono::system_clock::time_point as_of,
-                    const curve_republish_refdata_context& refctx) {
-    repository::market_observation_repository obs_repo;
-    std::vector<ores::analytics::quant::service::bootstrapped_point> points;
-    for (const auto& obs : obs_repo.read_as_of(ctx, output_series_id, as_of)) {
-        ores::analytics::quant::service::bootstrapped_point p;
-        p.point_id = discount_point_of(obs);
-        p.date = resolve_tenor_date(refctx, p.point_id);
-        p.discount_factor = observation_value(obs);
-        points.push_back(p);
-    }
-    std::sort(points.begin(), points.end(), [](const auto& a, const auto& b) {
-        return std::chrono::sys_days(a.date) < std::chrono::sys_days(b.date);
-    });
-    return points;
-}
-
 
 double observation_value(const domain::market_observation& obs) {
     const auto value = ores::platform::numeric::parse_double(obs.value);

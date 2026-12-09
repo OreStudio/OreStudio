@@ -441,7 +441,9 @@ function FixingRow({
                     <span className="text-ink-faint">
                         {fixing.platform_reason === 'not_subscribed'
                             ? t('operations.fixingsManager.notSubscribed')
-                            : t('operations.fixingsManager.noPlatformDay')}
+                            : fixing.platform_reason === 'before_subscription'
+                              ? t('operations.fixingsManager.beforeSubscription')
+                              : t('operations.fixingsManager.noPlatformDay')}
                     </span>
                 ) : (
                     fixing.platform_value

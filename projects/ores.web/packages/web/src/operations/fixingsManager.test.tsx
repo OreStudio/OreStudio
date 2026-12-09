@@ -213,6 +213,15 @@ describe('the fixings manager page', () => {
         expect(html).not.toContain('no day');
     });
 
+    it('says a day has no platform value because it precedes the subscription', () => {
+        const html = render([
+            fixing({ platform_value: '', platform_reason: 'before_subscription' }),
+        ]);
+
+        expect(html).toContain('before the subscription started');
+        expect(html).not.toContain('no day');
+    });
+
     it('offers All asset classes and one choice per class, and counts what waits by class', () => {
         const html = render(ALL);
 

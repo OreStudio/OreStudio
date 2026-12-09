@@ -2122,6 +2122,7 @@ const fr: SourceCatalogue = {
             legendEnded:
                 'Remplacé : une déclaration ultérieure du même jour l’a remplacé. Hors vigueur : un retrait approuvé y a mis fin. Refusé, repris et expiré ne sont jamais entrés en vigueur.',
             notSubscribed: 'aucun abonnement à une source',
+            beforeSubscription: "antérieur au début de l'abonnement",
             legendPlatform:
                 'La valeur de la plateforme est ce qu’un éditeur a déclaré pour le jour. Cette page la lit et ne la change jamais.',
             stateDialog: {

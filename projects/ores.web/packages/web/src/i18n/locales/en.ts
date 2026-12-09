@@ -2101,6 +2101,7 @@ export const en: SourceCatalogue = {
             legendEnded:
                 'Overridden: a later statement of the same day replaced it. Out of force: an approved withdrawal ended it. Declined, taken back and expired never came into force.',
             notSubscribed: 'no subscription to a source',
+            beforeSubscription: 'before the subscription started',
             legendPlatform:
                 "The platform's value is what a publisher stated for the day. This page reads it and never changes it.",
             stateDialog: {

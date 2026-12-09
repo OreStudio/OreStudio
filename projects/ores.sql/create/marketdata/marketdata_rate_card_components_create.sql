@@ -59,7 +59,7 @@ create table if not exists "ores_marketdata_rate_card_components_tbl" (
     ),
     check ("valid_from" < "valid_to"),
     check ("id" <> ores_utility_nil_uuid_fn()),
-    check ("driver" in ('fixed_per_period', 'per_instrument', 'per_party', 'per_licence', 'per_thousand_ticks')),
+    check ("driver" in ('fixed_per_period', 'per_instrument', 'per_party', 'per_licence', 'per_thousand_ticks', 'history')),
     check (("driver" = 'per_licence' and "licence_right" in ('non_display', 'derived')) or ("driver" <> 'per_licence' and "licence_right" = '')),
     check ("charge_micros" >= 0),
     check ("currency" ~ '^[A-Z]{3}$'),

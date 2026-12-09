@@ -2114,6 +2114,7 @@ const pt: SourceCatalogue = {
             legendEnded:
                 'Substituído: uma declaração posterior do mesmo dia substituiu-o. Fora de vigor: uma retirada aprovada terminou-o. Recusado, retomado e expirado nunca entraram em vigor.',
             notSubscribed: 'sem assinatura de uma fonte',
+            beforeSubscription: 'anterior ao início da assinatura',
             legendPlatform:
                 'O valor da plataforma é o que um publicador declarou para o dia. Esta página lê-o e nunca o altera.',
             stateDialog: {

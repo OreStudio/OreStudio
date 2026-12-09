@@ -62,6 +62,15 @@ struct statement_counters final {
  * sends it. The statement that binds a transaction's tenant and party is not
  * counted, since it rides every round trip and says nothing about the caller.
  * Tallies nest: a statement counts in every tally open on its thread.
+ *
+ * Only a statement the server ran counts. A statement it refused, or one a
+ * pipeline aborted, is not counted, so the tally states what a call cost when it
+ * succeeded.
+ *
+ * A tally is a local of one scope on one thread. Tallies open and close as a
+ * stack, so a tally must close on the thread that opened it and after every tally
+ * opened inside it. A coroutine that resumes on another thread therefore cannot
+ * hold one across a suspension.
  */
 class ORES_DATABASE_EXPORT statement_tally final {
 public:
@@ -69,6 +78,8 @@ public:
     ~statement_tally();
     statement_tally(const statement_tally&) = delete;
     statement_tally& operator=(const statement_tally&) = delete;
+    statement_tally(statement_tally&&) = delete;
+    statement_tally& operator=(statement_tally&&) = delete;
 
     [[nodiscard]] std::uint64_t executions() const noexcept {
         return executions_;

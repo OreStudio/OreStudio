@@ -134,6 +134,8 @@ TEST_CASE("a_batch_issues_as_many_statements_for_three_curves_as_for_one", curve
         return tally.executions();
     };
 
+    // The invariant is that the count does not grow with the curves, not the count
+    // itself: a read added once for the whole batch moves both sides together.
     const auto for_one = statements_of(one);
     const auto for_three = statements_of(three);
     INFO("one curve: " << for_one << " statements, three curves: " << for_three);

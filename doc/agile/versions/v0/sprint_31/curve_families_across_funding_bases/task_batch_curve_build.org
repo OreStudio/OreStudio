@@ -294,6 +294,10 @@ via its "Verifies task" field.
 | 15 | The blame page's blurb pointed at an `Environment` field the table calls `Owner`, and it narrated its own earlier attribution | blame report | fixed | the blurb names `Owner`, and the guidance is stated as a rule rather than as the page's history |
 | 16 | The blame page's numbers carried no sampling command and no commit, so by this page's own rule they were not measurements | blame report | fixed | the sampling command, the tree and the load command are shown beside the figures |
 | 17 | `compass pr create` overwrites `#+pr:` with the bookkeeping PR that merges none of the task's work | task | noted | #5438 is the PR that merged the work; the field is rewritten on every raise, so it is recorded here rather than corrected twice |
+| 18 | A statement that fails is not counted, and the class doc does not say so | statement.hpp | fixed | success-only is intended; the doc now says a refused or aborted statement is not counted |
+| 19 | A tally moved across threads or closed out of order leaves a dangling pointer | statement.hpp | fixed | the move operations are deleted, and the doc says a tally is a stack-scoped local of one thread, which a coroutine cannot hold across a resume on another thread |
+| 20 | The count test asserts equality, and its comment should say equality is the invariant, not the number 10 | curve_batch_service_tests.cpp | fixed | a comment above the counts says so |
+| 21 | Check that the feed ingest loop SIGSEGV has its own tracking item | task | fixed | the blame report on the ingest bursts is DONE, so the crash at app_feed_ingest_loop_tests.cpp:1342 is filed as the capture a_feed_ingest_burst_test_crashes_with_sigsegv |
 
 * Result
 

@@ -27,6 +27,7 @@ set(files
     "folder_feed_control_handler_tests.cpp"
     "generator_fleet_tests.cpp"
     "ir_curve_template_resolver_tests.cpp"
+    "latent_history_handler_tests.cpp"
     "latent_history_recorder_tests.cpp"
     "latent_monitor_tests.cpp"
     "main.cpp"

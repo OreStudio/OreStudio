@@ -178,6 +178,62 @@ struct get_latent_market_response {
 };
 
 /**
+ * @brief One latent object as the history kept it at one instant.
+ */
+struct latent_history_sample {
+    /** @brief When the history kept the object. */
+    std::chrono::system_clock::time_point sampled_at;
+    /** @brief The instant of the sample the object was graded from. */
+    std::chrono::system_clock::time_point observed_at;
+    /** @brief The worst grade among the checks then: `green`, `amber` or `red`. */
+    std::string health;
+    /** @brief The values of the object then, in the order it stated them. */
+    std::vector<latent_value_point> values;
+
+    friend bool operator==(const latent_history_sample&, const latent_history_sample&) = default;
+};
+
+/**
+ * @brief Request the history of one latent object over the last hours.
+ */
+struct get_latent_history_request {
+    using response_type = struct get_latent_history_response;
+    static constexpr std::string_view nats_subject = "synthetic.v1.ops.get_latent_history";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /** @brief The source name of the object. */
+    std::string object;
+    /** @brief How many hours back the history is read; the store keeps two days. */
+    std::uint32_t hours = 48;
+
+    friend bool operator==(const get_latent_history_request&,
+                           const get_latent_history_request&) = default;
+};
+
+/**
+ * @brief The history of one latent object, and the instants its settings changed.
+ */
+struct get_latent_history_response {
+    /** @brief Whether the read was answered. */
+    bool success = false;
+    /** @brief Why the read was refused; empty otherwise. */
+    std::string message;
+    /** @brief The samples of the object over the hours asked for, the oldest first. */
+    std::vector<latent_history_sample> samples;
+    /** @brief The instants a setting of the object's feed changed over those hours, the oldest
+     * first. */
+    std::vector<std::chrono::system_clock::time_point> settings_changed;
+
+    friend bool operator==(const get_latent_history_response&,
+                           const get_latent_history_response&) = default;
+};
+
+/**
  * @brief The members of latent_check_state, named as the wire names them and in the order
  * the type declares them.
  *
@@ -301,6 +357,56 @@ struct get_latent_market_response {
     };
 }
 
+/**
+ * @brief The members of latent_history_sample, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_history_sample>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"sampled_at", &latent_history_sample::sampled_at},
+        ::ores::utility::codec::field{"observed_at", &latent_history_sample::observed_at},
+        ::ores::utility::codec::field{"health", &latent_history_sample::health},
+        ::ores::utility::codec::field{"values", &latent_history_sample::values},
+    };
+}
+
+/**
+ * @brief The members of get_latent_history_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_latent_history_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"object", &get_latent_history_request::object},
+        ::ores::utility::codec::field{"hours", &get_latent_history_request::hours},
+    };
+}
+
+/**
+ * @brief The members of get_latent_history_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_latent_history_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_latent_history_response::success},
+        ::ores::utility::codec::field{"message", &get_latent_history_response::message},
+        ::ores::utility::codec::field{"samples", &get_latent_history_response::samples},
+        ::ores::utility::codec::field{"settings_changed",
+                                      &get_latent_history_response::settings_changed},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -375,6 +481,40 @@ struct ORES_SYNTHETIC_API_EXPORT
     static std::string
     write_msgpack(const ores::synthetic::messaging::get_latent_market_response& v);
     static ores::synthetic::messaging::get_latent_market_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_history_sample> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_history_sample& v);
+    static ores::synthetic::messaging::latent_history_sample read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_history_sample& v);
+    static ores::synthetic::messaging::latent_history_sample
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT
+    wire_traits<ores::synthetic::messaging::get_latent_history_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::get_latent_history_request& v);
+    static ores::synthetic::messaging::get_latent_history_request read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::synthetic::messaging::get_latent_history_request& v);
+    static ores::synthetic::messaging::get_latent_history_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT
+    wire_traits<ores::synthetic::messaging::get_latent_history_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::get_latent_history_response& v);
+    static ores::synthetic::messaging::get_latent_history_response read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::synthetic::messaging::get_latent_history_response& v);
+    static ores::synthetic::messaging::get_latent_history_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

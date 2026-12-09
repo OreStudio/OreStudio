@@ -27,7 +27,7 @@ namespace {
 using ores::synthetic::messaging::latent_object;
 using ores::synthetic::service::latent_history_rows;
 
-constexpr const char* tags = "[latent_history_recorder]";
+constexpr const char* history_recorder_tags = "[latent_history_recorder]";
 
 latent_object sampled(std::string name, std::string health) {
     latent_object object;
@@ -42,7 +42,8 @@ latent_object sampled(std::string name, std::string health) {
 
 }
 
-TEST_CASE("the history keeps every sampled object with the fields the insert reads", tags) {
+TEST_CASE("the history keeps every sampled object with the fields the insert reads",
+          history_recorder_tags) {
     const std::vector<latent_object> objects{sampled("audusd", "amber")};
 
     const auto rows = latent_history_rows(objects);
@@ -62,7 +63,7 @@ TEST_CASE("the history keeps every sampled object with the fields the insert rea
     CHECK(rows.find("Within \\\"bounds\\\".") != std::string::npos);
 }
 
-TEST_CASE("an object the generator holds no sample of leaves no row", tags) {
+TEST_CASE("an object the generator holds no sample of leaves no row", history_recorder_tags) {
     const std::vector<latent_object> objects{
         sampled("eurusd", "green"), sampled("waiting", "none"), sampled("usdjpy", "red")};
 
@@ -74,7 +75,7 @@ TEST_CASE("an object the generator holds no sample of leaves no row", tags) {
     CHECK(rows.find("},{") != std::string::npos);
 }
 
-TEST_CASE("a market with nothing sampled writes an empty array", tags) {
+TEST_CASE("a market with nothing sampled writes an empty array", history_recorder_tags) {
     const std::vector<latent_object> objects{sampled("waiting", "none")};
 
     CHECK(latent_history_rows(objects) == "[]");

@@ -6195,6 +6195,22 @@ export const en: SourceCatalogue = {
                         allowed: 'Allowed',
                         note: 'Note',
                     },
+                    compare: {
+                        title: 'Before and after',
+                        lead: 'The history keeps one sample of this object a minute, for two days. The dashed line is the object before the instant chosen. The solid line is the object after it.',
+                        at: 'Compare at',
+                        change: 'Settings changed {time}',
+                        oldest: 'Oldest sample, {time}',
+                        drawn: 'Before: {before}. After: {after}.',
+                        none: 'The history holds no sample on both sides of a change yet.',
+                        moves: 'The values that moved most',
+                        col: {
+                            point: 'Point',
+                            before: 'Before',
+                            after: 'After',
+                            move: 'Move',
+                        },
+                    },
                 },
                 col: {
                     object: 'Object',

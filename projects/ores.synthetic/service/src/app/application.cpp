@@ -26,6 +26,7 @@
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
 #include "../inputs_awaited.hpp"
+#include "../latent_history_handler.hpp"
 #include "../latent_history_recorder.hpp"
 #include "../latent_market_handler.hpp"
 #include "../registrar.hpp"
@@ -1264,6 +1265,15 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 [&n, &generators, c, v, &registry, &fleet](ores::nats::message msg) {
                     ores::synthetic::service::latent_market_handler h(
                         n, generators, c, v, registry, fleet);
+                    h.get(std::move(msg));
+                }));
+            // The short history of one latent object and the instants the settings of its feed
+            // changed, under the same rule as the latent market.
+            subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_latent_history_request::nats_subject),
+                queue,
+                [&n, c, v, &registry](ores::nats::message msg) {
+                    ores::synthetic::service::latent_history_handler h(n, c, v, registry);
                     h.get(std::move(msg));
                 }));
             subs.push_back(n.queue_subscribe(

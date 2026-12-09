@@ -55,3 +55,17 @@ TEST_CASE("ores::synthetic::messaging::get_latent_market_response",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::synthetic::messaging::get_latent_market_response>();
 }
+
+TEST_CASE("ores::synthetic::messaging::latent_history_sample", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_history_sample>();
+}
+
+TEST_CASE("ores::synthetic::messaging::get_latent_history_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::get_latent_history_request>();
+}
+
+TEST_CASE("ores::synthetic::messaging::get_latent_history_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::get_latent_history_response>();
+}

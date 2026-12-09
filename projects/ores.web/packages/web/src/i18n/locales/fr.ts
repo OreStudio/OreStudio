@@ -6278,6 +6278,22 @@ const fr: SourceCatalogue = {
                         allowed: 'Permise',
                         note: 'Note',
                     },
+                    compare: {
+                        title: 'Avant et après',
+                        lead: 'L’historique garde un échantillon de cet objet par minute, pendant deux jours. La ligne pointillée est l’objet avant l’instant choisi. La ligne pleine est l’objet après.',
+                        at: 'Comparer à',
+                        change: 'Paramètres changés {time}',
+                        oldest: 'Plus ancien échantillon, {time}',
+                        drawn: 'Avant : {before}. Après : {after}.',
+                        none: 'L’historique ne détient encore aucun échantillon des deux côtés d’un changement.',
+                        moves: 'Les valeurs qui ont le plus bougé',
+                        col: {
+                            point: 'Point',
+                            before: 'Avant',
+                            after: 'Après',
+                            move: 'Écart',
+                        },
+                    },
                 },
                 col: {
                     object: 'Objet',

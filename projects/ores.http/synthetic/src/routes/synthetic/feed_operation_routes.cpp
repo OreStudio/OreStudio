@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <cstdint>
 #include <chrono>
 #include <optional>
 #include <set>
@@ -462,6 +463,46 @@ void feed_operation_routes::register_routes(
                                        reply.message);
                     return http_response::json(
                         json::write(latent_market_view{reply.as_of, std::move(reply.objects)}));
+                });
+            }));
+
+    add(router->get("/api/synthetic/latent-history")
+            .catalogue("web_get_synthetic_latent_history", "simulation", "latent_history", false)
+            .summary("The short history of one latent object, and when its settings changed")
+            .description("A composed view owned by the synthetic service: the samples the "
+                         "service kept of one latent object over the last hours, one a minute "
+                         "for two days at most, and the instants the settings of its feed "
+                         "changed, so a reader can compare the object before and after a "
+                         "change. Only the system tenant reads it.")
+            .response<latent_history_view>()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<synthetic_messaging::get_latent_history_request>([&] {
+                    rr::refuse_unknown_params(req, {"object", "hours"});
+                    synthetic_messaging::get_latent_history_request msg;
+                    msg.object = req.get_query_param("object");
+                    if (msg.object.empty())
+                        rr::invalid("A latent history read names a latent object.");
+                    const auto hours = req.get_query_param("hours");
+                    if (!hours.empty()) {
+                        std::uint32_t asked = 0;
+                        const auto [end, error] =
+                            std::from_chars(hours.data(), hours.data() + hours.size(), asked);
+                        if (error != std::errc{} || end != hours.data() + hours.size() ||
+                            asked < 1 || asked > 48)
+                            rr::invalid("A latent history read asks for 1 to 48 hours.");
+                        msg.hours = asked;
+                    }
+                    auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(http_status::bad_gateway,
+                                   "upstream-unavailable",
+                                   reply.message.empty() ?
+                                       "The synthetic service refused the latent history read." :
+                                       reply.message);
+                    return http_response::json(json::write(
+                        latent_history_view{msg.object,
+                                            std::move(reply.samples),
+                                            std::move(reply.settings_changed)}));
                 });
             }));
 

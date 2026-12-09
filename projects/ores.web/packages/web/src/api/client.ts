@@ -645,6 +645,31 @@ const latentMarketSchema = z.object({
 });
 export type LatentMarket = z.infer<typeof latentMarketSchema>;
 
+/** The short history of one latent object, and the instants the settings of its feed changed. */
+const latentHistorySchema = z.object({
+    object: z.string(),
+    samples: z
+        .array(
+            z
+                .object({
+                    sampled_at: z.string(),
+                    observed_at: z.string(),
+                    health: z.string(),
+                    values: z.array(z.object({ label: z.string(), value: z.number() })).default([]),
+                })
+                .transform((o) => ({
+                    sampledAt: o.sampled_at,
+                    observedAt: o.observed_at,
+                    health: o.health,
+                    values: o.values,
+                })),
+        )
+        .default([]),
+    settingsChanged: z.array(z.string()).default([]),
+});
+export type LatentHistory = z.infer<typeof latentHistorySchema>;
+export type LatentHistorySample = LatentHistory['samples'][number];
+
 /** A page of produced objects, with the counts of the whole set the filters select. */
 const producedObjectsSchema = z
     .object({
@@ -4454,6 +4479,17 @@ export const api = {
     async latentMarket(): Promise<LatentMarket> {
         return latentMarketSchema.parse(
             await request('/api/synthetic/latent-market', { method: 'GET' }),
+        );
+    },
+
+    /**
+     * The samples kept of one latent object over the last hours, one a minute,
+     * and the instants the settings of its feed changed.
+     */
+    async latentHistory(object: string, hours = 48): Promise<LatentHistory> {
+        const query = new URLSearchParams({ object, hours: String(hours) });
+        return latentHistorySchema.parse(
+            await request(`/api/synthetic/latent-history?${query.toString()}`, { method: 'GET' }),
         );
     },
 

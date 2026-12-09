@@ -18,8 +18,13 @@ The read behind the health of the latent market. The generator holds the last
 sample each latent object stated and the changes of its checks over the last
 hour, in memory. The read answers them. It depends on no party and on no use of
 the object: a latent object is graded because the generator runs it. The latent
-market is the installation's, so only the system tenant reads it. Nothing is
-stored, and no tick carries a latent value.
+market is the installation's, so only the system tenant reads it. No tick
+carries a latent value.
+
+The history read answers one object over the last hours from the short history
+the service keeps: one sample a minute, two days at most, with the instants the
+settings of the object's feed changed, so a reader can compare the object before
+and after a change.
 
 * Includes
 
@@ -357,3 +362,110 @@ stored, and no tick carries a latent value.
 /** @brief The latent objects, in the order of their names. */
 #+end_src
 
+
+** latent_history_sample
+#+begin_src cpp :name comment
+/**
+ * @brief One latent object as the history kept it at one instant.
+ */
+#+end_src
+
+*** sampled_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+#+begin_src cpp :name comment
+/** @brief When the history kept the object. */
+#+end_src
+
+*** observed_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+#+begin_src cpp :name comment
+/** @brief The instant of the sample the object was graded from. */
+#+end_src
+
+*** health
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The worst grade among the checks then: `green`, `amber` or `red`. */
+#+end_src
+
+*** values
+:PROPERTIES:
+:cpp_type: std::vector<latent_value_point>
+:END:
+#+begin_src cpp :name comment
+/** @brief The values of the object then, in the order it stated them. */
+#+end_src
+
+** get_latent_history_request
+:PROPERTIES:
+:subject: synthetic.v1.ops.get_latent_history
+:response: get_latent_history_response
+:END:
+#+begin_src cpp :name comment
+/**
+ * @brief Request the history of one latent object over the last hours.
+ */
+#+end_src
+
+*** object
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The source name of the object. */
+#+end_src
+
+*** hours
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 48
+:END:
+#+begin_src cpp :name comment
+/** @brief How many hours back the history is read; the store keeps two days. */
+#+end_src
+
+** get_latent_history_response
+#+begin_src cpp :name comment
+/**
+ * @brief The history of one latent object, and the instants its settings changed.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+#+begin_src cpp :name comment
+/** @brief Whether the read was answered. */
+#+end_src
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Why the read was refused; empty otherwise. */
+#+end_src
+
+*** samples
+:PROPERTIES:
+:cpp_type: std::vector<latent_history_sample>
+:END:
+#+begin_src cpp :name comment
+/** @brief The samples of the object over the hours asked for, the oldest first. */
+#+end_src
+
+*** settings_changed
+:PROPERTIES:
+:cpp_type: std::vector<std::chrono::system_clock::time_point>
+:END:
+#+begin_src cpp :name comment
+/** @brief The instants a setting of the object's feed changed over those hours, the oldest first. */
+#+end_src

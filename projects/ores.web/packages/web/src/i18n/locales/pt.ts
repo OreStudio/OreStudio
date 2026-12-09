@@ -6228,6 +6228,22 @@ const pt: SourceCatalogue = {
                         allowed: 'Permitida',
                         note: 'Nota',
                     },
+                    compare: {
+                        title: 'Antes e depois',
+                        lead: 'O histórico guarda uma amostra deste objeto por minuto, durante dois dias. A linha tracejada é o objeto antes do instante escolhido. A linha contínua é o objeto depois dele.',
+                        at: 'Comparar em',
+                        change: 'Parâmetros alterados {time}',
+                        oldest: 'Amostra mais antiga, {time}',
+                        drawn: 'Antes: {before}. Depois: {after}.',
+                        none: 'O histórico ainda não tem amostras dos dois lados de uma alteração.',
+                        moves: 'Os valores que mais se moveram',
+                        col: {
+                            point: 'Ponto',
+                            before: 'Antes',
+                            after: 'Depois',
+                            move: 'Movimento',
+                        },
+                    },
                 },
                 col: {
                     object: 'Objeto',

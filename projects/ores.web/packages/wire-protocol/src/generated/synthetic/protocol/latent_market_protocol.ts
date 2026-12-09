@@ -130,8 +130,47 @@ export interface GetLatentMarketResponse {
     objects: LatentObject[];
 }
 
+/**
+ * @brief One latent object as the history kept it at one instant.
+ */
+export interface LatentHistorySample {
+    /** @brief When the history kept the object. */
+    sampled_at: string;
+    /** @brief The instant of the sample the object was graded from. */
+    observed_at: string;
+    /** @brief The worst grade among the checks then: `green`, `amber` or `red`. */
+    health: string;
+    /** @brief The values of the object then, in the order it stated them. */
+    values: LatentValuePoint[];
+}
+
+/**
+ * @brief Request the history of one latent object over the last hours.
+ */
+export interface GetLatentHistoryRequest {
+    /** @brief The source name of the object. */
+    object: string;
+    /** @brief How many hours back the history is read; the store keeps two days. */
+    hours: number;
+}
+
+/**
+ * @brief The history of one latent object, and the instants its settings changed.
+ */
+export interface GetLatentHistoryResponse {
+    /** @brief Whether the read was answered. */
+    success: boolean;
+    /** @brief Why the read was refused; empty otherwise. */
+    message: string;
+    /** @brief The samples of the object over the hours asked for, the oldest first. */
+    samples: LatentHistorySample[];
+    /** @brief The instants a setting of the object's feed changed over those hours, the oldest first. */
+    settings_changed: string[];
+}
+
 export const subjects = {
     get_latent_market_request: 'synthetic.v1.ops.get_latent_market',
+    get_latent_history_request: 'synthetic.v1.ops.get_latent_history',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -140,4 +179,5 @@ export const subjects = {
  */
 export const requiresSession = {
     get_latent_market_request: true,
+    get_latent_history_request: true,
 } as const;

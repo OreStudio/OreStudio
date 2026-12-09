@@ -64,6 +64,24 @@ struct latent_market_view final {
 }
 
 /**
+ * @brief The short history of one latent object, and the instants the
+ * settings of its feed changed.
+ */
+struct latent_history_view final {
+    std::string object;
+    std::vector<ores::synthetic::messaging::latent_history_sample> samples;
+    std::vector<std::chrono::system_clock::time_point> settingsChanged;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_history_view>) {
+    using ores::utility::codec::field;
+    return ::ores::utility::codec::field_list{
+        field{"object", &latent_history_view::object},
+        field{"samples", &latent_history_view::samples},
+        field{"settingsChanged", &latent_history_view::settingsChanged}};
+}
+
+/**
  * @brief The feed screen's operations: one feed or one folder's feeds started
  * and stopped, a page of the feeds a filter matches with whether each runs, and
  * the start and stop of a selection, the folder tree view, and the read of
@@ -89,5 +107,9 @@ struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::feed_fol
 template <>
 struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::latent_market_view>
     : shaped_wire_traits<ores::http::routes::synthetic::latent_market_view> {};
+
+template <>
+struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::latent_history_view>
+    : shaped_wire_traits<ores::http::routes::synthetic::latent_history_view> {};
 
 #endif

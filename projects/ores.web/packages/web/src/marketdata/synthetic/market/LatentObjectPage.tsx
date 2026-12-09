@@ -32,6 +32,7 @@ import { HEALTH_SWATCH, HEALTH_TONE } from '../../listHealth.js';
 import { FeedGraphTab, FeedMessagesTab, nodePage, useFeedGraph } from '../feedNode.js';
 import { useSyntheticStep } from '../syntheticTrail.js';
 import { LATENT_MARKET_KEY, READ_EVERY_MS, useCodeName } from './LatentHealthView.js';
+import { LatentCompare } from './latentCompare.js';
 import { LatentShapePlot } from './latentShape.js';
 import { wireMillis } from '@ores/wire-protocol/browser';
 
@@ -370,6 +371,7 @@ function ShapeTab({ object }: { readonly object: LatentObject }): ReactNode {
     return (
         <div className="space-y-6">
             <LatentShapePlot object={object} />
+            <LatentCompare object={object} />
             <Card title={t(`${FIELD}.values`)}>
                 {object.values.length === 0 ? (
                     <p className="text-sm text-ink-muted">{t(`${FIELD}.noValues`)}</p>

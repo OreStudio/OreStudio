@@ -41,10 +41,18 @@ namespace ores::trading::service {
  * The interface is a port because the caller decides how to ask: the service
  * process asks over the message bus, and a test hands in its own calendars.
  */
+/// The business days of one expression, and the codes of the calendars they
+/// were read from: those the expression names, and those a name of ORE in it
+/// stands for. In order and each once.
+struct read_calendar final {
+    ores::analytics::quant::domain::business_day_mask days;
+    std::vector<std::string> codes;
+};
+
 class business_day_port {
 public:
     /// The calendar of one expression, or the reason there is none.
-    using answer = std::expected<ores::analytics::quant::domain::business_day_mask, std::string>;
+    using answer = std::expected<read_calendar, std::string>;
 
     virtual ~business_day_port() = default;
 

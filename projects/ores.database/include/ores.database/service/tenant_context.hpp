@@ -24,6 +24,7 @@
 #include "ores.database/export.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <string>
+#include <vector>
 
 namespace ores::database::service {
 
@@ -107,6 +108,15 @@ public:
      * @throws std::runtime_error if tenant not found.
      */
     static std::string lookup_name(const context& ctx, const utility::uuid::tenant_id& tenant_id);
+
+    /**
+     * @brief The identifiers of the tenants that are active now, the system
+     * tenant among them.
+     *
+     * A service that holds rows of every tenant reaches them one tenant at a
+     * time, because row-level security shows a session its own tenant's rows.
+     */
+    static std::vector<std::string> active_tenant_ids(const context& ctx);
 
     /**
      * @brief Checks if a string is a valid UUID format.

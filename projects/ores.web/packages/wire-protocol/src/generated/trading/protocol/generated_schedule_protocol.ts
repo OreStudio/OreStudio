@@ -45,6 +45,7 @@ export interface GeneratedScheduleWrite {
     source_sequence_number: number;
     horizon_first: string;
     horizon_last: string;
+    calendar_codes: string;
     computed_at: string;
     is_stale: boolean;
 }

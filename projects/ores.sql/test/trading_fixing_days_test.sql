@@ -264,14 +264,14 @@ from generate_series(3, 5) as n;
 
 insert into ores_trading_generated_schedules_tbl (trade_id, owner_role,
     owner_number, generated_kind, tenant_id, version, source_schedule_role,
-    source_sequence_number, horizon_first, horizon_last, computed_at, is_stale,
+    source_sequence_number, horizon_first, horizon_last, calendar_codes, computed_at, is_stale,
     modified_by, performed_by, change_reason_code, change_commentary)
 values
     ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_dates',
-     ores_utility_system_tenant_id_fn(), 0, 'schedule', 1, date '2024-01-01', date '2060-12-31', now(),
+     ores_utility_system_tenant_id_fn(), 0, 'schedule', 1, date '2024-01-01', date '2060-12-31', 'TARGET', now(),
      false, current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
     ('00000000-0000-0000-0000-0000000f1004', 'swap', 1, 'fixing_dates',
-     ores_utility_system_tenant_id_fn(), 0, 'schedule', 1, date '2024-01-01', date '2060-12-31', now(),
+     ores_utility_system_tenant_id_fn(), 0, 'schedule', 1, date '2024-01-01', date '2060-12-31', 'TARGET', now(),
      true, current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
 
 -- The first day is one the series holds and the second is not. The stale

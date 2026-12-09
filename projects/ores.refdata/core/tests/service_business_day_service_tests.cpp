@@ -272,6 +272,23 @@ TEST_CASE("business_days_answers_a_name_of_a_joint_calendar_as_the_join", "[serv
     CHECK(answers[2].horizon_first == year{2026} / July / 1);
 }
 
+TEST_CASE("business_days_names_the_calendars_an_answer_was_read_from", "[service]") {
+    business_day_fixture f;
+    const std::vector<std::string> expressions{
+        "USD,EUR", "Europe", "Both,EUR", "NullCalendar", "NullCalendar,EUR", "Nowhere"};
+
+    const auto answers = f.service_with_names().business_days(expressions);
+
+    using codes = std::vector<std::string>;
+    CHECK(answers[0].calendar_codes == codes{"EUR", "USD"});
+    CHECK(answers[1].calendar_codes == codes{"EUR"});
+    CHECK(answers[2].calendar_codes == codes{"EUR", "USD"});
+    CHECK(answers[3].calendar_codes.empty());
+    CHECK(answers[4].calendar_codes == codes{"EUR"});
+    REQUIRE_FALSE(answers[5].resolved);
+    CHECK(answers[5].calendar_codes.empty());
+}
+
 TEST_CASE("business_days_reads_a_code_before_a_name_of_the_same_spelling", "[service]") {
     business_day_fixture f;
     const std::vector<std::string> expressions{"USD", "EUR"};

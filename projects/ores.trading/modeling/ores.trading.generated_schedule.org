@@ -161,6 +161,27 @@ Last day of the calendar horizon the engine read.
 std::chrono::year_month_day{std::chrono::year{2060}/12/31}
 #+end_src
 
+** calendar_codes
+:PROPERTIES:
+:type:        text
+:cpp_type:    std::string
+:nullable:    false
+:economic:    false
+:END:
+
+The codes of the calendars the engine read, joined by commas, in order and
+each once. A name of ORE in the stated schedule gives the codes it stands for.
+The fixing dates of a leg also hold the codes of its period dates, because
+they are derived from them. Empty when the dates were read from no calendar.
+
+A change to a materialised day of one of these calendars, inside the horizon,
+marks the schedule stale. Refdata announces the change, and the trading service
+marks the rows.
+
+#+begin_src cpp :name generator
+std::string{"TARGET"}
+#+end_src
+
 ** computed_at
 :PROPERTIES:
 :type:        timestamp with time zone
@@ -169,7 +190,9 @@ std::chrono::year_month_day{std::chrono::year{2060}/12/31}
 :economic:    false
 :END:
 
-When the engine computed the dates.
+When the engine computed the dates: the time the run began to read the
+calendars, so a calendar whose days changed after it may have been read
+before the change.
 
 #+begin_src cpp :name generator
 std::chrono::system_clock::now()
@@ -226,6 +249,12 @@ trigger checks it there.
 :tablename: ores_trading_generated_schedules_tbl
 :rls_tenant_isolation: true
 :END:
+
+** Indexes
+
+| name                                  | columns                 | unique | current_only | where_extra |
+|---------------------------------------+-------------------------+--------+--------------+-------------|
+| horizon_last                          | horizon_last            | false  | true         |             |
 
 ** Checks
 

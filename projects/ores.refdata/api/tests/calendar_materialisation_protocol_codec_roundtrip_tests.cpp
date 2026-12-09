@@ -50,3 +50,11 @@ TEST_CASE("ores::refdata::messaging::purge_calendar_date_copies_response",
     ores::testing::check_wire_roundtrip<
         ores::refdata::messaging::purge_calendar_date_copies_response>();
 }
+
+TEST_CASE("ores::refdata::messaging::calendar_days_change", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::refdata::messaging::calendar_days_change>();
+}
+
+TEST_CASE("ores::refdata::messaging::calendar_days_changed_event", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::refdata::messaging::calendar_days_changed_event>();
+}

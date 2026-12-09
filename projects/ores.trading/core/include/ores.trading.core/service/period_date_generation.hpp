@@ -48,6 +48,8 @@ struct generated_period_dates final {
     std::vector<std::size_t> source;
     /// For each schedule generated, the horizon of the calendar it read.
     std::vector<ores::analytics::quant::domain::date_horizon> horizon;
+    /// For each schedule generated, the codes of the calendars it read.
+    std::vector<std::vector<std::string>> calendar_codes;
     std::vector<std::chrono::sys_days> dates;
     std::unique_ptr<bool[]> regular;
     std::vector<std::size_t> ends;

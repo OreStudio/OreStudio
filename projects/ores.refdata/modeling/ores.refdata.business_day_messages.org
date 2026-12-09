@@ -91,6 +91,15 @@ Last day the words answer for.
 
 One bit per day of the horizon, sixty-four days to a word.
 
+*** calendar_codes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+The codes of the calendars whose days the words were read from, in order and
+each once. A name of ORE in the expression gives the codes it stands for, and
+the calendar that never closes gives none.
+
 ** get_business_days_request
 :PROPERTIES:
 :subject: refdata.v1.ops.get_business_days

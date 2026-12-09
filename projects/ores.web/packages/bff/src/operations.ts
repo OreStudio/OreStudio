@@ -34,6 +34,7 @@ import {
     readGridUsage,
     readTenantTypes,
     TEST_TENANT_TYPE,
+    logsHistogramViewSchema,
     logsViewSchema,
     serviceRosterRequestSchema,
     serviceRosterViewSchema,
@@ -299,6 +300,23 @@ const LOG_RANGE_SECONDS: Readonly<Record<LogRange, number>> = {
 };
 
 /**
+ * The bucket width each range is charted at, so a chart reads a few dozen bars
+ * rather than one per entry. Every width divides its range into twelve to
+ * twenty-four buckets.
+ */
+const LOG_RANGE_BUCKET_SECONDS: Readonly<Record<LogRange, number>> = {
+    '15m': 60,
+    '1h': 5 * 60,
+    '6h': 15 * 60,
+    '24h': 60 * 60,
+};
+
+/** The bucket width one logs range is charted at. */
+export function logBucketSeconds(range: LogRange): number {
+    return LOG_RANGE_BUCKET_SECONDS[range];
+}
+
+/**
  * The severity words the read matches, and the screen offers.
  *
  * They are the store's own words, lower case, as the telemetry sink writes
@@ -320,7 +338,7 @@ export function logWindow(
 }
 
 /**
- * The filters the logs read takes, combining with AND as the query does.
+ * The filters the logs reads take, combining with AND as the query does.
  *
  * The source accepts `server` alone. The store stamps every ingested entry
  * `source=server`, nothing publishes a client entry, and the journey says the
@@ -328,19 +346,81 @@ export function logWindow(
  * `client` value is therefore refused at this boundary rather than answered
  * with an empty page forever. A client publisher would widen this schema with
  * the screen's source list.
+ *
+ * A service arrives as the name the store stamps on an entry, repeated or
+ * comma-separated, because the screen asks for one or more of them at once.
  */
+const logsFilterShape = {
+    range: z.enum(LOG_RANGES),
+    level: z.enum(LOG_LEVELS).optional(),
+    source: z.literal('server').optional(),
+    service: z.union([z.string(), z.array(z.string())]).optional(),
+    component: z.string().min(1).optional(),
+    tag: z.string().min(1).optional(),
+    message: z.string().min(1).optional(),
+};
+
 const logsRequestSchema = z
     .object({
-        range: z.enum(LOG_RANGES),
-        level: z.enum(LOG_LEVELS).optional(),
-        source: z.literal('server').optional(),
-        component: z.string().min(1).optional(),
-        tag: z.string().min(1).optional(),
-        message: z.string().min(1).optional(),
+        ...logsFilterShape,
+        start: z.custom<WireTimestamp>(isWireTimestamp).optional(),
+        end: z.custom<WireTimestamp>(isWireTimestamp).optional(),
         offset: z.coerce.number().pipe(z.int().min(0)).default(0),
         limit: z.coerce.number().pipe(z.int().min(1).max(500)).default(100),
     })
-    .strict();
+    .strict()
+    .refine((value) => (value.start === undefined) === (value.end === undefined), {
+        message: 'A drilled window states both instants.',
+    });
+
+/** The filters the histogram read takes: the list's, without the page. */
+const logsHistogramQuerySchema = z.object(logsFilterShape).strict();
+
+/** The service names a read asked for, from a repeated or comma-separated parameter. */
+export function serviceNamesOf(service: string | readonly string[] | undefined): readonly string[] {
+    if (service === undefined) {
+        return [];
+    }
+    const parts = typeof service === 'string' ? [service] : service;
+    const names = [
+        ...new Set(
+            parts
+                .flatMap((part) => part.split(','))
+                .map((name) => name.trim())
+                .filter((name) => name !== ''),
+        ),
+    ];
+    if (names.length > 50) {
+        throw invalidRequest('A read filters by at most fifty services.');
+    }
+    if (names.some((name) => name.length > 255)) {
+        throw invalidRequest('A service name is at most 255 characters.');
+    }
+    return names;
+}
+
+/**
+ * The window a logs read covers: the two instants the person drilled into, or
+ * the range preset's window when they have not drilled.
+ *
+ * A drilled window is bounded by the widest preset, so a click on the chart
+ * narrows the read and never widens it past what the screen offers.
+ */
+export function logsWindow(
+    range: LogRange,
+    now: number,
+    drill: { readonly start: WireTimestamp; readonly end: WireTimestamp } | undefined,
+): { readonly start: WireTimestamp; readonly end: WireTimestamp } {
+    if (drill === undefined) {
+        return logWindow(range, now);
+    }
+    const length =
+        fromWireTimestamp(drill.end).getTime() - fromWireTimestamp(drill.start).getTime();
+    if (length <= 0 || length > LOG_RANGE_SECONDS['24h'] * 1000) {
+        throw invalidRequest('A drilled window ends after it starts, within a day.');
+    }
+    return drill;
+}
 
 /**
  * The operations routes: what the installation is doing, as the screens read
@@ -646,14 +726,31 @@ export function registerOperationsRoutes(
                 'The logs read takes a range, the filters the journey names, and a page.',
             );
         }
-        const { range, level, source, component, tag, message, offset, limit } = parsed.data;
+        const {
+            range,
+            level,
+            source,
+            service,
+            start,
+            end,
+            component,
+            tag,
+            message,
+            offset,
+            limit,
+        } = parsed.data;
         const now = Date.now();
-        const window = logWindow(range, now);
+        const window = logsWindow(
+            range,
+            now,
+            start !== undefined && end !== undefined ? { start, end } : undefined,
+        );
         const page = await session.client.listLogs({
             startTime: window.start,
             endTime: window.end,
             level: level ?? null,
             source: source ?? null,
+            sourceNames: serviceNamesOf(service),
             component: component ?? null,
             tag: tag ?? null,
             messageContains: message ?? null,
@@ -666,6 +763,51 @@ export function registerOperationsRoutes(
             total: page.totalCount,
             limit,
             offset,
+        });
+    });
+
+    /**
+     * The same filter as the log list, counted per time bucket and level.
+     *
+     * The count happens in the telemetry service, so the screen draws the whole
+     * range without pulling a row and without reading the pages the person has
+     * not opened. The bucket width is the screen's, chosen so the range lands
+     * between twelve and twenty-four bars, and the window is the range preset's:
+     * a chart keeps the range while the table drills into a bucket of it.
+     */
+    server.get('/api/operations/logs/histogram', async (request) => {
+        const session = requireSession(request);
+        await requireDeploymentRead(session, 'The telemetry logs of a deployment');
+        const parsed = logsHistogramQuerySchema.safeParse(request.query ?? {});
+        if (!parsed.success) {
+            throw invalidRequest(
+                'The histogram read takes a range and the filters the journey names.',
+            );
+        }
+        const { range, level, source, service, component, tag, message } = parsed.data;
+        const now = Date.now();
+        const window = logWindow(range, now);
+        const histogram = await session.client.logHistogram({
+            startTime: window.start,
+            endTime: window.end,
+            bucketSeconds: logBucketSeconds(range),
+            source: source ?? null,
+            sourceNames: serviceNamesOf(service),
+            level: level ?? null,
+            component: component ?? null,
+            tag: tag ?? null,
+            messageContains: message ?? null,
+        });
+        return logsHistogramViewSchema.parse({
+            read_at: toWireTimestamp(new Date(now)),
+            start_time: histogram.startTime,
+            bucket_seconds: histogram.bucketSeconds,
+            bucket_count: histogram.bucketCount,
+            error_count: histogram.errorCount,
+            warn_count: histogram.warnCount,
+            info_count: histogram.infoCount,
+            debug_count: histogram.debugCount,
+            other_count: histogram.otherCount,
         });
     });
 }

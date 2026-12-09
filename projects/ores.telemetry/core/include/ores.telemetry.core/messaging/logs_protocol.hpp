@@ -115,9 +115,9 @@ struct telemetry_query {
      */
     std::optional<ores::telemetry::domain::telemetry_source> source;
     /**
-     * @brief Filter by source application name.
+     * @brief Filter by one or more source application names. Empty means no filter.
      */
-    std::optional<std::string> source_name;
+    std::vector<std::string> source_names;
     /**
      * @brief Filter by session identifier.
      */
@@ -203,6 +203,95 @@ struct get_telemetry_logs_response {
 
     friend bool operator==(const get_telemetry_logs_response&,
                            const get_telemetry_logs_response&) = default;
+};
+
+/**
+ * @brief Asks for the entries a filter selects, counted per time bucket and level.
+ *
+ * The read serves the whole installation and needs the permission that
+ * logs.list needs. The query's limit and offset are ignored: the reply states
+ * every bucket of the range. The range widens to whole buckets counted from the
+ * Unix epoch, so two reads of the same bucket width share an axis. A range that
+ * needs more than 5000 buckets is refused, so the caller widens the bucket and
+ * never pulls raw rows.
+ */
+struct get_telemetry_logs_histogram_request {
+    using response_type = struct get_telemetry_logs_histogram_response;
+    static constexpr std::string_view nats_subject = "telemetry.v1.logs.histogram";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The time range and filters the read applies.
+     */
+    telemetry_query query;
+    /**
+     * @brief Width of a bucket in seconds.
+     */
+    int bucket_seconds = 60;
+
+    friend bool operator==(const get_telemetry_logs_histogram_request&,
+                           const get_telemetry_logs_histogram_request&) = default;
+};
+
+/**
+ * @brief The entries of the range, counted per bucket and level.
+ *
+ * Bucket i starts at start_time plus i times bucket_seconds, so the axis is
+ * implicit and every column has bucket_count entries. Every bucket is a
+ * measurement, including one that holds no entry, so no column marks a gap.
+ * The levels are the four the store names, and other_count holds every other
+ * word, such as trace. The columns of a bucket add up to its entries, which is
+ * the height a chart scales.
+ */
+struct get_telemetry_logs_histogram_response {
+    /**
+     * @brief Whether the histogram was read.
+     */
+    bool success = false;
+    /**
+     * @brief Why it was not, when it was not.
+     */
+    std::string message;
+    /**
+     * @brief ISO-8601 start of the first bucket.
+     */
+    std::chrono::system_clock::time_point start_time;
+    /**
+     * @brief Width of a bucket in seconds.
+     */
+    int bucket_seconds = 0;
+    /**
+     * @brief Number of buckets, and the length of every column.
+     */
+    int bucket_count = 0;
+    /**
+     * @brief Entries at level error, per bucket.
+     */
+    std::vector<int> error_count;
+    /**
+     * @brief Entries at level warn, per bucket.
+     */
+    std::vector<int> warn_count;
+    /**
+     * @brief Entries at level info, per bucket.
+     */
+    std::vector<int> info_count;
+    /**
+     * @brief Entries at level debug, per bucket.
+     */
+    std::vector<int> debug_count;
+    /**
+     * @brief Entries at every other level, such as trace, per bucket.
+     */
+    std::vector<int> other_count;
+
+    friend bool operator==(const get_telemetry_logs_histogram_response&,
+                           const get_telemetry_logs_histogram_response&) = default;
 };
 
 /**
@@ -298,7 +387,7 @@ struct publish_log_entries_request {
         ::ores::utility::codec::field{"start_time", &telemetry_query::start_time},
         ::ores::utility::codec::field{"end_time", &telemetry_query::end_time},
         ::ores::utility::codec::field{"source", &telemetry_query::source},
-        ::ores::utility::codec::field{"source_name", &telemetry_query::source_name},
+        ::ores::utility::codec::field{"source_names", &telemetry_query::source_names},
         ::ores::utility::codec::field{"session_id", &telemetry_query::session_id},
         ::ores::utility::codec::field{"account_id", &telemetry_query::account_id},
         ::ores::utility::codec::field{"level", &telemetry_query::level},
@@ -339,6 +428,54 @@ struct publish_log_entries_request {
         ::ores::utility::codec::field{"message", &get_telemetry_logs_response::message},
         ::ores::utility::codec::field{"entries", &get_telemetry_logs_response::entries},
         ::ores::utility::codec::field{"total_count", &get_telemetry_logs_response::total_count},
+    };
+}
+
+/**
+ * @brief The members of get_telemetry_logs_histogram_request, named as the wire names them and in
+ * the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_telemetry_logs_histogram_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"query", &get_telemetry_logs_histogram_request::query},
+        ::ores::utility::codec::field{"bucket_seconds",
+                                      &get_telemetry_logs_histogram_request::bucket_seconds},
+    };
+}
+
+/**
+ * @brief The members of get_telemetry_logs_histogram_response, named as the wire names them and in
+ * the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<get_telemetry_logs_histogram_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_telemetry_logs_histogram_response::success},
+        ::ores::utility::codec::field{"message", &get_telemetry_logs_histogram_response::message},
+        ::ores::utility::codec::field{"start_time",
+                                      &get_telemetry_logs_histogram_response::start_time},
+        ::ores::utility::codec::field{"bucket_seconds",
+                                      &get_telemetry_logs_histogram_response::bucket_seconds},
+        ::ores::utility::codec::field{"bucket_count",
+                                      &get_telemetry_logs_histogram_response::bucket_count},
+        ::ores::utility::codec::field{"error_count",
+                                      &get_telemetry_logs_histogram_response::error_count},
+        ::ores::utility::codec::field{"warn_count",
+                                      &get_telemetry_logs_histogram_response::warn_count},
+        ::ores::utility::codec::field{"info_count",
+                                      &get_telemetry_logs_histogram_response::info_count},
+        ::ores::utility::codec::field{"debug_count",
+                                      &get_telemetry_logs_histogram_response::debug_count},
+        ::ores::utility::codec::field{"other_count",
+                                      &get_telemetry_logs_histogram_response::other_count},
     };
 }
 
@@ -420,6 +557,34 @@ struct ORES_TELEMETRY_CORE_EXPORT
     static std::string
     write_msgpack(const ores::telemetry::messaging::get_telemetry_logs_response& v);
     static ores::telemetry::messaging::get_telemetry_logs_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::telemetry::messaging::get_telemetry_logs_histogram_request& v);
+    static ores::telemetry::messaging::get_telemetry_logs_histogram_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_telemetry_logs_histogram_request& v);
+    static ores::telemetry::messaging::get_telemetry_logs_histogram_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TELEMETRY_CORE_EXPORT
+    wire_traits<ores::telemetry::messaging::get_telemetry_logs_histogram_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::telemetry::messaging::get_telemetry_logs_histogram_response& v);
+    static ores::telemetry::messaging::get_telemetry_logs_histogram_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::telemetry::messaging::get_telemetry_logs_histogram_response& v);
+    static ores::telemetry::messaging::get_telemetry_logs_histogram_response
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

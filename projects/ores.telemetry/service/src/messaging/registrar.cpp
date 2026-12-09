@@ -39,6 +39,14 @@ registrar::register_handlers(ores::nats::service::client& nats,
                                             h.logs_list(std::move(msg));
                                         }));
 
+    subs.push_back(
+        nats.queue_subscribe(std::string(get_telemetry_logs_histogram_request::nats_subject),
+                             queue,
+                             [&nats, ctx, verifier](ores::nats::message msg) mutable {
+                                 telemetry_handler h(nats, ctx, verifier);
+                                 h.logs_histogram(std::move(msg));
+                             }));
+
     subs.push_back(nats.queue_subscribe(std::string(get_nats_server_samples_request::nats_subject),
                                         queue,
                                         [&nats, ctx, verifier](ores::nats::message msg) mutable {

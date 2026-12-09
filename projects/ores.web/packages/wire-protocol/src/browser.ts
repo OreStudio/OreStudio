@@ -359,10 +359,11 @@ export { busViewSchema } from './operations.js';
 export type { BusView } from './operations.js';
 
 // The telemetry logs the operations screen reads, as the BFF serves them: one
-// page of entries, the total the filter matches, and the limit and offset that
-// produced the page.
-export { logsViewSchema } from './operations.js';
-export type { LogsView } from './operations.js';
+// page of entries, the total the filter matches, the limit and offset that
+// produced the page, and the histogram that counts the same filter per bucket
+// and level.
+export { logsHistogramViewSchema, logsViewSchema } from './operations.js';
+export type { LogsHistogramView, LogsView } from './operations.js';
 
 // The login record a credentials screen reads. It carries no credential
 // column, so nothing secret travels with it.

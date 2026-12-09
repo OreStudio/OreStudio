@@ -46,6 +46,18 @@ TEST_CASE("ores::telemetry::messaging::get_telemetry_logs_response",
     ores::testing::check_wire_roundtrip<ores::telemetry::messaging::get_telemetry_logs_response>();
 }
 
+TEST_CASE("ores::telemetry::messaging::get_telemetry_logs_histogram_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::telemetry::messaging::get_telemetry_logs_histogram_request>();
+}
+
+TEST_CASE("ores::telemetry::messaging::get_telemetry_logs_histogram_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::telemetry::messaging::get_telemetry_logs_histogram_response>();
+}
+
 TEST_CASE("ores::telemetry::messaging::publish_log_entry_item", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::telemetry::messaging::publish_log_entry_item>();
 }

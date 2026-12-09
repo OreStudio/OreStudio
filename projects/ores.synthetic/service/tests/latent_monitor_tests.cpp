@@ -70,12 +70,10 @@ TEST_CASE("the monitor answers the last sample of each object with its checks",
     CHECK(readings[0].sample.object == "eurusd");
     CHECK(readings[0].sample.values.front().value == 1.17);
     CHECK(readings[0].checks.size() == 3);
-    CHECK(readings[0].changes.empty());
     CHECK(readings[1].sample.object == "gbpusd");
 }
 
-TEST_CASE("an object that stops stating samples reads as stale, and the change is kept",
-          latent_monitor_tags) {
+TEST_CASE("an object that stops stating samples reads as stale", latent_monitor_tags) {
     latent_monitor monitor;
     monitor.observe(spot_sample(1.16, 0s));
 
@@ -85,30 +83,6 @@ TEST_CASE("an object that stops stating samples reads as stale, and the change i
         std::ranges::find(readings[0].checks, "inputs", &ores::synthetic::feed::latent_check::code);
     REQUIRE(inputs != readings[0].checks.end());
     CHECK(inputs->grade == ores::synthetic::feed::latent_grade::amber);
-    REQUIRE(readings[0].changes.size() == 1);
-    CHECK(readings[0].changes.front().check.code == "inputs");
-    CHECK(readings[0].changes.front().at == latent_start + 300s);
-}
-
-TEST_CASE("a check that turns and turns back leaves both changes, the oldest first",
-          latent_monitor_tags) {
-    latent_monitor monitor;
-    monitor.observe(spot_sample(1.16, 0s));
-    monitor.observe(spot_sample(-1.0, 10s));
-    monitor.observe(spot_sample(1.16, 20s));
-
-    const auto readings = monitor.readings(latent_start + 21s);
-    REQUIRE(readings.size() == 1);
-    const auto& changes = readings[0].changes;
-    REQUIRE(changes.size() == 2);
-    CHECK(changes[0].check.code == "range");
-    CHECK(changes[0].check.grade == ores::synthetic::feed::latent_grade::red);
-    CHECK(changes[0].from == ores::synthetic::feed::latent_grade::green);
-    CHECK(changes[0].at == latent_start + 10s);
-    CHECK(changes[1].check.grade == ores::synthetic::feed::latent_grade::green);
-    CHECK(changes[1].from == ores::synthetic::feed::latent_grade::red);
-    CHECK(readings[0].since == latent_start);
-    CHECK(changes[1].at == latent_start + 20s);
 }
 
 TEST_CASE("an object that did not move over its samples states it", latent_monitor_tags) {
@@ -123,8 +97,7 @@ TEST_CASE("an object that did not move over its samples states it", latent_monit
     CHECK(motion->grade == ores::synthetic::feed::latent_grade::amber);
 }
 
-TEST_CASE("a change older than an hour and an object silent for an hour are forgotten",
-          latent_monitor_tags) {
+TEST_CASE("an object silent for an hour is forgotten", latent_monitor_tags) {
     latent_monitor monitor;
     monitor.observe(spot_sample(-1.0, 0s));
     monitor.observe(spot_sample(1.16, 10s));
@@ -134,7 +107,6 @@ TEST_CASE("a change older than an hour and an object silent for an hour are forg
     const auto readings = monitor.readings(latent_start + 3701s);
     REQUIRE(readings.size() == 1);
     CHECK(readings[0].sample.object == "eurusd");
-    CHECK(readings[0].changes.empty());
 }
 
 TEST_CASE("an object that still runs is not forgotten, however long it states nothing",
@@ -182,11 +154,12 @@ TEST_CASE("an object with a longer limit of silence is kept for twice that limit
     CHECK(monitor.readings(latent_start + 4h + 1s).empty());
 }
 
-TEST_CASE("the wire states each object with its state, its health and its checks",
+TEST_CASE("the wire states each object from its record, and what is live from the watch",
           latent_monitor_tags) {
+    using ores::synthetic::feed::latent_grade;
+    using ores::synthetic::service::latent_record;
     latent_monitor monitor;
     monitor.observe(spot_sample(1.16, 0s));
-    monitor.observe(spot_sample(-1.0, 0s, "gbpusd"));
     monitor.observe({.object = "derived",
                      .kind = "derived_fx_vol",
                      .at = latent_start,
@@ -194,8 +167,29 @@ TEST_CASE("the wire states each object with its state, its health and its checks
                      .stale_after_seconds = 7200.0});
     const auto now = latent_start + 5s;
     const auto readings = monitor.readings(now);
+    const std::vector<latent_record> records{
+        {.name = "derived",
+         .kind = "derived_fx_vol",
+         .graded_at = now,
+         .checks = {{.code = "inputs", .grade = latent_grade::amber, .reason = "EUR/TRY"}}},
+        {.name = "eurusd",
+         .kind = "fx_spot",
+         .graded_at = now,
+         .checks = {{.code = "inputs"}, {.code = "range"}},
+         .observed_at = latent_start,
+         .values = {{.label = "spot", .value = 1.16}}},
+        {.name = "gbpusd",
+         .kind = "fx_spot",
+         .graded_at = now,
+         .checks = {{.code = "inputs"},
+                    {.code = "range", .grade = latent_grade::red, .where = {"spot"}}},
+         .changes = {{.at = latent_start,
+                      .check = {.code = "range", .grade = latent_grade::red},
+                      .from = latent_grade::green}},
+         .observed_at = latent_start,
+         .values = {{.label = "spot", .value = -1.0}}}};
 
-    const auto objects = latent_objects_of(readings, {"eurusd"}, "", now);
+    const auto objects = latent_objects_of(records, readings, {"eurusd"}, "", now);
     REQUIRE(objects.size() == 3);
     CHECK(objects[0].name == "derived");
     CHECK(objects[0].state == "running");
@@ -208,19 +202,52 @@ TEST_CASE("the wire states each object with its state, its health and its checks
     CHECK(objects[1].watched_since == latent_start);
     REQUIRE(objects[1].values.size() == 1);
     CHECK(objects[1].values.front().value == 1.16);
+    CHECK(objects[2].name == "gbpusd");
     CHECK(objects[2].state == "stopped");
     CHECK(objects[2].health == "red");
+    CHECK(objects[2].watched_since == now);
     REQUIRE(objects[2].changes.size() == 1);
     CHECK(objects[2].changes.front().code == "range");
     CHECK(objects[2].changes.front().from == "green");
     CHECK(objects[2].changes.front().grade == "red");
-    const auto range = std::ranges::find(
-        objects[2].checks, "range", &ores::synthetic::messaging::latent_check_state::code);
-    REQUIRE(range != objects[2].checks.end());
-    CHECK(range->where == std::vector<std::string>{"spot"});
+    REQUIRE(objects[2].checks.size() == 2);
+    CHECK(objects[2].checks[1].where == std::vector<std::string>{"spot"});
 
-    const auto spots = latent_objects_of(readings, {"eurusd"}, "fx_spot", now);
+    const auto spots = latent_objects_of(records, readings, {"eurusd"}, "fx_spot", now);
     CHECK(spots.size() == 2);
+}
+
+TEST_CASE("an object whose inputs are red states no values", latent_monitor_tags) {
+    using ores::synthetic::feed::latent_grade;
+    using ores::synthetic::service::latent_record;
+    const auto now = latent_start + 5s;
+    const std::vector<latent_record> records{
+        {.name = "eurusd",
+         .kind = "fx_spot",
+         .graded_at = now,
+         .checks = {{.code = "inputs", .grade = latent_grade::red, .reason = "No fixing."}},
+         .observed_at = latent_start,
+         .values = {{.label = "spot", .value = 1.16}}}};
+
+    const auto objects = latent_objects_of(records, {}, {"eurusd"}, "", now);
+    REQUIRE(objects.size() == 1);
+    CHECK(objects[0].health == "red");
+    CHECK(objects[0].values.empty());
+}
+
+TEST_CASE("an object the watch grades and the record lacks is a gap of the record",
+          latent_monitor_tags) {
+    latent_monitor monitor;
+    monitor.observe(spot_sample(1.16, 0s));
+    const auto now = latent_start + 5s;
+    const auto readings = monitor.readings(now);
+
+    const auto objects = latent_objects_of({}, readings, {"eurusd"}, "", now);
+    REQUIRE(objects.size() == 1);
+    CHECK(objects[0].state == "running");
+    CHECK(objects[0].health == "none");
+    CHECK(objects[0].reason.find("record of the last minute holds none") != std::string::npos);
+    CHECK(objects[0].checks.empty());
 }
 
 TEST_CASE("a node of the graph that holds no sample is an object that says why",
@@ -245,7 +272,9 @@ TEST_CASE("a node of the graph that holds no sample is an object that says why",
         {.name = "unused", .kind = "fx_spot", .state = "running"},
     };
 
-    const auto objects = latent_objects_of(readings, {"eurusd", "gbpusd"}, "", now, nodes);
+    const std::vector<ores::synthetic::service::latent_record> records{
+        {.name = "eurusd", .kind = "fx_spot", .graded_at = now, .checks = {{.code = "inputs"}}}};
+    const auto objects = latent_objects_of(records, readings, {"eurusd", "gbpusd"}, "", now, nodes);
     REQUIRE(objects.size() == 5);
     CHECK(objects[0].name == "audusd.surface");
     CHECK(objects[0].state == "stopped");
@@ -267,6 +296,6 @@ TEST_CASE("a node of the graph that holds no sample is an object that says why",
     CHECK(objects[4].reason.find("does not run it") != std::string::npos);
 
     const auto surfaces =
-        latent_objects_of(readings, {"eurusd", "gbpusd"}, "fx_vol_surface", now, nodes);
+        latent_objects_of(records, readings, {"eurusd", "gbpusd"}, "fx_vol_surface", now, nodes);
     CHECK(surfaces.size() == 2);
 }

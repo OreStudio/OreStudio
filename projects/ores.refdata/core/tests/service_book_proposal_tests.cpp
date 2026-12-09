@@ -363,6 +363,33 @@ TEST_CASE("an_apply_writes_every_line_once_and_marks_each_applied", "[book_propo
     CHECK(books.get_book(line.entity_id)->version == written->version);
 }
 
+TEST_CASE("an_apply_keeps_the_product_type_restriction_of_a_book_it_changes", "[book_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    book_proposal_service svc(w.ctx);
+    auto created = new_book_line(h, w);
+    created.restricts_product_types = true;
+    const auto live = make_live(w, created);
+    REQUIRE(live.restricts_product_types);
+    auto edit = edit_line(live, created);
+    edit.book_status = live.book_status == "Active" ? "Frozen" : "Active";
+
+    const auto preview = svc.preview({edit});
+    REQUIRE(preview.lines.size() == 1);
+    CHECK(preview.lines[0].columns == std::vector<std::string>{"book_status"});
+
+    const auto proposal = svc.raise({edit}, "Change the status");
+    REQUIRE(proposal.request);
+    approve_every_part(w, h, *proposal.request);
+    REQUIRE(svc.apply(boost::uuids::to_string(proposal.request->id)).applied);
+
+    ores::refdata::service::book_service books(w.ctx);
+    const auto written = books.get_book(live.id);
+    REQUIRE(written.has_value());
+    CHECK(written->book_status == edit.book_status);
+    CHECK(written->restricts_product_types);
+}
+
 TEST_CASE("a_refused_line_rolls_the_whole_apply_back_and_fails_the_request", "[book_proposal]") {
     ores::testing::scoped_database_helper h;
     const auto w = seed_world(h);

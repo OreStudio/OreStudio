@@ -64,6 +64,8 @@ function AppliedRequest({
         queryFn: () => api.request(requestId),
         // A person who may not open the request is refused once, and the row keeps its link.
         retry: false,
+        // The row exists because the request was decided, so a copy read while it waited is out of date.
+        refetchOnMount: 'always',
     });
     const view = request.data ?? null;
     const deciders = view === null ? [] : decidersOf(view);

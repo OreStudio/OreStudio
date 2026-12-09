@@ -38,6 +38,11 @@ Swaption quotes move with the generated rates and reach tenants as vendor views,
 - Each generated currency has a latent swaption surface built by the pattern, struck against the generated curves.
 - Contributors observe it with noise of their own, and a party's adapters receive their quotes.
 - A party calibrates and publishes a swaption surface from vendor quotes, and the Headline Position prices its swaptions from it.
+- The surface steps on the common tick pipeline, with the arrival laws the other feeds take.
+- The latent series is stored under the system provider latent, the clean contributor demo records it as market ticks for the tests, and no tenant reads it.
+- The quotes travel as swaption series under each contributor's own ids, mapped to the oresmd items their keys name, as the FX surfaces' ids are mapped.
+- The derived source stays a second source a party may calibrate from.
+- The Simulated market screens and the health of the latent market show the surface as they show an FX surface.
 
 * Plan
 

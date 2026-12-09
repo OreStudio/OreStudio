@@ -28,7 +28,7 @@ adds.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | ABANDONED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -94,3 +94,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Abandoned. The cube is folded into [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]], in [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]]. That task keeps this one's acceptance, except that the cube starts from the generated curve's physical law and not from the derived volatility, as the foundations investigation concluded.

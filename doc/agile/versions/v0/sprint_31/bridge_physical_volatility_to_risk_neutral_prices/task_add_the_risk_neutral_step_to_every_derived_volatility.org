@@ -5,7 +5,7 @@
 #+description: The derivation measures a volatility and projects it, and stops there: no asset class carries the change of measure that turns a physical forecast into an implied level. This adds one step, one parameter per class, to the engine every class already shares.
 #+type: task
 #+level: s1
-#+filetags: :derive_volatility_from_a_history:inbox:product_backlog:volatility:risk_premium:
+#+filetags: :bridge_physical_volatility_to_risk_neutral_prices:inbox:product_backlog:volatility:risk_premium:
 #+owner: marco
 #+branch:
 #+pr:
@@ -14,7 +14,7 @@
 #+created: 2026-12-03
 #+updated: 2026-12-03
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -38,7 +38,7 @@ where a page discusses both.
 | Field        | Value |
 |--------------+-------|
 | State        | BACKLOG |
-| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Parent story | [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]] |
 | Now          | Not yet started. |
 | Waiting on   | Nothing. The engine is shared and the swaption work names where it will be needed. |
 | Next         | Choose the change of measure, then add it to the engine behind a parameter that defaults to the physical forecast. |

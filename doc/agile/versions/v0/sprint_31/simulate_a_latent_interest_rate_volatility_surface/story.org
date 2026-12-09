@@ -21,11 +21,11 @@ The simulated market publishes interest rate volatility as it publishes FX volat
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | ABANDONED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Not yet started.                       |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Nothing. Folded into the foundations story. |
 | Last touched  | 2026-12-08                               |
 
 * Acceptance
@@ -43,6 +43,8 @@ The simulated market publishes interest rate volatility as it publishes FX volat
 |      |       |       |     |             |
 
 * Decisions
+
+Abandoned. Its goal is the task [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]] in [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]], which keeps this story's acceptance under the latent surface pattern every asset class follows.
 
 * Out of scope
 

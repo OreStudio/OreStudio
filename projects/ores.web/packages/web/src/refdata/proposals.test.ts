@@ -65,10 +65,10 @@ function answer(over: Partial<Awaited<ReturnType<typeof api.raiseBookChanges>>>)
 }
 
 function store(): {
-    readonly outcomes: ProposalOutcome[];
+    readonly outcomes: (ProposalOutcome | null)[];
     readonly it: ReturnType<typeof proposalStore>;
 } {
-    const outcomes: ProposalOutcome[] = [];
+    const outcomes: (ProposalOutcome | null)[] = [];
     const t = (key: string, values?: Readonly<Record<string, string>>): string =>
         `${key} ${values?.['name'] ?? ''}`.trim();
     return { outcomes, it: proposalStore(t, (outcome) => outcomes.push(outcome)) };
@@ -124,7 +124,7 @@ describe('a write to a book', () => {
             'refdata.proposals.reason.change.book Cable Options',
         );
         expect(direct).not.toHaveBeenCalled();
-        expect(outcomes).toEqual([{ kind: 'raised', requestId: 'r-1' }]);
+        expect(outcomes).toEqual([null, { kind: 'raised', requestId: 'r-1' }]);
     });
 
     it('gives the commentary as the reason when the person wrote one', async () => {
@@ -141,6 +141,54 @@ describe('a write to a book', () => {
         });
 
         expect(raise.mock.calls[0]?.[0].reason).toBe('The desk closed');
+    });
+
+    it('refuses a reason longer than a request takes, and raises nothing', async () => {
+        const raise = vi.spyOn(api, 'raiseBookChanges');
+        const { it: proposals } = store();
+
+        await expect(
+            proposals.save('books', {
+                write: BOOK,
+                version: 5,
+                reasonCode: 'common.rectification',
+                commentary: 'x'.repeat(501),
+            }),
+        ).rejects.toThrow('refdata.proposals.reasonTooLong');
+        expect(raise).not.toHaveBeenCalled();
+    });
+
+    it('takes back what the screen said of the last change when a new one starts', async () => {
+        vi.spyOn(api, 'raiseBookChanges')
+            .mockResolvedValueOnce(answer({ requestId: 'r-1', partCodes: ['operations'] }))
+            .mockRejectedValueOnce(new Error('The server is away.'));
+        const { it: proposals, outcomes } = store();
+
+        await proposals.save('books', { write: BOOK, version: 5, ...INTENT });
+        await expect(
+            proposals.save('books', { write: BOOK, version: 5, ...INTENT }),
+        ).rejects.toThrow('The server is away.');
+
+        expect(outcomes.at(-1)).toBeNull();
+    });
+
+    it('proposes a revert as it proposes an edit: the older values against the version read', async () => {
+        const raise = vi
+            .spyOn(api, 'raiseBookChanges')
+            .mockResolvedValue(answer({ requestId: 'r-3', partCodes: ['operations'] }));
+        const { it: proposals } = store();
+
+        await proposals.save('books', {
+            write: { ...BOOK, book_status: 'Frozen' },
+            version: 9,
+            reasonCode: 'common.rectification',
+            commentary: 'Reverted to version 3',
+        });
+
+        expect(raise.mock.calls[0]?.[0]).toMatchObject({
+            reason: 'Reverted to version 3',
+            lines: [{ operation: 'put', baseVersion: 9, bookStatus: 'Frozen' }],
+        });
     });
 
     it('is written at once when the policy names no part for it', async () => {
@@ -160,7 +208,16 @@ describe('a write to a book', () => {
 
         expect(direct).toHaveBeenCalledOnce();
         expect(direct.mock.calls[0]?.[1]).toBe(5);
-        expect(outcomes).toEqual([{ kind: 'written' }]);
+        // The direct write carries every column of the line, so none is dropped.
+        const columns = Object.keys(bookLineOf('put', BOOK, 5)).filter(
+            (key) => key !== 'operation' && key !== 'baseVersion',
+        );
+        expect(Object.keys(direct.mock.calls[0]?.[0] ?? {})).toHaveLength(columns.length);
+        expect(direct.mock.calls[0]?.[0]).toMatchObject({
+            id: 'b-1',
+            restricts_product_types: true,
+        });
+        expect(outcomes).toEqual([null, { kind: 'written' }]);
     });
 
     it('fails with the reason of the line the server refused, and writes nothing', async () => {
@@ -186,7 +243,7 @@ describe('a write to a book', () => {
             proposals.save('books', { write: BOOK, version: 5, ...INTENT }),
         ).rejects.toThrow('The portfolio is not there.');
         expect(direct).not.toHaveBeenCalled();
-        expect(outcomes).toEqual([]);
+        expect(outcomes).toEqual([null]);
     });
 });
 
@@ -212,7 +269,7 @@ describe('a removal of a portfolio', () => {
         expect(raise.mock.calls[0]?.[0].reason).toBe(
             'refdata.proposals.reason.remove.portfolio Rates',
         );
-        expect(outcomes).toEqual([{ kind: 'raised', requestId: 'r-2' }]);
+        expect(outcomes).toEqual([null, { kind: 'raised', requestId: 'r-2' }]);
     });
 
     it('is never written direct, even when the server names no part', async () => {

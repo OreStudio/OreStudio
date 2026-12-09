@@ -62,6 +62,8 @@ function AppliedRequest({
     const request = useQuery({
         queryKey: ['request', requestId],
         queryFn: () => api.request(requestId),
+        // A person who may not open the request is refused once, and the row keeps its link.
+        retry: false,
     });
     const view = request.data ?? null;
     const deciders = view === null ? [] : decidersOf(view);

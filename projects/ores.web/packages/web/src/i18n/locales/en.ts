@@ -5042,6 +5042,8 @@ export const en: SourceCatalogue = {
             note: 'A change that needs approval is raised as a request, and nothing changes until another person approves it. A change that needs none is written at once.',
             written: 'The change needed no approval and is written.',
             nothingRaised: 'The server raised no request and gave no reason.',
+            reasonTooLong:
+                'The commentary is the reason of the request, and a reason takes 500 characters. Make it shorter.',
             raised: 'Your proposal is raised. The record changes when the request is approved.',
             follow: 'Follow the request',
             historyBy: 'Proposed by {proposer}, approved by {decider}',

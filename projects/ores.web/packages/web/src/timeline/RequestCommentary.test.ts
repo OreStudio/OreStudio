@@ -19,6 +19,9 @@
  *
  */
 
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { appliedRequestOf, decidersOf } from './RequestCommentary.js';
 
@@ -42,6 +45,23 @@ describe('the request a commentary names', () => {
         expect(appliedRequestOf('Corrected the cost centre')).toBeNull();
         expect(appliedRequestOf(`Bumped by child book: Approval request ${ID}`)).toBeNull();
     });
+});
+
+describe('the sentence the server writes when it applies a request', () => {
+    const SERVICE = resolve(
+        dirname(fileURLToPath(import.meta.url)),
+        '../../../../../ores.refdata/service/src/service',
+    );
+
+    it.each(['book_proposal.cpp', 'portfolio_proposal.cpp', 'counterparty_proposal.cpp'])(
+        'is the one the history reads, in %s',
+        (file) => {
+            const source = readFileSync(resolve(SERVICE, file), 'utf8');
+
+            expect(source).toContain('"Approval request " + request_id');
+            expect(source).toMatch(/row\.change_commentary\.empty\(\) \? "" : ": " \+/);
+        },
+    );
 });
 
 describe('the people who approved a request', () => {

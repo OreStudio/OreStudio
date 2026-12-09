@@ -140,7 +140,9 @@ export type ProposalOutcome =
  * Whether the server raised nothing because the lines need no request. The
  * policy names no part for a change to a column it does not guard, and such a
  * change is a direct write. A refused line is not this case: its reason is the
- * error the dialog shows, because the maker has something to correct.
+ * error the dialog shows, because the maker has something to correct. The
+ * direct write is a second call, and the server gates it again, so a policy
+ * that changed between the two calls refuses the write and nothing is lost.
  */
 function needsNoRequest(raised: BookRaise): boolean {
     if (raised.requestId !== null) return false;
@@ -153,13 +155,17 @@ function needsNoRequest(raised: BookRaise): boolean {
     return true;
 }
 
-function written(outcome: { readonly success: boolean; code: string; message: string }): void {
+function written(outcome: {
+    readonly success: boolean;
+    readonly code: string;
+    readonly message: string;
+}): void {
     if (!outcome.success) {
         throw new Error(outcome.message === '' ? outcome.code : outcome.message);
     }
 }
 
-/** The longest reason a request takes. A commentary may be longer, so it is cut. */
+/** The longest reason a request takes. A longer commentary is refused, so no word of it is lost. */
 const MAX_REASON = 500;
 
 const raisedAs = (requestId: string): ProposalOutcome => ({ kind: 'raised', requestId });
@@ -179,7 +185,7 @@ const KIND_OF: Readonly<Record<string, 'book' | 'portfolio'>> = {
  */
 export function proposalStore(
     t: (key: string, values?: Readonly<Record<string, string>>) => string,
-    onOutcome: (outcome: ProposalOutcome) => void,
+    onOutcome: (outcome: ProposalOutcome | null) => void,
 ): RecordStore {
     const raise = async (
         resource: string,
@@ -189,10 +195,15 @@ export function proposalStore(
         reasonCode: string,
         commentary: string,
     ): Promise<void> => {
+        // What the screen said of the last change no longer holds once a new one starts.
+        onOutcome(null);
+        if (commentary.trim().length > MAX_REASON) {
+            throw new Error(t('refdata.proposals.reasonTooLong'));
+        }
         const verb = operation === 'delete' ? 'remove' : version === null ? 'add' : 'change';
         const reason =
             commentary.trim() !== ''
-                ? commentary.trim().slice(0, MAX_REASON)
+                ? commentary.trim()
                 : t(`refdata.proposals.reason.${verb}.${KIND_OF[resource] ?? 'book'}`, {
                       name: text(row['name']),
                   });

@@ -5073,6 +5073,8 @@ const pt: SourceCatalogue = {
             note: 'Uma alteração que precisa de aprovação torna-se um pedido, e nada muda até outra pessoa a aprovar. Uma alteração que não precisa é gravada de imediato.',
             written: 'A alteração não precisava de aprovação e foi gravada.',
             nothingRaised: 'O servidor não submeteu nenhum pedido e não deu nenhuma razão.',
+            reasonTooLong:
+                'O comentário é o motivo do pedido, e um motivo tem até 500 caracteres. Encurte-o.',
             raised: 'A sua proposta foi submetida. O registo muda quando o pedido for aprovado.',
             follow: 'Seguir o pedido',
             historyBy: 'Proposto por {proposer}, aprovado por {decider}',

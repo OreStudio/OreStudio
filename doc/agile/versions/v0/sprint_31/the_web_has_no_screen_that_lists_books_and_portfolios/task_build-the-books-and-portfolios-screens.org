@@ -251,6 +251,13 @@ via its "Verifies task" field.
 | 21 | PR 5556: the history of a book is keyed by its name; say so. | review | Accept | A comment states that the server keys the history by the name, and that the name never changes. |
 | 22 | PR 5556: a failed read of the books replaces the tree with an error. | review | Decline | A tree with no books would state that the portfolios hold nothing, which is false. The error is the honest answer. |
 | 23 | PR 5556: hide Change on the Product types tab until it is a proposal; Close all also closes leaves; the open state is not kept. | review | Decline | Slice 4 is the next change and makes that write a proposal. The other two change nothing a person sees. |
+| 24 | PR 5557: the history depends on the sentence the server writes for an applied request. | review | Accept | A web test reads the three proposal services and fails when the sentence changes. A structured field on the history row is the better answer and is not in this task. |
+| 25 | PR 5557: a refused read of a request is tried again. | review | Accept | The read is not retried. The row keeps its link. |
+| 26 | PR 5557: the direct write could drop a column of the line; the two calls can race. | review | Accept | A test proves the direct write carries every column. A comment states that the server gates the second call again. |
+| 27 | PR 5557: a commentary over 500 characters is cut in silence. | review | Accept | The store refuses it and the dialog says why. Nothing is raised. |
+| 28 | PR 5557: the notice of the last change stays after a later change fails. | review | Accept | The notice is taken back when a new change starts. A test proves it. |
+| 29 | PR 5557: the write controls appear after the permissions load; share the permission check. | review | Decline | The shared record parts behave the same, and the check here differs only in that it does not read the writable flag. |
+| 30 | PR 5557: no test of Revert; nits on names and on read-only fields. | review | Accept in part | A test proposes a revert through the store. The fields are read-only. The names stay. |
 
 * Result
 

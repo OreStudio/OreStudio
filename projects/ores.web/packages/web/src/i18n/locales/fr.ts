@@ -5098,6 +5098,8 @@ const fr: SourceCatalogue = {
             note: 'Une modification soumise à approbation devient une demande, et rien ne change tant qu’une autre personne ne l’a pas approuvée. Une modification qui n’en exige aucune est enregistrée aussitôt.',
             written: 'La modification n’exigeait aucune approbation et est enregistrée.',
             nothingRaised: 'Le serveur n’a soumis aucune demande et n’a donné aucune raison.',
+            reasonTooLong:
+                'Le commentaire est le motif de la demande, et un motif tient en 500 caractères. Raccourcissez-le.',
             raised: 'Votre proposition est soumise. La fiche change quand la demande est approuvée.',
             follow: 'Suivre la demande',
             historyBy: 'Proposé par {proposer}, approuvé par {decider}',

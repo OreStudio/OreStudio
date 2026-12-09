@@ -8,7 +8,7 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-the-target-entitlement-of-market-data
-#+pr:
+#+pr: 5561
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5561][#5561]] | [doc] State the entitlement and metering of market data by party |
 
 * Review
 

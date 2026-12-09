@@ -65,6 +65,7 @@ import { AreaTrail } from '../shell/AreaTrail.js';
 import { SERVICES_QUERY_KEY } from './InstallationHealth.js';
 import { LogsHistogram, bucketWindow, clockRange, selectedBucket } from './LogsHistogram.js';
 import { Link } from 'react-router';
+import { PATHS } from '../shell/paths.js';
 
 /** The range presets the screen offers, in the order it shows them. */
 const RANGES: readonly LogsRange[] = ['15m', '1h', '6h', '24h'];
@@ -433,10 +434,12 @@ function FilterBar({
 /** The read-only table of entries the filter selected, and the paging line. */
 function EntriesPanel({
     view,
+    catalogueNames,
     onPrevious,
     onNext,
 }: {
     readonly view: LogsView;
+    readonly catalogueNames: ReadonlySet<string>;
     readonly onPrevious: () => void;
     readonly onNext: () => void;
 }): ReactNode {
@@ -487,12 +490,16 @@ function EntriesPanel({
                                 {entry.source}
                             </td>
                             <td className="whitespace-nowrap py-2 pr-4 align-top font-mono">
-                                <Link
-                                    to={`/operations/services/catalogue/${encodeURIComponent(entry.source_name)}`}
-                                    className="text-accent underline"
-                                >
-                                    {entry.source_name}
-                                </Link>
+                                {catalogueNames.has(entry.source_name) ? (
+                                    <Link
+                                        to={`${PATHS.serviceCatalogue}/${encodeURIComponent(entry.source_name)}`}
+                                        className="text-accent underline"
+                                    >
+                                        {entry.source_name}
+                                    </Link>
+                                ) : (
+                                    entry.source_name
+                                )}
                             </td>
                             <td className="py-2 pr-4 align-top font-mono">
                                 <span
@@ -561,6 +568,12 @@ export function LogsPage(): ReactNode {
     });
     const roster = useQuery({ queryKey: SERVICES_QUERY_KEY, queryFn: api.services });
     const services = serviceChoicesOf(roster.data ?? []);
+    /*
+     * The catalogue page knows the services the screen may link to. A source
+     * name the catalogue does not carry stays text: a client that logs under a
+     * name of its own has no entry to open.
+     */
+    const catalogueNames = new Set(services.map((choice) => choice.name));
 
     /*
      * Apply re-reads: a new filter moves the query to its own key and starts
@@ -698,6 +711,7 @@ export function LogsPage(): ReactNode {
             ) : (
                 <EntriesPanel
                     view={logs.data}
+                    catalogueNames={catalogueNames}
                     onPrevious={() => setOffset(Math.max(0, offset - LOGS_PAGE_SIZE))}
                     onNext={() => setOffset(offset + LOGS_PAGE_SIZE)}
                 />

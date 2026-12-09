@@ -54,6 +54,7 @@ export const PATHS = {
     roles: '/organisation/roles',
     rescue: '/organisation/rescue',
     operations: '/operations',
+    serviceCatalogue: '/operations/services/catalogue',
     signIns: '/operations/sign-ins',
     agentGrants: '/operations/agent-grants',
     marketDataFeeds: '/operations/market-data-feeds',

@@ -291,7 +291,7 @@ function ServiceDetails({ service }: { readonly service: string }): ReactNode {
                             {entry.dependencies.map((dependency) => (
                                 <Link
                                     key={dependency}
-                                    to={`/operations/services/catalogue/${dependency}`}
+                                    to={`${PATHS.serviceCatalogue}/${encodeURIComponent(dependency)}`}
                                     className="font-mono text-xs text-accent underline"
                                 >
                                     {dependency}
@@ -516,7 +516,7 @@ export function ServiceCataloguePage(): ReactNode {
                                 return (
                                     <li key={service.service_name}>
                                         <Link
-                                            to={`/operations/services/catalogue/${service.service_name}`}
+                                            to={`${PATHS.serviceCatalogue}/${encodeURIComponent(service.service_name)}`}
                                             className={`block rounded px-2 py-1.5 text-sm ${
                                                 current
                                                     ? 'bg-accent/15 text-ink'

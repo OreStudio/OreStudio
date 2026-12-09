@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: A96A6B60-0047-4477-A617-783BB900364B
+:END:
+#+title: Task: Green the nightly again after the registration race
+#+description: Task for: Green the three platforms at once
+#+type: task
+#+level: s1
+#+filetags: :green_the_three_platforms:sprint_31:v0:
+#+owner: marco
+#+branch: feature/green-the-nightly-again
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The three defects the 2026-12-09 runs report are gone: a web module reads its instant through the one owner, and the reconciler backoff test stops racing the clock. The analytics quant failure is captured, not guessed, because it needs a build to name.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- No module outside time.ts reads an instant or writes a date by hand.
+- The reconciler backoff test does not race scheduling jitter.
+- The analytics quant failure is recorded with what is known and what is not.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

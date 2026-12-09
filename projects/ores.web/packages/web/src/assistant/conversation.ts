@@ -33,6 +33,7 @@ import {
     type StoredConversation,
     type StoredTurn,
 } from '../api/assistant.js';
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { Translator } from '../i18n/translate.js';
 
 /**
@@ -333,7 +334,7 @@ export function turnsOf(stored: StoredConversation, firstId: number): Turn[] {
     return stored.turns.map((turn, index) => ({
         id: firstId + index,
         question: turn.question,
-        asked: Date.parse(turn.askedAt),
+        asked: wireMillis(turn.askedAt),
         retrieval: turn.retrieval,
         text: turn.answer,
         thought: turn.thought,

@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/one-statement-of-a-curve-address
-#+pr: 5580
+#+pr: 5584
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
@@ -346,6 +346,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5584][#5584]] | [marketdata] State a curve series address once in each language |
 | [[https://github.com/OreStudio/OreStudio/pull/5580][#5580]] | [marketdata] Take the facts of use out of a curve series address |
 | [[https://github.com/OreStudio/OreStudio/pull/5422][#5422]] | [doc] Keep one Result heading on the consolidation task |
 | [[https://github.com/OreStudio/OreStudio/pull/5421][#5421]] | [doc] Document the curve representations, the measures and the ORE boundary |

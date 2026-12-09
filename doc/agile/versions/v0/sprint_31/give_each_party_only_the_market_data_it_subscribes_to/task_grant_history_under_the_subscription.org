@@ -8,7 +8,7 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/grant-history-under-the-subscription
-#+pr:
+#+pr: 5578
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -85,7 +85,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5578][#5578]] | [sql,marketdata] Grant history under the subscription |
 
 * Review
 

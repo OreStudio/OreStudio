@@ -459,9 +459,7 @@ TEST_CASE("a_client_that_leaves_before_the_answer_ends_the_exchange_as_stopped",
     const assistant_test_person me;
     const auto mine = assistant_test_open(desk, me);
 
-    {
-        const auto left = desk.routes.ask(assistant_test_question(me, mine));
-    }
+    { const auto left = desk.routes.ask(assistant_test_question(me, mine)); }
 
     const auto page = desk.book->find({me.tenant, me.account, me.party}, mine);
     REQUIRE(page->turns.size() == 1);

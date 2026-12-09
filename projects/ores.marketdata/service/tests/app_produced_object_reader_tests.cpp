@@ -22,8 +22,8 @@
 #include "ores.marketdata.service/app/produced_object_reader.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <algorithm>
-#include <chrono>
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
 #include <string>
 #include <utility>
 #include <vector>
@@ -515,8 +515,7 @@ produced_build_message attempt(std::string severity,
 
 }
 
-TEST_CASE("an attempt before the set in use is not a message of the object",
-          produced_object_tags) {
+TEST_CASE("an attempt before the set in use is not a message of the object", produced_object_tags) {
     const std::vector<recorded_build_message> last{
         {.message = attempt("error", set_in_use - 1h), .as_of = set_in_use}};
 
@@ -524,8 +523,9 @@ TEST_CASE("an attempt before the set in use is not a message of the object",
     CHECK(messages_after(last, set_in_use - 2h, set_in_use).size() == 1);
 }
 
-TEST_CASE("an attempt at an older market instant than the set in use is not a message of the object",
-          produced_object_tags) {
+TEST_CASE(
+    "an attempt at an older market instant than the set in use is not a message of the object",
+    produced_object_tags) {
     const std::vector<recorded_build_message> last{
         {.message = attempt("error", set_in_use + 1h), .as_of = set_in_use - 24h}};
 
@@ -548,9 +548,8 @@ TEST_CASE("an object whose last build was refused is red, and states the reason"
     CHECK(stated->grade == "red");
     REQUIRE(stated->messages.size() == 1);
     CHECK(stated->messages.front().text == "No curve of TRY is published.");
-    CHECK(std::ranges::count_if(object.measures, [](const auto& measure) {
-              return !measure.messages.empty();
-          }) == 1);
+    CHECK(std::ranges::count_if(
+              object.measures, [](const auto& measure) { return !measure.messages.empty(); }) == 1);
 }
 
 TEST_CASE("an object whose last build waits on an input is amber", produced_object_tags) {
@@ -566,9 +565,8 @@ TEST_CASE("an object with no message of a build states no measure of its last bu
           produced_object_tags) {
     const auto object = produced_object_of(curve_facts(curve_pillars()));
 
-    CHECK(std::ranges::none_of(object.measures, [](const auto& measure) {
-        return measure.code == last_build_measure;
-    }));
+    CHECK(std::ranges::none_of(
+        object.measures, [](const auto& measure) { return measure.code == last_build_measure; }));
 }
 
 TEST_CASE("a refused build makes an object red that states no other measure",
@@ -643,20 +641,23 @@ TEST_CASE("an object that reads one never built takes its fault, and names it as
 
 namespace {
 
-last_attempt ladder_attempt(std::string party, std::string pair, std::string kind, std::string key) {
+last_attempt
+ladder_attempt(std::string party, std::string pair, std::string kind, std::string key) {
     last_attempt attempt{.kind = derived_kind::fx_forward,
                          .party_id = std::move(party),
                          .subject_id = pair,
                          .name = std::move(pair),
                          .messages = {}};
-    attempt.messages.push_back(
-        {.message = {.severity = "error",
-                     .at = {},
-                     .step = "raise",
-                     .code = "refused",
-                     .text = "An input is missing.",
-                     .about = {.kind = std::move(kind), .key = std::move(key), .name = {}, .party_id = {}}},
-         .as_of = {}});
+    attempt.messages.push_back({.message = {.severity = "error",
+                                            .at = {},
+                                            .step = "raise",
+                                            .code = "refused",
+                                            .text = "An input is missing.",
+                                            .about = {.kind = std::move(kind),
+                                                      .key = std::move(key),
+                                                      .name = {},
+                                                      .party_id = {}}},
+                                .as_of = {}});
     return attempt;
 }
 
@@ -700,7 +701,8 @@ TEST_CASE("the lacks of a party are one line for each missing input, with the ob
     CHECK(lacks[2].objects == std::vector<std::string>{"XPT/USD"});
 }
 
-TEST_CASE("the lacks follow the asset class, the kind and the search of the request", produced_object_tags) {
+TEST_CASE("the lacks follow the asset class, the kind and the search of the request",
+          produced_object_tags) {
     const std::vector<last_attempt> not_set_up{
         ladder_attempt("p", "EUR/HUF", "funding_curve", "HUF"),
         ladder_attempt("p", "XPT/USD", "fx_spot", "XPT/USD")};

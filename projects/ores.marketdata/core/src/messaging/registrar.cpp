@@ -17,13 +17,13 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.marketdata.core/messaging/build_message_registrar.hpp"
 #include "ores.marketdata.core/messaging/registrar.hpp"
 #include "ores.history.core/messaging/registrar.hpp"
 #include "ores.history.core/service/dispatch_registry.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/publish_operation_protocol.hpp"
 #include "ores.marketdata.core/messaging/adapter_registrar.hpp"
+#include "ores.marketdata.core/messaging/build_message_registrar.hpp"
 #include "ores.marketdata.core/messaging/composite_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/composite_input_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/composite_input_registrar.hpp"

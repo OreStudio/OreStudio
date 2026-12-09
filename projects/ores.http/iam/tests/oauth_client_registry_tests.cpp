@@ -62,8 +62,9 @@ public:
 struct registry_fixture final {
     registry_transport transport;
     std::chrono::steady_clock::time_point now{};
-    oauth_client_registry registry{transport,
-                                   oauth_client_registry_options{.now = [this] { return now; }}};
+    oauth_client_registry registry{transport, oauth_client_registry_options{.now = [this] {
+                                       return now;
+                                   }}};
 };
 
 }
@@ -162,8 +163,10 @@ TEST_CASE("a_document_is_read_only_when_it_is_served_as_json", "[oauth][client]"
 TEST_CASE("the_registry_keeps_no_more_documents_than_its_bound", "[oauth][client]") {
     registry_transport transport;
     std::chrono::steady_clock::time_point now{};
-    oauth_client_registry registry{
-        transport, oauth_client_registry_options{.most_kept = 2, .now = [&] { return now; }}};
+    oauth_client_registry registry{transport,
+                                   oauth_client_registry_options{.most_kept = 2, .now = [&] {
+                                                                     return now;
+                                                                 }}};
     const auto read = [&](const std::string& name) {
         const auto id = "https://client.example/" + name;
         transport.answer = response{200,

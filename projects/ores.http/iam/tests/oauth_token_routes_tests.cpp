@@ -62,7 +62,9 @@ struct token_route_fixture final {
                                   rotated.push_back(key);
                                   return next_key;
                               },
-                              [this] { return at; }};
+                              [this] {
+                                  return at;
+                              }};
 
     /// A code for an approval that holds the first key.
     std::string approved_code() {

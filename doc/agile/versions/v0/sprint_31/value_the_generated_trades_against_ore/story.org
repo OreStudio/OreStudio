@@ -8,7 +8,7 @@
 #+filetags: :sprint_31:v0:
 #+created: 2026-11-24
 #+updated: 2026-11-24
-#+environment: festive-dijkstra
+#+environment: clever_dijkstra
 #+todo: BACKLOG STARTED | DONE ABANDONED
 #+predecessor: 0E718054-03B7-43A5-9289-61E505235BBD
 
@@ -56,7 +56,7 @@ Measured over the Acme tenant's current trades and the report error events of
 | FxSwap | 69 | 0 | | |
 | Swap | 93 | 55 | Overnight fixing of a ceased LIBOR | [[id:26E493E0-D599-4232-AB0F-0ABDFE4A5797][Price ceased IBOR legs]] |
 | CrossCurrencySwap | 93 | 71 | Overnight fixing or curve of a ceased LIBOR (51); no discount curve for a leg's currency (20) | [[id:26E493E0-D599-4232-AB0F-0ABDFE4A5797][Price ceased IBOR legs]], [[id:8B5F756D-90F1-44E4-A332-E72E753F010F][Discount every currency]] |
-| FxAverageForward | 68 | 65 | The WM/R fixing is never a requirement | [[id:17107265-FE0F-4293-A54F-7B3C4ED25A19][Name the FX fixings]] |
+| FxAverageForward | STARTED | 65 | The WM/R fixing is never a requirement | [[id:17107265-FE0F-4293-A54F-7B3C4ED25A19][Name the FX fixings]] |
 | CapFloor | 93 | 90 | No cap volatility in the run | [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities]] |
 | Swaption | 90 | 90 | No swaption volatility in the run | [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities]] |
 | 6 IR and 23 FX option and exotic types | 0 | | No generation entry names a book that permits them | [[id:4F5C6118-7B79-4E25-ABC7-32579FBD66A1][Generate the option and exotic books]] |

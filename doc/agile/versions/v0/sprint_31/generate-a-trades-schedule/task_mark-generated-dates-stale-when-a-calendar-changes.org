@@ -87,6 +87,7 @@ task and name that file in the Command column.
 | Suites on the recreated database | trading core 394 cases, refdata core 647, refdata api 7,264, trading api 5,754, database 89; all pass | =publish/bin/<suite> -r compact= | 6dfc813f17 and this branch |
 | A rebuild of TARGET to 2061 as the system | 365 days written; one notice; each of the 2 active tenants read 0 schedules and marked 0 | =POST /api/refdata/calendars/TARGET/rebuild=, trading service log | 6dfc813f17 and this branch |
 | A purge of Acme's own copy of UnitedKingdom.Settlement for 2030 | 365 days removed; one notice of 2030-01-01 to 2030-12-31; 93 schedules read, 31 marked, the 62 on UnitedKingdom.Exchange left current | =POST /api/refdata/calendars/dates/purge=, trading service log, a query of the schedules | 6dfc813f17 and this branch |
+| The same purge after the read filters by calendar code in SQL | 31 schedules read, 31 marked, 0 left unmarked | =POST /api/refdata/calendars/dates/purge=, trading service log | 1fa8251a35 and this branch |
 | A new generation run after the marks | 93 schedules written, 0 dates written, 0 schedules left stale | =POST /api/v1/trading/ops/generate_schedules= | 6dfc813f17 and this branch |
 
 * Notes
@@ -137,6 +138,14 @@ via its "Verifies task" field.
 | 3 | Local gate: a header includes the context it only names; two file-local names collide in the unity build | =calendar_change_handler.hpp=, =generated_schedule_horizon_queries.cpp=, =calendar_staleness_service.cpp= | Accept | Forward declaration; names made unique. |
 | 4 | Local review: =changed_at= is stamped after the write commits | =calendar_days_changed_publisher.cpp= | No change | A run that began between the commit and the notice is marked once more than it needs; none is missed. |
 | 5 | Local review: the trading handler marks inline on the subscription callback | =calendar_change_handler.cpp= | No change | The work per notice is one read per tenant and writes of at most 1,000 rows; a slow tenant delays the notices after it. |
+| 6 | A failed retry ends the mark loop and loses the later chunks | =calendar_staleness_service.cpp= | Accept | Each chunk's retry is caught and logged; the loop goes on and the log counts the rows left unmarked. |
+| 7 | The horizon read loads every schedule in the horizon before the code filter | =generated_schedule_horizon_queries.cpp= | Accept | The read filters by calendar code in SQL, by array overlap; the purge reads 31 rows, not 93. An extension past every horizon already read 0, as the 2061 rebuild shows. |
+| 8 | =calendar_codes= has no default, and a code with a comma would split | =schedule_generation_service.cpp= | Accept in part | The database is recreated, never migrated, so no default. A comment states the comma assumption; none of the 183 codes holds one. |
+| 9 | The notice is not durable | | No change | The capture's Durability section names a revision sweep or a JetStream consumer. |
+| 10 | The handler does database work on the subscription callback | | No change | Recorded as item 5. |
+| 11 | A stray blank line ends the SQL file | =trading_generated_schedules_stale_triggers_create.sql= | Accept | Removed. |
+| 12 | Comment the shared =changed_at= of a split notice; note the over-marking of tenants with their own copy | | No change | The publisher stamps one time per command; the over-marking of a tenant with its own copy is safe and the task's Notes cover over-marking. |
+| 13 | No test of a retry that fails twice, or of more than 1,000 marks | | No change | Both need a database fixture of more than 1,000 rows and a forced version conflict; the end-to-end purge exercised the read, the filter and the write. |
 
 * Result
 

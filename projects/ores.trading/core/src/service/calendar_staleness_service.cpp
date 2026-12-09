@@ -132,15 +132,19 @@ std::size_t calendar_staleness_service::mark(
 
     auto first = notice.changes.front().first_date;
     auto last = notice.changes.front().last_date;
+    std::vector<std::string> codes;
+    codes.reserve(notice.changes.size());
     for (const auto& change : notice.changes) {
         first = std::min(first, change.first_date);
         last = std::max(last, change.last_date);
+        codes.push_back(change.calendar_code);
     }
     const auto schedules =
-        repository::read_current_generated_schedules_in_horizon(ctx_, first, last);
+        repository::read_current_generated_schedules_in_horizon(ctx_, first, last, codes);
     const auto stale = stale_by_calendar(schedules, notice.changes, notice.changed_at);
 
     std::size_t written = 0;
+    std::size_t unmarked = 0;
     for (std::size_t begin = 0; begin < stale.size(); begin += max_stale_marks) {
         const auto part = std::span<const std::size_t>{stale}.subspan(
             begin, std::min(max_stale_marks, stale.size() - begin));
@@ -151,7 +155,8 @@ std::size_t calendar_staleness_service::mark(
         } catch (const std::exception& e) {
             ORES_LOG_SEV(calendar_staleness_lg(), warn)
                 << "Marking " << part.size()
-                << " generated schedule(s) stale met a newer write; reading them again: "
+                << " generated schedule(s) stale failed, as a newer write does; reading them "
+                   "again: "
                 << e.what();
         }
 
@@ -162,18 +167,26 @@ std::size_t calendar_staleness_service::mark(
             numbers.push_back(std::to_string(schedules[position].owner_number));
             kinds.push_back(schedules[position].generated_kind);
         }
-        const auto again = repository::generated_schedule_repository().read_latest(
-            ctx_, trades, roles, numbers, kinds);
-        const auto still = stale_by_calendar(again, notice.changes, notice.changed_at);
-        if (still.empty())
-            continue;
-        write_marks(ctx_, marked(again, still, ctx_));
-        written += still.size();
+        try {
+            const auto again = repository::generated_schedule_repository().read_latest(
+                ctx_, trades, roles, numbers, kinds);
+            const auto still = stale_by_calendar(again, notice.changes, notice.changed_at);
+            if (!still.empty())
+                write_marks(ctx_, marked(again, still, ctx_));
+            written += still.size();
+        } catch (const std::exception& e) {
+            unmarked += part.size();
+            ORES_LOG_SEV(calendar_staleness_lg(), error)
+                << "Marking " << part.size()
+                << " generated schedule(s) stale failed a second time; they stay current: "
+                << e.what();
+        }
     }
 
     ORES_LOG_SEV(calendar_staleness_lg(), info)
-        << "Read " << schedules.size() << " generated schedule(s) in the horizon of "
-        << notice.changes.size() << " changed calendar(s); marked " << written << " stale.";
+        << "Read " << schedules.size() << " generated schedule(s) that read a changed calendar "
+        << "in its changed days, of " << notice.changes.size() << " changed calendar(s); marked "
+        << written << " stale, " << unmarked << " left unmarked after a failure.";
     return written;
 }
 

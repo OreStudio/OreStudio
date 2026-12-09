@@ -59,7 +59,9 @@ constexpr std::array generated_kinds{period_dates_kind, fixing_dates_kind};
 constexpr std::string_view fixing_refusal_prefix = "fixing dates: ";
 
 /// The codes of two sets of calendars as a generated schedule stores them:
-/// joined by commas, in order and each once.
+/// joined by commas, in order and each once. The staleness read splits them on
+/// commas again, so it assumes no calendar code holds a comma; no seeded code
+/// does, though the calendars table does not forbid one.
 std::string joined_codes(std::span<const std::string> codes, std::span<const std::string> more) {
     std::vector<std::string_view> all(codes.begin(), codes.end());
     all.insert(all.end(), more.begin(), more.end());

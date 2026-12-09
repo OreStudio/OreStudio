@@ -38,18 +38,29 @@ auto& horizon_queries_lg() {
     return instance;
 }
 
+/// Whether the comma-joined calendar_codes of a row share a code with @p codes.
+query_builder::condition read_from_any_calendar(const std::vector<std::string>& codes) {
+    std::string joined;
+    for (const auto& code : codes)
+        joined += (joined.empty() ? "" : ",") + code;
+    return {"string_to_array(calendar_codes, ',') && string_to_array(?, ',')",
+            {query_builder::filter_value(joined)}};
+}
+
 }
 
 std::vector<domain::generated_schedule>
 read_current_generated_schedules_in_horizon(const ores::database::context& ctx,
                                             std::chrono::year_month_day first,
-                                            std::chrono::year_month_day last) {
+                                            std::chrono::year_month_day last,
+                                            const std::vector<std::string>& calendar_codes) {
     static constexpr auto max = db_timestamp::max();
     const auto tid = ctx.tenant_id().to_string();
     const auto query = query_builder::read<std::vector<generated_schedule_entity>> |
                        query_builder::where("tenant_id"_c == tid && "valid_to"_c == max &&
                                             "horizon_last"_c >= std::format("{}", first) &&
-                                            "horizon_first"_c <= std::format("{}", last));
+                                            "horizon_first"_c <= std::format("{}", last) &&
+                                            read_from_any_calendar(calendar_codes));
 
     return query_builder::execute_read_query<generated_schedule_entity, domain::generated_schedule>(
         ctx,

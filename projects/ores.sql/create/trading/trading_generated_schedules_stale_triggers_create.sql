@@ -176,4 +176,3 @@ create or replace trigger ores_trading_swap_legs_stale_update_trg
 after update on ores_trading_swap_legs_tbl
 referencing new table as changed_legs
 for each statement execute function ores_trading_generated_fixing_dates_mark_stale_fn();
-

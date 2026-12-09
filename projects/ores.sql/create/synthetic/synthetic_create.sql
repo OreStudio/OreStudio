@@ -93,3 +93,11 @@
 
 -- The short history of the latent market
 \ir ./synthetic_latent_samples_create.sql
+
+-- The latent market as time series, and the names and coordinates their rows use
+\ir ./synthetic_latent_names_create.sql
+\ir ./synthetic_latent_coords_create.sql
+\ir ./synthetic_latent_values_create.sql
+\ir ./synthetic_latent_grades_create.sql
+\ir ./synthetic_latent_faults_create.sql
+\ir ./synthetic_latent_views_create.sql

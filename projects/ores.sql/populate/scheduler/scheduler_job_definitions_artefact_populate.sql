@@ -61,7 +61,7 @@ values
      'ores.scheduler.housekeeping_sweep',
      'Apply the retention policies that are due',
      'DO $$ begin perform ores_scheduler_apply_retention_policies_fn(); end $$;',
-     '0 3 * * *',
+     '0 * * * *',
      'execute_sql',
      '{}'::jsonb,
      true),

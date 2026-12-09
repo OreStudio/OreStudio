@@ -1,0 +1,92 @@
+:PROPERTIES:
+:ID: 8F5DE1D7-B08E-4CB9-86CE-440D685A78F1
+:END:
+#+title: ores.synthetic.latent_name
+#+description: Codegen entity model for the latent names: the name and kind of each object a latent time series row names by its id.
+#+type: ores.codegen.entity
+#+component: synthetic
+#+filetags: :model:entity:synthetic:
+#+entity_singular: latent_name
+#+entity_plural: latent_names
+#+entity_title: Latent Name
+#+brief: The name and kind of a latent object, by the identifier its time series rows carry.
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+A latent time series row names its object by an identifier derived from the
+object's name. This table says which object each identifier means, with its
+kind, so a reader lists the objects and names them. The writer adds a row the
+first time a round states an object, in the transaction of that round.
+
+The table belongs to no tenant and no party and carries no row-level security,
+as the latent time series do. It is not a time series: a row, once written,
+keeps its meaning, so the housekeeping sweep does not bound it.
+
+* Flags
+:PROPERTIES:
+:schema:         public
+:product:        ores
+:component:      synthetic
+:has_tenant_id:  false
+:sql_only:       true
+:END:
+
+* Columns
+
+** object_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:primary_key: true
+:END:
+
+The identifier derived from the object's name with =latent_object_id=.
+
+** name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+The source name of the latent object, such as
+=synthetic.latent.fx.fx_vol_surface.audusd=.
+
+** kind
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+The kind of the object: =fx_spot=, =ir_curve=, =fx_vol_surface=,
+=derived_fx_vol= or =derived_ir_vol=.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_synthetic_latent_names_tbl
+:current_state:        true
+:no_audit_columns:     true
+:index_prefix:         synthetic_latent_names
+:END:
+
+The table is a current state: an object's identifier is fixed by its name, and
+nothing corrects one.
+
+** Indexes
+
+| name  | columns          | unique | current_only | where_extra |
+|-------+------------------+--------+--------------+-------------|
+| name | name | true   | false        |             |
+
+The key finds an object by its name; one name has one identifier.
+
+* Physical space
+
+No facet beyond the SQL schema renders: the model states =:sql_only: true=.
+The table sends no notification. It changes once for each new object or label, and no reader waits on it.
+
+| Address                             | Enabled |
+|-------------------------------------+---------|
+| ores.sql.schema.notify_trigger      | false   |
+| ores.sql.schema.notify_trigger_drop | false   |

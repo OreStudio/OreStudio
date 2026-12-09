@@ -30,13 +30,16 @@
  * - the ledger records the run under the policy's tenant
  * - the bounds view says which mechanism bounds the store, and whether it is
  *   bounded now
+ * - the latent values are kept a day and swept every hour, and the sweep drops
+ *   the chunk past the day and keeps the chunk of now
+ * - the housekeeping job fires every hour, so a policy due hourly is applied
  *
  * Run with: pg_prove -d <database> test/scheduler_retention_sweep_test.sql
  */
 
 begin;
 
-select plan(9);
+select plan(14);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -95,6 +98,13 @@ values
      now() - interval '2 days', ores_utility_system_tenant_id_fn(),
      gen_random_uuid(), now(), 30);
 
+-- A latent object of the test's own: one value three days old, in a chunk wholly
+-- past the day, and one of now.
+insert into ores_synthetic_latent_values_tbl (object_id, coord, ts, value)
+values
+    ('00000000-0000-4000-8000-00000000a7e1', 1, now() - interval '3 days', 1.0),
+    ('00000000-0000-4000-8000-00000000a7e1', 1, now(), 2.0);
+
 create temp table t_run on commit drop as
 select * from ores_scheduler_apply_retention_policies_fn();
 
@@ -151,6 +161,40 @@ select is(
      where code = 'test.sweep_prefix'),
     'sweep:true',
     'the view says the sweep applies an object prefix''s policy');
+
+select is(
+    (select retention_days || ' day, every ' || cadence_hours || ' hour'
+     from ores_scheduler_retention_policies_tbl
+     where code = 'latent_values_1d'
+       and valid_to = ores_utility_infinity_timestamp_fn()),
+    '1 day, every 1 hour',
+    'the latent values are kept a day and swept every hour');
+
+select is(
+    (select outcome from t_run where policy_code = 'latent_values_1d'),
+    'applied',
+    'the sweep drops the chunks of the latent values');
+
+select is(
+    (select count(*) from ores_synthetic_latent_values_tbl
+     where object_id = '00000000-0000-4000-8000-00000000a7e1'
+       and ts < now() - interval '1 day'),
+    0::bigint,
+    'the latent value past the day is dropped');
+
+select is(
+    (select count(*) from ores_synthetic_latent_values_tbl
+     where object_id = '00000000-0000-4000-8000-00000000a7e1'
+       and ts > now() - interval '1 hour'),
+    1::bigint,
+    'the latent value of now is kept');
+
+select is(
+    (select schedule_expression from ores_scheduler_job_definitions_tbl
+     where job_name = 'ores.scheduler.housekeeping_sweep'
+       and valid_to = ores_utility_infinity_timestamp_fn()),
+    '0 * * * *',
+    'the housekeeping job fires every hour');
 
 select * from finish();
 

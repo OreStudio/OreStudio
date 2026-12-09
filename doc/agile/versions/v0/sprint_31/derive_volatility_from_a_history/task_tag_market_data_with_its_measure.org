@@ -8,7 +8,7 @@
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/state-the-measure-in-the-export
-#+pr: 5443
+#+pr: 5591
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
@@ -232,5 +232,6 @@ carried 20. ORE read both files.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5591][#5591]] | [marketdata] State each series' measure in the files a run reads |
 | [[https://github.com/OreStudio/OreStudio/pull/5443][#5443]] | [marketdata,refdata] State a series' probability measure in the model |
 | [[https://github.com/OreStudio/OreStudio/pull/5430][#5430]] | [agile] Decide that a series states its measure |

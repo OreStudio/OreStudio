@@ -54,6 +54,7 @@ create table if not exists "ores_trading_generated_schedules_tbl" (
     "source_sequence_number" integer not null,
     "horizon_first" date not null,
     "horizon_last" date not null,
+    "calendar_codes" text not null,
     "computed_at" timestamp with time zone not null,
     "is_stale" boolean not null,
     "modified_by" text not null,
@@ -94,6 +95,10 @@ where valid_to = ores_utility_infinity_timestamp_fn();
 
 create index if not exists generated_schedules_tenant_idx
 on "ores_trading_generated_schedules_tbl" (tenant_id)
+where valid_to = ores_utility_infinity_timestamp_fn();
+
+create index if not exists generated_schedules_horizon_last_idx
+on "ores_trading_generated_schedules_tbl" (horizon_last)
 where valid_to = ores_utility_infinity_timestamp_fn();
 
 create or replace function ores_trading_generated_schedules_insert_fn()

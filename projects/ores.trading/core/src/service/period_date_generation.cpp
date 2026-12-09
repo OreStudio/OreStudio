@@ -99,7 +99,7 @@ generated_period_dates generate_period_dates(std::span<const domain::instrument_
             result.refusals.push_back({batch.source[leg], answer.error()});
             continue;
         }
-        const auto horizon = answer->horizon();
+        const auto horizon = answer->days.horizon();
         if (!horizon.covers(batch.effective[leg]) || !horizon.covers(batch.termination[leg])) {
             result.refusals.push_back(
                 {batch.source[leg],
@@ -113,7 +113,7 @@ generated_period_dates generate_period_dates(std::span<const domain::instrument_
     std::vector<business_day_mask> masks;
     masks.reserve(answers.size());
     for (auto& answer : answers)
-        masks.push_back(answer ? std::move(*answer) : placeholder_calendar());
+        masks.push_back(answer ? std::move(answer->days) : placeholder_calendar());
 
     const auto rules = batch.rules();
     const auto adjustments = batch.adjustments();
@@ -141,6 +141,7 @@ generated_period_dates generate_period_dates(std::span<const domain::instrument_
         for (std::size_t leg = first; leg < first + count; ++leg) {
             result.source.push_back(batch.source[leg]);
             result.horizon.push_back(masks[batch.calendar[leg]].horizon());
+            result.calendar_codes.push_back(answers[batch.calendar[leg]]->codes);
         }
         return written;
     };

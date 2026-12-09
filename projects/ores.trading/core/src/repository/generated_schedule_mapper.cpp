@@ -55,6 +55,7 @@ domain::generated_schedule generated_schedule_mapper::map(const generated_schedu
     r.source_sequence_number = v.source_sequence_number;
     r.horizon_first = v.horizon_first;
     r.horizon_last = v.horizon_last;
+    r.calendar_codes = v.calendar_codes;
     r.computed_at = v.computed_at;
     r.is_stale = v.is_stale;
     r.modified_by = v.modified_by;
@@ -81,6 +82,7 @@ generated_schedule_entity generated_schedule_mapper::map(const domain::generated
     r.source_sequence_number = v.source_sequence_number;
     r.horizon_first = v.horizon_first;
     r.horizon_last = v.horizon_last;
+    r.calendar_codes = v.calendar_codes;
     r.computed_at = v.computed_at;
     r.is_stale = v.is_stale;
     r.modified_by = v.modified_by;

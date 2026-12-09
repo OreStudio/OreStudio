@@ -56,6 +56,7 @@ struct business_day_calendar {
     std::chrono::year_month_day horizon_first;
     std::chrono::year_month_day horizon_last;
     std::vector<std::uint64_t> words;
+    std::vector<std::string> calendar_codes;
 
     friend bool operator==(const business_day_calendar&, const business_day_calendar&) = default;
 };
@@ -116,6 +117,7 @@ struct get_business_days_response {
         ::ores::utility::codec::field{"horizon_first", &business_day_calendar::horizon_first},
         ::ores::utility::codec::field{"horizon_last", &business_day_calendar::horizon_last},
         ::ores::utility::codec::field{"words", &business_day_calendar::words},
+        ::ores::utility::codec::field{"calendar_codes", &business_day_calendar::calendar_codes},
     };
 }
 

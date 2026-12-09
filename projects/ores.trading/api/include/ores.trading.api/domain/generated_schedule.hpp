@@ -119,7 +119,19 @@ struct generated_schedule final {
     std::chrono::year_month_day horizon_last;
 
     /**
-     * @brief When the engine computed the dates.
+     * @brief The codes of the calendars the engine read, joined by commas, in order and each once.
+     * A name of ORE in the stated schedule gives the codes it stands for. The fixing dates of a leg
+     * also hold the codes of its period dates, because they are derived from them. Empty when the
+     * dates were read from no calendar.
+     *
+     * A change to a materialised day of one of these calendars, inside the horizon, marks the
+     * schedule stale. Refdata announces the change, and the trading service marks the rows.
+     */
+    std::string calendar_codes;
+
+    /**
+     * @brief When the engine computed the dates: the time the run began to read the calendars, so a
+     * calendar whose days changed after it may have been read before the change.
      */
     std::chrono::system_clock::time_point computed_at;
 

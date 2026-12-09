@@ -23,6 +23,7 @@
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.refdata.api/messaging/calendar_materialisation_protocol.hpp"
+#include "ores.refdata.core/messaging/calendar_days_changed_publisher.hpp"
 #include "ores.refdata.core/service/calendar_materialisation_service.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/error_code.hpp"
@@ -70,8 +71,10 @@ void calendar_materialisation_handler::regenerate(ores::nats::message msg) {
         return;
     }
     if (auto req = decode<regenerate_calendar_dates_request>(msg)) {
+        // A command that fails part way has still stored what it wrote
+        // before, so the notice is sent either way.
+        service::calendar_materialisation_service svc(req_ctx);
         try {
-            service::calendar_materialisation_service svc(req_ctx);
             const auto end_year =
                 req->end_year ?
                     std::optional<std::chrono::year>(std::chrono::year{*req->end_year}) :
@@ -92,6 +95,7 @@ void calendar_materialisation_handler::regenerate(ores::nats::message msg) {
                   msg,
                   regenerate_calendar_dates_response{.success = false, .message = e.what()});
         }
+        publish_calendar_days_changed(nats_, req_ctx.tenant_id().to_string(), svc.changes());
     } else {
         ORES_LOG_SEV(calendar_materialisation_handler_lg(), warn)
             << "Failed to decode: " << msg.subject;
@@ -112,8 +116,10 @@ void calendar_materialisation_handler::purge(ores::nats::message msg) {
         return;
     }
     if (auto req = decode<purge_calendar_date_copies_request>(msg)) {
+        // A command that fails part way has still stored what it wrote
+        // before, so the notice is sent either way.
+        service::calendar_materialisation_service svc(req_ctx);
         try {
-            service::calendar_materialisation_service svc(req_ctx);
             const auto removed = svc.purge_shared_copies(req->calendar_code);
             ORES_LOG_SEV(calendar_materialisation_handler_lg(), debug)
                 << "Completed " << msg.subject;
@@ -130,6 +136,7 @@ void calendar_materialisation_handler::purge(ores::nats::message msg) {
                   msg,
                   purge_calendar_date_copies_response{.success = false, .message = e.what()});
         }
+        publish_calendar_days_changed(nats_, req_ctx.tenant_id().to_string(), svc.changes());
     } else {
         ORES_LOG_SEV(calendar_materialisation_handler_lg(), warn)
             << "Failed to decode: " << msg.subject;

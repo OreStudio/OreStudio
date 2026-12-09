@@ -242,13 +242,15 @@ TEST_CASE("business_day_answer_of_refdata_becomes_a_calendar", "[service]") {
     answer.horizon_first = year{2026} / January / 5;
     answer.horizon_last = year{2026} / January / 11;
     answer.words = {0b0011111};
+    answer.calendar_codes = {"TARGET"};
 
     const auto calendar = ores::trading::service::calendar_of(answer);
 
     REQUIRE(calendar.has_value());
-    CHECK(calendar->horizon().first == sys_days{year{2026} / January / 5});
-    CHECK(calendar->is_business_day(sys_days{year{2026} / January / 9}));
-    CHECK_FALSE(calendar->is_business_day(sys_days{year{2026} / January / 10}));
+    CHECK(calendar->days.horizon().first == sys_days{year{2026} / January / 5});
+    CHECK(calendar->days.is_business_day(sys_days{year{2026} / January / 9}));
+    CHECK_FALSE(calendar->days.is_business_day(sys_days{year{2026} / January / 10}));
+    CHECK(calendar->codes == std::vector<std::string>{"TARGET"});
 }
 
 TEST_CASE("business_day_answer_with_no_calendar_carries_its_reason", "[service]") {

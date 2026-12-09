@@ -67,9 +67,41 @@ export interface PurgeCalendarDateCopiesResponse {
     calendars_purged: number;
 }
 
+/**
+ * @brief The days of one calendar that a write changed: those from
+ * first_date to last_date that it wrote or removed.
+ */
+export interface CalendarDaysChange {
+    calendar_code: string;
+    first_date: string;
+    last_date: string;
+}
+
+/**
+ * @brief Tells the services that read calendars that materialised days
+ * changed.
+ *
+ * Refdata sends one notice for each command that writes or removes days, and
+ * names in it each calendar the command changed, once, with the span of days
+ * it changed. A notice names at most 1,000 calendars; a
+ * command that changes more sends several.
+ *
+ * A change to a day of the system tenant changes what every tenant reads
+ * that holds no days of its own for that calendar.
+ *
+ * It is a plain NATS notice with no persistence, and it is lost if no
+ * service listens.
+ */
+export interface CalendarDaysChangedEvent {
+    tenant_id: string;
+    changed_at: string;
+    changes: CalendarDaysChange[];
+}
+
 export const subjects = {
     regenerate_calendar_dates_request: 'refdata.v1.ops.regenerate_calendar_dates',
     purge_calendar_date_copies_request: 'refdata.v1.ops.purge_calendar_date_copies',
+    calendar_days_changed_event: 'refdata.v1.events.calendar_days_changed',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -79,4 +111,5 @@ export const subjects = {
 export const requiresSession = {
     regenerate_calendar_dates_request: true,
     purge_calendar_date_copies_request: true,
+    calendar_days_changed_event: false,
 } as const;

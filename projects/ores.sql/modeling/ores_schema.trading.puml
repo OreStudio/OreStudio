@@ -4007,6 +4007,7 @@ package "trading" #E8F5E9 {
         * source_sequence_number : integer
         * horizon_first : date
         * horizon_last : date
+        * calendar_codes : text
         * computed_at : timestamptz
         * is_stale : boolean
         * modified_by : text

@@ -48,10 +48,12 @@ constexpr std::size_t word_bits = 64;
 constexpr date_horizon widest_horizon{sys_days{year{1900} / January / 1},
                                       sys_days{year{2199} / December / 31}};
 
-/// The days of one calendar, one flag per day from the first.
+/// The days of one calendar, one flag per day from the first, and the codes
+/// of the calendars the flags were read from.
 struct calendar_days final {
     date_horizon horizon;
     std::vector<bool> open;
+    std::vector<std::string> codes;
 
     [[nodiscard]] bool is_open(sys_days date) const {
         return open[static_cast<std::size_t>((date - horizon.first).count())];
@@ -80,6 +82,7 @@ read_result read_calendar(const business_day_service::day_source& days, const st
         result.open.push_back(row.is_business_day);
         ++expected;
     }
+    result.codes.push_back(code);
     return result;
 }
 
@@ -126,6 +129,7 @@ std::optional<calendar_days> joined(const std::vector<const calendar_days*>& mem
     for (const auto* member : members) {
         result.horizon.first = std::max(result.horizon.first, member->horizon.first);
         result.horizon.last = std::min(result.horizon.last, member->horizon.last);
+        result.codes.insert(result.codes.end(), member->codes.begin(), member->codes.end());
     }
     if (result.horizon.last < result.horizon.first)
         return std::nullopt;
@@ -269,6 +273,12 @@ business_day_service::business_days(std::span<const std::string> expressions) co
         }
         answer.horizon_first = year_month_day{horizon.first};
         answer.horizon_last = year_month_day{horizon.last};
+        for (const auto* member : members)
+            answer.calendar_codes.insert(
+                answer.calendar_codes.end(), member->codes.begin(), member->codes.end());
+        std::ranges::sort(answer.calendar_codes);
+        const auto repeated = std::ranges::unique(answer.calendar_codes);
+        answer.calendar_codes.erase(repeated.begin(), repeated.end());
         answer.resolved = true;
     }
     return answers;

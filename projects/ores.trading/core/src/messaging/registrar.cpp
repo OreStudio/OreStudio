@@ -21,6 +21,7 @@
 #include "ores.history.core/service/dispatch_registry.hpp"
 #include "ores.ore.client/service/cache/ore_parameter_cache.hpp"
 #include "ores.ore.client/service/cache/ore_parameter_cache_registrar.hpp"
+#include "ores.refdata.api/messaging/calendar_materialisation_protocol.hpp"
 #include "ores.service/messaging/step_command_stream.hpp"
 #include "ores.trading.api/messaging/blotter_protocol.hpp"
 #include "ores.trading.api/messaging/publish_operation_protocol.hpp"
@@ -60,6 +61,7 @@
 #include "ores.trading.core/messaging/bond_repo_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/bond_trs_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/booking_nature_type_registrar.hpp"
+#include "ores.trading.core/messaging/calendar_change_handler.hpp"
 #include "ores.trading.core/messaging/callable_swap_call_date_history_provider_registrar.hpp"
 #include "ores.trading.core/messaging/cbo_basket_member_registrar.hpp"
 #include "ores.trading.core/messaging/cbo_structure_registrar.hpp"
@@ -274,6 +276,13 @@ registrar::register_handlers(ores::nats::service::client& nats,
                 sgh->generate_schedules(std::move(msg));
             }));
     }
+    // Refdata announces the calendar days it changed, and the generated
+    // schedules that read them are marked stale here, by the service that
+    // owns them. One member of the queue group takes each notice.
+    subs.push_back(nats.queue_subscribe(
+        ores::refdata::messaging::calendar_days_changed_event::nats_subject,
+        queue_group,
+        [ctx](ores::nats::message msg) { mark_stale_on_calendar_change(ctx, std::move(msg)); }));
     {
         // Trade operations (hand-written handler, not codegen).
         // The booking rules ask refdata for the book and the product types it

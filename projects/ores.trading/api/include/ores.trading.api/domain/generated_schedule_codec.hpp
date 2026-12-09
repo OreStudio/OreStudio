@@ -58,6 +58,7 @@ namespace ores::trading::domain {
                               &generated_schedule::source_sequence_number},
         utility::codec::field{"horizon_first", &generated_schedule::horizon_first},
         utility::codec::field{"horizon_last", &generated_schedule::horizon_last},
+        utility::codec::field{"calendar_codes", &generated_schedule::calendar_codes},
         utility::codec::field{"computed_at", &generated_schedule::computed_at},
         utility::codec::field{"is_stale", &generated_schedule::is_stale},
         utility::codec::field{"modified_by", &generated_schedule::modified_by},

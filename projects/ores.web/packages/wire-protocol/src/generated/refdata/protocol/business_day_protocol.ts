@@ -39,6 +39,7 @@ export interface BusinessDayCalendar {
     horizon_first: string;
     horizon_last: string;
     words: number[];
+    calendar_codes: string[];
 }
 
 /**

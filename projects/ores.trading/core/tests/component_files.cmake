@@ -131,6 +131,7 @@ set(files
     "scripted_instrument_eventing_integration_tests.cpp"
     "service_bond_instrument_reader_tests.cpp"
     "service_bus_index_conventions_tests.cpp"
+    "service_calendar_staleness_service_tests.cpp"
     "service_fixing_date_generation_tests.cpp"
     "service_fx_forward_instrument_get_many_tests.cpp"
     "service_period_date_generation_tests.cpp"

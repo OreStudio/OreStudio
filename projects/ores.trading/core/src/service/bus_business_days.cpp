@@ -46,10 +46,11 @@ calendar_of(const ores::refdata::messaging::business_day_calendar& answer) {
     if (!answer.resolved)
         return std::unexpected{answer.reason};
     try {
-        return business_day_mask::from_words(
-            date_horizon{std::chrono::sys_days{answer.horizon_first},
-                         std::chrono::sys_days{answer.horizon_last}},
-            answer.words);
+        return read_calendar{.days = business_day_mask::from_words(
+                                 date_horizon{std::chrono::sys_days{answer.horizon_first},
+                                              std::chrono::sys_days{answer.horizon_last}},
+                                 answer.words),
+                             .codes = answer.calendar_codes};
     } catch (const std::invalid_argument& e) {
         return std::unexpected{"the calendar '" + answer.expression +
                                "' was answered in a form that cannot be read: " + e.what()};

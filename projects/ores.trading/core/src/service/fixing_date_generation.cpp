@@ -154,12 +154,14 @@ generated_fixing_dates generate_fixing_dates(const generated_period_dates& perio
 
     // The masks the engine indexes: one per calendar that has an answer.
     std::vector<business_day_mask> masks;
+    std::vector<std::vector<std::string>> codes;
     std::vector<std::uint32_t> mask_of(expressions.size());
     for (std::size_t i = 0; i < answers.size(); ++i) {
         if (!answers[i])
             continue;
         mask_of[i] = static_cast<std::uint32_t>(masks.size());
-        masks.push_back(std::move(*answers[i]));
+        masks.push_back(std::move(answers[i]->days));
+        codes.push_back(std::move(answers[i]->codes));
     }
 
     fixing_rule_batch batch;
@@ -220,6 +222,7 @@ generated_fixing_dates generate_fixing_dates(const generated_period_dates& perio
             result.ends.push_back(ends[i] + offset);
             result.source.push_back(batch.source[first + i]);
             result.horizon.push_back(masks[batch.calendar[first + i]].horizon());
+            result.calendar_codes.push_back(codes[batch.calendar[first + i]]);
         }
     };
 

@@ -60,6 +60,7 @@ struct generated_schedule_write {
     int source_sequence_number{};
     std::chrono::year_month_day horizon_first;
     std::chrono::year_month_day horizon_last;
+    std::string calendar_codes;
     std::chrono::system_clock::time_point computed_at;
     bool is_stale{};
 
@@ -437,6 +438,7 @@ inline constexpr std::string_view deleted = "trading.v1.events.generated_schedul
                               &generated_schedule_write::source_sequence_number},
         utility::codec::field{"horizon_first", &generated_schedule_write::horizon_first},
         utility::codec::field{"horizon_last", &generated_schedule_write::horizon_last},
+        utility::codec::field{"calendar_codes", &generated_schedule_write::calendar_codes},
         utility::codec::field{"computed_at", &generated_schedule_write::computed_at},
         utility::codec::field{"is_stale", &generated_schedule_write::is_stale},
     };

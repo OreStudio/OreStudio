@@ -1,0 +1,104 @@
+:PROPERTIES:
+:ID: 5673C71D-56DA-421D-997D-7CEB9B80EF46
+:END:
+#+title: Re-materialise calendar days when a calendar's rules or exceptions change
+#+description: A change to a calendar, its rules or its exceptions does not reach its materialised days, so business days stay old and generated schedules are never marked stale.
+#+type: capture
+#+level: cross
+#+filetags: :refdata:calendars:schedule:eventing:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+When a calendar, one of its rules or one of its exceptions is written or
+removed, refdata recomputes the materialised days of that calendar over the
+span it already holds, writes the days that differ, and announces them with
+the notice =refdata.v1.events.calendar_days_changed=.
+
+1. /Recompute./ Recompute the days of the changed calendar over the span it
+   holds, and of every calendar based on it through =base_calendar_code=,
+   recursively.
+2. /Write the difference./ Compare the computed days with the stored days in
+   memory, and write only the days that differ, as new versions. The history
+   then says which days changed and when.
+3. /Announce the difference./ Send one =calendar_days_changed_event= per
+   command. For each calendar it names the first and the last day that
+   differ, not the span recomputed, so a generated schedule is marked only
+   when a day inside its horizon moved. A write that changes no day sends no
+   notice.
+4. /Keep the tenancy./ A change to a calendar of the system tenant rewrites
+   the system tenant's days, and the notice names the system tenant; trading
+   fans it out to every active tenant. A tenant's own calendar rewrites that
+   tenant's days.
+
+** Performance
+
+- A calendar holds about 15,000 days for 2020 to 2060, and an installation
+  has about 100 calendars in use. The recompute runs the batch rule engine
+  once per calendar, not once per day.
+- The days are written as one set per calendar. Today
+  =ores_refdata_calendar_dates_tbl= is written row by row through its insert
+  trigger, so a set write function (=:set_write:= in the model, as
+  =ores.trading.generated_schedule_date= has) comes first if a rule change can
+  rewrite thousands of days.
+- A DQ publish of many exceptions recomputes each calendar once, after the
+  publish, and not once per exception.
+
+** Durability
+
+The notice is a plain NATS publish, and it is lost when no trading service
+listens. A lost notice leaves generated dates that read as current. Two ways
+to close the gap:
+
+- Give each calendar a revision that refdata advances with each change of its
+  days. Carry it in the business day answer, store it on each generated
+  schedule, and let trading sweep for schedules whose revision is older than
+  the calendar's.
+- Move the notice to a JetStream stream with a durable consumer.
+
+** Other producers
+
+=build_system_calendars= at start-up and the provisioning step that builds a
+tenant's calendars send no notice. They only extend calendars forward or
+build the days of a new tenant, which no stored schedule has read. A
+recompute added to either must send the notice.
+
+** Acceptance
+
+- A change to a holiday rule of a calendar in use changes the stored days
+  inside the span held.
+- The business day answer reflects the change.
+- One notice names the calendar and the first and the last day that differ.
+- A generated schedule that read the calendar over those days reads as stale.
+- A write that changes no day sends no notice.
+- A calendar based on the changed one is recomputed too.
+
+* Why
+
+The materialised days of a calendar (=ores_refdata_calendar_dates_tbl=) do
+not follow a change to the calendar that defines them.
+=calendar_materialisation_service= only extends a calendar forward: it never
+rewrites a day it already holds (the extend-only check in =regenerate=, in
+=projects/ores.refdata/core/src/service/calendar_materialisation_service.cpp=).
+A write to a calendar, a rule or an exception, by the generated handlers or by
+=publish_calendars_from_dq=, =publish_calendar_exceptions_from_dq= and their
+kin, leaves the stored days as they were.
+
+Every reader of business days keeps the old days: =business_day_service=, the
+date picker, tenor resolution, and the schedule engine through
+=refdata.v1.ops.get_business_days=. The generated schedules of trading are
+never marked stale, because refdata sends =calendar_days_changed= only for the
+days it writes or removes, and a calendar change writes none.
+
+* References
+
+- =projects/ores.refdata/core/src/service/calendar_materialisation_service.cpp=
+- =projects/ores.refdata/core/src/messaging/calendar_days_changed_publisher.cpp=
+- =projects/ores.trading/core/src/service/calendar_staleness_service.cpp=
+
+* See also
+
+- [[id:0295C6C0-254E-4169-A82E-23B8B1F5D817][Task: Mark generated dates stale when a calendar changes]]

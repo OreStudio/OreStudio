@@ -52,6 +52,7 @@ generate_synthetic_generated_schedule(utility::generation::generation_context& c
     r.source_sequence_number = 1;
     r.horizon_first = std::chrono::year_month_day{std::chrono::year{2020} / 1 / 1};
     r.horizon_last = std::chrono::year_month_day{std::chrono::year{2060} / 12 / 31};
+    r.calendar_codes = std::string{"TARGET"};
     r.computed_at = std::chrono::system_clock::now();
     r.is_stale = false;
     r.modified_by = modified_by;

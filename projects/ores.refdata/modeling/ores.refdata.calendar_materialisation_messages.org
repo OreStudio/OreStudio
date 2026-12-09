@@ -23,9 +23,11 @@ entity backs it, so both messages are message-only.
 * Includes
 
 #+begin_src cpp :name includes
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 #+end_src
 
 * Messages
@@ -145,3 +147,73 @@ Purge one calendar's copies; absent means every calendar the installation owns.
 :cpp_type: std::uint64_t
 :default: 0
 :END:
+
+** calendar_days_change
+
+#+begin_src cpp :name comment
+/**
+ * @brief The days of one calendar that a write changed: those from
+ * first_date to last_date that it wrote or removed.
+ */
+#+end_src
+
+*** calendar_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** first_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+*** last_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+** calendar_days_changed_event
+:PROPERTIES:
+:subject: refdata.v1.events.calendar_days_changed
+:auth: none
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Tells the services that read calendars that materialised days
+ * changed.
+ *
+ * Refdata sends one notice for each command that writes or removes days, and
+ * names in it each calendar the command changed, once, with the span of days
+ * it changed. A notice names at most 1,000 calendars; a
+ * command that changes more sends several.
+ *
+ * A change to a day of the system tenant changes what every tenant reads
+ * that holds no days of its own for that calendar.
+ *
+ * It is a plain NATS notice with no persistence, and it is lost if no
+ * service listens.
+ */
+#+end_src
+
+*** tenant_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The tenant whose days changed.
+
+*** changed_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+When refdata had stored the change, by its own clock. A schedule computed
+after this time read the changed days.
+
+*** changes
+:PROPERTIES:
+:cpp_type: std::vector<calendar_days_change>
+:END:
+
+The calendars the command changed, each once.

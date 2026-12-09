@@ -374,15 +374,27 @@ TEST_CASE("regenerate_is_extend_only_and_does_not_rewrite_existing_watermark",
 
     const auto first_pass = service.regenerate(cal.code, next_year);
     CHECK(first_pass > 0);
+    REQUIRE(service.changes().size() == 1);
+    const auto first_change = service.changes().front();
+    CHECK(first_change.calendar_code == cal.code);
+    CHECK(first_change.last_date == next_year / std::chrono::December / 31);
 
     // Re-running with the same horizon must not rewrite anything already
     // materialised below the watermark.
     const auto second_pass = service.regenerate(cal.code, next_year);
     CHECK(second_pass == 0);
+    CHECK(service.changes() == std::vector{first_change});
 
-    // Extending the horizon further only writes the newly-covered days.
-    const auto extended_pass = service.regenerate(cal.code, next_year + std::chrono::years{1});
+    // Extending the horizon further only writes the newly-covered days, and
+    // the change it records names those days alone.
+    calendar_materialisation_service extending(h.context());
+    const auto extended_pass = extending.regenerate(cal.code, next_year + std::chrono::years{1});
     CHECK(extended_pass > 0);
+    REQUIRE(extending.changes().size() == 1);
+    CHECK(extending.changes().front().first_date ==
+          (next_year + std::chrono::years{1}) / std::chrono::January / 1);
+    CHECK(extending.changes().front().last_date ==
+          (next_year + std::chrono::years{1}) / std::chrono::December / 31);
 }
 
 TEST_CASE("regenerate_in_use_builds_only_the_calendars_a_currency_names",
@@ -528,9 +540,14 @@ TEST_CASE("purge_removes_the_tenant_copies_of_the_installation_days",
         }
     REQUIRE(found);
 
-    const auto purged = calendar_materialisation_service(h.context()).purge_shared_copies(code);
+    calendar_materialisation_service purger(h.context());
+    const auto purged = purger.purge_shared_copies(code);
     CHECK(purged.rows_removed == 1);
     CHECK(purged.calendars_purged == 1);
+    REQUIRE(purger.changes().size() == 1);
+    CHECK(purger.changes().front().calendar_code == code);
+    CHECK(purger.changes().front().first_date == plain_business_day);
+    CHECK(purger.changes().front().last_date == plain_business_day);
 
     // The installation's answer shows again, and its own day is untouched.
     const auto after = days.days(code);

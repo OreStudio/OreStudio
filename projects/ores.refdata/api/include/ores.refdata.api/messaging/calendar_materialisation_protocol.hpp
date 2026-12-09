@@ -28,6 +28,7 @@
 #include "ores.refdata.api/export.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include "ores.utility/codec/wire_traits_fwd.hpp"
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -35,6 +36,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <vector>
 
 namespace ores::refdata::messaging {
 
@@ -114,6 +116,50 @@ struct purge_calendar_date_copies_response {
 };
 
 /**
+ * @brief The days of one calendar that a write changed: those from
+ * first_date to last_date that it wrote or removed.
+ */
+struct calendar_days_change {
+    std::string calendar_code;
+    std::chrono::year_month_day first_date;
+    std::chrono::year_month_day last_date;
+
+    friend bool operator==(const calendar_days_change&, const calendar_days_change&) = default;
+};
+
+/**
+ * @brief Tells the services that read calendars that materialised days
+ * changed.
+ *
+ * Refdata sends one notice for each command that writes or removes days, and
+ * names in it each calendar the command changed, once, with the span of days
+ * it changed. A notice names at most 1,000 calendars; a
+ * command that changes more sends several.
+ *
+ * A change to a day of the system tenant changes what every tenant reads
+ * that holds no days of its own for that calendar.
+ *
+ * It is a plain NATS notice with no persistence, and it is lost if no
+ * service listens.
+ */
+struct calendar_days_changed_event {
+    static constexpr std::string_view nats_subject = "refdata.v1.events.calendar_days_changed";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = false;
+    std::string tenant_id;
+    std::chrono::system_clock::time_point changed_at;
+    std::vector<calendar_days_change> changes;
+
+    friend bool operator==(const calendar_days_changed_event&,
+                           const calendar_days_changed_event&) = default;
+};
+
+/**
  * @brief The members of regenerate_calendar_dates_request, named as the wire names them and in the
  * order the type declares them.
  *
@@ -182,6 +228,38 @@ struct purge_calendar_date_copies_response {
     };
 }
 
+/**
+ * @brief The members of calendar_days_change, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<calendar_days_change>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"calendar_code", &calendar_days_change::calendar_code},
+        ::ores::utility::codec::field{"first_date", &calendar_days_change::first_date},
+        ::ores::utility::codec::field{"last_date", &calendar_days_change::last_date},
+    };
+}
+
+/**
+ * @brief The members of calendar_days_changed_event, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<calendar_days_changed_event>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"tenant_id", &calendar_days_changed_event::tenant_id},
+        ::ores::utility::codec::field{"changed_at", &calendar_days_changed_event::changed_at},
+        ::ores::utility::codec::field{"changes", &calendar_days_changed_event::changes},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -239,6 +317,27 @@ struct ORES_REFDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::refdata::messaging::purge_calendar_date_copies_response& v);
     static ores::refdata::messaging::purge_calendar_date_copies_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REFDATA_API_EXPORT wire_traits<ores::refdata::messaging::calendar_days_change> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::refdata::messaging::calendar_days_change& v);
+    static ores::refdata::messaging::calendar_days_change read_json(std::string_view text);
+    static std::string write_msgpack(const ores::refdata::messaging::calendar_days_change& v);
+    static ores::refdata::messaging::calendar_days_change
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REFDATA_API_EXPORT wire_traits<ores::refdata::messaging::calendar_days_changed_event> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::refdata::messaging::calendar_days_changed_event& v);
+    static ores::refdata::messaging::calendar_days_changed_event read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::refdata::messaging::calendar_days_changed_event& v);
+    static ores::refdata::messaging::calendar_days_changed_event
     read_msgpack(std::span<const std::byte> data);
 };
 }

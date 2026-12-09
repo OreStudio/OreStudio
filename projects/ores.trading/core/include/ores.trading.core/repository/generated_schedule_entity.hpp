@@ -61,6 +61,7 @@ struct generated_schedule_entity {
     int source_sequence_number = 0;
     std::chrono::year_month_day horizon_first;
     std::chrono::year_month_day horizon_last;
+    std::string calendar_codes;
     db_timestamp computed_at;
     bool is_stale = false;
     std::string modified_by;
@@ -86,6 +87,7 @@ struct generated_schedule_entity {
                query_builder::bind("source_sequence_number", &e::source_sequence_number) |
                query_builder::bind("horizon_first", &e::horizon_first) |
                query_builder::bind("horizon_last", &e::horizon_last) |
+               query_builder::bind("calendar_codes", &e::calendar_codes) |
                query_builder::bind("computed_at", &e::computed_at) |
                query_builder::bind("is_stale", &e::is_stale) |
                query_builder::bind("modified_by", &e::modified_by) |

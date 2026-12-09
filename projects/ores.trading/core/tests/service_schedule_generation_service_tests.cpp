@@ -611,5 +611,5 @@ TEST_CASE("schedule_generation_writes_no_date_the_store_already_holds", "[servic
     const auto second = f.stored_dates();
     REQUIRE(second.size() == first.size());
     for (std::size_t i = 0; i < first.size(); ++i)
-        CHECK(second[i].version == first[i].version);
+        CHECK(second[i].id == first[i].id);
 }

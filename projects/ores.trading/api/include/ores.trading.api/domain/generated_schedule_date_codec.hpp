@@ -47,8 +47,8 @@ namespace ores::trading::domain {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<generated_schedule_date>) {
     return ::ores::utility::codec::field_list{
-        utility::codec::field{"version", &generated_schedule_date::version},
         utility::codec::field{"tenant_id", &generated_schedule_date::tenant_id},
+        utility::codec::field{"id", &generated_schedule_date::id},
         utility::codec::field{"trade_id", &generated_schedule_date::trade_id},
         utility::codec::field{"owner_role", &generated_schedule_date::owner_role},
         utility::codec::field{"owner_number", &generated_schedule_date::owner_number},
@@ -56,11 +56,6 @@ namespace ores::trading::domain {
         utility::codec::field{"sequence_number", &generated_schedule_date::sequence_number},
         utility::codec::field{"schedule_date", &generated_schedule_date::schedule_date},
         utility::codec::field{"is_regular", &generated_schedule_date::is_regular},
-        utility::codec::field{"modified_by", &generated_schedule_date::modified_by},
-        utility::codec::field{"performed_by", &generated_schedule_date::performed_by},
-        utility::codec::field{"change_reason_code", &generated_schedule_date::change_reason_code},
-        utility::codec::field{"change_commentary", &generated_schedule_date::change_commentary},
-        utility::codec::field{"recorded_at", &generated_schedule_date::recorded_at},
     };
 }
 

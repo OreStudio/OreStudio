@@ -168,6 +168,8 @@ grant execute on function ores_marketdata_market_fixings_write_fn
     to :marketdata_service_user, :test_dml_user, :test_ddl_user;
 grant execute on function ores_marketdata_market_observations_write_fn
     to :marketdata_service_user, :test_dml_user, :test_ddl_user;
+grant execute on function ores_trading_generated_schedule_dates_write_fn
+    to :trading_service_user, :test_dml_user, :test_ddl_user;
 
 -- Initialize instance-specific feature flags
 \ir ./instance/init_instance.sql

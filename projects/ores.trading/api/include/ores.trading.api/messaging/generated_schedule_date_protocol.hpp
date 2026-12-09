@@ -43,17 +43,14 @@
 namespace ores::trading::messaging {
 
 struct generated_schedule_date_key {
-    boost::uuids::uuid trade_id;
-    std::string owner_role;
-    int owner_number{};
-    std::string generated_kind;
-    int sequence_number{};
+    boost::uuids::uuid id;
 
     friend bool operator==(const generated_schedule_date_key&,
                            const generated_schedule_date_key&) = default;
 };
 
 struct generated_schedule_date_write {
+    boost::uuids::uuid id;
     boost::uuids::uuid trade_id;
     std::string owner_role;
     int owner_number{};
@@ -92,6 +89,7 @@ struct generated_schedule_date_lookup {
 
 struct generated_schedule_dates_filter {
     std::optional<boost::uuids::uuid> trade_id;
+    std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> trade_id_one_of;
 
     friend bool operator==(const generated_schedule_dates_filter&,
@@ -108,23 +106,6 @@ struct generated_schedule_date_event {
 
     friend bool operator==(const generated_schedule_date_event&,
                            const generated_schedule_date_event&) = default;
-};
-
-struct generated_schedule_date_version_key {
-    generated_schedule_date_key generated_schedule_date;
-    std::uint32_t version{};
-
-    friend bool operator==(const generated_schedule_date_version_key&,
-                           const generated_schedule_date_version_key&) = default;
-};
-
-struct generated_schedule_date_versions_filter {
-    std::optional<std::uint32_t> version;
-    std::optional<std::uint32_t> from_version;
-    std::optional<std::uint32_t> to_version;
-
-    friend bool operator==(const generated_schedule_date_versions_filter&,
-                           const generated_schedule_date_versions_filter&) = default;
 };
 
 struct list_generated_schedule_dates_request {
@@ -334,61 +315,6 @@ struct list_by_trade_id_generated_schedule_dates_response {
                            const list_by_trade_id_generated_schedule_dates_response&) = default;
 };
 
-struct list_generated_schedule_date_versions_request {
-    using response_type = struct list_generated_schedule_date_versions_response;
-    static constexpr std::string_view nats_subject =
-        "trading.v1.generated_schedule_dates_versions.list";
-    /**
-     * @brief Whether the caller must have established a session first.
-     *
-     * An operation that produces the session cannot present one, so a client
-     * reads this rather than assuming every call carries a token.
-     */
-    static constexpr bool requires_session = true;
-    generated_schedule_date_key key;
-    std::uint32_t offset = 0;
-    std::uint32_t limit = 100;
-    ores::utility::domain::order order;
-    std::optional<generated_schedule_date_versions_filter> filter;
-
-    friend bool operator==(const list_generated_schedule_date_versions_request&,
-                           const list_generated_schedule_date_versions_request&) = default;
-};
-
-struct list_generated_schedule_date_versions_response {
-    ores::utility::domain::result result;
-    std::vector<ores::trading::domain::generated_schedule_date> versions;
-    std::uint64_t total{};
-
-    friend bool operator==(const list_generated_schedule_date_versions_response&,
-                           const list_generated_schedule_date_versions_response&) = default;
-};
-
-struct get_generated_schedule_date_version_request {
-    using response_type = struct get_generated_schedule_date_version_response;
-    static constexpr std::string_view nats_subject =
-        "trading.v1.generated_schedule_dates_versions.get";
-    /**
-     * @brief Whether the caller must have established a session first.
-     *
-     * An operation that produces the session cannot present one, so a client
-     * reads this rather than assuming every call carries a token.
-     */
-    static constexpr bool requires_session = true;
-    generated_schedule_date_version_key key;
-
-    friend bool operator==(const get_generated_schedule_date_version_request&,
-                           const get_generated_schedule_date_version_request&) = default;
-};
-
-struct get_generated_schedule_date_version_response {
-    ores::utility::domain::result result;
-    std::optional<ores::trading::domain::generated_schedule_date> version;
-
-    friend bool operator==(const get_generated_schedule_date_version_response&,
-                           const get_generated_schedule_date_version_response&) = default;
-};
-
 /**
  * @brief The subjects this resource's changes are announced on.
  *
@@ -412,11 +338,7 @@ inline constexpr std::string_view deleted = "trading.v1.events.generated_schedul
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<generated_schedule_date_key>) {
     return ::ores::utility::codec::field_list{
-        utility::codec::field{"trade_id", &generated_schedule_date_key::trade_id},
-        utility::codec::field{"owner_role", &generated_schedule_date_key::owner_role},
-        utility::codec::field{"owner_number", &generated_schedule_date_key::owner_number},
-        utility::codec::field{"generated_kind", &generated_schedule_date_key::generated_kind},
-        utility::codec::field{"sequence_number", &generated_schedule_date_key::sequence_number},
+        utility::codec::field{"id", &generated_schedule_date_key::id},
     };
 }
 
@@ -430,6 +352,7 @@ inline constexpr std::string_view deleted = "trading.v1.events.generated_schedul
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<generated_schedule_date_write>) {
     return ::ores::utility::codec::field_list{
+        utility::codec::field{"id", &generated_schedule_date_write::id},
         utility::codec::field{"trade_id", &generated_schedule_date_write::trade_id},
         utility::codec::field{"owner_role", &generated_schedule_date_write::owner_role},
         utility::codec::field{"owner_number", &generated_schedule_date_write::owner_number},
@@ -497,6 +420,7 @@ inline constexpr std::string_view deleted = "trading.v1.events.generated_schedul
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<generated_schedule_dates_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"trade_id", &generated_schedule_dates_filter::trade_id},
+        utility::codec::field{"id_one_of", &generated_schedule_dates_filter::id_one_of},
         utility::codec::field{"trade_id_one_of", &generated_schedule_dates_filter::trade_id_one_of},
     };
 }
@@ -517,40 +441,6 @@ inline constexpr std::string_view deleted = "trading.v1.events.generated_schedul
         utility::codec::field{"version", &generated_schedule_date_event::version},
         utility::codec::field{"occurred_at", &generated_schedule_date_event::occurred_at},
         utility::codec::field{"correlation_id", &generated_schedule_date_event::correlation_id},
-    };
-}
-
-/**
- * @brief The members of generated_schedule_date_version_key, named as the wire names them and in
- * the order the type declares them.
- *
- * This is the one statement of the message's shape. The carriers find it by
- * argument-dependent lookup, so no caller passes a list, and a message that
- * holds another message or a domain type encodes it as its own object.
- */
-[[nodiscard]] constexpr auto wire_fields(std::type_identity<generated_schedule_date_version_key>) {
-    return ::ores::utility::codec::field_list{
-        utility::codec::field{"generated_schedule_date",
-                              &generated_schedule_date_version_key::generated_schedule_date},
-        utility::codec::field{"version", &generated_schedule_date_version_key::version},
-    };
-}
-
-/**
- * @brief The members of generated_schedule_date_versions_filter, named as the wire names them and
- * in the order the type declares them.
- *
- * This is the one statement of the message's shape. The carriers find it by
- * argument-dependent lookup, so no caller passes a list, and a message that
- * holds another message or a domain type encodes it as its own object.
- */
-[[nodiscard]] constexpr auto
-wire_fields(std::type_identity<generated_schedule_date_versions_filter>) {
-    return ::ores::utility::codec::field_list{
-        utility::codec::field{"version", &generated_schedule_date_versions_filter::version},
-        utility::codec::field{"from_version",
-                              &generated_schedule_date_versions_filter::from_version},
-        utility::codec::field{"to_version", &generated_schedule_date_versions_filter::to_version},
     };
 }
 
@@ -820,74 +710,6 @@ wire_fields(std::type_identity<list_by_trade_id_generated_schedule_dates_respons
     };
 }
 
-/**
- * @brief The members of list_generated_schedule_date_versions_request, named as the wire names them
- * and in the order the type declares them.
- *
- * This is the one statement of the message's shape. The carriers find it by
- * argument-dependent lookup, so no caller passes a list, and a message that
- * holds another message or a domain type encodes it as its own object.
- */
-[[nodiscard]] constexpr auto
-wire_fields(std::type_identity<list_generated_schedule_date_versions_request>) {
-    return ::ores::utility::codec::field_list{
-        utility::codec::field{"key", &list_generated_schedule_date_versions_request::key},
-        utility::codec::field{"offset", &list_generated_schedule_date_versions_request::offset},
-        utility::codec::field{"limit", &list_generated_schedule_date_versions_request::limit},
-        utility::codec::field{"order", &list_generated_schedule_date_versions_request::order},
-        utility::codec::field{"filter", &list_generated_schedule_date_versions_request::filter},
-    };
-}
-
-/**
- * @brief The members of list_generated_schedule_date_versions_response, named as the wire names
- * them and in the order the type declares them.
- *
- * This is the one statement of the message's shape. The carriers find it by
- * argument-dependent lookup, so no caller passes a list, and a message that
- * holds another message or a domain type encodes it as its own object.
- */
-[[nodiscard]] constexpr auto
-wire_fields(std::type_identity<list_generated_schedule_date_versions_response>) {
-    return ::ores::utility::codec::field_list{
-        utility::codec::field{"result", &list_generated_schedule_date_versions_response::result},
-        utility::codec::field{"versions",
-                              &list_generated_schedule_date_versions_response::versions},
-        utility::codec::field{"total", &list_generated_schedule_date_versions_response::total},
-    };
-}
-
-/**
- * @brief The members of get_generated_schedule_date_version_request, named as the wire names them
- * and in the order the type declares them.
- *
- * This is the one statement of the message's shape. The carriers find it by
- * argument-dependent lookup, so no caller passes a list, and a message that
- * holds another message or a domain type encodes it as its own object.
- */
-[[nodiscard]] constexpr auto
-wire_fields(std::type_identity<get_generated_schedule_date_version_request>) {
-    return ::ores::utility::codec::field_list{
-        utility::codec::field{"key", &get_generated_schedule_date_version_request::key},
-    };
-}
-
-/**
- * @brief The members of get_generated_schedule_date_version_response, named as the wire names them
- * and in the order the type declares them.
- *
- * This is the one statement of the message's shape. The carriers find it by
- * argument-dependent lookup, so no caller passes a list, and a message that
- * holds another message or a domain type encodes it as its own object.
- */
-[[nodiscard]] constexpr auto
-wire_fields(std::type_identity<get_generated_schedule_date_version_response>) {
-    return ::ores::utility::codec::field_list{
-        utility::codec::field{"result", &get_generated_schedule_date_version_response::result},
-        utility::codec::field{"version", &get_generated_schedule_date_version_response::version},
-    };
-}
-
 
 }
 namespace ores::utility::codec {
@@ -981,34 +803,6 @@ struct ORES_TRADING_API_EXPORT
     static std::string
     write_msgpack(const ores::trading::messaging::generated_schedule_date_event& v);
     static ores::trading::messaging::generated_schedule_date_event
-    read_msgpack(std::span<const std::byte> data);
-};
-template <>
-struct ORES_TRADING_API_EXPORT
-    wire_traits<ores::trading::messaging::generated_schedule_date_version_key> {
-    static constexpr bool is_generated = true;
-
-    static std::string
-    write_json(const ores::trading::messaging::generated_schedule_date_version_key& v);
-    static ores::trading::messaging::generated_schedule_date_version_key
-    read_json(std::string_view text);
-    static std::string
-    write_msgpack(const ores::trading::messaging::generated_schedule_date_version_key& v);
-    static ores::trading::messaging::generated_schedule_date_version_key
-    read_msgpack(std::span<const std::byte> data);
-};
-template <>
-struct ORES_TRADING_API_EXPORT
-    wire_traits<ores::trading::messaging::generated_schedule_date_versions_filter> {
-    static constexpr bool is_generated = true;
-
-    static std::string
-    write_json(const ores::trading::messaging::generated_schedule_date_versions_filter& v);
-    static ores::trading::messaging::generated_schedule_date_versions_filter
-    read_json(std::string_view text);
-    static std::string
-    write_msgpack(const ores::trading::messaging::generated_schedule_date_versions_filter& v);
-    static ores::trading::messaging::generated_schedule_date_versions_filter
     read_msgpack(std::span<const std::byte> data);
 };
 template <>
@@ -1233,62 +1027,6 @@ struct ORES_TRADING_API_EXPORT
     static std::string write_msgpack(
         const ores::trading::messaging::list_by_trade_id_generated_schedule_dates_response& v);
     static ores::trading::messaging::list_by_trade_id_generated_schedule_dates_response
-    read_msgpack(std::span<const std::byte> data);
-};
-template <>
-struct ORES_TRADING_API_EXPORT
-    wire_traits<ores::trading::messaging::list_generated_schedule_date_versions_request> {
-    static constexpr bool is_generated = true;
-
-    static std::string
-    write_json(const ores::trading::messaging::list_generated_schedule_date_versions_request& v);
-    static ores::trading::messaging::list_generated_schedule_date_versions_request
-    read_json(std::string_view text);
-    static std::string
-    write_msgpack(const ores::trading::messaging::list_generated_schedule_date_versions_request& v);
-    static ores::trading::messaging::list_generated_schedule_date_versions_request
-    read_msgpack(std::span<const std::byte> data);
-};
-template <>
-struct ORES_TRADING_API_EXPORT
-    wire_traits<ores::trading::messaging::list_generated_schedule_date_versions_response> {
-    static constexpr bool is_generated = true;
-
-    static std::string
-    write_json(const ores::trading::messaging::list_generated_schedule_date_versions_response& v);
-    static ores::trading::messaging::list_generated_schedule_date_versions_response
-    read_json(std::string_view text);
-    static std::string write_msgpack(
-        const ores::trading::messaging::list_generated_schedule_date_versions_response& v);
-    static ores::trading::messaging::list_generated_schedule_date_versions_response
-    read_msgpack(std::span<const std::byte> data);
-};
-template <>
-struct ORES_TRADING_API_EXPORT
-    wire_traits<ores::trading::messaging::get_generated_schedule_date_version_request> {
-    static constexpr bool is_generated = true;
-
-    static std::string
-    write_json(const ores::trading::messaging::get_generated_schedule_date_version_request& v);
-    static ores::trading::messaging::get_generated_schedule_date_version_request
-    read_json(std::string_view text);
-    static std::string
-    write_msgpack(const ores::trading::messaging::get_generated_schedule_date_version_request& v);
-    static ores::trading::messaging::get_generated_schedule_date_version_request
-    read_msgpack(std::span<const std::byte> data);
-};
-template <>
-struct ORES_TRADING_API_EXPORT
-    wire_traits<ores::trading::messaging::get_generated_schedule_date_version_response> {
-    static constexpr bool is_generated = true;
-
-    static std::string
-    write_json(const ores::trading::messaging::get_generated_schedule_date_version_response& v);
-    static ores::trading::messaging::get_generated_schedule_date_version_response
-    read_json(std::string_view text);
-    static std::string
-    write_msgpack(const ores::trading::messaging::get_generated_schedule_date_version_response& v);
-    static ores::trading::messaging::get_generated_schedule_date_version_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

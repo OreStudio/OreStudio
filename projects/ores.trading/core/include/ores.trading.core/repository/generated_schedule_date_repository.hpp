@@ -84,6 +84,11 @@ public:
      * transaction, so a create that collides with a live row and a write over a
      * row that moved on are refused by the store rather than by a check a
      * caller might have forgotten.
+     *
+     * This table carries no version column, so the store cannot check a
+     * version. A @c must_match_version claim is refused here, and a
+     * @c must_not_exist claim over a live row is refused by the read below
+     * rather than by the trigger.
      */
     void write(const context& ctx,
                const domain::generated_schedule_date& v,
@@ -103,18 +108,9 @@ public:
     /**@{*/
     std::vector<domain::generated_schedule_date> read_latest(const context& ctx);
     std::vector<domain::generated_schedule_date> read_latest(const context& ctx,
-                                                             const std::string& trade_id,
-                                                             const std::string& owner_role,
-                                                             const std::string& owner_number,
-                                                             const std::string& generated_kind,
-                                                             const std::string& sequence_number);
-    std::vector<domain::generated_schedule_date>
-    read_latest(const context& ctx,
-                const std::vector<std::string>& trade_ids,
-                const std::vector<std::string>& owner_roles,
-                const std::vector<std::string>& owner_numbers,
-                const std::vector<std::string>& generated_kinds,
-                const std::vector<std::string>& sequence_numbers);
+                                                             const std::string& id);
+    std::vector<domain::generated_schedule_date> read_latest(const context& ctx,
+                                                             const std::vector<std::string>& ids);
     /**@}*/
 
 
@@ -122,29 +118,8 @@ public:
      * @brief Reads all generated schedule dates, possibly filtered by primary key.
      */
     std::vector<domain::generated_schedule_date> read_all(const context& ctx,
-                                                          const std::string& trade_id,
-                                                          const std::string& owner_role,
-                                                          const std::string& owner_number,
-                                                          const std::string& generated_kind,
-                                                          const std::string& sequence_number);
+                                                          const std::string& id);
 
-    /**
-     * @brief Reads a single generated schedule date as it stood at a specific
-     * version — the version's own [valid_from, valid_to) window is returned
-     * verbatim, so the caller can compose child entities "as of" the same
-     * window. See the "Temporal composite entity versioning" architecture
-     * doc.
-     * @param ctx Repository context with database connection
-     * @param version The version to fetch
-     */
-    std::optional<domain::generated_schedule_date>
-    read_at_version(const context& ctx,
-                    const std::string& trade_id,
-                    const std::string& owner_role,
-                    const std::string& owner_number,
-                    const std::string& generated_kind,
-                    const std::string& sequence_number,
-                    std::uint32_t version);
 
     /**
      * @brief Reads latest generated schedule dates filtered by trade_id, with pagination.
@@ -208,12 +183,7 @@ public:
     /**
      * @brief Deletes a generated schedule date by closing its temporal validity.
      */
-    void remove(const context& ctx,
-                const std::string& trade_id,
-                const std::string& owner_role,
-                const std::string& owner_number,
-                const std::string& generated_kind,
-                const std::string& sequence_number);
+    void remove(const context& ctx, const std::string& id);
 
     /**
      * @brief What a removal did, so a caller reports a conflict as an outcome
@@ -235,23 +205,13 @@ public:
      * version removes whatever is current, which is what a caller that stated
      * no version asked for.
      */
-    remove_status remove(const context& ctx,
-                         const std::string& trade_id,
-                         const std::string& owner_role,
-                         const std::string& owner_number,
-                         const std::string& generated_kind,
-                         const std::string& sequence_number,
-                         std::optional<std::uint32_t> version);
+    remove_status
+    remove(const context& ctx, const std::string& id, std::optional<std::uint32_t> version);
 
     /**
      * @brief Deletes generated schedule dates by closing their temporal validity.
      */
-    void remove(const context& ctx,
-                const std::vector<std::string>& trade_ids,
-                const std::vector<std::string>& owner_roles,
-                const std::vector<std::string>& owner_numbers,
-                const std::vector<std::string>& generated_kinds,
-                const std::vector<std::string>& sequence_numbers);
+    void remove(const context& ctx, const std::vector<std::string>& ids);
 };
 
 }

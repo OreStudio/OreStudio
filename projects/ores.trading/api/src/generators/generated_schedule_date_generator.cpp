@@ -36,25 +36,21 @@ using ores::utility::generation::generation_keys;
 
 domain::generated_schedule_date
 generate_synthetic_generated_schedule_date(utility::generation::generation_context& ctx) {
-    const auto modified_by = ctx.env().get_or(std::string(generation_keys::modified_by), "system");
+    [[maybe_unused]] static std::atomic<int> counter{0};
     const auto tid_str =
         ctx.env().get_or(std::string(generation_keys::tenant_id), std::string("system"));
 
     domain::generated_schedule_date r;
-    r.version = 0;
     r.tenant_id =
         utility::uuid::tenant_id::from_string(tid_str).value_or(utility::uuid::tenant_id::system());
+    r.id = ctx.generate_uuid();
+    const auto idx = counter.fetch_add(1, std::memory_order_relaxed);
     r.trade_id = ctx.generate_uuid();
-    r.owner_role = std::string("swap");
+    r.owner_role = std::string("swap") + "-" + std::to_string(idx);
     r.owner_number = 1;
-    r.generated_kind = std::string("period_dates");
+    r.generated_kind = std::string("period_dates") + "-" + std::to_string(idx);
     r.sequence_number = 1;
     r.schedule_date = std::chrono::year_month_day{std::chrono::year{2029} / 1 / 15};
-    r.modified_by = modified_by;
-    r.performed_by = modified_by;
-    r.change_reason_code = "system.test";
-    r.change_commentary = "Synthetic test data";
-    r.recorded_at = ctx.past_timepoint();
     return r;
 }
 

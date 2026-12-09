@@ -26,10 +26,9 @@
 #include "ores.trading.api/domain/generated_schedule_date.hpp"
 #include "ores.trading.api/messaging/generated_schedule_date_protocol.hpp"
 #include "ores.trading.core/repository/generated_schedule_date_repository.hpp"
-#include <algorithm>
+#include <boost/uuid/uuid.hpp>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -77,12 +76,7 @@ std::vector<domain::generated_schedule_date>
 generated_schedule_date_read_one(repository::generated_schedule_date_repository& repo,
                                  const ores::database::context& ctx,
                                  const messaging::generated_schedule_date_key& key) {
-    return repo.read_latest(ctx,
-                            boost::uuids::to_string(key.trade_id),
-                            key.owner_role,
-                            std::to_string(key.owner_number),
-                            key.generated_kind,
-                            std::to_string(key.sequence_number));
+    return repo.read_latest(ctx, boost::uuids::to_string(key.id));
 }
 
 /**
@@ -105,45 +99,20 @@ generated_schedule_date_read_many(repository::generated_schedule_date_repository
                                   const ores::database::context& ctx,
                                   const std::vector<messaging::generated_schedule_date_key>& keys) {
     std::vector<std::vector<domain::generated_schedule_date>> found(keys.size());
-    using key_tuple = std::tuple<std::string, std::string, std::string, std::string, std::string>;
-    std::vector<std::string> trade_id_keys;
-    trade_id_keys.reserve(keys.size());
-    std::vector<std::string> owner_role_keys;
-    owner_role_keys.reserve(keys.size());
-    std::vector<std::string> owner_number_keys;
-    owner_number_keys.reserve(keys.size());
-    std::vector<std::string> generated_kind_keys;
-    generated_kind_keys.reserve(keys.size());
-    std::vector<std::string> sequence_number_keys;
-    sequence_number_keys.reserve(keys.size());
+    using key_tuple = std::tuple<std::string>;
+    std::vector<std::string> id_keys;
+    id_keys.reserve(keys.size());
     for (const auto& key : keys) {
-        trade_id_keys.push_back(boost::uuids::to_string(key.trade_id));
-        owner_role_keys.push_back(key.owner_role);
-        owner_number_keys.push_back(std::to_string(key.owner_number));
-        generated_kind_keys.push_back(key.generated_kind);
-        sequence_number_keys.push_back(std::to_string(key.sequence_number));
+        id_keys.push_back(boost::uuids::to_string(key.id));
     }
     std::map<key_tuple, std::vector<domain::generated_schedule_date>> by_key;
-    for (auto& row : repo.read_latest(ctx,
-                                      trade_id_keys,
-                                      owner_role_keys,
-                                      owner_number_keys,
-                                      generated_kind_keys,
-                                      sequence_number_keys)) {
-        key_tuple named(boost::uuids::to_string(row.trade_id),
-                        row.owner_role,
-                        std::to_string(row.owner_number),
-                        row.generated_kind,
-                        std::to_string(row.sequence_number));
+    for (auto& row : repo.read_latest(ctx, id_keys)) {
+        key_tuple named(boost::uuids::to_string(row.id));
         by_key[std::move(named)].push_back(std::move(row));
     }
     for (std::size_t i = 0; i < keys.size(); ++i) {
         const auto& key = keys[i];
-        const auto rows = by_key.find(key_tuple(boost::uuids::to_string(key.trade_id),
-                                                key.owner_role,
-                                                std::to_string(key.owner_number),
-                                                key.generated_kind,
-                                                std::to_string(key.sequence_number)));
+        const auto rows = by_key.find(key_tuple(boost::uuids::to_string(key.id)));
         if (rows != by_key.end())
             found[i] = rows->second;
     }
@@ -159,11 +128,7 @@ generated_schedule_date_read_many(repository::generated_schedule_date_repository
 messaging::generated_schedule_date_key
 generated_schedule_date_key_from(const domain::generated_schedule_date& v) {
     messaging::generated_schedule_date_key key;
-    key.trade_id = v.trade_id;
-    key.owner_role = v.owner_role;
-    key.owner_number = v.owner_number;
-    key.generated_kind = v.generated_kind;
-    key.sequence_number = v.sequence_number;
+    key.id = v.id;
     return key;
 }
 
@@ -177,6 +142,7 @@ generated_schedule_date_key_from(const domain::generated_schedule_date& v) {
 domain::generated_schedule_date
 generated_schedule_date_to_domain(const messaging::generated_schedule_date_write& write) {
     domain::generated_schedule_date v;
+    v.id = write.id;
     v.trade_id = write.trade_id;
     v.owner_role = write.owner_role;
     v.owner_number = write.owner_number;
@@ -199,6 +165,12 @@ generated_schedule_date_service::list_generated_schedule_dates(
         response.result =
             refuse(outcome_code::order_not_supported,
                    {.entity = "generated schedule dates", .field = request.order.field});
+        return response;
+    }
+    if (request.filter && request.filter->id_one_of &&
+        request.filter->id_one_of->size() > max_batch_size) {
+        response.result = refuse(outcome_code::filter_too_large,
+                                 {.field = "id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     if (request.filter && request.filter->trade_id_one_of &&
@@ -234,6 +206,12 @@ generated_schedule_date_service::list_by_trade_id_generated_schedule_dates(
         response.result =
             refuse(outcome_code::order_not_supported,
                    {.entity = "generated schedule dates", .field = request.order.field});
+        return response;
+    }
+    if (request.filter && request.filter->id_one_of &&
+        request.filter->id_one_of->size() > max_batch_size) {
+        response.result = refuse(outcome_code::filter_too_large,
+                                 {.field = "id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     if (request.filter && request.filter->trade_id_one_of &&
@@ -383,13 +361,7 @@ generated_schedule_date_service::delete_generated_schedule_date(
         }
         expected = request.removal.precondition.version;
     }
-    switch (repo_.remove(ctx_,
-                         boost::uuids::to_string(request.removal.key.trade_id),
-                         request.removal.key.owner_role,
-                         std::to_string(request.removal.key.owner_number),
-                         request.removal.key.generated_kind,
-                         std::to_string(request.removal.key.sequence_number),
-                         expected)) {
+    switch (repo_.remove(ctx_, boost::uuids::to_string(request.removal.key.id), expected)) {
         case repository::generated_schedule_date_repository::remove_status::removed:
             break;
         case repository::generated_schedule_date_repository::remove_status::missing:
@@ -397,16 +369,13 @@ generated_schedule_date_service::delete_generated_schedule_date(
                 refuse(outcome_code::not_found, {.entity = "generated_schedule_date"});
             break;
         case repository::generated_schedule_date_repository::remove_status::conflicting: {
-            // A conflicting removal states the version it expected but not the one
-            // the row now holds, and the sentence wants both. The row is read only
-            // on the refusal path.
-            const auto live = generated_schedule_date_read_one(repo_, ctx_, request.removal.key);
-            response.result = refuse(
-                outcome_code::version_conflict,
-                {.entity = "generated_schedule_date",
-                 .field = "trade_id",
-                 .expected = expected ? std::to_string(*expected) : std::string{},
-                 .current = live.empty() ? std::string{} : std::to_string(live.front().version)});
+            // A resource that keeps no version cannot reach this status, so there
+            // is no current version for its sentence to state.
+            response.result =
+                refuse(outcome_code::version_conflict,
+                       {.entity = "generated_schedule_date",
+                        .field = "id",
+                        .expected = expected ? std::to_string(*expected) : std::string{}});
             break;
         }
         case repository::generated_schedule_date_repository::remove_status::unsupported:
@@ -440,84 +409,11 @@ generated_schedule_date_service::delete_many_generated_schedule_dates(
     }
     if (request.removals.empty())
         return response;
-    std::vector<std::string> trade_id_keys;
-    trade_id_keys.reserve(request.removals.size());
+    std::vector<std::string> id_keys;
+    id_keys.reserve(request.removals.size());
     for (const auto& removal : request.removals)
-        trade_id_keys.push_back(boost::uuids::to_string(removal.key.trade_id));
-    std::vector<std::string> owner_role_keys;
-    owner_role_keys.reserve(request.removals.size());
-    for (const auto& removal : request.removals)
-        owner_role_keys.push_back(removal.key.owner_role);
-    std::vector<std::string> owner_number_keys;
-    owner_number_keys.reserve(request.removals.size());
-    for (const auto& removal : request.removals)
-        owner_number_keys.push_back(std::to_string(removal.key.owner_number));
-    std::vector<std::string> generated_kind_keys;
-    generated_kind_keys.reserve(request.removals.size());
-    for (const auto& removal : request.removals)
-        generated_kind_keys.push_back(removal.key.generated_kind);
-    std::vector<std::string> sequence_number_keys;
-    sequence_number_keys.reserve(request.removals.size());
-    for (const auto& removal : request.removals)
-        sequence_number_keys.push_back(std::to_string(removal.key.sequence_number));
-    repo_.remove(ctx_,
-                 trade_id_keys,
-                 owner_role_keys,
-                 owner_number_keys,
-                 generated_kind_keys,
-                 sequence_number_keys);
-    return response;
-}
-
-messaging::list_generated_schedule_date_versions_response
-generated_schedule_date_service::list_generated_schedule_date_versions(
-    const messaging::list_generated_schedule_date_versions_request& request) {
-    messaging::list_generated_schedule_date_versions_response response;
-    if (!request.order.field.empty() || request.order.descending) {
-        response.result =
-            refuse(outcome_code::order_not_supported,
-                   {.entity = "generated schedule dates", .field = request.order.field});
-        return response;
-    }
-    if (request.filter) {
-        response.result =
-            refuse(outcome_code::filter_not_supported, {.entity = "generated schedule dates"});
-        return response;
-    }
-    auto all = repo_.read_all(ctx_,
-                              boost::uuids::to_string(request.key.trade_id),
-                              request.key.owner_role,
-                              std::to_string(request.key.owner_number),
-                              request.key.generated_kind,
-                              std::to_string(request.key.sequence_number));
-    // The store reads versions newest first, and the order a caller gets when
-    // it states none is key order, which for a version key is oldest first.
-    std::reverse(all.begin(), all.end());
-    response.total = all.size();
-    const auto begin = std::min<std::size_t>(request.offset, all.size());
-    const auto end = std::min<std::size_t>(begin + request.limit, all.size());
-    response.versions.assign(std::make_move_iterator(all.begin() + begin),
-                             std::make_move_iterator(all.begin() + end));
-    return response;
-}
-
-messaging::get_generated_schedule_date_version_response
-generated_schedule_date_service::get_generated_schedule_date_version(
-    const messaging::get_generated_schedule_date_version_request& request) {
-    messaging::get_generated_schedule_date_version_response response;
-    auto found =
-        repo_.read_at_version(ctx_,
-                              boost::uuids::to_string(request.key.generated_schedule_date.trade_id),
-                              request.key.generated_schedule_date.owner_role,
-                              std::to_string(request.key.generated_schedule_date.owner_number),
-                              request.key.generated_schedule_date.generated_kind,
-                              std::to_string(request.key.generated_schedule_date.sequence_number),
-                              request.key.version);
-    if (!found) {
-        response.result = refuse(outcome_code::not_found, {.entity = "generated_schedule_date"});
-        return response;
-    }
-    response.version = std::move(*found);
+        id_keys.push_back(boost::uuids::to_string(removal.key.id));
+    repo_.remove(ctx_, id_keys);
     return response;
 }
 
@@ -534,24 +430,10 @@ ores::utility::domain::result generated_schedule_date_service::prepare_change(
         case precondition_kind::must_not_exist:
             if (!current.empty())
                 return refuse(outcome_code::already_exists,
-                              {.entity = "generated_schedule_date", .field = "trade_id"});
+                              {.entity = "generated_schedule_date", .field = "id"});
             break;
         case precondition_kind::must_match_version:
-            if (current.empty())
-                return refuse(outcome_code::not_found, {.entity = "generated_schedule_date"});
-            // The protocol states the version as a uint32 and the row carries it
-            // as an int, so the comparison states the conversion.
-            if (!change.precondition.version ||
-                static_cast<std::uint32_t>(current.front().version) !=
-                    *change.precondition.version) {
-                return refuse(outcome_code::version_conflict,
-                              {.entity = "generated_schedule_date",
-                               .field = "trade_id",
-                               .expected = change.precondition.version ?
-                                               std::to_string(*change.precondition.version) :
-                                               std::string{},
-                               .current = std::to_string(current.front().version)});
-            }
+            return refuse(outcome_code::precondition_not_supported);
             break;
         case precondition_kind::any:
             break;
@@ -564,7 +446,6 @@ ores::utility::domain::result generated_schedule_date_service::prepare_change(
           intent.reason_code.empty() ?
               std::string(ores::service::messaging::change_reasons::new_record) :
               intent.reason_code);
-    out.change_commentary = intent.commentary;
     return result;
 }
 
@@ -598,82 +479,35 @@ std::uint32_t generated_schedule_date_service::count_generated_schedule_dates_by
 
 
 std::optional<domain::generated_schedule_date>
-generated_schedule_date_service::get_generated_schedule_date_at_version(
-    const std::string& trade_id,
-    const std::string& owner_role,
-    const std::string& owner_number,
-    const std::string& generated_kind,
-    const std::string& sequence_number,
-    std::uint32_t version) {
-    ORES_LOG_SEV(lg(), debug) << "Getting generated schedule date at version. "
-                              << "trade_id: " << trade_id << " owner_role: " << owner_role
-                              << " owner_number: " << owner_number
-                              << " generated_kind: " << generated_kind
-                              << " sequence_number: " << sequence_number << " version: " << version;
-    return repo_.read_at_version(
-        ctx_, trade_id, owner_role, owner_number, generated_kind, sequence_number, version);
-}
-
-std::optional<domain::generated_schedule_date>
-generated_schedule_date_service::get_generated_schedule_date(const std::string& trade_id,
-                                                             const std::string& owner_role,
-                                                             const std::string& owner_number,
-                                                             const std::string& generated_kind,
-                                                             const std::string& sequence_number) {
-    ORES_LOG_SEV(lg(), debug) << "Getting generated schedule date. " << "trade_id: " << trade_id
-                              << " owner_role: " << owner_role << " owner_number: " << owner_number
-                              << " generated_kind: " << generated_kind
-                              << " sequence_number: " << sequence_number;
-    auto results = repo_.read_latest(
-        ctx_, trade_id, owner_role, owner_number, generated_kind, sequence_number);
+generated_schedule_date_service::get_generated_schedule_date(const boost::uuids::uuid& id) {
+    ORES_LOG_SEV(lg(), debug) << "Getting generated schedule date. " << "id: " << id;
+    auto results = repo_.read_latest(ctx_, boost::uuids::to_string(id));
     if (results.empty())
         return std::nullopt;
     return results.front();
 }
 
 std::vector<domain::generated_schedule_date>
-generated_schedule_date_service::get_generated_schedule_dates(
-    const std::vector<std::string>& trade_ids,
-    const std::vector<std::string>& owner_roles,
-    const std::vector<std::string>& owner_numbers,
-    const std::vector<std::string>& generated_kinds,
-    const std::vector<std::string>& sequence_numbers) {
-    return repo_.read_latest(
-        ctx_, trade_ids, owner_roles, owner_numbers, generated_kinds, sequence_numbers);
+generated_schedule_date_service::get_generated_schedule_dates(const std::vector<std::string>& ids) {
+    return repo_.read_latest(ctx_, ids);
 }
 
 void generated_schedule_date_service::save_generated_schedule_date(
     const domain::generated_schedule_date& v) {
-    if (v.trade_id.is_nil())
-        throw std::invalid_argument("Generated Schedule Date trade_id cannot be empty.");
-    if (v.owner_role.empty())
-        throw std::invalid_argument("Generated Schedule Date owner_role cannot be empty.");
-    if (v.generated_kind.empty())
-        throw std::invalid_argument("Generated Schedule Date generated_kind cannot be empty.");
-    ORES_LOG_SEV(lg(), debug) << "Saving generated schedule date. " << "trade_id: " << v.trade_id
-                              << " owner_role: " << v.owner_role
-                              << " owner_number: " << v.owner_number
-                              << " generated_kind: " << v.generated_kind
-                              << " sequence_number: " << v.sequence_number;
+    if (v.id.is_nil())
+        throw std::invalid_argument("Generated Schedule Date id cannot be empty.");
+    ORES_LOG_SEV(lg(), debug) << "Saving generated schedule date. " << "id: " << v.id;
     auto t = v;
     stamp(t, ctx_);
     repo_.write(ctx_, t);
-    ORES_LOG_SEV(lg(), info) << "Saved generated schedule date. " << "trade_id: " << v.trade_id
-                             << " owner_role: " << v.owner_role
-                             << " owner_number: " << v.owner_number
-                             << " generated_kind: " << v.generated_kind
-                             << " sequence_number: " << v.sequence_number;
+    ORES_LOG_SEV(lg(), info) << "Saved generated schedule date. " << "id: " << v.id;
 }
 
 void generated_schedule_date_service::save_generated_schedule_dates(
     const std::vector<domain::generated_schedule_date>& generated_schedule_dates) {
     for (const auto& e : generated_schedule_dates) {
-        if (e.trade_id.is_nil())
-            throw std::invalid_argument("Generated Schedule Date trade_id cannot be empty.");
-        if (e.owner_role.empty())
-            throw std::invalid_argument("Generated Schedule Date owner_role cannot be empty.");
-        if (e.generated_kind.empty())
-            throw std::invalid_argument("Generated Schedule Date generated_kind cannot be empty.");
+        if (e.id.is_nil())
+            throw std::invalid_argument("Generated Schedule Date id cannot be empty.");
     }
     ORES_LOG_SEV(lg(), debug) << "Saving " << generated_schedule_dates.size()
                               << " generated schedule dates";
@@ -684,46 +518,21 @@ void generated_schedule_date_service::save_generated_schedule_dates(
     repo_.write(ctx_, ts);
 }
 
-void generated_schedule_date_service::delete_generated_schedule_date(
-    const std::string& trade_id,
-    const std::string& owner_role,
-    const std::string& owner_number,
-    const std::string& generated_kind,
-    const std::string& sequence_number) {
-    ORES_LOG_SEV(lg(), debug) << "Removing generated schedule date. " << "trade_id: " << trade_id
-                              << " owner_role: " << owner_role << " owner_number: " << owner_number
-                              << " generated_kind: " << generated_kind
-                              << " sequence_number: " << sequence_number;
-    repo_.remove(ctx_, trade_id, owner_role, owner_number, generated_kind, sequence_number);
-    ORES_LOG_SEV(lg(), info) << "Removed generated schedule date. " << "trade_id: " << trade_id
-                             << " owner_role: " << owner_role << " owner_number: " << owner_number
-                             << " generated_kind: " << generated_kind
-                             << " sequence_number: " << sequence_number;
+void generated_schedule_date_service::delete_generated_schedule_date(const boost::uuids::uuid& id) {
+    ORES_LOG_SEV(lg(), debug) << "Removing generated schedule date. " << "id: " << id;
+    repo_.remove(ctx_, boost::uuids::to_string(id));
+    ORES_LOG_SEV(lg(), info) << "Removed generated schedule date. " << "id: " << id;
 }
 
 void generated_schedule_date_service::delete_generated_schedule_dates(
-    const std::vector<std::string>& trade_ids,
-    const std::vector<std::string>& owner_roles,
-    const std::vector<std::string>& owner_numbers,
-    const std::vector<std::string>& generated_kinds,
-    const std::vector<std::string>& sequence_numbers) {
-    repo_.remove(ctx_, trade_ids, owner_roles, owner_numbers, generated_kinds, sequence_numbers);
+    const std::vector<std::string>& ids) {
+    repo_.remove(ctx_, ids);
 }
 
 std::vector<domain::generated_schedule_date>
-generated_schedule_date_service::get_generated_schedule_date_history(
-    const std::string& trade_id,
-    const std::string& owner_role,
-    const std::string& owner_number,
-    const std::string& generated_kind,
-    const std::string& sequence_number) {
-    ORES_LOG_SEV(lg(), debug) << "Getting history for generated schedule date. "
-                              << "trade_id: " << trade_id << " owner_role: " << owner_role
-                              << " owner_number: " << owner_number
-                              << " generated_kind: " << generated_kind
-                              << " sequence_number: " << sequence_number;
-    return repo_.read_all(
-        ctx_, trade_id, owner_role, owner_number, generated_kind, sequence_number);
+generated_schedule_date_service::get_generated_schedule_date_history(const std::string& id) {
+    ORES_LOG_SEV(lg(), debug) << "Getting history for generated schedule date. " << "id: " << id;
+    return repo_.read_all(ctx_, id);
 }
 
 }

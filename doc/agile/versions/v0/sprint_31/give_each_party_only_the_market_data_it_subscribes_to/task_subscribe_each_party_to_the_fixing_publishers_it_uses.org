@@ -87,7 +87,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5568: a party named only as a fixing subscriber is skipped. | provisioning handler | Decline | =feeds_of_party= never returns an empty list: a party no entry names takes the step's own provider and source, so every party gets a context and its publisher subscriptions. |
+| 2 | PR #5568: the card insert relies on file order. | instruments populate | Accept in part | The order is explicit in =populate.sql=; the file now reports the reference sources with no card, which should be zero. |
+| 3 | PR #5568: the fixing cards lost two drivers. | instruments populate | Keep, stated | A publisher licenses use, not volume, so its card has no per_instrument or per_thousand_ticks component; the comment says so, as the rate card page does. |
+| 4 | PR #5568: say what a zero charge means. | instruments populate | Accept | The comment says zero means free, not unpriced. |
+| 5 | PR #5568: one subscription read per publisher. | provisioning handler | Decline | Provisioning runs once for a tenant; 144 reads cost nothing worth a second code path. |
+| 6 | PR #5568: double counting from one state per route. | usage planner | No change | =read_latest= returns one current row per subscription, and the interval key is party, provider and source, so a route yields one state. |
+| 7 | PR #5568: log a routeless subscription with no default source. | usage planner | Decline | The planner is a pure function with no logger; the test states the rule. |
 
 * Result
 

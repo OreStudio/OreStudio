@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A published fixing is stored once for the installation, under the system party, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

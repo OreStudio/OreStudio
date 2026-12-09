@@ -21,11 +21,11 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Every compiled service sends its own records through one sink, with the switch off by default. The store's ingest defect is fixed. The switch does not yet reach a deployed run. |
-| Waiting on    | A compass change: the generated units must pass =--log-telemetry= from =.env=. |
-| Next          | Ask the compass environment for the three changes the plan states, then enable the switch in =.env= and restart the fleet. |
+| Now           | Every compiled service sends its own records through one sink. The switch reaches a deployed run from =.env=, the store's ingest defect is fixed, and the telemetry stores are bounded by the housekeeping sweep. |
+| Waiting on    | Nothing. |
+| Next          | Restart the rest of the fleet so every unit picks up the switch; one service was restarted as proof. |
 | Last touched  | 2026-12-09                               |
 
 * Acceptance
@@ -39,13 +39,16 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 - Every compiled service publishes under its registry name through the sink the
   runner installs, and the telemetry service is refused. Met.
 - The option reaches the units the way the file-logging option does, and is off by
-  default. Not met: the option exists and works; the generator does not emit it.
+  default. Met: =ORES_SERVICE_LOG_TO_TELEMETRY= is read beside
+  =ORES_SERVICE_LOG_TO_FILE=, and a hand-started service and a deployed unit
+  both wrote to the store.
 - The synthetic exception is analysed. Met: it is a translation of a simulated
   feed's output, tagged per node, and stays an exception with the criterion for
   folding it in recorded.
 - Tests cover the record mapping, the option being off, and the loop guard. Met
-  for the first two and for the exclusion predicate; the loop guard is proven by
-  a live run that wrote no self-ingested rows.
+  for the first two and for the exclusion predicate, in C++ and in the
+  generator's own suite; the loop guard is proven by a live run that wrote no
+  self-ingested rows.
 
 * Tasks
 
@@ -90,6 +93,14 @@ rows where the store had none; after the ingest fix every new row carries a real
 receipt time; and a telemetry instance running with the switch on wrote no rows
 about itself.
 
-The one open item needs compass, not this repository: the generated units do not
-pass =--log-telemetry=. Until they do, the feature is proven by hand and not by
-the fleet.
+The switch reaches a deployed run from =.env=: the generator that writes the
+units is in this repository, and compass-ng owns codegen rather than the services
+or systemd pillar, so no other environment had to change. An inbox unit
+restarted through compass wrote 242 rows, every one of them with a correct
+receipt time.
+
+One gap the work exposed and closed: the telemetry hypertables set a thirty-day
+retention policy that only a Timescale licence installs, so on this Apache
+installation nothing bounded them, and the housekeeping registry did not know
+they existed. The four stores are registered now, and the sweep's policies are
+derived from them.

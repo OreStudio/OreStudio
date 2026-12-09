@@ -35,11 +35,11 @@ rest test fixtures; no compiled service appeared at all.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the telemetry store]] |
 | Now          | The sink is installed by the runner, the ingest defect is fixed, and a service's records reach the store with the flag set by hand. |
-| Waiting on   | Nothing. The switch reaches a deployed run through compass; see Next. |
-| Next         | Ask the compass environment for the unit change described in the plan, then enable it in .env. |
+| Waiting on   | Nothing. |
+| Next         | Restart the rest of the fleet so every unit picks up the switch. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -166,9 +166,16 @@ repeat them:
   installer reads it. That keeps nineteen application files untouched and makes a
   new service inherit the behaviour instead of having to opt in.
 
-What remains outside this repository, and is why this task is STARTED rather
-than DONE: the generated units do not pass =--log-telemetry=, because the logging
-options come from the command line and compass builds that line. The plan states
-the three changes compass must make, and the generator already treats
-=ORES_SERVICE_LOG_TO_FILE= this way, so the shape is established. Until then the
-sink is proven by starting a service by hand with the flag.
+The switch reaches a deployed run, and it was the tool in this repository that
+had to change: =compass systemd generate= writes the units, and it reads
+=ORES_SERVICE_LOG_TO_TELEMETRY= beside =ORES_SERVICE_LOG_TO_FILE=. compass-ng
+owns codegen and has no services or systemd pillar, so nothing outside this
+repository moved.
+
+registering the switch exposed a second gap that had to be closed with it: the
+four telemetry hypertables set a thirty-day retention policy the storage engine
+installs only on a Timescale licence, and this installation answers "apache", so
+no retention job existed on any of them. The housekeeping sweep is the
+licence-independent bound and did not know the tables existed. All four are
+registered, and now that every compiled service feeds the log table that is what
+keeps it from growing without one.

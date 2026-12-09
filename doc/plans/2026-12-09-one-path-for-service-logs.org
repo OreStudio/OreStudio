@@ -275,26 +275,27 @@ or a stop produced nothing.
 - The switch is off by default: with it off there is no sink, no thread, no
   queue, and no publish.
 
-* What compass must change
+* Where the switch reaches a deployed run
 
 The logging configuration is read from the command line only. The generated
 units pass =--log-level= from =ORES_SERVICE_LOG_LEVEL= in =.env=, so the switch
-reaches a deployed service the same way and needs the same treatment. Until
-this lands, the flag works when a service is started by hand and not when the
-fleet is started by compass.
+reaches a deployed service the same way: =ORES_SERVICE_LOG_TO_TELEMETRY= is
+read beside =ORES_SERVICE_LOG_TO_FILE= and adds =--log-telemetry= to each
+compiled service's =ExecStart=. It is handled in this repository, in
+=projects/ores.compass/src/systemd_generate.py=, which is the tool that writes
+the units; compass-ng owns codegen and has no services or systemd pillar, so
+there is no split-brain about where the change belongs.
 
-1. =compass systemd generate= reads =ORES_SERVICE_LOG_TO_TELEMETRY= from
-   =.env=, defaulting to absent, and appends =--log-telemetry= to the
-   =ExecStart= of each compiled service when the value is true. The generator
-   already does exactly this for =ORES_SERVICE_LOG_TO_FILE= and
-   =ORES_SERVICE_LOG_LEVEL=, which it announces on every run, so the change is a
-   third boolean beside them rather than a new mechanism.
-2. =compass env configure= writes the key into =.env=, commented out or false,
-   so a developer sees the option exists and that it is off.
-3. The exception: =ores.telemetry.service= should not receive the flag even
-   when it is set, because the installer refuses that name and the flag would
-   only mislead whoever reads the unit. Refusing it at generation is one line
-   and keeps the unit honest.
+Three things that change follows from:
+
+1. It is off unless the value is one of =1 true yes on=, which is the opposite
+   polarity to the file sink: the file is read by the person who filled it, the
+   store is read by everyone and kept for a month.
+2. The telemetry service is never asked for the flag. The installer refuses that
+   name, so a unit that passed it would claim something the binary will not do.
+3. The Quadlet path does not carry it, and does not carry =ORES_SERVICE_LOG_TO_FILE=
+   either: that renderer has no logging switches at all. A container deployment
+   therefore needs both, and the two belong in one change rather than one.
 
 * What was measured after it was built
 

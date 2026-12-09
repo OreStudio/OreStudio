@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch: feature/publish-an-ir-curve-by-one-path
-#+pr: 5580
+#+branch: feature/one-statement-of-a-curve-address
+#+pr: 5584
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
@@ -28,11 +28,11 @@ that statement instead of spelling the address again.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | The analysis is written: two models of one curve, disjoint, and neither an accident. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | One statement that builds a curve series address, and every writer calling it. |
+| Next         | Nothing. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -138,6 +138,10 @@ task and name that file in the Command column.
 | C++ sites that build one, outside tests | 6 | =grep -rn "\"oresmd://ir/" --include=*.cpp --include=*.hpp projects/ \| grep -v tests \| wc -l= | 53b5d04ca9 |
 | Places in the tests that spell one out | 210 | =grep -rn "\"oresmd://ir/" --include=*.cpp projects/ \| grep tests \| wc -l= | 53b5d04ca9 |
 | Curve series the data quality publish has landed | 35, stating no family | =select count(*) from ores_marketdata_market_series_tbl where oresmd_uri like '%instrument=zero%'= | 53b5d04ca9 |
+| Curve series address literals in the SQL seeds | 39 before, 0 after | =git grep -nE "'oresmd://ir/[A-Z]{3}\?type=series&instrument=(zero\|discount)" -- 'projects/ores.sql/populate/*.sql' \| wc -l= | origin/main 9dad290891, then this branch |
+| SQL lines that match a curve series by pattern | 5 in 3 sites before, 0 after; one recogniser in its own file | =git grep -nE "like '[^']*(instrument=(zero\|discount)\|curve_id=)" -- 'projects/ores.sql/*.sql' \| grep -v /test/ \| wc -l= | as above |
+| C++ lines that spell a curve series address, outside tests | 4 in 2 sites before, 0 after | =git grep -nE 'instrument=(zero\|discount)\|instrument="\|&curve_id=' -- 'projects/*.cpp' 'projects/*.hpp' \| grep -v tests \| wc -l= | as above |
+| Stored curve series the SQL recogniser accepts, fresh database | 38 of 38 | =select count(*) filter (where ores_marketdata_is_curve_series_uri_fn(oresmd_uri)) ...= | this branch |
 
 * Notes
 
@@ -342,6 +346,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5584][#5584]] | [marketdata] State a curve series address once in each language |
 | [[https://github.com/OreStudio/OreStudio/pull/5580][#5580]] | [marketdata] Take the facts of use out of a curve series address |
 | [[https://github.com/OreStudio/OreStudio/pull/5422][#5422]] | [doc] Keep one Result heading on the consolidation task |
 | [[https://github.com/OreStudio/OreStudio/pull/5421][#5421]] | [doc] Document the curve representations, the measures and the ORE boundary |
@@ -353,13 +358,41 @@ via its "Verifies task" field.
 | 1 | A deployment needs its database recreated; say so in the PR | PR body | fixed | stated in a PR comment, since the body is generated |
 | 2 | The new ceiling prose has long lines | wide_types.org | fixed | rewrapped |
 | 3 | Run the full ctest before merge | — | declined | no check runs on a PR here; the story runs the narrow gates, and no component outside ores.marketdata reads the removed fields |
+| 4 | PR #5584: the SQL and C++ recognisers differ in strictness | curve_series.cpp | fixed | a stored zero spread showed it: the C++ reader now requires a rate quote, as the SQL one does and both builders write; a trade's reference curve can no longer name a zero spread, which is not a curve |
+| 5 | PR #5584: the SQL builder does not escape a delimiter in a value | curve_series_uri_create.sql | fixed | the builder refuses an address its recogniser refuses, with a test |
+| 6 | PR #5584: a curve the run configuration cannot name is skipped silently | run_configuration_operations.cpp | fixed | logged as a warning with the reason |
+| 7 | PR #5584: the day counter is dereferenced without a local check | curve_series.cpp | fixed | checked in its case |
 
 * Result
 
-The analysis this task was opened for is delivered, and the consolidation it
-recommends is not. The task stays STARTED.
+The task is done: an interest rate curve series has one address, stated once in
+each language, and no address states how the curve is used.
 
-Delivered, in PR #5421:
+- /The facts of use left the address/ in PR #5580. Role, funding basis and
+  projected index are gone from the datum schema, the identity table and the
+  seeds, and the ORE key writer has no list of fields to leave out.
+- /One statement per language./ =ores_marketdata_curve_series_uri_fn= builds a
+  curve series address in SQL, and the curve publish and all 39 seeded curve
+  addresses call it; =ores_marketdata_is_curve_series_uri_fn= replaces the three
+  pattern matches. =datum::curve_series_uri= builds the address in C++ from the
+  datum schema's discount and zero rows through the oresmd codec, and the run
+  configuration's curve map calls it; =datum::curve_series_currency= replaces the
+  synthetic provisioning's prefix search. The SQL test and the C++ test pin both
+  statements to the same strings, so they cannot drift apart unseen.
+- /The writers and what each is for./ Two paths write a curve series, and both
+  earn their place. The seeds write the bootstrap blueprints' output series, the
+  curves the platform builds. The data quality publish writes the =zero= series a
+  published curve configuration names, the curves ORE reads by name. The forms of
+  a curve at the ORE boundary states why both exist. Both now call the one
+  builder, so neither needs anything the other lacks.
+
+Verified on a recreated database: =marketdata_curve_series_uri_test.sql= 8 of 8,
+=refdata_overnight_curve_configs_test.sql= 7 of 7, the curve publish run once in
+a rolled-back transaction, and the suites of =ores.marketdata.api= (1372 cases),
+=ores.marketdata.core= (530), =ores.ore.service= (10) and
+=ores.synthetic.service= (153).
+
+The analysis came first, in PR #5421:
 
 - =Investigation: Two representations of an interest rate curve= records why a
   curve is held as a record and as a document, where the two meet, and the path
@@ -373,13 +406,6 @@ Delivered, in PR #5421:
   =ir_curve_parity_with_ore_and_quantlib=, because reports do not need it.
 - A task records the missing mixture fit, sideloaded here so it is not forgotten.
 
-Not delivered, and why the task stays open: the consolidation itself. No single
-statement builds a curve series address yet; the address template is still written
-in more than one place, and the document path still derives its series its own way.
-Until that is done the accidental complexity this task names still exists, and the
-findings above are records of it rather than repairs.
-
-One finding needs a decision before any of that code moves: the address change
-merged as #5414 puts a curve's role and basis into its series address, which the
-corpus argues against and which breaks the ORE export of a published curve. The
-reversal is argued in the investigation and is not implemented.
+Open: the tests still spell curve addresses as literals. They pin the grammar,
+so they stay literal on purpose; a grammar change edits them, which is the check
+working.

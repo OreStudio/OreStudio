@@ -59,9 +59,8 @@ declare
 begin
     for v_curve in select * from jsonb_array_elements(p_curves)
     loop
-        v_uri := format(
-            'oresmd://ir/%s?type=series&instrument=zero&quote=rate&curve_id=%s&day_counter=%s',
-            v_curve ->> 'currency', v_curve ->> 'curve_id', v_curve ->> 'day_counter');
+        v_uri := ores_marketdata_curve_series_uri_fn(
+            v_curve ->> 'currency', 'zero', v_curve ->> 'curve_id', v_curve ->> 'day_counter');
 
         if exists (
             select 1 from ores_marketdata_market_series_tbl s

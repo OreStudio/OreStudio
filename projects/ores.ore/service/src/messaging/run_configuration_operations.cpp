@@ -20,6 +20,7 @@
 #include "ores.ore.service/messaging/run_configuration_operations.hpp"
 #include "ores.analytics.api/messaging/configuration_document_protocol.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/datum/curve_series.hpp"
 #include "ores.ore.core/domain/conventions_mapper.hpp"
 #include "ores.ore.core/domain/conventions_package.hpp"
 #include "ores.ore.core/domain/curve_configuration_projection.hpp"
@@ -613,12 +614,18 @@ ore_projection_of(nats_client& owners, const std::string& report_definition_id) 
                  * what a today's market forwards to. ORE writes a yield curve's
                  * own name as its section, currency and curve id.
                  */
-                curve_uri_of_curve_name["Yield/" + y.currency + "/" + it->second] =
-                    std::format("oresmd://ir/{}?type=series&instrument=zero&quote=rate"
-                                "&curve_id={}&day_counter={}",
-                                y.currency,
-                                it->second,
-                                *y.day_counter);
+                const auto uri = ores::marketdata::datum::curve_series_uri(
+                    y.currency,
+                    ores::marketdata::datum::instrument_type::zero,
+                    it->second,
+                    *y.day_counter);
+                if (!uri) {
+                    ORES_LOG_SEV(run_configuration_operations_lg(), ores::logging::warn)
+                        << "The curve configuration's curve " << y.currency << "/" << it->second
+                        << " has no curve series address, so no series feeds it: " << uri.error();
+                    continue;
+                }
+                curve_uri_of_curve_name["Yield/" + y.currency + "/" + it->second] = *uri;
             }
         } else if (code == "todays_market") {
             market = run_configuration_operations_call(

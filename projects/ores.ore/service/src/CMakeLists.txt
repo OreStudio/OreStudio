@@ -70,6 +70,7 @@ target_link_libraries(${lib_target_name}
         ores.refdata.core.lib
         ores.trading.api.lib
         ores.reporting.api.lib
+        ores.marketdata.api.lib
         Boost::boost)
 
 install(TARGETS ${lib_target_name} LIBRARY DESTINATION lib)

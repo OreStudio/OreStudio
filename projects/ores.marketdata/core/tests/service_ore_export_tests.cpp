@@ -305,7 +305,7 @@ TEST_CASE("export_writes_each_key_from_the_datum_uri_the_row_stores", "[service]
     CHECK(result.observation_count == 1);
     CHECK(result.market_data.contains("FX/RATE/EUR/USD"));
     CHECK(result.market_data.contains(
-        "\n# physical\toresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD\n"));
+        "\n# physical\tore\toresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD\n"));
 }
 
 TEST_CASE("export_refuses_an_observation_whose_uri_names_no_datum", "[service][ore_export]") {
@@ -358,7 +358,7 @@ TEST_CASE("export_with_a_date_keeps_the_history_and_writes_the_value_at_the_clos
         for (std::string line; std::getline(in, line);) {
             const auto first = line.find('\t');
             const auto last = line.rfind('\t');
-            if (first != std::string::npos && last != first)
+            if (first != std::string::npos && last != first && !line.starts_with('#'))
                 lines.push_back(line.substr(0, first) + " " + line.substr(last + 1));
         }
         std::ranges::sort(lines);
@@ -921,13 +921,19 @@ TEST_CASE("a requirement the market cannot answer is reported unanswered",
 TEST_CASE("each_series_states_its_own_measure_in_the_export", "[service][ore_export]") {
     auto lg(make_logger(test_suite));
     auto quoted = series_of(boost::uuids::random_generator()(), false, world_sonia);
+    quoted.provider_code = "bloomberg";
     quoted.probability_measure = "risk_neutral";
-    auto derived = series_of(boost::uuids::random_generator()(), false, world_estr);
+    auto derived = series_of(boost::uuids::random_generator()(), false, world_sonia);
+    derived.provider_code = "orestudio";
     derived.probability_measure = "physical";
+    auto other = series_of(boost::uuids::random_generator()(), false, world_estr);
+    other.provider_code = "ice";
+    other.probability_measure = "risk_neutral";
 
-    CHECK(ores::marketdata::service::measure_lines({&quoted, &derived}) ==
+    CHECK(ores::marketdata::service::measure_lines({&derived, &quoted, &other}) ==
           "# ORE reads no measure. The measure each series below states:\n"
-          "# physical\t" + world_estr + "\n"
-          "# risk_neutral\t" + world_sonia + "\n");
+          "# risk_neutral\tice\t" + world_estr + "\n"
+          "# risk_neutral\tbloomberg\t" + world_sonia + "\n"
+          "# physical\torestudio\t" + world_sonia + "\n");
     CHECK(ores::marketdata::service::measure_lines({}).empty());
 }

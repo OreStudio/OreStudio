@@ -38,7 +38,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <utility>
+#include <tuple>
 #include <vector>
 
 namespace ores::marketdata::service {
@@ -191,14 +191,14 @@ bool is_fx_market_input(const std::string& uri) {
 std::string measure_lines(const std::vector<const domain::market_series*>& series) {
     if (series.empty())
         return {};
-    std::vector<std::pair<std::string, std::string>> rows;
+    std::vector<std::tuple<std::string, std::string, std::string>> rows;
     rows.reserve(series.size());
     for (const auto* s : series)
-        rows.emplace_back(s->oresmd_uri, s->probability_measure);
+        rows.emplace_back(s->oresmd_uri, s->provider_code, s->probability_measure);
     std::ranges::sort(rows);
     std::string text = "# ORE reads no measure. The measure each series below states:\n";
-    for (const auto& [uri, measure] : rows)
-        text += "# " + measure + "\t" + uri + "\n";
+    for (const auto& [uri, provider, measure] : rows)
+        text += "# " + measure + "\t" + provider + "\t" + uri + "\n";
     return text;
 }
 

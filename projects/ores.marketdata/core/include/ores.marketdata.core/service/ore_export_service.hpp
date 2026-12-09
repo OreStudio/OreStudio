@@ -80,8 +80,9 @@ series_to_export(const std::vector<domain::market_series>& series,
  *
  * ORE has no notion of measure and reads every quote as a market quote, so a physical estimate
  * and a risk-neutral quote look alike in the file unless the file says which is which. One file
- * may hold both, so the statement is one line for each series, sorted by its URI, and not one
- * for the file. ORE and the platform's parser skip a line that starts with '#'. No series gives
+ * may hold both, so the statement is one line for each series and not one for the file. A line
+ * names the measure, the provider and the URI, because two providers' series of one item share
+ * a URI. The lines are sorted by URI, then provider. ORE and the platform's parser skip a line that starts with '#'. No series gives
  * no lines.
  */
 ORES_MARKETDATA_CORE_EXPORT std::string

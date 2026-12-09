@@ -770,3 +770,17 @@ describe('the market’s links to its feeds', () => {
         expect(html).not.toContain('href=');
     });
 });
+
+describe('the filters of the feeds', () => {
+    it('keeps only the feeds of the asset class the address names', () => {
+        const html = feedsAt('/?class=fx');
+        expect(html).toContain('EUR/USD');
+        expect(html).not.toContain('USD SOFR');
+    });
+
+    it('finds a feed by a part of its name, in any case', () => {
+        const html = feedsAt('/?name=SOFR');
+        expect(html).toContain('USD SOFR');
+        expect(html).not.toContain('EUR/USD');
+    });
+});

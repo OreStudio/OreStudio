@@ -7991,6 +7991,15 @@ export const en: SourceCatalogue = {
         },
         market: {
             title: 'The market',
+            narrow: {
+                assetClass: 'Asset class',
+                kind: 'Kind',
+                grade: 'Grade',
+                all: 'All',
+                name: 'Find by name',
+                showing: '{first}–{last} of {total}',
+                none: 'Nothing matches these filters.',
+            },
             views: {
                 now: { title: 'Now', question: 'what is it doing' },
                 settings: { title: 'Settings', question: 'what moves it' },
@@ -8140,7 +8149,6 @@ export const en: SourceCatalogue = {
                 title: 'The last minutes, feed by feed',
                 lead: 'One row a feed on one time axis, the active spells shaded behind them. A row draws every tick while they fit, and each slot’s count against what the feed’s law asks for once they would not.',
                 window: 'Window',
-                show: 'Show',
                 draw: 'Draw',
                 draws: { auto: 'Auto', marks: 'Every tick', density: 'Density' },
                 saysMarks: 'every tick',

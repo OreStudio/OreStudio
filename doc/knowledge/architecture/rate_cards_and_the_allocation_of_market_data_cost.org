@@ -55,7 +55,16 @@ driver and a rate.
 | =per_party= | Each subscribed party |
 | =per_licence= | Each right held: =non_display=, =derived= |
 | =per_thousand_ticks= | Delivered ticks |
+| =history= | Each subscribed party, for the values stored before its subscription started |
 | =per_display_user= | Each person with display access (later) |
+
+The =history= component also states a grant. A card that carries one grants each
+subscriber the values its source stored before the subscription started, at its
+rate; a card that carries components and no =history= one refuses them, and a read
+of such a day answers that it precedes the subscription. A source with no card
+states no terms and refuses nothing. A benchmark administrator that licenses
+history apart, as EMMI does, prices it here rather than in its use
+([[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]).
 
 A simulated source carries a card with illustrative rates, or published rates
 where they exist. The model is the same. A publisher whose data is free carries a
@@ -73,7 +82,7 @@ Allocation splits the source bill among parties, by the driver of each
 component.
 
 - =per_instrument=: among the parties that demanded the instrument.
-- =per_party= and =per_licence=: to the party that holds it.
+- =per_party=, =history= and =per_licence=: to the party that holds it.
 - =per_thousand_ticks=: by delivery count.
 - =fixed_per_period=: no party driver exists. The default policy splits it equally
   among the active subscribers of the period. The policy is replaceable.
@@ -88,7 +97,7 @@ holds the party, the source, the rights and the dates it opened and closed. The
 source is the one each route of the subscription names. A subscription with no
 route, such as a party's to a fixing publisher whose values the system party
 acquires, is priced on the provider's default source. The
-=fixed_per_period=, =per_party= and =per_licence= components of the source's card
+=fixed_per_period=, =per_party=, =history= and =per_licence= components of the source's card
 price each billing period the interval overlaps, whole, whatever part of the
 period it covers. The cost of a party to a date is therefore the sum of the bills
 of the periods since each of its subscriptions started, under the card in force in

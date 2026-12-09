@@ -70,8 +70,11 @@ struct rate_card_component final {
     boost::uuids::uuid feed_id;
 
     /**
-     * @brief What the charge counts: fixed_per_period, per_instrument, per_party, per_licence or
-     * per_thousand_ticks.
+     * @brief What the charge counts: fixed_per_period, per_instrument, per_party, per_licence,
+     * per_thousand_ticks or history. A history component grants each subscriber the stored values
+     * the source holds from before its subscription started, and charges each subscriber of the
+     * period for it. A card that has components and no history one refuses that history; a source
+     * with no card refuses none.
      */
     std::string driver;
 

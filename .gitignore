@@ -133,7 +133,7 @@ build/nats/
 .ripgreprc
 .zprofile
 .zshrc
-node_modules/
+node_modules
 .pnpm-store/
 /package.json
 /package-lock.json

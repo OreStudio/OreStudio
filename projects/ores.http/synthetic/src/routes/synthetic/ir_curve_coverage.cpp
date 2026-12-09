@@ -18,7 +18,6 @@
  *
  */
 #include "ores.http/routes/synthetic/ir_curve_coverage.hpp"
-#include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <map>
@@ -36,19 +35,14 @@ namespace {
 constexpr std::string_view funding = "FUNDING";
 constexpr std::string_view fixing = "fixing";
 
-/** A curve older than two republish firings states a gap: the job runs every fifteen minutes. */
-constexpr auto stale_publish = std::chrono::minutes(30);
-
 constexpr std::string_view no_feed_reason = "No synthetic feed holds this currency.";
 constexpr std::string_view no_source_reason =
     "The feed keeps a fixed level, because no public source publishes this currency.";
 constexpr std::string_view fixed_config_reason =
     "The feed config starts from its fixed level, not from a fixing.";
 constexpr std::string_view no_curve_config_reason = "No bootstrap config holds this currency.";
-constexpr std::string_view no_publish_reason = "The curve has never been published.";
-constexpr std::string_view stale_publish_reason =
-    "The latest curve was published more than 30 minutes ago.";
-constexpr std::string_view not_live_reason = "The latest set is not the set in use.";
+constexpr std::string_view no_sample_reason = "The generator holds no sample of this curve.";
+constexpr std::string_view latent_red_reason = "A check of the latent curve is red.";
 
 using generation_config = ores::synthetic::domain::ir_curve_generation_config;
 using bootstrap_config = ores::refdata::domain::ir_curve_bootstrap_config;
@@ -84,45 +78,26 @@ std::map<std::string, const running_feed*> runs_by_source(const std::vector<runn
     return out;
 }
 
-const published_curve_fact* fact_of(const ir_curve_coverage_input& input,
-                                    const boost::uuids::uuid& series_id) {
-    const auto found = input.published_by_series.find(text_of(series_id));
-    return found == input.published_by_series.end() ? nullptr : &found->second;
+const latent_curve_fact* fact_of(const ir_curve_coverage_input& input, const std::string& source) {
+    const auto found = input.latent_by_source.find(source);
+    return found == input.latent_by_source.end() ? nullptr : &found->second;
 }
 
 /**
- * @brief The instant a stored publish states, or nothing when the text is not one.
+ * @brief The first fact that keeps the latent curve of a feed from being sound, or no gap.
  *
- * The store's text is an ISO instant with a space before the time, which is the
- * shape the platform parser reads from the database.
+ * An amber curve is no gap: its checks doubt a value and refuse none.
  */
-std::optional<std::chrono::system_clock::time_point> instant_of(const std::string& text) {
-    if (text.empty())
-        return std::nullopt;
-    return ores::platform::time::datetime::from_db_string(text);
-}
-
-/**
- * @brief The first fact that keeps one published curve from being live, or no gap.
- */
-void publish_gap_of(const published_curve_fact* published,
-                    std::chrono::system_clock::time_point now,
-                    std::string& gap,
-                    std::string& reason) {
-    if (published == nullptr) {
-        gap = "no_publish";
-        reason = no_publish_reason;
+void latent_gap_of(const latent_curve_fact* latent, std::string& gap, std::string& reason) {
+    if (latent == nullptr || latent->health == "none") {
+        gap = "no_sample";
+        reason = latent == nullptr || latent->reason.empty() ? std::string(no_sample_reason) :
+                                                               latent->reason;
         return;
     }
-    if (!published->state_code.empty() && published->state_code != "published") {
-        gap = "not_live";
-        reason = std::string(not_live_reason) + " It is " + published->state_code + ".";
-        return;
-    }
-    const auto at = instant_of(published->as_of);
-    if (!at || now - *at > stale_publish) {
-        gap = "stale_publish";
-        reason = stale_publish_reason;
+    if (latent->health == "red") {
+        gap = "latent_red";
+        reason = latent_red_reason;
         return;
     }
     gap.clear();
@@ -151,36 +126,14 @@ const generation_config* public_config_of(const std::vector<const generation_con
     return configured != ordered.end() ? *configured : ordered.front();
 }
 
-/**
- * @brief The curve config whose newest publish is the latest, else the first by name.
- */
-const bootstrap_config* newest_published_of(const ir_curve_coverage_input& input,
-                                            const std::vector<const bootstrap_config*>& configs) {
-    std::vector<const bootstrap_config*> ordered = configs;
-    std::sort(ordered.begin(), ordered.end(), [](const auto* left, const auto* right) {
-        return left->name < right->name;
-    });
-
-    const bootstrap_config* best = nullptr;
-    std::chrono::system_clock::time_point best_at{};
-    for (const auto* config : ordered) {
-        const auto* published = fact_of(input, config->output_series_id);
-        if (published == nullptr)
-            continue;
-        const auto at = instant_of(published->as_of);
-        if (!at)
-            continue;
-        if (best == nullptr || *at > best_at) {
-            best = config;
-            best_at = *at;
-        }
-    }
-    return best != nullptr ? best : ordered.front();
+/** The first curve config by name, which names the curve of a currency on its row. */
+const bootstrap_config* first_by_name(const std::vector<const bootstrap_config*>& configs) {
+    return *std::ranges::min_element(
+        configs, [](const auto* left, const auto* right) { return left->name < right->name; });
 }
 
 /** Every curve of one currency, its funding curve first and each projection after, by name. */
-std::vector<ir_curve_of_currency> curves_of(const ir_curve_coverage_input& input,
-                                            const std::vector<const bootstrap_config*>& configs) {
+std::vector<ir_curve_of_currency> curves_of(const std::vector<const bootstrap_config*>& configs) {
     std::map<std::string, std::string> names;
     for (const auto* config : configs)
         names[text_of(config->id)] = config->name;
@@ -206,23 +159,16 @@ std::vector<ir_curve_of_currency> curves_of(const ir_curve_coverage_input& input
         if (const auto named = names.find(discounts_off);
             !discounts_off.empty() && named != names.end())
             curve.discount_curve_name = named->second;
-        const auto* published = fact_of(input, config->output_series_id);
-        if (published != nullptr) {
-            curve.published_as_of = published->as_of;
-            curve.published_state = published->state_code;
-        }
-        publish_gap_of(published, input.now, curve.gap, curve.gap_reason);
         out.push_back(std::move(curve));
     }
     return out;
 }
 
-/** The first gap, in the order a currency falls short of a published curve. */
+/** The first gap, in the order a currency falls short of a sound latent curve. */
 void gap_of(const generation_config* config,
             const running_feed* run,
             const bootstrap_config* bootstrap,
-            const published_curve_fact* published,
-            std::chrono::system_clock::time_point now,
+            const latent_curve_fact* latent,
             std::string& gap,
             std::string& reason) {
     if (config == nullptr) {
@@ -245,7 +191,7 @@ void gap_of(const generation_config* config,
         reason = no_curve_config_reason;
         return;
     }
-    publish_gap_of(published, now, gap, reason);
+    latent_gap_of(latent, gap, reason);
 }
 
 ir_curve_coverage_row coverage_row(const ir_curve_coverage_input& input,
@@ -259,18 +205,16 @@ ir_curve_coverage_row coverage_row(const ir_curve_coverage_input& input,
         if (const auto found = runs.find(config->source_name); found != runs.end())
             run = found->second;
 
-    // The currency is covered when its funding curve is: a projection curve that
-    // publishes does not stand in for the curve that discounts.
+    // The row names the funding curve of the currency: a projection curve does not stand in
+    // for the curve that discounts.
     std::vector<const bootstrap_config*> funding_curves;
     for (const auto* candidate : bootstraps)
         if (is_funding(*candidate))
             funding_curves.push_back(candidate);
-    const auto* bootstrap =
-        bootstraps.empty() ?
-            nullptr :
-            newest_published_of(input, funding_curves.empty() ? bootstraps : funding_curves);
-    const auto* published =
-        bootstrap == nullptr ? nullptr : fact_of(input, bootstrap->output_series_id);
+    const auto* bootstrap = bootstraps.empty() ?
+                                nullptr :
+                                first_by_name(funding_curves.empty() ? bootstraps : funding_curves);
+    const auto* latent = config == nullptr ? nullptr : fact_of(input, config->source_name);
 
     ir_curve_coverage_row row;
     row.currency_code = currency;
@@ -284,12 +228,12 @@ ir_curve_coverage_row coverage_row(const ir_curve_coverage_input& input,
         row.bootstrap_config_id = text_of(bootstrap->id);
         row.bootstrap_config_name = bootstrap->name;
     }
-    if (published != nullptr) {
-        row.published_as_of = published->as_of;
-        row.published_state = published->state_code;
+    if (latent != nullptr) {
+        row.latent_health = latent->health;
+        row.latent_observed_at = latent->observed_at;
     }
-    gap_of(config, run, bootstrap, published, input.now, row.gap, row.gap_reason);
-    row.curves = curves_of(input, bootstraps);
+    gap_of(config, run, bootstrap, latent, row.gap, row.gap_reason);
+    row.curves = curves_of(bootstraps);
     return row;
 }
 

@@ -710,8 +710,10 @@ private:
         }
         // A run that finds no feed has nothing to calibrate, so it is refused by name rather
         // than answered with an empty success: a class with no FX spot feed, whether a rate
-        // class or an FX class with no configs yet, and a config the class does not hold.
-        if (resp.feeds.empty()) {
+        // class or an FX class with no configs yet, and a config the class does not hold. A
+        // read of a whole class applies nothing, and a class with no FX spot feed answers it
+        // with no feed: the screen of a rate class reads its policy and its curves from it.
+        if (resp.feeds.empty() && (req.apply || !req.config_id.empty())) {
             resp.success = false;
             resp.message = req.config_id.empty() ?
                                "No FX spot feed belongs to the class " + asset_class_code +

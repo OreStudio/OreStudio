@@ -749,11 +749,20 @@ describe('synthetic calibration', () => {
                     },
                 ],
             },
-            'marketdata.v1.ops.get_published_curve_sets': {
+            'synthetic.v1.ops.get_latent_market': {
                 success: true,
                 message: '',
-                sets: [{ as_of: '2026-01-01T00:00:00Z', state_code: 'published' }],
-                published_count: 1,
+                as_of: '2026-01-01T00:00:05Z',
+                objects: [
+                    {
+                        name: 'synthetic.bloomberg.usdsofr',
+                        kind: 'ir_curve',
+                        state: 'running',
+                        health: 'red',
+                        reason: '',
+                        observed_at: '2026-01-01T00:00:00Z',
+                    },
+                ],
             },
         });
         const response = await send(
@@ -771,10 +780,10 @@ describe('synthetic calibration', () => {
                 provider_code: 'bloomberg',
                 bootstrap_config_id: OTHER,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-01-01T00:00:00Z',
-                published_state: 'published',
-                gap: 'stale_publish',
-                gap_reason: 'The latest curve was published more than 30 minutes ago.',
+                latent_health: 'red',
+                latent_observed_at: '2026-01-01T00:00:00Z',
+                gap: 'latent_red',
+                gap_reason: 'A check of the latent curve is red.',
                 curves: [
                     {
                         bootstrap_config_id: OTHER,
@@ -782,10 +791,6 @@ describe('synthetic calibration', () => {
                         role: 'FUNDING',
                         index_tenor: '',
                         discount_curve_name: '',
-                        published_as_of: '2026-01-01T00:00:00Z',
-                        published_state: 'published',
-                        gap: 'stale_publish',
-                        gap_reason: 'The latest curve was published more than 30 minutes ago.',
                     },
                 ],
             },
@@ -795,13 +800,9 @@ describe('synthetic calibration', () => {
             'synthetic.v1.ir_curve_generation_configs.list',
             'refdata.v1.ir_curve_bootstrap_configs.list',
             'synthetic.v1.feed_configs.list',
-            'marketdata.v1.ops.get_published_curve_sets',
+            'synthetic.v1.ops.get_latent_market',
         ]);
-        expect(calls.at(-1)?.body).toEqual({
-            series_id: COLLECTION,
-            limit: 1,
-            include_candidates: false,
-        });
+        expect(calls.at(-1)?.body).toEqual({ kind: 'ir_curve' });
     });
 
     it('leaves the fx answer without IR coverage, and reads no IR config', async () => {

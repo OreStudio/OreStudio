@@ -32,10 +32,13 @@ class's calibration policy, then walks every feed of the class, or the one feed
 it is asked for. A preview reports what it finds and stores nothing; an applied
 run, which only the system tenant may make, writes what it finds.
 
-The run calibrates FX spot feeds. A run that finds no feed to calibrate is refused
-with a message that names what it asked for: a class that holds no FX spot feed,
+The run calibrates FX spot feeds. A run that writes and finds no feed to calibrate is
+refused with a message that names what it asked for: a class that holds no FX spot feed,
 such as an interest rate class, whose curves are calibrated through the parameters of
-their short-rate process, and a config the class does not hold. Nothing runs the
+their short-rate process. A request that names a config the class does not hold is
+refused in the same way. A preview of a whole class writes nothing, so a class with no
+FX spot feed answers it with no feed, and the screen of that class still reads its
+policy and its curves. Nothing runs the
 calibration on its own: a provisioned installation starts from the authored
 calibrations its seed holds until a person runs one.
 

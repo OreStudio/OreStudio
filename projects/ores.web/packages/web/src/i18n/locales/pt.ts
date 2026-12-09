@@ -6392,15 +6392,15 @@ const pt: SourceCatalogue = {
             },
             ir: {
                 title: 'Cobertura das curvas de taxa',
-                lead: 'Uma linha por curva: o feed que a sua moeda lê, o papel da curva, a curva sobre a qual desconta, e a sua última publicação.',
+                lead: 'Uma linha por modelo de curva: o feed que a sua moeda lê, a última amostra da curva latente desse feed, o papel da curva e a curva sobre a qual desconta.',
                 currency: 'Moeda',
                 source: 'Feed de origem',
                 curve: 'Curva',
                 role: 'Papel',
                 tenor: 'Prazo',
                 discountsOff: 'Desconta sobre',
-                neverPublished: 'nunca publicada',
-                published: 'Publicado',
+                noSample: 'sem amostra',
+                latent: 'Curva latente',
                 stateHeader: 'Estado',
                 empty: 'Nenhuma moeda tem uma curva de taxa.',
                 state: {
@@ -6408,10 +6408,8 @@ const pt: SourceCatalogue = {
                     no_feed: 'Sem feed',
                     no_source: 'Sem fonte pública',
                     no_curve_config: 'Sem configuração de curva',
-                    no_publish: 'Sem publicação',
-
-                    not_live: 'Não em uso',
-                    stale_publish: 'Publicação desatualizada',
+                    no_sample: 'Sem amostra',
+                    latent_red: 'Curva latente vermelha',
                 },
             },
             policyCard: {

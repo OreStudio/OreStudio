@@ -146,11 +146,11 @@ TEST_CASE("kicks while a pass leaves work wait out the backoff", "[reconciler]")
     // tighter pair measured the assertion against scheduling jitter: at 200ms
     // against 100ms the margin was the same 100ms a loaded runner can lose, and
     // a second pass arrived before the check on macOS debug.
-    reconciler r({.name = "test", .first_delay = milliseconds(1000), .max_delay = milliseconds(1000)},
-                 [&] {
-                     ++passes;
-                     return reconcile_result::pending("no service is handling subject");
-                 });
+    reconciler r(
+        {.name = "test", .first_delay = milliseconds(1000), .max_delay = milliseconds(1000)}, [&] {
+            ++passes;
+            return reconcile_result::pending("no service is handling subject");
+        });
     r.kick();
     REQUIRE(eventually([&] { return passes.load() == 1; }));
 

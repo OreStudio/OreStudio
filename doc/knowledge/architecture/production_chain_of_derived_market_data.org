@@ -92,9 +92,12 @@ Seven rules keep every kind on the chain. Each closes a way a kind could leave i
    never reaches a party, for the reasons the next section states.
 3. /A party reads only what it was delivered or published./ A build in a party's
    tenant reads the party's own series and the party's own published sets, and
-   never a series of the system tenant. The system party is a party like any
-   other: it subscribes, routes and publishes in the system tenant, and its sets
-   are its own.
+   never a series of the system tenant. The system party is not a party like any
+   other. It subscribes and routes only to the publishers of public fixings,
+   which are stored once and read by every tenant. It holds no subscription and
+   no route to a data vendor, and it builds no curve, no forward and no surface
+   of its own: the system tenant holds the catalogue, the public fixings and the
+   latent market, and no market of a party.
 4. /A blueprint is catalogued once and copied for each party./ The system tenant
    holds the catalogue of blueprints — the curve bootstrap configurations, the
    forward blueprints and the surface blueprints — and each party holds its own

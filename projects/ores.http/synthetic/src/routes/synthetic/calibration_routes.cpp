@@ -22,13 +22,14 @@
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.api/net/view_answer.hpp"
 #include "ores.http.nats/forwarding.hpp"
-#include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/messaging/ir_curve_bootstrap_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/calibration_policy_protocol.hpp"
 #include "ores.synthetic.api/messaging/calibration_provider_order_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/fx_spot_fixing_item_protocol.hpp"
 #include "ores.synthetic.api/messaging/ir_curve_generation_config_protocol.hpp"
+#include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <boost/uuid/random_generator.hpp>
@@ -59,7 +60,6 @@ using ores::utility::domain::precondition_kind;
 namespace forwarding = ores::http::forwarding;
 namespace json = ores::utility::codec::json;
 namespace rr = ores::http::net::record_routes;
-namespace marketdata_messaging = ores::marketdata::messaging;
 namespace synthetic_domain = ores::synthetic::domain;
 namespace synthetic_messaging = ores::synthetic::messaging;
 
@@ -199,7 +199,7 @@ constexpr std::string_view interest_rates_class = "interest_rates";
  * @brief The IR coverage of the class, from four reads of whole collections.
  *
  * Every read is a batch: the generation configs, the bootstrap configs, the feeds
- * the service runs, and the newest published set of every output series. The join
+ * the service runs, and the latent curves the generator grades. The join
  * then runs over those collections in memory, so nothing here costs a round trip
  * per currency. The four reads share one time budget, because a screen reads this
  * on every visit.
@@ -226,30 +226,27 @@ std::vector<ir_curve_coverage_row> ir_coverage_of(const http_request& req, nats_
                    "upstream-unavailable",
                    "The synthetic service refused the read of the running feeds.");
 
-    marketdata_messaging::get_latest_published_sets_request wanted;
-    wanted.series_ids.reserve(bootstraps.size());
-    for (const auto& one : bootstraps)
-        wanted.series_ids.push_back(one.output_series_id);
-
     ir_curve_coverage_input input;
     input.generation_configs = std::move(configs);
     input.bootstrap_configs = std::move(bootstraps);
     input.runs = feeds.running_feeds;
-    /*
-     * A class with no bootstrap config has no series to ask about, and the read is
-     * skipped rather than sent empty: an empty batch answers nothing and costs a
-     * round trip to say so.
-     */
-    if (!wanted.series_ids.empty()) {
-        const auto published = forwarding::forward(req, session, wanted, time.next());
-        rr::require_ok(published.result);
-        const auto held = std::min(
-            {published.series_ids.size(), published.as_ofs.size(), published.state_codes.size()});
-        for (std::size_t i = 0; i < held; ++i)
-            input.published_by_series[boost::uuids::to_string(published.series_ids[i])] =
-                published_curve_fact{published.as_ofs[i], published.state_codes[i]};
-    }
-    input.now = std::chrono::system_clock::now();
+    // The grades are the generator's own, so the coverage names no party and no published set.
+    synthetic_messaging::get_latent_market_request wanted;
+    wanted.kind = "ir_curve";
+    const auto latent = forwarding::forward(req, session, wanted, time.next());
+    if (!latent.success)
+        rr::refuse(http_status::bad_gateway,
+                   "upstream-unavailable",
+                   latent.message.empty() ?
+                       "The synthetic service refused the latent market read." :
+                       latent.message);
+    for (const auto& object : latent.objects)
+        input.latent_by_source[object.name] = latent_curve_fact{
+            .health = object.health,
+            .reason = object.reason,
+            .observed_at = object.health == "none" ?
+                               std::string{} :
+                               ores::platform::time::datetime::to_iso8601_utc(object.observed_at)};
     return ir_curve_coverage(input);
 }
 

@@ -6357,15 +6357,15 @@ export const en: SourceCatalogue = {
             },
             ir: {
                 title: 'IR curve coverage',
-                lead: "One row per curve: the feed its currency reads, the curve's role, the curve it discounts off, and when it last published.",
+                lead: "One row per curve blueprint: the feed its currency reads, the last sample of that feed's latent curve, the curve's role and the curve it discounts off.",
                 currency: 'Currency',
                 source: 'Source feed',
                 curve: 'Curve',
                 role: 'Role',
                 tenor: 'Tenor',
                 discountsOff: 'Discounts off',
-                neverPublished: 'never published',
-                published: 'Published',
+                noSample: 'no sample',
+                latent: 'Latent curve',
                 stateHeader: 'State',
                 empty: 'No currency holds an IR curve.',
                 state: {
@@ -6373,10 +6373,8 @@ export const en: SourceCatalogue = {
                     no_feed: 'No feed',
                     no_source: 'No public source',
                     no_curve_config: 'No curve config',
-                    no_publish: 'No publish',
-
-                    not_live: 'Not in use',
-                    stale_publish: 'Stale publish',
+                    no_sample: 'No sample',
+                    latent_red: 'Latent curve red',
                 },
             },
             policyCard: {

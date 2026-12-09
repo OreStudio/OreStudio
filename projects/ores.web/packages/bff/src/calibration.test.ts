@@ -25,12 +25,10 @@ import {
     type IrCoverageBootstrapConfig,
     type IrCoverageConfig,
     type IrCoverageRun,
-    type IrCoveragePublish,
+    type IrCoverageLatent,
     type IrCurveCoverageInput,
     type IrCurveCoverageRow,
 } from './calibration.js';
-
-const NOW = new Date('2026-11-13T12:00:00Z');
 
 const CONFIG = '55555555-5555-4555-8555-555555555555';
 const BOOTSTRAP = '66666666-6666-4666-8666-666666666666';
@@ -61,8 +59,11 @@ function runOf(
     };
 }
 
-function publish(asOf: string): IrCoveragePublish {
-    return { as_of: asOf, state_code: 'published' };
+const SOURCE = 'synthetic.bloomberg.usdsofr';
+const SAMPLED = '2026-11-13T11:59:00Z';
+
+function latent(health: string, reason = ''): IrCoverageLatent {
+    return { health, reason, observed_at: health === 'none' ? '' : SAMPLED };
 }
 
 function coverage(over: Partial<IrCurveCoverageInput> = {}): IrCurveCoverageRow[] {
@@ -70,14 +71,13 @@ function coverage(over: Partial<IrCurveCoverageInput> = {}): IrCurveCoverageRow[
         runs: [runOf()],
         generationConfigs: [USD_CONFIG],
         bootstrapConfigs: [USD_BOOTSTRAP],
-        publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:30:00Z')]]),
-        now: NOW,
+        latentBySource: new Map([[SOURCE, latent('green')]]),
         ...over,
     });
 }
 
 describe('the IR curve coverage', () => {
-    it('covers a currency whose feed, curve config and publish are all in place', () => {
+    it('covers a currency whose feed, curve config and latent curve are all in place', () => {
         expect(coverage()).toEqual([
             {
                 currency_code: 'USD',
@@ -86,8 +86,8 @@ describe('the IR curve coverage', () => {
                 provider_code: 'bloomberg',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13T11:30:00Z',
-                published_state: 'published',
+                latent_health: 'green',
+                latent_observed_at: SAMPLED,
                 gap: '',
                 gap_reason: '',
                 curves: expect.any(Array),
@@ -104,8 +104,8 @@ describe('the IR curve coverage', () => {
                 provider_code: '',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13T11:30:00Z',
-                published_state: 'published',
+                latent_health: '',
+                latent_observed_at: '',
                 gap: 'no_feed',
                 gap_reason: 'No synthetic feed holds this currency.',
                 curves: expect.any(Array),
@@ -125,8 +125,8 @@ describe('the IR curve coverage', () => {
                 provider_code: '',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13T11:30:00Z',
-                published_state: 'published',
+                latent_health: 'green',
+                latent_observed_at: SAMPLED,
                 gap: 'no_source',
                 gap_reason: note,
                 curves: expect.any(Array),
@@ -177,8 +177,8 @@ describe('the IR curve coverage', () => {
                 provider_code: 'bloomberg',
                 bootstrap_config_id: '',
                 bootstrap_config_name: '',
-                published_as_of: '',
-                published_state: '',
+                latent_health: 'green',
+                latent_observed_at: SAMPLED,
                 gap: 'no_curve_config',
                 gap_reason: 'No bootstrap config holds this currency.',
                 curves: expect.any(Array),
@@ -186,63 +186,43 @@ describe('the IR curve coverage', () => {
         ]);
     });
 
-    it('states no_publish for a curve that has never been published', () => {
-        expect(coverage({ publishedBySeries: new Map() })).toEqual([
+    it('states no_sample for a feed the generator does not list', () => {
+        expect(coverage({ latentBySource: new Map() })).toEqual([
             {
                 currency_code: 'USD',
                 config_id: CONFIG,
-                source_name: 'synthetic.bloomberg.usdsofr',
+                source_name: SOURCE,
                 provider_code: 'bloomberg',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '',
-                published_state: '',
-                gap: 'no_publish',
-                gap_reason: 'The curve has never been published.',
+                latent_health: '',
+                latent_observed_at: '',
+                gap: 'no_sample',
+                gap_reason: 'The generator holds no sample of this curve.',
                 curves: expect.any(Array),
             },
         ]);
     });
 
-    it('states not_live for a latest set that is no longer in use', () => {
-        const rows = coverage({
-            publishedBySeries: new Map([
-                [SERIES, { as_of: '2026-11-13T11:55:00Z', state_code: 'withdrawn' }],
-            ]),
-        });
+    it('states no_sample in the words of the generator', () => {
+        const reason = 'The generator does not run it: no source demands its values.';
+        const rows = coverage({ latentBySource: new Map([[SOURCE, latent('none', reason)]]) });
         expect(rows[0]).toMatchObject({
-            gap: 'not_live',
-            gap_reason: 'The latest set is not the set in use. It is withdrawn.',
+            latent_health: 'none',
+            latent_observed_at: '',
+            gap: 'no_sample',
+            gap_reason: reason,
         });
     });
 
-    it('states stale_publish for a curve older than thirty minutes', () => {
-        expect(
-            coverage({
-                publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:29:00Z')]]),
-            }),
-        ).toEqual([
-            {
-                currency_code: 'USD',
-                config_id: CONFIG,
-                source_name: 'synthetic.bloomberg.usdsofr',
-                provider_code: 'bloomberg',
-                bootstrap_config_id: BOOTSTRAP,
-                bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13T11:29:00Z',
-                published_state: 'published',
-                gap: 'stale_publish',
-                gap_reason: 'The latest curve was published more than 30 minutes ago.',
-                curves: expect.any(Array),
-            },
-        ]);
-    });
-
-    it('covers a curve published exactly thirty minutes ago', () => {
-        const rows = coverage({
-            publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:30:00Z')]]),
+    it('states a gap for a red latent curve, and none for an amber one', () => {
+        const red = coverage({ latentBySource: new Map([[SOURCE, latent('red')]]) });
+        expect(red[0]).toMatchObject({
+            gap: 'latent_red',
+            gap_reason: 'A check of the latent curve is red.',
         });
-        expect(rows[0]).toMatchObject({ gap: '', gap_reason: '' });
+        const amber = coverage({ latentBySource: new Map([[SOURCE, latent('amber')]]) });
+        expect(amber[0]).toMatchObject({ latent_health: 'amber', gap: '', gap_reason: '' });
     });
 
     it('reads a currency through the feed that starts from a public source', () => {
@@ -286,9 +266,9 @@ describe('the IR curve coverage', () => {
             runs: [runOf(), runOf({}, { source_name: eurConfig.source_name })],
             generationConfigs: [USD_CONFIG, eurConfig],
             bootstrapConfigs: [USD_BOOTSTRAP, eurBootstrap],
-            publishedBySeries: new Map([
-                [SERIES, publish('2026-11-13T11:30:00Z')],
-                [eurBootstrap.output_series_id, publish('2026-11-13T11:30:00Z')],
+            latentBySource: new Map([
+                [SOURCE, latent('green')],
+                [eurConfig.source_name, latent('green')],
             ]),
         });
         expect(rows.map((row) => row.currency_code)).toEqual(['EUR', 'USD']);
@@ -309,10 +289,6 @@ describe('the IR curve coverage', () => {
     it('lists every curve of a currency, the funding curve first, each projection naming its discount curve', () => {
         const [row] = coverage({
             bootstrapConfigs: [LIBOR_3M, SOFR],
-            publishedBySeries: new Map([
-                [SERIES, publish('2026-11-13T11:30:00Z')],
-                [LIBOR_3M.output_series_id, publish('2026-11-13T11:45:00Z')],
-            ]),
         });
         expect(row?.curves).toEqual([
             {
@@ -321,10 +297,6 @@ describe('the IR curve coverage', () => {
                 role: 'FUNDING',
                 index_tenor: '',
                 discount_curve_name: '',
-                published_as_of: '2026-11-13T11:30:00Z',
-                published_state: 'published',
-                gap: '',
-                gap_reason: '',
             },
             {
                 bootstrap_config_id: LIBOR_3M.id,
@@ -332,36 +304,14 @@ describe('the IR curve coverage', () => {
                 role: 'PROJECTION',
                 index_tenor: '3M',
                 discount_curve_name: 'USD-SOFR',
-                published_as_of: '2026-11-13T11:45:00Z',
-                published_state: 'published',
-                gap: '',
-                gap_reason: '',
             },
         ]);
     });
 
-    it('states each curve by its own publish, so a live funding curve shows beside a stale projection', () => {
-        const [row] = coverage({
-            bootstrapConfigs: [LIBOR_3M, SOFR],
-            publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:45:00Z')]]),
-        });
-        expect(row?.curves.map((curve) => [curve.name, curve.gap])).toEqual([
-            ['USD-SOFR', ''],
-            ['USD-LIBOR-3M', 'no_publish'],
-        ]);
-        expect(row?.gap).toBe('');
-    });
-
-    it('covers a currency by its funding curve, not by a projection that published later', () => {
-        const [row] = coverage({
-            bootstrapConfigs: [LIBOR_3M, SOFR],
-            publishedBySeries: new Map([
-                [SERIES, publish('2026-11-13T10:00:00Z')],
-                [LIBOR_3M.output_series_id, publish('2026-11-13T11:45:00Z')],
-            ]),
-        });
+    it('names a currency by its funding curve, not by a projection', () => {
+        const [row] = coverage({ bootstrapConfigs: [LIBOR_3M, SOFR] });
         expect(row?.bootstrap_config_name).toBe('USD-SOFR');
-        expect(row?.gap).toBe('stale_publish');
+        expect(row?.gap).toBe('');
     });
 
     it('reads a config with no role as the funding curve, as the first configs were written', () => {

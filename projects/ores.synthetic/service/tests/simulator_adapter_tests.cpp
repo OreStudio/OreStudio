@@ -1064,6 +1064,49 @@ TEST_CASE("a curve whose process takes no variable step advances one tick howeve
     CHECK(ticks.first().external_id == "USD/sofr/DEPO/SPOT/3M");
 }
 
+TEST_CASE("a curve feed states its latent sample under its source name",
+          "[simulator_adapter][curve][latent]") {
+    struct kept_samples final : ores::synthetic::feed::latent_watch {
+        bool due(const std::string&, std::chrono::system_clock::time_point) override {
+            return true;
+        }
+        void observe(ores::synthetic::feed::latent_sample sample) override {
+            samples.push_back(std::move(sample));
+        }
+        std::vector<ores::synthetic::feed::latent_sample> samples;
+    };
+
+    ores::nats::service::client nats(ores::testing::make_nats_options());
+    nats.connect();
+    ores::analytics::quant::service::manual_run_clock clock(std::chrono::system_clock::now());
+    ores::analytics::quant::service::run_market idle(clock, {}, 42);
+    ores::synthetic::feed::ir_curve_feed feed(
+        nats,
+        "test.usd.sofr",
+        "test.usd.sofr.market",
+        "USD",
+        "1D",
+        "discount",
+        std::nullopt,
+        std::make_unique<flat_curve_process>(),
+        ores::analytics::quant::domain::arrival_spec{.mode = "periodic", .ticks_per_hour = 3600},
+        {resolved_pillar("SPOT", "3M", "DEPOSIT", 0, 90)},
+        idle,
+        1.0,
+        1.0,
+        {});
+    const auto watch = std::make_shared<kept_samples>();
+    feed.set_watch(watch);
+
+    feed.tick({.elapsed_seconds = 1.0, .observed_at = std::chrono::system_clock::now()});
+
+    // The coverage of Calibration joins a latent curve to the feed of a currency by this name.
+    REQUIRE_FALSE(watch->samples.empty());
+    CHECK(watch->samples.front().object == feed.source_name());
+    CHECK(watch->samples.front().object == "test.usd.sofr");
+    CHECK(watch->samples.front().kind == "ir_curve");
+}
+
 TEST_CASE("a curve is offered once for each of its pillars, all under the curve's own group",
           "[simulator_adapter][offers][curve]") {
     using ores::synthetic::feed::ir_curve_feed_build_input;

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: E1BF11FB-BFD4-48C9-803C-59B464D0D5D5
+:END:
+#+title: The generator service test a_pair_whose_calendar_holds_no_da…
+#+description: The generator service test a_pair_whose_calendar_holds_no_dates_is_refused_as_waiting_for_them fails on a recreated database. It assumes that no tenant holds the days of the calendar Finland, and the root tenant holds 13,515 of them. Give the test a calendar that no seed materialises. Found on PR #5558.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

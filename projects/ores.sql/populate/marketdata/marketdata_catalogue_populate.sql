@@ -31,8 +31,9 @@
  * own column.
  *
  * Sources of the other providers are installed with their adapters. The simulated sources
- * bloomberg-a, lseg-a, ice-a and tradeweb-a are installed here, and the system party takes their
- * interest rate quotes so the ingest stores the ticks they publish. A fixing is not installed
+ * bloomberg-a, lseg-a, ice-a and tradeweb-a are installed here. The system party takes none of
+ * their quotes: a party of a tenant subscribes to a data vendor, and the system tenant builds no
+ * market of its own. A fixing is not installed
  * here: each one belongs to the administrator that owns it, which
  * marketdata_fixing_publishers_catalogue_populate.sql installs.
  *
@@ -194,48 +195,6 @@ where not exists (
       and x.licence_right = c.licence_right
       and x.valid_to = ores_utility_infinity_timestamp_fn()
 );
-
-\echo '--- Market Data Subscriptions and Routes of the System Party ---'
-
--- A series ticks only for a party the ingest finds a route to its source. The system party reads
--- the simulated quotes of every data vendor, so it takes the ICE and Tradeweb quotes too. The
--- subscription is the entitlement to the provider's feeds and the route names the source that
--- serves the party; the route trigger refuses a route without the subscription.
-do $$
-declare
-    v_party uuid := ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn());
-begin
-    if v_party is null then
-        raise notice 'No system party yet: the ICE and Tradeweb subscriptions wait for it';
-        return;
-    end if;
-
-    insert into ores_marketdata_subscriptions_tbl (
-        id, tenant_id, version, party_id, provider_code, display, non_display, derived,
-        modified_by, performed_by, change_reason_code, change_commentary
-    ) values
-        ('5bf94c1d-081c-4c6c-b910-52b203d9b166', ores_utility_system_tenant_id_fn(), 0, v_party,
-         'ice', true, true, false, current_user, current_user, 'system.initial_load',
-         'The system party takes the simulated ICE LIBOR quotes'),
-        ('db2ba623-9406-4c08-9a85-0b250f4dbbd2', ores_utility_system_tenant_id_fn(), 0, v_party,
-         'tradeweb', true, true, false, current_user, current_user, 'system.initial_load',
-         'The system party takes the simulated Tradeweb EURIBOR and LIBOR quotes')
-    on conflict do nothing;
-
-    insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, feed_id,
-        modified_by, performed_by, change_reason_code, change_commentary
-    ) values
-        ('2a3bf312-916f-4dc9-9ef9-3a9eb78a8325', ores_utility_system_tenant_id_fn(), 0, v_party,
-         'ice', '082e749a-8c4d-4cc3-b2fb-8e6d3ef61aaf',
-         current_user, current_user, 'system.initial_load',
-         'The system party reads the simulated ICE quotes through ice-a'),
-        ('876aa8cf-c78b-497e-a07d-b6884db37eb3', ores_utility_system_tenant_id_fn(), 0, v_party,
-         'tradeweb', '86ce767d-2280-432c-80f5-7950c01d3245',
-         current_user, current_user, 'system.initial_load',
-         'The system party reads the simulated Tradeweb quotes through tradeweb-a')
-    on conflict do nothing;
-end $$;
 
 -- Summary
 select 'marketdata_providers' as entity, count(*) as count

@@ -34,6 +34,7 @@ import { AreaTrail } from '../../shell/AreaTrail.js';
 import { ScreenFrame } from '../../shell/ScreenFrame.js';
 import {
     PATHS,
+    curveBlueprintPath,
     calibrationFeedPath,
     calibrationPath,
     calibrationPolicyPath,
@@ -59,6 +60,7 @@ import { percent } from '../synthetic/feedStart.js';
 import { Sparkline } from '../../ui/Sparkline.js';
 import { FX_FEED_KIND, fxFeedPath } from '../synthetic/fxFeeds.js';
 import { formatDateTime } from '../../ui/Time.js';
+import { latentObjectPath } from '../synthetic/market/LatentHealthView.js';
 import { CalibrationRun, useCalibrationRun } from './CalibrationRun.js';
 import {
     garchText,
@@ -263,16 +265,9 @@ function GapTag({ gap }: { readonly gap: string }): ReactNode {
 }
 
 /**
- * The gaps a currency's feed states. Every curve of the currency shares them, so
- * they stand under the source; a currency with no curve states its gap as its state.
- */
-const FEED_GAPS: ReadonlySet<string> = new Set(['no_feed', 'no_source']);
-
-/**
- * The class's IR curve coverage: one row per curve, so each curve states its own
- * role, tenor, discount curve, publish and state on one line. A currency's feed is
- * named once, on its first row, with the gap its feed states; a currency with no
- * curve has one row that states why.
+ * The class's IR curve coverage: one row per curve blueprint, with its role, tenor and discount
+ * curve. A currency's feed, the latent curve of that feed and the state of the currency are
+ * named once, on its first row; a currency with no blueprint has one row.
  */
 function IrCoverage({ rows }: { readonly rows: readonly IrCurveCoverageRow[] }): ReactNode {
     const { t, language } = useTranslation();
@@ -289,12 +284,12 @@ function IrCoverage({ rows }: { readonly rows: readonly IrCurveCoverageRow[] }):
                         <tr>
                             <th className={cell}>{t('marketdata.calibration.ir.currency')}</th>
                             <th className={cell}>{t('marketdata.calibration.ir.source')}</th>
+                            <th className={cell}>{t('marketdata.calibration.ir.latent')}</th>
+                            <th className={cell}>{t('marketdata.calibration.ir.stateHeader')}</th>
                             <th className={cell}>{t('marketdata.calibration.ir.curve')}</th>
                             <th className={cell}>{t('marketdata.calibration.ir.role')}</th>
                             <th className={cell}>{t('marketdata.calibration.ir.tenor')}</th>
-                            <th className={cell}>{t('marketdata.calibration.ir.discountsOff')}</th>
-                            <th className={cell}>{t('marketdata.calibration.ir.published')}</th>
-                            <th className="py-2">{t('marketdata.calibration.ir.stateHeader')}</th>
+                            <th className="py-2">{t('marketdata.calibration.ir.discountsOff')}</th>
                         </tr>
                     </thead>
                     {rows.length === 0 ? (
@@ -307,7 +302,6 @@ function IrCoverage({ rows }: { readonly rows: readonly IrCurveCoverageRow[] }):
                         </tbody>
                     ) : (
                         rows.map((row) => {
-                            const feedGap = FEED_GAPS.has(row.gap) && row.curves.length > 0;
                             const lines = row.curves.length === 0 ? [undefined] : row.curves;
                             return (
                                 <tbody
@@ -344,35 +338,39 @@ function IrCoverage({ rows }: { readonly rows: readonly IrCurveCoverageRow[] }):
                                                                 {row.provider_code}
                                                             </div>
                                                         )}
-                                                        {feedGap && (
-                                                            <div className="mt-1 space-y-0.5">
-                                                                <GapTag gap={row.gap} />
-                                                                <div className="text-xs text-ink-muted">
-                                                                    {row.gap_reason}
-                                                                </div>
+                                                    </td>
+                                                    <td
+                                                        className={`${cell} whitespace-nowrap font-mono text-xs`}
+                                                        rowSpan={lines.length}
+                                                        data-ir-latent={row.latent_health}
+                                                    >
+                                                        <LatentCurve
+                                                            row={row}
+                                                            language={language}
+                                                        />
+                                                    </td>
+                                                    <td className={cell} rowSpan={lines.length}>
+                                                        <GapTag gap={row.gap} />
+                                                        {row.gap_reason !== '' && (
+                                                            <div className="mt-1 text-xs text-ink-muted">
+                                                                {row.gap_reason}
                                                             </div>
                                                         )}
                                                     </td>
                                                 </>
                                             )}
                                             {curve === undefined ? (
-                                                <>
-                                                    <td className={cell} colSpan={5}>
-                                                        —
-                                                    </td>
-                                                    <td className="py-2">
-                                                        <GapTag gap={row.gap} />
-                                                        <div className="text-xs text-ink-muted">
-                                                            {row.gap_reason}
-                                                        </div>
-                                                    </td>
-                                                </>
+                                                <td className="py-2" colSpan={4}>
+                                                    —
+                                                </td>
                                             ) : (
                                                 <>
                                                     <td className={`${cell} font-mono text-xs`}>
                                                         <Link
                                                             className="text-accent-bright hover:underline"
-                                                            to={`${PATHS.curveAnalytics}?curve=${encodeURIComponent(curve.bootstrap_config_id)}`}
+                                                            to={curveBlueprintPath(
+                                                                curve.bootstrap_config_id,
+                                                            )}
                                                         >
                                                             {curve.name}
                                                         </Link>
@@ -397,26 +395,10 @@ function IrCoverage({ rows }: { readonly rows: readonly IrCurveCoverageRow[] }):
                                                         {curve.index_tenor}
                                                     </td>
                                                     <td
-                                                        className={`${cell} font-mono text-xs`}
+                                                        className="py-2 font-mono text-xs"
                                                         data-discounts-off
                                                     >
                                                         {curve.discount_curve_name}
-                                                    </td>
-                                                    <td
-                                                        className={`${cell} whitespace-nowrap font-mono text-xs text-ink-muted`}
-                                                        title={curve.published_as_of}
-                                                    >
-                                                        {curve.published_as_of === ''
-                                                            ? t(
-                                                                  'marketdata.calibration.ir.neverPublished',
-                                                              )
-                                                            : formatDateTime(
-                                                                  curve.published_as_of,
-                                                                  language,
-                                                              )}
-                                                    </td>
-                                                    <td className="py-2" title={curve.gap_reason}>
-                                                        <GapTag gap={curve.gap} />
                                                     </td>
                                                 </>
                                             )}
@@ -429,6 +411,32 @@ function IrCoverage({ rows }: { readonly rows: readonly IrCurveCoverageRow[] }):
                 </table>
             </div>
         </section>
+    );
+}
+
+/**
+ * The latent curve of a currency's feed: the instant of its last sample, which opens the page of
+ * the latent object, or the words for none when the generator holds no sample.
+ */
+function LatentCurve({
+    row,
+    language,
+}: {
+    readonly row: IrCurveCoverageRow;
+    readonly language: string;
+}): ReactNode {
+    const { t } = useTranslation();
+    if (row.source_name === '') return '—';
+    return (
+        <Link
+            className="text-accent-bright hover:underline"
+            to={latentObjectPath(row.source_name)}
+            title={row.latent_observed_at}
+        >
+            {row.latent_observed_at === ''
+                ? t('marketdata.calibration.ir.noSample')
+                : formatDateTime(row.latent_observed_at, language)}
+        </Link>
     );
 }
 

@@ -36,7 +36,9 @@
  * with, so a trade on an index whose curve is published but not named cannot
  * build. This names each such curve: a curve built directly from its discount
  * factors, and the index forwarded on it. It also forwards each term rate the
- * portfolio names, such as GBP-SONIA-3M, on the curve of its overnight index.
+ * portfolio names, such as GBP-SONIA-3M, on the curve of its overnight index,
+ * and discounts each currency the portfolio holds on the curve the party
+ * publishes for that currency's overnight index.
  */
 namespace ores::ore::xml {
 
@@ -72,6 +74,23 @@ ORES_ORE_CORE_EXPORT std::vector<published_curve> published_curves(std::string_v
 ORES_ORE_CORE_EXPORT input_files name_forwarding_curves(const input_files& files,
                                                         std::string_view market_data,
                                                         std::string_view portfolio);
+
+/**
+ * @brief The input files, with each currency the portfolio holds and the
+ * today's market does not discount discounted on the party's published curve
+ * of that currency's overnight index.
+ *
+ * A currency is one a leg, or the bought or sold side of an FX trade, states.
+ * Its curve is the published curve of that currency whose name is an overnight
+ * index of the conventions, the first in name order when there are several. A
+ * currency is left alone when the market already discounts it, when the party
+ * publishes no such curve, or when the conventions hold no tenor-based zero
+ * convention to read its pillars with; the engine then names the missing
+ * discount curve. Every other file is returned unchanged.
+ */
+ORES_ORE_CORE_EXPORT input_files name_discounting_curves(const input_files& files,
+                                                         std::string_view market_data,
+                                                         std::string_view portfolio);
 
 }
 

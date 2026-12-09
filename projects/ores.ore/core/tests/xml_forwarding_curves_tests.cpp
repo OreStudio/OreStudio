@@ -158,3 +158,89 @@ TEST_CASE("a_term_rate_of_a_published_overnight_curve_brings_the_curve_in",
                                                      "GBP-SARON-3M=Yield/GBP/GBP-SARON"});
     CHECK(curve_ids(out) == std::vector<std::string>{"GBP-SARON"});
 }
+
+namespace {
+
+const std::string discount_market_data = "2026-11-17 DISCOUNT/RATE/HKD/HKD-HIBOR-3M/12M 0.96\n"
+                                         "2026-11-17 DISCOUNT/RATE/HKD/HKD-HONIA/12M 0.95\n"
+                                         "2026-11-17 DISCOUNT/RATE/HKD/HKD-HONIA/2Y 0.91\n"
+                                         "2026-11-17 DISCOUNT/RATE/GBP/GBP-SONIA/12M 0.95\n"
+                                         "2026-11-17 DISCOUNT/RATE/SEK/SEK-SWESTR/12M 0.97\n";
+
+ores::ore::xml::input_files discounted_package() {
+    auto files = package();
+    files["conventions.xml"] =
+        "<Conventions>"
+        "<Zero><Id>CCY-ZERO-CONVENTIONS-TENOR-BASED</Id><TenorBased>Y</TenorBased>"
+        "<DayCounter>A365</DayCounter><TenorCalendar>TARGET</TenorCalendar></Zero>"
+        "<OvernightIndex><Id>HKD-HONIA</Id></OvernightIndex>"
+        "<OvernightIndex><Id>GBP-SONIA</Id></OvernightIndex>"
+        "</Conventions>";
+    files["todaysmarket.xml"] = R"(<TodaysMarket>
+  <Configuration id="default"><DiscountingCurvesId>ois</DiscountingCurvesId></Configuration>
+  <DiscountingCurves id="ois"><DiscountingCurve currency="GBP">Yield/GBP/GBP1D</DiscountingCurve></DiscountingCurves>
+</TodaysMarket>)";
+    return files;
+}
+
+std::vector<std::string> discounted(const ores::ore::xml::input_files& files) {
+    const auto market =
+        ores::ore::domain::todays_market_projection::read(files.at("todaysmarket.xml"));
+    std::vector<std::string> out;
+    for (const auto& c : market.discounting_curves)
+        for (const auto& d : c.discounting_curve)
+            out.push_back(c.id + ":" + d.currency + "=" + d.value);
+    return out;
+}
+
+}
+
+TEST_CASE("a_currency_the_portfolio_holds_is_discounted_on_its_overnight_curve",
+          forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    const auto out = ores::ore::xml::name_discounting_curves(
+        discounted_package(),
+        discount_market_data,
+        "<LegData><Currency>GBP</Currency></LegData><LegData><Currency>HKD</Currency></LegData>");
+
+    CHECK(discounted(out) ==
+          std::vector<std::string>{"ois:GBP=Yield/GBP/GBP1D", "ois:HKD=Yield/HKD/HKD-HONIA"});
+    CHECK(curve_ids(out) == std::vector<std::string>{"HKD-HONIA"});
+    const auto& written = out.at("curveconfig.xml");
+    CHECK(written.find("DISCOUNT/RATE/HKD/HKD-HONIA/2Y") != std::string::npos);
+    CHECK(written.find("HKD-HIBOR-3M") == std::string::npos);
+}
+
+TEST_CASE("an_fx_trade_brings_in_the_currencies_it_buys_and_sells", forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    const auto out = ores::ore::xml::name_discounting_curves(
+        discounted_package(),
+        discount_market_data,
+        "<FxForwardData><BoughtCurrency>HKD</BoughtCurrency>"
+        "<SoldCurrency>GBP</SoldCurrency></FxForwardData>");
+    CHECK(discounted(out) ==
+          std::vector<std::string>{"ois:GBP=Yield/GBP/GBP1D", "ois:HKD=Yield/HKD/HKD-HONIA"});
+}
+
+TEST_CASE("a_currency_is_left_alone_when_no_overnight_curve_answers_it", forwarding_curves_tags) {
+    auto lg(ores::logging::make_logger(forwarding_curves_test_suite));
+    const auto input = discounted_package();
+
+    SECTION("the market already discounts it") {
+        const auto out = ores::ore::xml::name_discounting_curves(
+            input, discount_market_data, "<Currency>GBP</Currency>");
+        CHECK(out == input);
+    }
+    SECTION("the party publishes only a curve that is no overnight index") {
+        const auto out = ores::ore::xml::name_discounting_curves(
+            input,
+            "2026-11-17 DISCOUNT/RATE/HKD/HKD-HIBOR-3M/12M 0.96\n",
+            "<Currency>HKD</Currency>");
+        CHECK(out == input);
+    }
+    SECTION("the conventions name no overnight index for its curve") {
+        const auto out = ores::ore::xml::name_discounting_curves(
+            input, discount_market_data, "<Currency>SEK</Currency>");
+        CHECK(out == input);
+    }
+}

@@ -1,0 +1,145 @@
+:PROPERTIES:
+:ID: B2A56EEA-040B-4DED-9E04-E53D4D22415B
+:END:
+#+title: Task: State identity, use and entitlement across the market data chain
+#+description: One page states which facts a market data name may hold, where a fact of use and a fact of entitlement live, and why an internal value never crosses the port, and a check refuses an identity field that states no reason to be in a name.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch: feature/state-identity-use-and-entitlement
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An agent that changes market data identity finds one page that says what a name may hold, and a check that refuses an identity field nobody justified, so a fact of use never enters an address again.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- One knowledge page states the rules of identity, use and entitlement across the chain, links the pages that own each part, and answers where role, anchor, funding basis, family, subscription, route and approval live.
+- The task records why PR #5414 put role and basis into an address, and the page states what such a fact breaks, as the case the rules exist for.
+- The datum schema refuses a fact of use in a name: a field of a type ORE has no key for must be carried by an ORE key or name a made object, and the list of fields an ORE type holds outside its key cannot grow, with tests that fail when the rule is broken.
+
+* Plan
+
+1. Find why the role and the basis reached the address, before writing a rule.
+2. Read the architecture end to end and state where each kind of fact lives.
+3. Write one page that states the rules, linked from the pages that own each part.
+4. Encode the rule in the datum schema, where every name's fields are declared.
+
+The guard is an assertion in the schema and not a compass-ng rule. The schema is a
+constexpr table that already asserts its own shape, so a rule there fails the
+build of every component that reads a name, and needs no second statement of the
+fields in another tool.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+** 2026-12-09 — why the role and the basis reached the address
+
+The corpus already said no. =oresmd: ORE Studio Market Data URI= states, under
+/What the grammar does not hold/, that a role is a property of the consumer, and
+under /A curve family has no URI of its own/ that the dependency between curves
+"is not part of any identity". No knowledge page said otherwise.
+
+The cause is upstream of the code, in three steps.
+
+1. /The story set the wrong level./ The acceptance of Build and publish a
+   currency's curve families says "A curve series' address states its role and
+   its funding basis". The story was written by this environment on 2026-12-01,
+   and nothing in writing a story checks it against the grammar page.
+2. /The task reasoned from the schema, not from the grammar./ The address task's
+   plan starts from =schema.hpp=, where a field is a row of data and costs one
+   line. Its plan cites the identity-columns check, which proves the schema, the
+   columns and the projector agree, and never cites the grammar page, which says
+   which fields belong.
+3. /The symptom was repaired, not the cause./ The role and the basis made the ORE
+   key of a curve point read back with too many tokens, and every report's market
+   data export failed. Commit =96f7863f90=, from the environment =merry_newton= on
+   2026-12-06, taught the key writer to drop the four fields. The export works
+   again and the facts of use stay in the name.
+
+No check stood in the way at any step: the identity checks prove consistency,
+and nothing proved that a field belongs in a name. That is what the guard adds.
+
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The page and the guard are in.
+
+- =Identity, use and entitlement across the market data chain= states the three
+  kinds of fact, where each lives, why an external value keeps one oresmd name on
+  both sides of the port, why an internal value has none, and what a fact of use in
+  a name breaks. It answers where role, anchor, funding basis, family, the
+  projected index, subscription, route, provider and approval live. The market
+  data service hub orders it after the datum identity, and the grammar page links
+  it from /What the grammar does not hold/.
+- The datum schema lists the eight fields of the two curve rows that ORE's key
+  does not carry in =fields_outside_the_ore_key=, and an assertion bounds the list
+  so it cannot grow. =in_ore_key= reads the list, so the ORE key writer behaves as
+  before.
+- =names_only_what_was_made= requires each identity field of a type ORE has no key
+  for to be carried by an ORE key or listed in =made_object_fields=, and an
+  assertion applies it to the schema. A planted =role= on the surface row stopped
+  the build with the assertion's message.
+
+Verified: the four =[datum_schema]= cases pass, and the 41 =[datum]= cases of
+=ores.marketdata.core.tests= pass, 8075 assertions.
+
+Open: the list holds eight entries until the one-path task moves the four facts
+of each curve row to the blueprint and empties it.

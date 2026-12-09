@@ -1,0 +1,46 @@
+:PROPERTIES:
+:ID: D728F531-71A5-4066-A911-F456FD70259C
+:END:
+#+title: Story: Describe a service and read its details
+#+description: The services screen opens a catalogue entry with the registry's static details, its database access and grants, its dependencies, and a link to its account, so a person can read what a service is before reading its logs.
+#+type: story
+#+level: s2
+#+filetags: :operations:telemetry:sql:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+(Describe the user-visible outcome this story delivers.)
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+-
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:98705AFE-AD07-4F0D-BE67-C0E8FEB4162B][Scaffold story: Describe a service and read its details]] | STARTED | 2026-12-09 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:B6CF6054-0DCC-4E95-878A-1132FB0F5EBA][Model the service catalogue in SQL]] | BACKLOG | | | Initial task for: Describe a service and read its details |
+
+* Decisions
+
+* Out of scope
+
+-

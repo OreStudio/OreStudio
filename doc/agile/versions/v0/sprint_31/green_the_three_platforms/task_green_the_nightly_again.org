@@ -8,7 +8,7 @@
 #+filetags: :green_the_three_platforms:sprint_31:v0:
 #+owner: marco
 #+branch: feature/green-the-nightly-again
-#+pr:
+#+pr: 5571
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5571][#5571]] | [web,service] Green the nightly again after the registration race |
 
 * Review
 

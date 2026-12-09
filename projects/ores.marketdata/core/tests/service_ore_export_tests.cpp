@@ -122,7 +122,7 @@ std::vector<std::string> body_keys(const std::string& text) {
     std::string line;
     while (std::getline(in, line)) {
         const auto first = line.find('\t');
-        if (first == std::string::npos)
+        if (first == std::string::npos || line.starts_with('#'))
             continue;
         const auto second = line.find('\t', first + 1);
         keys.push_back(line.substr(first + 1, second - first - 1));
@@ -193,7 +193,7 @@ TEST_CASE("export_reproduces_the_market_data_file_it_imported", "[service][ore_e
         if (!line.empty())
             expected.push_back(line);
     for (std::string line; std::getline(actual_lines, line);)
-        if (!line.empty())
+        if (!line.empty() && !line.starts_with('#'))
             actual.push_back(line);
     std::ranges::sort(expected);
     std::ranges::sort(actual);
@@ -224,6 +224,8 @@ TEST_CASE("export_reproduces_the_fixings_file_it_imported", "[service][ore_expor
 
     CHECK(exported.fixing_count == imported.fixing_count);
     CHECK(exported.observation_count == 0);
+    CHECK(exported.market_data.empty());
+    CHECK(std::ranges::count(exported.fixings, '#') == 3);
 
     // A fixing line is DATE<TAB>INDEX<TAB>VALUE, so the index names are the
     // middle field and have to match the file's second field.
@@ -242,7 +244,7 @@ TEST_CASE("export_reproduces_the_fixings_file_it_imported", "[service][ore_expor
     std::istringstream body(exported.fixings);
     for (std::string line; std::getline(body, line);) {
         const auto first = line.find('\t');
-        if (first == std::string::npos)
+        if (first == std::string::npos || line.starts_with('#'))
             continue;
         const auto second = line.find('\t', first + 1);
         actual_names.push_back(line.substr(first + 1, second - first - 1));
@@ -259,7 +261,8 @@ namespace {
 void write_fx_row(export_tenant& t,
                   const std::string& series_uri,
                   const std::string& datum_uri,
-                  const std::string& value = "1.132337") {
+                  const std::string& value = "1.132337",
+                  bool with_observation = true) {
     ores::marketdata::repository::market_series_repository series_repo;
     ores::marketdata::repository::market_observation_repository obs_repo;
     boost::uuids::random_generator gen;
@@ -278,6 +281,8 @@ void write_fx_row(export_tenant& t,
         std::string(ores::dq::domain::change_reason_constants::codes::external_data_import);
     s.change_commentary = "ore_export test";
     series_repo.write(t.ctx, s);
+    if (!with_observation)
+        return;
 
     ores::marketdata::domain::market_observation o;
     o.id = gen();
@@ -304,6 +309,22 @@ TEST_CASE("export_writes_each_key_from_the_datum_uri_the_row_stores", "[service]
     const auto result = exporter.write_all();
     CHECK(result.observation_count == 1);
     CHECK(result.market_data.contains("FX/RATE/EUR/USD"));
+    CHECK(result.market_data.contains(
+        "\n# physical\tore\toresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD\n"));
+}
+
+TEST_CASE("export_states_no_measure_for_a_series_that_adds_no_line", "[service][ore_export]") {
+    auto lg(make_logger(test_suite));
+
+    export_tenant t;
+    const std::string eur_usd = "oresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD";
+    const std::string gbp_usd = "oresmd://fx/GBP?type=series&instrument=fx_spot&quote=rate&ccy=USD";
+    write_fx_row(t, eur_usd, "oresmd://fx/EUR?type=quote&instrument=fx_spot&quote=rate&ccy=USD");
+    write_fx_row(t, gbp_usd, "", "", false);
+
+    const auto result = ore_export_service(t.ctx).write_all();
+    CHECK(result.market_data.contains(eur_usd));
+    CHECK_FALSE(result.market_data.contains(gbp_usd));
 }
 
 TEST_CASE("export_refuses_an_observation_whose_uri_names_no_datum", "[service][ore_export]") {
@@ -356,7 +377,7 @@ TEST_CASE("export_with_a_date_keeps_the_history_and_writes_the_value_at_the_clos
         for (std::string line; std::getline(in, line);) {
             const auto first = line.find('\t');
             const auto last = line.rfind('\t');
-            if (first != std::string::npos && last != first)
+            if (first != std::string::npos && last != first && !line.starts_with('#'))
                 lines.push_back(line.substr(0, first) + " " + line.substr(last + 1));
         }
         std::ranges::sort(lines);
@@ -463,7 +484,7 @@ TEST_CASE("export_with_a_date_leaves_out_a_datum_whose_value_is_older_than_the_l
         std::istringstream in(body);
         for (std::string line; std::getline(in, line);) {
             std::ranges::replace(line, '\t', ' ');
-            if (!line.empty())
+            if (!line.empty() && !line.starts_with('#'))
                 lines.push_back(line);
         }
         std::ranges::sort(lines);
@@ -914,4 +935,29 @@ TEST_CASE("a requirement the market cannot answer is reported unanswered",
     REQUIRE(late.size() == 1);
     CHECK(late.at(0).series_id.has_value());
     CHECK(late.at(0).gap_cause == "stale");
+}
+
+TEST_CASE("each_series_states_its_own_measure_in_the_export", "[service][ore_export]") {
+    auto lg(make_logger(test_suite));
+    auto quoted = series_of(boost::uuids::random_generator()(), false, world_sonia);
+    quoted.provider_code = "bloomberg";
+    quoted.probability_measure = "risk_neutral";
+    auto derived = series_of(boost::uuids::random_generator()(), false, world_sonia);
+    derived.provider_code = "orestudio";
+    derived.probability_measure = "physical";
+    auto other = series_of(boost::uuids::random_generator()(), false, world_estr);
+    other.provider_code = "ice";
+    other.probability_measure = "risk_neutral";
+
+    CHECK(ores::marketdata::service::measure_lines({&derived, &quoted, &other}) ==
+          "# ORE reads no measure. The measure each series below states:\n"
+          "# risk_neutral\tice\t" +
+              world_estr +
+              "\n"
+              "# risk_neutral\tbloomberg\t" +
+              world_sonia +
+              "\n"
+              "# physical\torestudio\t" +
+              world_sonia + "\n");
+    CHECK(ores::marketdata::service::measure_lines({}).empty());
 }

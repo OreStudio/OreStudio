@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: 07CB7C85-E2C0-4554-859E-247D7DED7535
+:END:
+#+title: Vault provision asks for terms the bootstrap accepts
+#+description: compass vault provision lists sixteen publishers as unaccepted and tells a person to accept each by hand, but bootstrap setup accepts every public source a moment later unless told not to.
+#+type: capture
+#+level: cross
+#+filetags: :compass:devops:marketdata:dx:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+After a database recreate, =compass vault provision= prints the sixteen publishers
+whose terms nobody accepted and a page of instructions to accept each one by hand,
+signed in as an administrator. The recipe for readying an environment then runs the
+Acme provisioning script, whose =bootstrap setup= accepts every public source as the
+new administrator, step 3 of 4, unless given =--no-accept-terms=. On 2026-12-09 every
+publisher was accepted at 17:06 by =super_admin= without a manual step. The message
+should say that the bootstrap accepts the terms, and keep the manual route for a
+database bootstrapped with =--no-accept-terms=.
+
+* Why
+
+The message makes a person or an agent believe that sixteen manual acceptances
+follow each recreate. An agent bound by the rule never to accept terms stops on it
+and asks, as happened in this session, when nothing is left to do.
+
+* References
+
+- =projects/ores.shell/application/src/app/commands/provision_commands.cpp=, the bootstrap's step 3.
+
+* See also
+
+- [[id:435BD960-CA83-4B1A-829D-F345181206B2][Devops Recreate DB]]

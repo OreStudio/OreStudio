@@ -37,6 +37,8 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string>
+#include <tuple>
 #include <vector>
 
 namespace ores::marketdata::service {
@@ -186,6 +188,20 @@ bool is_fx_market_input(const std::string& uri) {
 
 }
 
+std::string measure_lines(const std::vector<const domain::market_series*>& series) {
+    if (series.empty())
+        return {};
+    std::vector<std::tuple<std::string, std::string, std::string>> rows;
+    rows.reserve(series.size());
+    for (const auto* s : series)
+        rows.emplace_back(s->oresmd_uri, s->provider_code, s->probability_measure);
+    std::ranges::sort(rows);
+    std::string text = "# ORE reads no measure. The measure each series below states:\n";
+    for (const auto& [uri, provider, measure] : rows)
+        text += "# " + measure + "\t" + provider + "\t" + uri + "\n";
+    return text;
+}
+
 std::vector<const domain::market_series*>
 series_to_export(const std::vector<domain::market_series>& series,
                  const utility::uuid::tenant_id& tenant,
@@ -310,6 +326,11 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     const auto exported =
         series_to_export(all_series, ctx_.tenant_id(), ctx_.party_id(), requirement_uris);
     const auto exported_series = static_cast<int>(exported.size());
+    // The keys each quote series adds, so that a series whose lines are all replaced later
+    // is not stated as carried.
+    std::map<const domain::market_series*, std::vector<std::string>> keys_of;
+    std::map<boost::uuids::uuid, const domain::market_series*> fixing_series_of;
+    std::set<const domain::market_series*> surface_series_carried;
     for (const auto* sp : exported) {
         const auto& s = *sp;
         // A quote series has a URI the datum codec reads and a fixing series one
@@ -327,6 +348,7 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
             tenants.emplace(s.tenant_id.to_uuid(), s.tenant_id);
             fixing_series[{s.tenant_id.to_uuid(), s.party_id}].push_back(
                 boost::uuids::to_string(s.id));
+            fixing_series_of.emplace(s.id, sp);
             continue;
         }
         auto observations = std::move(latest[s.id]);
@@ -372,6 +394,7 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
                 d.value = o.value;
                 d.key = *key;
                 surface_pairs.insert(pair_prefix_of(d.key));
+                surface_series_carried.insert(sp);
                 surface_points.push_back(std::move(d));
             }
             continue;
@@ -393,19 +416,34 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
                         std::chrono::floor<std::chrono::days>(o.observation_datetime)} != *date)
                     ++carried_forward;
                 data.push_back(to_datum(o, date));
+                keys_of[sp].push_back(data.back().key);
             }
         }
-        for (const auto& o : observations)
+        for (const auto& o : observations) {
             data.push_back(to_datum(o, std::nullopt));
+            keys_of[sp].push_back(data.back().key);
+        }
     }
+    std::set<const domain::market_series*> fixing_series_carried;
     for (const auto& [owner, ids] : fixing_series) {
         const auto& tenant = tenants.at(owner.first);
-        for (const auto& f : fixings_repo.read_latest_for_series(ctx_, tenant, owner.second, ids))
+        for (const auto& f : fixings_repo.read_latest_for_series(ctx_, tenant, owner.second, ids)) {
             fixings.push_back(to_fixing(index_names.at(f.series_id), f));
+            fixing_series_carried.insert(fixing_series_of.at(f.series_id));
+        }
     }
-    std::erase_if(data, [&](const ores::ore::market::market_datum& d) {
-        return d.key.starts_with("FX_OPTION/") && surface_pairs.contains(pair_prefix_of(d.key));
-    });
+    const auto replaced_by_surface = [&](const std::string& key) {
+        return key.starts_with("FX_OPTION/") && surface_pairs.contains(pair_prefix_of(key));
+    };
+    std::erase_if(
+        data, [&](const ores::ore::market::market_datum& d) { return replaced_by_surface(d.key); });
+    std::vector<const domain::market_series*> quote_series_written(surface_series_carried.begin(),
+                                                                   surface_series_carried.end());
+    for (const auto& [series, keys] : keys_of)
+        if (!std::ranges::all_of(keys, replaced_by_surface))
+            quote_series_written.push_back(series);
+    const std::vector<const domain::market_series*> fixing_series_written(
+        fixing_series_carried.begin(), fixing_series_carried.end());
     std::ranges::move(surface_points, std::back_inserter(data));
     ORES_LOG_SEV(lg(), info) << "market data export: built " << data.size() << " datum(s) and "
                              << fixings.size() << " fixing(s) in " << lapped() << " ms";
@@ -418,10 +456,12 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     result.stale_count = stale;
 
     std::ostringstream market_data;
+    market_data << measure_lines(quote_series_written);
     ores::ore::market::serialize_market_data(market_data, data);
     result.market_data = market_data.str();
 
     std::ostringstream fixing_text;
+    fixing_text << measure_lines(fixing_series_written);
     ores::ore::market::serialize_fixings(fixing_text, fixings);
     result.fixings = fixing_text.str();
 

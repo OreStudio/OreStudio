@@ -8,7 +8,7 @@
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
 #+branch: feature/web-proposals-for-books-and-portfolios
-#+pr: 5556
+#+pr: 5557
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -218,6 +218,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5557][#5557]] | [web] Propose changes to books and portfolios |
 | [[https://github.com/OreStudio/OreStudio/pull/5556][#5556]] | [web] Add the books and portfolios read screens |
 | [[https://github.com/OreStudio/OreStudio/pull/5551][#5551]] | [inbox,refdata,reporting,sql] Make the approvals mode act on a request that names parts |
 | [[https://github.com/OreStudio/OreStudio/pull/5546][#5546]] | [refdata,http,inbox,sql] Propose, approve and apply portfolio changes |

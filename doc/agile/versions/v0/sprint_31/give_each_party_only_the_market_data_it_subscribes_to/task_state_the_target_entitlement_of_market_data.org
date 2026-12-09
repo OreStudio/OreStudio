@@ -46,7 +46,7 @@ part of it to the target state with a link to that page, rather than restating
 it.
 
 - New page:
-  [[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]],
+  /Entitlement and metering of market data by party/ (later folded into its owning pages by the task /Fold the entitlement model into the pages that own it/),
   with a component diagram of the flow and a class diagram of the data model,
   listed first in the usage band of
   [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]].
@@ -106,7 +106,7 @@ via its "Verifies task" field.
 * Result
 
 The knowledge pages state the target state. The page
-[[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]]
+/Entitlement and metering of market data by party/ (later folded into its owning pages by the task /Fold the entitlement model into the pages that own it/)
 owns the model: the system party acquires every value once, a party reads only
 the providers it subscribes to, every read passes the check, and every delivery
 and every read is metered. It states the history a party reads and how the

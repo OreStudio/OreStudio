@@ -48,8 +48,8 @@ An observation is a public fact about a source. Two parties that trade on the
 same index read the same value, and neither may change it for the other; a
 correction is the publisher's act and reaches every party alike. This is why
 ORE Studio stores fixings once under the system party, and why a party reads an
-observation through its subscription to the source rather than through a copy
-([[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]]); see
+observation through its subscription to the source rather than through a copy;
+see
 [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
 and [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]].
 
@@ -76,6 +76,19 @@ actions of the fixing process; see
 A party with no trades that fix has nothing to manage, and its fixings manager
 is empty rather than a view of the system's observations. The surfaces themselves, and which of them may act, are set out in
 [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]].
+
+** The check between the levels
+
+A party reads an observation only from a source it subscribes to
+([[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]). The source's value that the fixings manager shows beside a party's
+fixing comes from such a source, and a day whose index no subscribed source
+publishes shows no source value, with the reason that the party holds no
+subscription to a source of the index, so that the party subscribes or states the
+day itself. The fixing a party reads for a day is its own fixing in force, else
+the observation of a subscribed source, and every reader of the day takes that one
+answer: the fixings manager, the fixing days of its trades and the export of a
+valuation. Each read is recorded against the party as a read count
+([[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]), and the fixings a live trade requires are in the party's demand.
 
 ** The day a party states
 
@@ -106,14 +119,16 @@ observation, remains unbuilt.
 ** Storage
 
 The observation lives in the fixing series of its index under the system
-party. The party fixing lives with the party: the observation it refers to,
+party, once, however many parties read it; no party holds a copy. A party reads it
+through the service after the check, as it reads a stored tick
+([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]]). The party fixing lives with the party: the observation it refers to,
 its status, the value used, its origin and its history. Neither is written on
 the trades; see
 [[id:C6A619F3-B2B6-42D5-9C41-5269A84BC96C][Storage of fixing observations apart from trades]].
 
 * See also
 
-- [[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]] — completes: the check between the two levels, and the meter of each read.
+- [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the grant the check between the levels reads.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]] — completes: the definition this note splits in two.
 

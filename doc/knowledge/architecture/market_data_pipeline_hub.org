@@ -68,11 +68,6 @@ in the same two formats.
 
 ** The usage
 
-[[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]]
-opens the band because it states the rule the other pages apply: the system party
-acquires every value once, a party reads only what it subscribes to, and every
-delivery and every read is recorded against the party.
-
 [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]
 is read after the reads because a delivery is the event it records, and because the
 event deliberately holds no price.

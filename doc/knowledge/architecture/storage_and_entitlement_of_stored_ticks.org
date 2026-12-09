@@ -58,9 +58,9 @@ tenant's session holds none. The service reads a point for a party after it has
 checked, in the party's tenant and under row-level security, that the party's
 quote series names the stream and that the party holds a subscription with the
 right to read it, or owns the derived stream. The check is one indexed lookup
-for each read, not one for each point. A fixing observation follows the same
-rule, and every read is recorded against the party; see
-[[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]].
+for each read, not one for each point. A fixing observation is read under the
+same rule ([[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]]), and every read is recorded against the party as a read count
+([[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]).
 
 ** Delivery of a tick
 
@@ -81,7 +81,6 @@ row-level security, so closed chunks compress ([[id:A79C25FA-9F70-453B-A52E-780B
 
 * See also
 
-- [[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]] — generalises: the same store and check for every value of a provider, fixings included, and the meter of every read.
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: what the ticks in this store mean, which the pipeline states.
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]] — completes: the party's own row that points at a stream.

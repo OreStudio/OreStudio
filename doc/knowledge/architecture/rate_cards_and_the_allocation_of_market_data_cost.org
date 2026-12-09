@@ -60,7 +60,7 @@ driver and a rate.
 A simulated source carries a card with illustrative rates, or published rates
 where they exist. The model is the same. A publisher whose data is free carries a
 card of zero, so that a party's use of it is recorded and priced like any other
-([[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]]).
+([[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]).
 
 ** Rating
 

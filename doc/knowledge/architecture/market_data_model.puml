@@ -19,55 +19,91 @@
 
 title The market data model
 
+left to right direction
 hide empty members
 skinparam classAttributeIconSize 0
 
-class Provider {
+package "Catalogue (shared by every tenant, holds no value)" {
+  class Provider {
     code
     name
-    kind : data_vendor | exchange | broker | reference
-}
-class Source {
+    kind : data_vendor | reference | system
+  }
+  class Source {
     id
     name
     kind : live | replay | test | simulated | derived
-}
-class RateCard {
+  }
+  class RateCard {
     components
-}
-class VendorInstrument {
+  }
+  class VendorInstrument {
     id_scheme
     external_id
     field
     minted : bool
-}
-class Mapping {
+  }
+  class Mapping {
     effective period
-}
-class InternalItem {
+  }
+  class InternalItem {
     oresmd URI
+  }
 }
-class QuoteSeries {
+
+package "Store of the installation (each value once)" {
+  class Stream {
+    provider
+    item
+  }
+  class Tick {
+    time
+    coordinate
+    value
+  }
+  class FixingObservation {
+    index
+    fixing date
+    value
+  }
+}
+
+package "Party" {
+  class Party
+  class Subscription {
+    rights : display | non_display | derived
+    effective period
+  }
+  class Route {
+    effective period
+    audited change
+  }
+  class QuoteSeries {
     item
     provider
     party
-}
-class Observation {
+  }
+  class Observation {
     value
     vendor time
     source (information only)
-}
-class Party
-class Subscription {
-    rights : display | non_display | derived
-    effective period
-}
-class Route {
-    effective period
-    audited change
-}
-class Composite {
+  }
+  class PartyFixing {
+    index
+    fixing date
+    value
+    state
+  }
+  class Composite {
     rule
+  }
+}
+
+package "Usage events (no price)" {
+  class SubscriptionInterval
+  class DemandInterval
+  class DeliveryCount
+  class ReadCount
 }
 
 Provider "1" -- "*" Source
@@ -75,23 +111,25 @@ Source "1" -- "0..1" RateCard
 Provider "1" -- "*" VendorInstrument
 VendorInstrument "1" -- "*" Mapping
 Mapping "*" -- "1" InternalItem
+Provider "1" -- "*" Stream
+Stream "1" -- "*" Tick
+Provider "1" -- "*" FixingObservation
 QuoteSeries "*" -- "1" InternalItem
 QuoteSeries "*" -- "1" Provider
 QuoteSeries "*" -- "1" Party
+QuoteSeries "*" ..> "1" Stream : reads after\nthe check
 QuoteSeries "1" -- "*" Observation
 Party "1" -- "*" Subscription
 Subscription "*" -- "1" Provider
-Subscription "1" -- "1" Route
+Party "1" -- "*" Route
 Route "*" -- "1" Source
+Party "1" -- "*" PartyFixing
+PartyFixing "*" ..> "0..1" FixingObservation : adopts or\nreplaces
 Composite "1" -- "1" InternalItem : produces
 Composite "1" -- "*" QuoteSeries : inputs
-
-note right of Mapping
-  Provider level. Every source of a provider
-  publishes under the same vendor ids.
-end note
-note bottom of Route
-  One active source per (party, provider).
-end note
+Subscription ..> SubscriptionInterval : records
+Party "1" -- "*" DemandInterval
+Party "1" -- "*" DeliveryCount
+Party "1" -- "*" ReadCount
 
 @enduml

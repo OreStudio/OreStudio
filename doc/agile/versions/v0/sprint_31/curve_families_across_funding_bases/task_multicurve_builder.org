@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/multicurve-builder
-#+pr:
+#+pr: 5599
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -83,7 +83,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5599][#5599]] | [marketdata] Show a currency's curve families on one screen |
 
 * Review
 

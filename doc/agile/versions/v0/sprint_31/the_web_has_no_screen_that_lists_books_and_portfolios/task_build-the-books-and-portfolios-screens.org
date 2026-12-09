@@ -8,7 +8,7 @@
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
 #+branch: feature/approvals-mode-acts-on-requests-with-parts
-#+pr: 5546
+#+pr: 5551
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -211,6 +211,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5551][#5551]] | [inbox,refdata,reporting,sql] Make the approvals mode act on a request that names parts |
 | [[https://github.com/OreStudio/OreStudio/pull/5546][#5546]] | [refdata,http,inbox,sql] Propose, approve and apply portfolio changes |
 | [[https://github.com/OreStudio/OreStudio/pull/5537][#5537]] | [refdata,http,codegen] Give the book and the portfolio the record routes |
 

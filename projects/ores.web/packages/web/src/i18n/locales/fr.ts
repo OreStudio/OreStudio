@@ -6721,6 +6721,9 @@ const fr: SourceCatalogue = {
             asOf: 'Date de marché',
             publishedAt: 'Publiée',
             grid: 'La grille',
+            surfacePicture:
+                "La surface : l'échéance en travers, le strike en profondeur, la volatilité en hauteur.",
+            smiles: 'Une ligne par échéance, à travers les strikes, toutes sur une même échelle.',
             gridSummary: '{expiries} échéances et {strikes} strikes.',
             noGrid: 'Cette surface ne contient aucune grille. Un ajustement qui n’a rien ajusté ne publie rien.',
             expiry: 'Échéance',

@@ -38,7 +38,12 @@
  */
 
 import type { ReactNode } from 'react';
-import { fromWireTimestamp, isWireTimestamp, toWireDate, toWireTimestamp } from '@ores/wire-protocol/browser';
+import {
+    fromWireTimestamp,
+    isWireTimestamp,
+    toWireDate,
+    toWireTimestamp,
+} from '@ores/wire-protocol/browser';
 import type { LogsHistogramView, WireTimestamp } from '@ores/wire-protocol/browser';
 import { useTranslation } from '../i18n/Provider.js';
 

@@ -6630,6 +6630,8 @@ export const en: SourceCatalogue = {
             asOf: 'Market as-of',
             publishedAt: 'Published',
             grid: 'The grid',
+            surfacePicture: 'The surface: expiry across, strike in depth, volatility up.',
+            smiles: 'One line for each expiry, across the strikes, all on one scale.',
             gridSummary: '{expiries} expiries and {strikes} strikes.',
             noGrid: 'This surface holds no grid. A calibration that fitted nothing publishes nothing.',
             expiry: 'Expiry',

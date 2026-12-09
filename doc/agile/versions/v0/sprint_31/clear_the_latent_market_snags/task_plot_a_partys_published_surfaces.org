@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/plot-a-partys-published-surfaces
+#+pr: 5583
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -20,28 +20,27 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A party that opens one of its published FX surfaces sees it drawn, as the read-a-published-surface prototype draws it: the surface a reader turns, its smiles on one scale, then the grid.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- The Shape tab of a published FX surface draws the surface a reader turns, one smile for each expiry and the grid.
+- A cell the fit did not state is a hole in the picture and breaks its smile, never a zero.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The interest rate surface page already draws a turnable surface from a cube of expiries, terms and strike levels (=irSurfacePlot.ts=, =IrReadings.tsx=). An FX grid of expiries by strikes is that cube with one level, so =cubeOfGrid= builds it and the same =SurfaceReading= draws it, with a lead and a label of its own. The smiles are a new =SmileChart=: one line for each expiry across the strikes, on one scale, with an optional dashed second surface. The latent object pages reuse it, and the dashed set is how they will compare a latent surface before and after a change.
 
 * Measurements
 
@@ -55,7 +54,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Smile geometry, page and locale tests | 30 pass | =vitest run= on the smile, FX and IR surface screen, plot and i18n tests | 09946b6a8b |
 
 * Notes
 
@@ -74,12 +73,19 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5583][#5583]] | [web] Plot a party's published surfaces |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5583: a grid of one expiry or one strike divides by zero in the turnable picture. | PublishedSurfacePage.tsx | Accept | The plane is drawn only from two expiries and two strikes; a narrower grid draws its smiles alone. Tested both ways. |
+| 2 | PR #5583: the picture's label is announced twice. | IrReadings.tsx | Decline | The interest rate page labels the wrapper and the picture the same way; the FX page keeps that structure. |
+| 3 | PR #5583: the hues repeat past eleven expiries. | SmileChart.tsx | Accept | The hues spread over the expiries the surface holds; a surface of the installation holds thirteen on average. |
+| 4 | PR #5583: run compass check. | | Decline | The project's instructions keep compass check out of agent runs. |
 
 * Result
+
+The Shape tab of a party's published FX surface draws the surface, which a reader turns, and its smiles, one line for each expiry on one scale, above the grid. A cell the fit did not state stays a hole and breaks its smile. The smile chart is shared: the latent object pages draw with it.
+
+The screen was not opened in a browser. Two files on main differed from the formatter and are formatted here.

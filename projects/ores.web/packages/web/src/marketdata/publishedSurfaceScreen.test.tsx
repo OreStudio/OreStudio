@@ -92,6 +92,38 @@ describe('the published surface page', () => {
         expect(page).toContain('7.5500%');
     });
 
+    it('draws a grid of one expiry as its smile, and no plane', () => {
+        const page = draw();
+        expect(page).toContain('data-smile="1M"');
+        expect(page).not.toContain('role="application"');
+    });
+
+    it('draws the surface a reader turns once the grid holds two expiries and two strikes', () => {
+        const page = draw({
+            ...surface,
+            grid: {
+                expiries: ['1M', '3M'],
+                strikes: ['25R', 'ATM'],
+                points: [
+                    { expiry: '1M', strike: '25R', volatility: 0.0812 },
+                    { expiry: '1M', strike: 'ATM', volatility: 0.0755 },
+                    { expiry: '3M', strike: '25R', volatility: 0.0832 },
+                    { expiry: '3M', strike: 'ATM', volatility: 0.0771 },
+                ],
+            },
+        });
+        expect(page).toContain('The surface: expiry across, strike in depth, volatility up.');
+        expect(page).toContain('role="application"');
+        expect(page).not.toContain('NaN');
+        expect(page).toContain('data-smile="3M"');
+    });
+
+    it('draws no picture of a surface that holds no grid', () => {
+        const page = draw({ ...surface, grid: { expiries: [], strikes: [], points: [] } });
+        expect(page).not.toContain('data-smile');
+        expect(page).toContain('This surface holds no grid.');
+    });
+
     it('opens on the Dashboard, with the tabs of a produced object in the order of the map', () => {
         const page = draw(surface, 'dashboard');
         const order = ['Dashboard', 'Shape', 'Building it', 'Made from', 'Details'].map((title) =>

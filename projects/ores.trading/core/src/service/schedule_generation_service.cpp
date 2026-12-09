@@ -30,6 +30,7 @@
 #include "ores.trading.core/service/fixing_date_generation.hpp"
 #include "ores.trading.core/service/period_date_generation.hpp"
 #include "ores.utility/domain/protocol.hpp"
+#include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <array>
@@ -252,9 +253,6 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
             date.schedule_date = std::chrono::year_month_day{leg_dates[i]};
             if (regular && i + 1 < leg_dates.size())
                 date.is_regular = regular[i];
-            date.modified_by = ctx_.actor();
-            date.change_reason_code = generation_reason_code;
-            date.change_commentary = generation_commentary;
         }
         // One stated schedule per leg reaches here, so a leg has one count
         // of each kind.
@@ -287,11 +285,7 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
 
     // The dates of an earlier run that the new run of the same leg does not
     // reach. Left current, they would read as dates of the new schedule.
-    std::vector<std::string> retired_trades;
-    std::vector<std::string> retired_roles;
-    std::vector<std::string> retired_numbers;
-    std::vector<std::string> retired_kinds;
-    std::vector<std::string> retired_sequences;
+    std::vector<std::string> retired;
 
     ores::database::repository::unit_of_work uow(ctx_);
     const auto& ctx = uow.ctx();
@@ -311,11 +305,7 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
                               stored.generated_kind});
         if (found == date_counts.end() || stored.sequence_number <= found->second)
             continue;
-        retired_trades.push_back(boost::uuids::to_string(stored.trade_id));
-        retired_roles.push_back(stored.owner_role);
-        retired_numbers.push_back(std::to_string(stored.owner_number));
-        retired_kinds.push_back(stored.generated_kind);
-        retired_sequences.push_back(std::to_string(stored.sequence_number));
+        retired.push_back(boost::uuids::to_string(stored.id));
     }
 
     std::erase_if(dates, [&held](const domain::generated_schedule_date& date) {
@@ -326,6 +316,11 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
         return found != held.end() && found->second.first == date.schedule_date &&
                found->second.second == date.is_regular;
     });
+    // The store finds the row a date replaces by its leg, kind and ordinal,
+    // so each date that is written is a new row.
+    boost::uuids::random_generator new_id;
+    for (auto& date : dates)
+        date.id = new_id();
 
     // What an earlier run stored for a leg, of a kind this run did not
     // generate for it, no longer answers the trade, so it is marked stale.
@@ -367,16 +362,15 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
     repository::generated_schedule_date_repository date_repository;
     if (!dates.empty())
         date_repository.write(ctx, dates, std::vector<precondition>(dates.size(), replace));
-    if (!retired_trades.empty())
-        date_repository.remove(
-            ctx, retired_trades, retired_roles, retired_numbers, retired_kinds, retired_sequences);
+    if (!retired.empty())
+        date_repository.remove(ctx, retired);
     uow.commit();
     const auto store_ms = lap();
 
     result.schedules_written = headers.size() - marked_stale;
     result.schedules_marked_stale = marked_stale;
     result.dates_written = dates.size();
-    result.dates_retired = retired_trades.size();
+    result.dates_retired = retired.size();
     ORES_LOG_SEV(schedule_generation_lg(), info)
         << "Generated " << result.schedules_written << " schedules and " << result.dates_written
         << " dates for " << trade_ids.size() << " trades; " << result.dates_retired

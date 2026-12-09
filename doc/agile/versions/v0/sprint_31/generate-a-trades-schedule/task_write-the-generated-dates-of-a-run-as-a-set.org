@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :trading:schedule:performance:database:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/write-the-generated-dates-of-a-run-as-a-set
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A first run writes its dates in one set statement, at a cost near the measured 6
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Nothing. |
+| Waiting on   | Review.                                |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,24 @@ A first run writes its dates in one set statement, at a cost near the measured 6
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The owner chose the first of the three ways on 2026-12-08: reshape the dates
+table so that the generated set write fits it. No template changes and no
+function is written by hand.
+
+1. /The model./ =ores.trading.generated_schedule_date= takes the shape the
+   =:set_write:= facet renders for: a surrogate =id= as the primary key, the
+   leg, the kind and the ordinal as natural keys, =:no_audit_columns:=, and
+   =:bitemporal_trigger: soft_update_delete=. A unique index on the natural
+   key of the current rows keeps the rule the old primary key stated.
+2. /The store./ The generator then writes
+   =ores_trading_generated_schedule_dates_write_fn=, and =ores.database=
+   sends the repository's batch of rows through it as one call with one array
+   per column. =setup_schema.sql= grants the function to the trading service.
+3. /The service./ The run gives each date it writes a new identifier, and
+   retires the dates a shorter run no longer reaches by identifier. It still
+   reads the stored dates first and writes none the store holds.
+4. /Measure./ A first run and a rerun on running services, and the function
+   against the row trigger in the database.
 
 * Measurements
 
@@ -55,11 +70,45 @@ code changing, and the reader of a bare number cannot tell which tree it came
 from. Where the raw output matters, put it in an =evidence/= file beside the
 task and name that file in the Command column.
 
+The machine carried builds of other environments during every run: 8 cores
+and a load average of 36 to 97. The times are upper bounds, and a difference
+of 200 ms between two runs is noise.
+
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Store time of a first run, one party, 9,016 dates and 431 headers | 726 ms | =POST /api/v1/trading/ops/generate_schedules= with the 462 swap trades of the tenant, as the UK party; the log line of the trading service. Load average 42 | The commit that reshapes the dates |
+| Store time of the rerun, 0 dates and 431 headers | 902 ms | The same call again | The same |
+| Store time of a first run of the two other parties | 1,385 ms for 19,829 dates; 1,407 ms for 14,851 dates | The same call as the HK and the US party | The same |
+| Store time before the change | 8.9 to 9.2 s for 9,188 dates, about 1 ms a row | The measurement of the task that holds the batch cost of a run | =07cffa4d69= |
+| The write function against the row trigger, in the database | 794, 872 and 1,395 ms for the function; 1,449, 1,490 and 1,096 ms for one insert statement with the new row trigger; 9,188 rows each | A =do= block in one transaction, rolled back, three rounds. Load average 95 | The same |
+| Trading suites on a recreated database | core 389 cases, api 5,754 cases, HTTP 29 cases: all pass | =ores.trading.core.tests=, =ores.trading.api.tests=, =ores.http.trading.tests= | The same |
+| Rule the fresh schema states | The trading service, the two test roles and the owner hold =EXECUTE= on the write function | =information_schema.routine_privileges= after =compass db recreate= | The same |
 
 * Notes
+
+- /What the row no longer carries./ A date row has no version, no actor and
+  no change reason. The header row, =generated_schedules=, keeps all three
+  and states the time of the computation, so the run is still attributed.
+  The history of a date is its =valid_from= and =valid_to= window.
+- /What the store no longer checks on a date./ The row trigger of the old
+  shape checked that the trade exists. The new trigger and the write function
+  check the tenant alone. The header of the same leg still checks the trade,
+  and the run writes headers and dates in one unit of work.
+- /The header rows are now the larger part of the store time./ They are
+  still written row by row, each with the full trigger. The rerun, which
+  writes headers alone, takes as long as a first run of 9,016 dates, so the
+  dates of that run cost less than the noise of the measurement.
+- /Where the gain comes from./ In the database, one insert statement with the
+  new row trigger costs about as much as the write function. The old cost of
+  1 ms a row was the round trip of one statement a row and the four checks of
+  the old trigger. The set write removes the first and the new shape removes
+  the second.
+- /The tenant of the measurement./ The database was recreated, so the test
+  tenant holds new trades: 9,016 dates for the UK party, and not the 9,188 of
+  the acceptance line.
+- /The history provider./ A row without audit columns has no history
+  surface, so the generator removed the history provider of the entity, and
+  its registration left =registrar.cpp=.
 
 * Test Scenarios
 
@@ -85,3 +134,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A run of the schedule generation stores its dates in one call of a generated
+write function.
+
+- The owner chose to reshape the dates table; the story records it.
+- A first run of one party stores 9,016 dates and 431 headers in 726 ms on
+  running services, on a loaded machine. Before, 9,188 dates took about 9 s.
+- A rerun writes no date.
+
+Not done here: the header rows are still written one by one.

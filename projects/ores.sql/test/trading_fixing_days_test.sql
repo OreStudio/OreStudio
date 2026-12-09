@@ -276,17 +276,15 @@ values
 
 -- The first day is one the series holds and the second is not. The stale
 -- schedule keeps its day, which must not be returned.
-insert into ores_trading_generated_schedule_dates_tbl (trade_id, owner_role,
-    owner_number, generated_kind, sequence_number, tenant_id, version,
-    schedule_date, modified_by, performed_by, change_reason_code,
-    change_commentary)
+insert into ores_trading_generated_schedule_dates_tbl (id, trade_id, owner_role,
+    owner_number, generated_kind, sequence_number, tenant_id, schedule_date)
 values
-    ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_dates', 1,
-     ores_utility_system_tenant_id_fn(), 0, date '2031-01-05', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
-    ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_dates', 2,
-     ores_utility_system_tenant_id_fn(), 0, date '2031-04-05', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
-    ('00000000-0000-0000-0000-0000000f1004', 'swap', 1, 'fixing_dates', 1,
-     ores_utility_system_tenant_id_fn(), 0, date '2031-01-05', current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
+    ('00000000-0000-0000-0000-0000000fd001', '00000000-0000-0000-0000-0000000f1003', 'swap', 1,
+     'fixing_dates', 1, ores_utility_system_tenant_id_fn(), date '2031-01-05'),
+    ('00000000-0000-0000-0000-0000000fd002', '00000000-0000-0000-0000-0000000f1003', 'swap', 1,
+     'fixing_dates', 2, ores_utility_system_tenant_id_fn(), date '2031-04-05'),
+    ('00000000-0000-0000-0000-0000000fd003', '00000000-0000-0000-0000-0000000f1004', 'swap', 1,
+     'fixing_dates', 1, ores_utility_system_tenant_id_fn(), date '2031-01-05');
 
 select is(
     (select string_agg(schedule_kind || ' ' || fixing_date || ' ' || has_fixing, ', '

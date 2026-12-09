@@ -32,7 +32,6 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <chrono>
-#include <string>
 #include <vector>
 
 namespace ores::trading::repository {
@@ -45,8 +44,8 @@ generated_schedule_date_mapper::map(const generated_schedule_date_entity& v) {
     ORES_LOG_SEV(lg(), trace) << "Mapping db entity: " << v;
 
     domain::generated_schedule_date r;
-    r.version = v.version;
     r.tenant_id = v.tenant_id;
+    r.id = v.id;
     r.trade_id = v.trade_id;
     r.owner_role = v.owner_role;
     r.owner_number = v.owner_number;
@@ -54,11 +53,6 @@ generated_schedule_date_mapper::map(const generated_schedule_date_entity& v) {
     r.sequence_number = v.sequence_number;
     r.schedule_date = v.schedule_date;
     r.is_regular = v.is_regular;
-    r.modified_by = v.modified_by;
-    r.performed_by = v.performed_by;
-    r.change_reason_code = v.change_reason_code;
-    r.change_commentary = v.change_commentary;
-    r.recorded_at = v.valid_from;
 
     ORES_LOG_SEV(lg(), trace) << "Mapped db entity. Result: " << r;
     return r;
@@ -69,19 +63,15 @@ generated_schedule_date_mapper::map(const domain::generated_schedule_date& v) {
     ORES_LOG_SEV(lg(), trace) << "Mapping domain entity: " << v;
 
     generated_schedule_date_entity r;
+    r.id = v.id;
+    r.tenant_id = v.tenant_id;
     r.trade_id = v.trade_id;
     r.owner_role = v.owner_role;
     r.owner_number = v.owner_number;
     r.generated_kind = v.generated_kind;
     r.sequence_number = v.sequence_number;
-    r.tenant_id = v.tenant_id;
-    r.version = v.version;
     r.schedule_date = v.schedule_date;
     r.is_regular = v.is_regular;
-    r.modified_by = v.modified_by;
-    r.performed_by = v.performed_by;
-    r.change_reason_code = v.change_reason_code;
-    r.change_commentary = v.change_commentary;
 
     ORES_LOG_SEV(lg(), trace) << "Mapped domain entity. Result: " << r;
     return r;

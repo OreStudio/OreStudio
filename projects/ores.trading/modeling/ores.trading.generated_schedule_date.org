@@ -30,11 +30,22 @@ date follows it. The dates of one schedule ascend with the ordinal.
 
 * Columns
 
+** id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  boost::uuids::uuid
+:primary_key: true
+:economic:  false
+:END:
+
+Surrogate identifier of this row. The key a reader uses is the leg, the kind
+and the ordinal.
+
 ** trade_id
 :PROPERTIES:
 :type:        uuid
 :cpp_type:    boost::uuids::uuid
-:primary_key: true
+:natural_key: true
 :supplied_by:  user
 :economic:    false
 :END:
@@ -47,7 +58,7 @@ The trade row carries the party. The generated rows ride the trade's scope.
 :PROPERTIES:
 :type:        text
 :cpp_type:    std::string
-:primary_key: true
+:natural_key: true
 :economic:    false
 :END:
 
@@ -62,7 +73,7 @@ std::string("swap")
 :PROPERTIES:
 :type:        integer
 :cpp_type:    int
-:primary_key: true
+:natural_key: true
 :economic:    false
 :END:
 
@@ -76,7 +87,7 @@ Ordinal of the leg within its list, counting from one.
 :PROPERTIES:
 :type:        text
 :cpp_type:    std::string
-:primary_key: true
+:natural_key: true
 :economic:    false
 :END:
 
@@ -94,7 +105,7 @@ std::string("period_dates")
 :PROPERTIES:
 :type:        integer
 :cpp_type:    int
-:primary_key: true
+:natural_key: true
 :economic:    false
 :END:
 
@@ -164,8 +175,29 @@ trigger checks it there.
 ** Flags
 :PROPERTIES:
 :tablename: ores_trading_generated_schedule_dates_tbl
+:bitemporal_trigger: soft_update_delete
+:no_audit_columns: true
 :rls_tenant_isolation: true
+:suppress_nk_index: true
+:set_write: true
+:set_write_bound: 100000
 :END:
+
+** Bitemporal natural keys
+
+| column          | nullable |
+|-----------------+----------|
+| trade_id        | false    |
+| owner_role      | false    |
+| owner_number    | false    |
+| generated_kind  | false    |
+| sequence_number | false    |
+
+** Indexes
+
+| name                         | columns                                                                        | unique | current_only | where_extra |
+|------------------------------+--------------------------------------------------------------------------------+--------+--------------+-------------|
+| generated_dates_current_uniq | tenant_id, trade_id, owner_role, owner_number, generated_kind, sequence_number | true   | true         |             |
 
 ** Checks
 
@@ -216,7 +248,6 @@ trigger checks it there.
 | sequence_number | Sequence |
 | schedule_date | Date |
 | is_regular | Regular |
-| version | Version |
 
 ** Custom repository methods
 

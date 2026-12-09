@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch: feature/consolidate-ir-curve-publishing
+#+branch: feature/publish-an-ir-curve-by-one-path
 #+pr: 5422
 #+blocked_on: none
 #+blocked_since:

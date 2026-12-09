@@ -376,10 +376,14 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
         // owners' operations, carrying the run token, so ore never reads their
         // tables.
         // A curve the party publishes is in the market data but not in the
-        // configuration the run was authored with, so each one a trade names is
-        // added to the configuration before it is laid out.
-        const auto configured = ores::ore::xml::name_forwarding_curves(
-            run_input, std::string_view{market_data.data(), market_data.size()}, portfolio);
+        // configuration the run was authored with, so each one a trade names, and
+        // the overnight curve of each currency a trade holds, is added to the
+        // configuration before it is laid out.
+        const std::string_view published{market_data.data(), market_data.size()};
+        const auto configured = ores::ore::xml::name_discounting_curves(
+            ores::ore::xml::name_forwarding_curves(run_input, published, portfolio),
+            published,
+            portfolio);
         const auto input = ores::ore::xml::archive_layout(configured);
         for (const auto& [path, content] : input) {
             const auto target = stage_dir / path;

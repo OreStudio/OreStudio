@@ -360,6 +360,9 @@ schedule_generation_service::generate(const std::vector<boost::uuids::uuid>& tra
     if (!headers.empty())
         header_repository.write(ctx, headers, std::vector<precondition>(headers.size(), replace));
     repository::generated_schedule_date_repository date_repository;
+    // The store closes the row a date replaces at the time of the
+    // transaction, so one transaction writes a key once. A run holds each
+    // key once, and the keys it retires are not keys it writes.
     if (!dates.empty())
         date_repository.write(ctx, dates, std::vector<precondition>(dates.size(), replace));
     if (!retired.empty())

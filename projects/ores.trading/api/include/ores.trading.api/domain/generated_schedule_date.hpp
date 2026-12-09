@@ -53,7 +53,8 @@ struct generated_schedule_date final {
 
     /**
      * @brief Surrogate identifier of this row. The key a reader uses is the leg, the kind and the
-     * ordinal.
+     * ordinal. A date that changes is a new row with a new identifier, so the identifier is not a
+     * lasting handle of a date.
      */
     boost::uuids::uuid id;
 

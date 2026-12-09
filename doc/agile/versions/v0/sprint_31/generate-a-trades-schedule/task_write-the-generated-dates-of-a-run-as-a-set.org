@@ -131,7 +131,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | No SQL test covers the write function | =projects/ores.sql/test= | Accept | =trading_generated_schedule_dates_write_test.sql=, 16 cases, after the test of the market fixing table. |
+| 2 | The date rows no longer check the trade; rows of a retired trade stay | =trading_generated_schedule_dates_create.sql= | No change | The generation service is the one caller, through the repository. The old check ran at insert alone, so the rows of a retired trade stayed before too. |
+| 3 | One transaction cannot write a key twice | =schedule_generation_service.cpp= | Accept | A comment at the write states the limit and why a run meets it. |
+| 4 | Consumers of the notice must take version 0 and an empty key | | No change | The one consumer is the event source of the trading service, which passes the notice on as the entity event. No client reads this entity. The contract is the template's, as for market fixings. |
+| 5 | The identifier is no lasting handle of a date | =ores.trading.generated_schedule_date.org= | Accept | Stated on the =id= column of the model. No caller states a version. |
+| 6 | =case when true and= in the generated SQL; the drop script names no write function | | No change | Both come from the template. =create or replace= rewrites the function on a recreate, and the signature has not changed since it was first made. |
 
 * Result
 

@@ -50,20 +50,26 @@ using db_timestamp = ores::database::repository::db_timestamp;
 struct generated_schedule_date_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_trading_generated_schedule_dates_tbl";
+    constexpr static const char* write_function = "ores_trading_generated_schedule_dates_write_fn";
 
-    boost::uuids::uuid trade_id;
-    std::string owner_role;
-    int owner_number{};
-    std::string generated_kind;
-    int sequence_number{};
+    boost::uuids::uuid id;
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();
-    int version = 0;
+    boost::uuids::uuid trade_id;
+
+
+    std::string owner_role;
+
+
+    int owner_number = 0;
+
+
+    std::string generated_kind;
+
+
+    int sequence_number = 0;
+
     std::chrono::year_month_day schedule_date;
     std::optional<bool> is_regular;
-    std::string modified_by;
-    std::string performed_by;
-    std::string change_reason_code;
-    std::string change_commentary;
     db_timestamp valid_from = db_timestamp::max();
     db_timestamp valid_to = db_timestamp::max();
 
@@ -73,19 +79,15 @@ struct generated_schedule_date_entity {
     static constexpr auto columns() {
         using e = generated_schedule_date_entity;
         namespace query_builder = ores::database::query_builder;
-        return query_builder::columns<e>() | query_builder::key("trade_id", &e::trade_id) |
-               query_builder::key("owner_role", &e::owner_role) |
-               query_builder::key("owner_number", &e::owner_number) |
-               query_builder::key("generated_kind", &e::generated_kind) |
-               query_builder::key("sequence_number", &e::sequence_number) |
+        return query_builder::columns<e>() | query_builder::key("id", &e::id) |
                query_builder::bind("tenant_id", &e::tenant_id) |
-               query_builder::bind("version", &e::version) |
+               query_builder::bind("trade_id", &e::trade_id) |
+               query_builder::bind("owner_role", &e::owner_role) |
+               query_builder::bind("owner_number", &e::owner_number) |
+               query_builder::bind("generated_kind", &e::generated_kind) |
+               query_builder::bind("sequence_number", &e::sequence_number) |
                query_builder::bind("schedule_date", &e::schedule_date) |
                query_builder::bind("is_regular", &e::is_regular) |
-               query_builder::bind("modified_by", &e::modified_by) |
-               query_builder::bind("performed_by", &e::performed_by) |
-               query_builder::bind("change_reason_code", &e::change_reason_code) |
-               query_builder::bind("change_commentary", &e::change_commentary) |
                query_builder::bind("valid_from", &e::valid_from) |
                query_builder::bind("valid_to", &e::valid_to);
     }

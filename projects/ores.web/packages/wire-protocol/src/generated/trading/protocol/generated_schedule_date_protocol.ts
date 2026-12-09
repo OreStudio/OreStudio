@@ -30,14 +30,11 @@ import type { Result } from '../../../utility/protocol.js';
 import type { Scope } from '../../../utility/protocol.js';
 
 export interface GeneratedScheduleDateKey {
-    trade_id: string;
-    owner_role: string;
-    owner_number: number;
-    generated_kind: string;
-    sequence_number: number;
+    id: string;
 }
 
 export interface GeneratedScheduleDateWrite {
+    id: string;
     trade_id: string;
     owner_role: string;
     owner_number: number;
@@ -64,6 +61,7 @@ export interface GeneratedScheduleDateLookup {
 
 export interface GeneratedScheduleDatesFilter {
     trade_id: string | null;
+    id_one_of: string[] | null;
     trade_id_one_of: string[] | null;
 }
 
@@ -74,17 +72,6 @@ export interface GeneratedScheduleDateEvent {
     version: number;
     occurred_at: string;
     correlation_id: string | null;
-}
-
-export interface GeneratedScheduleDateVersionKey {
-    generated_schedule_date: GeneratedScheduleDateKey;
-    version: number;
-}
-
-export interface GeneratedScheduleDateVersionsFilter {
-    version: number | null;
-    from_version: number | null;
-    to_version: number | null;
 }
 
 export interface ListGeneratedScheduleDatesRequest {
@@ -172,29 +159,6 @@ export interface ListByTradeIdGeneratedScheduleDatesResponse {
     total: number;
 }
 
-export interface ListGeneratedScheduleDateVersionsRequest {
-    key: GeneratedScheduleDateKey;
-    offset: number;
-    limit: number;
-    order: Order;
-    filter: GeneratedScheduleDateVersionsFilter | null;
-}
-
-export interface ListGeneratedScheduleDateVersionsResponse {
-    result: Result;
-    versions: GeneratedScheduleDate[];
-    total: number;
-}
-
-export interface GetGeneratedScheduleDateVersionRequest {
-    key: GeneratedScheduleDateVersionKey;
-}
-
-export interface GetGeneratedScheduleDateVersionResponse {
-    result: Result;
-    version: GeneratedScheduleDate | null;
-}
-
 export const subjects = {
     list_generated_schedule_dates_request: 'trading.v1.generated_schedule_dates.list',
     get_generated_schedule_date_request: 'trading.v1.generated_schedule_dates.get',
@@ -205,9 +169,6 @@ export const subjects = {
     delete_many_generated_schedule_dates_request: 'trading.v1.generated_schedule_dates.delete_many',
     list_by_trade_id_generated_schedule_dates_request:
         'trading.v1.generated_schedule_dates.list_by_trade_id',
-    list_generated_schedule_date_versions_request:
-        'trading.v1.generated_schedule_dates_versions.list',
-    get_generated_schedule_date_version_request: 'trading.v1.generated_schedule_dates_versions.get',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -223,8 +184,6 @@ export const requiresSession = {
     delete_generated_schedule_date_request: true,
     delete_many_generated_schedule_dates_request: true,
     list_by_trade_id_generated_schedule_dates_request: true,
-    list_generated_schedule_date_versions_request: true,
-    get_generated_schedule_date_version_request: true,
 } as const;
 
 /**

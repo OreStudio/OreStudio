@@ -672,3 +672,29 @@ TEST_CASE("a_preview_refuses_a_portfolio_placed_under_its_own_child", "[portfoli
     REQUIRE(preview.lines.size() == 1);
     CHECK(preview.lines[0].refusal.find("cycle") != std::string::npos);
 }
+
+TEST_CASE("a_raise_where_approvals_are_not_enforced_is_approved_with_no_part_and_applies",
+          "[portfolio_proposal]") {
+    ores::testing::scoped_database_helper h;
+    const auto w = seed_world(h);
+    ores::inbox::service::approval_lifecycle lifecycle(w.ctx);
+    lifecycle.set_approvals_mode(true, "A test bed asks nobody");
+    portfolio_proposal_service svc(w.ctx);
+    const auto line = new_portfolio_line(h, w);
+
+    const auto proposal = svc.raise({line}, "Open the desk");
+
+    REQUIRE(proposal.request);
+    CHECK(proposal.request->state_code == "approved");
+    CHECK(proposal.request->auto_approval_code == "tenant");
+    const auto id = boost::uuids::to_string(proposal.request->id);
+    CHECK(lifecycle.parts_of(id).empty());
+
+    const auto applied = svc.apply(id);
+
+    CHECK(applied.applied);
+    CHECK(applied.lines_applied == 1);
+    ores::refdata::service::portfolio_service live(w.ctx);
+    CHECK(live.get_portfolio(line.entity_id).has_value());
+    lifecycle.set_approvals_mode(false, "People decide from here on");
+}

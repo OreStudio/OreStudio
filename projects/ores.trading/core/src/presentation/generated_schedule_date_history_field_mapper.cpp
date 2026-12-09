@@ -24,7 +24,6 @@
  */
 #include "ores.trading.core/presentation/generated_schedule_date_history_field_mapper.hpp"
 #include "ores.diff/domain/field_value.hpp"
-#include "ores.history.api/domain/provenance_fields.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.trading.api/domain/generated_schedule_date.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -38,19 +37,16 @@ render_generated_schedule_date_fields(const domain::generated_schedule_date& v) 
     using ores::diff::domain::field_value;
     std::vector<field_value> fields;
 
+    fields.push_back({.name = "ID", .value = boost::uuids::to_string(v.id)});
     fields.push_back({.name = "Trade ID", .value = boost::uuids::to_string(v.trade_id)});
+    fields.push_back({.name = "Owner Role", .value = v.owner_role});
+    fields.push_back({.name = "Owner Number", .value = std::to_string(v.owner_number)});
+    fields.push_back({.name = "Generated Kind", .value = v.generated_kind});
+    fields.push_back({.name = "Sequence Number", .value = std::to_string(v.sequence_number)});
     fields.push_back({.name = "Schedule Date",
                       .value = ores::platform::time::datetime::to_iso8601_date(v.schedule_date)});
     fields.push_back({.name = "Is Regular",
                       .value = v.is_regular ? (*v.is_regular ? "true" : "false") : std::string{}});
-    using ores::history::domain::provenance_fields;
-    fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
-    fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});
-    fields.push_back(
-        {.name = provenance_fields::change_reason_code, .value = v.change_reason_code});
-    fields.push_back({.name = provenance_fields::change_commentary, .value = v.change_commentary});
-    fields.push_back({.name = provenance_fields::recorded_at,
-                      .value = ores::platform::time::datetime::to_iso8601_utc(v.recorded_at)});
 
     return fields;
 }

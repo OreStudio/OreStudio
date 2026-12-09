@@ -126,9 +126,10 @@ export function LatentObjectPage(): ReactNode {
         refetchInterval: READ_EVERY_MS,
         meta: { quiet: true },
     });
-    const object = market.data?.objects.find((one) => one.name === name);
+    const listed = market.data?.objects.find((one) => one.name === name);
     // An object that states no sample, such as one whose node is stopped, has no checks and no
     // values to show. Its node is still in the graph, so its messages and its fixes stay.
+    const object = listed?.health === 'none' ? undefined : listed;
     const { tab, bar } = useTabs({
         label: name,
         tabs: object === undefined && market.data !== undefined ? NODE_TABS : TABS,
@@ -152,7 +153,14 @@ export function LatentObjectPage(): ReactNode {
                 <ReadFailure error={market.error} onRetry={() => void market.refetch()} />
             )}
             {market.data !== undefined && object === undefined && (
-                <Notice tone="info">{t(`${FIELD}.unknown`)}</Notice>
+                <Notice tone="info">
+                    {t(`${FIELD}.unknown`)}
+                    {listed !== undefined && listed.reason !== '' && (
+                        <span className="mt-1 block" data-latent-no-sample>
+                            {listed.reason}
+                        </span>
+                    )}
+                </Notice>
             )}
             {market.data !== undefined && (
                 <>

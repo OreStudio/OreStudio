@@ -31,8 +31,8 @@
  * See the sibling protocol module for the messages that carry this type.
  */
 export interface GeneratedScheduleDate {
-    version: number;
     tenant_id: string;
+    id: string;
     trade_id: string;
     owner_role: string;
     owner_number: number;
@@ -40,9 +40,4 @@ export interface GeneratedScheduleDate {
     sequence_number: number;
     schedule_date: string;
     is_regular: boolean | null;
-    modified_by: string;
-    performed_by: string;
-    change_reason_code: string;
-    change_commentary: string;
-    recorded_at: string;
 }

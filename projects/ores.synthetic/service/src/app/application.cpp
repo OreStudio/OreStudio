@@ -26,6 +26,7 @@
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
 #include "../inputs_awaited.hpp"
+#include "../latent_market_handler.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
 #include "../simulator_adapter.hpp"
@@ -395,6 +396,12 @@ public:
         return around_node.empty() ? whole : around(whole, around_node);
     }
 
+    [[nodiscard]] std::vector<latent_node> latent_nodes() const override {
+        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
+        const auto targets = registry_.targets(sys_ctx);
+        return latent_nodes_of(targets, with_states(build_graph(targets, derived_sources())));
+    }
+
     [[nodiscard]] std::string node_of_series(const std::string& uri,
                                              const std::string& provider_code) const override {
         const auto derived = derived_sources();
@@ -441,14 +448,20 @@ private:
     // The same graph, over derived sources the caller has read, so that one read of them
     // serves the graph and what the caller does with them.
     [[nodiscard]] feed_graph build_graph(const std::vector<derived_graph_source>& derived) const {
+        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
+        return build_graph(registry_.targets(sys_ctx), derived);
+    }
+
+    // The same graph, over feeds the caller has read.
+    [[nodiscard]] feed_graph build_graph(const std::vector<feed_start_target>& targets,
+                                         const std::vector<derived_graph_source>& derived) const {
         std::vector<graph_source> served;
         {
             const std::lock_guard lock(mu_);
             for (const auto& one : adapters_)
                 served.push_back({.name = one.name, .provider_code = one.provider_code});
         }
-        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
-        return build_feed_graph(registry_.targets(sys_ctx), served, derived);
+        return build_feed_graph(targets, served, derived);
     }
 
     // The derived sources as the graph reads them. The lock is held to copy what each source
@@ -1241,6 +1254,17 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                   [&n, c, v, &fleet](ores::nats::message msg) {
                                       simulated_source_handler(n, c, v, fleet).list(std::move(msg));
                                   }));
+            // Every latent object with its state, its values now and its checks, and each node
+            // of the graph that holds no sample. The read of any kind's feed configs opens it,
+            // for the system tenant only.
+            subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_latent_market_request::nats_subject),
+                queue,
+                [&n, &generators, c, v, &registry, &fleet](ores::nats::message msg) {
+                    ores::synthetic::service::latent_market_handler h(
+                        n, generators, c, v, registry, fleet);
+                    h.get(std::move(msg));
+                }));
             subs.push_back(n.queue_subscribe(
                 std::string(msgs::get_feed_graph_request::nats_subject),
                 queue,

@@ -64,18 +64,6 @@ TEST_CASE("ores::trading::messaging::generated_schedule_date_event",
     ores::testing::check_wire_roundtrip<ores::trading::messaging::generated_schedule_date_event>();
 }
 
-TEST_CASE("ores::trading::messaging::generated_schedule_date_version_key",
-          "[codec][roundtrip][protocol]") {
-    ores::testing::check_wire_roundtrip<
-        ores::trading::messaging::generated_schedule_date_version_key>();
-}
-
-TEST_CASE("ores::trading::messaging::generated_schedule_date_versions_filter",
-          "[codec][roundtrip][protocol]") {
-    ores::testing::check_wire_roundtrip<
-        ores::trading::messaging::generated_schedule_date_versions_filter>();
-}
-
 TEST_CASE("ores::trading::messaging::list_generated_schedule_dates_request",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<
@@ -170,28 +158,4 @@ TEST_CASE("ores::trading::messaging::list_by_trade_id_generated_schedule_dates_r
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<
         ores::trading::messaging::list_by_trade_id_generated_schedule_dates_response>();
-}
-
-TEST_CASE("ores::trading::messaging::list_generated_schedule_date_versions_request",
-          "[codec][roundtrip][protocol]") {
-    ores::testing::check_wire_roundtrip<
-        ores::trading::messaging::list_generated_schedule_date_versions_request>();
-}
-
-TEST_CASE("ores::trading::messaging::list_generated_schedule_date_versions_response",
-          "[codec][roundtrip][protocol]") {
-    ores::testing::check_wire_roundtrip<
-        ores::trading::messaging::list_generated_schedule_date_versions_response>();
-}
-
-TEST_CASE("ores::trading::messaging::get_generated_schedule_date_version_request",
-          "[codec][roundtrip][protocol]") {
-    ores::testing::check_wire_roundtrip<
-        ores::trading::messaging::get_generated_schedule_date_version_request>();
-}
-
-TEST_CASE("ores::trading::messaging::get_generated_schedule_date_version_response",
-          "[codec][roundtrip][protocol]") {
-    ores::testing::check_wire_roundtrip<
-        ores::trading::messaging::get_generated_schedule_date_version_response>();
 }

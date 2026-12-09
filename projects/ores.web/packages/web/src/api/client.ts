@@ -576,8 +576,11 @@ const latentObjectSchema = z
         name: z.string(),
         // A kind this build does not know is listed under its own code.
         kind: z.string(),
-        state: z.enum(['running', 'stopped']),
-        health: latentGradeSchema,
+        // An object with no sample states the state of its node, which a stop can starve.
+        state: z.enum(['running', 'stopped', 'starved', 'failing']),
+        // none: the generator holds no sample of the object, so it has no grade.
+        health: producedHealthSchema,
+        reason: z.string().default(''),
         observed_at: z.string(),
         watched_since: z.string().default(''),
         values: z.array(z.object({ label: z.string(), value: z.number() })).default([]),
@@ -620,6 +623,7 @@ const latentObjectSchema = z
         kind: o.kind,
         state: o.state,
         health: o.health,
+        reason: o.reason,
         observedAt: o.observed_at,
         watchedSince: o.watched_since,
         values: o.values,

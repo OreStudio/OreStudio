@@ -87,10 +87,12 @@
 
 # Raising a request for a gated change, and applying it, are the refdata
 # service's work, so it writes the request, its parts and the notices that tell
-# the deciders and the person who asked. It writes no decision and no other
-# kind of notice row: the inbox service owns those.
+# the deciders and the person who asked. It writes one decision: the system's,
+# when the approvals mode closes the request on the raise. Every decision of a
+# person and every other kind of notice row belongs to the inbox service.
 - ores_inbox_approval_requests_
 - ores_inbox_approval_request_parts_
+- ores_inbox_approval_decisions_
 - ores_inbox_notifications_
 - ores_inbox_notification_arguments_
 - ores_inbox_notification_recipients_
@@ -267,9 +269,12 @@
 
 # A change to a number-changing group of engine run settings is a proposal, so
 # the service raises the approval request that decides it and writes the parts
-# of that request. It writes no decision: the inbox service owns those.
+# of that request. It writes one decision: the system's, when a policy closes
+# the request on the raise. Every decision of a person belongs to the inbox
+# service.
 - ores_inbox_approval_requests_
 - ores_inbox_approval_request_parts_
+- ores_inbox_approval_decisions_
 - ores_inbox_notifications_
 - ores_inbox_notification_arguments_
 - ores_inbox_notification_recipients_
@@ -354,8 +359,13 @@
 
 # Raising an operational authorisation request when an actual trade goes live
 # is the trading service's work, so it writes the request and the notices that
-# tell the deciders. It writes no decision: the inbox service owns those.
+# tell the deciders. It writes one decision: the system's, when a policy closes
+# the request on the raise. Every decision of a person belongs to the inbox
+# service.
+# An operational authorisation names no part, so the service writes no part
+# row.
 - ores_inbox_approval_requests_
+- ores_inbox_approval_decisions_
 - ores_inbox_notifications_
 - ores_inbox_notification_arguments_
 - ores_inbox_notification_recipients_

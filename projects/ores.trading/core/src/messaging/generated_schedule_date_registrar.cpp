@@ -82,16 +82,6 @@ std::vector<ores::nats::service::subscription> register_generated_schedule_date_
                              [h](ores::nats::message msg) {
                                  h->list_by_trade_id_generated_schedule_dates(std::move(msg));
                              }));
-    subs.push_back(nats.queue_subscribe(list_generated_schedule_date_versions_request::nats_subject,
-                                        generated_schedule_date_queue_group,
-                                        [h](ores::nats::message msg) {
-                                            h->list_generated_schedule_date_versions(
-                                                std::move(msg));
-                                        }));
-    subs.push_back(nats.queue_subscribe(
-        get_generated_schedule_date_version_request::nats_subject,
-        generated_schedule_date_queue_group,
-        [h](ores::nats::message msg) { h->get_generated_schedule_date_version(std::move(msg)); }));
     return subs;
 }
 

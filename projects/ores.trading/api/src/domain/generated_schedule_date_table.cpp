@@ -47,13 +47,12 @@ std::string convert_to_table(const std::vector<generated_schedule_date>& v) {
     table.set_border_style(FT_BASIC_STYLE);
 
     table << fort::header << "Owner" << "Number" << "Kind" << "Sequence" << "Date" << "Regular"
-          << "Version" << fort::endr;
+          << fort::endr;
 
     for ([[maybe_unused]] const auto& gen_date : v) {
         table << gen_date.owner_role << gen_date.owner_number << gen_date.generated_kind
               << gen_date.sequence_number << gen_date.schedule_date
-              << generated_schedule_date_opt_str(gen_date.is_regular) << gen_date.version
-              << fort::endr;
+              << generated_schedule_date_opt_str(gen_date.is_regular) << fort::endr;
     }
     return table.to_string();
 }

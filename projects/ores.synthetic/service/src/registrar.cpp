@@ -27,7 +27,6 @@
 #include "fx_simple_conversion_handler.hpp"
 #include "ir_curve_preview_handler.hpp"
 #include "ir_parameter_conversion_handler.hpp"
-#include "latent_market_handler.hpp"
 #include "market_regime_handler.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
@@ -228,16 +227,6 @@ registrar::register_handlers(ores::nats::service::client& nats,
         [&nats, &generators, ctx, verifier, &registry](ores::nats::message msg) {
             feed_overview_handler h(nats, generators, ctx, verifier, registry);
             h.list(std::move(msg));
-        }));
-
-    // Every latent object with its state, its values now and its checks. The read of any
-    // kind's feed configs opens it, for the system tenant only.
-    subs.push_back(nats.queue_subscribe(
-        std::string(ores::synthetic::messaging::get_latent_market_request::nats_subject),
-        queue,
-        [&nats, &generators, ctx, verifier, &registry](ores::nats::message msg) {
-            latent_market_handler h(nats, generators, ctx, verifier, registry);
-            h.get(std::move(msg));
         }));
 
     // A page of the feeds in one folder, or of the feeds that match some words, for

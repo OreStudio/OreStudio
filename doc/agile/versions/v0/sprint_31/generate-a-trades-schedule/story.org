@@ -66,7 +66,7 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 | [[id:A963F531-630D-4EBB-BFF1-39F9E987EE0C][Check the QuantExt calendars that calendar names resolve to]] | BACKLOG | | | ORE constructs 13 calendar names from a QuantExt class. Each resolves to the platform calendar of the same code, which follows QuantLib. Check that the two agree on holidays. |
 | [[id:0295C6C0-254E-4169-A82E-23B8B1F5D817][Mark generated dates stale when a calendar changes]] | BACKLOG | | | A generated schedule holds dates the engine computed on the business days of a calendar. When the days of that calendar change, the dates can be wrong and nothing says so. |
 | [[id:2B75E8E8-DFEB-4C1A-A741-D01C8EDA8819][Call generate schedules over HTTP]] | DONE | 2026-12-08 | 2026-12-08 | Give the generate-schedules request a caller, an HTTP route, and prove the generation on the trades of the environment. |
-| [[id:20961782-4D1D-4DAC-818A-93F22981D5AA][Write the generated dates of a run as a set]] | BACKLOG | | | A first run of the schedule generation writes each date as one insert with a row trigger, about 1 ms a row, so 1,000 trades of 60 dates take about a minute. A set insert measures 60 us a row. The owner chooses the way: reshape the dates table to fit the generated set write, which needs a surrogate identifier and no audit columns on a date row; extend the set write template to a composite key and audit columns; or a set write function by hand, which needs an approved gate exception. |
+| [[id:20961782-4D1D-4DAC-818A-93F22981D5AA][Write the generated dates of a run as a set]] | DONE | 2026-12-08 | 2026-12-09 | A first run of the schedule generation writes each date as one insert with a row trigger, about 1 ms a row, so 1,000 trades of 60 dates take about a minute. A set insert measures 60 us a row. The owner chooses the way: reshape the dates table to fit the generated set write, which needs a surrogate identifier and no audit columns on a date row; extend the set write template to a composite key and audit columns; or a set write function by hand, which needs an approved gate exception. |
 
 * Decisions
 
@@ -137,6 +137,13 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
   computation and whether it is stale. A request to the trading service
   generates the schedules of a batch of trades; the save of a trade generates
   nothing.
+
+- *The generated dates are written as a set.* The owner chose, on
+  2026-12-08, to give =generated_schedule_dates= the shape the generated set
+  write renders for: a surrogate key, the leg, the kind and the ordinal as its
+  natural key, and no audit columns. A run then stores its dates in one call
+  of =ores_trading_generated_schedule_dates_write_fn=. The header row keeps
+  the actor, the reason and the time of the computation.
 
 - *Trading reads the rule text of a schedule itself.* A schedule row holds the
   spelling its document chose, and the engine takes values, so a mapping in

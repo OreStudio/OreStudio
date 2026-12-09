@@ -231,7 +231,7 @@ stored, and no tick carries a latent value.
 :cpp_type: std::string
 :END:
 #+begin_src cpp :name comment
-/** @brief `running` when the generator runs the object now, and `stopped` otherwise. */
+/** @brief `running` when the generator runs the object now, and `stopped` otherwise. An object with no sample states the state of its node, which is also `starved` or `failing`. */
 #+end_src
 
 *** health
@@ -239,7 +239,15 @@ stored, and no tick carries a latent value.
 :cpp_type: std::string
 :END:
 #+begin_src cpp :name comment
-/** @brief The worst grade among the checks: `green`, `amber` or `red`. */
+/** @brief The worst grade among the checks: `green`, `amber` or `red`; `none` when the generator holds no sample. */
+#+end_src
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief Why the generator holds no sample of the object; empty when it holds one. */
 #+end_src
 
 *** observed_at

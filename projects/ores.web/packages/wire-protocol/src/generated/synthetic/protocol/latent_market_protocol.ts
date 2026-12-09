@@ -88,10 +88,12 @@ export interface LatentObject {
     name: string;
     /** @brief `fx_spot`, `ir_curve`, `fx_vol_surface`, `derived_fx_vol` or `derived_ir_vol`. */
     kind: string;
-    /** @brief `running` when the generator runs the object now, and `stopped` otherwise. */
+    /** @brief `running` when the generator runs the object now, and `stopped` otherwise. An object with no sample states the state of its node, which is also `starved` or `failing`. */
     state: string;
-    /** @brief The worst grade among the checks: `green`, `amber` or `red`. */
+    /** @brief The worst grade among the checks: `green`, `amber` or `red`; `none` when the generator holds no sample. */
     health: string;
+    /** @brief Why the generator holds no sample of the object; empty when it holds one. */
+    reason: string;
     /** @brief The instant of the last sample the object stated. */
     observed_at: string;
     /** @brief The instant of the first sample the generator holds of the object; the checks are known from then. */

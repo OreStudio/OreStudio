@@ -31,6 +31,7 @@
 #include "ores.service/service/request_context.hpp"
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
+#include "source_control.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -50,15 +51,43 @@ namespace ores::synthetic::service {
  * the fleet, so it is running while its samples arrive within its own limit.
  * The health of an object is the worst grade among its checks.
  *
+ * A node of the graph that holds no sample is an object too, so a person sees that it is
+ * missing and why. It has no health, no values and no checks: its reason says what its node
+ * says, or that the generator runs it and waits for its first sample. A node that is not
+ * expected to run, and that no stop or starved input holds, is a feed nobody asked for, and
+ * is left out.
+ *
  * @param running The source names of the feeds the service runs now.
  * @param kind The kind wanted, or empty for every kind.
+ * @param nodes The nodes of the feed graph that state latent samples when they run.
  */
 [[nodiscard]] inline std::vector<ores::synthetic::messaging::latent_object>
 latent_objects_of(std::span<const latent_reading> readings,
                   const std::set<std::string>& running,
                   const std::string& kind,
-                  std::chrono::system_clock::time_point now) {
+                  std::chrono::system_clock::time_point now,
+                  std::span<const latent_node> nodes = {}) {
     std::vector<ores::synthetic::messaging::latent_object> objects;
+    std::set<std::string> sampled;
+    for (const auto& reading : readings)
+        sampled.insert(reading.sample.object);
+    for (const auto& node : nodes) {
+        if (sampled.contains(node.name) || (!kind.empty() && node.kind != kind))
+            continue;
+        const bool held = node.state != "running";
+        const bool runs = !held && running.contains(node.name);
+        if (!held && !runs && !node.expected)
+            continue;
+        ores::synthetic::messaging::latent_object object;
+        object.name = node.name;
+        object.kind = node.kind;
+        object.state = held ? node.state : runs ? "running" : "stopped";
+        object.health = "none";
+        object.reason = held ? node.reason :
+                        runs ? "The generator runs it, and it has stated no sample yet." :
+                               "The generator does not run it: no source demands its values.";
+        objects.push_back(std::move(object));
+    }
     for (const auto& reading : readings) {
         const auto& sample = reading.sample;
         if (!kind.empty() && sample.kind != kind)
@@ -97,6 +126,7 @@ latent_objects_of(std::span<const latent_reading> readings,
                                       .from = std::string(feed::to_string(change.from))});
         objects.push_back(std::move(object));
     }
+    std::ranges::sort(objects, {}, &ores::synthetic::messaging::latent_object::name);
     return objects;
 }
 
@@ -113,12 +143,14 @@ public:
                           generator_fleet& generators,
                           const ores::database::context& ctx,
                           std::optional<ores::security::jwt::jwt_authenticator> verifier,
-                          const feed_kind_registry& registry)
+                          const feed_kind_registry& registry,
+                          const source_control& sources)
         : nats_(nats)
         , generators_(generators)
         , ctx_(ctx)
         , verifier_(verifier)
-        , registry_(registry) {}
+        , registry_(registry)
+        , sources_(sources) {}
 
     void get(ores::nats::message msg) {
         using namespace ores::synthetic::messaging;
@@ -150,8 +182,9 @@ public:
         const std::set<std::string> running(names.begin(), names.end());
         get_latent_market_response resp;
         resp.as_of = now;
+        const auto nodes = sources_.latent_nodes();
         resp.objects = latent_objects_of(
-            generators_.latent()->readings(now, running), running, req->kind, now);
+            generators_.latent()->readings(now, running), running, req->kind, now, nodes);
         resp.success = true;
         reply(nats_, msg, resp);
     }
@@ -162,6 +195,7 @@ private:
     ores::database::context ctx_;
     std::optional<ores::security::jwt::jwt_authenticator> verifier_;
     const feed_kind_registry& registry_;
+    const source_control& sources_;
 };
 
 }

@@ -32,6 +32,14 @@ import { MarketCard, MicroLabel, Segmented } from './MarketCard.js';
 import { FeedLink, type FeedPages } from './FeedLink.js';
 import { LAWS, LawTag, type Law } from './LawTag.js';
 import { compact } from './numbers.js';
+import {
+    chosen,
+    nameMatches,
+    NarrowBar,
+    RowsPager,
+    useNarrowing,
+    usePagedRows,
+} from './narrowing.js';
 
 /** The windows a person can look back over, in seconds. */
 export const WINDOWS = [30, 60, 120] as const;
@@ -289,8 +297,7 @@ export function FeedsView({
     const [axis, setAxis] = useState<'clock' | 'tau'>('clock');
     const [draw, setDraw] = useState<LaneDraw>('auto');
     const classes = [...new Set((raster?.feeds ?? []).map((feed) => feed.assetClass))].sort();
-    const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-    const shown = new Set(classes.filter((c) => !hidden.has(c)));
+    const narrowing = useNarrowing();
     const [search, setSearch] = useSearchParams();
     const lawAsked = search.get(LAW_PARAM);
     const lawShown: Law | 'all' = (LAWS as readonly string[]).includes(lawAsked ?? '')
@@ -312,7 +319,8 @@ export function FeedsView({
         );
     const laws = new Map((trace?.feeds ?? []).map((feed) => [feed.sourceName, feed]));
     const feeds = (raster?.feeds ?? [])
-        .filter((feed) => shown.has(feed.assetClass))
+        .filter((feed) => chosen(feed.assetClass, narrowing.assetClass))
+        .filter((feed) => nameMatches(feed.sourceName, narrowing.name))
         .filter((feed) => lawShown === 'all' || laws.get(feed.sourceName)?.mode === lawShown)
         .filter((feed) => processShown === '' || processKey(feed) === processShown);
     const processFeed = (raster?.feeds ?? []).find((feed) => processKey(feed) === processShown);
@@ -326,8 +334,12 @@ export function FeedsView({
         0,
     );
     const dense = draw === 'density' || (draw === 'auto' && most > MARKS_AT_MOST);
-    const running = feeds.filter((feed) => feed.running);
-    const stopped = feeds.filter((feed) => !feed.running);
+    const paged = usePagedRows(
+        [...feeds.filter((feed) => feed.running), ...feeds.filter((feed) => !feed.running)],
+        [narrowing.assetClass, narrowing.name, lawShown, processShown],
+    );
+    const running = paged.page.filter((feed) => feed.running);
+    const stopped = paged.page.filter((feed) => !feed.running);
     const lane = (feed: FeedRaster['feeds'][number]): ReactNode => (
         <Lane
             key={feed.sourceName}
@@ -353,6 +365,7 @@ export function FeedsView({
             title={t('marketdata.market.arrivals.title')}
             lead={t('marketdata.market.arrivals.lead')}
         >
+            <NarrowBar narrowing={narrowing} classes={classes} />
             <div className="flex flex-wrap items-center gap-2.5">
                 <span className="flex items-center gap-2.5">
                     <MicroLabel>{t('marketdata.market.arrivals.window')}</MicroLabel>
@@ -374,28 +387,6 @@ export function FeedsView({
                         titleOf={(option) => t(`marketdata.marketRegime.raster.axis.${option}`)}
                     />
                 </span>
-                {classes.length < 2 ? null : (
-                    <span className="flex items-center gap-2.5">
-                        <MicroLabel>{t('marketdata.market.arrivals.show')}</MicroLabel>
-                        <Segmented
-                            label={t('marketdata.market.arrivals.show')}
-                            options={classes}
-                            value={shown}
-                            onChange={(option) =>
-                                setHidden((was) => {
-                                    const next = new Set(was);
-                                    if (next.has(option)) {
-                                        next.delete(option);
-                                    } else if (shown.size > 1) {
-                                        next.add(option);
-                                    }
-                                    return next;
-                                })
-                            }
-                            titleOf={(option) => t(`marketdata.market.classes.${option}`)}
-                        />
-                    </span>
-                )}
                 <span className="flex items-center gap-2.5">
                     <MicroLabel>{t('marketdata.market.laws.law')}</MicroLabel>
                     <Segmented
@@ -483,7 +474,7 @@ export function FeedsView({
                         <details>
                             <summary className="cursor-pointer px-2.5 py-1 text-[11px] text-ink-faint">
                                 {t('marketdata.marketRegime.raster.stoppedFeeds', {
-                                    count: stopped.length,
+                                    count: feeds.filter((feed) => !feed.running).length,
                                 })}
                             </summary>
                             {stopped.map(lane)}
@@ -511,6 +502,7 @@ export function FeedsView({
                     </div>
                 </div>
             )}
+            <RowsPager paged={paged} />
             <div className="flex flex-wrap gap-4 font-mono text-[11px] text-ink-muted">
                 {classes.map((assetClass) => (
                     <span key={assetClass} className="flex items-center gap-1.5">

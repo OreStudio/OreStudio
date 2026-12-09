@@ -8241,7 +8241,6 @@ const fr: SourceCatalogue = {
                 title: 'Les dernières minutes, flux par flux',
                 lead: 'Une ligne par flux sur un même axe de temps, les périodes actives ombrées derrière. Une ligne dessine chaque tick tant qu’ils tiennent, puis le compte de chaque tranche face à ce que demande la loi du flux.',
                 window: 'Fenêtre',
-                show: 'Afficher',
                 draw: 'Tracé',
                 draws: { auto: 'Auto', marks: 'Chaque tick', density: 'Densité' },
                 saysMarks: 'chaque tick',
@@ -8255,6 +8254,15 @@ const fr: SourceCatalogue = {
                     'vus / demandés : les ticks de la fenêtre face au compte que demande la loi du flux à l’allure qui a eu cours',
                 allLaws: 'Toutes',
                 onlyProcess: 'Seulement {process} ×',
+            },
+            narrow: {
+                assetClass: 'Classe d’actifs',
+                kind: 'Type',
+                grade: 'Note',
+                all: 'Tous',
+                name: 'Chercher par nom',
+                showing: '{first}–{last} sur {total}',
+                none: 'Rien ne correspond à ces filtres.',
             },
             families: {
                 show: 'Voir ces flux →',

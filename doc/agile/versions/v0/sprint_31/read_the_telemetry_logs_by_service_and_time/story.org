@@ -36,7 +36,7 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:759A73AD-4DA0-4BBF-A684-4C6F39F8396C][Scaffold story: Read the telemetry logs by service and see their shape]] | STARTED | 2026-12-09 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:759A73AD-4DA0-4BBF-A684-4C6F39F8396C][Scaffold story: Read the telemetry logs by service and see their shape]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:9074637F-7CBD-4CE5-BF83-A4F8576E96A8][Show the shape of the telemetry logs and filter them by service]] | BACKLOG | | | Initial task for: Read the telemetry logs by service and see their shape |
 
 * Decisions

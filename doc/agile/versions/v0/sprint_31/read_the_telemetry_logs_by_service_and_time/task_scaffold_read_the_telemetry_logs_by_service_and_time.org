@@ -20,22 +20,25 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+Scaffold the story, and carry the telemetry logs work onto its branch: the
+distribution chart, the service filter and the ores.http route.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:450FDDF5-259D-468D-8D13-0E59437D1604][Read the telemetry logs by service and see their shape]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- The story, this task and the implement task exist and are wired into sprint 31.
+- The five work commits are on the story branch, on top of current main.
+- The affected suites pass and the PR is raised.
 
 * Plan
 
@@ -55,7 +58,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Affected C++ suites | 2279 + 115 + 795 + 19 assertions | =./compass.sh build test_ores.telemetry.core.tests= and the three sibling targets | 3891e13a17 |
+| Affected TypeScript suites | 120 + 58 + 47 tests | =npm test= in @ores/web, @ores/bff and @ores/wire-protocol | 3891e13a17 |
 
 * Notes
 
@@ -83,3 +87,10 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Raised as PR #5553. The branch carries the histogram read, the source-name
+normalisation, the chart and table improvements, the service picker and the
+ores.http route, merged onto main after 38 intervening PRs; the route inventory
+was regenerated to resolve its conflict. The affected suites pass, the
+typecheck and the formatters are clean, and =compass diff= reports nothing to
+write. The full gate was not run, at the owner's request.

@@ -166,10 +166,11 @@ telemetry service stamps every ingested entry as a server entry and stores it.
 The message is declared with auth =none=, because the publishing node has no
 session.
 
-A service's own records travel one path: the telemetry sink the service host
-installs, carried by =telemetry_sink_backend= and switched on by
-=ORES_SERVICE_LOG_TO_TELEMETRY=, off by default. A record carries the service's
-registry name as its source, so the screen's service filter reaches it.
+A service's own records travel one path: the sink the service runner installs
+once the client is connected, carried by =telemetry_sink_backend= and drained in
+batches by =log_exporter= on a thread of its own. The switch is
+=--log-telemetry=, off by default. A record carries the service's registry name
+as its source, so the screen's service filter reaches it.
 
 Two publishers bypass the sink, and each is the exception
 [[id:EC792BCB-EB4B-47E8-B279-9929A83C8949][Log Aggregation]] allows: the compute
@@ -178,9 +179,14 @@ synthetic service's feed journal publishes each feed node's line as it happens,
 which is under analysis as an event stream rather than a log. Neither is a
 service's own log, and neither can be produced by a log sink.
 
-The host does not install the sink yet, so no compiled service reaches the store
-today; [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to
-the telemetry store]] carries that work.
+The sink is installed for every compiled service. The telemetry service is the
+one refusal, because ingestion writes through database threads that the
+thread-scoped guard cannot mark, so its own records would feed the batch that
+produced them; [[id:4C1E9A64-2C7B-4E58-9E3B-7A1B5D2F8C10][One Path for a
+Service's Own Log Records]] gives the full argument. The switch does not yet
+reach a deployed run, because the generated unit does not carry it;
+[[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the
+telemetry store]] still carries that half.
 
 Both servers answer =GET /api/operations/logs= and
 =GET /api/operations/logs/histogram= at the same address and in the same

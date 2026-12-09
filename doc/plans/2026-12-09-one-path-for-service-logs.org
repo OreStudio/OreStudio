@@ -1,0 +1,332 @@
+:PROPERTIES:
+:ID: 4C1E9A64-2C7B-4E58-9E3B-7A1B5D2F8C10
+:END:
+#+title: One Path for a Service's Own Log Records
+#+DATE: 2026-12-09
+#+AUTHOR: Marco Craveiro
+
+* The question
+
+Eleven of the fleet's twenty-three services write log records that nobody can
+read in one place. The store, =ores_telemetry_logs_tbl=, holds 332 rows from
+=ores.synthetic.service= and nothing from any compiled service. The logging
+layer already contains everything needed to produce those records — a boost log
+sink backend that converts a record to the telemetry domain model, and a
+manager that installs it — but the only caller of
+=lifecycle_manager::add_telemetry_sink= is a test fixture.
+
+The question this page settles is not *whether* to install the sink. It is
+*where the sink is installed from*, because that choice decides:
+
+- how many NATS connections a service opens;
+- whether a record can be published on a connection that has already drained;
+- whether a new service inherits the behaviour or has to opt in;
+- whether a tool is mistaken for a service;
+- what a slow or absent store does to the process that logs.
+
+* What the code establishes
+
+These are facts read from the checkout, not intentions.
+
+| Fact | Where |
+|------+-------|
+| The logging manager is constructed by the host, before the application exists | =ores.service/service/host_runner_impl.hpp= |
+| The application creates and connects its own NATS client, then hands it to the runner | =ores.*/service/src/app/application.cpp= |
+| The runner receives =io_ctx=, the connected =nats=, the database context, and the service =name= | =ores.service/service/domain_service_runner.hpp= |
+| The runner calls =on_shutdown=, then =nats.drain()=, then logs "Shutdown complete" | =domain_service_runner_impl.hpp= |
+| A sink backend that produces =domain::log_record= already exists, and carries the skip filter | =ores.telemetry.core/log/telemetry_sink_backend.hpp= |
+| A loop guard already exists and is honoured by both sink backends | =ores.telemetry.core/log/skip_telemetry_guard.hpp= |
+| The ingest subject accepts a *batch* of entries, and the handler writes them in one statement | =logs_protocol.hpp=, =telemetry_handler::logs_publish=, =telemetry_repository::create_batch= |
+| The ingest handler hard-codes =source = server= | =telemetry_handler::logs_publish= |
+| The ingest handler never sets =recorded_at=, so every row it writes carries the default, 1970-01-01 | measured: =select min(recorded_at) from ores_telemetry_logs_tbl where source_name = 'ores.synthetic.service'= returns =1970-01-01 01:00:00+01= |
+| =ores.telemetry.core= links =ores.nats.lib= publicly and =ores.service.lib= privately, yet includes nothing from =ores.service= | =ores.telemetry/core/src/CMakeLists.txt=, grep |
+| Every service application target already links =ores.telemetry.core.lib= | 19 × =src/CMakeLists.txt= |
+| No translation unit of =ores.service.lib= includes the runner header; only applications do | grep |
+| The vendored Boost has no =set_queue_limits= on the asynchronous sink: its queue can only grow | =/usr/include/boost/log/sinks/= |
+| The chart names four levels and holds every other word, such as =trace=, in =other_count= | =logs_protocol.hpp= |
+
+Two of those facts are defects in the path that exists, and the chosen design
+has to fix them rather than build on them:
+
+1. =recorded_at= is written as the epoch. The UI reads =timestamp=, so the
+   defect is invisible on screen and corrupts any query that orders by receipt.
+2. Every record is one NATS message carrying one entry, because the only
+   producer today sends one entry at a time. The ingest path can write many at
+   once, but nobody gives it many.
+
+* The options
+
+The sink must be installed somewhere that can reach a connected client. Four
+places can, and one of them is an agent outside the process.
+
+** Option A: the host opens its own connection
+
+The host already uses =cfg.nats= for the vault exchange, so it could open a
+client of its own and install the sink with it.
+
+- *Cost.* Two connections per service, each with its own reconnect path, its
+  own buffers, and its own drain at shutdown. The host's client would have to
+  be drained on a different schedule from the application's, and the logging
+  manager is destroyed *after* the application returns, so its last batch would
+  be published on a connection nobody drained.
+- *Cost.* =run_host_async= is shared by services and by tools. A tool would be
+  exported with =source = server=, because the ingest handler hard-codes it.
+  The store would then hold tool records labelled as service records.
+- *Benefit.* It would capture the three or four records the host emits before
+  the application connects (the configuration dump, the vault line).
+- *Verdict.* Rejected. The benefit is four records and the cost is a second
+  source of truth for connectivity in every process.
+
+** Option B: the runner installs it, on the application's client
+
+=domain_service_runner::run= is the only code that holds the service name, the
+connected client, and the shutdown sequence, in that order, in one frame.
+
+- The sink's lifetime nests inside the connection's lifetime. A sink that
+  publishes on a connection must not outlive it, and here it cannot.
+- The runner can stop the sink *before* =nats.drain()=, which is the only way
+  the last batch is delivered. No other seam can do that without a global.
+- One call site per overload serves every domain service. A tool does not pass
+  through the runner, so a tool is never exported and never mislabelled.
+- *Cost.* Records emitted before the client connects are not in the store. They
+  stay on the console and in the file. The gap is bounded and named below.
+- *Verdict.* Chosen.
+
+** Option C: a collector outside the process
+
+A separate agent reads the log files the services already write.
+
+- *Cost.* It re-implements the level and timestamp parsing from formatted text,
+  breaks on multi-line messages, loses trace correlation, adds an agent to
+  operate and to monitor, and makes the store a function of log *formatting*.
+  The pattern page already rules out a second path.
+- *Verdict.* Rejected. It is the most expensive option in maintenance and the
+  least faithful.
+
+** Option D: each service writes to the database directly
+
+- *Cost.* Every service needs write access to the telemetry schema; tenant
+  scoping, retention and batching become each service's problem; a database
+  hiccup stalls the logging path; and the ingest path's own guards would have
+  to be reproduced in twenty processes.
+- *Verdict.* Rejected.
+
+** Option E: JetStream between the service and the store
+
+Core NATS drops a message when the store is down. JetStream would not.
+
+- *Cost.* A stream per log subject, acknowledgements, consumer state per
+  service, replay semantics, and a second retention policy beside the store's
+  thirty days. The store is an operational view with a thirty-day horizon; a
+  gap of seconds while the telemetry service restarts is not worth that surface.
+- *Verdict.* Rejected for now, recorded as the remedy if loss across a restart
+  ever becomes the complaint.
+
+* The decision
+
+The sink is installed by the runner, on the application's client, and stopped
+before that client drains.
+
+#+begin_example
+service process
+  host:  lifecycle_manager lm(cfg.logging)      // arms the switch
+         Application::run(io_ctx, cfg)
+  app:   nats client connect
+         domain_service_runner::run(io_ctx, nats, ctx, name, register_fn)
+  runner:  install_log_sink(nats, name)         // sink + exporter, on this client
+           fetch the IAM key                    // the store now sees this exchange
+           ... register, serve ...
+           on signal: on_shutdown()
+                      sink.stop_and_flush()      // last batch leaves here
+                      nats.drain()
+#+end_example
+
+* Why the switch is read, not passed
+
+The switch must reach the installer. Passing it means adding a parameter to two
+runner overloads and editing nineteen application files, each of which another
+worktree may be editing — a merge-conflict cost paid on every one of those
+files for a flag that can also be *forgotten* in the twentieth service.
+
+Instead the switch is a process-scoped snapshot taken where the logging options
+already exist. =ores::logging::lifecycle_manager= is constructed with
+=cfg.logging= and already owns the process's logging core; it records
+=logging.telemetry= for as long as it lives, and clears it when it goes. The
+installer reads =ores::logging::telemetry_logs_enabled()=.
+
+This adds no new authority: the logging core is already a process singleton and
+this manager is already its only configurer. It only makes the configuration it
+was given readable at the one place that needs it. The consequence is that a
+new service cannot forget to export its logs when the switch is on, which is
+the property "a single way" actually means.
+
+* What one record costs
+
+The numbers below are a model, not a measurement; the assumptions are stated so
+they can be checked.
+
+#+begin_example
+assumption                         value
+loggers per service in steady state    ~100 records/s
+services exporting                     23
+batch size                             200 records
+flush interval                         500 ms
+row on the wire                         ~200 bytes
+#+end_example
+
+** Per-record publishing, which is what exists today
+
+| Step | Cost |
+|------+------|
+| encode one entry as msgpack | ~1–2 µs |
+| publish one NATS message | ~1–3 µs |
+| store writes one row, one statement, one commit | ~150–300 µs |
+
+At 23 × 100 records/s the store absorbs 2,300 statements per second, which is
+roughly 0.35–0.7 s of database time per second of wall clock. It saturates
+before the fleet is busy.
+
+** Batched publishing, which this design adopts
+
+| Step | Cost |
+|------+------|
+| encode 200 entries in one message | ~60–120 µs |
+| publish one NATS message | ~1–3 µs |
+| store writes 200 rows in one statement | ~1–3 ms |
+
+The same 2,300 records/s becomes 11.5 messages and 11.5 statements per second,
+about 3% of one core, and roughly 460 kB/s across the fleet. Two orders of
+magnitude less work for the same information.
+
+** What a slow store does to a service
+
+Nothing. The sink thread appends to a bounded queue; the exporter thread encodes
+and publishes. When the queue is full the newest record is dropped and counted,
+so a store outage costs a counter and at most ten thousand records of memory per
+process (10,000 × ~200 bytes). The logging path never waits on the network.
+
+This bound is not optional: the vendored Boost asynchronous sink has no
+=set_queue_limits=, so an unbounded sink is the default and a stalled consumer
+would otherwise grow without limit.
+
+* The exceptions
+
+The rule is: a record that this process's logging produced travels through the
+sink. A publisher may bypass the sink only when the record is a translation of
+something else's output.
+
+| Exception | Where | Why |
+|-----------+-------+-----|
+| The ORE engine's output | =ores.compute/wrapper/src/app/log_publisher.cpp= | The engine is a separate program. Its lines are parsed and re-emitted; no Boost log record exists to feed a sink. |
+| The simulated feed journal | =ores.synthetic/service/src/app/application.cpp= | Each record speaks for a simulated feed node, not for this process, and carries that node's name in =tag=. The sink reports one logger per process, so it cannot attribute a record to a feed. |
+| The telemetry service itself | =install_log_sink= | Self-ingestion feeds back through database-pool threads, which the thread-scoped guard cannot reach. See below. |
+
+The journal is the exception that deserves a second look, because it is the one
+that could be folded in: the wire already carries =tag=, and a scoped Boost log
+attribute holding the feed name would let the sink emit the same record. It
+stays an exception for now because folding it in touches the feed simulator's
+hot path to save one publisher, and no user of the store asks for it.
+
+The telemetry service's exclusion is a guard, not a publisher. Ingestion is
+safe to log from the subscriber thread — =skip_telemetry_guard= covers it — but
+the database pool logs from its own threads during a write, outside that guard,
+so a batch would beget a batch forever. The service keeps its logs on the
+console and in its file; its store is not the place to watch it fail.
+
+* The gap this design accepts
+
+The sink is installed inside the runner's coroutine, after the client is
+connected and before the IAM key is fetched, so the exchange with IAM is in the
+store. Two shorter windows are not.
+
+- Records emitted before the client connects stay on the console and in the
+  file: the configuration dump and the vault exchange, three or four records
+  per start. Closing that window needs the sink to exist before the client
+  does, which means either a second connection (option A) or a process-scoped
+  handoff of buffered records. Neither is worth its cost for four records.
+- "Shutdown complete: <service>" is written after =nats.drain()=, so the store
+  never holds it. The sink stops before the drain, which is the only way its
+  last batch can leave at all. The console and the file keep the full
+  sequence.
+
+Both are named here so that nobody later reads the store and concludes a start
+or a stop produced nothing.
+
+* What changes
+
+1. =ores.logging=: the base lifecycle manager records whether telemetry logs
+   were asked for, and answers =telemetry_logs_enabled()=.
+2. =ores.telemetry.core=: a =log_sink= that installs the existing sink backend
+   with a handler that appends to a bounded queue, and a =nats_log_exporter=
+   that encodes a batch and publishes it on a given client, on its own thread.
+   The skip filter and the backend are shared with =add_telemetry_sink=, so
+   there is one sink implementation, not two.
+3. =ores.service=: both =run= overloads install the sink after the client is
+   connected and stop it before the drain.
+4. =ores.telemetry.service=: the ingest handler sets =recorded_at=, and guards
+   its own body, so ingestion cannot re-ingest on the ingesting thread.
+
+* Consequences
+
+- One connection per service, unchanged.
+- One thread per exporting service, idle on a condition variable.
+- The store's volume follows the fleet's level, so a service at =--log-level
+  info= contributes only its info records and above.
+- The switch is off by default: with it off there is no sink, no thread, no
+  queue, and no publish.
+
+* What compass must change
+
+The logging configuration is read from the command line only. The generated
+units pass =--log-level= from =ORES_SERVICE_LOG_LEVEL= in =.env=, so the switch
+reaches a deployed service the same way and needs the same treatment. Until
+this lands, the flag works when a service is started by hand and not when the
+fleet is started by compass.
+
+1. =compass systemd generate= reads =ORES_SERVICE_LOG_TO_TELEMETRY= from
+   =.env=, defaulting to absent, and appends =--log-telemetry= to the
+   =ExecStart= of each compiled service when the value is true. The generator
+   already does exactly this for =ORES_SERVICE_LOG_TO_FILE= and
+   =ORES_SERVICE_LOG_LEVEL=, which it announces on every run, so the change is a
+   third boolean beside them rather than a new mechanism.
+2. =compass env configure= writes the key into =.env=, commented out or false,
+   so a developer sees the option exists and that it is off.
+3. The exception: =ores.telemetry.service= should not receive the flag even
+   when it is set, because the installer refuses that name and the flag would
+   only mislead whoever reads the unit. Refusing it at generation is one line
+   and keeps the unit honest.
+
+* What was measured after it was built
+
+The design was not accepted on argument alone. A second instance of the inbox
+service ran from this checkout with =--log-telemetry=, in the running
+environment, and wrote to the running store:
+
+- 234 records reached =ores_telemetry_logs_tbl= from =ores.inbox.service=, a
+  source that had no rows before. The sink, the batch, the ingest subject and
+  the store all work end to end.
+- A second telemetry service, built from this checkout, joined the ingest queue.
+  Its rows carry a real =recorded_at=, 192 of them, where the instance already
+  running wrote the epoch. The ingest defect is fixed, and the two figures sit
+  side by side in one table, which is the clearest statement of it.
+- The same second telemetry service ran with =--log-telemetry= on and produced
+  no =ores.telemetry.service= rows at all. The self-exclusion holds while the
+  service is busy writing, which is when a loop would show.
+
+One trap cost time and is worth recording: the manager gained a member, so its
+layout changed, and a service binary that was not rebuilt ran against the new
+shared library and aborted in =free()=. A narrow build leaves binaries older
+than the headers they were compiled from. Rebuild every consumer of a changed
+class before believing a crash.
+
+* Follow-ups this decision does not take
+
+- *The vestigial link.* =ores.telemetry.core= declares =PRIVATE ores.service.lib=
+  and includes nothing from it. Removing it would let =ores.service= declare its
+  dependency on telemetry explicitly instead of relying on the application
+  targets to supply it at link time.
+- *The dead export options.* =telemetry_options= models a file exporter with
+  =batch_size= and =flush_interval= that nothing instantiates. Either it becomes
+  the sink's configuration or it is deleted.
+- *A per-feed log attribute*, if the journal is ever folded into the sink.
+- *JetStream*, if a gap across a telemetry restart is ever reported as a fault.

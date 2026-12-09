@@ -92,10 +92,14 @@ The store holds every service's lines, so reading it is a privileged act: the lo
 
 * In ORE Studio
 
-- The one path is =ores::telemetry::log::lifecycle_manager::add_telemetry_sink=,
-  carried by =telemetry_sink_backend=. The switch is
-  =ORES_SERVICE_LOG_TO_TELEMETRY=, off unless the deployment sets it, and the
-  record carries the service's registry name as its source.
+- The one path is =ores::telemetry::log::log_sink=, installed by
+  =ores::service::service::run= once the service's client is connected and
+  stopped before that client drains. It carries
+  =telemetry_sink_backend=, batches through =log_exporter= so that logging
+  never waits on the network, and files each record under the service's
+  registry name. The switch is =--log-telemetry=, off unless the deployment
+  sets it, and it is read from the running logging configuration rather than
+  passed at each call site, so a new service inherits it.
 - The exception for an engine's own file is
   =projects/ores.compute/wrapper/src/app/log_publisher.cpp=: the ORE binary
   writes a log in its own shape, and the wrapper parses it and publishes
@@ -108,8 +112,12 @@ The store holds every service's lines, so reading it is a privileged act: the lo
   [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to the
   telemetry store]] decides.
 - [[id:57C4B9A6-DA79-403E-984E-50D2561352B3][Read the telemetry logs]] — the operator filters the telemetry log store by time, level, source and session.
-- The service host does not yet install the sink, so no compiled service
-  reaches the store today; the story above carries that work.
+- Every compiled service reaches the store the same way. The telemetry
+  service refuses it, because its own ingestion writes through database threads
+  that the thread-scoped guard cannot mark; the reasoning is in
+  [[id:4C1E9A64-2C7B-4E58-9E3B-7A1B5D2F8C10][One Path for a Service's Own
+  Log Records]]. The switch reaches a deployed service through the generated
+  unit, which compass writes; that part is still open in the story above.
 
 * Related patterns
 

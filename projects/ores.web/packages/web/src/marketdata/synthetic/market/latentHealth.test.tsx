@@ -85,12 +85,16 @@ const MARKET: LatentMarket = {
     objects: [latent({}), latent({ name: 'synthetic.fx.audusd' }), CURVE, SURFACE],
 };
 
-function render(node: ReactNode): string {
+function render(node: ReactNode, search = ''): string {
     return renderToStaticMarkup(
         <TranslationProvider>
-            <MemoryRouter>{node}</MemoryRouter>
+            <MemoryRouter initialEntries={[`/${search}`]}>{node}</MemoryRouter>
         </TranslationProvider>,
     );
+}
+
+function rowsOf(html: string): number {
+    return html.split('data-latent-health=').length - 1;
 }
 
 describe('the health of the latent market', () => {
@@ -214,5 +218,60 @@ describe('the health of the latent market', () => {
     it('says so when no object has stated a sample', () => {
         const html = render(<LatentHealth market={{ asOf: '', objects: [] }} />);
         expect(html).toContain('No latent object has stated a sample yet.');
+    });
+});
+
+describe('the filters and the pages of the latent objects', () => {
+    it('keeps only the objects of the asset class the address names', () => {
+        const html = render(<LatentHealth market={MARKET} />, '?class=interest_rates');
+        expect(rowsOf(html)).toBe(1);
+        expect(html).toContain('synthetic.ir.sofr');
+        expect(html).not.toContain('synthetic.fx.eurusd');
+    });
+
+    it('finds an object by a part of its name, in any case', () => {
+        const html = render(<LatentHealth market={MARKET} />, '?name=AUD');
+        expect(rowsOf(html)).toBe(1);
+        expect(html).toContain('synthetic.fx.audusd');
+    });
+
+    it('narrows by kind and by grade together', () => {
+        expect(rowsOf(render(<LatentHealth market={MARKET} />, '?kind=fx_spot&grade=green'))).toBe(
+            2,
+        );
+        expect(rowsOf(render(<LatentHealth market={MARKET} />, '?kind=fx_spot&grade=red'))).toBe(0);
+    });
+
+    it('says so when no object matches, and still draws the rings of the whole market', () => {
+        const html = render(<LatentHealth market={MARKET} />, '?name=nothing');
+        expect(html).toContain('Nothing matches these filters.');
+        expect(html).toContain('All latent objects: 2 green, 1 amber, 1 red, 0 with no health');
+    });
+
+    it('shows a page of the objects at a time once there are more than a page', () => {
+        const many: LatentMarket = {
+            asOf: MARKET.asOf,
+            objects: Array.from({ length: 20 }, (_, i) =>
+                latent({ name: `synthetic.fx.pair${String(i).padStart(2, '0')}` }),
+            ),
+        };
+        const html = render(<LatentHealth market={many} />);
+        expect(rowsOf(html)).toBe(15);
+        expect(html).toContain('1–15 of 20');
+    });
+
+    it('draws a choice of one option only when the address sets it, so it can be cleared', () => {
+        const spots: LatentMarket = {
+            asOf: MARKET.asOf,
+            objects: MARKET.objects.filter((object) => object.kind === 'fx_spot'),
+        };
+        expect(render(<LatentHealth market={spots} />)).not.toContain('aria-label="Kind"');
+        expect(render(<LatentHealth market={spots} />, '?kind=fx_spot')).toContain(
+            'aria-label="Kind"',
+        );
+    });
+
+    it('draws no pager for a list that fits on a page', () => {
+        expect(render(<LatentHealth market={MARKET} />)).not.toContain('1–4 of 4');
     });
 });

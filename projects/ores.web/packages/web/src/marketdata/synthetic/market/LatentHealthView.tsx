@@ -21,7 +21,13 @@ import { LatentMiniPlot, latentCubeOf } from './latentShape.js';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { api, LATENT_KINDS, type LatentMarket, type LatentObject } from '../../../api/client.js';
+import {
+    api,
+    LATENT_KINDS,
+    type LatentKind,
+    type LatentMarket,
+    type LatentObject,
+} from '../../../api/client.js';
 import { useTranslation } from '../../../i18n/Provider.js';
 import { ReadFailure } from '../../../operations/GridJobs.js';
 import { PATHS } from '../../../shell/paths.js';
@@ -30,6 +36,14 @@ import { CountLine, Ring } from '../../HealthRing.js';
 import { HEALTH_TONE, type HealthCounts } from '../../listHealth.js';
 import { Sparkline } from '../../Sparkline.js';
 import { MarketCard } from './MarketCard.js';
+import {
+    chosen,
+    nameMatches,
+    NarrowBar,
+    RowsPager,
+    useNarrowing,
+    usePagedRows,
+} from './narrowing.js';
 
 const FIELD = 'marketdata.health.latent';
 
@@ -71,6 +85,22 @@ export function latentRows(objects: readonly LatentObject[]): readonly LatentObj
     );
 }
 
+/** The asset class of each kind of latent object. */
+const LATENT_CLASS: Readonly<Record<LatentKind, string>> = {
+    fx_spot: 'fx',
+    fx_vol_surface: 'fx',
+    derived_fx_vol: 'fx',
+    ir_curve: 'interest_rates',
+    derived_ir_vol: 'interest_rates',
+};
+
+/** The asset class of a latent object, or empty for a kind this build does not know. */
+export function latentClassOf(object: LatentObject): string {
+    return (LATENT_CLASS as Readonly<Record<string, string>>)[object.kind] ?? '';
+}
+
+const GRADES = ['red', 'none', 'amber', 'green'] as const;
+
 /** How many of the vendor views of an object stated a point in its last step. */
 export function deliveringViews(object: LatentObject): number {
     return object.views.filter((view) => view.delivered > 0).length;
@@ -105,6 +135,21 @@ export function LatentHealthView(): ReactNode {
 /** The rings of the latent market and its objects, from one answer of the generator. */
 export function LatentHealth({ market }: { readonly market: LatentMarket }): ReactNode {
     const { t, language } = useTranslation();
+    const narrowing = useNarrowing();
+    const kindName = useCodeName('kind');
+    const rows = latentRows(market.objects).filter(
+        (object) =>
+            chosen(latentClassOf(object), narrowing.assetClass) &&
+            chosen(object.kind, narrowing.kind) &&
+            chosen(object.health, narrowing.grade) &&
+            nameMatches(object.name, narrowing.name),
+    );
+    const paged = usePagedRows(rows, [
+        narrowing.assetClass,
+        narrowing.kind,
+        narrowing.grade,
+        narrowing.name,
+    ]);
     if (market.objects.length === 0) {
         return <Notice tone="info">{t(`${FIELD}.empty`)}</Notice>;
     }
@@ -141,6 +186,21 @@ export function LatentHealth({ market }: { readonly market: LatentMarket }): Rea
                 </div>
             </MarketCard>
             <MarketCard title={t(`${FIELD}.objectsTitle`)} lead={t(`${FIELD}.objectsHint`)}>
+                <NarrowBar
+                    narrowing={narrowing}
+                    classes={[...new Set(market.objects.map(latentClassOf))]
+                        .filter((c) => c !== '')
+                        .sort()}
+                    kinds={LATENT_KINDS.filter((kind) =>
+                        market.objects.some((object) => object.kind === kind),
+                    )}
+                    grades={GRADES}
+                    kindName={kindName}
+                    gradeName={(grade) => t(`marketdata.health.grade.${grade}`)}
+                />
+                {rows.length === 0 ? (
+                    <Notice tone="info">{t('marketdata.market.narrow.none')}</Notice>
+                ) : null}
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm" aria-label={t(`${FIELD}.table`)}>
                         <thead>
@@ -159,12 +219,13 @@ export function LatentHealth({ market }: { readonly market: LatentMarket }): Rea
                             </tr>
                         </thead>
                         <tbody>
-                            {latentRows(market.objects).map((object) => (
+                            {paged.page.map((object) => (
                                 <LatentRow key={object.name} object={object} />
                             ))}
                         </tbody>
                     </table>
                 </div>
+                <RowsPager paged={paged} />
             </MarketCard>
         </div>
     );

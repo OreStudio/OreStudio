@@ -8198,7 +8198,6 @@ const pt: SourceCatalogue = {
                 title: 'Os últimos minutos, feed a feed',
                 lead: 'Uma linha por feed num só eixo de tempo, com os períodos ativos sombreados por trás. Uma linha desenha cada tick enquanto cabem, e depois a contagem de cada fatia face ao que a lei do feed pede.',
                 window: 'Janela',
-                show: 'Mostrar',
                 draw: 'Desenho',
                 draws: { auto: 'Auto', marks: 'Cada tick', density: 'Densidade' },
                 saysMarks: 'cada tick',
@@ -8212,6 +8211,15 @@ const pt: SourceCatalogue = {
                     'vistos / pedidos: os ticks da janela face à contagem que a lei do feed pede ao ritmo que correu',
                 allLaws: 'Todas',
                 onlyProcess: 'Só {process} ×',
+            },
+            narrow: {
+                assetClass: 'Classe de ativos',
+                kind: 'Tipo',
+                grade: 'Nota',
+                all: 'Todos',
+                name: 'Procurar pelo nome',
+                showing: '{first}–{last} de {total}',
+                none: 'Nada corresponde a estes filtros.',
             },
             families: {
                 show: 'Ver estes feeds →',

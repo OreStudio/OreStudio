@@ -1002,7 +1002,7 @@ TEST_CASE("feed_config_calibrate_writes_only_with_the_write_permissions",
     CHECK(by_tenant.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
 }
 
-TEST_CASE("feed_config_calibrate_refuses_a_class_with_no_fx_spot_feed",
+TEST_CASE("feed_config_calibrate_reads_a_class_with_no_fx_spot_feed_as_no_feed",
           "[feed_config_handler][integration]") {
     config_fixture f;
     const auto test_party = resolve_test_party(f.db);
@@ -1018,9 +1018,10 @@ TEST_CASE("feed_config_calibrate_refuses_a_class_with_no_fx_spot_feed",
     REQUIRE_FALSE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
     const auto resp = ores::nats::default_wire_codec().decode<calibrate_response>(reply.data);
     REQUIRE(resp);
-    CHECK_FALSE(resp->success);
+    // A read applies nothing, so it answers: the screen of a rate class reads its policy and its
+    // curves from this answer.
+    CHECK(resp->success);
     CHECK(resp->feeds.empty());
-    CHECK(resp->message.find("class ir") != std::string::npos);
 }
 
 TEST_CASE("feed_config_calibrate_refuses_a_config_the_class_does_not_hold",

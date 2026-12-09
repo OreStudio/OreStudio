@@ -125,6 +125,9 @@
 \ir ./marketdata_subscription_intervals_create.sql
 \ir ./marketdata_subscription_intervals_notify_trigger_create.sql
 
+-- The read of a system fixing, which needs the series, the fixings and the subscriptions.
+\ir ./marketdata_market_fixings_subscribed_read_create.sql
+
 \ir ./marketdata_publish_from_dq_create.sql
 \ir ./marketdata_requirement_coverage_functions_create.sql
 \ir ./marketdata_curve_quote_coverage_create.sql

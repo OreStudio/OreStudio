@@ -59,15 +59,20 @@
 -- market fixing, and the market is the platform's: on a provisioned tenant the
 -- trade's parties own no fixing series at all, and the addresses they name are
 -- answered by the system tenant's, so a join on the trade's tenant and party
--- finds nothing. Row-level security decides which series the session can see;
--- the function adds no tenant or party filter of its own.
+-- finds nothing. Row-level security decides which fixings the session reads: a
+-- fixing of the installation only where a party the session sees subscribes to
+-- the provider of its series. The function adds no tenant or party filter of its
+-- own.
 --
 -- Two parties of one tenant may each hold a series under the same address, so
 -- one day could be answered twice, once held and once missing. The function
--- therefore answers once per day: the day is covered when any series the caller
--- can see holds it, and the series it names is the installation's when there is
--- one and the party's own otherwise, because that is where a new fixing is
--- written.
+-- therefore answers once per day: the day is covered when any fixing the caller
+-- reads holds it, and the series it names is one whose fixings the session reads
+-- before one whose it does not, then the installation's before the party's own.
+--
+-- A day with no fixing states its reason: not_subscribed when the installation
+-- holds a series of the address and no party the session sees subscribes to a
+-- source of it, so the party subscribes or states the day itself.
 --
 -- This reads the swap legs. The other families that state a fixing schedule --
 -- a bond's floating leg, a cap or a floor -- hold their legs in their own
@@ -84,7 +89,8 @@ returns table (
     schedule_kind text,
     fixing_date   date,
     series_id     uuid,
-    has_fixing    boolean
+    has_fixing    boolean,
+    reason        text
 ) as $$
 begin
     return query
@@ -163,13 +169,19 @@ begin
            d.schedule_kind,
            d.schedule_date,
            (array_agg(s.id
-                      order by (s.tenant_id = ores_utility_system_tenant_id_fn()) desc,
+                      order by (s.tenant_id = ores_iam_current_tenant_id_fn()
+                                or s.provider_code = any(subscribed.providers)) desc,
+                               (s.tenant_id = ores_utility_system_tenant_id_fn()) desc,
                                s.valid_from desc,
                                s.id))[1],
            case when d.schedule_date is null then null
                 else bool_or(f.series_id is not null)
+           end,
+           case when d.schedule_date is not null and not bool_or(f.series_id is not null)
+                then ores_marketdata_fixing_unread_reason_fn(d.floating_index_code)
            end
     from days d
+    cross join (select ores_marketdata_subscribed_providers_fn() as providers) subscribed
     left join ores_marketdata_market_series_tbl s
       on s.oresmd_uri = d.floating_index_code
      and (case when p_as_of is null
@@ -184,7 +196,7 @@ begin
                then f.valid_to = ores_utility_infinity_timestamp_fn()
                else f.valid_from <= p_as_of and f.valid_to > p_as_of end)
     group by d.trade_id, d.leg_number, d.floating_index_code,
-             d.schedule_kind, d.schedule_date
+             d.schedule_kind, d.schedule_date, subscribed.providers
     order by d.trade_id, d.leg_number, d.schedule_date;
 end;
 $$ language plpgsql stable;

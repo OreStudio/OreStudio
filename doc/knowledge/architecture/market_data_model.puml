@@ -118,7 +118,6 @@ package "Usage events (no price)" {
     period
     count
   }
-
 }
 
 Provider "1" -- "*" Source

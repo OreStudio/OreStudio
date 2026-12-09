@@ -89,9 +89,12 @@ holds the party, the source, the rights and the dates it opened and closed. The
 price each billing period the interval overlaps, whole, whatever part of the
 period it covers. The cost of a party to a date is therefore the sum of the bills
 of the periods since each of its subscriptions started, under the card in force in
-each period. A card
-with a =per_instrument= or =per_thousand_ticks= component adds the party's demand
-intervals and delivery counts; a fixing publisher's card has neither.
+each period.
+
+A card with a =per_instrument= or =per_thousand_ticks= component adds the party's
+demand intervals and delivery counts. A fixing publisher's card carries neither,
+because a publisher licenses the use of its benchmarks rather than a volume of
+values ([[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]).
 
 ** Real bill and shadow bill
 

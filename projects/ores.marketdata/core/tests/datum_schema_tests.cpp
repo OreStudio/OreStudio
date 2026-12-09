@@ -29,11 +29,20 @@ using namespace ores::marketdata::datum;
 
 constexpr const char* tags = "[datum_schema]";
 
+static_assert(!is_ore_type(instrument_type::fx_vol_surface),
+              "the tests below need a type ORE has no key for");
+
 /// The schema, with the row of a type ORE has no key for named by @p fields.
+///
+/// The schema holds one row per instrument type in the enum's order, which it
+/// asserts, so the type's value is the index of its row.
 std::vector<schema_row> schema_with_own_type_named_by(std::span<const field_spec> fields) {
     std::vector<schema_row> rows(schema.begin(), schema.end());
     rows[static_cast<std::size_t>(instrument_type::fx_vol_surface)] = {
-        instrument_type::fx_vol_surface, fields, asset_class::fx, field::unit_ccy};
+        .type = instrument_type::fx_vol_surface,
+        .fields = fields,
+        .asset = asset_class::fx,
+        .subject = field::unit_ccy};
     return rows;
 }
 

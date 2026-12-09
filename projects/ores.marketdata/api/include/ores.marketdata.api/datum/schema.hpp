@@ -265,7 +265,7 @@ struct type_field {
  * projects all belong on the blueprint.
  *
  * The list may shrink and must not grow, and an assertion below the schema holds
- * it to that. The task Publish an interest rate curve by one path empties it.
+ * it to that. It is empty once each curve row states only what ORE's key states.
  */
 inline constexpr std::array fields_outside_the_ore_key{
     type_field{instrument_type::zero, field::role},
@@ -283,7 +283,7 @@ inline constexpr std::array fields_outside_the_ore_key{
  *
  * A type ORE has no key for, such as a calibrated surface, is named by fields an
  * ORE key carries and by these alone. Each names the object made and not how it
- * is used: =surface_id= names one calibrated surface among a pair's surfaces.
+ * is used: @c surface_id names one calibrated surface among a pair's surfaces.
  */
 inline constexpr std::array made_object_fields{field::surface_id};
 
@@ -743,7 +743,8 @@ constexpr bool carried_by_an_ore_key(std::span<const schema_row> rows, field f) 
  *
  * Each identity field of such a type is a field some ORE key carries, or one of
  * @p made. A fact of use, such as a role, is neither, so a type that names
- * itself by one is refused.
+ * itself by one is refused. The test is any ORE key: a field that one ORE type
+ * carries in its key passes for every type ORE has no key for.
  */
 constexpr bool names_only_what_was_made(std::span<const schema_row> rows,
                                         std::span<const field> made) {

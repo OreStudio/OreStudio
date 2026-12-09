@@ -8,7 +8,7 @@
 #+filetags: :value_a_trade_with_the_partys_fixing_in_force:sprint_31:v0:
 #+owner: marco
 #+branch: feature/value-a-trade-with-the-partys-fixing-in-force
-#+pr:
+#+pr: 5563
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5563][#5563]] | [agile] Plan the work to give each party only the data it subscribes to |
 
 * Review
 

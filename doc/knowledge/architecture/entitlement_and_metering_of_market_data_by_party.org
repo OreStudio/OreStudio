@@ -43,7 +43,9 @@ with terms, accepted by the system administrator
 ([[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]),
 and each is priced by its rate card, which is zero for a free publisher
 ([[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]).
-The kind of a provider grants no access.
+The kind of a provider grants no access, and a price of zero grants none either: a
+party subscribes to a free provider as it does to any other, so that its use is
+checked and recorded.
 
 #+caption: The flow of a value from its provider, through the system party's one store, to the reads of a party, with the check and the meter between them.
 #+attr_html: :width 100%
@@ -103,12 +105,18 @@ Every use is recorded against the party as an event that holds no price
 | Event | Records | Written when |
 |-------+---------+--------------|
 | Subscription interval | Party, provider, rights, period | A subscription or a route opens or closes |
-| Demand interval | Party, item, period | An item enters or leaves the party's demand, a fixing a live trade requires included |
-| Delivery count | Party, provider, item, period, count | The service delivers live ticks |
-| Read count | Party, provider, item, read, period, count | The service answers a read of stored values |
+| Demand interval | Party, instrument, period | An instrument enters or leaves the party's demand, the index of a fixing a live trade requires included |
+| Delivery count | Party, provider, instrument, period, count | The service delivers live ticks |
+| Read count | Party, provider, instrument, read, period, count | The service answers a read of stored values |
 
-A fixing that a party's live trade requires is in the party's demand, as an item a
-party requests is, so the fixing days of the party's trades open its demand
+An instrument is the provider's identifier of an item, as the metering page uses
+the word, because a provider charges for its own instruments. A read count is
+kept for each read and each instrument, and its count is the number of values the
+read returned; the counts of a period are flushed in batches, as the delivery
+counts are.
+
+A fixing that a party's live trade requires is in the party's demand, as an
+instrument a party requests is, so the fixing days of the party's trades open its demand
 intervals for the indices they name. The read count makes a stored read visible to
 the bill: a valuation that reads ten years of fixings is a use of the provider as
 much as a live tick is. Rating applies the provider's card to the events, and
@@ -146,7 +154,9 @@ trade booked today. The provider's terms decide what that history costs, and its
 rate card prices it: EMMI, for one, licenses historical data under an agreement
 of its own. A provider whose terms do not allow the history to be passed on is
 stated on its card, and the read refuses the values before the subscription's
-start with that reason.
+start with that reason. The fixing of such a day is then the party's own fixing in
+force, if it states one, and otherwise the day reads as having no value, with that
+reason.
 
 The platform's own uses of history charge no party. The calibration of the
 generators, the derivation of volatility quotes from stored fixings and the
@@ -188,8 +198,10 @@ the valuation export.
 
 - ICE Benchmark Administration. /ICE Benchmark Administration: About/ and
   /Licensing/. Intercontinental Exchange. https://www.ice.com/iba/licensing
+  (accessed 2026-12-09).
 - European Money Markets Institute. /Disclaimer/. EMMI.
-  https://www.emmi-benchmarks.eu/disclaimer/
+  https://www.emmi-benchmarks.eu/disclaimer/ (accessed 2026-12-09).
 - European Money Markets Institute. /EMMI Historical Data License Agreement/
   (sample). EMMI.
   https://inte.emmi-benchmarks.eu/contentassets/4f4b2611ad574aeb997ef633aaefc9cd/emmi-historical-data-license-agreement_sample.pdf
+  (accessed 2026-12-09).

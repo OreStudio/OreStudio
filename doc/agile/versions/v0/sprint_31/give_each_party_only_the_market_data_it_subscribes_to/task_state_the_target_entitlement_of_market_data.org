@@ -97,7 +97,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5561: add an access date to the web sources. | new page | Accept | Each source states accessed 2026-12-09. |
+| 2 | PR #5561: say whether a free provider needs a subscription. | new page | Accept | A price of zero grants no access; a party subscribes to a free provider like any other. |
+| 3 | PR #5561: how the refusal of history combines with the fixing of a day. | new page | Accept | Such a day reads the party's own fixing in force, else no value with the reason. |
+| 4 | PR #5561: state the granularity of the read count. | new page | Accept | One count for each read and instrument, holding the values returned, flushed in batches. |
+| 5 | PR #5561: "item" and "instrument" in the two event tables. | new page, model diagram | Accept | The events use instrument, as the metering page does, and the page says what it means. |
 
 * Result
 

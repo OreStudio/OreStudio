@@ -86,14 +86,14 @@ package "Usage events (no price)" {
   }
   class SubscriptionInterval
   class DemandInterval {
-    item
+    instrument
   }
   class DeliveryCount {
-    item
+    instrument
     count
   }
   class ReadCount {
-    item
+    instrument
     read
     count
   }

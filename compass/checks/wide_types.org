@@ -24,9 +24,10 @@ not a grouping left undone.
 
 Four rows sit above fifteen because a codec forces a field rather than because a
 group is left unextracted. =market_series_identity= and its entity hold
-sixty, one column per identity field of the codec's schema. =ir_curve_bootstrap_config= and
-its entity rose to twenty and twenty-one, by the funding basis, the second half
-of the family key the record is read by. The bootstrap config rows rose on 2026-12-02.
+sixty, one column per identity field of the codec's schema.
+=ir_curve_bootstrap_config= and its entity rose to twenty and twenty-one on
+2026-12-02, by the funding basis, the second half of the family key the record
+is read by.
 
 Two more rose on 2026-12-07, by =awaiting_authorisation=. =jwt_claims= rose to
 nineteen: the claim is in the token's payload, so a service that verifies the

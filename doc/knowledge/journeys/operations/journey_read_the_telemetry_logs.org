@@ -139,6 +139,7 @@ screen keeps the two apart.
 | Step | Operation | Subject | Status |
 |------+-----------+---------+--------|
 | Before the screen: a wrapper publishes engine logs in batches | Publish a batch of entries | =telemetry.v1.ops.publish_log_entries= | exists |
+| Before the screen: every service publishes its own records | Publish a batch of entries | carried by =telemetry.v1.ops.publish_log_entries= | partial |
 | Open the screen | Read the entries a filter selects | =telemetry.v1.logs.list= | exists |
 | Set the range and the filters | Read the entries the query selects | carried by =telemetry.v1.logs.list= | exists |
 | Read the shape of the range | Count the entries the filter selects, per bucket and level | =telemetry.v1.logs.histogram= | exists |
@@ -160,10 +161,26 @@ whole filter as numbers rather than as rows. The count happens in the service,
 over the indexed time range, and a range that needs more than 5000 buckets is
 refused.
 
-=telemetry.v1.ops.publish_log_entries= is ingested and fire-and-forget. The compute
-wrapper publishes batches of engine lines, and the telemetry service stamps
-every ingested entry as a server entry and stores it. The message is declared
-with auth =none=, because the publishing node has no session.
+=telemetry.v1.ops.publish_log_entries= is ingested and fire-and-forget. The
+telemetry service stamps every ingested entry as a server entry and stores it.
+The message is declared with auth =none=, because the publishing node has no
+session.
+
+A service's own records travel one path: the telemetry sink the service host
+installs, carried by =telemetry_sink_backend= and switched on by
+=ORES_SERVICE_LOG_TO_TELEMETRY=, off by default. A record carries the service's
+registry name as its source, so the screen's service filter reaches it.
+
+Two publishers bypass the sink, and each is the exception
+[[id:EC792BCB-EB4B-47E8-B279-9929A83C8949][Log Aggregation]] allows: the compute
+wrapper translates the ORE binary's own log file into engine lines, and the
+synthetic service's feed journal publishes each feed node's line as it happens,
+which is under analysis as an event stream rather than a log. Neither is a
+service's own log, and neither can be produced by a log sink.
+
+The host does not install the sink yet, so no compiled service reaches the store
+today; [[id:30DC7CDF-0C89-454E-B66F-F31A0086EE0B][Sync every service's logs to
+the telemetry store]] carries that work.
 
 Both servers answer =GET /api/operations/logs= and
 =GET /api/operations/logs/histogram= at the same address and in the same
@@ -172,11 +189,11 @@ them until it retires. The histogram takes the list's filters without its page.
 
 * What is missing
 
-1. *The store holds no client lines.* The query filters by source, and the
-   only publisher is the compute wrapper, whose batches the service stamps as
-   server entries. Nothing publishes client entries today, although the enum
-   and the filter both support them. Until a client publisher exists, the
-   screen must not offer a filter value that can never match.
+1. *The store holds no client lines.* The query filters by source, and nothing
+   publishes client entries today: the wrapper's batches and the synthetic
+   journal are both server publishers. The enum and the filter support client
+   entries, so the screen must not offer a filter value that can never match
+   until a client publisher exists.
 2. *The filters are mostly AND-only.* The service filter takes a set, but the
    level takes one value and nothing excludes a component. The candidate is a
    way to express a disjunction inside the otherwise conjunctive query.

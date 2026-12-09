@@ -42,6 +42,10 @@ on conflict (service_name) do update set
 
 \echo '--- Service Dependencies ---'
 
+-- The catalogue owns the whole table, so a run clears what the registry no
+-- longer states rather than leaving it behind.
+delete from ores_telemetry_service_dependencies_tbl;
+
 {{#service_registry.services}}
 insert into ores_telemetry_service_dependencies_tbl
     (service_name, depends_on_service_name)
@@ -55,31 +59,39 @@ on conflict do nothing;
 
 \echo '--- Service Grants ---'
 
+-- The catalogue owns the whole table, so a run clears what the registry no
+-- longer states rather than leaving it behind.
+delete from ores_telemetry_service_grants_tbl;
+
 {{#service_registry.services}}
 insert into ores_telemetry_service_grants_tbl
     (service_name, grant_kind, prefix, comment)
 select '{{name}}', 'dml', v.prefix, v.comment
 from (values {{#dml_prefixes}}('{{prefix_sql}}', $comment${{comment}}$comment$),{{/dml_prefixes}}(null, null)) as v(prefix, comment)
 where v.prefix is not null
-on conflict do nothing;
+on conflict (service_name, grant_kind, prefix) do update set comment = excluded.comment;
 
 insert into ores_telemetry_service_grants_tbl
     (service_name, grant_kind, prefix, comment)
 select '{{name}}', 'select', v.prefix, v.comment
 from (values {{#select_prefixes}}('{{prefix_sql}}', $comment${{comment}}$comment$),{{/select_prefixes}}(null, null)) as v(prefix, comment)
 where v.prefix is not null
-on conflict do nothing;
+on conflict (service_name, grant_kind, prefix) do update set comment = excluded.comment;
 
 insert into ores_telemetry_service_grants_tbl
     (service_name, grant_kind, prefix, comment)
 select '{{name}}', 'execute', v.prefix, v.comment
 from (values {{#execute_prefixes}}('{{prefix_sql}}', $comment${{comment}}$comment$),{{/execute_prefixes}}(null, null)) as v(prefix, comment)
 where v.prefix is not null
-on conflict do nothing;
+on conflict (service_name, grant_kind, prefix) do update set comment = excluded.comment;
 
 {{/service_registry.services}}
 
 \echo '--- Service Database Access ---'
+
+-- The catalogue owns the whole table, so a run clears what the registry no
+-- longer states rather than leaving it behind.
+delete from ores_telemetry_service_db_access_tbl;
 
 {{#service_registry.services}}
 {{#psql_var}}
@@ -97,6 +109,10 @@ on conflict (service_name) do update set
 {{/service_registry.services}}
 
 \echo '--- Service Secret References ---'
+
+-- The catalogue owns the whole table, so a run clears what the registry no
+-- longer states rather than leaving it behind.
+delete from ores_telemetry_service_secret_refs_tbl;
 
 {{#service_registry.services}}
 insert into ores_telemetry_service_secret_refs_tbl

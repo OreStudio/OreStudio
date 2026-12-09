@@ -123,8 +123,6 @@ select is(
            where s.id = t.output_series_id
              and s.oresmd_uri = 'oresmd://ir/' || t.currency_code
                  || '?type=series&instrument=discount&quote=rate&curve_id=' || t.name
-                 || '&role=' || t.curve_family_role
-                 || '&basis=' || t.funding_basis_code
              and s.valid_to = ores_utility_infinity_timestamp_fn())),
     0,
     'every config writes its own discount series, named by the config'

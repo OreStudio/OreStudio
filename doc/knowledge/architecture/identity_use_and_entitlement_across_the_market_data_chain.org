@@ -138,10 +138,8 @@ rule, and each covers one kind of type.
 
 - /A type ORE has a key for./ The ORE key writer writes every field a datum
   holds, and the codec's tests read each key back through ORE's grammar, so a new
-  field on such a type fails those tests. The only way past them is
-  =fields_outside_the_ore_key=, which the writer leaves out of the key, and an
-  assertion bounds that list when the code is built, so it can shrink and never
-  grow.
+  field on such a type fails those tests. The writer has no list of fields to
+  leave out, so a field cannot sit in a name without sitting in the key.
 - /A type ORE has no key for./ An assertion requires each of its identity fields
   to be a field some ORE key carries, or one of =made_object_fields=, such as
   =surface_id=, which names an object a party builds. A role or a basis is
@@ -151,12 +149,6 @@ The assertion takes the schema as its argument, and its tests feed it a row that
 breaks the rule.
 
 ** Limits
-
-The two curve rows, =zero= and =discount=, hold four fields of use today: =role=,
-=basis=, =index= and =index_tenor=. They are the entries of
-=fields_outside_the_ore_key=, and the task that publishes an interest rate curve by
-one path removes them and empties the list. Until then the ORE key writer drops
-them, which is the repair this page calls the wrong one.
 
 The guard checks the lists and not the judgement behind them. A field added to
 =made_object_fields= passes, whatever it states, so the list is the place a

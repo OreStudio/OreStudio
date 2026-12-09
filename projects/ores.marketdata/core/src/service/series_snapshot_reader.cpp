@@ -177,13 +177,11 @@ series_snapshot_reader::read(const ores::database::context& ctx,
     }
     auto records = repository::market_observation_repository{}.read_as_of_records(
         ctx, series.front().id, curve_set ? curve_set->as_of : as_of);
-    if (curve_set) {
-        const auto at = std::chrono::floor<std::chrono::microseconds>(curve_set->as_of);
+    if (curve_set)
         std::erase_if(records, [&](const repository::observation_record& r) {
-            return std::chrono::floor<std::chrono::microseconds>(
-                       r.observation.observation_datetime) != at;
+            return !published_curve_set::is_point_of(*curve_set,
+                                                     r.observation.observation_datetime);
         });
-    }
     // The staleness is measured over the points the response shows, so the age
     // and the spread never include a point that has no node.
     std::vector<repository::observation_record> placed;

@@ -120,6 +120,12 @@ via its "Verifies task" field.
 | 1 | Local: the export reads the publishes and the points of each curve series one at a time | =ore_export_service.cpp= | Declined | The reads grow with the number of curves, not with the observations; the surface branch reads the same way. A batched read is a performance change with no reader asking for it. |
 | 2 | Local: a curve in a dated export keeps no history and no staleness limit | =ore_export_service.cpp= | No change | A curve is written as its published set, as a surface is. The limit is for observed quotes. |
 | 3 | Local: the address does not tell a curve's series from an imported zero quote | =published_curve_set.cpp= | Accepted | The test is the =IR_CURVE_BOOTSTRAP= stamp; the import round trip failed on the address test and passes on the stamp. |
+| 4 | PR 5594: confirm =read_instants= does not narrow named instants by the range, and caps both kinds alike | =published_curve_set.cpp= | Confirmed | Named instants replace the range (=NOT EXISTS (SELECT 1 FROM stated)=), the points join on the exact instant, and one =LIMIT= caps both. The evolution test now names a published instant outside the range and gets it. |
+| 5 | PR 5594: the snapshot fills the published fields only for a curve's series | =series_snapshot_reader.cpp= | No change | A =curve_publish= row names only a curve's output series, and the bootstrap stamps that series before it writes a point, so no other series had the fields. |
+| 6 | PR 5594: the export reads each curve's publishes one at a time | =ore_export_service.cpp= | Declined | As row 1. |
+| 7 | PR 5594: =published_as_ofs= filters the publishes in memory | =published_curve_set.cpp= | Declined | One curve's publishes are read; a bounded query is a change for when a curve holds enough publishes to matter. |
+| 8 | PR 5594: the precision rule is written twice | =series_snapshot_reader.cpp= | Accepted | =published_curve_set::is_point_of= holds it, and the snapshot calls it. |
+| 9 | PR 5594: test the refusal message and a withdrawn-then-republished curve | tests | Declined | The candidate-only test checks the refusal message; the selection tests in =fx_forward_ladder_plan_tests.cpp= cover a withdrawn set. |
 
 * Result
 

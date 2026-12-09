@@ -113,6 +113,14 @@ public:
                    const std::vector<std::chrono::system_clock::time_point>& stated);
 
     /**
+     * @brief Whether an observation at @p observed is one of @p set's points.
+     *
+     * The store keeps microseconds, so the instants compare at that precision.
+     */
+    [[nodiscard]] static bool is_point_of(const domain::curve_publish& set,
+                                          std::chrono::system_clock::time_point observed);
+
+    /**
      * @brief The points of one set: the observations of its series at exactly its as-of.
      */
     [[nodiscard]] static std::vector<domain::market_observation>

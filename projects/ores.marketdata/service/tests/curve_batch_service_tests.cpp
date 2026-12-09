@@ -505,6 +505,14 @@ TEST_CASE("a_curves_evolution_shows_its_published_sets_and_no_candidate", curve_
     REQUIRE(evolution.instants.size() == 1);
     CHECK(evolution.instants.front().as_of == as_of);
 
+    // An instant the caller names is shown even outside the range, when a set was published there.
+    range.from_instant = as_of + std::chrono::hours{1};
+    range.instants = {as_of};
+    const auto outside = ores::marketdata::service::series_evolution_reader::read(ctx, range);
+    REQUIRE(outside.success);
+    REQUIRE(outside.instants.size() == 1);
+    CHECK(outside.instants.front().as_of == as_of);
+
     // An instant the caller names that is only a candidate's shows nothing.
     range.instants = {as_of + std::chrono::hours{1}};
     const auto named = ores::marketdata::service::series_evolution_reader::read(ctx, range);

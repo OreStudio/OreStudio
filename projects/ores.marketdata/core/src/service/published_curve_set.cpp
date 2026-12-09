@@ -106,6 +106,11 @@ published_curve_set::range_instants(
     return published;
 }
 
+bool published_curve_set::is_point_of(const domain::curve_publish& set,
+                                      std::chrono::system_clock::time_point observed) {
+    return at_store_precision(observed) == at_store_precision(set.as_of);
+}
+
 std::vector<domain::market_observation>
 published_curve_set::points_of(const ores::database::context& ctx,
                                const domain::curve_publish& set) {
@@ -114,9 +119,8 @@ published_curve_set::points_of(const ores::database::context& ctx,
     // set no longer holds. The set is what was written at its own as-of.
     auto points = repository::market_observation_repository{}.read_as_of(
         ctx, set.output_series_id, set.as_of);
-    const auto at = at_store_precision(set.as_of);
     std::erase_if(points, [&](const domain::market_observation& o) {
-        return at_store_precision(o.observation_datetime) != at;
+        return !is_point_of(set, o.observation_datetime);
     });
     return points;
 }

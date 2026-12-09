@@ -40,6 +40,7 @@ using namespace std::chrono;
 using ores::marketdata::service::app::adds_to;
 using ores::marketdata::service::app::consumer;
 using ores::marketdata::service::app::fixing;
+using ores::marketdata::service::app::fixing_owners;
 using ores::marketdata::service::app::fixing_store;
 using ores::marketdata::service::app::stored_fixings;
 
@@ -69,6 +70,21 @@ TEST_CASE("a_fixing_adds_a_missing_date_or_a_new_value_and_nothing_else", "[app]
     CHECK_FALSE(adds_to(stored, fixing_on(uri, 0, "1.0842")));
     CHECK(adds_to(stored, fixing_on(uri, 0, "1.0843")));
     CHECK(adds_to(stored, fixing_on(uri, 1, "1.0842")));
+}
+
+TEST_CASE("a_fixing_is_stored_for_the_system_party_alone", "[app][fixing_ingest]") {
+    boost::uuids::random_generator uuid;
+    consumer system_party;
+    system_party.party_id = uuid();
+    consumer party;
+    party.tenant_id = ores::utility::uuid::tenant_id::from_uuid(uuid()).value();
+    party.party_id = uuid();
+
+    const auto owners = fixing_owners({party, system_party, party});
+
+    REQUIRE(owners.size() == 1);
+    CHECK(owners.front() == system_party);
+    CHECK(fixing_owners({party}).empty());
 }
 
 TEST_CASE("a_backfill_is_stored_once_and_a_correction_adds_one_row", "[app][fixing_ingest]") {

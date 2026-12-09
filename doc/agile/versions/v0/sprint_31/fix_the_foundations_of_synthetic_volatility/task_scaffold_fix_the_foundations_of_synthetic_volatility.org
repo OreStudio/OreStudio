@@ -81,7 +81,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Story STARTED, but the sprint row says BACKLOG and Now says not started | story.org, sprint.org | Accepted | The story is started: its first task starts on merge. Sprint row STARTED and Now updated. |
+| 2 | Citations are named without full references | task_correct_the_documented_foundations | Accepted | The documentation task now requires each cited paper to be checked against the source before a page cites it. |
+| 3 | The bridge story's task table is empty | bridge story.org | Accepted in another form | The table now holds the two measure tasks moved from the volatility story, and Now says so. |
+| 4 | The investigation does not say which tree its query ran on | investigation | Accepted | It now names the database: recreated on 2026-12-09 from the branch of PR #5595. The output table is in Paths taken. |
+| 5 | Task pages are boilerplate-heavy | tasks | No change | The reviewer found it fits the template for BACKLOG tasks. |
 
 * Result
 

@@ -37,7 +37,7 @@ Read-only. The sources were the knowledge pages
 the headers of =projects/ores.synthetic/api/include/ores.synthetic.api/feeds/= and of
 =projects/ores.analytics/quant/include/ores.analytics.quant/{domain,math,service/processes}/=;
 the seed =projects/ores.sql/populate/synthetic/synthetic_feeds_latent_populate.sql=; and one query
-against a database recreated from main on 2026-12-09, counting every tenant's live series, kept in
+against a database recreated on 2026-12-09 from the branch of PR #5595, which merged that day, counting every tenant's live series, kept in
 =evidence/volatility_series_by_kind_and_measure.sql=.
 
 * Paths taken

@@ -23,7 +23,7 @@ A user who prices an option on the synthetic market pays for volatility the way 
 |---------------+----------------------------------------|
 | State         | BACKLOG                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Holds the two measure tasks moved from the volatility story. |
 | Waiting on    | Nothing.                               |
 | Next          | Break the story into tasks.            |
 | Last touched  | 2026-12-09                               |

@@ -40,6 +40,7 @@ The pages that own synthetic volatility state the foundations the investigation 
 - One page states the latent surface pattern every asset class implements: the underlying, its physical law, the state processes, the smile parameterisation, the correlation with the underlying and the contributors.
 - The market board's page states what the board carries under its rule, including an underlying's volatility state.
 - The derived sources are described as a provider and as a check on the generator's fit, not as the latent surface's starting state.
+- Every paper a corrected page cites is checked against the source, author, year, venue and page, before the page cites it.
 
 * Plan
 

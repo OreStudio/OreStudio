@@ -68,6 +68,10 @@ on 2026-12-09. The engine prices deposits, FRAs and swaps only
 holds no column for an anchor that reads another currency's family: the insert
 trigger requires a projection's anchor to be of its own currency and basis.
 
+The synthetic coverage route (=ir_curve_coverage.cpp=, =is_funding=) names a
+currency by its =OIS= anchor only. A currency whose only anchor is of another
+basis shows no curve there; decide whether coverage extends to it.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

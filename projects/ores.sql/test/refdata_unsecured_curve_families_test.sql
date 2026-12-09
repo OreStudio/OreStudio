@@ -30,7 +30,7 @@
 
 begin;
 
-select plan(6);
+select plan(7);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -109,6 +109,16 @@ select is(
            and s.valid_to = ores_utility_infinity_timestamp_fn())),
     0,
     'every member writes its own output series at the address its name gives'
+);
+
+select is(
+    (select count(*)::int from t_members m
+     join ores_refdata_ir_curve_bootstrap_configs_tbl c
+       on c.output_series_id = m.output_series_id
+      and c.id <> m.id
+      and c.valid_to = ores_utility_infinity_timestamp_fn()),
+    0,
+    'no other blueprint writes to a member''s output series'
 );
 
 select * from finish();

@@ -126,6 +126,12 @@ via its "Verifies task" field.
 | 1 | Local: a second FUNDING row per currency changes which curve a reader takes as "the" funding curve | =ir_curve_coverage.cpp= | Accepted | The coverage route now takes the =OIS= anchor; the synthetic feed and the forward ladder already filter it. A test covers the case. |
 | 2 | Local: the overnight seed test selected every FUNDING row | =refdata_overnight_curve_configs_test.sql= | Accepted | It now selects the =OIS= basis. |
 | 3 | Local: the insert trigger refuses a rerun before =on conflict= applies | both populate scripts | Accepted | Each insert selects only the rows that do not exist; a rerun writes nothing. |
+| 4 | PR 5597: show the coverage test fails without the fix | =ir_curve_coverage_tests.cpp= | Done | With =ir_curve_coverage.cpp= at main the test fails: the row names =USD-LIBOR-6M-UNSECURED=. |
+| 5 | PR 5597: coverage ignores a currency whose only anchor has another basis | =ir_curve_coverage.cpp= | Deferred | Noted on the USD-collateral and onshore task, the first that seeds such an anchor. |
+| 6 | PR 5597: the derived ids are not version-4 UUIDs | both populate scripts | No change | The store does not set version nibbles on other ids either, and all 178 curves built and published. |
+| 7 | PR 5597: the anchor table is hard-coded | =refdata_ir_curve_unsecured_families_populate.sql= | No change | The header gives the reason for each anchor, and the seed fails when an anchor blueprint is missing. |
+| 8 | PR 5597: test idempotence and distinct output series | =refdata_unsecured_curve_families_test.sql= | Partly accepted | A test now checks no other blueprint writes to a member's output series. A rerun is checked by running the scripts twice, not in pgTAP, which cannot run a populate script. |
+| 9 | PR 5597: re-wrap the populate header | =refdata_ir_curve_unsecured_families_populate.sql= | Accepted | |
 
 * Result
 

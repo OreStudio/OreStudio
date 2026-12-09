@@ -39,8 +39,8 @@
  *
  * A member is named after its source with the suffix -UNSECURED, and its id,
  * its output series id and its pillar ids are derived from the source's, so a
- * rerun names the same rows and writes none of them again. The output series are written by
- * marketdata_market_series_unsecured_curves_populate.sql.
+ * rerun names the same rows and writes none of them again. The output series
+ * are written by marketdata_market_series_unsecured_curves_populate.sql.
  */
 
 \echo '--- Unsecured Curve Families ---'

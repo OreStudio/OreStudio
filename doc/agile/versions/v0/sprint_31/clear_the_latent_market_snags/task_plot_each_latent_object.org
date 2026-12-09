@@ -20,28 +20,29 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+Each latent object a reader opens, from the health of the latent market or from a feed, is drawn: a surface as one line for each expiry across its strikes, a curve as one line across its pillars. The health list draws a small picture of each surface beside its values.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- A latent FX volatility surface states its whole smile: for each expiry, the puts from the deepest, the at-the-money point and the calls to the deepest.
+- The object page and the feed page of a surface or a curve draw the object in the Shape tab.
+- The health list draws a small picture of each surface.
+- A derived source, which states no values, draws nothing.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The latent sample of a surface stated only the at-the-money point of each expiry, so there was nothing to draw. The feed already holds the clean at-the-money, risk reversal and butterfly of each expiry and delta, so the sample now states the smile they imply: the call is ATM + BF + RR/2 and the put ATM + BF − RR/2, labelled =<expiry> <delta>P=, =<expiry> ATM= and =<expiry> <delta>C=. The web reads the labels alone: a label with a space is an expiry and a strike, so one grid serves surfaces; a label without one is a pillar of one line. The chart is the smile chart the published surface page uses, so the latent and the published pictures of one surface read the same way.
 
 * Measurements
 
@@ -55,7 +56,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web tests | 316 passed | =npx vitest run= in =projects/ores.web/packages/web= | 78bc8d3a0d |
+| Synthetic service tests | 152 of 153 passed; the failure reads an AUD/NZD calendar from the shared test database and is not on this change's path | =ctest -R ores.synthetic= | 78bc8d3a0d |
 
 * Notes
 
@@ -83,3 +85,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+The latent sample of an FX volatility surface states its smile, and the Shape tab of a latent object and of a surface or curve feed draws it. The health list draws a small picture of each surface beside its values.

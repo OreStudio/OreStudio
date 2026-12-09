@@ -155,25 +155,38 @@ curve_family_reader::compose(const std::string& currency_code,
     return out;
 }
 
-messaging::get_currency_curve_families_response
-curve_family_reader::read(const ores::database::context& ctx,
-                          const messaging::get_currency_curve_families_request& request) {
-    std::optional<boost::uuids::uuid> party = ctx.party_id();
-    if (!request.party_id.empty()) {
+std::variant<boost::uuids::uuid, std::string>
+curve_family_reader::party_to_read(const std::optional<boost::uuids::uuid>& own,
+                                   const std::vector<boost::uuids::uuid>& visible,
+                                   const std::string& named) {
+    std::optional<boost::uuids::uuid> party = own;
+    if (!named.empty()) {
         try {
-            party = boost::uuids::string_generator{}(request.party_id);
+            party = boost::uuids::string_generator{}(named);
         } catch (const std::exception&) {
-            return refusal("'" + request.party_id + "' is not a party id.");
+            return "'" + named + "' is not a party id.";
         }
     }
     if (!party || party->is_nil())
-        return refusal("Name the party whose curve families to read.");
+        return std::string("Name the party whose curve families to read.");
+    if (!visible.empty() && std::ranges::find(visible, *party) == visible.end())
+        return std::string("This session cannot read the curve families of that party.");
+    return *party;
+}
+
+messaging::get_currency_curve_families_response
+curve_family_reader::read(const ores::database::context& ctx,
+                          const messaging::get_currency_curve_families_request& request) {
+    const auto resolved = party_to_read(ctx.party_id(), ctx.visible_party_ids(), request.party_id);
+    if (const auto* why = std::get_if<std::string>(&resolved))
+        return refusal(*why);
+    const auto party = std::get<boost::uuids::uuid>(resolved);
 
     ores::refdata::repository::ir_curve_bootstrap_config_repository config_repo;
     auto configs = read_all_pages([&](std::uint32_t offset, std::uint32_t limit) {
         return config_repo.read_latest(ctx, offset, limit);
     });
-    std::erase_if(configs, [&](const auto& config) { return config.party_id != *party; });
+    std::erase_if(configs, [&](const auto& config) { return config.party_id != party; });
 
     std::set<std::string> held;
     for (const auto& config : configs)

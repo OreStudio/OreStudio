@@ -235,6 +235,12 @@ describe('the curve families page', () => {
         expect(page.indexOf('3M</th>')).toBeLessThan(page.indexOf('1Y</th>'));
     });
 
+    it('shows the first family when the address names one the currency does not hold', () => {
+        const page = draw('/market-data/curve-families?currency=USD&family=gone');
+        const grid = page.slice(page.indexOf('Pillar'));
+        expect(grid).toContain('USD-LIBOR-1M');
+    });
+
     it('shows the family the address selects', () => {
         const page = draw(`/market-data/curve-families?currency=USD&family=${UNSECURED}`);
         const grid = page.slice(page.indexOf('Pillar'));

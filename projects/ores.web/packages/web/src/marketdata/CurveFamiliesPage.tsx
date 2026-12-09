@@ -156,6 +156,7 @@ function Family({
             enabled: member.published_as_of !== null,
         })),
     });
+    // The read counts its limit from the newest set and returns oldest first, so the last is the newest.
     const grid = familyGrid(sets.map((result) => result.data?.sets.at(-1)));
     const when = (at: string | null): string =>
         at === null ? t('marketdata.curveFamilies.member.never') : formatDateTime(at, language);
@@ -255,7 +256,10 @@ export function CurveFamiliesPage(): ReactNode {
         );
     }
     const data = answer.data;
-    const anchorId = params.get('family') ?? data.families[0]?.anchor_config_id ?? '';
+    const named = params.get('family') ?? '';
+    const anchorId = data.families.some((f) => f.anchor_config_id === named)
+        ? named
+        : (data.families[0]?.anchor_config_id ?? '');
     const choose = (next: { currency?: string; family?: string }): void =>
         setParams({
             currency: next.currency ?? currency,

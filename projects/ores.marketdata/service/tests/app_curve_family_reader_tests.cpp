@@ -162,3 +162,24 @@ TEST_CASE("blueprints_that_discount_off_each_other_are_refused", curve_family_ta
     CHECK_FALSE(out.success);
     CHECK(out.message.find("cycle") != std::string::npos);
 }
+
+TEST_CASE("a_read_names_only_a_party_the_caller_sees", curve_family_tags) {
+    auto lg(make_logger(test_suite));
+    const auto own = uuid_of(51);
+    const auto other = uuid_of(52);
+    const auto named = [](const boost::uuids::uuid& id) {
+        return boost::uuids::to_string(id);
+    };
+
+    CHECK(std::get<boost::uuids::uuid>(curve_family_reader::party_to_read(own, {own}, "")) == own);
+    CHECK(std::get<boost::uuids::uuid>(
+              curve_family_reader::party_to_read(own, {own, other}, named(other))) == other);
+    CHECK(std::get<std::string>(curve_family_reader::party_to_read(own, {own}, named(other))) ==
+          "This session cannot read the curve families of that party.");
+    CHECK(std::get<boost::uuids::uuid>(
+              curve_family_reader::party_to_read(std::nullopt, {}, named(other))) == other);
+    CHECK(std::holds_alternative<std::string>(
+        curve_family_reader::party_to_read(std::nullopt, {}, "")));
+    CHECK(std::holds_alternative<std::string>(
+        curve_family_reader::party_to_read(own, {own}, "not-a-uuid")));
+}

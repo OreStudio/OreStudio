@@ -30,6 +30,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace ores::marketdata::service::app {
@@ -65,9 +66,18 @@ public:
             const curve_family_rows& rows);
 
     /**
-     * @brief Reads the rows of the request's party and currency, then composes them.
+     * @brief The party whose families a read returns, or why none may be read; pure.
      *
-     * The party is the request's when it names one, otherwise the caller's.
+     * The party is @p named when it is not empty, otherwise @p own. A caller that
+     * sees parties reads only one of @p visible; a service sees none and names one.
+     */
+    [[nodiscard]] static std::variant<boost::uuids::uuid, std::string>
+    party_to_read(const std::optional<boost::uuids::uuid>& own,
+                  const std::vector<boost::uuids::uuid>& visible,
+                  const std::string& named);
+
+    /**
+     * @brief Reads the rows of the request's party and currency, then composes them.
      */
     [[nodiscard]] static messaging::get_currency_curve_families_response
     read(const ores::database::context& ctx,

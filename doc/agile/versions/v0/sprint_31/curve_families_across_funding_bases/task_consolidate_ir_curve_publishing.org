@@ -44,8 +44,8 @@ that statement instead of spelling the address again.
   match one by pattern, both fall, with the before and after recorded.
 - One statement builds a curve series address, and every writer calls it, so a
   field a curve's identity gains is stated in one place and not in each writer.
-- The curves the data quality publish lands state the family they belong to,
-  which is what the address task's strict shapes wait on.
+- No curve series address states a role, a funding basis or a projected index,
+  and the ORE key writer has no list of fields to leave out of a key.
 - The analysis says what each remaining path is for, so the next reader can tell
   a path that earns its keep from one nobody removed.
 
@@ -98,6 +98,17 @@ analysis decides where a curve's projected benchmark belongs.
    fixed order.
 4. What happens to the tests that spell the address out, so a grammar change
    does not mean editing two hundred places.
+
+** Two slices
+
+1. /Take the facts of use out of the address./ The role, the funding basis and
+   the projected index leave the =zero= and =discount= rows of the datum schema,
+   the identity table, its views and the seeds, and the ORE key writer loses the
+   list of fields it left out. This removes the reason the data quality publish
+   needed a basis, so its path needs no change to be correct.
+2. /One statement of the address./ One function builds a curve series address
+   from a currency, a curve id and, for =zero=, a day counter, and every writer
+   calls it.
 
 ** The order of work
 

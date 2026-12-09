@@ -31,7 +31,7 @@ A party holds several curve families per currency, one per funding basis, and ev
 * Acceptance
 
 - The documentation states the four funding bases, the family key, the family graph and the IBOR teaching case, and links the domain pages to the production chain and the publish mechanism.
-- A curve series' address states its role and its funding basis, and a projection states its index and tenor, so a family's anchor is found by currency and basis.
+- A curve series' address names the curve and nothing about its use; a family's anchor, its funding basis and a projection's index are read from the blueprint, by currency and basis.
 - A blueprint states the funding basis of a funding curve, and a projection names the funding member it discounts off.
 - A party's due curves are built in one read, one in-memory solve in dependency order, and one write, and a member whose funding member failed is deferred and named.
 - A curve is published from a stored candidate through raise, decision and apply, as every other kind is.
@@ -57,7 +57,7 @@ in when history is genuinely needed.
 |------+-------+-------+-----+-------------|
 | [[id:FE36B05B-870C-4F83-A47C-B8BDC2D1B33D][Scaffold story: Build and publish a currency's curve families]] | DONE | 2026-12-01 | 2026-12-01 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:77EB14F3-04A6-4308-8194-CA27214BE1F1][Reconcile the multicurve docs with the target state]] | DONE | 2026-12-01 | 2026-12-01 | Initial task for: Build and publish a currency's curve families |
-| [[id:F651F90B-A994-4BB4-A5B7-1B540BB406C8][Name a curve's role and funding basis in its address]] | STARTED | 2026-12-01 | | The curve series identity gains the role, the funding basis, and for a projection its index and tenor, so a family and its members are readable from the address alone. |
+| [[id:F651F90B-A994-4BB4-A5B7-1B540BB406C8][Name a curve's role and funding basis in its address]] | ABANDONED | 2026-12-01 | 2026-12-09 | The curve series identity gains the role, the funding basis, and for a projection its index and tenor, so a family and its members are readable from the address alone. |
 | [[id:3D93851C-5C8E-48B2-830D-71CEAD9E58BA][Put the funding basis on the curve blueprint]] | DONE | 2026-12-02 | 2026-12-02 | The blueprint states the basis its funding curve discounts for, and a projection keeps naming the funding member it discounts off. |
 | [[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding curve]] | DONE | 2026-12-03 | 2026-12-04 | The bootstrap engine prices a projection curve's instruments with the funding curve already solved, so a projection member is built rather than approximated. |
 | [[id:93FC0174-5704-491F-A323-EEEE7E12BC9D][Build every due curve in one pass]] | DONE | 2026-12-04 | 2026-12-09 | One read of the configs and the observations the batch needs, one in-memory solve in the plan's levels, one write of every candidate. |

@@ -8,7 +8,7 @@
 #+filetags: :read_the_telemetry_logs_by_service_and_time:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-the-telemetry-logs-by-service-and-time
-#+pr:
+#+pr: 5553
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5553][#5553]] | [telemetry] Show the shape of the logs and filter them by service |
 
 * Review
 

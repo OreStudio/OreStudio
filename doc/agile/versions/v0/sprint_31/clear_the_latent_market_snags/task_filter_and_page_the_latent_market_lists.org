@@ -8,7 +8,7 @@
 #+filetags: :clear_the_latent_market_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/filter-and-page-the-latent-market-lists
-#+pr:
+#+pr: 5588
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5588][#5588]] | [web] Filter and page the latent market lists |
 
 * Review
 

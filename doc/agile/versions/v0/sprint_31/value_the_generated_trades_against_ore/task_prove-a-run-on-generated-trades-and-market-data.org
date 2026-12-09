@@ -8,7 +8,7 @@
 #+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prove-a-run-on-generated-trades-and-market-data
-#+pr:
+#+pr: 5582
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-10-25
@@ -88,6 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5582][#5582]] | [agile] Close the run proof and block the story on volatility |
 |    | No PR delivers this task yet. |
 
 * Review

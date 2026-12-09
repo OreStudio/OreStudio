@@ -99,6 +99,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:018E6E3E-006A-433C-A154-4C80209C59E9][Simulate a latent interest rate volatility surface]] | BACKLOG | | | The simulated market holds a latent FX volatility surface and no interest rate one: give interest rates a latent swaption surface, vendor views of it, and quotes on the common tick pipeline. |
 | [[id:4A390169-7028-4A9A-89DE-2DD96DD62D70][Serve compass inside ORE Studio]] | BACKLOG | | | A deployment of ORE Studio runs compass behind the gateway, so a person browses the manual, the knowledge pages, the sprint and the test scenarios in ores.web under ORE's sign-in, and the assistant answers from the documents and the operations together. |
 | [[id:450FDDF5-259D-468D-8D13-0E59437D1604][Read the telemetry logs by service and see their shape]] | BACKLOG | | | The operations screen shows how telemetry entries are distributed over a window and filters them by service, on ores.http, so an administrator can find a spike and narrow to the service that caused it. |
+| [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] | BACKLOG | | | The system party receives all the market data its providers offer, simulated or real, and holds the licence agreements. Each party then reads only what it subscribes to, as through a pass-through provider, so the platform knows what each party uses and can charge it back. Fixings today bypass the subscription model. |
 
 * Achievements
 

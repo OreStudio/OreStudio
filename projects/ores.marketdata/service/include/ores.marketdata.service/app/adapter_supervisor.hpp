@@ -184,13 +184,17 @@ private:
     std::shared_ptr<const snapshot> current() const;
 
     /**
-     * @brief The last date the store holds of each durable id of @p served, for every party
-     * that needs it: where the adapter's history of that id can start.
+     * @brief The last date the system party holds of each durable id of @p demanded: where
+     * the adapter's history of that id can start.
+     *
+     * A fixing is stored under the system party alone, so the demand of any other party holds
+     * nothing to start after. An id no system demand names is left out, and the adapter reads
+     * its window from the start.
      */
     [[nodiscard]] std::vector<messaging::held_id>
     read_held_through(const snapshot& snap,
                       const std::string& adapter_id,
-                      const std::set<served_id>& served) const;
+                      const std::set<served_id>& demanded) const;
 
     /// The routes that name the source of @p adapter_id, across every tenant.
     std::uint32_t routes_for(const std::string& adapter_id) const;

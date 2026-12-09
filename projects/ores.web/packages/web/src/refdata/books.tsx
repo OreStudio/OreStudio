@@ -20,7 +20,8 @@
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { HistoryVersion } from '@ores/wire-protocol/browser';
 import { useParams } from 'react-router';
 import type { Book } from '@ores/wire-protocol/generated/refdata/domain/book';
 import { useHolds } from '../access/holds.js';
@@ -32,6 +33,7 @@ import { productPath } from '../api/products.js';
 import { useEntityChanges } from '../events/useEntityChanges.js';
 import { useLoadState } from '../events/useLoadState.js';
 import { useTranslation } from '../i18n/Provider.js';
+import { useActingPartyId } from '../session/SessionProvider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
 import { PATHS, bookPath, portfolioPath } from '../shell/paths.js';
 import { WorkflowMenu } from '../shell/WorkflowMenu.js';
@@ -48,14 +50,18 @@ import {
     usePartyWords,
     usePortfolioNames,
 } from './bookStructure.js';
+import { BookStructureProposals, ProposalRaised, useMayPropose } from './proposals.js';
 import { ProductSubsetPanel, writeProductSet } from './ProductSetPanel.js';
 import { RecordList, auditColumns, useRecordSource, type ListColumn } from './RecordList.js';
 import { RecordTimeline } from './RecordTimeline.js';
 import {
     ClassifiedValue,
     RecordDetails,
+    RecordDialog,
     RecordGate,
     RecordHeader,
+    RemoveRecordDialog,
+    RevertDialog,
     markStale,
     show,
     useRecord,
@@ -152,16 +158,12 @@ function BookProductTypes({ book }: { readonly book: Book }): ReactNode {
                     change,
                     flipsFlag: change.restrict !== book.restricts_product_types,
                     writeFlag: async () => {
-                        const written = await books.writeBook(
-                            { ...book, restricts_product_types: change.restrict },
-                            book.version,
-                            { reason_code: RECTIFICATION, commentary: '' },
-                        );
-                        if (!written.success) {
-                            throw new Error(
-                                written.message === '' ? written.code : written.message,
-                            );
-                        }
+                        await store.save(BOOKS, {
+                            write: { ...book, restricts_product_types: change.restrict },
+                            version: book.version,
+                            reasonCode: RECTIFICATION,
+                            commentary: '',
+                        });
                     },
                 });
                 markStale(queries, [
@@ -245,9 +247,39 @@ export function useBookColumns(): readonly ListColumn<RecordRow>[] {
     ];
 }
 
+/** What the book's form does not ask and a change to the book must carry. */
+const BOOK_KEEPS = ['id', 'party_id', 'restricts_product_types', 'sandbox_id'] as const;
+
+/** The form of a new book. The book gets its identifier here, and its party is the one the session acts in. */
+function AddBook({ onClose }: { readonly onClose: () => void }): ReactNode {
+    const { t } = useTranslation();
+    const partyId = useActingPartyId();
+    const [id] = useState(() => crypto.randomUUID());
+    return (
+        <RecordDialog
+            title={t('refdata.books.addTitle')}
+            resource={BOOKS}
+            specs={BOOK_FIELDS}
+            row={undefined}
+            given={{ id, party_id: partyId, restricts_product_types: false, sandbox_id: null }}
+            onClose={onClose}
+        />
+    );
+}
+
 /** The books of the party the session acts in, one page at a time. */
 export function BooksPage(): ReactNode {
+    return (
+        <BookStructureProposals>
+            <BooksList />
+        </BookStructureProposals>
+    );
+}
+
+function BooksList(): ReactNode {
     const { t } = useTranslation();
+    const may = useMayPropose(BOOKS);
+    const [adding, setAdding] = useState(false);
     const party = usePartyWords();
     const source = useRecordSource(BOOKS);
     const statuses = useQuery({
@@ -256,35 +288,42 @@ export function BooksPage(): ReactNode {
     });
     const columns = useBookColumns();
     return (
-        <RecordList
-            source={{
-                ...source,
-                filters: [
-                    {
-                        kind: 'choice',
-                        id: 'book_status',
-                        label: t('refdata.books.statusFilter'),
-                        all: t('refdata.books.allStatuses'),
-                        choices: (statuses.data ?? []).map((row) => ({
-                            value: row.code,
-                            label: row.name === '' ? row.code : row.name,
-                        })),
-                    },
-                ],
-            }}
-            title={t('refdata.books.listTitle')}
-            lead={t('refdata.books.listLead', { party })}
-            crumbs={[...useAreaRoot('refdata'), { label: t('refdata.books.listTitle') }]}
-            keyOf={(row) => show(row['id'])}
-            pathOf={(row) => bookPath(show(row['id']))}
-            actions={<WorkflowMenu on="books" />}
-            columns={[
-                ...columns,
-                ...auditColumns<RecordRow>(t, (row, field) =>
-                    field === 'version' ? row.version : row[field],
-                ),
-            ]}
-        />
+        <>
+            <ProposalRaised />
+            <RecordList
+                source={{
+                    ...source,
+                    mayAdd: may.write,
+                    filters: [
+                        {
+                            kind: 'choice',
+                            id: 'book_status',
+                            label: t('refdata.books.statusFilter'),
+                            all: t('refdata.books.allStatuses'),
+                            choices: (statuses.data ?? []).map((row) => ({
+                                value: row.code,
+                                label: row.name === '' ? row.code : row.name,
+                            })),
+                        },
+                    ],
+                }}
+                title={t('refdata.books.listTitle')}
+                lead={t('refdata.books.listLead', { party })}
+                crumbs={[...useAreaRoot('refdata'), { label: t('refdata.books.listTitle') }]}
+                keyOf={(row) => show(row['id'])}
+                pathOf={(row) => bookPath(show(row['id']))}
+                actions={<WorkflowMenu on="books" />}
+                addLabel={t('refdata.books.add')}
+                onAdd={() => setAdding(true)}
+                columns={[
+                    ...columns,
+                    ...auditColumns<RecordRow>(t, (row, field) =>
+                        field === 'version' ? row.version : row[field],
+                    ),
+                ]}
+            />
+            {adding && <AddBook onClose={() => setAdding(false)} />}
+        </>
     );
 }
 
@@ -292,9 +331,11 @@ export function BooksPage(): ReactNode {
 export function BookPage(): ReactNode {
     const { id } = useParams();
     return (
-        <RecordGate resource={BOOKS} recordKey={id ?? ''} listPath={PATHS.books}>
-            {(row) => <BookBody key={show(row['id'])} row={row} />}
-        </RecordGate>
+        <BookStructureProposals>
+            <RecordGate resource={BOOKS} recordKey={id ?? ''} listPath={PATHS.books}>
+                {(row) => <BookBody key={show(row['id'])} row={row} />}
+            </RecordGate>
+        </BookStructureProposals>
     );
 }
 
@@ -347,6 +388,11 @@ function BookBody({ row }: { readonly row: RecordRow }): ReactNode {
     const id = show(row['id']);
     const name = show(row['name']);
     const portfolioId = show(row['parent_portfolio_id']);
+    const may = useMayPropose(BOOKS);
+    const loadedAt = useRecord(BOOKS, id).dataUpdatedAt;
+    const [editing, setEditing] = useState(false);
+    const [removing, setRemoving] = useState(false);
+    const [reverting, setReverting] = useState<HistoryVersion | null>(null);
     const { tab, bar } = useRecordTabs({
         label: name,
         tabs: ['details', 'productTypes', 'history'],
@@ -383,7 +429,10 @@ function BookBody({ row }: { readonly row: RecordRow }): ReactNode {
                 subdued
                 version={row.version}
                 refresh={{ onClick: refresh, load, news }}
+                onEdit={may.write ? () => setEditing(true) : undefined}
+                onDelete={may.remove ? () => setRemoving(true) : undefined}
             />
+            <ProposalRaised />
             {bar}
             {tab === 'details' && (
                 <div className="space-y-6">
@@ -393,7 +442,45 @@ function BookBody({ row }: { readonly row: RecordRow }): ReactNode {
             )}
             {tab === 'productTypes' && <BookProductTypesTab id={id} />}
             {/* The server keys the history of a book by its name, which never changes. */}
-            {tab === 'history' && <RecordTimeline entityType={BOOK_ENTITY} entityId={name} />}
+            {tab === 'history' && (
+                <RecordTimeline
+                    entityType={BOOK_ENTITY}
+                    entityId={name}
+                    {...(may.write ? { onRevert: setReverting } : {})}
+                />
+            )}
+            {editing && (
+                <RecordDialog
+                    title={t('refdata.records.editTitle', { code: name })}
+                    resource={BOOKS}
+                    specs={BOOK_FIELDS}
+                    row={row}
+                    keep={BOOK_KEEPS}
+                    loadedAt={loadedAt}
+                    onClose={() => setEditing(false)}
+                />
+            )}
+            {removing && (
+                <RemoveRecordDialog
+                    resource={BOOKS}
+                    title={t('refdata.records.deleteTitle', { code: name })}
+                    warning={t('refdata.books.removeWarning')}
+                    recordKey={{ id }}
+                    version={row.version}
+                    onClose={() => setRemoving(false)}
+                    onRemoved={() => setRemoving(false)}
+                />
+            )}
+            {reverting !== null && (
+                <RevertDialog
+                    resource={BOOKS}
+                    specs={BOOK_FIELDS}
+                    row={row}
+                    version={reverting}
+                    keep={BOOK_KEEPS}
+                    onClose={() => setReverting(null)}
+                />
+            )}
         </div>
     );
 }

@@ -4428,6 +4428,8 @@ const fr: SourceCatalogue = {
                 lead: 'Le livre est écrit, ou une demande est soumise pour lui.',
                 written: '{name} est maintenant à la version {version}.',
                 raised: 'La modification de {name} attend {parts}. Rien ne change tant que chacun n’a pas approuvé.',
+                raisedPortfolio:
+                    'Le nouveau portefeuille {portfolio} attend {parts}. Le livre {name} n’est pas enregistré : placez-le quand le portefeuille sera approuvé.',
                 openRequest: 'Ouvrir la demande',
                 history: "Voir l'historique",
                 tree: "Retour à l'arbre",
@@ -5077,6 +5079,10 @@ const fr: SourceCatalogue = {
                 hint: 'Le tableau ne liste que les types que {level} autorise, donc un type hors approbation ne peut pas être ajouté ici. Un ensemble plus large est refusé par la base de données et nommé sous ce panneau.',
             },
             listTitle: 'Livres',
+            add: 'Ajouter un livre',
+            addTitle: 'Ajouter un livre',
+            removeWarning:
+                'Le livre est clos et son historique reste. Un livre qui contient des opérations ne peut pas être supprimé.',
             listLead: 'Les livres de {party}. Une opération est enregistrée dans un seul livre.',
             yourParty: 'la partie pour laquelle vous agissez',
             portfolioColumn: 'Portefeuille',
@@ -5087,7 +5093,37 @@ const fr: SourceCatalogue = {
                 'Le livre lit ces valeurs dans son portefeuille et n’en copie aucune. Modifiez-les sur le portefeuille.',
             backToRefdata: 'Retour aux données de référence',
         },
+        proposals: {
+            propose: 'Proposer',
+            note: 'Une modification soumise à approbation devient une demande, et rien ne change tant qu’une autre personne ne l’a pas approuvée. Une modification qui n’en exige aucune est enregistrée aussitôt.',
+            written: 'La modification n’exigeait aucune approbation et est enregistrée.',
+            nothingRaised: 'Le serveur n’a soumis aucune demande et n’a donné aucune raison.',
+            raised: 'Votre proposition est soumise. La fiche change quand la demande est approuvée.',
+            follow: 'Suivre la demande',
+            historyBy: 'Proposé par {proposer}, approuvé par {decider}',
+            historyByRule: 'Proposé par {proposer}, approuvé par règle',
+            historyProposed: 'Proposé par {proposer}',
+            openRequest: 'Ouvrir la demande',
+            reason: {
+                add: {
+                    book: 'Ajouter le livre {name}',
+                    portfolio: 'Ajouter le portefeuille {name}',
+                },
+                change: {
+                    book: 'Modifier le livre {name}',
+                    portfolio: 'Modifier le portefeuille {name}',
+                },
+                remove: {
+                    book: 'Supprimer le livre {name}',
+                    portfolio: 'Supprimer le portefeuille {name}',
+                },
+            },
+        },
         portfolios: {
+            add: 'Ajouter un portefeuille',
+            addTitle: 'Ajouter un portefeuille',
+            removeWarning:
+                'Le portefeuille est clos et son historique reste. Un portefeuille qui contient un livre ou un portefeuille ne peut pas être supprimé : videz-le d’abord.',
             title: 'Portefeuilles',
             lead: 'Les portefeuilles de {party}, dans une liste à plat. L’arbre des portefeuilles montre comment ils se contiennent.',
             noParent: 'Aucun parent',

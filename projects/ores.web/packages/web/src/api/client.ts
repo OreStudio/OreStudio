@@ -48,6 +48,7 @@ import {
     bookRaiseViewSchema,
     type BootstrapStatus,
     bootstrapStatusSchema,
+    type PortfolioLineInput,
     type BusView,
     busViewSchema,
     type CapacityView,
@@ -2640,6 +2641,38 @@ export const api = {
     }): Promise<BookRaise> {
         return bookRaiseViewSchema.parse(
             await request('/api/book-changes', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify(input),
+            }),
+        );
+    },
+
+    /**
+     * Runs the proposed portfolio writes through the real service and writes
+     * nothing. A removal of a portfolio that holds a book or a portfolio is
+     * refused here.
+     */
+    async previewPortfolioChanges(lines: readonly PortfolioLineInput[]): Promise<BookPreview> {
+        return bookPreviewViewSchema.parse(
+            await request('/api/portfolio-changes/preview', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ lines }),
+            }),
+        );
+    },
+
+    /**
+     * Raises one request that holds the proposed portfolio writes. A refusal
+     * comes back as an answer with its reason and no request.
+     */
+    async raisePortfolioChanges(input: {
+        readonly reason: string;
+        readonly lines: readonly PortfolioLineInput[];
+    }): Promise<BookRaise> {
+        return bookRaiseViewSchema.parse(
+            await request('/api/portfolio-changes', {
                 method: 'POST',
                 headers: JSON_HEADERS,
                 body: JSON.stringify(input),

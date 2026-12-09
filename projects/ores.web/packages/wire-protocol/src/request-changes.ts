@@ -373,6 +373,28 @@ export interface BookLineInput {
     readonly sandboxId: string | null;
 }
 
+/**
+ * One portfolio as the maker states it: the columns the person edits, and the
+ * version they read.
+ *
+ * A base version of zero says the portfolio is new.
+ */
+export interface PortfolioLineInput {
+    readonly operation: 'put' | 'delete';
+    readonly entityId: string;
+    readonly baseVersion: number;
+    readonly partyId: string;
+    readonly name: string;
+    readonly description: string;
+    readonly parentPortfolioId: string | null;
+    readonly ownerUnitId: string | null;
+    readonly purposeType: string;
+    readonly aggregationCcy: string;
+    readonly isVirtual: boolean;
+    readonly status: string;
+    readonly sandboxId: string | null;
+}
+
 /** The answer to a preview of book changes. */
 export interface BookPreview {
     readonly lines: readonly (RequestCheck & {

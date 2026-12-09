@@ -34,6 +34,11 @@ export interface Screen {
     readonly list: string;
     /** Whether a person who may write sees Add, Edit and Delete here. */
     readonly writable: boolean;
+    /**
+     * Whether a write here is a proposal another person decides. The dialogs
+     * then say Propose where a direct write says Save (ES-PROPOSE-01).
+     */
+    readonly proposes?: boolean;
 }
 
 type Route = `/${string}`;
@@ -101,11 +106,17 @@ export function recordScreens(): readonly Screen[] {
 /**
  * The record kinds only the C++ server serves. The BFF's table does not name
  * them, so the registry cannot place them, and this table does. A change to a
- * book or a portfolio is a proposal, so neither screen draws a direct write.
+ * book or a portfolio is a proposal, so the dialogs of both say Propose.
  */
 const SERVER_SCREENS: readonly Screen[] = [
-    { key: 'books', shape: 'record', list: '/refdata/books', writable: false },
-    { key: 'portfolios', shape: 'record', list: '/refdata/portfolios', writable: false },
+    { key: 'books', shape: 'record', list: '/refdata/books', writable: true, proposes: true },
+    {
+        key: 'portfolios',
+        shape: 'record',
+        list: '/refdata/portfolios',
+        writable: true,
+        proposes: true,
+    },
 ];
 
 /** The classification lists share one screen, under the exception RS-EXCEPT-01 names. */

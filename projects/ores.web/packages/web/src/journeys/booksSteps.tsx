@@ -819,12 +819,18 @@ function OutcomeStep({
             {state.raised !== undefined ? (
                 <Notice tone="info">
                     <p>
-                        {t('journey.books.outcome.raised', {
-                            name: state.fields.name,
-                            parts: state.raised.partCodes
-                                .map((code) => partLabel(t, code))
-                                .join(', '),
-                        })}
+                        {t(
+                            state.raised.forPortfolio === undefined
+                                ? 'journey.books.outcome.raised'
+                                : 'journey.books.outcome.raisedPortfolio',
+                            {
+                                portfolio: state.raised.forPortfolio ?? '',
+                                name: state.fields.name,
+                                parts: state.raised.partCodes
+                                    .map((code) => partLabel(t, code))
+                                    .join(', '),
+                            },
+                        )}
                     </p>
                     <div className="mt-2">
                         <LinkButton to={`/requests/${encodeURIComponent(state.raised.requestId)}`}>
@@ -924,6 +930,31 @@ export function bookSteps(input: BookStepsInput): readonly JourneyStep<ReactNode
         state.clearRefusal();
         wrote.length = 0;
         if (plan.portfolio !== undefined) {
+            // A new portfolio that the policy guards is a request, and the book
+            // waits on it: a book cannot sit under a portfolio that is not there.
+            const asked = await server.raisePortfolio(
+                plan.portfolio,
+                state.commentary.trim() !== ''
+                    ? state.commentary.trim()
+                    : t('refdata.proposals.reason.add.portfolio', { name: plan.portfolio.name }),
+            );
+            if (asked.requestId !== null) {
+                state.recordRaised({
+                    requestId: asked.requestId,
+                    partCodes: asked.partCodes,
+                    forPortfolio: plan.portfolio.name,
+                });
+                return;
+            }
+            if (asked.refusalMessage !== '') {
+                fail('refdata.v1.ops.raise_portfolio_changes', 'portfolio', {
+                    success: false,
+                    code: asked.refusalCode,
+                    message: asked.refusalMessage,
+                    fields: [],
+                    row: undefined,
+                });
+            }
             const made = await server.writePortfolio(plan.portfolio, null, plan.intent);
             if (!made.success) {
                 fail('refdata.v1.portfolios.put', 'portfolio', made);

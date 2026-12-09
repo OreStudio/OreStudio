@@ -4384,6 +4384,8 @@ export const en: SourceCatalogue = {
                 lead: 'The book is written, or a request is raised for it.',
                 written: '{name} is now at version {version}.',
                 raised: 'The change to {name} is waiting for {parts}. Nothing changes until each of them approves.',
+                raisedPortfolio:
+                    'The new portfolio {portfolio} is waiting for {parts}. The book {name} is not written: place it when the portfolio is approved.',
                 openRequest: 'Open the request',
                 history: 'See the history',
                 tree: 'Back to the tree',
@@ -5021,6 +5023,10 @@ export const en: SourceCatalogue = {
                 hint: 'The table lists only the types {level} permits, so a type outside the approval cannot be added here. A wider set is refused by the database and named under this panel.',
             },
             listTitle: 'Books',
+            add: 'Add book',
+            addTitle: 'Add a book',
+            removeWarning:
+                'The book closes and its history stays. A book that holds trades cannot be removed.',
             listLead: 'The books of {party}. A trade is recorded against one book.',
             yourParty: 'the party you act in',
             portfolioColumn: 'Portfolio',
@@ -5031,7 +5037,34 @@ export const en: SourceCatalogue = {
                 'The book reads these from its portfolio and copies none of them. Change them on the portfolio.',
             backToRefdata: 'Back to reference data',
         },
+        proposals: {
+            propose: 'Propose',
+            note: 'A change that needs approval is raised as a request, and nothing changes until another person approves it. A change that needs none is written at once.',
+            written: 'The change needed no approval and is written.',
+            nothingRaised: 'The server raised no request and gave no reason.',
+            raised: 'Your proposal is raised. The record changes when the request is approved.',
+            follow: 'Follow the request',
+            historyBy: 'Proposed by {proposer}, approved by {decider}',
+            historyByRule: 'Proposed by {proposer}, approved by rule',
+            historyProposed: 'Proposed by {proposer}',
+            openRequest: 'Open the request',
+            reason: {
+                add: { book: 'Add the book {name}', portfolio: 'Add the portfolio {name}' },
+                change: {
+                    book: 'Change the book {name}',
+                    portfolio: 'Change the portfolio {name}',
+                },
+                remove: {
+                    book: 'Remove the book {name}',
+                    portfolio: 'Remove the portfolio {name}',
+                },
+            },
+        },
         portfolios: {
+            add: 'Add portfolio',
+            addTitle: 'Add a portfolio',
+            removeWarning:
+                'The portfolio closes and its history stays. A portfolio that holds a book or a portfolio cannot be removed: empty it first.',
             title: 'Portfolios',
             lead: 'The portfolios of {party}, in one flat list. The portfolio tree shows how they hold each other.',
             noParent: 'No parent',

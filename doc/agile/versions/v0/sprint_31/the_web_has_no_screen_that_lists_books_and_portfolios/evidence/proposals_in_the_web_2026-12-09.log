@@ -1,0 +1,25 @@
+PASS | the page of a book reads Editable for a person who may propose | 
+PASS | ES-PROPOSE-01: the Edit dialog says nothing changes until another person approves | ble Yes No A change that needs approval is raised as a request, and nothing changes until another person approves it. A change that needs none is written at once. Why Non-material update (Touch) Commentary Can
+PASS | ES-PROPOSE-01: the control says Propose and not Save | 
+PASS | a change of the description alone needs no request and is written at once | 
+PASS | the description is the one written | 
+PASS | ES-PROPOSE-02: a change of the status raises a request and the page says so | 
+PASS | the book stands as it was while the request waits | Active
+PASS | ES-PROPOSE-02: the proposer opens the request and it names the book | Home › Requests › Asks for Book change Asks for Book change Waiting, asked Dec 9, 2026, 1:56 AM. The request Request 01a25883-ca27-706b-82cc-b0f6085cc337 You Waiting Expires Dec 23, 2026, 1:56 AM. Why they need it Change th
+PASS | ES-PROPOSE-03: the decider sees the request in the web, with who proposed it and what changes | Home › Requests › Asks for Book change Asks for Book change Waiting, asked Dec 9, 2026, 1:56 AM. The request Request 01a25883-ca27-706b-82cc-b0f6085cc337 Tenant Admin (tenant_admin) Waiting Expires
+PASS | ES-PROPOSE-03: the request shows the value the change would set | 
+PASS | the proposer cannot approve their own request | status 409 {"code":"conflict","message":"You asked for this request, so someone else decides it."}
+PASS | the second person approves the request | status 204 
+PASS | the book changes once the request is approved | Frozen
+PASS | ES-PROPOSE-05: the history of the book names the proposer and the decider | Proposed by tenant_admin, approved by leanne.
+PASS | ES-PROPOSE-05: the history leads to the request | 
+PASS | the status is proposed back to Active and approved | 
+PASS | the book is Active again | 
+PASS | Add portfolio raises a request | y Derivatives London Portfolio Risk GBP Active Credit Trading London Portfolio Trading Book Risk GBP Active PF2 Risk Active Scandies Portfolio FX Rates London Portfolio Risk EUR Active 1–15 of 29 First Previous Next Last Page size 15 25 50 100 200 500 Load all
+PASS | the second person approves the new portfolio | 
+PASS | the portfolio is there once the request is approved | 1 row(s)
+PASS | the Delete dialog says what cannot be removed | 
+PASS | Delete raises a request and the second person approves it | 
+PASS | the portfolio is gone once the removal is approved | 0 row(s)
+PASS | a portfolio that holds books is refused in the dialog, and nothing is raised | o FIGI) Expert judgment when market prices unavailable Mandatory compliance adjustment Exceptional (requires audit note) Commentary The portfolio holds books. Move or remove them first. Cancel Propose
+ALL PASS

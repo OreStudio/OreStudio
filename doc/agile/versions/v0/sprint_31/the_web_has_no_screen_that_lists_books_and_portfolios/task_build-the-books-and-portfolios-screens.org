@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :the_web_has_no_screen_that_lists_books_and_portfolios:sprint_31:v0:
 #+owner: marco
-#+branch: feature/web-screens-for-books-and-portfolios
+#+branch: feature/web-proposals-for-books-and-portfolios
 #+pr: 5556
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A person opens the list of books and portfolios from Reference data, opens a boo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -161,6 +161,9 @@ task and name that file in the Command column.
 | Slice 3: harness, shared list and record specs for books and portfolios | 33 pass, 16 skipped (the Edit dialog and the ORE document checks, which a read-only kind does not have) | =npx playwright test tests/list.spec.ts tests/record.spec.ts -g "record (books\vert{}portfolios)"= in =packages/harness=, on the running environment | the same commit |
 | Slice 3: harness, cards, menu, filter, tabs and tree | 15 of 15 pass | =npx playwright test tests/books-and-portfolios.spec.ts= | the same commit |
 | Slice 3: lines of the tree on the running environment | 29 portfolios and 24 books, 53 lines | the Portfolio tree screen, signed in as the tenant administrator of ACME Corporation UK plc | the same commit |
+| Slice 4: two people drive the web | 24 of 24 pass | =node evidence/proposals_in_the_web.mjs <repo>=, maker the tenant administrator, decider leanne.shaw; output in =evidence/proposals_in_the_web_2026-12-09.log= | the commit of slice 4 |
+| Slice 4: web unit tests | 260 files, all pass; 16 new for the proposal store and the history, 2 new for the walk | =npx vitest run= in =packages/web= | the same commit |
+| Slice 4: harness for books and portfolios | 61 pass, 4 skipped, 2 fail on RS-LIST-03, which fails on the currencies list too | =npx playwright test tests/books-and-portfolios.spec.ts tests/list.spec.ts tests/record.spec.ts -g ...= in =packages/harness= | the same commit |
 
 * Notes
 
@@ -396,6 +399,48 @@ Not in this slice:
 - =time-owner.test.ts= fails on main in the assistant and the latent market
   files. This branch touches neither.
 
-** Slice 4: not started
+** Slice 4, the web writes as proposals
 
-The web's writes as proposals.
+Add, Edit, Delete and Revert on a book and on a portfolio go through the
+shared record dialogs. The dialogs say Propose and say that nothing changes
+until another person approves (ES-PROPOSE-01).
+
+- /The record store states that it proposes./ =RecordStore= has a =proposes=
+  flag. =refdata/proposals.tsx= holds the store of the book and portfolio
+  screens. A write to either kind raises one request with one line. The three
+  shared dialogs read the flag, so another kind gets the same words with no
+  new dialog.
+- /The policy decides, not the screen./ A change to a column the policy does
+  not guard needs no request. The server says so, and the store then writes
+  direct. A change of the description alone is such a change. A removal is
+  never written direct.
+- /The page says what became of the change./ It names the request with a link
+  to it (ES-PROPOSE-02), or says that the change needed no approval and is
+  written.
+- /The history names the proposer and the decider/ (ES-PROPOSE-05). The apply
+  writes the row under the service account and names the request in the
+  commentary. The shared timeline reads that request and says who proposed
+  and who approved, with a link to the request. A request that a rule closed
+  reads "approved by rule". The same holds for every kind that applies a
+  request, the counterparties included.
+- /The walk./ A new portfolio in "Shape the book structure" is now a request.
+  The walk stops there and says that the book is not written until the
+  portfolio is approved.
+- /Product types./ The flag of a book goes through the same store.
+- /The harness./ A screen can state that its writes are proposals. The Edit
+  dialog checks then expect Propose.
+
+Known limits:
+
+- The Product types tab writes the rows of the set at once and proposes the
+  flag. Until the flag is approved the two do not agree.
+- Revert was not driven on the running environment. It uses the same store
+  and the same dialog as Edit.
+- The status of a portfolio is free text in the form, because no
+  classification list holds its values.
+- A person who may not open a request reads the link in the history and no
+  names.
+- The harness check RS-LIST-03 fails on every writable record list, the
+  currencies included: the shared list draws Add before Refresh. This branch
+  does not change that order.
+- =time-owner.test.ts= fails on main in files this branch does not touch.

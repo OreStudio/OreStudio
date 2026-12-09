@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :refdata:calendars:ore:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/check-the-quantext-calendars-names-resolve-to
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Each of the 13 names that ORE constructs from a QuantExt class resolves to a pla
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Nothing. |
+| Waiting on   | Review.                                |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,18 @@ Each of the 13 names that ORE constructs from a QuantExt class resolves to a pla
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The check is a script, so that it runs again when ORE or the calendar seed
+moves, and so that the resolution of the names depends on its answer.
+
+1. =projects/ores.sql/utility/compare_quantext_calendars.py= states the
+   holiday rules of each QuantExt class as its source file has them, and
+   compares the holidays they give with the days the platform seeds for the
+   calendar of the same code, over the years the seed covers.
+2. =extract_calendar_names.py= asks the comparison before it lets a name of a
+   QuantExt class resolve. A class whose holidays differ, or that the
+   comparison has no rules for, does not resolve, and the entry records why.
+3. The derived files follow: =calendar_name_resolutions.json= and the
+   =calendar_expression= column of the seed of the calendar names.
 
 * Measurements
 
@@ -57,9 +66,42 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Austria, 2020 to 2060 | 426 holidays on weekdays in both; no difference | =python3 projects/ores.sql/utility/compare_quantext_calendars.py= | Engine =a092efc5b=; the seed of this branch |
+| Switzerland, 2020 to 2060 | 337 in both; no difference | The same | The same |
+| France, 2020 to 2060 | 425 in QuantExt, 334 in the platform; 145 only in QuantExt, 54 only in the platform | The same | The same |
+| Names after the change | 471 names, 243 resolved; 11 from a QuantExt class; 2 refused because the QuantExt calendar differs | =python3 projects/ores.sql/utility/extract_calendar_names.py= | The same |
+| Uses of =FR= or =FRF= as a calendar in the ORE samples | 0 | =grep= of the =Calendar=, =FixingCalendar= and =PaymentCalendar= elements under =external/ore= | The same |
 
 * Notes
+
+The 13 names, by the class ORE constructs them from
+(=OREData/ored/utilities/calendarparser.cpp=):
+
+| QuantExt class | Names | Platform calendar | Holidays |
+|----------------+-------+-------------------+----------|
+| =Austria= | =AT=, =ATS=, =AUT=, =Austria= | =Austria= | Equal |
+| =Switzerland=, settlement | =CH=, =CHE=, =CHF=, =CHZU=, =Switzerland=, =ZUB= | =Switzerland= | Equal |
+| =France= | =FR=, =FRF= | =France= | Differ |
+| =NewZealand= | =New Zealand= | =NewZealand= | One class |
+
+- /New Zealand./ QuantExt declares no class of that name.
+  =QuantExt::NewZealand()= reaches QuantLib's class through the namespace, so
+  the pair is one calendar and there is nothing to compare.
+- /Austria./ QuantLib starts the national day in 1967 and holds a holiday of
+  12 November for 1919 to 1934; QuantExt has neither condition. The seed
+  starts in 2020, where the two are equal.
+- /France./ QuantExt closes on Good Friday, on Ascension Thursday and Whit
+  Monday counted from Easter Monday, and on 26 December. The platform
+  calendar, which is the French settlement calendar of the QuantLib that ORE
+  ships, closes on none of those and closes on 10 May and 21 May of every
+  year. =FR= and =FRF= therefore resolve to no calendar, and a schedule that
+  names one is refused with that reason. The capture
+  [[id:A93E125E-32A5-4799-8019-4EADBB302C03][Define the QuantExt France calendar]] holds the work to serve them.
+- /A fourteenth name./ =XSWX= is constructed from the SIX market of
+  =QuantExt::Switzerland=. It did not resolve before this task, because the
+  platform defines no such calendar, and it still does not.
+- /Not verified./ The comparison reads the rules of QuantExt from its source
+  and does not run ORE. The changed seed was not loaded into a database.
 
 * Test Scenarios
 
@@ -85,3 +127,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The 13 names are listed with their class and their platform calendar. A
+script compares each pair over 2020 to 2060 and the resolution of the names
+depends on it. Austria and Switzerland are equal and New Zealand is one class.
+France differs, so =FR= and =FRF= resolve to no calendar.

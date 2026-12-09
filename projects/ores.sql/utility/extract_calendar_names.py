@@ -40,7 +40,9 @@ script cannot read.
 
 ORE constructs some calendars from QuantExt and not from QuantLib. The platform
 defines one calendar under each code, so such a name resolves to the code when
-the platform defines it, and the entry records the QuantExt class it came from.
+the platform defines it and compare_quantext_calendars.py finds the holidays of
+the two equal. The entry then records the QuantExt class it came from. A name
+whose QuantExt calendar differs does not resolve, and records why.
 
 The result, calendar_name_resolutions.json beside this file, is derived, and so
 is the calendar_expression column of the seed of the calendar names, which this
@@ -59,6 +61,8 @@ import json
 import os
 import re
 import sys
+
+import compare_quantext_calendars
 
 DEFAULT_ORE = os.environ.get("ORES_ORE_ENGINE", "/home/marco/Vault/Development/ORE/Engine")
 PARSER = "OREData/ored/utilities/calendarparser.cpp"
@@ -174,7 +178,12 @@ class Resolver:
         code = self.code_of(cls, market)
         if code is None:
             return None, None, "the platform defines no such calendar"
-        return code, (cls if namespace == "QuantExt::" else None), None
+        if namespace != "QuantExt::":
+            return code, None, None
+        differs = compare_quantext_calendars.difference(cls)
+        if differs:
+            return None, None, differs
+        return code, cls, None
 
 
 def render_seed(entries):

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: A93E125E-32A5-4799-8019-4EADBB302C03
+:END:
+#+title: Define the QuantExt France calendar
+#+description: ORE constructs the calendar names FR and FRF from QuantExt::France. Its holidays differ from the platform calendar France, which follows QuantLib's French settlement calendar: over 2020 to 2060 QuantExt closes on Good Friday, on Ascension Thursday and Whit Monday counted from Easter, and on 26 December, and the platform closes on 10 May and 21 May of every year. projects/ores.sql/utility/compare_quantext_calendars.py prints the comparison. The two names therefore resolve to no calendar, and a schedule that names one is refused. To serve them, the platform must define a calendar with the QuantExt rules: a calendar code, its days in the calendar exceptions seed, which projects/ores.ore/scripts/quantlib_calendars/generate.sh writes from QuantLib alone today, and the two names resolved to it. No ORE sample in this tree names FR or FRF.
+#+type: capture
+#+level: cross
+#+filetags: :refdata:calendars:schedule:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

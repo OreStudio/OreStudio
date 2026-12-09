@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/count-the-statements-of-a-curve-sweep
-#+pr: 5446
+#+pr: 5569
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-01
@@ -266,6 +266,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5569][#5569]] | [marketdata] Assert that a curve batch's statement count does not grow |
 | [[https://github.com/OreStudio/OreStudio/pull/5446][#5446]] | [agile] Address the review of the blame repoint |
 | [[https://github.com/OreStudio/OreStudio/pull/5445][#5445]] | [agile] Repoint the tick scheduler blame at its owner |
 | [[https://github.com/OreStudio/OreStudio/pull/5440][#5440]] | [agile] Answer the tick scheduler blame |

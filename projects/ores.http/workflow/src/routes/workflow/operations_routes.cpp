@@ -406,6 +406,59 @@ std::string roster_row_json(const telemetry_messaging::service_roster_slot& slot
 }
 
 /// One telemetry log entry, in the shape the logs screen reads.
+std::string service_grant_json(const telemetry_messaging::service_grant& grant) {
+    return "{\"grant_kind\":" + json::write(grant.grant_kind) +
+           ",\"prefix\":" + json::write(grant.prefix) +
+           ",\"comment\":" + json::write(grant.comment) + "}";
+}
+
+std::string service_secret_ref_json(const telemetry_messaging::service_secret_ref& ref) {
+    return "{\"ref_kind\":" + json::write(ref.ref_kind) + ",\"name\":" + json::write(ref.name) +
+           "}";
+}
+
+std::string service_db_access_json(const telemetry_messaging::service_db_access& access) {
+    return "{\"psql_var\":" + json::write(access.psql_var) +
+           ",\"env_key\":" + json::write(access.env_key) +
+           ",\"iam_role\":" + json::write(access.iam_role) +
+           ",\"account_var\":" + json::write(access.account_var) + "}";
+}
+
+std::string
+service_details_json(const std::optional<telemetry_messaging::service_details>& service) {
+    if (!service)
+        return "null";
+    std::vector<std::string> dependencies;
+    dependencies.reserve(service->dependencies.size());
+    for (const auto& dependency : service->dependencies)
+        dependencies.push_back(json::write(dependency));
+    std::vector<std::string> grants;
+    grants.reserve(service->grants.size());
+    for (const auto& grant : service->grants)
+        grants.push_back(service_grant_json(grant));
+    std::vector<std::string> secret_refs;
+    secret_refs.reserve(service->secret_refs.size());
+    for (const auto& ref : service->secret_refs)
+        secret_refs.push_back(service_secret_ref_json(ref));
+
+    return "{\"service_name\":" + json::write(service->service_name) +
+           ",\"display_name\":" + json::write(service->display_name) +
+           ",\"description\":" + json::write(service->description) +
+           ",\"summary\":" + json::write(service->summary) +
+           ",\"email\":" + json::write(service->email) +
+           ",\"replicas\":" + std::to_string(service->replicas) +
+           ",\"enabled\":" + (service->enabled ? "true" : "false") +
+           ",\"runtime\":" + json::write(service->runtime) +
+           ",\"entry_point\":" + json::write(service->entry_point) +
+           ",\"service_account\":" + json::write(service->service_account) +
+           ",\"vault_consumer\":" + json::write(service->vault_consumer) +
+           ",\"password_secret\":" + json::write(service->password_secret) +
+           ",\"dependencies\":" + rr::array_of(dependencies) +
+           ",\"grants\":" + rr::array_of(grants) + ",\"db_access\":" +
+           (service->db_access ? service_db_access_json(*service->db_access) : "null") +
+           ",\"secret_refs\":" + rr::array_of(secret_refs) + "}";
+}
+
 std::string log_entry_json(const telemetry_messaging::telemetry_log_entry& entry) {
     return "{\"id\":" + json::write(entry.id) + ",\"timestamp\":" + json::write(entry.timestamp) +
            ",\"source\":" + json::write(std::string(telemetry_domain::to_string(entry.source))) +
@@ -487,6 +540,36 @@ void operations_routes::register_routes(
                     for (const auto& slot : reply.slots)
                         rows.push_back(roster_row_json(slot, now));
                     return http_response::json("{\"rows\":" + rr::array_of(rows) + "}");
+                });
+            }));
+
+    add(router->get("/api/operations/services/details")
+            .catalogue("web_get_operations_services_details", "operations", "services", false)
+            .summary("One catalogue entry, with the rows the registry states for it")
+            .description("The catalogue is installation data, so the read names a service rather "
+                         "than a tenant. The reply carries the entry's own details and the rows "
+                         "the registry states for it: its dependencies, the prefixes its role may "
+                         "reach, its database access and the secret references it reads. A name "
+                         "with no catalogue row answers with no service, which the screen reads as "
+                         "an unknown service rather than a failed read. The reach of the read is "
+                         "the telemetry service's judgement, so the route does not guess at who "
+                         "may read the catalogue.")
+            .query_param("service", "string", "", true, "The service name the registry states")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<telemetry_messaging::get_service_details_request>([&] {
+                    rr::refuse_unknown_params(req, {"service"});
+                    const auto name = req.get_query_param("service");
+                    if (name.empty())
+                        rr::invalid("The catalogue read names the service it reads.");
+                    telemetry_messaging::get_service_details_request msg;
+                    msg.service_name = name;
+                    const auto reply = forwarding::forward(req, session, msg);
+                    require_answered(reply.success,
+                                     reply.message,
+                                     "The telemetry service refused the catalogue read.");
+                    return http_response::json(
+                        "{\"read_at\":" + json::write(std::chrono::system_clock::now()) +
+                        ",\"service\":" + service_details_json(reply.service) + "}");
                 });
             }));
 

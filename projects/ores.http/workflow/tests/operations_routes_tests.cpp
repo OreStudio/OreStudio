@@ -45,6 +45,7 @@ namespace {
 const std::string services_pattern = "/api/operations/services";
 const std::string logs_pattern = "/api/operations/logs";
 const std::string histogram_pattern = "/api/operations/logs/histogram";
+const std::string details_pattern = "/api/operations/services/details";
 const std::string bus_pattern = "/api/operations/bus";
 
 const std::string logs_refused =
@@ -196,6 +197,30 @@ TEST_CASE("a_histogram_reaches_the_service", "[workflow_operations]") {
         CHECK(answer_at<workflow_routes>(
                   http_method::get, histogram_pattern, logs_at(query), histogram_pattern)
                   .status == http_status::bad_gateway);
+}
+
+TEST_CASE("the_details_read_names_a_service_or_it_is_refused", "[workflow_operations]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the service a details read names";
+
+    const std::vector<std::vector<std::pair<std::string, std::string>>> queries = {
+        {}, {{"service", ""}}, {{"range", "15m"}}};
+    for (const auto& query : queries) {
+        const auto refused = answer_at<workflow_routes>(
+            http_method::get, details_pattern, logs_at(query), details_pattern);
+        CHECK(refused.status == http_status::bad_request);
+    }
+}
+
+TEST_CASE("a_details_read_reaches_the_service", "[workflow_operations]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing a details read with no service behind it";
+
+    const auto answered = answer_at<workflow_routes>(http_method::get,
+                                                     details_pattern,
+                                                     logs_at({{"service", "ores.iam.service"}}),
+                                                     details_pattern);
+    CHECK(answered.status == http_status::bad_gateway);
 }
 
 TEST_CASE("the_bus_names_a_range_or_it_is_refused", "[workflow_operations]") {

@@ -102,9 +102,14 @@ feed_ingest_loop::feed_ingest_loop(ores::nats::service::client& nats,
     , fixings_(std::make_unique<fixing_ingest>(ctx_, [this](const std::string& source) {
         std::lock_guard lock(mu_);
         const auto found = consumers_by_source_->by_source.find(source);
-        return found == consumers_by_source_->by_source.end() ?
-                   std::vector<consumer>{} :
-                   fixing_owners(found->second.consumers);
+        if (found == consumers_by_source_->by_source.end())
+            return std::vector<consumer>{};
+        auto owners = fixing_owners(found->second.consumers);
+        if (owners.empty() && !found->second.consumers.empty() &&
+            ownerless_fixing_sources_.insert(source).second)
+            ORES_LOG_SEV(lg(), warn) << "Fixings of '" << source << "' are not stored: a party "
+                                     << "routes the source and the system party does not.";
+        return owners;
     })) {}
 
 feed_ingest_loop::~feed_ingest_loop() {

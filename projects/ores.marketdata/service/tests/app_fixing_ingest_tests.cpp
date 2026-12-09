@@ -75,6 +75,7 @@ TEST_CASE("a_fixing_adds_a_missing_date_or_a_new_value_and_nothing_else", "[app]
 TEST_CASE("a_fixing_is_stored_for_the_system_party_alone", "[app][fixing_ingest]") {
     boost::uuids::random_generator uuid;
     consumer system_party;
+    system_party.tenant_id = ores::utility::uuid::tenant_id::system();
     system_party.party_id = uuid();
     consumer party;
     party.tenant_id = ores::utility::uuid::tenant_id::from_uuid(uuid()).value();

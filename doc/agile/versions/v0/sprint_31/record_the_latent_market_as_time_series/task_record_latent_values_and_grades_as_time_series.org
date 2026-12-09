@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 896C0264-3ACC-454B-A8BA-8107A248D1AC
+:END:
+#+title: Task: Record latent values and grades as time series
+#+description: Model the latent values and grades as codegen timeseries entities, declare them in the retained store catalogue at six hours, and write every sample and grading.
+#+type: task
+#+level: s1
+#+filetags: :sql:synthetic:record_the_latent_market_as_time_series:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:BC2D795D-73A0-4E66-A242-96473B59FBCA][Record the latent market as time series]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every latent sample's values and every grading's results are rows of two time series tables that housekeeping bounds.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:BC2D795D-73A0-4E66-A242-96473B59FBCA][Record the latent market as time series]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- Both tables are generated from timeseries entity models and declared in the retained store catalogue with a period of six hours.
+- A sweep drops their chunks past the period and records the run.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

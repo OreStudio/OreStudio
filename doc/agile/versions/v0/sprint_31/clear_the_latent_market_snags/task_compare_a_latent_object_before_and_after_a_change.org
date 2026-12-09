@@ -26,7 +26,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | ABANDONED                            |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -83,3 +83,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+Abandoned on 2026-12-09, unmerged as PR #5590. A latent object that stops behaving does so with no change of its settings, so the comparison across a change does not answer the question a person troubleshooting it asks, and the JSON store it read broke the rule that what evolves over time is a time series. [[id:BC2D795D-73A0-4E66-A242-96473B59FBCA][Record the latent market as time series]] replaces it with a trace of the last hour read from time series.

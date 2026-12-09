@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID: BC2D795D-73A0-4E66-A242-96473B59FBCA
+:END:
+#+title: Story: Record the latent market as time series
+#+description: Record every latent value and every grade as narrow time series that the health screen and the history both read and housekeeping bounds, in place of the JSON store and the watch's memory.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:synthetic:latent:timeseries:housekeeping:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person troubleshooting a latent object that stopped behaving opens it and sees its last hour: its grade over time, how each point moved, and the object at the last good sample against the first bad one. The values and grades are time series tables that the health screen and the history both read, that survive a restart, and that housekeeping keeps for six hours.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+- The architecture states the latent values and the latent grades as time series, modelled as codegen timeseries entities, declared in the retained store catalogue with a period of six hours.
+- The synthetic service writes every latent sample's values and every grading's results to those tables, with no JSON.
+- The health screen and the history read the tables; the watch keeps no record in memory, and a restart loses nothing.
+- The JSON store, its recorder and the before-and-after read are removed.
+- The page of a latent object traces its last hour: the grade over time, the movement of each point, and the last good sample against the first bad one.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:6ABF7364-B60A-473B-8D28-C95F3AA8A672][State the latent market as time series]] | BACKLOG | | | Rewrite the architecture of the latent market: values and grades as narrow time series, read by health and history, bounded by housekeeping. |
+| [[id:896C0264-3ACC-454B-A8BA-8107A248D1AC][Record latent values and grades as time series]] | BACKLOG | | | Model the latent values and grades as codegen timeseries entities, declare them in the retained store catalogue at six hours, and write every sample and grading. |
+| [[id:C4319BAD-2131-4044-BBEE-1D3AF01D0E55][Read latent health and history from the time series]] | BACKLOG | | | Move the health read off the watch's memory onto the grade table, and remove the JSON store, its recorder and the before-and-after read. |
+| [[id:13CB42DF-DC43-4F04-A88C-F24BD218EC84][Trace a latent object over the last hour]] | BACKLOG | | | On a latent object's page, draw its grade over the last hour, the movement of each point, and the last good sample against the first bad one. |
+
+* Decisions
+
+- *What evolves over time is a time series.* The latent values and the latent grades change with every sample, so each is a narrow time series table, modelled with the codegen =timeseries= shape, as the ticks are; nothing is recorded as JSON. Signed off on 2026-12-09.
+- *One store for every reader.* The health screen and the history read the same tables; the watch grades in memory but keeps no record there. Signed off on 2026-12-09.
+- *Every grading is written.* A grade row is written each time an object is graded, not only on a change; the volume can be trimmed later. Signed off on 2026-12-09.
+- *Six hours.* Both tables are telemetry, declared in the retained store catalogue with a period of six hours, which the housekeeping sweep applies. Signed off on 2026-12-09.
+- *No exception without sign-off.* A design that seems to need a departure from the architecture stops for sign-off before it is built.
+
+* Out of scope
+
+-

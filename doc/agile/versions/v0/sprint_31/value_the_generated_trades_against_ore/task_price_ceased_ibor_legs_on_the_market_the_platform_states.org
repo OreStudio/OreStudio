@@ -1,0 +1,147 @@
+:PROPERTIES:
+:ID: 26E493E0-D599-4232-AB0F-0ABDFE4A5797
+:END:
+#+title: Task: Price ceased IBOR legs on the market the platform states
+#+description: ORE replaces a LIBOR coupon after its cessation date with a compounded overnight rate, so a generated LIBOR trade needs SONIA, SOFR, TONA or SARON fixings and curves the run never gathers.
+#+type: task
+#+level: s1
+#+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
+#+owner: marco
+#+branch: feature/value-the-generated-trades-against-ore
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A generated trade on a ceased IBOR prices on the curves and fixings the platform publishes for that IBOR, and no run fails for an overnight fixing or curve that its trades do not name.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- No Swap or CrossCurrencySwap in an Acme run fails with a missing GBP-SONIAON, USD-SOFRON, JPY-TONARON or CHF-SARONON fixing.
+- No GBP-LIBOR or CHF-LIBOR index curve fails to build for a missing overnight index.
+- The run's market readiness and the run agree: a run that readiness calls complete fails for no fixing.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Swaps failing on an overnight fixing | 55 | =evidence/inv14.sql= over report error events of 2026-12-09 | 298db841cf |
+| CrossCurrencySwaps failing on an overnight fixing | 35 | =evidence/inv14.sql= | 298db841cf |
+| CrossCurrencySwaps failing on a LIBOR fallback curve | 16 | =evidence/inv16.sql= | 298db841cf |
+| Overnight series in the run fixings file | 0 of 18 series | awk over job =320a4f49= (=run/wrappers/node_4/jobs/320a4f49-1858-4dbc-a5f2-74ccb10edc52/Input=) | 298db841cf |
+
+* Notes
+
+** What fails
+
+The Acme runs of 2026-12-09 lose 106 interest rate trades to one cause. 55
+Swaps miss an overnight fixing (USD-SOFRON 30, GBP-SONIAON 25). 35
+CrossCurrencySwaps miss one (USD-SOFRON 13, JPY-TONARON 11, GBP-SONIAON 7,
+CHF-SARONON 4). 16 more CrossCurrencySwaps lose a LIBOR index curve, with
+"Failed to build ibor fallback index 'CHF-LIBOR-3M', did not find rfr index
+'CHF-SARON'". The counts are distinct trades over the report error events
+(=evidence/inv14.sql=).
+
+** Why
+
+No generated trade names an overnight index. Swap =0220d6c8= of ACCOUK has a
+fixed leg and a floating leg on
+=oresmd://ir/GBP?type=fixing&index=ibor&name=LIBOR&tenor=12M=, and its error is
+"missing GBP-SONIAON fixing for fixing date September 7th, 2026".
+
+The run's =ore.xml= names no =iborFallbackConfig= (job =320a4f49= (=run/wrappers/node_4/jobs/320a4f49-1858-4dbc-a5f2-74ccb10edc52/Input=)), so ORE applies its
+built-in fallback configuration. That configuration replaces each LIBOR fixing
+after the index's cessation date with the compounded overnight rate plus the
+ISDA spread adjustment, as the ISDA 2020 IBOR Fallbacks Protocol states. A
+coupon that fixes after cessation then needs the overnight index's fixings, and
+the LIBOR index curve is built as a fallback curve that needs the overnight
+index in today's market.
+
+The run gathers neither:
+
+- The requirements of a run are the addresses its trades' columns hold
+  (=ores_trading_market_references_fn=). A LIBOR leg holds the LIBOR address
+  only, so the run's =fixings.txt= holds 18 IBOR series and no overnight
+  series. The system tenant holds them: SONIA 2,523 fixings to 2026-12-07,
+  SOFR 2,169 to 2026-12-08, TONA 2,438 to 2026-12-07, SARON 520 to 2026-12-09.
+- =name_forwarding_curves= (=forwarding_curves.cpp=) adds a party's published
+  curve only for an index the portfolio names. The run's =market.txt= holds
+  =DISCOUNT/RATE/GBP/GBP-SONIA= and =DISCOUNT/RATE/CHF/CHF-SARON=, but today's
+  market maps no =GBP-SONIA= or =CHF-SARON= index.
+- Market readiness counts the same requirement set, so it calls these runs
+  complete. The readiness gap is this gap, not a separate one.
+
+** Proposed fix
+
+The platform generates LIBOR on purpose and publishes LIBOR curves and 520 days
+of LIBOR fixings ([[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][the notes of the task that gives every type its market data]]).
+In that market a LIBOR index has not ceased. The run must say so: the package
+writes an =iborFallbackConfig= whose global settings disable the fallbacks, so
+ORE projects and fixes a LIBOR leg on the LIBOR curve and the LIBOR fixings the
+run already carries. ORE's schema has the switch
+(=ibor_fallback_global_settings::enable_ibor_fallbacks=), and the run document
+projection already knows the =iborFallbackConfig= parameter.
+
+The alternative is to follow the real market. Each IBOR requirement then also
+resolves to its fallback overnight fixing and curve, from a fallback table in
+reference data (index, overnight index, spread, cessation date), and the
+forwarding step adds the overnight curve. That is larger, and it makes the
+published LIBOR fixings after cessation dead data. It belongs to a story that
+decides the synthetic market should cease LIBOR, not to this one.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

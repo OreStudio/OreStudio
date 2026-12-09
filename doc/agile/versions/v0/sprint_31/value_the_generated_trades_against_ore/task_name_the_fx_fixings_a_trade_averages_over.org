@@ -1,0 +1,135 @@
+:PROPERTIES:
+:ID: 17107265-FE0F-4293-A54F-7B3C4ED25A19
+:END:
+#+title: Task: Name the FX fixings a trade averages over
+#+description: The market references function reads no FX index column, so an FxAverageForward's WM/R fixing never becomes a requirement and the run gathers none of them.
+#+type: task
+#+level: s1
+#+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
+#+owner: marco
+#+branch: feature/value-the-generated-trades-against-ore
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every FX fixing a generated trade names reaches the run as a requirement, so readiness counts it and the export writes it into the fixings file.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- No FxAverageForward in an Acme run fails with a missing WMR fixing.
+- The market references of an FxAverageForward name its WM/R fixing address.
+- Every trade column that holds an FX index address is in the references function's list, with a test that fails when a new one is left out.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| FxAverageForwards failing on a WM/R fixing | 65 of 68 | =evidence/inv14.sql= | 298db841cf |
+| FX series in the run fixings file | 0 | awk over job =320a4f49= (=run/wrappers/node_4/jobs/320a4f49-1858-4dbc-a5f2-74ccb10edc52/Input=) | 298db841cf |
+| WM/R series the trades name, held by the system tenant | 5 of 5, 520 fixings each | =evidence/inv10.sql= | 298db841cf |
+
+* Notes
+
+** What fails
+
+65 of the 68 FxAverageForwards fail in the Acme runs of 2026-12-09, each with a
+missing WM/R fixing on a past averaging date (=evidence/inv19.sql=). The fixings
+they miss are WMR1600LON GBP/USD (22, on two dates), WMR1000NYC USD/BRL (11),
+USD/SGD (11), USD/HKD (10) and WMR1230NYC USD/MXN (11) (=evidence/inv14.sql=).
+
+** Why
+
+The fixings exist. The system tenant holds each of these series with 520
+fixings from 2024-12-11 to 2026-12-08 (=evidence/inv10.sql=). The trade also names them
+correctly: =ores_trading_fx_asian_forward_instruments_tbl.fx_index= holds
+=oresmd://fx/GBP?type=fixing&index=fx&source=WMR1600LON&ccy=USD= and its
+siblings (=evidence/inv15.sql=).
+
+The run never asks for them. =ores_trading_market_references_fn= reads a fixed
+list of table and column pairs, and the list holds no FX index column. A run's
+fixings file therefore holds interest rate fixings only: job =320a4f49= (=run/wrappers/node_4/jobs/320a4f49-1858-4dbc-a5f2-74ccb10edc52/Input=) carries 18 IBOR
+series and no FX series. Readiness counts the same list, so it calls these runs
+complete.
+
+The columns that hold an FX index and are missing from the list:
+
+| Table | Column |
+|-------+--------|
+| =ores_trading_fx_asian_forward_instruments_tbl= | =fx_index= |
+| =ores_trading_fx_asian_option_instruments_tbl= | =fx_index= |
+| =ores_trading_fx_barrier_option_instruments_tbl= | =barrier_fixing_index= |
+| =ores_trading_fx_digital_option_instruments_tbl= | =barrier_fixing_index= |
+| =ores_trading_fx_forward_instruments_tbl= | =settlement_fx_index= |
+| =ores_trading_fx_worst_of_basket_swap_instruments_tbl= | =floating_index= |
+| =ores_trading_swap_legs_tbl= | =fx_index=, =fx_reset_fx_index= |
+| =ores_trading_composite_instruments_tbl= | =return_fx_index= |
+| =ores_trading_instrument_options_tbl=, =ores_trading_instrument_option_premiums_tbl= | =settlement_fx_index= |
+| =ores_trading_bond_legs_tbl=, =ores_trading_bond_issue_legs_tbl= | =settlement_fx_index= |
+
+** Proposed fix
+
+Add the columns to the list in
+=trading_market_references_functions_create.sql=. Each column already holds an
+address or nothing, and the function skips a value that is not an address.
+
+The list is hand-kept, which is how these columns were missed. A pgTAP test
+that compares the list with every trade column whose values are oresmd
+addresses keeps the next column from being missed.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

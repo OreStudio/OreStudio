@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:web:record_the_latent_market_as_time_series:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/read-latent-health-and-history-from-the-time-series
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The health screen reads the latest grades from the table, a restart loses nothin
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:BC2D795D-73A0-4E66-A242-96473B59FBCA][Record the latent market as time series]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -40,9 +40,11 @@ The health screen reads the latest grades from the table, a restart loses nothin
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Read the record in =latent_record_reader=: the latest grading of each object in the last minute with its failing cells, the changes of the hour, and the latest values and views. Each read is of one table, through its index, bounded by time.
+- Build the wire from the records in =latent_objects_of=, with the watch adding only what is live: whether an object runs, and since when the watch grades it.
+- Drop the hour of changes from the watch; it keeps only what grading needs.
+- Add a partial index of the grades that are not green, so the changes read only the checks that can have changed.
+- Delete the JSON table, its catalogue row and its recorder. No read of it reached main.
 
 * Measurements
 
@@ -56,7 +58,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Changes read of the hour, before and after the partial index | 238 ms, 36 ms; 3 changes both | =compass sql -f changes2.sql=; two checks of 453 not green in the hour | a884965115 + working tree |
+| Reads of the latest grading, values and views | 12 ms, 14 ms, 4 ms | =compass sql -f reads.sql= | a884965115 + working tree |
+| Synthetic service tests | 164 cases, 163 passed; the failure is =feed_config_handler_tests.cpp:787=, which fails on main too | =ctest -R ores.synthetic.service= | a884965115 + working tree |
 
 * Notes
 
@@ -81,6 +85,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The changes read walks every grade of the hour | latent_record.hpp | Accept | A partial index of the grades that are not green; 238 ms to 36 ms. |
+| 2 | A computed double compared with a literal in a test | latent_record_tests.cpp | Accept | Compared with the same expression. |
 
 * Result
+
+The health screen and its hour strip read the record. =latent_record_reader= reads the latest grading of each object in the last minute, with its failing cells, the changes of the hour, and the latest values and views, and =latent_objects_of= builds the wire from them; the watch adds only whether an object runs and since when it is graded. The watch no longer keeps an hour of changes. An object the watch grades and the record lacks is shown as a gap of the record. A partial index of the grades that are not green serves the changes read. The JSON table, its catalogue row, its recorder and its tests are deleted.
+
+Acceptance is met. The health and the hour strip read the grade table, which a restart does not clear; three tests write rounds with the writer's own function and read them back from the database. The JSON table, its recorder and its read are gone from the code; the read never reached main.
+
+The live database still holds the JSON table, because dropping it deletes data; a rebuild of the database, or a drop on the owner's word, removes it. The partial index was created on the live database by hand, and the environment's owner, read-write and read-only roles were granted the six latent tables, as a build does.

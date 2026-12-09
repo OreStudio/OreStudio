@@ -89,7 +89,9 @@ apart, as EMMI does with its historical data licence. The card states the grant
 with a =history= component, priced for each subscriber of a billing period. Where
 the terms do not allow history to be passed on, the card carries no such
 component, and a read refuses the values before the subscription's start with the
-reason that the day precedes it; the party's own fixing in force still answers the
+reason that the day precedes it. The start is the day the current subscription
+opened, that day included; a party that ended a subscription and took it again
+starts from the later one; the party's own fixing in force still answers the
 day ([[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]).
 
 The platform's own uses of history, such as the calibration of the generators and

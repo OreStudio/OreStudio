@@ -56,7 +56,8 @@ $$ language sql stable security definer set search_path = public, pg_temp;
 -- each with the first day of its stored values the session reads: null when the
 -- provider grants the values from before the subscription started, else the day
 -- the earliest of those subscriptions started. A subscription starts with its
--- open interval, or with its current row where no interval is recorded yet.
+-- open interval, or with its current row where no interval is recorded yet, so
+-- a party that ended a subscription and took it again starts from the later.
 --
 -- A session that works in parties sees the parties app.visible_party_ids names;
 -- a session bound to no party, a tenant function or a service, sees every party
@@ -91,25 +92,28 @@ returns text[] as $$
     from ores_marketdata_fixing_reads_fn() r;
 $$ language sql stable;
 
--- The first day of a system series the session reads, by the reads above.
-create or replace function ores_marketdata_series_readable_from_fn(p_series_id uuid)
-returns date as $$
-    select r.readable_from
+-- The first day the session reads of each system series whose provider refuses
+-- the values from before a subscription started, as one object keyed by the
+-- series id. The policy reads it once for a statement and looks each row up in
+-- it, rather than working out the day again for every row.
+create or replace function ores_marketdata_refused_series_starts_fn()
+returns jsonb as $$
+    select coalesce(jsonb_object_agg(s.id::text, r.readable_from), '{}'::jsonb)
     from ores_marketdata_market_series_tbl s
     join ores_marketdata_fixing_reads_fn() r on r.provider_code = s.provider_code
     where s.tenant_id = ores_utility_system_tenant_id_fn()
-      and s.id = p_series_id
       and s.valid_to = ores_utility_infinity_timestamp_fn()
-    limit 1;
+      and r.readable_from is not null;
 $$ language sql stable;
 
 -- The tenant isolation policy admits the session's own rows. This one adds the
 -- system tenant's rows of a series whose provider the session subscribes to,
 -- for reading alone: every write stays bound to the session's own tenant. A
 -- provider that grants its history admits every day of its series; one that
--- refuses it admits the days from the subscription's start. Each set of series
--- is a subquery, read once for a statement and not once for each row, and the
--- day is looked up only for a row of a series whose history is refused.
+-- refuses it admits the days from the subscription's start, that day included.
+-- The set of series and the map of start days are each read once for a
+-- statement, not once for each row; a row of a series the map does not name
+-- compares with null and is not admitted by that branch.
 drop policy if exists market_fixings_tbl_subscribed_read_policy
     on ores_marketdata_market_fixings_tbl;
 
@@ -126,15 +130,8 @@ for select using (
               and s.provider_code in (select r.provider_code
                                       from ores_marketdata_fixing_reads_fn() r
                                       where r.readable_from is null))
-        or (series_id in (
-                select s.id
-                from ores_marketdata_market_series_tbl s
-                where s.tenant_id = ores_utility_system_tenant_id_fn()
-                  and s.valid_to = ores_utility_infinity_timestamp_fn()
-                  and s.provider_code in (select r.provider_code
-                                          from ores_marketdata_fixing_reads_fn() r
-                                          where r.readable_from is not null))
-            and fixing_date >= ores_marketdata_series_readable_from_fn(series_id)))
+        or fixing_date >= ((select ores_marketdata_refused_series_starts_fn())
+                           ->> series_id::text)::date)
 );
 
 -- Why the session reads no fixing of an address, or null when nothing stands

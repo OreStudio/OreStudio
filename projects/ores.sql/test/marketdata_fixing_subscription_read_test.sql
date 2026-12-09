@@ -39,7 +39,7 @@
 
 begin;
 
-select plan(14);
+select plan(15);
 
 -- Structural: no policy admits every system fixing to every tenant.
 select ok(
@@ -179,6 +179,18 @@ select case when not pg_temp.ready()
            'a session that sees every party reads the fixing one of them subscribes to'),
         is(pg_temp.reason(), null::text,
            'a session that sees every party is given no reason when one of them subscribes'))
+    end;
+
+-- A provider with no card states no terms, so it refuses no history.
+select pg_temp.as_party(1);
+
+select case when not pg_temp.ready()
+    then skip('no tenant that people set up holds two parties', 1)
+    else collect_tap(
+        is((select readable_from from ores_marketdata_fixing_reads_fn()
+            where provider_code = 'pgtap-fixing-read'),
+           null::date,
+           'a provider with no rate card refuses no history'))
     end;
 
 -- The publisher's card refuses history, and the subscribed party's subscription

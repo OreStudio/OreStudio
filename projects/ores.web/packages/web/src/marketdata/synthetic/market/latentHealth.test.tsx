@@ -31,6 +31,7 @@ function latent(over: Partial<LatentObject>): LatentObject {
         kind: 'fx_spot',
         state: 'running',
         health: 'green',
+        reason: '',
         observedAt: '2026-12-08T19:00:00Z',
         values: [{ label: 'spot', value: 1.16 }],
         views: [],
@@ -163,6 +164,31 @@ describe('the health of the latent market', () => {
     it('links each object to its page', () => {
         const html = render(<LatentHealth market={MARKET} />);
         expect(html).toContain('href="/market-data/synthetic/latent/synthetic.ir.sofr"');
+    });
+
+    it('lists an object with no sample after the red ones, with the reason of its node', () => {
+        const stopped = latent({
+            name: 'synthetic.latent.fx.audusd',
+            kind: 'fx_vol_surface',
+            state: 'stopped',
+            health: 'none',
+            reason: 'Stopped by super_admin: a test.',
+            values: [],
+            checks: [],
+        });
+        const market = { asOf: MARKET.asOf, objects: [...MARKET.objects, stopped] };
+        expect(latentRows(market.objects).map((one) => one.health)).toEqual([
+            'red',
+            'none',
+            'amber',
+            'green',
+            'green',
+        ]);
+        expect(latentCounts(market.objects).none).toBe(1);
+        const html = render(<LatentHealth market={market} />);
+        expect(html).toContain('Stopped by super_admin: a test.');
+        expect(html).toContain('href="/market-data/synthetic/latent/synthetic.latent.fx.audusd"');
+        expect(html).toContain('1 with no health');
     });
 
     it('says so when no object has stated a sample', () => {

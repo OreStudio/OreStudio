@@ -2186,6 +2186,7 @@ describe('synthetic operations', () => {
             kind: 'fx_spot',
             state: 'running',
             health: 'amber',
+            reason: '',
             observed_at: '2026-12-08T19:00:00Z',
             watched_since: '2026-12-08T18:00:00Z',
             values: [{ label: 'spot', value: 1.16 }],

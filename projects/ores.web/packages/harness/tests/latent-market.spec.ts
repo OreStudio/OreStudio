@@ -38,6 +38,7 @@ interface LatentObject {
     kind: string;
     state: string;
     health: string;
+    reason: string;
     values: { label: string; value: number }[];
     views: { name: string; expected: number; delivered: number }[];
     checks: LatentCheck[];
@@ -199,6 +200,14 @@ async function latentObjects(page: Page): Promise<void> {
     expect(kinds).toContain('fx_vol_surface');
 
     for (const object of body.objects) {
+        if (object.health === 'none') {
+            // The generator holds no sample of it, so it says why and states nothing else.
+            expect(object.reason).not.toBe('');
+            expect(object.checks).toEqual([]);
+            expect(object.values).toEqual([]);
+            continue;
+        }
+        expect(object.reason).toBe('');
         expect(object.checks.map((check) => check.code)).toEqual(CHECKS_OF[object.kind]);
         const worst = ['red', 'amber', 'green'].find((grade) =>
             object.checks.some((check) => check.grade === grade),
@@ -208,7 +217,8 @@ async function latentObjects(page: Page): Promise<void> {
             expect(check.reason === '').toBe(check.grade === 'green');
     }
     const spot = body.objects.find(
-        (object) => object.kind === 'fx_spot' && object.state === 'running',
+        (object) =>
+            object.kind === 'fx_spot' && object.state === 'running' && object.health !== 'none',
     );
     expect(spot?.values).toHaveLength(1);
     expect(spot?.values[0]?.value).toBeGreaterThan(0);

@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/curve-family-member-edits
-#+pr:
+#+pr: 5601
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -82,7 +82,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5601][#5601]] | [marketdata] Remove a family member and build a currency from the builder |
 
 * Review
 

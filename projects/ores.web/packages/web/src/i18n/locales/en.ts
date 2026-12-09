@@ -7061,6 +7061,47 @@ export const en: SourceCatalogue = {
             stated: 'Stated by the party',
             observed: 'Observed',
         },
+        curveFamilies: {
+            title: 'Curve families',
+            lead: 'The families a currency holds, one per funding basis, what each member reads, and what its last build left.',
+            cardBody: 'The families of one currency, their relations and each member’s last build.',
+            currency: 'Currency',
+            chooseCurrency: 'Choose a currency',
+            noCurrency: 'Choose a currency to see the families it holds.',
+            noFamilies: 'This party holds no curve family in this currency.',
+            families: {
+                title: 'Families',
+                basis: 'Funding basis',
+                anchor: 'Anchor',
+                members: 'Members',
+                state: 'Anchor state',
+            },
+            relations: {
+                title: 'Relations',
+                lead: 'The order a build takes: a projection is built after the anchor it discounts off.',
+                selfDiscounting: '{name} discounts itself.',
+                blocked:
+                    '{name} cannot be built: it reads {input}, which this currency does not hold.',
+            },
+            family: {
+                title: 'Family',
+                lead: 'One column per member. Each cell is the value the member published at the pillar; an empty cell is a pillar the member does not publish.',
+                pillar: 'Pillar',
+                state: 'State',
+                published: 'Published as of',
+                built: 'Last built as of',
+            },
+            member: {
+                never: 'Never',
+            },
+            state: {
+                published: 'Published',
+                candidate: 'Built, not published',
+                failed: 'Failed',
+                blocked: 'Blocked',
+                never: 'Never built',
+            },
+        },
         curveBlueprints: {
             title: 'Curve blueprints',
             lead: 'The recipes each curve is built from: its pillars, its conventions and the sets it fed.',

@@ -70,6 +70,7 @@ export const PATHS = {
     publishedIrSurfaces: '/market-data/published-ir-surfaces',
     fxForwards: '/market-data/fx-forwards',
     curveBlueprints: '/market-data/curve-blueprints',
+    curveFamilies: '/market-data/curve-families',
     subscriptions: '/market-data/subscriptions',
     connectivity: '/market-data/connectivity',
     identityShapes: '/market-data/identity-shapes',

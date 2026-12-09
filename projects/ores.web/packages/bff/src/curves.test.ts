@@ -699,6 +699,38 @@ describe('the published curve routes', () => {
         });
     });
 
+    it('reads a currency’s curve families for the session party', async () => {
+        const reply = {
+            currency_code: 'USD',
+            currencies: ['EUR', 'USD'],
+            families: [],
+            members: [],
+            edges: [],
+        };
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.get_currency_curve_families': {
+                success: true,
+                message: '',
+                ...reply,
+            },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/curves/families', {
+            currency_code: 'USD',
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual(reply);
+        expect(calls[0]?.body).toEqual({ currency_code: 'USD', party_id: '' });
+    });
+
+    it('refuses a currency that is not three capitals', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/curves/families', {
+            currency_code: 'usd',
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
     it("reads the party's published forward set and returns it without the outcome fields", async () => {
         const { server, sessionId, calls } = buildTestServer({
             'marketdata.v1.ops.get_published_fx_forward': {

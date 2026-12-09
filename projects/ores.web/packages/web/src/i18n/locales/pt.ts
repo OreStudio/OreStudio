@@ -7100,6 +7100,47 @@ const pt: SourceCatalogue = {
             stated: 'Declarada pela parte',
             observed: 'Observada',
         },
+        curveFamilies: {
+            title: 'Famílias de curvas',
+            lead: 'As famílias que uma moeda detém, uma por base de financiamento, o que cada membro lê e o que deixou a sua última construção.',
+            cardBody:
+                'As famílias de uma moeda, as suas relações e a última construção de cada membro.',
+            currency: 'Moeda',
+            chooseCurrency: 'Escolha uma moeda',
+            noCurrency: 'Escolha uma moeda para ver as famílias que detém.',
+            noFamilies: 'Esta parte não detém nenhuma família de curvas nesta moeda.',
+            families: {
+                title: 'Famílias',
+                basis: 'Base de financiamento',
+                anchor: 'Âncora',
+                members: 'Membros',
+                state: 'Estado da âncora',
+            },
+            relations: {
+                title: 'Relações',
+                lead: 'A ordem que uma construção segue: uma projeção é construída depois da âncora sobre a qual desconta.',
+                selfDiscounting: '{name} desconta-se a si própria.',
+                blocked: '{name} não pode ser construída: lê {input}, que esta moeda não detém.',
+            },
+            family: {
+                title: 'Família',
+                lead: 'Uma coluna por membro. Cada célula é o valor que o membro publicou no pilar; uma célula vazia é um pilar que o membro não publica.',
+                pillar: 'Pilar',
+                state: 'Estado',
+                published: 'Publicada a',
+                built: 'Última construção a',
+            },
+            member: {
+                never: 'Nunca',
+            },
+            state: {
+                published: 'Publicada',
+                candidate: 'Construída, não publicada',
+                failed: 'Falhou',
+                blocked: 'Bloqueada',
+                never: 'Nunca construída',
+            },
+        },
         curveBlueprints: {
             title: 'Plantas de curva',
             lead: 'As receitas a partir das quais cada curva e construida: os seus pilares, as suas convencoes e os conjuntos que alimentou.',

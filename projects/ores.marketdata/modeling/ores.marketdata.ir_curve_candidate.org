@@ -55,6 +55,7 @@ Surrogate UUID identifying this record, derived from the configuration and the a
 :type:     uuid
 :cpp_type: boost::uuids::uuid
 :natural_key: true
+:filterable: true
 :END:
 The =ir_curve_bootstrap_config= (in ores.refdata) the bootstrap followed.
 #+begin_src cpp :name generator

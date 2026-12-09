@@ -19,6 +19,7 @@
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_plan.hpp"
 #include "ores.analytics.quant/math/fx_pair_market.hpp"
 #include "ores.analytics.quant/service/calendar_arithmetic.hpp"
+#include "ores.analytics.quant/service/fx_expiry_dates.hpp"
 #include "ores.marketdata.api/datum/value.hpp"
 #include "ores.refdata.core/mapping/fx_option_convention_mapping.hpp"
 #include <boost/uuid/uuid_io.hpp>

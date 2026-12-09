@@ -1669,7 +1669,13 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'marketdata.v1.ir_curve_candidates.list': {
         asOf: true,
-        filter: ['party_id', 'id_one_of', 'party_id_one_of'],
+        filter: [
+            'bootstrap_config_id',
+            'party_id',
+            'id_one_of',
+            'bootstrap_config_id_one_of',
+            'party_id_one_of',
+        ],
         rows: ['candidates'],
     },
     'marketdata.v1.ir_curve_candidates_versions.list': {

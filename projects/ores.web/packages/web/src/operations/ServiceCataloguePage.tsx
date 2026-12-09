@@ -37,6 +37,7 @@ import { api, type LogsRange } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
+import { PATHS } from '../shell/paths.js';
 import { SERVICES_QUERY_KEY } from './InstallationHealth.js';
 import { InstanceStateTag } from './OperationsParts.js';
 import { LogsHistogram, bucketWindow, clockRange } from './LogsHistogram.js';
@@ -227,7 +228,16 @@ function ServiceDetails({ service }: { readonly service: string }): ReactNode {
                 <Fact label={t('operations.catalogue.field.summary')}>{entry.summary}</Fact>
                 <Fact label={t('operations.catalogue.field.email')}>{entry.email || '—'}</Fact>
                 <Fact label={t('operations.catalogue.field.account')}>
-                    {entry.service_account ?? t('operations.catalogue.field.accountNone')}
+                    {entry.service_account === null ? (
+                        t('operations.catalogue.field.accountNone')
+                    ) : (
+                        <Link
+                            to={`${PATHS.people}/${encodeURIComponent(entry.service_account)}`}
+                            className="font-mono text-xs text-accent underline"
+                        >
+                            {entry.service_account}
+                        </Link>
+                    )}
                 </Fact>
                 <Fact label={t('operations.catalogue.field.runtime')}>
                     {entry.runtime === '' ? '—' : entry.runtime}

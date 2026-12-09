@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-873 tables in 23 groups.
+879 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -1010,7 +1010,13 @@ entity "synthetic" as synthetic {
   ores_synthetic_ir_curve_generation_configs_tbl
   ores_synthetic_ir_curve_index_families_tbl
   ores_synthetic_ir_curve_template_entries_tbl
+  ores_synthetic_latent_coords_tbl
+  ores_synthetic_latent_faults_tbl
+  ores_synthetic_latent_grades_tbl
+  ores_synthetic_latent_names_tbl
   ores_synthetic_latent_samples_tbl
+  ores_synthetic_latent_values_tbl
+  ores_synthetic_latent_views_tbl
   ores_synthetic_market_data_generation_configs_tbl
   ores_synthetic_market_data_providers_tbl
   ores_synthetic_process_parameter_definitions_tbl
@@ -1026,7 +1032,7 @@ entity "synthetic" as synthetic {
 }
 note bottom of synthetic
 Synthetic Data Generation
-28 tables — ores_schema.synthetic.puml
+34 tables — ores_schema.synthetic.puml
 end note
 
 entity "inbox" as inbox {

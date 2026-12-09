@@ -165,20 +165,22 @@ it and records what it removed. The declaration is what binds a table: the
 Apache edition of TimescaleDB runs no retention jobs, and the sweep visits only
 the stores the catalogue names.
 
-The installation keeps six hours, in chunks of one hour, and each policy is due
-every hour. A row is dropped once the whole of its chunk is past the period and
-the sweep has looked, so a row lives at most the period, one chunk and one tick
-of the sweep: eight hours. The sweep's tick is the schedule of its job, which
-bounds the finest cadence any policy can have; a period of hours therefore needs
-the job to fire hourly rather than daily. A policy is applied only when it is
-due, so an hourly tick leaves every policy of a longer cadence as it was.
+The installation keeps one day, in chunks of one hour, and each policy is due
+every hour. A day is the shortest period a policy states, because housekeeping
+counts a period in whole days. A row is dropped once the whole of its chunk is
+past the period and the sweep has looked, so a row lives at most the period, one
+chunk and one tick of the sweep: twenty-six hours. The sweep's tick is the
+schedule of its job, which bounds the finest cadence any policy can have; a
+cadence of an hour therefore needs the job to fire hourly rather than daily. A
+policy is applied only when it is due, so an hourly tick leaves every policy of a
+longer cadence as it was.
 
 The volume follows from the size of a round. The installation's 133 latent
 objects state 1,486 values and 453 check grades a round, measured from the
-latent samples of 2026-12-09. A round every ten seconds writes 2,160 rounds in
-six hours, so the value table holds about 3.2 million rows and the grade table
-about one million. A tick row of the same shape measures 80 bytes, so the value
-table holds a few hundred megabytes with its index; this is an estimate, and the
+latent samples of 2026-12-09. A round every ten seconds writes 8,640 rounds in
+a day, so the value table holds about 12.8 million rows and the grade table
+about 3.9 million. A tick row of the same shape measures 80 bytes, so the value
+table holds about a gigabyte with its index; this is an estimate, and the
 store samples measure the size the tables reach once they run. The faults and the
 views add rows in proportion to the cells where checks fail and to the vendors
 that quote, and neither was measured; the faults are bounded, because a check
@@ -190,7 +192,9 @@ the object's values times its checks.
 The record has a resolution of one round: a move that reverts within ten seconds
 is not seen. A restart of the service begins the motion check's window of levels
 again, so the motion grade is less informed for its first rounds, though the
-record itself is unaffected. A derived source states no values, so it has a
+record itself is unaffected. The record keeps a day where its readers need an
+hour, because no shorter period can be stated; a period in hours is a change to
+housekeeping, not to this record. A derived source states no values, so it has a
 record of grades and none of shape. The coordinates of an object outlive its
 rows, because they are not a time series; an object removed from the generator
 leaves its few coordinates behind.

@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: 81FFCAB3-B538-4994-9B90-187B8C96D4F8
+:END:
+#+title: ores.synthetic.latent_coord
+#+description: Codegen entity model for the latent coordinates: the number each label of a latent object has within it.
+#+type: ores.codegen.entity
+#+component: synthetic
+#+filetags: :model:entity:synthetic:
+#+entity_singular: latent_coord
+#+entity_plural: latent_coords
+#+entity_title: Latent Coordinate
+#+brief: The number a label has within one latent object, and the label it means.
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+A latent value row stores the point of its object as a small number, not as the
+label. This table says which label each number means within one object, such as
+=1M 25P= or =3M ATM= of a surface, or a pillar of a curve. The numbers of an
+object start at 1 and stay, because a value row refers to them; a new expiry or
+pillar adds a number rather than changing one. The writer holds the numbers of
+each object in memory, loaded from this table when the service starts, and adds
+a row in the transaction of the round that first states a label.
+
+The table belongs to no tenant and no party and carries no row-level security,
+as the latent time series do. It is not a time series: a row, once written,
+keeps its meaning, so the housekeeping sweep does not bound it.
+
+* Flags
+:PROPERTIES:
+:schema:         public
+:product:        ores
+:component:      synthetic
+:has_tenant_id:  false
+:sql_only:       true
+:END:
+
+* Columns
+
+** object_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:primary_key: true
+:END:
+
+The latent object, by the identifier derived from its name.
+
+** coord
+:PROPERTIES:
+:type:     smallint
+:cpp_type: std::int16_t
+:primary_key: true
+:END:
+
+The number of the label within its object, counted from 1.
+
+** label
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+The label the object states for the value, such as =1M 25P=.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_synthetic_latent_coords_tbl
+:current_state:        true
+:no_audit_columns:     true
+:index_prefix:         synthetic_latent_coords
+:END:
+
+The table is a current state: a number never changes while its object exists,
+and nothing corrects one.
+
+** Indexes
+
+| name  | columns          | unique | current_only | where_extra |
+|-------+------------------+--------+--------------+-------------|
+| object_label | object_id, label | true   | false        |             |
+
+The key finds a number from its object and label. The unique index keeps one
+number for each label of an object, so a second writer cannot add a second one
+while another adds the first; the later round is refused, reloads the numbers
+and writes again.
+
+* Physical space
+
+No facet beyond the SQL schema renders: the model states =:sql_only: true=.
+The table sends no notification. It changes once for each new object or label, and no reader waits on it.
+
+| Address                             | Enabled |
+|-------------------------------------+---------|
+| ores.sql.schema.notify_trigger      | false   |
+| ores.sql.schema.notify_trigger_drop | false   |

@@ -27,6 +27,7 @@
 #include "../generator_runner.hpp"
 #include "../inputs_awaited.hpp"
 #include "../latent_history_recorder.hpp"
+#include "../latent_series_writer.hpp"
 #include "../latent_market_handler.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
@@ -1293,6 +1294,9 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             auto history = std::make_shared<latent_history_recorder>(db_ctx, generators);
             boost::asio::co_spawn(
                 ioc, [history]() { return history->run(); }, boost::asio::detached);
+            auto series = std::make_shared<latent_series_writer>(db_ctx, generators);
+            boost::asio::co_spawn(
+                ioc, [series]() { return series->run(); }, boost::asio::detached);
         });
     co_await std::move(service_run);
 

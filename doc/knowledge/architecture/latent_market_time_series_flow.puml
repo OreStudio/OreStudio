@@ -34,7 +34,7 @@ loop each 10 s round
 end
 reader -> store : latest grades and values;\nthe last hour of them
 loop each hour
-    sweep -> store : drop the chunks past six hours
+    sweep -> store : drop the chunks past one day
     sweep -> sweep : record what it removed
 end
 

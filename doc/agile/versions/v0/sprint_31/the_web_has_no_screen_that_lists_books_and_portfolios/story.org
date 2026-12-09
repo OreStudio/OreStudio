@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :ui:ux:web:refdata:books:sprint_31:v0:
 #+created: 2026-12-08
-#+updated: 2026-12-08
+#+updated: 2026-12-09
 #+environment: jolly_knuth
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -30,11 +30,11 @@ starts it and where it returns.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The journey is merged. The prototype of the four screens is drawn and waits for the verdict. |
-| Waiting on    | The owner's verdict on the prototype: five questions and three shapes, in its design note. |
-| Next          | Record the rulings, merge the prototype, and start the build with its server routes. |
+| Now           | Nothing. The screens are built, proved on a fresh database and signed off by the owner. |
+| Waiting on    | Nothing. |
+| Next          | Nothing. The gaps are three captures in the next backlog. |
 | Last touched  | 2026-12-08                               |
 
 * Acceptance
@@ -52,7 +52,7 @@ starts it and where it returns.
 | [[id:7322B15D-EBB9-4F09-A32B-31F5A45D8152][Extract and judge the books and portfolios journeys]] | DONE | 2026-12-08 | 2026-12-08 | The person's journeys over the list of books and portfolios, the book's page and the portfolio's page, each step judged against the record screen standard before any prototype exists. |
 | [[id:0B6C58A3-2E5F-40AA-A596-D94D0BA431B6][Prototype the books and portfolios screens]] | DONE | 2026-12-08 | 2026-12-08 | A prototype under doc/prototypes/books draws every state of the list, the book's page and the portfolio's page, with the query string as its state, the rule identifiers it follows, and what is fake stated. |
 | [[id:F55A7F99-5F51-4D9A-A7A2-0DE45F7B005E][Build the books and portfolios screens]] | DONE | 2026-12-08 | 2026-12-09 | The live screens draw what the prototype draws, through the shared parts, in three languages, with a harness check for every rule the build relies on, and with the server routes the screens need. |
-| [[id:80C32F82-9FE4-4E9F-B943-622CA7D1B6AD][Test the books and portfolios screens and sign them off]] | STARTED | 2026-12-09 | | A scenario over a freshly recreated database drives the screens end to end from the menu, and the owner's own run of it carries the verdict that closes the topic. |
+| [[id:80C32F82-9FE4-4E9F-B943-622CA7D1B6AD][Test the books and portfolios screens and sign them off]] | DONE | 2026-12-09 | 2026-12-09 | A scenario over a freshly recreated database drives the screens end to end from the menu, and the owner's own run of it carries the verdict that closes the topic. |
 
 * Decisions
 
@@ -80,6 +80,13 @@ starts it and where it returns.
 - 2026-12-08, the owner: a portfolio that holds a book or a portfolio cannot
   be deleted. The person empties it first. A delete never removes what is
   under a portfolio.
+- 2026-12-09, the scenario on a fresh database: the service that applies an
+  approved book change must carry every column of the line. It dropped
+  =restricts_product_types=, and a test now holds each column it lost.
+- 2026-12-09, the owner signed off the books and portfolios screens after
+  reviewing them. The gaps the walk found stand as three captures in the next
+  backlog: the order of Refresh and Add on the shared list, the free text
+  status of a portfolio, and the queue of a decider of a part.
 
 * Out of scope
 

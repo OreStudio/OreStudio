@@ -315,9 +315,7 @@ std::expected<std::string, std::string> ore_key_codec::write(const market_datum&
     key += '/';
     key += ore_name(datum.quote());
     std::vector<field_value> in_key(datum.fields().begin(), datum.fields().end());
-    for (auto& fv : in_key) {
-        if (!in_ore_key(datum.type(), fv.name))
-            fv.held = none_t{};
+    for (const auto& fv : in_key) {
         if (std::holds_alternative<none_t>(fv.held))
             continue;
         key += '/';

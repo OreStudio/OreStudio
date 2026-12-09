@@ -52,18 +52,7 @@ TEST_CASE("the_schema_names_every_type_ore_has_no_key_for_by_what_was_made", tag
     CHECK(names_only_what_was_made(schema, made_object_fields));
 }
 
-TEST_CASE("a_type_ore_has_no_key_for_named_by_a_fact_of_use_is_refused", tags) {
-    const std::array fields{field_spec{field::unit_ccy, field_role::identity, false},
-                            field_spec{field::ccy, field_role::identity, false},
-                            field_spec{field::surface_id, field_role::identity, false},
-                            field_spec{field::role, field_role::identity, true},
-                            field_spec{field::expiry, field_role::coordinate, false}};
-    const auto rows = schema_with_own_type_named_by(fields);
-
-    CHECK_FALSE(names_only_what_was_made(rows, made_object_fields));
-}
-
-TEST_CASE("a_field_that_names_a_made_object_passes_only_when_it_is_listed", tags) {
+TEST_CASE("a_field_no_ore_key_carries_passes_only_when_it_names_a_listed_made_object", tags) {
     const std::array fields{field_spec{field::unit_ccy, field_role::identity, false},
                             field_spec{field::ccy, field_role::identity, false},
                             field_spec{field::surface_id, field_role::identity, false},
@@ -72,11 +61,4 @@ TEST_CASE("a_field_that_names_a_made_object_passes_only_when_it_is_listed", tags
 
     CHECK(names_only_what_was_made(rows, made_object_fields));
     CHECK_FALSE(names_only_what_was_made(rows, std::span<const field>{}));
-}
-
-TEST_CASE("a_field_outside_the_ore_key_is_not_carried_by_it", tags) {
-    CHECK_FALSE(in_ore_key(instrument_type::discount, field::role));
-    CHECK_FALSE(in_ore_key(instrument_type::zero, field::basis));
-    CHECK(in_ore_key(instrument_type::discount, field::curve_id));
-    CHECK(in_ore_key(instrument_type::capfloor, field::index_tenor));
 }

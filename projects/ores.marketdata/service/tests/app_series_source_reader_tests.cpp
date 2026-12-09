@@ -96,7 +96,7 @@ std::string id_of(const market_series& s) {
 /// share one tenant, and the read answers for every series of an address.
 std::string new_curve_uri(source_fixture& f) {
     return "oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve_id=T-" +
-           boost::uuids::to_string(f.gctx.generate_uuid()) + "&role=PROJECTION&basis=OIS";
+           boost::uuids::to_string(f.gctx.generate_uuid());
 }
 
 }
@@ -110,11 +110,10 @@ TEST_CASE("a read names each source of the last set once, with the points that r
         f.series("oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=1M&tenor=1M",
                  "tradeweb",
                  "OBSERVED");
-    const auto funding = f.series(
-        "oresmd://ir/"
-        "JPY?type=series&instrument=discount&quote=rate&curve_id=TEST-F&role=FUNDING&basis=OIS",
-        "ore",
-        "IR_CURVE_BOOTSTRAP");
+    const auto funding = f.series("oresmd://ir/"
+                                  "JPY?type=series&instrument=discount&quote=rate&curve_id=TEST-F",
+                                  "ore",
+                                  "IR_CURVE_BOOTSTRAP");
     const auto old =
         f.series("oresmd://ir/JPY?type=series&instrument=ir_swap&quote=rate&fwd_start=0M&tenor=1M",
                  "tradeweb",

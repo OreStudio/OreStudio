@@ -110,12 +110,10 @@ enum class field : std::uint8_t {
     rating_name,
     from_rating,
     to_rating,
-    surface_id,
-    role,
-    basis
+    surface_id
 };
 
-inline constexpr std::size_t field_count = 64;
+inline constexpr std::size_t field_count = 62;
 
 /// Which of the value types a field holds.
 enum class value_kind : std::uint8_t { text, term, decimal, strike, code, strike_label };
@@ -163,8 +161,6 @@ constexpr value_kind kind_of(field f) {
         case field::from_rating:
         case field::to_rating:
         case field::surface_id:
-        case field::role:
-        case field::basis:
             return value_kind::text;
         case field::term:
         case field::fwd_start:
@@ -248,36 +244,6 @@ ORES_MARKETDATA_API_EXPORT std::optional<field> field_named(std::string_view nam
  */
 ORES_MARKETDATA_API_EXPORT std::span<const std::string_view> codes_of(field f);
 
-/// One field of one instrument type.
-struct type_field {
-    instrument_type type;
-    field name;
-};
-
-/**
- * @brief The fields an ORE instrument type holds that ORE's key does not carry.
- *
- * A name holds only what is observed or made, never how a reader uses it: the
- * page Identity, use and entitlement across the market data chain states the
- * rule. ORE's key states what is observed, so a field of an ORE type outside
- * that key is a fact of use written into a name. The four of each curve row are
- * such facts: the role, the funding basis, and the index and tenor a projection
- * projects all belong on the blueprint.
- *
- * The list may shrink and must not grow, and an assertion below the schema holds
- * it to that. It is empty once each curve row states only what ORE's key states.
- */
-inline constexpr std::array fields_outside_the_ore_key{
-    type_field{instrument_type::zero, field::role},
-    type_field{instrument_type::zero, field::basis},
-    type_field{instrument_type::zero, field::index},
-    type_field{instrument_type::zero, field::index_tenor},
-    type_field{instrument_type::discount, field::role},
-    type_field{instrument_type::discount, field::basis},
-    type_field{instrument_type::discount, field::index},
-    type_field{instrument_type::discount, field::index_tenor},
-};
-
 /**
  * @brief The fields that name an object a party makes, which no ORE key carries.
  *
@@ -286,19 +252,6 @@ inline constexpr std::array fields_outside_the_ore_key{
  * is used: @c surface_id names one calibrated surface among a pair's surfaces.
  */
 inline constexpr std::array made_object_fields{field::surface_id};
-
-/**
- * @brief Whether ORE's key of type @p t carries field @p f.
- *
- * A key written for ORE leaves out the fields of fields_outside_the_ore_key.
- */
-constexpr bool in_ore_key(instrument_type t, field f) {
-    for (const auto& outside : fields_outside_the_ore_key) {
-        if (outside.type == t && outside.name == f)
-            return false;
-    }
-    return true;
-}
 
 struct field_spec {
     field name;
@@ -364,21 +317,8 @@ constexpr field_spec at_or_none(field f) {
 
 using f = field;
 
-inline constexpr std::array zero{id(f::ccy),
-                                 id(f::curve_id),
-                                 id(f::day_counter),
-                                 id_or_none(f::role),
-                                 id_or_none(f::basis),
-                                 id_or_none(f::index),
-                                 id_or_none(f::index_tenor),
-                                 at(f::term)};
-inline constexpr std::array discount{id(f::ccy),
-                                     id(f::curve_id),
-                                     id_or_none(f::role),
-                                     id_or_none(f::basis),
-                                     id_or_none(f::index),
-                                     id_or_none(f::index_tenor),
-                                     at(f::term)};
+inline constexpr std::array zero{id(f::ccy), id(f::curve_id), id(f::day_counter), at(f::term)};
+inline constexpr std::array discount{id(f::ccy), id(f::curve_id), at(f::term)};
 inline constexpr std::array mm{
     id(f::ccy), id_or_none(f::index_name), id(f::fwd_start), at(f::term)};
 inline constexpr std::array mm_future{
@@ -730,7 +670,7 @@ constexpr bool carried_by_an_ore_key(std::span<const schema_row> rows, field f) 
         if (!is_ore_type(row.type))
             continue;
         for (const auto& spec : row.fields) {
-            if (spec.name == f && in_ore_key(row.type, f))
+            if (spec.name == f)
                 return true;
         }
     }
@@ -764,10 +704,6 @@ constexpr bool names_only_what_was_made(std::span<const schema_row> rows,
     return true;
 }
 
-static_assert(fields_outside_the_ore_key.size() <= 8,
-              "fields_outside_the_ore_key may shrink and must not grow: a field of an ORE type "
-              "that ORE's key does not carry is a fact of use, which belongs on the reader's "
-              "record, as Identity, use and entitlement across the market data chain states");
 static_assert(names_only_what_was_made(schema, made_object_fields),
               "a type ORE has no key for names itself by a field that is neither in an ORE key "
               "nor in made_object_fields; a name holds only what is observed or made");

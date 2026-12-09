@@ -1,0 +1,8 @@
+-- psql -v tenant=<acme tenant id> -f inv31.sql; the ids are the report instances the re-run created
+with recent as (select i.id from ores_reporting_report_instances_tbl i where i.valid_to = ores_utility_infinity_timestamp_fn() and i.id in ('e2433326-f448-43c3-8080-b04bb9041d47','13ccb3bc-1378-43a7-85ba-649a4b6e8651','07225157-e9a0-4d52-9223-b53ac40930bd','dcd4d52b-e56b-4773-b1f6-7a664c0fd1d2','f2e5e5ec-532d-4e6c-8b0c-0ef4fb9ef875','b290d234-fb97-45b7-9bf9-4b694a150058','d19b3017-a600-45c0-af84-2029245a7df2','1473969c-2164-48ec-bb22-1b10c7dc1784','7a11469c-2265-464b-ae2d-b14dbbeb4df9','2df78574-e2ca-4982-9665-64517206f3d8','2c0092ea-4feb-418f-95f7-588610622fab','db5ed77c-b86d-4db6-9e9a-95853ffb43d5','ba9f314d-e9b3-4f07-9c22-29f4686f7ccb','e1a543fa-572b-4b44-b939-224c737a5d8c','0c4b7c4b-5e60-4fa4-80ad-ec8c819aba45','e7b34929-4264-44e4-9d2f-722af835cc10','9de9db7a-0721-4ee5-b108-5b70b93ac7ae','d543138b-7885-46bd-be39-464b36fd6887','8726794c-80e6-44a9-b766-d488367eac8b','d58458bd-0b5c-4fbc-beea-3c63739b9b90','e5a61c18-2445-45ce-bf98-260c1c470fba','1fe89d80-8b91-4554-a5e7-db80f35a373f','bc4d3e9d-efdc-4f6f-922d-38c4bc8fe315','e6c5aa2b-5e70-4288-a31a-3bf2188f1ea6','2a0945c1-472f-4c40-9ee3-b75f00723ae1','b09ebb49-cfbc-4a00-8615-1a1ef4f7f8f7','59ad7a65-b6ae-41f4-b6f0-383c28d96694'))
+select left(regexp_replace(coalesce(nullif(e.cause, ''), e.message), 'for fixing date .*', ''), 120), count(distinct e.subject_id)
+from ores_reporting_report_error_events_tbl e
+join ores_trading_trades_tbl t on t.id::text = e.subject_id and t.valid_to = ores_utility_infinity_timestamp_fn()
+where e.tenant_id = :'tenant' and e.severity = 'error' and t.trade_type = 'CrossCurrencySwap'
+  and e.report_instance_id in (select id from recent)
+group by 1 order by 2 desc;

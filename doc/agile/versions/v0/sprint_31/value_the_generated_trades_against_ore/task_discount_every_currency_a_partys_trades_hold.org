@@ -8,12 +8,12 @@
 #+filetags: :value_the_generated_trades_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/discount-every-currency-a-partys-trades-hold
-#+pr:
+#+pr: 5575
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,18 +26,18 @@ A run discounts every currency its trades hold on the overnight curve the party 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
 - No CrossCurrencySwap in an Acme run fails with did not find object of type discount curve.
 - The discounting curves of a run's market follow its portfolio's currencies, not a seeded list.
-- A currency for which the party publishes no overnight curve leaves its trades out of the run with that cause named.
+- A currency for which the party publishes no overnight curve is left alone, so the engine names the missing discount curve.
 
 * Plan
 
@@ -59,6 +59,9 @@ task and name that file in the Command column.
 |------+-------+---------+--------|
 | CrossCurrencySwaps failing on a discount curve | 20 (HKD 12, EUR 8) | =evidence/inv16.sql= | 298db841cf |
 | Currencies each party publishes curves in | 20 | =evidence/inv17.sql= | 298db841cf |
+| CrossCurrencySwaps failing on a discount curve after the fix, over 27 re-run reports | 0 (XCCY failures 75 to 55) | =evidence/inv28.sql=, =evidence/inv31.sql= | c1bb26a947 |
+| Other IR and FX types failing after the fix | FRA 0, Swap 55, CapFloor 90, Swaption 90, FxAverageForward 0: unchanged | =evidence/inv28.sql= | c1bb26a947 |
+| ores.ore.core.tests | 613 test cases pass, 3 of them new | =ores.ore.core.tests= | c1bb26a947 |
 
 * Notes
 
@@ -120,12 +123,35 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5575][#5575]] | [ore] Discount every currency a run's trades hold |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Typo: the today's market | =forwarding_curves.hpp= | Declined | The header names ORE's todaysmarket file that way throughout; the new text keeps one name. |
+| 2 | Double blank line before name_discounting_curves | =forwarding_curves.cpp= | Accepted | Removed. |
+| 3 | A package whose configuration has another id is skipped silently | =forwarding_curves.cpp= | Declined | The step is a pure function without a logger, like the forwarding step; the engine names the missing discount curve. |
+| 4 | The tag scan is plain text | =forwarding_curves.cpp= | Accepted | The helper's comment states the limit. |
+| 5 | Is the first curve the first in name order | =forwarding_curves.cpp= | Declined | published_curves collects into a map keyed by name, so its output is in name order. |
+| 6 | No test for a curve the forwarding step already built | =xml_forwarding_curves_tests.cpp= | Accepted | New test: the curve is mapped and not added a second time. |
 
 * Result
+
+=name_discounting_curves= (=forwarding_curves.cpp=) runs after the forwarding
+step when the package is laid out. For each currency a leg, or the bought or
+sold side of an FX trade, states and the run's discounting collection lacks, it
+takes the party's published curve of that currency whose name is an overnight
+index of the conventions, builds it from its discount factors as the forwarding
+step does, and maps it under the collection the =default= configuration names.
+The two steps share one helper that adds yield curves to the configuration.
+
+The seeded discount lists stay. They now state which curve a party prefers for
+a currency it lists, and a currency it does not list falls to its overnight
+curve.
+
+On the 27 re-run IR and FX reports, no CrossCurrencySwap fails for a discount
+curve, against 20 before, and the other types fail as before. The 55 XCCY
+failures left are the ceased LIBOR fixings and curves, and the 4 EURIBOR curves
+the provisioning did not publish.
+

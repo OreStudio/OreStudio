@@ -136,6 +136,63 @@ std::string yield_curve_xml(const published_curve& c, std::string_view conventio
         convention);
 }
 
+/**
+ * @brief The text between every open and close tag of a name, in order.
+ *
+ * A plain text scan: a tag that carries attributes, or a value padded with
+ * whitespace, is not matched. The portfolios the platform writes hold neither.
+ */
+std::vector<std::string_view> tagged(std::string_view xml, std::string_view tag) {
+    const auto open = std::format("<{}>", tag);
+    const auto close = std::format("</{}>", tag);
+    std::vector<std::string_view> out;
+    for (auto at = xml.find(open); at != std::string_view::npos; at = xml.find(open, at + 1)) {
+        const auto start = at + open.size();
+        const auto end = xml.find(close, start);
+        if (end == std::string_view::npos)
+            break;
+        out.push_back(xml.substr(start, end - start));
+    }
+    return out;
+}
+
+/**
+ * @brief The currencies the portfolio's legs and FX trades state.
+ */
+std::set<std::string> held_currencies(std::string_view portfolio) {
+    std::set<std::string> out;
+    for (const auto tag : {"Currency", "BoughtCurrency", "SoldCurrency"})
+        for (const auto value : tagged(portfolio, tag))
+            if (value.size() == 3)
+                out.insert(std::string(value));
+    return out;
+}
+
+/**
+ * @brief The ids of the overnight index conventions.
+ */
+std::set<std::string> overnight_indices(std::string_view conventions) {
+    std::set<std::string> out;
+    for (const auto body : tagged(conventions, "OvernightIndex"))
+        for (const auto id : tagged(body, "Id"))
+            out.insert(std::string(id));
+    return out;
+}
+
+/**
+ * @brief The curve configuration with the yield curves of a fragment added.
+ */
+std::string with_yield_curves(domain::curve_configuration_projection::document curves,
+                              const std::string& yield_curves) {
+    const auto added = domain::curve_configuration_projection::read(std::format(
+        "<CurveConfiguration><YieldCurves>{}</YieldCurves></CurveConfiguration>", yield_curves));
+    std::ranges::copy(added.yield_curves.yield_curve,
+                      std::back_inserter(curves.yield_curves.yield_curve));
+    curves.present |= added.present;
+    curves.yield_curves.present |= added.yield_curves.present;
+    return domain::curve_configuration_projection::write(curves);
+}
+
 }
 
 std::vector<published_curve> published_curves(std::string_view market_data) {
@@ -227,16 +284,8 @@ input_files name_forwarding_curves(const input_files& files,
         return files;
 
     auto out = files;
-    if (!yield_curves.empty()) {
-        const auto added_curves = domain::curve_configuration_projection::read(
-            std::format("<CurveConfiguration><YieldCurves>{}</YieldCurves></CurveConfiguration>",
-                        yield_curves));
-        std::ranges::copy(added_curves.yield_curves.yield_curve,
-                          std::back_inserter(curves.yield_curves.yield_curve));
-        curves.present |= added_curves.present;
-        curves.yield_curves.present |= added_curves.yield_curves.present;
-        out[curve_file] = domain::curve_configuration_projection::write(curves);
-    }
+    if (!yield_curves.empty())
+        out[curve_file] = with_yield_curves(std::move(curves), yield_curves);
 
     const auto added_indices = domain::todays_market_projection::read(std::format(
         "<TodaysMarket><IndexForwardingCurves id=\"{}\">{}</IndexForwardingCurves></TodaysMarket>",
@@ -244,6 +293,80 @@ input_files name_forwarding_curves(const input_files& files,
         indices));
     const auto& added_collection = added_indices.index_forwarding_curves.front();
     std::ranges::copy(added_collection.index, std::back_inserter(collection->index));
+    collection->present |= added_collection.present;
+
+    out[market_file] = domain::todays_market_projection::write(market);
+    return out;
+}
+
+input_files name_discounting_curves(const input_files& files,
+                                    std::string_view market_data,
+                                    std::string_view portfolio) {
+    const auto market_file = named_file(files, "marketConfigFile");
+    const auto curve_file = named_file(files, "curveConfigFile");
+    const auto conventions_file = named_file(files, "conventionsFile");
+    const auto market_it = files.find(market_file);
+    const auto curve_it = files.find(curve_file);
+    const auto conventions_it = files.find(conventions_file);
+    if (market_it == files.end() || curve_it == files.end() || conventions_it == files.end())
+        return files;
+
+    auto market = domain::todays_market_projection::read(market_it->second, market_file);
+    std::string discounting_id = "default";
+    for (const auto& c : market.configuration)
+        if (c.id == "default" && !c.discounting_curves_id.empty())
+            discounting_id = c.discounting_curves_id;
+    const auto collection = std::ranges::find_if(
+        market.discounting_curves, [&](const auto& c) { return c.id == discounting_id; });
+    if (collection == market.discounting_curves.end())
+        return files;
+
+    std::set<std::string> discounted;
+    for (const auto& d : collection->discounting_curve)
+        discounted.insert(d.currency);
+    auto curves = domain::curve_configuration_projection::read(curve_it->second, curve_file);
+    std::set<std::string> built;
+    for (const auto& y : curves.yield_curves.yield_curve)
+        built.insert(y.curve_id);
+
+    const auto overnight = overnight_indices(conventions_it->second);
+    const auto published = published_curves(market_data);
+    std::string yield_curves;
+    std::string discounts;
+    for (const auto& currency : held_currencies(portfolio)) {
+        if (discounted.contains(currency))
+            continue;
+        const auto curve = std::ranges::find_if(published, [&](const auto& c) {
+            return c.currency == currency && overnight.contains(c.name);
+        });
+        if (curve == published.end())
+            continue;
+        const auto convention = zero_convention(conventions_it->second, currency);
+        if (convention.empty())
+            continue;
+        if (!built.contains(curve->name)) {
+            yield_curves += yield_curve_xml(*curve, convention);
+            built.insert(curve->name);
+        }
+        discounts += std::format("<DiscountingCurve currency=\"{}\">Yield/{}/{}</DiscountingCurve>",
+                                 currency,
+                                 currency,
+                                 curve->name);
+    }
+    if (discounts.empty())
+        return files;
+
+    auto out = files;
+    if (!yield_curves.empty())
+        out[curve_file] = with_yield_curves(std::move(curves), yield_curves);
+
+    const auto added = domain::todays_market_projection::read(std::format(
+        "<TodaysMarket><DiscountingCurves id=\"{}\">{}</DiscountingCurves></TodaysMarket>",
+        discounting_id,
+        discounts));
+    const auto& added_collection = added.discounting_curves.front();
+    std::ranges::copy(added_collection.discounting_curve,
+                      std::back_inserter(collection->discounting_curve));
     collection->present |= added_collection.present;
 
     out[market_file] = domain::todays_market_projection::write(market);

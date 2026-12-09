@@ -8,7 +8,7 @@
 #+filetags: :synthetic:health:web:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/list-a-latent-object-that-states-no-sample
-#+pr:
+#+pr: 5550
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -114,7 +114,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5550][#5550]] | [synthetic] List a latent object that states no sample |
 
 * Review
 

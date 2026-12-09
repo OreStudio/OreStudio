@@ -21,9 +21,11 @@
 #define ORES_SYNTHETIC_SERVICE_SOURCE_CONTROL_HPP
 
 #include "feed_graph.hpp"
+#include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ores::synthetic::service {
@@ -37,6 +39,27 @@ struct feed_node final {
     std::string kind;
     std::string provider_code;
     bool stopped = false;
+};
+
+/** @brief Whether a feed of this kind states latent samples: a spot, a curve or a surface. */
+[[nodiscard]] inline bool states_latent_samples(std::string_view feed_kind) {
+    return feed_kind == ores::synthetic::feed::latent_spot_kind ||
+           feed_kind == ores::synthetic::feed::latent_curve_kind ||
+           feed_kind == ores::synthetic::feed::latent_surface_kind;
+}
+
+/**
+ * @brief A node of the feed graph that states latent samples when it runs: a spot, a curve or a
+ * surface of the system collections, with the kind its samples have.
+ */
+struct latent_node final {
+    std::string name;
+    std::string kind;
+    /// The state the graph derives for it: running, stopped, starved or failing.
+    std::string state;
+    std::string reason;
+    /// Its row and its collection are enabled and it starts with the service.
+    bool expected = false;
 };
 
 /**
@@ -73,6 +96,9 @@ public:
 
     /** The feed graph, every node with its state, or the part of it around one node. */
     [[nodiscard]] virtual feed_graph graph(const std::string& around_node) const = 0;
+
+    /** Every node of the graph that states latent samples when it runs, with its state. */
+    [[nodiscard]] virtual std::vector<latent_node> latent_nodes() const = 0;
 
     /** The name of the node that makes a stored series; empty when no node of the graph does. */
     [[nodiscard]] virtual std::string node_of_series(const std::string& uri,

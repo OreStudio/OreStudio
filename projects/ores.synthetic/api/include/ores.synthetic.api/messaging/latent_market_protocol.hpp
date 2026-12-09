@@ -115,10 +115,14 @@ struct latent_object {
     std::string name;
     /** @brief `fx_spot`, `ir_curve`, `fx_vol_surface`, `derived_fx_vol` or `derived_ir_vol`. */
     std::string kind;
-    /** @brief `running` when the generator runs the object now, and `stopped` otherwise. */
+    /** @brief `running` when the generator runs the object now, and `stopped` otherwise. An object
+     * with no sample states the state of its node, which is also `starved` or `failing`. */
     std::string state;
-    /** @brief The worst grade among the checks: `green`, `amber` or `red`. */
+    /** @brief The worst grade among the checks: `green`, `amber` or `red`; `none` when the
+     * generator holds no sample. */
     std::string health;
+    /** @brief Why the generator holds no sample of the object; empty when it holds one. */
+    std::string reason;
     /** @brief The instant of the last sample the object stated. */
     std::chrono::system_clock::time_point observed_at;
     /** @brief The instant of the first sample the generator holds of the object; the checks are
@@ -256,6 +260,7 @@ struct get_latent_market_response {
         ::ores::utility::codec::field{"kind", &latent_object::kind},
         ::ores::utility::codec::field{"state", &latent_object::state},
         ::ores::utility::codec::field{"health", &latent_object::health},
+        ::ores::utility::codec::field{"reason", &latent_object::reason},
         ::ores::utility::codec::field{"observed_at", &latent_object::observed_at},
         ::ores::utility::codec::field{"watched_since", &latent_object::watched_since},
         ::ores::utility::codec::field{"values", &latent_object::values},

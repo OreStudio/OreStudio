@@ -222,3 +222,51 @@ TEST_CASE("the wire states each object with its state, its health and its checks
     const auto spots = latent_objects_of(readings, {"eurusd"}, "fx_spot", now);
     CHECK(spots.size() == 2);
 }
+
+TEST_CASE("a node of the graph that holds no sample is an object that says why",
+          latent_monitor_tags) {
+    using ores::synthetic::service::latent_node;
+    latent_monitor monitor;
+    monitor.observe(spot_sample(1.16, 0s));
+    const auto now = latent_start + 5s;
+    const auto readings = monitor.readings(now);
+    const std::vector<latent_node> nodes{
+        {.name = "eurusd", .kind = "fx_spot", .state = "running", .expected = true},
+        {.name = "audusd.surface",
+         .kind = "fx_vol_surface",
+         .state = "stopped",
+         .reason = "Stopped by an operator."},
+        {.name = "chfusd.surface",
+         .kind = "fx_vol_surface",
+         .state = "starved",
+         .reason = "usdchf is stopped."},
+        {.name = "gbpusd", .kind = "fx_spot", .state = "running", .expected = true},
+        {.name = "nzdusd", .kind = "fx_spot", .state = "running", .expected = true},
+        {.name = "unused", .kind = "fx_spot", .state = "running"},
+    };
+
+    const auto objects = latent_objects_of(readings, {"eurusd", "gbpusd"}, "", now, nodes);
+    REQUIRE(objects.size() == 5);
+    CHECK(objects[0].name == "audusd.surface");
+    CHECK(objects[0].state == "stopped");
+    CHECK(objects[0].health == "none");
+    CHECK(objects[0].reason == "Stopped by an operator.");
+    CHECK(objects[0].checks.empty());
+    CHECK(objects[1].name == "chfusd.surface");
+    CHECK(objects[1].state == "starved");
+    CHECK(objects[1].reason == "usdchf is stopped.");
+    CHECK(objects[2].name == "eurusd");
+    CHECK(objects[2].health == "green");
+    CHECK(objects[2].reason.empty());
+    CHECK(objects[3].name == "gbpusd");
+    CHECK(objects[3].state == "running");
+    CHECK(objects[3].health == "none");
+    CHECK(objects[3].reason.find("no sample yet") != std::string::npos);
+    CHECK(objects[4].name == "nzdusd");
+    CHECK(objects[4].state == "stopped");
+    CHECK(objects[4].reason.find("does not run it") != std::string::npos);
+
+    const auto surfaces =
+        latent_objects_of(readings, {"eurusd", "gbpusd"}, "fx_vol_surface", now, nodes);
+    CHECK(surfaces.size() == 2);
+}

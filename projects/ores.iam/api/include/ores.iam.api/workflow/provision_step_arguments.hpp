@@ -493,6 +493,8 @@ struct market_data_step_arguments {
     std::string provider;
     std::string source;
     std::vector<market_data_party_assignment> parties;
+    /// The parties, by identifier or exact full name, that subscribe to every fixing publisher.
+    std::vector<std::string> fixing_subscribers;
 };
 
 /**
@@ -508,6 +510,10 @@ struct market_data_step_arguments {
  * publish different feeds, and a party reads the one its own collection names. A party the
  * arguments do not name takes the step's own, and a named party the tenant does not hold is
  * refused rather than passed over.
+ *
+ * A party named in 'fixing_subscribers' also subscribes to every fixing publisher the catalogue
+ * holds, with no route: it reads the fixings the system party acquires through the subscription,
+ * so no route of its own is needed.
  *
  * The generators belong to the system, so this step only subscribes and routes.
  */
@@ -531,6 +537,8 @@ parse_market_data_arguments(const std::string& arguments_json) {
             result.parties.push_back(std::move(assignment));
         }
     }
+    if (const auto found = detail::member(arguments.root(), "fixing_subscribers"))
+        result.fixing_subscribers = detail::read_string_list(found, "fixing_subscribers");
     return result;
 }
 

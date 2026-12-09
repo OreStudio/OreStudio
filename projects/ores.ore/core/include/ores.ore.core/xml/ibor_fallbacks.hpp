@@ -45,7 +45,7 @@ inline constexpr std::string_view ibor_fallback_config_file = "iborfallbackconfi
  * fallbacks named in the run document, unless the run document already names
  * one. Files without a run document are returned unchanged.
  */
-ORES_ORE_CORE_EXPORT input_files without_ibor_fallbacks(const input_files& files);
+ORES_ORE_CORE_EXPORT input_files with_ibor_fallbacks_disabled(const input_files& files);
 
 }
 

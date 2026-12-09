@@ -29,9 +29,9 @@ engine for market data the platform holds but the run does not gather.
 |---------------+----------------------------------------|
 | State         | STARTED                                |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Headline Position, the NPV gate, values every generated trade but 184 of 701 across UK, US and HK: CapFloor 90 and Swaption 90 lack volatility, and 4 CrossCurrencySwaps lack a EURIBOR curve. |
+| Now           | Headline Position, the NPV gate, values every generated trade but 180 of 701 across UK, US and HK: CapFloor 90 and Swaption 90 lack volatility. Every other report is unscheduled while it is made clean. |
 | Waiting on    | Nothing.                               |
-| Next          | Publish the EURIBOR curves the provisioning drops, then export cap and swaption volatility. |
+| Next          | Export cap and swaption volatility for the indices the trades name. |
 | Last touched  | 2026-12-09                             |
 
 * Acceptance

@@ -361,7 +361,7 @@ void report_package_handler::prepare_package(ores::nats::delivery delivery) {
 
         // The platform publishes curves and fixings for every IBOR a trade names,
         // so the run prices them as live indices rather than on ORE's fallbacks.
-        run_input = ores::ore::xml::without_ibor_fallbacks(run_input);
+        run_input = ores::ore::xml::with_ibor_fallbacks_disabled(run_input);
 
         const auto projection =
             ores::ore::service::messaging::ore_projection_of(owners, req.definition_id);

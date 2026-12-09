@@ -46,7 +46,7 @@ TEST_CASE("a_run_disables_the_ibor_fallbacks_when_it_names_none", ibor_fallbacks
     using ores::ore::domain::run_document_projection;
     ores::ore::xml::input_files files{{"ore.xml", run_document}};
 
-    const auto out = ores::ore::xml::without_ibor_fallbacks(files);
+    const auto out = ores::ore::xml::with_ibor_fallbacks_disabled(files);
 
     CHECK(run_document_projection::setup_file(out.at("ore.xml"), "iborFallbackConfig") ==
           std::optional<std::string>{"iborfallbackconfig.xml"});
@@ -56,6 +56,9 @@ TEST_CASE("a_run_disables_the_ibor_fallbacks_when_it_names_none", ibor_fallbacks
     CHECK(config.find("<EnableIborFallbacks>false</EnableIborFallbacks>") != std::string::npos);
     CHECK(config.find("<UseRfrCurveInTodaysMarket>false</UseRfrCurveInTodaysMarket>") !=
           std::string::npos);
+    CHECK(config.find("<UseRfrCurveInSimulationMarket>false</UseRfrCurveInSimulationMarket>") !=
+          std::string::npos);
+    CHECK(config.find("<Fallbacks/>") != std::string::npos);
 }
 
 TEST_CASE("a_run_that_names_its_own_fallbacks_keeps_them", ibor_fallbacks_tags) {
@@ -66,11 +69,11 @@ TEST_CASE("a_run_that_names_its_own_fallbacks_keeps_them", ibor_fallbacks_tags) 
          run_document_projection::with_setup_file(run_document, "iborFallbackConfig", "own.xml")},
         {"own.xml", "<IborFallbackConfig/>"}};
 
-    CHECK(ores::ore::xml::without_ibor_fallbacks(files) == files);
+    CHECK(ores::ore::xml::with_ibor_fallbacks_disabled(files) == files);
 }
 
 TEST_CASE("files_without_a_run_document_are_left_alone", ibor_fallbacks_tags) {
     auto lg(ores::logging::make_logger(ibor_fallbacks_test_suite));
     ores::ore::xml::input_files files{{"todaysmarket.xml", "<TodaysMarket/>"}};
-    CHECK(ores::ore::xml::without_ibor_fallbacks(files) == files);
+    CHECK(ores::ore::xml::with_ibor_fallbacks_disabled(files) == files);
 }

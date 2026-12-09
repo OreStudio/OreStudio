@@ -20,6 +20,7 @@
 #include "ores.ore.core/xml/ibor_fallbacks.hpp"
 #include "ores.ore.core/domain/run_document_projection.hpp"
 #include <string>
+#include <string_view>
 
 namespace ores::ore::xml {
 
@@ -36,7 +37,7 @@ constexpr std::string_view disabled =
 
 }
 
-input_files without_ibor_fallbacks(const input_files& files) {
+input_files with_ibor_fallbacks_disabled(const input_files& files) {
     using domain::run_document_projection;
     const auto run = files.find(std::string(run_document_file));
     if (run == files.end())

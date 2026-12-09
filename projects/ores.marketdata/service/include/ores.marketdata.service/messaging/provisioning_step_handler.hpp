@@ -51,7 +51,6 @@
 #include "ores.marketdata.core/repository/market_data_vendor_instrument_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
-#include "ores.marketdata.core/repository/provider_repository.hpp"
 #include "ores.marketdata.core/repository/route_repository.hpp"
 #include "ores.marketdata.core/repository/subscription_repository.hpp"
 #include "ores.marketdata.core/service/route_service.hpp"
@@ -383,15 +382,13 @@ private:
         // wrong one fails before any party is subscribed.
         source_of(arguments.provider, arguments.source);
 
-        // A fixing publisher is a provider of the reference kind. A party named
-        // as a fixing subscriber takes each of them, with no route: it reads the
-        // fixings the system party acquires through its subscription.
-        std::vector<std::string> publishers;
-        if (!arguments.fixing_subscribers.empty())
-            for (const auto& provider :
-                 ores::marketdata::repository::provider_repository{}.read_latest(service_ctx))
-                if (provider.kind == "reference")
-                    publishers.push_back(provider.code);
+        // A party named as a fixing subscriber takes every fixing publisher,
+        // with no route: it reads the fixings the system party acquires through
+        // its subscription.
+        const auto publishers = arguments.fixing_subscribers.empty() ?
+                                    std::set<std::string>{} :
+                                    fixing_publishers(
+                                        ores::database::service::tenant_context::with_system_tenant(ctx_));
 
         std::vector<std::string> subscribed;
         std::set<std::string> matched;
@@ -448,6 +445,22 @@ private:
         // expects more.
         wf.complete(ores::utility::codec::json::write(
             provision_step_result{.kind = command.kind, .parties = subscribed}));
+    }
+
+    /// The providers whose catalogue maps an instrument to a fixing index.
+    static std::set<std::string> fixing_publishers(const ores::database::context& ctx) {
+        std::set<boost::uuids::uuid> fixing_instruments;
+        for (const auto& m :
+             ores::marketdata::repository::market_data_mapping_repository{}.read_latest(ctx))
+            if (ores::marketdata::datum::oresmd_uri_codec::read_index(m.oresmd_uri))
+                fixing_instruments.insert(m.vendor_instrument_id);
+        std::set<std::string> out;
+        for (const auto& v :
+             ores::marketdata::repository::market_data_vendor_instrument_repository{}.read_latest(
+                 ctx))
+            if (fixing_instruments.contains(v.id))
+                out.insert(v.provider_code);
+        return out;
     }
 
     /// Gives one party a subscription to a provider, unless it already holds one.

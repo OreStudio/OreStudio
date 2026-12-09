@@ -27,12 +27,12 @@ that names it, and a book that holds swaptions or caps prices from it.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
 
 * Acceptance
 
@@ -78,7 +78,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Headline trades valued at 19:10, all three parties | 551 of 701 (521 before) | =evidence/headline_by_type.sql= with =since= 19:10 | 2a5169623f |
+| Swaption failures at 19:10 | 60 of 90: GBP-LIBOR-6M 30, HKD-HIBOR 30, USD 0 | =evidence/headline_failures_by_key.sql= | 2a5169623f |
+| Swaption quotes in a US run's =market.txt= | 36 (9 expiries by 4 terms, ATM) | =grep -c SWAPTION/ market.txt= on package =87efec33= | 2a5169623f |
+| USD swaptions with an NPV in the US run | 30, e.g. 1,747,861.61 USD on 33.6m notional | =npv.csv= of compute output =3861498c= | 2a5169623f |
+| Swaption or swap index warnings in that run's ORE log | 0 | =grep -i swaption= over =log.txt= | 2a5169623f |
+| Export tests | 19 cases, 92 assertions, all pass | =ores.marketdata.core.tests '[ore_export]'= | 2a5169623f |
 
 * Notes
 
@@ -135,6 +140,23 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: a surface was told apart by its blueprint id alone, and the derived source series carries a configuration id too, so a full export of its tenant would read it as an unpublished surface and drop its quotes | =ore_export_service.cpp= | Accepted | The test is the series' derivation kind, =IR_VOL_SURFACE_CALIBRATION=, which only a blueprint's output series carries (=ir_vol_surface_calibration_service.cpp=). |
+| 2 | Local review: the evidence query named the tenant and the run time in its text | =evidence/headline_failures_by_key.sql= | Accepted | Both are psql variables, as in =headline_by_type.sql=. |
 
 * Result
+
+The published USD swaption surface reaches ORE, and the 30 USD swaptions price.
+
+- The export carries a swaption series that a blueprint writes, as it carries an FX
+  surface. It writes the money of the newest published set at or before the close,
+  never a candidate, as =SWAPTION/RATE_NVOL/USD/SURFACE-USD/<expiry>/<term>/ATM=.
+  The wings stay out, because their strikes are standard deviations and ORE reads a
+  smile strike as a spread.
+- The seeder gives each entity with a USD curve an ATM normal =USD_SW_N= on the
+  blueprint's grid, mapped in today's market under =USD=, =USD-SOFR= and each USD Ibor
+  index, with =SwapIndexCurves= for its two SOFR bases.
+- On a recreated database, the 19:10 Headline runs valued 551 of 701 trades, against
+  521 before. The 60 GBP and HKD swaptions and the 90 caps still fail, each naming the
+  key it lacks, which meets the fourth acceptance item. The third item holds for USD
+  only: [[id:FCF292D2-37B9-4C0F-A284-B75A9DF22EDB][Price the caps and the other currencies' swaptions]]
+  carries the rest.

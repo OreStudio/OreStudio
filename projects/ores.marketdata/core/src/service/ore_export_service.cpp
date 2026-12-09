@@ -189,16 +189,15 @@ bool is_fx_market_input(const std::string& uri) {
 }
 
 /**
- * @brief Whether @p s is a calibrated swaption surface: a swaption series a blueprint writes.
+ * @brief Whether @p s is a calibrated swaption surface: the output series of a blueprint.
  *
  * A swaption trade names its index and not a surface, as an FX option names its pair, so the
- * surface travels with every run for the reason the FX surfaces do. A swaption series no
- * blueprint writes holds quotes as they were observed, and a trade's requirement decides it.
+ * surface travels with every run for the reason the FX surfaces do. Another swaption series,
+ * observed or derived from a history, holds quotes no one published, and a trade's requirement
+ * decides it.
  */
 bool is_swaption_surface(const domain::market_series& s) {
-    const auto datum = datum::oresmd_uri_codec::read(s.oresmd_uri);
-    return datum && datum->type() == datum::instrument_type::swaption &&
-           !s.derivation_config_id.is_nil();
+    return s.derivation_kind == "IR_VOL_SURFACE_CALIBRATION";
 }
 
 }

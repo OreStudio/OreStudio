@@ -556,7 +556,8 @@ boost::uuids::uuid write_surface(export_tenant& t,
     s.series_subclass = "volatility";
     s.probability_measure = "risk_neutral";
     s.provider_code = "orestudio";
-    s.derivation_kind = "FX_VOL_SURFACE_CALIBRATION";
+    s.derivation_kind =
+        kind == surface_kind::fx ? "FX_VOL_SURFACE_CALIBRATION" : "IR_VOL_SURFACE_CALIBRATION";
     s.derivation_config_id = blueprint;
     s.derivation_config_version = 1;
     s.modified_by = t.ctx.actor();

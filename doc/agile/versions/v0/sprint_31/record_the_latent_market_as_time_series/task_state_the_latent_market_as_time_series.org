@@ -8,7 +8,7 @@
 #+filetags: :doc:architecture:record_the_latent_market_as_time_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-the-latent-market-as-time-series
-#+pr:
+#+pr: 5593
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -78,7 +78,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5593][#5593]] | [doc] Record the latent market as time series |
 
 * Review
 

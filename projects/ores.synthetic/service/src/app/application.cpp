@@ -26,6 +26,7 @@
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
 #include "../inputs_awaited.hpp"
+#include "../latent_market_handler.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
 #include "../simulator_adapter.hpp"
@@ -181,6 +182,9 @@ struct simulated_adapter final {
     std::shared_ptr<input_wait> wait;
     /// An operator stopped it, so it is built but not running.
     bool stopped = false;
+    /// Held while the adapter re-applies its demand and while an operator stops or starts it,
+    /// so the two never run beside each other. Taken before the lock of the fleet.
+    std::shared_ptr<std::mutex> busy = std::make_shared<std::mutex>();
 };
 
 // The simulator serves each source of the catalogue whose kind is simulated, one adapter for each.
@@ -315,24 +319,30 @@ public:
     }
 
     bool stop(const std::string& source_name) override {
-        const auto before = graph({});
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
         const auto done = stop_source(source_name);
         if (done)
-            halt_what_the_stops_starve();
-        journal_->say_changes(before, graph({}));
+            seal_and_ask_for_a_reapply(whole);
+        journal_->say_changes(before, with_states(whole));
         return done;
     }
 
     bool start(const std::string& source_name) override {
-        const auto before = graph({});
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
         const auto done = start_source(source_name);
         if (done)
-            halt_what_the_stops_starve();
-        journal_->say_changes(before, graph({}));
+            seal_and_ask_for_a_reapply(whole);
+        journal_->say_changes(before, with_states(whole));
         return done;
     }
 
     bool stop_source(const std::string& source_name) {
+        const auto busy = busy_of(source_name);
+        if (!busy)
+            return false;
+        const std::lock_guard working(*busy);
         const std::lock_guard lock(mu_);
         auto* one = find(source_name);
         if (one == nullptr)
@@ -347,6 +357,10 @@ public:
     }
 
     bool start_source(const std::string& source_name) {
+        const auto busy = busy_of(source_name);
+        if (!busy)
+            return false;
+        const std::lock_guard working(*busy);
         const std::lock_guard lock(mu_);
         auto* one = find(source_name);
         if (one == nullptr)
@@ -360,7 +374,7 @@ public:
     }
 
     [[nodiscard]] std::optional<feed_node> node(const std::string& name) const override {
-        const auto found = graph_node(name);
+        const auto found = graph_node(build_graph(), name);
         if (!found)
             return std::nullopt;
         return feed_node{.name = found->name,
@@ -370,21 +384,44 @@ public:
     }
 
     bool stop_node(const std::string& name) override {
-        const auto before = graph({});
-        const auto done = set_node(name, true);
-        journal_->say_changes(before, graph({}));
-        return done;
+        return change_node(name, true);
     }
 
     bool start_node(const std::string& name) override {
-        const auto before = graph({});
-        const auto done = set_node(name, false);
-        journal_->say_changes(before, graph({}));
-        return done;
+        return change_node(name, false);
     }
 
     [[nodiscard]] feed_graph graph(const std::string& around_node) const override {
-        auto whole = build_graph();
+        auto whole = with_states(build_graph());
+        return around_node.empty() ? whole : around(whole, around_node);
+    }
+
+    [[nodiscard]] std::vector<latent_node> latent_nodes() const override {
+        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
+        const auto targets = registry_.targets(sys_ctx);
+        return latent_nodes_of(targets, with_states(build_graph(targets, derived_sources())));
+    }
+
+    [[nodiscard]] std::string node_of_series(const std::string& uri,
+                                             const std::string& provider_code) const override {
+        const auto derived = derived_sources();
+        return ores::synthetic::service::node_of_series(
+            build_graph(derived), derived, uri, provider_code);
+    }
+
+private:
+    // A stop or a start of one node. The graph is read once: its nodes and edges do not change
+    // with a stop, only their states, and a read costs seconds on a loaded machine.
+    bool change_node(const std::string& name, bool stopped) {
+        const auto whole = build_graph();
+        const auto before = with_states(whole);
+        const auto done = set_node(whole, name, stopped);
+        journal_->say_changes(before, with_states(whole));
+        return done;
+    }
+
+    // The graph with the state of each node, as the stops and the diagnostics stand now.
+    [[nodiscard]] feed_graph with_states(feed_graph whole) const {
         std::set<std::string> stopped;
         {
             const std::lock_guard lock(nodes_.mu);
@@ -399,17 +436,9 @@ public:
         auto diagnostics = journal_->diagnostics();
         diagnostics.merge(derived_diagnostics());
         derive_states(whole, stopped, diagnostics, stop_reasons());
-        return around_node.empty() ? whole : around(whole, around_node);
+        return whole;
     }
 
-    [[nodiscard]] std::string node_of_series(const std::string& uri,
-                                             const std::string& provider_code) const override {
-        const auto derived = derived_sources();
-        return ores::synthetic::service::node_of_series(
-            build_graph(derived), derived, uri, provider_code);
-    }
-
-private:
     // The graph of the system collections' feeds and the sources the service serves, without
     // states.
     [[nodiscard]] feed_graph build_graph() const {
@@ -419,14 +448,20 @@ private:
     // The same graph, over derived sources the caller has read, so that one read of them
     // serves the graph and what the caller does with them.
     [[nodiscard]] feed_graph build_graph(const std::vector<derived_graph_source>& derived) const {
+        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
+        return build_graph(registry_.targets(sys_ctx), derived);
+    }
+
+    // The same graph, over feeds the caller has read.
+    [[nodiscard]] feed_graph build_graph(const std::vector<feed_start_target>& targets,
+                                         const std::vector<derived_graph_source>& derived) const {
         std::vector<graph_source> served;
         {
             const std::lock_guard lock(mu_);
             for (const auto& one : adapters_)
                 served.push_back({.name = one.name, .provider_code = one.provider_code});
         }
-        const auto sys_ctx = ores::database::service::tenant_context::with_system_tenant(db_ctx_);
-        return build_feed_graph(registry_.targets(sys_ctx), served, derived);
+        return build_feed_graph(targets, served, derived);
     }
 
     // The derived sources as the graph reads them. The lock is held to copy what each source
@@ -470,9 +505,8 @@ private:
         return out;
     }
 
-    [[nodiscard]] std::optional<ores::synthetic::messaging::feed_graph_node>
-    graph_node(const std::string& name) const {
-        const auto whole = build_graph();
+    [[nodiscard]] static std::optional<ores::synthetic::messaging::feed_graph_node>
+    graph_node(const feed_graph& whole, const std::string& name) {
         const auto found = std::ranges::find(
             whole.nodes, name, &ores::synthetic::messaging::feed_graph_node::name);
         if (found == whole.nodes.end() || found->kind == node_kind::source)
@@ -480,8 +514,8 @@ private:
         return *found;
     }
 
-    bool set_node(const std::string& name, bool stopped) {
-        const auto found = graph_node(name);
+    bool set_node(const feed_graph& whole, const std::string& name, bool stopped) {
+        const auto found = graph_node(whole, name);
         // A derived source and a stored series are no feed of the simulator, so a stop of one
         // would be recorded and would stop nothing.
         if (!found || found->kind == node_kind::derived || found->kind == node_kind::stored)
@@ -496,8 +530,7 @@ private:
         // The halts land now, so the node states nothing from its next tick. The adapters
         // re-apply their demand on the worker: it takes them minutes on a loaded machine, and
         // the operator's request must answer before the web server gives up on it.
-        seal_the_halts();
-        reapply_due_.store(true);
+        seal_and_ask_for_a_reapply(whole);
         ORES_LOG_SEV(lg(), info) << "Feed node " << name << " (" << found->kind << ")"
                                  << (stopped ? " stopped" : " started");
         return true;
@@ -509,16 +542,15 @@ private:
     // never run again to clear it. Every running adapter then re-applies its demand, so the halts
     // land at once and lift at once.
     void halt_what_the_stops_starve() {
-        seal_the_halts();
+        seal_the_halts(build_graph());
         reapply_adapters();
     }
 
     // Works out the halted nodes and gives them to the generators.
     // One caller at a time: a request thread and the worker both seal, and the set a later
     // caller derives must be the one that stays.
-    void seal_the_halts() {
+    void seal_the_halts(feed_graph whole) {
         const std::lock_guard sealing(halts_mu_);
-        auto whole = build_graph();
         std::set<std::string> stopped;
         {
             const std::lock_guard lock(nodes_.mu);
@@ -544,10 +576,23 @@ private:
         generators_.set_halted(std::move(halted));
     }
 
-    // Each running adapter applies its last demand against the offers as they are now. The lock
-    // is taken for one adapter at a time, so a read of the graph does not wait for all of them.
-    // An adapter is found again by its name under the lock, so a list that changed in the gap
-    // is safe.
+    // The halts land at once; the worker re-applies the demand of the adapters within a second.
+    void seal_and_ask_for_a_reapply(const feed_graph& whole) {
+        seal_the_halts(whole);
+        reapply_due_.store(true);
+    }
+
+    [[nodiscard]] std::shared_ptr<std::mutex> busy_of(const std::string& name) const {
+        const std::lock_guard lock(mu_);
+        const auto found = std::ranges::find(adapters_, name, &simulated_adapter::name);
+        return found == adapters_.end() ? nullptr : found->busy;
+    }
+
+    // Each running adapter applies its last demand against the offers as they are now. Only the
+    // worker calls this, and only the worker adds or removes an adapter, so a runner found here
+    // lives until the call returns. A re-apply takes many seconds on a loaded machine: it holds
+    // the adapter's own lock, and the lock of the fleet only to find the adapter, so a read of
+    // the graph never waits for it.
     void reapply_adapters() {
         std::vector<std::string> names;
         {
@@ -556,10 +601,19 @@ private:
                 names.push_back(one.name);
         }
         for (const auto& name : names) {
-            const std::lock_guard lock(mu_);
-            auto* one = find(name);
-            if (one != nullptr && !one->stopped)
-                one->runner->reapply();
+            const auto busy = busy_of(name);
+            if (!busy)
+                continue;
+            const std::lock_guard working(*busy);
+            generator_runner* runner = nullptr;
+            {
+                const std::lock_guard lock(mu_);
+                const auto* one = find(name);
+                if (one != nullptr && !one->stopped)
+                    runner = one->runner.get();
+            }
+            if (runner != nullptr)
+                runner->reapply();
         }
     }
 
@@ -1200,6 +1254,17 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                   [&n, c, v, &fleet](ores::nats::message msg) {
                                       simulated_source_handler(n, c, v, fleet).list(std::move(msg));
                                   }));
+            // Every latent object with its state, its values now and its checks, and each node
+            // of the graph that holds no sample. The read of any kind's feed configs opens it,
+            // for the system tenant only.
+            subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_latent_market_request::nats_subject),
+                queue,
+                [&n, &generators, c, v, &registry, &fleet](ores::nats::message msg) {
+                    ores::synthetic::service::latent_market_handler h(
+                        n, generators, c, v, registry, fleet);
+                    h.get(std::move(msg));
+                }));
             subs.push_back(n.queue_subscribe(
                 std::string(msgs::get_feed_graph_request::nats_subject),
                 queue,

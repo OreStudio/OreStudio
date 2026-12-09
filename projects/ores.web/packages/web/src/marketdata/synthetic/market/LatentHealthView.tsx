@@ -20,13 +20,7 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import {
-    api,
-    LATENT_KINDS,
-    type LatentGrade,
-    type LatentMarket,
-    type LatentObject,
-} from '../../../api/client.js';
+import { api, LATENT_KINDS, type LatentMarket, type LatentObject } from '../../../api/client.js';
 import { useTranslation } from '../../../i18n/Provider.js';
 import { ReadFailure } from '../../../operations/GridJobs.js';
 import { PATHS } from '../../../shell/paths.js';
@@ -48,10 +42,18 @@ export function latentObjectPath(name: string): string {
 /** How often the grades are read again, in milliseconds: the generator samples every ten seconds. */
 export const READ_EVERY_MS = 10_000;
 
-/** The order of concern: the worst grade is first. */
-const RANK: Readonly<Record<LatentGrade, number>> = { red: 0, amber: 1, green: 2 };
+/**
+ * The order of concern: the worst grade is first. An object the generator holds no sample of
+ * is a part of the market that is missing, so it comes before a doubt.
+ */
+const RANK: Readonly<Record<LatentObject['health'], number>> = {
+    red: 0,
+    none: 1,
+    amber: 2,
+    green: 3,
+};
 
-/** How many objects have each grade. A latent object always has one, so none is zero. */
+/** How many objects have each grade. None counts the objects that state no sample. */
 export function latentCounts(objects: readonly LatentObject[]): HealthCounts {
     const counts = { green: 0, amber: 0, red: 0, none: 0 };
     for (const object of objects) counts[object.health] += 1;
@@ -195,7 +197,7 @@ function LatentRow({ object }: { readonly object: LatentObject }): ReactNode {
             <td className="py-1.5 pr-4 whitespace-nowrap">{kindName(object.kind)}</td>
             <td className="py-1.5 pr-4">
                 <Tag tone={object.state === 'running' ? 'neutral' : 'muted'} small>
-                    {t(`${FIELD}.state.${object.state}`)}
+                    {t(`marketdata.feedGraph.state.${object.state}`)}
                 </Tag>
             </td>
             <td className="py-1.5 pr-4">
@@ -217,7 +219,11 @@ function LatentRow({ object }: { readonly object: LatentObject }): ReactNode {
                 )}
             </td>
             <td className="py-1.5">
-                {fails.length === 0 ? (
+                {object.health === 'none' ? (
+                    <span className="text-ink-muted" data-latent-no-sample>
+                        {object.reason}
+                    </span>
+                ) : fails.length === 0 ? (
                     <span className="text-ink-faint">{t(`${FIELD}.allGreen`)}</span>
                 ) : (
                     <ul className="grid gap-1">

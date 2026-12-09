@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:performance:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/answer-a-node-change-while-the-adapters-re-apply
+#+pr: 5549
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ A stop or a start of a node answers in a few seconds also while the adapters re-
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,21 @@ A stop or a start of a node answers in a few seconds also while the adapters re-
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *Confirm the cause.* A temporary probe in the read of the graph logged the
+   wait for the lock of the fleet and the time of the read. The worker held
+   that lock while one adapter re-applied its demand, so each read of the graph
+   waited for the adapter in hand. The probe is not in the change.
+2. *A lock for each adapter.* A re-apply holds the lock of its own adapter, and
+   the lock of the fleet only to find the adapter. An operator's stop or start
+   of a source takes the lock of that adapter first, so it never runs beside a
+   re-apply of the same source. Only the worker re-applies, adds or removes an
+   adapter, so the runner it found lives until the call returns. A stop or a
+   start of a source now also leaves the re-apply to the worker.
+3. *One read of the graph for a change.* A stop or a start read the whole graph
+   five times: the lookup of the handler, the graph before, the lookup of the
+   fleet, the halts, and the graph after. The nodes and edges do not change
+   with a stop, so the change reads once and derives the states twice. With
+   the lookup of the handler that is two reads.
 
 * Measurements
 
@@ -57,9 +69,32 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Before: a start sent one second after a stop, load average 39 | 28 s | =journalctl= of the generator, 22:35:57 to 22:36:25 | dc4d91f1b1 |
+| Before: wait for the lock of the fleet in 6 reads of the graph, load average 45 | 57.2 s in total, 17.3 s the largest | the probe, six repetitions of the harness case | dc4d91f1b1 |
+| Before: time of the read in the same 6 reads | 1.6 s in total, 0.4 s the largest | the same | dc4d91f1b1 |
+| A lock for each adapter, five reads still, load average 47 | the stop about 9 s, the start 6.8 s | =journalctl= and the store, 23:08:10 to 23:08:26 | 3dc4291c77 |
+| Both changes, load average 36: the stop | 0.55 s in the service, 0.5 s at the page | =journalctl= 23:22:28; a probe that clicked | 3dc4291c77 |
+| Both changes, load average 36: a start 0.3 s after the stop | 0.19 s in the service | =journalctl= 23:22:29 | 3dc4291c77 |
+| Both changes: a start 60 s after a stop, at the page | 1.0 s | a probe that clicked Start node | 3dc4291c77 |
+| After a stop, the adapters stop the generator | after 1 s, 15 s and 38 s (three adapters) | =journalctl=: "1 stopped" from 23:23:04 | 3dc4291c77 |
+| After a start, the adapters start it again | after 26 s to 28 s | =journalctl=: "1 started" from 23:24:29 | 3dc4291c77 |
+| After the review fix, load average 53: a stop and a start of the source =demo-a= | 1.8 s and 0.1 s; the store shows the stop closed and no stop left open | a probe that posted from the page; =ores_synthetic_stopped_feed_nodes_tbl= | review fix |
+| After the review fix, load average 55: the harness case | 7.8 s; the spec 9 of 9 | =npm run harness -- -- latent-market.spec.ts= | review fix |
+| Harness case that stops a node and starts it again | 4.0 s; the spec 9 of 9 | =npm run harness -- -- latent-market.spec.ts= | 3dc4291c77 |
+| Tests of the generator service | 149 of 149 cases pass | =./compass.sh build test_ores.synthetic.service.tests -j6= | 3dc4291c77 |
 
 * Notes
+
+- *The load differs between the measurements.* The load average was 39 to 47
+  before and 36 after. Builds of other sessions set it, so it could not be
+  held equal.
+- *A log line can be lost.* During one measurement the journal held no line
+  for a start that the store shows as done. A missing line is not a hang:
+  read the store before the conclusion.
+- *The case in the harness cannot repeat at once.* A surface states no sample
+  for minutes after a start, so a second run of the case finds no surface
+  page with checks. That is the task List a latent object that states no
+  sample.
 
 * Test Scenarios
 
@@ -76,12 +111,36 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5549][#5549]] | [synthetic] Answer a node change while the adapters re-apply |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A stop or a start of a source still reads the graph more than once, and is not measured | application.cpp | Accept | It reads once, as a change of a node does. Measured under a load average of 53: the stop of =demo-a= answered in 1.8 s and its start in 0.1 s |
+| 2 | A stop of a source can wait behind a re-apply of that source | application.cpp | Decline | That wait is what keeps the two apart; it is one adapter's re-apply, and the stop measured 1.8 s |
+| 3 | A missing source returns false before the lock | application.cpp | No change | The check under the lock of the fleet stays, as the review asks |
+| 4 | No test covers the locks | application.cpp | Decline | Stated as a known limit; the fleet is private to the application |
+| 5 | The blank line at the end of the file went | application.cpp | Accept | It is back as on main; the formatter keeps it |
 
 * Result
+
+A stop or a start of a node answers in about one second while the adapters
+re-apply their demand.
+
+- *The cause is confirmed by a measurement.* The reads of the graph waited
+  57.2 s in total for the lock of the fleet, against 1.6 s of reading.
+- *Within 5 s under load.* A start sent 0.3 s after a stop answered in 0.19 s,
+  and the stop in 0.55 s, under a load average of 36. The target names a load
+  near 40; the load could not be set.
+- *A stop of a source never runs beside a re-apply of that source.* Both take
+  the lock of the adapter. This is by construction; no test proves it.
+
+Known limits.
+
+- No unit test covers the locks: the fleet is private to the application. The
+  harness and a probe cover the behaviour on the running services.
+- The generators of a stopped node stop up to 38 s after the answer, when the
+  last adapter re-applies. The node states nothing from its next tick, because
+  the halts land in the request.
+- The full check gate was not run, by instruction.

@@ -76,6 +76,18 @@ series_to_export(const std::vector<domain::market_series>& series,
                  const std::optional<std::set<std::string>>& requirement_uris = std::nullopt);
 
 /**
+ * @brief The comment lines that state the measure of each series a file carries.
+ *
+ * ORE has no notion of measure and reads every quote as a market quote, so a physical estimate
+ * and a risk-neutral quote look alike in the file unless the file says which is which. One file
+ * may hold both, so the statement is one line for each series, sorted by its URI, and not one
+ * for the file. ORE and the platform's parser skip a line that starts with '#'. No series gives
+ * no lines.
+ */
+ORES_MARKETDATA_CORE_EXPORT std::string
+measure_lines(const std::vector<const domain::market_series*>& series);
+
+/**
  * @brief Writes the tenant's stored market data back out as ORE text.
  *
  * The inverse of import_service, and held to the same edge: what the import

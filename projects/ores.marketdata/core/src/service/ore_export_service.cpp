@@ -37,6 +37,8 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace ores::marketdata::service {
@@ -186,6 +188,20 @@ bool is_fx_market_input(const std::string& uri) {
 
 }
 
+std::string measure_lines(const std::vector<const domain::market_series*>& series) {
+    if (series.empty())
+        return {};
+    std::vector<std::pair<std::string, std::string>> rows;
+    rows.reserve(series.size());
+    for (const auto* s : series)
+        rows.emplace_back(s->oresmd_uri, s->probability_measure);
+    std::ranges::sort(rows);
+    std::string text = "# ORE reads no measure. The measure each series below states:\n";
+    for (const auto& [uri, measure] : rows)
+        text += "# " + measure + "\t" + uri + "\n";
+    return text;
+}
+
 std::vector<const domain::market_series*>
 series_to_export(const std::vector<domain::market_series>& series,
                  const utility::uuid::tenant_id& tenant,
@@ -310,6 +326,8 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     const auto exported =
         series_to_export(all_series, ctx_.tenant_id(), ctx_.party_id(), requirement_uris);
     const auto exported_series = static_cast<int>(exported.size());
+    std::vector<const domain::market_series*> quote_series_written;
+    std::vector<const domain::market_series*> fixing_series_written;
     for (const auto* sp : exported) {
         const auto& s = *sp;
         // A quote series has a URI the datum codec reads and a fixing series one
@@ -327,8 +345,10 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
             tenants.emplace(s.tenant_id.to_uuid(), s.tenant_id);
             fixing_series[{s.tenant_id.to_uuid(), s.party_id}].push_back(
                 boost::uuids::to_string(s.id));
+            fixing_series_written.push_back(sp);
             continue;
         }
+        quote_series_written.push_back(sp);
         auto observations = std::move(latest[s.id]);
         if (quote_series->type() == datum::instrument_type::fx_vol_surface) {
             // A surface reaches ORE only as it was published: the newest published set at or before
@@ -418,10 +438,12 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     result.stale_count = stale;
 
     std::ostringstream market_data;
+    market_data << measure_lines(quote_series_written);
     ores::ore::market::serialize_market_data(market_data, data);
     result.market_data = market_data.str();
 
     std::ostringstream fixing_text;
+    fixing_text << measure_lines(fixing_series_written);
     ores::ore::market::serialize_fixings(fixing_text, fixings);
     result.fixings = fixing_text.str();
 

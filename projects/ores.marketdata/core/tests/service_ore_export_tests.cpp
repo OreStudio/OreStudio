@@ -122,7 +122,7 @@ std::vector<std::string> body_keys(const std::string& text) {
     std::string line;
     while (std::getline(in, line)) {
         const auto first = line.find('\t');
-        if (first == std::string::npos)
+        if (first == std::string::npos || line.starts_with('#'))
             continue;
         const auto second = line.find('\t', first + 1);
         keys.push_back(line.substr(first + 1, second - first - 1));
@@ -193,7 +193,7 @@ TEST_CASE("export_reproduces_the_market_data_file_it_imported", "[service][ore_e
         if (!line.empty())
             expected.push_back(line);
     for (std::string line; std::getline(actual_lines, line);)
-        if (!line.empty())
+        if (!line.empty() && !line.starts_with('#'))
             actual.push_back(line);
     std::ranges::sort(expected);
     std::ranges::sort(actual);
@@ -242,7 +242,7 @@ TEST_CASE("export_reproduces_the_fixings_file_it_imported", "[service][ore_expor
     std::istringstream body(exported.fixings);
     for (std::string line; std::getline(body, line);) {
         const auto first = line.find('\t');
-        if (first == std::string::npos)
+        if (first == std::string::npos || line.starts_with('#'))
             continue;
         const auto second = line.find('\t', first + 1);
         actual_names.push_back(line.substr(first + 1, second - first - 1));
@@ -304,6 +304,8 @@ TEST_CASE("export_writes_each_key_from_the_datum_uri_the_row_stores", "[service]
     const auto result = exporter.write_all();
     CHECK(result.observation_count == 1);
     CHECK(result.market_data.contains("FX/RATE/EUR/USD"));
+    CHECK(result.market_data.contains(
+        "\n# physical\toresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD\n"));
 }
 
 TEST_CASE("export_refuses_an_observation_whose_uri_names_no_datum", "[service][ore_export]") {
@@ -463,7 +465,7 @@ TEST_CASE("export_with_a_date_leaves_out_a_datum_whose_value_is_older_than_the_l
         std::istringstream in(body);
         for (std::string line; std::getline(in, line);) {
             std::ranges::replace(line, '\t', ' ');
-            if (!line.empty())
+            if (!line.empty() && !line.starts_with('#'))
                 lines.push_back(line);
         }
         std::ranges::sort(lines);
@@ -914,4 +916,18 @@ TEST_CASE("a requirement the market cannot answer is reported unanswered",
     REQUIRE(late.size() == 1);
     CHECK(late.at(0).series_id.has_value());
     CHECK(late.at(0).gap_cause == "stale");
+}
+
+TEST_CASE("each_series_states_its_own_measure_in_the_export", "[service][ore_export]") {
+    auto lg(make_logger(test_suite));
+    auto quoted = series_of(boost::uuids::random_generator()(), false, world_sonia);
+    quoted.probability_measure = "risk_neutral";
+    auto derived = series_of(boost::uuids::random_generator()(), false, world_estr);
+    derived.probability_measure = "physical";
+
+    CHECK(ores::marketdata::service::measure_lines({&quoted, &derived}) ==
+          "# ORE reads no measure. The measure each series below states:\n"
+          "# physical\t" + world_estr + "\n"
+          "# risk_neutral\t" + world_sonia + "\n");
+    CHECK(ores::marketdata::service::measure_lines({}).empty());
 }

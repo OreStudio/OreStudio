@@ -23,8 +23,10 @@ import type { ListPartiesRequest } from './generated/refdata/protocol/party_prot
 import { readGridUsage } from './grid-usage.js';
 import {
     subjects as serviceSampleSubjects,
+    type ServiceDetails,
     type ServiceHeartbeatMessage,
     type ServiceRosterSlot,
+    type ServiceSummary,
 } from './generated/telemetry/protocol/service_samples_protocol.js';
 import type { Host } from './generated/compute/domain/host.js';
 import type {
@@ -93,6 +95,10 @@ import {
     toPasswordPolicy,
     serviceRosterReplySchema,
     serviceRosterRequestSchema,
+    serviceDetailsReplySchema,
+    serviceDetailsRequestSchema,
+    serviceCatalogueReplySchema,
+    serviceCatalogueRequestSchema,
     gridStatsReplySchema,
     gridStatsRequestSchema,
     gridSeriesReplySchema,
@@ -1163,6 +1169,45 @@ export class OresClient {
             throw new OperationFailedError(SUBJECTS.serviceRoster, reply.message);
         }
         return reply.slots;
+    }
+
+    /**
+     * One catalogue entry, with the rows the registry states for it.
+     *
+     * The read names one service and answers with the entry and its child rows.
+     * A name the catalogue does not carry answers with no service, which is a
+     * fact the screen states, so it is not an error.
+     */
+    async serviceDetails(serviceName: string): Promise<ServiceDetails | null> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.serviceDetails,
+            serviceDetailsRequestSchema.parse({ service_name: serviceName }),
+            serviceDetailsReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.serviceDetails, reply.message);
+        }
+        return reply.service;
+    }
+
+    /**
+     * Every catalogue entry, enabled or not, ordered by the name a person reads.
+     *
+     * A refusal the read states in its body is an error rather than an empty
+     * list: an empty list would read as an installation with no services.
+     */
+    async serviceCatalogue(): Promise<readonly ServiceSummary[]> {
+        const reply = await this.#authenticatedCall(
+            SUBJECTS.serviceCatalogue,
+            serviceCatalogueRequestSchema.parse({}),
+            serviceCatalogueReplySchema,
+            { timeoutMs: this.#timeouts.fastMs },
+        );
+        if (!reply.success) {
+            throw new OperationFailedError(SUBJECTS.serviceCatalogue, reply.message);
+        }
+        return reply.services;
     }
 
     /**

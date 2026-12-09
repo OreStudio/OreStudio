@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-867 tables in 23 groups.
+871 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -573,15 +573,19 @@ Feature Flags
 end note
 
 entity "telemetry" as telemetry {
-  ores_telemetry_expected_services_tbl
   ores_telemetry_logs_tbl
   ores_telemetry_nats_server_samples_tbl
   ores_telemetry_nats_stream_samples_tbl
+  ores_telemetry_service_db_access_tbl
+  ores_telemetry_service_dependencies_tbl
+  ores_telemetry_service_grants_tbl
   ores_telemetry_service_samples_tbl
+  ores_telemetry_service_secret_refs_tbl
+  ores_telemetry_services_tbl
 }
 note bottom of telemetry
 Telemetry & Logging
-5 tables — ores_schema.telemetry.puml
+9 tables — ores_schema.telemetry.puml
 end note
 
 entity "geo" as geo {

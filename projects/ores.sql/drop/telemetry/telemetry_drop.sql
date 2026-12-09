@@ -24,5 +24,9 @@
 \ir ./nats_server_samples_drop.sql
 \ir ./nats_stream_samples_drop.sql
 \ir ./service_roster_functions_drop.sql
-\ir ./expected_services_drop.sql
+\ir ./service_secret_refs_drop.sql
+\ir ./service_db_access_drop.sql
+\ir ./service_grants_drop.sql
+\ir ./service_dependencies_drop.sql
+\ir ./services_drop.sql
 \ir ./service_samples_drop.sql

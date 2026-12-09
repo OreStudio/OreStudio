@@ -360,7 +360,7 @@ TEST_CASE("list_service_roster_states_every_expected_instance", "[repository]") 
     const auto reporting = "ores.test.roster-" + suffix + ".service";
     const auto silent = "ores.test.silent-" + suffix + ".service";
     const std::string insert_expected =
-        "INSERT INTO ores_telemetry_expected_services_tbl "
+        "INSERT INTO ores_telemetry_services_tbl "
         "(service_name, replicas, display_name, description, service_account) "
         "VALUES ($1, $2::integer, $3, $4, nullif($5, ''))";
     ores::database::query_builder::execute_parameterized_command(
@@ -375,6 +375,16 @@ TEST_CASE("list_service_roster_states_every_expected_instance", "[repository]") 
         {silent, "1", "Silent Test Service", "Never reports.", ""},
         lg,
         "Expecting the silent service");
+
+    const auto disabled = "ores.test.disabled-" + suffix + ".service";
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_services_tbl "
+        "(service_name, replicas, display_name, description, enabled) "
+        "VALUES ($1, $2::integer, $3, $4, false)",
+        {disabled, "1", "Disabled Test Service", "Not expected."},
+        lg,
+        "Expecting the disabled service");
 
     const auto now = std::chrono::system_clock::now();
     const auto report =
@@ -425,12 +435,158 @@ TEST_CASE("list_service_roster_states_every_expected_instance", "[repository]") 
     CHECK_FALSE(silent_slots[0].instance_id.has_value());
     CHECK_FALSE(silent_slots[0].sampled_at.has_value());
 
+    std::size_t disabled_slots = 0;
+    for (const auto& slot : roster) {
+        if (slot.service_name == disabled) {
+            ++disabled_slots;
+        }
+    }
+    CHECK(disabled_slots == 0);
+
     ores::database::query_builder::execute_parameterized_command(
         h.context(),
-        "DELETE FROM ores_telemetry_expected_services_tbl WHERE service_name IN ($1, $2)",
-        {reporting, silent},
+        "DELETE FROM ores_telemetry_services_tbl WHERE service_name IN ($1, $2, $3)",
+        {reporting, silent, disabled},
         lg,
-        "Removing the test's expected services");
+        "Removing the test's catalogue entries");
+}
+
+TEST_CASE("service_details_reads_the_entry_and_its_rows", "[repository]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    telemetry_repository repo;
+
+    boost::uuids::random_generator gen;
+    const auto suffix = boost::uuids::to_string(gen());
+    const auto name = "ores.test.details-" + suffix + ".service";
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_services_tbl "
+        "(service_name, display_name, description, summary, email, replicas, enabled) "
+        "VALUES ($1, $2, $3, $4, $5, $6::integer, true)",
+        {name, "Details Test Service", "Details", "Reads the rows it states.", "details@test", "2"},
+        lg,
+        "Expecting the details test service");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_db_access_tbl "
+        "(service_name, psql_var, env_key, iam_role) "
+        "VALUES ($1, 'details_service', 'DETAILS_SERVICE', 'DetailsService')",
+        {name},
+        lg,
+        "Expecting the details test database access");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_dependencies_tbl "
+        "(service_name, depends_on_service_name) VALUES ($1, 'ores.iam.service')",
+        {name},
+        lg,
+        "Expecting the details test dependency");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_grants_tbl "
+        "(service_name, grant_kind, prefix, comment) "
+        "VALUES ($1, 'dml', 'ores_test_', 'The test writes its table.')",
+        {name},
+        lg,
+        "Expecting the details test grant");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_secret_refs_tbl "
+        "(service_name, ref_kind, name) VALUES ($1, 'publisher_key', 'test_key')",
+        {name},
+        lg,
+        "Expecting the details test secret reference");
+
+    const auto details = repo.service_details(h.context(), name);
+    REQUIRE(details.has_value());
+    CHECK(details->display_name == "Details Test Service");
+    CHECK(details->description == "Details");
+    CHECK(details->summary == "Reads the rows it states.");
+    CHECK(details->email == "details@test");
+    CHECK(details->replicas == 2);
+    CHECK(details->enabled);
+    CHECK_FALSE(details->service_account.has_value());
+
+    REQUIRE(details->dependencies.size() == 1);
+    CHECK(details->dependencies[0] == "ores.iam.service");
+
+    REQUIRE(details->grants.size() == 1);
+    CHECK(details->grants[0].grant_kind == "dml");
+    CHECK(details->grants[0].prefix == "ores_test_");
+    CHECK(details->grants[0].comment == "The test writes its table.");
+
+    REQUIRE(details->db_access.has_value());
+    CHECK(details->db_access->iam_role == "DetailsService");
+    CHECK(details->db_access->env_key == "DETAILS_SERVICE");
+
+    REQUIRE(details->secret_refs.size() == 1);
+    CHECK(details->secret_refs[0].ref_kind == "publisher_key");
+    CHECK(details->secret_refs[0].name == "test_key");
+
+    CHECK_FALSE(repo.service_details(h.context(), name + "-missing").has_value());
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "DELETE FROM ores_telemetry_services_tbl WHERE service_name = $1",
+        {name},
+        lg,
+        "Removing the test's catalogue entry");
+}
+
+TEST_CASE("service_catalogue_lists_every_entry_ordered_by_display_name", "[repository]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    telemetry_repository repo;
+
+    boost::uuids::random_generator gen;
+    const auto suffix = boost::uuids::to_string(gen());
+    const auto first = "ores.test.catalogue.aaa-" + suffix;
+    const auto second = "ores.test.catalogue.zzz-" + suffix;
+    const std::string insert =
+        "INSERT INTO ores_telemetry_services_tbl "
+        "(service_name, display_name, description, replicas, enabled) "
+        "VALUES ($1, $2, $3, $4::integer, $5::boolean)";
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        insert,
+        {first, "Aaa Catalogue Test", "The first of the pair.", "1", "true"},
+        lg,
+        "Expecting the first catalogue test service");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        insert,
+        {second, "Zzz Catalogue Test", "The second, disabled.", "2", "false"},
+        lg,
+        "Expecting the second catalogue test service");
+
+    const auto catalogue = repo.service_catalogue(h.context());
+    std::optional<std::size_t> first_at;
+    std::optional<std::size_t> second_at;
+    for (auto i = std::size_t{0}; i < catalogue.size(); ++i) {
+        if (catalogue[i].service_name == first)
+            first_at = i;
+        if (catalogue[i].service_name == second)
+            second_at = i;
+    }
+
+    REQUIRE(first_at.has_value());
+    REQUIRE(second_at.has_value());
+    CHECK(first_at < second_at);
+    CHECK_FALSE(catalogue[*second_at].enabled);
+    CHECK(catalogue[*second_at].replicas == 2);
+    CHECK(catalogue[*first_at].display_name == "Aaa Catalogue Test");
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "DELETE FROM ores_telemetry_services_tbl WHERE service_name IN ($1, $2)",
+        {first, second},
+        lg,
+        "Removing the catalogue test services");
 }
 
 TEST_CASE("read_by_account_reads_the_account_inside_the_window", "[repository]") {

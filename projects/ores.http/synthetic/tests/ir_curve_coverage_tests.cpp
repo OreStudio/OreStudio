@@ -409,6 +409,32 @@ TEST_CASE("ir_coverage_covers_a_currency_by_its_funding_curve_not_a_projection",
     CHECK(rows.front().gap.empty());
 }
 
+TEST_CASE("ir_coverage_covers_a_currency_by_its_ois_anchor_not_another_basis_anchor",
+          "[ir_coverage]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing which anchor names the currency's coverage";
+
+    const std::string unsecured_id = "88888888-8888-4888-8888-888888888888";
+    const std::string unsecured_series_id = "99999999-9999-4999-8999-999999999999";
+    auto unsecured =
+        bootstrap_of(unsecured_id, "USD", "USD-LIBOR-6M-UNSECURED", unsecured_series_id);
+    unsecured.curve_family_role = "FUNDING";
+    unsecured.funding_basis_code = "UNSECURED";
+    unsecured.index_tenor = "6M";
+
+    auto ois = usd_bootstrap();
+    ois.curve_family_role = "FUNDING";
+    ois.funding_basis_code = "OIS";
+
+    auto input = usd_input();
+    input.bootstrap_configs = {unsecured, ois};
+
+    const auto rows = coverage(input);
+    REQUIRE(rows.size() == 1);
+    CHECK(rows.front().bootstrap_config_name == "USD-SOFR");
+    CHECK(rows.front().gap.empty());
+}
+
 TEST_CASE("ir_coverage_reads_a_config_with_no_role_as_the_funding_curve", "[ir_coverage]") {
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing a bootstrap config with no role";

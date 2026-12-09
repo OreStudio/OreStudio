@@ -425,6 +425,12 @@ select ores_utility_allow_version_replace_fn();
 \echo '--- Publishing the platform and world levels ---'
 \ir dq/dq_bootstrap_publish_populate.sql
 
+-- The unsecured families' blueprints name output series by id, so their series are
+-- written once the reference data that derives the blueprints has run.
+\echo ''
+\echo '--- Unsecured Curve Output Series ---'
+\ir marketdata/marketdata_market_series_unsecured_curves_populate.sql
+
 -- The administrators publish the term indices the platform computes, so their
 -- fixing addresses are installed once the dataset publish above has written the
 -- collections that name them, and each series is seeded with the derivation that

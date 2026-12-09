@@ -25,8 +25,10 @@
 -- What a publisher stated for an address and a day, found as the fixing-days
 -- function finds it: the series by plain equality on the address, the
 -- installation's series before any other, and row-level security deciding
--- which series the session sees. No row is returned when no series the session
--- sees holds the day. The value is read and never written.
+-- which fixings the session reads. A fixing of the installation is read only
+-- where a party the session sees subscribes to the provider of its series. No
+-- row is returned when no fixing the session reads holds the day. The value is
+-- read and never written.
 create or replace function ores_marketdata_platform_fixing_fn(
     p_oresmd_uri  text,
     p_fixing_date date
@@ -100,8 +102,11 @@ $$ language plpgsql stable;
 -- force and no second person read it, and a reader must be able to tell.
 --
 -- Each row states the platform's value of its day beside the party's, or null
--- where no series the session sees holds the day, so a reader sees whether the
+-- where no fixing the session reads holds the day, so a reader sees whether the
 -- party fixed a day the platform did not or stated another value for one it did.
+-- Where the value is null because no party the session sees subscribes to a
+-- source of the address, platform_reason says not_subscribed, so the party
+-- subscribes or states the day itself.
 --
 -- The body is plpgsql so that it is read when it is called: the inbox's tables
 -- are created after this file, and a body read at creation would refuse them.
@@ -126,7 +131,8 @@ returns table (
     withdrawal_request_id uuid,
     withdrawal_state      text,
     platform_value        text,
-    auto_approval_code    text
+    auto_approval_code    text,
+    platform_reason       text
 ) as $$
 #variable_conflict use_column
 begin
@@ -211,10 +217,16 @@ begin
            k.approved_at,
            k.withdrawal_request_id,
            k.withdrawal_state,
-           (select p.value
-              from ores_marketdata_platform_fixing_fn(k.oresmd_uri, k.fixing_date) p),
-           k.auto_approval_code
+           platform.value,
+           k.auto_approval_code,
+           case when platform.value is null
+                then ores_marketdata_fixing_unread_reason_fn(k.oresmd_uri)
+           end
     from ranked k
+    left join lateral (
+        select p.value
+        from ores_marketdata_platform_fixing_fn(k.oresmd_uri, k.fixing_date) p) platform
+      on true
     order by k.fixing_date desc, k.oresmd_uri, k.stated_at desc, k.request_id;
 end;
 $$ language plpgsql stable;
@@ -312,6 +324,7 @@ returns table (
     withdrawal_state       text,
     platform_value         text,
     auto_approval_code     text,
+    platform_reason        text,
     reads_value            text,
     reads_source           text,
     withdrawal_reason_code text,
@@ -369,6 +382,7 @@ begin
            l.withdrawal_state,
            l.platform_value,
            l.auto_approval_code,
+           l.platform_reason,
            now_reads.value,
            now_reads.source,
            a.withdrawal_reason_code,

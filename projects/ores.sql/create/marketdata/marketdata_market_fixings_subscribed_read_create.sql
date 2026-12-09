@@ -60,7 +60,7 @@ for select using (
         from ores_marketdata_market_series_tbl s
         where s.tenant_id = ores_utility_system_tenant_id_fn()
           and s.valid_to = ores_utility_infinity_timestamp_fn()
-          and s.provider_code = any((select ores_marketdata_subscribed_providers_fn())))
+          and s.provider_code in (select unnest(ores_marketdata_subscribed_providers_fn())))
 );
 
 -- Why the session reads no fixing of an address, or null when nothing stands

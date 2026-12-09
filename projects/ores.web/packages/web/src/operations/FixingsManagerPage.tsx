@@ -439,7 +439,9 @@ function FixingRow({
             <td className="px-3 py-2 tabular-nums">
                 {fixing.platform_value === '' ? (
                     <span className="text-ink-faint">
-                        {t('operations.fixingsManager.noPlatformDay')}
+                        {fixing.platform_reason === 'not_subscribed'
+                            ? t('operations.fixingsManager.notSubscribed')
+                            : t('operations.fixingsManager.noPlatformDay')}
                     </span>
                 ) : (
                     fixing.platform_value

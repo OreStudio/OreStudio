@@ -334,10 +334,10 @@ export function FeedsView({
         0,
     );
     const dense = draw === 'density' || (draw === 'auto' && most > MARKS_AT_MOST);
-    const paged = usePagedRows([
-        ...feeds.filter((feed) => feed.running),
-        ...feeds.filter((feed) => !feed.running),
-    ]);
+    const paged = usePagedRows(
+        [...feeds.filter((feed) => feed.running), ...feeds.filter((feed) => !feed.running)],
+        [narrowing.assetClass, narrowing.name, lawShown, processShown],
+    );
     const running = paged.page.filter((feed) => feed.running);
     const stopped = paged.page.filter((feed) => !feed.running);
     const lane = (feed: FeedRaster['feeds'][number]): ReactNode => (
@@ -474,7 +474,7 @@ export function FeedsView({
                         <details>
                             <summary className="cursor-pointer px-2.5 py-1 text-[11px] text-ink-faint">
                                 {t('marketdata.marketRegime.raster.stoppedFeeds', {
-                                    count: stopped.length,
+                                    count: feeds.filter((feed) => !feed.running).length,
                                 })}
                             </summary>
                             {stopped.map(lane)}

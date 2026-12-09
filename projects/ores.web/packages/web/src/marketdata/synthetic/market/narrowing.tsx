@@ -29,8 +29,9 @@ import { MicroLabel, Segmented } from './MarketCard.js';
  *
  * Every list narrows by asset class and by a part of a name; a list of latent
  * objects narrows by kind and by grade too. The filters live in the address, so
- * a link carries them and the back button restores them. A list holds its rows
- * whole, so it filters and pages them here, with the pager every list draws.
+ * a link carries them and the back button restores them; the page and its size
+ * do not. A list holds its rows whole, so it filters and pages them here, with
+ * the pager every list draws, and a change of filter goes back to the first page.
  */
 
 const FIELD = 'marketdata.market.narrow';
@@ -92,7 +93,8 @@ export function chosen(value: string, wanted: string): boolean {
 
 /**
  * The bar of filters of a list. A choice with fewer than two options narrows
- * nothing, so it is not drawn.
+ * nothing, so it is not drawn, unless the address sets it: then it is drawn so
+ * the filter can be cleared.
  */
 export function NarrowBar({
     narrowing,
@@ -117,9 +119,9 @@ export function NarrowBar({
         options: readonly string[],
         nameOf: (option: string) => string,
     ): ReactNode => {
-        if (options.length < 2) return null;
-        const label = t(`${FIELD}.${param}`);
         const value = narrowing[param];
+        if (options.length < 2 && value === '') return null;
+        const label = t(`${FIELD}.${param}`);
         return (
             <span className="flex items-center gap-2.5">
                 <MicroLabel>{label}</MicroLabel>
@@ -152,13 +154,26 @@ export function NarrowBar({
     );
 }
 
-/** One page of the rows a list holds whole, and the size of a page. */
-export function usePagedRows<Row>(rows: readonly Row[]): ReturnType<typeof usePaging<Row>> & {
+/**
+ * One page of the rows a list holds whole, and the size of a page. The filters
+ * are the values the list narrows its rows by; a change of any is a new list.
+ */
+export function usePagedRows<Row>(
+    rows: readonly Row[],
+    filters: readonly string[],
+): ReturnType<typeof usePaging<Row>> & {
     readonly pageSize: number;
     readonly setPageSize: (pageSize: number) => void;
 } {
     const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
-    return { ...usePaging(rows, pageSize), pageSize, setPageSize };
+    const paged = usePaging(rows, pageSize);
+    const narrowedBy = filters.join('\n');
+    const [pagedFor, setPagedFor] = useState(narrowedBy);
+    if (pagedFor !== narrowedBy) {
+        setPagedFor(narrowedBy);
+        paged.move(0);
+    }
+    return { ...paged, pageSize, setPageSize };
 }
 
 /** The way to the other pages of a list, once it holds more than one. */

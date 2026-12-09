@@ -81,9 +81,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
-
-* Result
+| 1 | The page does not go back to the first when a filter changes | narrowing.tsx | Accept | usePagedRows takes the values the list narrows by; a change of any moves to the first page. The feeds pass the law and process filters too. |
+| 2 | The comment says a link carries the page | narrowing.tsx | Accept | The comment says the page and its size are not in the address. |
+| 3 | A kind missing from the class map drops out silently | LatentHealthView.tsx | Accept | The map is a Record of LatentKind, so the compiler refuses a kind with no class. |
+| 4 | The stopped count covers the page only | FeedsView.tsx | Accept | The count is over every feed the filters keep. |
+| 5 | An unknown filter value shows no rows | narrowing.tsx | Decline | The notice says nothing matches, and with fix 6 the choice is drawn so it can be cleared. |
+| 6 | A set filter with one option has no control to clear it | narrowing.tsx | Accept | A choice is drawn when the address sets it, whatever its options. Test added. |
+| 7 | No test of the feeds pages or of the bar writing the address | market.test.tsx | Accept in part | Feed paging test added. The suite renders to static markup with no DOM, so a click, and the page reset, are not testable here. |
+| 8 | The paged return type is an intersection | narrowing.tsx | Decline | It extends the return of usePaging, which Pager.tsx owns inline; naming it belongs in a change to Pager.tsx. |
 
 * Result
 

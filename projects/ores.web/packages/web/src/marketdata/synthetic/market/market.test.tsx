@@ -778,6 +778,30 @@ describe('the filters of the feeds', () => {
         expect(html).not.toContain('USD SOFR');
     });
 
+    it('shows a page of the feeds at a time once there are more than a page', () => {
+        const [first] = raster().feeds;
+        expect(first).toBeDefined();
+        if (first === undefined) return;
+        const many = {
+            ...raster(),
+            feeds: Array.from({ length: 20 }, (_, i) => ({
+                ...first,
+                sourceName: `synthetic.fx.pair${String(i).padStart(2, '0')}`,
+            })),
+        };
+        const html = render(
+            <FeedsView
+                raster={many}
+                trace={trace()}
+                now={NOW}
+                window={120}
+                onWindow={() => undefined}
+                pages={feedPages(many)}
+            />,
+        );
+        expect(html).toContain('1–15 of 20');
+    });
+
     it('finds a feed by a part of its name, in any case', () => {
         const html = feedsAt('/?name=SOFR');
         expect(html).toContain('USD SOFR');

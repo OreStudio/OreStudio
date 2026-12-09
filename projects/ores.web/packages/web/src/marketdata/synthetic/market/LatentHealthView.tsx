@@ -21,7 +21,13 @@ import { LatentMiniPlot, latentCubeOf } from './latentShape.js';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { api, LATENT_KINDS, type LatentMarket, type LatentObject } from '../../../api/client.js';
+import {
+    api,
+    LATENT_KINDS,
+    type LatentKind,
+    type LatentMarket,
+    type LatentObject,
+} from '../../../api/client.js';
 import { useTranslation } from '../../../i18n/Provider.js';
 import { ReadFailure } from '../../../operations/GridJobs.js';
 import { PATHS } from '../../../shell/paths.js';
@@ -80,7 +86,7 @@ export function latentRows(objects: readonly LatentObject[]): readonly LatentObj
 }
 
 /** The asset class of each kind of latent object. */
-const LATENT_CLASS: Readonly<Record<string, string>> = {
+const LATENT_CLASS: Readonly<Record<LatentKind, string>> = {
     fx_spot: 'fx',
     fx_vol_surface: 'fx',
     derived_fx_vol: 'fx',
@@ -90,7 +96,7 @@ const LATENT_CLASS: Readonly<Record<string, string>> = {
 
 /** The asset class of a latent object, or empty for a kind this build does not know. */
 export function latentClassOf(object: LatentObject): string {
-    return LATENT_CLASS[object.kind] ?? '';
+    return (LATENT_CLASS as Readonly<Record<string, string>>)[object.kind] ?? '';
 }
 
 const GRADES = ['red', 'none', 'amber', 'green'] as const;
@@ -138,7 +144,12 @@ export function LatentHealth({ market }: { readonly market: LatentMarket }): Rea
             chosen(object.health, narrowing.grade) &&
             nameMatches(object.name, narrowing.name),
     );
-    const paged = usePagedRows(rows);
+    const paged = usePagedRows(rows, [
+        narrowing.assetClass,
+        narrowing.kind,
+        narrowing.grade,
+        narrowing.name,
+    ]);
     if (market.objects.length === 0) {
         return <Notice tone="info">{t(`${FIELD}.empty`)}</Notice>;
     }

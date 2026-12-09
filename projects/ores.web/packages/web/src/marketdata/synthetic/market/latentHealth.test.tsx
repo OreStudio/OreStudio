@@ -260,6 +260,17 @@ describe('the filters and the pages of the latent objects', () => {
         expect(html).toContain('1–15 of 20');
     });
 
+    it('draws a choice of one option only when the address sets it, so it can be cleared', () => {
+        const spots: LatentMarket = {
+            asOf: MARKET.asOf,
+            objects: MARKET.objects.filter((object) => object.kind === 'fx_spot'),
+        };
+        expect(render(<LatentHealth market={spots} />)).not.toContain('aria-label="Kind"');
+        expect(render(<LatentHealth market={spots} />, '?kind=fx_spot')).toContain(
+            'aria-label="Kind"',
+        );
+    });
+
     it('draws no pager for a list that fits on a page', () => {
         expect(render(<LatentHealth market={MARKET} />)).not.toContain('1–4 of 4');
     });

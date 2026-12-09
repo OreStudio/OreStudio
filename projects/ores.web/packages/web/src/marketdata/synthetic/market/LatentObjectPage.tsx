@@ -32,6 +32,7 @@ import { HEALTH_SWATCH, HEALTH_TONE } from '../../listHealth.js';
 import { FeedGraphTab, FeedMessagesTab, nodePage, useFeedGraph } from '../feedNode.js';
 import { useSyntheticStep } from '../syntheticTrail.js';
 import { LATENT_MARKET_KEY, READ_EVERY_MS, useCodeName } from './LatentHealthView.js';
+import { wireMillis } from '@ores/wire-protocol/browser';
 
 const FIELD = 'marketdata.health.latent.object';
 
@@ -68,14 +69,14 @@ export function hourSpans(
     watchedSince: string,
     asOf: string,
 ): readonly GradeSpan[] {
-    const end = Date.parse(asOf);
+    const end = wireMillis(asOf);
     if (Number.isNaN(end)) return [];
     const start = end - HOUR_MS;
-    const since = Date.parse(watchedSince);
+    const since = wireMillis(watchedSince);
     const watched = Number.isNaN(since) ? start : Math.min(Math.max(since, start), end);
     const own = changes
         .filter((change) => change.code === check.code)
-        .map((change) => ({ ...change, at: Date.parse(change.at) }))
+        .map((change) => ({ ...change, at: wireMillis(change.at) }))
         .filter((change) => change.at > watched && change.at <= end)
         .sort((left, right) => left.at - right.at);
     const spans: GradeSpan[] = [];

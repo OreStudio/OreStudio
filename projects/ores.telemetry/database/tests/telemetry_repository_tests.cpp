@@ -536,6 +536,59 @@ TEST_CASE("service_details_reads_the_entry_and_its_rows", "[repository]") {
         "Removing the test's catalogue entry");
 }
 
+TEST_CASE("service_catalogue_lists_every_entry_ordered_by_display_name", "[repository]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    telemetry_repository repo;
+
+    boost::uuids::random_generator gen;
+    const auto suffix = boost::uuids::to_string(gen());
+    const auto first = "ores.test.catalogue.aaa-" + suffix;
+    const auto second = "ores.test.catalogue.zzz-" + suffix;
+    const std::string insert =
+        "INSERT INTO ores_telemetry_services_tbl "
+        "(service_name, display_name, description, replicas, enabled) "
+        "VALUES ($1, $2, $3, $4::integer, $5::boolean)";
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        insert,
+        {first, "Aaa Catalogue Test", "The first of the pair.", "1", "true"},
+        lg,
+        "Expecting the first catalogue test service");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        insert,
+        {second, "Zzz Catalogue Test", "The second, disabled.", "2", "false"},
+        lg,
+        "Expecting the second catalogue test service");
+
+    const auto catalogue = repo.service_catalogue(h.context());
+    std::optional<std::size_t> first_at;
+    std::optional<std::size_t> second_at;
+    for (auto i = std::size_t{0}; i < catalogue.size(); ++i) {
+        if (catalogue[i].service_name == first)
+            first_at = i;
+        if (catalogue[i].service_name == second)
+            second_at = i;
+    }
+
+    REQUIRE(first_at.has_value());
+    REQUIRE(second_at.has_value());
+    CHECK(first_at < second_at);
+    CHECK_FALSE(catalogue[*second_at].enabled);
+    CHECK(catalogue[*second_at].replicas == 2);
+    CHECK(catalogue[*first_at].display_name == "Aaa Catalogue Test");
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "DELETE FROM ores_telemetry_services_tbl WHERE service_name IN ($1, $2)",
+        {first, second},
+        lg,
+        "Removing the catalogue test services");
+}
+
 TEST_CASE("read_by_account_reads_the_account_inside_the_window", "[repository]") {
     scoped_database_helper h;
     telemetry_repository repo;

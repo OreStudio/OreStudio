@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A party reads a published fixing only from a source it subscribes to, in every r
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -41,9 +41,13 @@ A party reads a published fixing only from a source it subscribes to, in every r
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The check lives in the fixings table's read policy, not in each reader. The readers of stored fixings are more than the four the acceptance names: the fixing reader service, the series summaries, the coverage query of the requirement repository and the export all read the table under the session's tenant. A policy binds every one of them, and a reader written later, with no code of its own.
+
+- The model drops =rls_own_or_system_tenant_rows=, so the generated shared read policy goes. The repository keeps =system_tenant_visible=: its reads still ask for the system tenant's rows, and the policy decides which return.
+- A hand-written select policy admits a system-tenant fixing when its series' provider is one that a party the session sees holds a current subscription to: the visible parties, or every party of the tenant when the session sees all of them. =ores_marketdata_subscribed_providers_fn= states that set once per statement.
+- =ores_marketdata_fixing_unread_reason_fn= names why the session reads no fixing of an address: =not_subscribed= when the installation holds a series of it and no party the session sees subscribes to that series' provider.
+- The fixings manager carries the reason as =platform_reason= beside =platform_value=; the fixing days carry it as =reason= on a day with no fixing.
+- pgTAP tests prove a subscribed party reads the system fixing, an unsubscribed one reads none and sees the reason.
 
 * Measurements
 

@@ -32,6 +32,7 @@ const std::string logging_log_dir_arg("log-directory");
 const std::string logging_log_filename_arg("log-filename");
 const std::string logging_log_include_pid_arg("log-include-pid");
 const std::string logging_log_replica_index_arg("log-replica-index");
+const std::string logging_log_telemetry_arg("log-telemetry");
 
 }
 
@@ -63,7 +64,9 @@ logging_configuration::make_options_description(const std::string& log_file) {
         "log-include-pid", "Include process ID in log filename (e.g., app.12345.log).")(
         "log-replica-index",
         value<int>(),
-        "Replica index to embed in log filename (e.g., 0 → app.0.log).");
+        "Replica index to embed in log filename (e.g., 0 → app.0.log).")(
+        "log-telemetry",
+        "Also publish every log record to the telemetry log store.");
 
     return r;
 }
@@ -85,6 +88,7 @@ logging_configuration::read_options(const boost::program_options::variables_map&
     r.output_to_console = true;
     r.output_directory = vm[logging_log_dir_arg].as<std::string>();
     r.include_pid = vm.count(logging_log_include_pid_arg) != 0;
+    r.telemetry = vm.count(logging_log_telemetry_arg) != 0;
     if (vm.count(logging_log_replica_index_arg))
         r.replica_index = vm[logging_log_replica_index_arg].as<int>();
     const auto s(vm[logging_log_level_arg].as<std::string>());

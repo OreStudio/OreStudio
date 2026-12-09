@@ -86,3 +86,13 @@ For example: "app.log" with replica_index=0 becomes "app.0.log".
 Tag to filter the logging. If supplied, only messages with this
 tag will be logged.
 
+** telemetry
+:PROPERTIES:
+:cpp_type: bool
+:default_value: false
+:END:
+
+If true, the service's own log records are also published to the telemetry log
+store, through the sink the host installs. It is off by default: the store
+carries a volume and a retention cost that each deployment decides for itself.
+

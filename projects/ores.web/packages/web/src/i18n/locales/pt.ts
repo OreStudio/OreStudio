@@ -4417,6 +4417,8 @@ const pt: SourceCatalogue = {
                 lead: 'O livro está escrito, ou um pedido é submetido para ele.',
                 written: '{name} está agora na versão {version}.',
                 raised: 'A alteração de {name} aguarda {parts}. Nada muda até que cada um aprove.',
+                raisedPortfolio:
+                    'A nova carteira {portfolio} aguarda {parts}. O livro {name} não é gravado: coloque-o quando a carteira for aprovada.',
                 openRequest: 'Abrir o pedido',
                 history: 'Ver o histórico',
                 tree: 'Voltar à árvore',
@@ -5052,6 +5054,10 @@ const pt: SourceCatalogue = {
                 hint: 'A tabela lista apenas os tipos que {level} permite, pelo que um tipo fora da aprovação não pode ser adicionado aqui. Um conjunto mais amplo é recusado pela base de dados e nomeado sob este painel.',
             },
             listTitle: 'Livros',
+            add: 'Adicionar livro',
+            addTitle: 'Adicionar um livro',
+            removeWarning:
+                'O livro é fechado e o seu histórico fica. Um livro com operações não pode ser removido.',
             listLead: 'Os livros de {party}. Uma operação é registada num único livro.',
             yourParty: 'a parte em que atua',
             portfolioColumn: 'Carteira',
@@ -5062,7 +5068,30 @@ const pt: SourceCatalogue = {
                 'O livro lê estes valores da sua carteira e não copia nenhum. Altere-os na carteira.',
             backToRefdata: 'Voltar aos dados de referência',
         },
+        proposals: {
+            propose: 'Propor',
+            note: 'Uma alteração que precisa de aprovação torna-se um pedido, e nada muda até outra pessoa a aprovar. Uma alteração que não precisa é gravada de imediato.',
+            written: 'A alteração não precisava de aprovação e foi gravada.',
+            nothingRaised: 'O servidor não submeteu nenhum pedido e não deu nenhuma razão.',
+            reasonTooLong:
+                'O comentário é o motivo do pedido, e um motivo tem até 500 caracteres. Encurte-o.',
+            raised: 'A sua proposta foi submetida. O registo muda quando o pedido for aprovado.',
+            follow: 'Seguir o pedido',
+            historyBy: 'Proposto por {proposer}, aprovado por {decider}',
+            historyByRule: 'Proposto por {proposer}, aprovado por regra',
+            historyProposed: 'Proposto por {proposer}',
+            openRequest: 'Abrir o pedido',
+            reason: {
+                add: { book: 'Adicionar o livro {name}', portfolio: 'Adicionar a carteira {name}' },
+                change: { book: 'Alterar o livro {name}', portfolio: 'Alterar a carteira {name}' },
+                remove: { book: 'Remover o livro {name}', portfolio: 'Remover a carteira {name}' },
+            },
+        },
         portfolios: {
+            add: 'Adicionar carteira',
+            addTitle: 'Adicionar uma carteira',
+            removeWarning:
+                'A carteira é fechada e o seu histórico fica. Uma carteira que contém um livro ou uma carteira não pode ser removida: esvazie-a primeiro.',
             title: 'Carteiras',
             lead: 'As carteiras de {party}, numa lista plana. A árvore de carteiras mostra como se contêm.',
             noParent: 'Sem carteira-mãe',

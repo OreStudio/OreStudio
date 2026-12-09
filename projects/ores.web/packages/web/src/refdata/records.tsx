@@ -50,6 +50,7 @@ import { RefreshButton } from '../ui/RefreshButton.js';
 import type { LoadState } from '../events/useEntityChanges.js';
 import {
     Crumbs,
+    ProposalNote,
     ReasonFields,
     RowLabel,
     classificationsPath,
@@ -756,7 +757,11 @@ export function RecordDialog({
                             }
                             onClick={() => save.mutate()}
                         >
-                            {editing ? t('refdata.records.save') : t('refdata.records.add')}
+                            {store.proposes === true
+                                ? t('refdata.proposals.propose')
+                                : editing
+                                  ? t('refdata.records.save')
+                                  : t('refdata.records.add')}
                         </Button>
                     </>
                 )
@@ -790,6 +795,7 @@ export function RecordDialog({
                         ))}
                 </div>
                 {note?.(values)}
+                {store.proposes === true && <ProposalNote />}
                 {guard.leaving && <Notice tone="warn">{t('refdata.records.unsaved')}</Notice>}
                 {editing ? (
                     <ReasonFields
@@ -1363,6 +1369,7 @@ export function RevertVersionDialog({
     const { t } = useTranslation();
     const queries = useQueryClient();
     const reason = useReason('amend', true);
+    const proposes = useRecordStore().proposes === true;
     const revert = useMutation({
         mutationFn: () =>
             write({
@@ -1392,7 +1399,7 @@ export function RevertVersionDialog({
                         disabled={reason.code === ''}
                         onClick={() => revert.mutate()}
                     >
-                        {t('history.revert')}
+                        {proposes ? t('refdata.proposals.propose') : t('history.revert')}
                     </Button>
                 </>
             }
@@ -1405,6 +1412,7 @@ export function RevertVersionDialog({
                     })}
                 </p>
                 <RevertChanges changes={changes} />
+                {proposes && <ProposalNote />}
                 <Field label={t('refdata.classifications.reason')}>
                     <Select
                         value={reason.code}
@@ -1507,6 +1515,7 @@ export function DeleteDialog({
 }): ReactNode {
     const { t } = useTranslation();
     const reason = useReason('delete');
+    const proposes = useRecordStore().proposes === true;
     const [commentary, setCommentary] = useState('');
     const missing = reason.needsCommentary && commentary.trim() === '';
     const remove = useMutation({
@@ -1529,13 +1538,14 @@ export function DeleteDialog({
                         disabled={reason.code === '' || missing}
                         onClick={() => remove.mutate()}
                     >
-                        {t('refdata.records.delete')}
+                        {proposes ? t('refdata.proposals.propose') : t('refdata.records.delete')}
                     </Button>
                 </>
             }
         >
             <div className="space-y-3">
                 <Notice tone="warn">{warning}</Notice>
+                {proposes && <ProposalNote />}
                 <ReasonFields
                     reason={reason}
                     commentary={commentary}

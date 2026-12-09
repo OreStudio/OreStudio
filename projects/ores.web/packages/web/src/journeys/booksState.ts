@@ -112,6 +112,8 @@ export interface BookDraft {
 export interface RaisedRequest {
     readonly requestId: string;
     readonly partCodes: readonly string[];
+    /** Set when the request is for the new portfolio and the book waits on it. */
+    readonly forPortfolio?: string;
 }
 
 export function blankFields(): BookFields {

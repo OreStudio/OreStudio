@@ -30,6 +30,7 @@ import {
 } from '@ores/wire-protocol/browser';
 import { useTranslation } from '../i18n/Provider.js';
 import { batchesOf, type Row } from './batches.js';
+import { Commentary } from './RequestCommentary.js';
 import { SystemToggle, useSystemFilter } from './SystemToggle.js';
 import { formatDateTime, parseTimestamp } from '../ui/Time.js';
 import { DiffLines } from '../ui/Diff.js';
@@ -532,9 +533,7 @@ function Batch({
                             <Actor name={newest.actor} path={actorPath?.(newest.actor)} />
                         )}
                     </div>
-                    {newest.commentary !== '' && (
-                        <p className="text-[0.8rem] text-ink-muted italic">{newest.commentary}</p>
-                    )}
+                    <Commentary text={newest.commentary} />
                     <details className="text-sm">
                         <summary className="cursor-pointer text-ink-muted hover:text-ink">
                             {t('timeline.batch.entries', { count: String(events.length) })}
@@ -715,11 +714,7 @@ function Entry({
                     ) : (
                         <>
                             {head}
-                            {event.commentary !== '' && (
-                                <p className="text-[0.8rem] text-ink-muted italic">
-                                    {event.commentary}
-                                </p>
-                            )}
+                            <Commentary text={event.commentary} />
                         </>
                     )}
                     {changed.length > 0 && before !== undefined ? (
@@ -790,9 +785,7 @@ function DefaultHead({
                     {formatDateTime(event.at, language)}
                 </span>
             </div>
-            {event.commentary !== '' && (
-                <p className="text-[0.8rem] text-ink-muted italic">{event.commentary}</p>
-            )}
+            <Commentary text={event.commentary} />
         </>
     );
 }

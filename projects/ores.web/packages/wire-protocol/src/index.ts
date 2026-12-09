@@ -727,6 +727,7 @@ export type {
     BookLineInput,
     BookPreview,
     BookRaise,
+    PortfolioLineInput,
     RequestChange,
     RequestCheck,
     RequestChecks,

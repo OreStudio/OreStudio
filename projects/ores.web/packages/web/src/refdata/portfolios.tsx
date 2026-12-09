@@ -21,11 +21,13 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import type { HistoryVersion } from '@ores/wire-protocol/browser';
 import { useParams } from 'react-router';
 import type { RecordRow } from '../api/client.js';
 import { useEntityChanges } from '../events/useEntityChanges.js';
 import { useLoadState } from '../events/useLoadState.js';
 import { useTranslation } from '../i18n/Provider.js';
+import { useActingPartyId } from '../session/SessionProvider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
 import { PATHS, bookPath, portfolioPath } from '../shell/paths.js';
 import { Button, Notice, PageHeader, Tag } from '../ui/Primitives.js';
@@ -43,6 +45,7 @@ import {
     usePortfolioNames,
 } from './bookStructure.js';
 import { useBookColumns } from './books.js';
+import { BookStructureProposals, ProposalRaised, useMayPropose } from './proposals.js';
 import {
     RecordList,
     RecordTable,
@@ -55,9 +58,13 @@ import { RecordTimeline } from './RecordTimeline.js';
 import {
     ClassifiedValue,
     RecordDetails,
+    RecordDialog,
     RecordGate,
     RecordHeader,
+    RemoveRecordDialog,
+    RevertDialog,
     show,
+    useRecord,
     useRecordTabs,
     useRecords,
     useRegistry,
@@ -119,27 +126,63 @@ function usePortfolioColumns(): readonly ListColumn<RecordRow>[] {
     ];
 }
 
+/** What the portfolio's form does not ask and a change to the portfolio must carry. */
+const PORTFOLIO_KEEPS = ['id', 'party_id', 'sandbox_id'] as const;
+
+/** The form of a new portfolio. It gets its identifier here, and its party is the one the session acts in. */
+function AddPortfolio({ onClose }: { readonly onClose: () => void }): ReactNode {
+    const { t } = useTranslation();
+    const partyId = useActingPartyId();
+    const [id] = useState(() => crypto.randomUUID());
+    return (
+        <RecordDialog
+            title={t('refdata.portfolios.addTitle')}
+            resource={PORTFOLIOS}
+            specs={PORTFOLIO_FIELDS}
+            row={undefined}
+            given={{ id, party_id: partyId, sandbox_id: null }}
+            onClose={onClose}
+        />
+    );
+}
+
 /** The portfolios of the party the session acts in, flat, one page at a time. */
 export function PortfoliosPage(): ReactNode {
+    return (
+        <BookStructureProposals>
+            <PortfoliosList />
+        </BookStructureProposals>
+    );
+}
+
+function PortfoliosList(): ReactNode {
     const { t } = useTranslation();
+    const may = useMayPropose(PORTFOLIOS);
+    const [adding, setAdding] = useState(false);
     const party = usePartyWords();
     const source = useRecordSource(PORTFOLIOS);
     const columns = usePortfolioColumns();
     return (
-        <RecordList
-            source={source}
-            title={t('refdata.portfolios.title')}
-            lead={t('refdata.portfolios.lead', { party })}
-            crumbs={[...useAreaRoot('refdata'), { label: t('refdata.portfolios.title') }]}
-            keyOf={(row) => show(row['id'])}
-            pathOf={(row) => portfolioPath(show(row['id']))}
-            columns={[
-                ...columns,
-                ...auditColumns<RecordRow>(t, (row, field) =>
-                    field === 'version' ? row.version : row[field],
-                ),
-            ]}
-        />
+        <>
+            <ProposalRaised />
+            <RecordList
+                source={{ ...source, mayAdd: may.write }}
+                addLabel={t('refdata.portfolios.add')}
+                onAdd={() => setAdding(true)}
+                title={t('refdata.portfolios.title')}
+                lead={t('refdata.portfolios.lead', { party })}
+                crumbs={[...useAreaRoot('refdata'), { label: t('refdata.portfolios.title') }]}
+                keyOf={(row) => show(row['id'])}
+                pathOf={(row) => portfolioPath(show(row['id']))}
+                columns={[
+                    ...columns,
+                    ...auditColumns<RecordRow>(t, (row, field) =>
+                        field === 'version' ? row.version : row[field],
+                    ),
+                ]}
+            />
+            {adding && <AddPortfolio onClose={() => setAdding(false)} />}
+        </>
     );
 }
 
@@ -147,9 +190,11 @@ export function PortfoliosPage(): ReactNode {
 export function PortfolioPage(): ReactNode {
     const { id } = useParams();
     return (
-        <RecordGate resource={PORTFOLIOS} recordKey={id ?? ''} listPath={PATHS.portfolios}>
-            {(row) => <PortfolioBody key={show(row['id'])} row={row} />}
-        </RecordGate>
+        <BookStructureProposals>
+            <RecordGate resource={PORTFOLIOS} recordKey={id ?? ''} listPath={PATHS.portfolios}>
+                {(row) => <PortfolioBody key={show(row['id'])} row={row} />}
+            </RecordGate>
+        </BookStructureProposals>
     );
 }
 
@@ -159,6 +204,11 @@ function PortfolioBody({ row }: { readonly row: RecordRow }): ReactNode {
     const registry = useRegistry();
     const id = show(row['id']);
     const name = show(row['name']);
+    const may = useMayPropose(PORTFOLIOS);
+    const loadedAt = useRecord(PORTFOLIOS, id).dataUpdatedAt;
+    const [editing, setEditing] = useState(false);
+    const [removing, setRemoving] = useState(false);
+    const [reverting, setReverting] = useState<HistoryVersion | null>(null);
     const { tab, bar } = useRecordTabs({
         label: name,
         tabs: ['details', 'books', 'portfolios', 'history'],
@@ -204,7 +254,10 @@ function PortfolioBody({ row }: { readonly row: RecordRow }): ReactNode {
                 subdued
                 version={row.version}
                 refresh={{ onClick: refresh, load, news }}
+                onEdit={may.write ? () => setEditing(true) : undefined}
+                onDelete={may.remove ? () => setRemoving(true) : undefined}
             />
+            <ProposalRaised />
             {bar}
             {tab === 'details' && <RecordDetails specs={PORTFOLIO_FIELDS} row={row} />}
             {tab === 'books' &&
@@ -259,6 +312,39 @@ function PortfolioBody({ row }: { readonly row: RecordRow }): ReactNode {
                             id: (book) => show(book['name']),
                         },
                     ]}
+                    {...(may.write ? { onRevert: setReverting } : {})}
+                />
+            )}
+            {editing && (
+                <RecordDialog
+                    title={t('refdata.records.editTitle', { code: name })}
+                    resource={PORTFOLIOS}
+                    specs={PORTFOLIO_FIELDS}
+                    row={row}
+                    keep={PORTFOLIO_KEEPS}
+                    loadedAt={loadedAt}
+                    onClose={() => setEditing(false)}
+                />
+            )}
+            {removing && (
+                <RemoveRecordDialog
+                    resource={PORTFOLIOS}
+                    title={t('refdata.records.deleteTitle', { code: name })}
+                    warning={t('refdata.portfolios.removeWarning')}
+                    recordKey={{ id }}
+                    version={row.version}
+                    onClose={() => setRemoving(false)}
+                    onRemoved={() => setRemoving(false)}
+                />
+            )}
+            {reverting !== null && (
+                <RevertDialog
+                    resource={PORTFOLIOS}
+                    specs={PORTFOLIO_FIELDS}
+                    row={row}
+                    version={reverting}
+                    keep={PORTFOLIO_KEEPS}
+                    onClose={() => setReverting(null)}
                 />
             )}
         </div>

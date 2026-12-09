@@ -390,6 +390,7 @@ export {
 } from './request-changes.js';
 export type {
     BookLineInput,
+    PortfolioLineInput,
     BookPreview,
     BookRaise,
     RequestChange,

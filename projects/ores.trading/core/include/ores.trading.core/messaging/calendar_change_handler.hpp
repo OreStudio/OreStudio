@@ -20,7 +20,7 @@
 #ifndef ORES_TRADING_CORE_MESSAGING_CALENDAR_CHANGE_HANDLER_HPP
 #define ORES_TRADING_CORE_MESSAGING_CALENDAR_CHANGE_HANDLER_HPP
 
-#include "ores.database/domain/context.hpp"
+#include "ores.database/domain/context_fwd.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.trading.core/export.hpp"
 

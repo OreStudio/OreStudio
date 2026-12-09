@@ -143,7 +143,7 @@ struct calendar_days_change {
  * service listens.
  */
 struct calendar_days_changed_event {
-    static constexpr std::string_view nats_subject = "refdata.v1.events.calendar_days_changed";
+    static constexpr std::string_view nats_subject = "refdata.v1.events.calendar_dates.changed";
     /**
      * @brief Whether the caller must have established a session first.
      *

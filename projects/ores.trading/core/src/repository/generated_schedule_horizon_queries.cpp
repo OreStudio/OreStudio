@@ -32,7 +32,7 @@ using namespace ores::database::repository;
 
 namespace {
 
-auto& lg() {
+auto& horizon_queries_lg() {
     static auto instance =
         ores::logging::make_logger("ores.trading.repository.generated_schedule_horizon_queries");
     return instance;
@@ -55,7 +55,7 @@ read_current_generated_schedules_in_horizon(const ores::database::context& ctx,
         ctx,
         query,
         [](const auto& entities) { return generated_schedule_mapper::map(entities); },
-        lg(),
+        horizon_queries_lg(),
         "Reading current generated schedules in a horizon.");
 }
 

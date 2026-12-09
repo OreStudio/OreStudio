@@ -16,7 +16,7 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 When a calendar, one of its rules or one of its exceptions is written or
 removed, refdata recomputes the materialised days of that calendar over the
 span it already holds, writes the days that differ, and announces them with
-the notice =refdata.v1.events.calendar_days_changed=.
+the notice =refdata.v1.events.calendar_dates.changed=.
 
 1. /Recompute./ Recompute the days of the changed calendar over the span it
    holds, and of every calendar based on it through =base_calendar_code=,
@@ -90,7 +90,7 @@ kin, leaves the stored days as they were.
 Every reader of business days keeps the old days: =business_day_service=, the
 date picker, tenor resolution, and the schedule engine through
 =refdata.v1.ops.get_business_days=. The generated schedules of trading are
-never marked stale, because refdata sends =calendar_days_changed= only for the
+never marked stale, because refdata sends =calendar_dates.changed= only for the
 days it writes or removes, and a calendar change writes none.
 
 * References

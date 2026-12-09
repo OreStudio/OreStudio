@@ -57,7 +57,7 @@ table and transaction.
    derived from them.
 2. /Announce the change./ =calendar_materialisation_service= records, per
    calendar, the span of days each command wrote or removed. The handler of
-   the regenerate and purge commands sends =refdata.v1.events.calendar_days_changed=
+   the regenerate and purge commands sends =refdata.v1.events.calendar_dates.changed=
    with the tenant, the time and the changes, in notices of at most 1,000
    calendars, also when a command fails part way.
 3. /Mark in trading./ The trading service takes each notice in its queue

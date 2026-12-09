@@ -39,8 +39,8 @@ using ores::refdata::messaging::calendar_days_change;
 using ores::utility::domain::precondition;
 using ores::utility::domain::precondition_kind;
 
-constexpr std::string_view stale_reason_code = "system.update";
-constexpr std::string_view stale_commentary = "A calendar the dates were read from changed";
+constexpr std::string_view calendar_stale_reason_code = "system.update";
+constexpr std::string_view calendar_stale_commentary = "A calendar the dates were read from changed";
 
 auto& calendar_staleness_lg() {
     static auto instance =
@@ -66,8 +66,8 @@ marked(std::span<const domain::generated_schedule> schedules,
         auto& row = rows.emplace_back(schedules[position]);
         row.is_stale = true;
         row.modified_by = ctx.actor();
-        row.change_reason_code = stale_reason_code;
-        row.change_commentary = stale_commentary;
+        row.change_reason_code = calendar_stale_reason_code;
+        row.change_commentary = calendar_stale_commentary;
     }
     return rows;
 }

@@ -21,11 +21,11 @@ A trade's stated rules become the dates it fixes and pays on, for many trades at
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                   |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | A batch of legs yields its adjusted dates and the fixing dates of term and overnight legs. |
+| Now           | A batch of trades yields its stored period and fixing dates, marked stale when its stated schedule or a calendar it read changes. |
 | Waiting on    | Nothing.                               |
-| Next          | Store the dates a schedule generates. |
+| Next          | Nothing; the backlog holds the follow-ups. |
 | Last touched  | 2026-12-07                               |
 
 * Acceptance

@@ -116,6 +116,27 @@ def service_log_to_file(env: dict) -> bool:
     value = (env.get(SERVICE_LOG_TO_FILE_VARIABLE) or "").strip().lower()
     return value not in ("0", "false", "no")
 
+
+# The store beside the file, off unless this checkout sets the variable to true.
+# It is off by default where the file sink is on, because the two costs are not
+# alike: a log file is read by the person who filled it, while the store is read
+# by everyone, kept for thirty days, and pruned by a sweep.
+SERVICE_LOG_TO_TELEMETRY_VARIABLE = "ORES_SERVICE_LOG_TO_TELEMETRY"
+
+# The service that writes the store publishes no records about itself: its
+# ingestion writes through database threads that the thread-scoped guard cannot
+# mark, so a record about a batch would feed the next batch. The binary refuses
+# the name, and the unit does not ask for the flag either, so a reader is not
+# told the service does something it will not do.
+TELEMETRY_SERVICE_NAME = "ores.telemetry.service"
+
+
+def service_log_to_telemetry(env: dict) -> bool:
+    """Whether this checkout's compiled services publish to the telemetry store."""
+    value = (env.get(SERVICE_LOG_TO_TELEMETRY_VARIABLE) or "").strip().lower()
+    return value in ("1", "true", "yes", "on")
+
+
 # Static, hand-authored drop-ins that are NOT per-environment or DB-driven --
 # unlike everything else this module generates, these are host-wide and
 # checked in verbatim. `compass systemd deploy` syncs them alongside the
@@ -186,7 +207,7 @@ def _unit_basename(service_name, env_name):
 
 def _substitute_args(args_template, def_row, keys_dir, log_level="info",
                       replica_index=0, host_id=None, work_dir=None,
-                      log_to_file=False):
+                      log_to_file=False, log_to_telemetry=False):
     """Render an args_template into a systemd ExecStart argument string.
     $FOO placeholders are systemd/EnvironmentFile= variable references,
     resolved by systemd itself from EnvironmentFile= before exec -- not
@@ -217,6 +238,8 @@ def _substitute_args(args_template, def_row, keys_dir, log_level="info",
     if log_to_file:
         tmpl += (f" --log-directory ../log --log-filename {def_row['service_name']}.log"
                  f" --log-replica-index {replica_index}")
+    if log_to_telemetry and def_row["service_name"] != TELEMETRY_SERVICE_NAME:
+        tmpl += " --log-telemetry"
     return tmpl
 
 
@@ -305,7 +328,7 @@ def _credential_lines(service_name, checkout_root):
 
 
 def render_singleton_unit(def_row, deps_on, checkout_root, env_name, target_name,
-                          log_level="info", log_to_file=False):
+                          log_level="info", log_to_file=False, log_to_telemetry=False):
     """A plain (non-replicated) service, one concrete unit per
     environment. ExecStart still needs a shell wrapper: $ORES_PRESET
     (an EnvironmentFile= variable) must resolve inside the executable
@@ -327,7 +350,8 @@ def render_singleton_unit(def_row, deps_on, checkout_root, env_name, target_name
     keys_dir = f"{checkout_root}/build/keys/nats"
 
     args = _substitute_args(def_row["args_template"], def_row, keys_dir,
-                            log_level=log_level, log_to_file=log_to_file)
+                            log_level=log_level, log_to_file=log_to_file,
+                            log_to_telemetry=log_to_telemetry)
 
     vault_credentials, vault_environment = _vault_credential_lines(def_row, checkout_root)
 
@@ -493,7 +517,7 @@ def render_script_unit(def_row, deps_on, checkout_root, env_name, target_name):
 
 
 def render_wrapper_units(def_row, deps_on, checkout_root, env_name, target_name,
-                         log_level="info", log_to_file=False):
+                         log_level="info", log_to_file=False, log_to_telemetry=False):
     """ores.compute.wrapper's N hot replicas: N concrete units (not one
     template instantiated N ways), each with a literal replica index,
     host_id and work_dir baked in at generation time -- this checkout's
@@ -519,7 +543,8 @@ def render_wrapper_units(def_row, deps_on, checkout_root, env_name, target_name,
         args = _substitute_args(def_row["args_template"], def_row, keys_dir,
                                  log_level=log_level,
                                  replica_index=replica, host_id=host_id,
-                                 work_dir=work_dir, log_to_file=log_to_file)
+                                 work_dir=work_dir, log_to_file=log_to_file,
+                                 log_to_telemetry=log_to_telemetry)
         shell_cmd = (f'cd "{bin_dir}" && '
                      f'exec "./{def_row["binary_name"]}" {args}')
 
@@ -752,6 +777,7 @@ def cmd_generate(project_root: Path, env: dict, args) -> int:
     nats_port = env.get("ORES_NATS_PORT", "4222")
     log_level = service_log_level(env)
     log_to_file = service_log_to_file(env)
+    log_to_telemetry = service_log_to_telemetry(env)
     write(_unit_basename("nats-server", env_name) + ".service",
           render_nats_unit(checkout_root, env_name, target_name, nats_port))
 
@@ -777,13 +803,15 @@ def cmd_generate(project_root: Path, env: dict, args) -> int:
         elif d["desired_replicas"] > 1:
             for name, content in render_wrapper_units(
                     d, deps_on, checkout_root, env_name, target_name,
-                    log_level=log_level, log_to_file=log_to_file):
+                    log_level=log_level, log_to_file=log_to_file,
+                    log_to_telemetry=log_to_telemetry):
                 write(name, content)
         else:
             write(_unit_basename(d["service_name"], env_name) + ".service",
                   render_singleton_unit(d, deps_on, checkout_root, env_name,
                                          target_name, log_level=log_level,
-                                         log_to_file=log_to_file))
+                                         log_to_file=log_to_file,
+                                         log_to_telemetry=log_to_telemetry))
 
     # Every service starts after the pooler when the environment runs one, so a
     # service that comes up first does not connect to a port nothing listens on.
@@ -808,7 +836,9 @@ def cmd_generate(project_root: Path, env: dict, args) -> int:
     print(f"Wrote {len(written)} unit files to {out_dir}")
     print(f"Compiled services log at '{log_level}' "
           f"(ORES_SERVICE_LOG_LEVEL in .env)"
-          + (", and to publish/log files (ORES_SERVICE_LOG_TO_FILE)" if log_to_file else ""))
+          + (", and to publish/log files (ORES_SERVICE_LOG_TO_FILE)" if log_to_file else "")
+          + (", and to the telemetry log store (ORES_SERVICE_LOG_TO_TELEMETRY)"
+             if log_to_telemetry else ""))
     print()
     print("To install for this user:")
     print(f"  compass systemd deploy")

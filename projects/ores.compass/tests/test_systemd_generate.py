@@ -392,6 +392,42 @@ class TestServiceLogFile:
         assert "--log-directory" not in unit
 
 
+class TestServiceLogToTelemetry:
+    """The store is shared and pruned on a schedule, so it is off by default."""
+
+    def test_the_store_sink_is_off_unless_the_checkout_turns_it_on(self):
+        assert not systemd_generate.service_log_to_telemetry({})
+        for on in ("1", "true", "Yes", "on"):
+            assert systemd_generate.service_log_to_telemetry(
+                {"ORES_SERVICE_LOG_TO_TELEMETRY": on})
+        for off in ("0", "false", "no", ""):
+            assert not systemd_generate.service_log_to_telemetry(
+                {"ORES_SERVICE_LOG_TO_TELEMETRY": off})
+
+    def test_a_singleton_publishes_when_the_checkout_asks(self):
+        unit = systemd_generate.render_singleton_unit(
+            _native_def(), [], "/checkout", "eager_maxwell", TARGET,
+            log_to_telemetry=True)
+        assert "--log-telemetry" in unit
+
+    def test_no_store_sink_when_it_is_off(self):
+        unit = systemd_generate.render_singleton_unit(
+            _native_def(), [], "/checkout", "eager_maxwell", TARGET)
+        assert "--log-telemetry" not in unit
+
+    def test_the_service_that_writes_the_store_is_never_asked(self):
+        unit = systemd_generate.render_singleton_unit(
+            _native_def("ores.telemetry.service"), [], "/checkout",
+            "eager_maxwell", TARGET, log_to_telemetry=True)
+        assert "--log-telemetry" not in unit
+
+    def test_each_wrapper_replica_publishes(self):
+        units = [u for _, u in systemd_generate.render_wrapper_units(
+            _native_def("ores.compute.wrapper", replicas=2), [], "/checkout",
+            "eager_maxwell", TARGET, log_to_telemetry=True)]
+        assert all("--log-telemetry" in u for u in units)
+
+
 def _section_of(unit, key):
     """The [Section] a key is written under; systemd ignores a key in the wrong one."""
     section = None

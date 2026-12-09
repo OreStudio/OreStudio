@@ -50,6 +50,8 @@
 #include "ores.marketdata.core/messaging/fx_vol_surface_publish_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/fx_vol_surface_publish_registrar.hpp"
 #include "ores.marketdata.core/messaging/import_handler.hpp"
+#include "ores.marketdata.core/messaging/ir_curve_candidate_history_provider_registrar.hpp"
+#include "ores.marketdata.core/messaging/ir_curve_candidate_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_calibration_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_calibration_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_publish_history_provider_registrar.hpp"
@@ -183,6 +185,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     fold(register_party_fixing_handlers(nats, ctx, verifier));
     fold(register_party_fixing_withdrawal_handlers(nats, ctx, verifier));
     fold(register_fx_vol_surface_calibration_handlers(nats, ctx, verifier));
+    fold(register_ir_curve_candidate_handlers(nats, ctx, verifier));
     fold(register_fx_vol_surface_publish_handlers(nats, ctx, verifier));
     fold(register_ir_vol_surface_calibration_handlers(nats, ctx, verifier));
     fold(register_ir_vol_surface_publish_handlers(nats, ctx, verifier));
@@ -457,6 +460,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_party_fixing_history_provider(hist_registry);
         register_party_fixing_withdrawal_history_provider(hist_registry);
         register_fx_vol_surface_calibration_history_provider(hist_registry);
+        register_ir_curve_candidate_history_provider(hist_registry);
         register_fx_vol_surface_publish_history_provider(hist_registry);
         register_ir_vol_surface_calibration_history_provider(hist_registry);
         register_ir_vol_surface_publish_history_provider(hist_registry);

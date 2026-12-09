@@ -55,7 +55,7 @@
 #include "ores.marketdata.core/repository/subscription_repository.hpp"
 #include "ores.marketdata.core/service/route_service.hpp"
 #include "ores.marketdata.core/service/subscription_service.hpp"
-#include "ores.marketdata.service/app/curve_republish_service.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/fx_forward_publication_kind.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp"
@@ -754,11 +754,13 @@ private:
     };
 
     /**
-     * @brief Computes one curve at the party's instant, without publishing it.
+     * @brief Computes one curve at the party's instant and stores its candidate.
      *
-     * The preview is what decides whether the curve joins the party's set: a
-     * curve whose quotes have not arrived is deferred and named, and a curve the
-     * bootstrap refuses is refused and named, so neither takes the set with it.
+     * The candidate is what the set's raise names, so it is stored before the
+     * raise and published only by the apply. The compute also decides whether
+     * the curve joins the party's set: a curve whose quotes have not arrived is
+     * deferred and named, and a curve the bootstrap refuses is refused and
+     * named, so neither takes the set with it.
      */
     static std::optional<curve_member>
     preview_curve(const ores::database::context& ctx,
@@ -767,10 +769,15 @@ private:
                   std::string& refusal) {
         const auto config_id = boost::uuids::to_string(curve.config_id);
         try {
-            const auto computed = ores::marketdata::service::app::curve_republish_service::compute(
+            using ores::marketdata::service::app::prepared_state;
+            const auto computed = ores::marketdata::service::app::curve_candidate_service::compute(
                 ctx, curve.config_id, as_of);
-            if (!computed) {
-                refusal = "Deferred. " + computed.error().reason;
+            if (computed.state == prepared_state::deferred) {
+                refusal = "Deferred. " + computed.reason;
+                return std::nullopt;
+            }
+            if (computed.state == prepared_state::failed) {
+                refusal = computed.reason;
                 return std::nullopt;
             }
         } catch (const std::exception& e) {

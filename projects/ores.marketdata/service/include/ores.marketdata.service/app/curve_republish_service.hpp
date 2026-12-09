@@ -24,6 +24,7 @@
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
+#include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include <boost/uuid/uuid.hpp>
@@ -48,23 +49,12 @@ struct ORES_MARKETDATA_SERVICE_EXPORT curve_deferral final {
 };
 
 /**
- * @brief Computes and publishes an IR curve bootstrap config's output -- the "republish/remap"
- * step, analogous to feed_ingest_loop's raw-tick remap but a transform rather than a
- * passthrough.
+ * @brief Bootstraps an IR curve configuration, and writes the points a build produced.
  *
- * On-demand, not NATS-per-tick and not scheduler-only: a bootstrap is a batch recompute over a
- * presumed-complete grid at a given as-of, unlike feed_ingest_loop's per-tick remap.
- * compute()/republish() are pure orchestration methods callable identically from a NATS
- * request/reply handler, shell/CLI, or a scheduler job.
- *
- * compute() and republish() are deliberately separate: compute() is read-only (resolves pillars,
- * reads the raw grid, runs the engine -- itself already side-effect-free) and never touches
- * market_observations/observation_lineage, letting a caller preview a bootstrap's result before
- * committing to it. republish() calls compute() internally and then does the actual write --
- * this is what a Curve Builder Workbench's separate Bootstrap (preview) and Publish actions each
- * call; an approval gate, when one exists, belongs in front of republish() alone, not
- * compute(). Neither method gates on approval: Bootstrap is a compute-only preview, and Publish
- * (via republish()) always publishes.
+ * compute() and prepare() build a curve and write nothing; write_points() writes
+ * what a build produced to the output series. Writing points publishes nothing:
+ * curve_candidate_service stores them as a candidate, and a publish request that
+ * names the candidate is what makes them a published set.
  */
 class ORES_MARKETDATA_SERVICE_EXPORT curve_republish_service {
 private:
@@ -98,41 +88,16 @@ public:
             std::chrono::system_clock::time_point as_of);
 
     /**
-     * @brief Bootstraps (via compute()) and publishes @p bootstrap_config_id's output as of
-     * @p as_of -- the publish half of the compute/publish split (see class docs).
+     * @brief Builds one curve and states what became of it, writing nothing.
      *
-     * @param ctx Database context, already tenant-scoped by the caller.
-     * @param bootstrap_config_id The ir_curve_bootstrap_config to republish.
-     * @param as_of The raw grid's as-of snapshot to bootstrap from; also stamped as both the
-     * published observations' own observation_datetime and observation_lineage's source_as_of.
-     * @return Nothing on a publish, or the deferral that says which input is not there yet. A
-     * deferred build writes nothing, so the curve keeps its previous set.
-     * @throws std::invalid_argument if the config, its pillars, its output market_series row, or
-     * the raw grid's observed rates are missing or malformed.
+     * Solved carries the points, the series they read and the facts the health
+     * is graded from; deferred names the input that has not arrived; failed says
+     * why the bootstrap broke. A configuration that does not exist is not a
+     * build that broke, so it throws as compute() does.
      */
-    static std::expected<void, curve_deferral>
-    republish(const context& ctx,
-              const boost::uuids::uuid& bootstrap_config_id,
-              std::chrono::system_clock::time_point as_of);
-
-    /**
-     * @brief The facts the health of a curve is graded from, for a curve no caller built.
-     *
-     * A person who publishes one curve builds it in the apply, which keeps the
-     * points and not the facts. This builds the curve once more at the same
-     * instant and writes nothing. The market is read as of that instant, so the
-     * pillars are those of the published points unless a quote stamped before
-     * the instant arrived between the two builds.
-     *
-     * A curve that waits states no pillar. A fault is not caught: the caller
-     * holds a transaction, and a fault of the store has already ended it, so
-     * the publish must fail on the fault and not on the statement after it.
-     *
-     * @throws std::invalid_argument or std::runtime_error as compute() does.
-     */
-    static std::vector<curve_pillar> health_pillars(const context& ctx,
-                                                    const boost::uuids::uuid& bootstrap_config_id,
-                                                    std::chrono::system_clock::time_point as_of);
+    static prepared_curve prepare(const context& ctx,
+                                  const boost::uuids::uuid& bootstrap_config_id,
+                                  std::chrono::system_clock::time_point as_of);
 
     /**
      * @brief Writes the points a caller already built, without building them.

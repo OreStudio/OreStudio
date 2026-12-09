@@ -2385,3 +2385,7 @@ tangled into the runnable script library
 * Portfolio Changes
 
 - [[id:527938EA-A622-562A-850A-F41E876E4C41][How do I run the portfolio_changes commands from the shell?]]
+
+* Ir Curve Candidates
+
+- [[id:46E1C7BF-963F-53C2-95BC-DA12AF3B01FA][How do I run the ir_curve_candidates commands from the shell?]]

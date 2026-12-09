@@ -47,6 +47,7 @@ Keys this group states reach into:
 - ores_marketdata_fx_forward_publishes_tbl (marketdata)
 - ores_marketdata_fx_vol_surface_calibrations_tbl (marketdata)
 - ores_marketdata_fx_vol_surface_publishes_tbl (marketdata)
+- ores_marketdata_ir_curve_candidates_tbl (marketdata)
 - ores_marketdata_ir_vol_surface_calibrations_tbl (marketdata)
 - ores_marketdata_ir_vol_surface_publishes_tbl (marketdata)
 - ores_marketdata_party_fixings_tbl (marketdata)

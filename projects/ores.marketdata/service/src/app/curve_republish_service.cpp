@@ -264,34 +264,28 @@ curve_republish_service::compute(const context& ctx,
     return std::move(computed->points);
 }
 
-std::vector<curve_pillar>
-curve_republish_service::health_pillars(const context& ctx,
-                                        const boost::uuids::uuid& bootstrap_config_id,
-                                        std::chrono::system_clock::time_point as_of) {
-    auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
-    if (computed)
-        return std::move(computed->health_pillars);
-    ORES_LOG_SEV(lg(), warn) << "The health pillars of bootstrap config " << bootstrap_config_id
-                             << " are not stated: " << computed.error().reason;
-    return {};
-}
-
-std::expected<void, curve_deferral>
-curve_republish_service::republish(const context& ctx,
-                                   const boost::uuids::uuid& bootstrap_config_id,
-                                   std::chrono::system_clock::time_point as_of) {
-    ORES_LOG_SEV(lg(), info) << "Republishing bootstrap config " << bootstrap_config_id << " as of "
-                             << as_of;
-
-    auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
-    if (!computed) {
-        ORES_LOG_SEV(lg(), info) << "Deferred bootstrap config " << bootstrap_config_id << ": "
-                                 << computed.error().reason;
-        return std::unexpected(std::move(computed.error()));
+prepared_curve curve_republish_service::prepare(const context& ctx,
+                                                const boost::uuids::uuid& bootstrap_config_id,
+                                                std::chrono::system_clock::time_point as_of) {
+    prepared_curve out;
+    out.config = read_config(ctx, bootstrap_config_id);
+    out.as_of = as_of;
+    try {
+        auto computed = compute_curve(ctx, bootstrap_config_id, as_of);
+        if (!computed) {
+            out.state = prepared_state::deferred;
+            out.reason = std::move(computed.error().reason);
+            return out;
+        }
+        out.state = prepared_state::solved;
+        out.points = std::move(computed->points);
+        out.source_series_ids = std::move(computed->source_series_ids);
+        out.health_pillars = std::move(computed->health_pillars);
+    } catch (const std::exception& e) {
+        out.state = prepared_state::failed;
+        out.reason = e.what();
     }
-
-    write_points(ctx, computed->config, computed->points, computed->source_series_ids, as_of);
-    return {};
+    return out;
 }
 
 void curve_republish_service::write_points(

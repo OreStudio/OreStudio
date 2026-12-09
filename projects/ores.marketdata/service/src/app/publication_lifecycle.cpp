@@ -188,8 +188,7 @@ publication_result apply_publication(const ores::database::context& ctx,
                                      const publication_subject& attempted,
                                      const std::string& publisher,
                                      const boost::uuids::uuid& publication_id,
-                                     std::string_view origin_code,
-                                     const prepared_curve* prepared) {
+                                     std::string_view origin_code) {
     // The set this one replaces ends in the same act, and both writes are one
     // transaction: a series promises one live set, so an apply that ended the
     // previous set but failed to write its successor would leave a series
@@ -197,7 +196,7 @@ publication_result apply_publication(const ores::database::context& ctx,
     // leave two.
     ores::database::repository::unit_of_work uow(ctx);
     auto out = apply_publication_in(
-        uow.ctx(), kind, request_id, attempted, publisher, publication_id, origin_code, prepared);
+        uow.ctx(), kind, request_id, attempted, publisher, publication_id, origin_code);
     uow.commit();
     return out;
 }
@@ -208,8 +207,7 @@ publication_result apply_publication_in(const ores::database::context& tx,
                                         const publication_subject& attempted,
                                         const std::string& publisher,
                                         const boost::uuids::uuid& publication_id,
-                                        std::string_view origin_code,
-                                        const prepared_curve* prepared) {
+                                        std::string_view origin_code) {
     const auto& kind_act = publication_kind_of(kind);
 
     // A firing publishes many curves in one act, so this takes the transaction its
@@ -238,9 +236,7 @@ publication_result apply_publication_in(const ores::database::context& tx,
 
     // A deferred build writes nothing and stamps nothing, so the request is not
     // spent on a set whose inputs have not arrived: the next attempt applies it.
-    // A builder that already solved the set states it here, so the apply writes
-    // what was built instead of building it a second time.
-    if (const auto deferral = kind_act.prepare_with(tx, verdict.facts->subject, prepared)) {
+    if (const auto deferral = kind_act.prepare(tx, verdict.facts->subject)) {
         out.status = publication_status::deferred;
         out.message = *deferral;
         note(build_outcome::apply_deferred, out.message);
@@ -287,10 +283,7 @@ publication_result apply_publication_in(const ores::database::context& tx,
                                      "instant.");
         facts.published_at = open.front().published_at;
     }
-    // A kind that was handed what a firing built writes its values here, in this
-    // transaction, so a candidate and the record that publishes it are one act: a
-    // fault leaves neither.
-    facts = kind_act.publish_with(tx, facts, prepared);
+    facts = kind_act.publish(tx, facts);
     // The notice is a row written in the transaction that publishes the set,
     // so a publish that rolled back never told its readers of a move that did
     // not happen, and one commit carries both. Telling is still never the
@@ -339,15 +332,13 @@ publication_answer answer_publication(const ores::database::context& ctx,
                                       const std::string& reason,
                                       const boost::uuids::uuid& party_id,
                                       const boost::uuids::uuid& publication_id,
-                                      std::string_view origin_code,
-                                      const prepared_curve* prepared) {
+                                      std::string_view origin_code) {
     const auto attempted =
         publication_kind_of(kind).resolve_subject(ctx, party_id, subject_key, as_of);
 
     if (!request_id.empty())
         return answer_of(
-            apply_publication(
-                ctx, kind, request_id, attempted, {}, publication_id, origin_code, prepared),
+            apply_publication(ctx, kind, request_id, attempted, {}, publication_id, origin_code),
             request_id);
 
     const auto raised = raise_publication(ctx,
@@ -364,15 +355,10 @@ publication_answer answer_publication(const ores::database::context& ctx,
         out.message = "Raised. The publish waits on the decision.";
         return out;
     }
-    return answer_of(apply_publication(ctx,
-                                       kind,
-                                       raised.request_id,
-                                       raised.raised.front(),
-                                       {},
-                                       publication_id,
-                                       origin_code,
-                                       prepared),
-                     raised.request_id);
+    return answer_of(
+        apply_publication(
+            ctx, kind, raised.request_id, raised.raised.front(), {}, publication_id, origin_code),
+        raised.request_id);
 }
 
 }

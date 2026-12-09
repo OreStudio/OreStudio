@@ -879,11 +879,12 @@ struct get_crm_rates_response {
 };
 
 /**
- * @brief Request to bootstrap and republish an ir_curve_bootstrap_config's
- * output as of a given snapshot -- the on-demand trigger for
- * curve_republish_service::republish(), callable identically from the shell,
- * an HTTP caller, or a scheduler job. No review/approval gate here; that is a
- * separate, later layer on top of this always-auto-publishing mechanism.
+ * @brief Request to bootstrap an ir_curve_bootstrap_config as of a given
+ * snapshot and store the result as the curve's candidate.
+ *
+ * The candidate is the points on the output series and the record of what the
+ * bootstrap found; no reader sees it until a publish request that names it is
+ * decided and applied. Success means the bootstrap converged.
  */
 struct republish_curve_request {
     using response_type = struct republish_curve_response;

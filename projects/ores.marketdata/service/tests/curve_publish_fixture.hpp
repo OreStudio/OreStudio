@@ -215,6 +215,14 @@ public:
         return id;
     }
 
+    /// @brief Seeds a second curve that reads the fixture's own pillars, so it
+    /// bootstraps where the curve seed_second_curve() seeds cannot.
+    boost::uuids::uuid seed_second_buildable_curve(std::string_view name = "USD-SOFR-SECOND") {
+        const auto id = seed_second_curve(name);
+        write_pillars(id, pillar_series, pillar_ladder());
+        return id;
+    }
+
     /**
      * @brief Seeds a projection curve that discounts off a funding curve.
      *

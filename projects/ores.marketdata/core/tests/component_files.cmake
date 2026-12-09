@@ -41,6 +41,7 @@ set(files
     "fx_vol_surface_calibration_eventing_integration_tests.cpp"
     "fx_vol_surface_publish_eventing_integration_tests.cpp"
     "ice_notation_tests.cpp"
+    "ir_curve_candidate_eventing_integration_tests.cpp"
     "ir_vol_surface_calibration_eventing_integration_tests.cpp"
     "ir_vol_surface_publish_eventing_integration_tests.cpp"
     "main.cpp"

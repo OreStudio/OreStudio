@@ -31,8 +31,10 @@
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/service/series_snapshot_reader.hpp"
+#include "ores.marketdata.service/app/curve_candidate_service.hpp"
 #include "ores.marketdata.service/app/curve_republish_service.hpp"
 #include "ores.marketdata.service/app/curve_withdrawal.hpp"
+#include "ores.marketdata.service/messaging/approval_gated_curve_publish_handler.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_pillar.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
@@ -46,6 +48,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <optional>
 #include <stdexcept>
@@ -88,7 +91,9 @@ TEST_CASE("a_zero_rule_a_run_left_open_is_restored_before_the_next_test", tags) 
     ores::inbox::repository::approval_kind_repository repo;
     repo.write(ctx, leaked);
 
-    { zero_approval_kind zeroed(h); }
+    {
+        zero_approval_kind zeroed(h);
+    }
 
     const auto after = lifecycle.kind(std::string(curve_publish_kind_code));
     REQUIRE(after);
@@ -212,7 +217,7 @@ TEST_CASE("one_request_authorises_a_set_and_each_member_publishes_once", tags) {
     const auto maker = seed_person(f.h);
     const auto decider = seed_person(f.h);
     const auto first = f.subject();
-    const auto second_config_id = f.seed_second_curve();
+    const auto second_config_id = f.seed_second_buildable_curve();
     const auto second =
         resolve_publish_subject(maker.ctx, boost::uuids::to_string(second_config_id), as_of);
 
@@ -273,10 +278,8 @@ TEST_CASE("an_approved_subject_publishes_exactly_that_and_records_the_publisher"
     REQUIRE(verdict.approved);
     REQUIRE(verdict.record.has_value());
 
-    // The gate publishes the subject it checked, and only then records the act.
-    const auto built = ores::marketdata::service::app::curve_republish_service::republish(
-        *f.party, subject.bootstrap_config_id, subject.as_of);
-    REQUIRE(built.has_value());
+    // The compute wrote the candidate's points before the raise; the apply
+    // publishes them and computes nothing.
     CHECK(f.output_point_count() == 2);
 
     const auto published = record_publication(*f.party, *verdict.record, maker.account.username);
@@ -405,8 +408,7 @@ TEST_CASE("a_refused_publish_request_writes_nothing", tags) {
     CHECK(verdict.state_code == "refused");
     CHECK_FALSE(verdict.record.has_value());
 
-    // A refusal writes neither the published set nor the record of one.
-    CHECK(f.output_point_count() == 0);
+    // A refusal publishes nothing: the candidate stays a candidate.
     CHECK_FALSE(f.published().has_value());
 }
 
@@ -430,9 +432,6 @@ TEST_CASE("the_read_that_serves_the_curve_states_the_publisher_and_the_time", ta
 
     const auto verdict = verdict_on_publish(maker.ctx, id, subject);
     REQUIRE(verdict.approved);
-    const auto built = ores::marketdata::service::app::curve_republish_service::republish(
-        *f.party, subject.bootstrap_config_id, subject.as_of);
-    REQUIRE(built.has_value());
     const auto published = record_publication(*f.party, *verdict.record, maker.account.username);
 
     const auto snapshot = f.snapshot();
@@ -498,9 +497,6 @@ TEST_CASE("a_kind_that_needs_no_approval_publishes_on_the_raise_itself", tags) {
     CHECK(verdict.state_code == "approved");
     REQUIRE(verdict.record.has_value());
 
-    const auto built = ores::marketdata::service::app::curve_republish_service::republish(
-        *f.party, subject.bootstrap_config_id, subject.as_of);
-    REQUIRE(built.has_value());
     const auto published = record_publication(*f.party, *verdict.record, maker.account.username);
     CHECK(published.published_by == maker.account.username);
     REQUIRE(published.published_at.has_value());
@@ -526,7 +522,6 @@ TEST_CASE("a_kind_that_needs_one_approval_publishes_nothing_until_a_person_answe
     const auto verdict = verdict_on_publish(maker.ctx, id, subject);
     CHECK_FALSE(verdict.approved);
     CHECK(verdict.state_code == "waiting");
-    CHECK(f.output_point_count() == 0);
     CHECK_FALSE(f.published().has_value());
 }
 
@@ -559,4 +554,51 @@ TEST_CASE("the_maker_permission_a_publish_asks_for_is_the_kinds_own", tags) {
     // A kind that does not exist is a failure and not an empty answer: the gate
     // must not read "no maker" from a kind it could not find.
     CHECK_THROWS(ores::marketdata::service::app::raise_permission_of(maker.ctx, "no.such_kind"));
+}
+
+TEST_CASE("a_persons_first_publish_of_a_curve_stores_its_candidate_and_raises", tags) {
+    curve_fixture f;
+    const auto maker = seed_person(f.h);
+    REQUIRE_FALSE(
+        ores::marketdata::service::app::curve_candidate_service::read(maker.ctx, f.config_id, as_of)
+            .has_value());
+
+    ores::marketdata::messaging::publish_curve_request publish;
+    publish.bootstrap_config_id = boost::uuids::to_string(f.config_id);
+    publish.as_of = as_of;
+    publish.reason = "Today's bootstrapped curve";
+    ores::marketdata::messaging::publish_curve_response answered;
+    ores::marketdata::messaging::approval_gated_curve_publish_handler::answer(
+        maker.ctx, publish, answered);
+
+    CHECK(answered.status == ores::marketdata::service::app::publish_status_raised);
+    CHECK(answered.state_code == "waiting");
+    const auto candidate = ores::marketdata::service::app::curve_candidate_service::read(
+        maker.ctx, f.config_id, as_of);
+    REQUIRE(candidate.has_value());
+    CHECK(candidate->failure_reason.empty());
+    CHECK_FALSE(f.published().has_value());
+}
+
+TEST_CASE("a_publish_of_another_partys_curve_computes_nothing", tags) {
+    curve_fixture f;
+    const auto maker = seed_person(f.h);
+    const auto elsewhere = boost::uuids::random_generator{}();
+    const auto acting_elsewhere = f.h.context().with_party(
+        f.h.tenant_id(), elsewhere, {elsewhere, f.party_id}, maker.account.username);
+
+    ores::marketdata::messaging::publish_curve_request publish;
+    publish.bootstrap_config_id = boost::uuids::to_string(f.config_id);
+    publish.as_of = as_of;
+    publish.reason = "Someone else's curve";
+    ores::marketdata::messaging::publish_curve_response answered;
+    // The person sees the curve's party, as an administrator does, but acts for another.
+    CHECK_THROWS_WITH(ores::marketdata::messaging::approval_gated_curve_publish_handler::answer(
+                          acting_elsewhere, publish, answered),
+                      Catch::Matchers::ContainsSubstring("belongs to another party"));
+
+    CHECK_FALSE(
+        ores::marketdata::service::app::curve_candidate_service::read(*f.party, f.config_id, as_of)
+            .has_value());
+    CHECK(f.output_point_count() == 0);
 }

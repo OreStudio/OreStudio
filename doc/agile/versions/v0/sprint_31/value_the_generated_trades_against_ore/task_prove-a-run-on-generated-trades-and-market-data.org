@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-10-25
-#+updated: 2026-11-08
+#+updated: 2026-12-09
 #+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -34,7 +34,7 @@ that gap is what a gather must respect.
 | Now          | Nothing. |
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
-| Last touched | 2026-10-30                               |
+| Last touched | 2026-12-09                               |
 
 * Acceptance
 
@@ -89,13 +89,16 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/OreStudio/OreStudio/pull/5582][#5582]] | [agile] Close the run proof and block the story on volatility |
-|    | No PR delivers this task yet. |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Last touched and updated are stale | task file | Accepted | Both read 2026-12-09. |
+| 3 | The PR table keeps its placeholder row | task file | Accepted | Removed. |
+| 4 | The Result names the owning task only in prose | task file | Accepted | Linked by id. |
+| 5 | The commit hash is 10 characters | task file | Declined | It is the abbreviation git log prints for this repository. |
+| 6 | The story's Next is a fragment | =story.org= | Accepted | Rewritten as an instruction. |
 
 * Result
 
@@ -104,5 +107,5 @@ the trades the generator books and the market data provisioning generates, with
 no hand-seeded trade or quote. At 16:00 the three runs completed and valued 521
 of the 701 generated trades, including every trade of the eight bond types. The
 180 that fail are every CapFloor and Swaption, for want of cap and swaption
-volatility, which the swaption volatility task of the volatility story owns.
+volatility, which [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]] owns.
 

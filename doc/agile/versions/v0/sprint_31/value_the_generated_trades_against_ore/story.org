@@ -31,7 +31,7 @@ engine for market data the platform holds but the run does not gather.
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Headline Position, the NPV gate, values every generated trade but 180 of 701 across UK, US and HK: CapFloor 90 and Swaption 90 lack volatility. Every other report is unscheduled while it is made clean. |
 | Waiting on    | [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]], in [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history]]: Headline Position values every trade but the 180 caps and swaptions, which need it. |
-| Next          | Once caps and swaptions value, the option and exotic books, then correctness against ORE's samples. |
+| Next          | After caps and swaptions value, generate the option and exotic books, then check each type against ORE's samples. |
 | Last touched  | 2026-12-09                             |
 
 * Acceptance

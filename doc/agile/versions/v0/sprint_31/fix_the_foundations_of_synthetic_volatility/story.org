@@ -1,0 +1,63 @@
+:PROPERTIES:
+:ID: CF166446-5224-4002-B827-D4FE08DBC26E
+:END:
+#+title: Story: Fix the foundations of synthetic volatility
+#+description: Make every asset class generate its volatility surface by one pattern: a latent surface anchored to the generated underlying's own physical law, moving with it, and observed by contributors.
+#+type: story
+#+level: s2
+#+filetags: :synthetic:volatility:marketdata:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A user who watches the synthetic market sees each volatility surface evolve with its own underlying, the way a real surface does, and sees one pattern behind every asset class. The FX surface starts from its spot's own law rather than one mixture component, swaptions and caps have latent surfaces of their own, the market board shares the volatility state a surface needs, and the documentation states that design rather than one the code does not have.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Correcting the documented foundations. |
+| Waiting on    | Nothing.                               |
+| Next          | Correct the documented foundations.    |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+- The documented foundations agree with the investigation's conclusions and with the code.
+- One latent surface pattern serves FX, swaptions and caps, with no asset class taking a path of its own.
+- Each latent surface starts from and follows the physical law of the generated underlying it is struck against.
+- Swaption and cap quotes reach tenants through contributors, as FX quotes do.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:5FBFEBB4-D06E-4FA1-BE21-402EA21DDE4F][Scaffold story: Fix the foundations of synthetic volatility]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:F4D24296-3644-4A63-B012-299AE82969BD][Correct the documented foundations of synthetic volatility]] | BACKLOG | | | Bring the pages that own synthetic volatility into line with the investigation: how a latent surface starts, what the board carries, what the derived sources are for, and the one pattern every asset class follows. |
+| [[id:7829B608-3D7D-47E4-B7CD-321A45A7FB42][State the measure of the derived volatility series]] | BACKLOG | | | Stamp the derived FX and IR volatility series physical, as their kinds state, rather than the risk_neutral the seeds and rules give every volatility series. |
+| [[id:D23950E5-48BC-4239-9972-E6C78DA86196][Define one latent surface pattern for every asset class]] | BACKLOG | | | Lift the asset-class-neutral contract out of the FX surface feed: the underlying it is struck against, its physical law, its state processes, its smile parameterisation, its correlation with the underlying and its contributors. |
+| [[id:967E277B-C37D-4A09-B5B9-367F0E306573][Publish the physical volatility state on the market board]] | BACKLOG | | | Give the board one member kind for an underlying's volatility state, published by every process that has one: a spot's GJR-GARCH variance and a curve's short-rate volatility. |
+| [[id:33DB2523-5B69-45FA-8816-FC4292721225][Start each latent surface from its underlying's physical law]] | BACKLOG | | | Seed a latent surface's level, term structure and shape from the generated underlying's whole law, its mixture and its variance forecast to each expiry, rather than from one mixture component and default shapes. |
+| [[id:A8523FE8-1BB7-4700-B890-79A3E62540CA][Make each latent surface follow its underlying's volatility state]] | BACKLOG | | | Let a latent surface's level revert toward the volatility its underlying's state forecasts, read from the board, so a calm underlying quotes a calm surface and a stressed one a stressed surface. |
+| [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]] | BACKLOG | | | Generate each currency's swaption surface by the latent surface pattern, struck against the generated curves and observed by contributors, so swaption quotes move with rates and reach tenants as vendor views. |
+| [[id:5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0][Generate a latent cap and floor surface]] | BACKLOG | | | Generate each currency's cap and floor surface by the same pattern, consistent with its swaption surface and its curves. |
+
+* Decisions
+
+The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8F14-853F93EE1E15][Investigation: Foundations of synthetic volatility and the bridge from physical to risk-neutral]].
+
+- The documentation is corrected before the code, so each code task aligns the code with a written design.
+- A latent surface starts from and follows its generated underlying's physical law. The derived quotes describe the real pair and stay a provider and a check on the fit.
+- One latent surface pattern serves every asset class. A class that needs something the pattern lacks extends the pattern, never takes a path of its own.
+- Quotes may move. What matters is that the surfaces evolve as real surfaces do.
+
+* Out of scope
+
+- Any premium between the physical and the risk-neutral measure. That is [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]], which builds on this story.

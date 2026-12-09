@@ -118,7 +118,7 @@ main at 0766e14f1e with this task's change.
 | Curve publishes in the Acme tenant, by party                | 76, 76, 76 and 4         | the same as the publishes above, grouped by party                        | 0766e14f1e + this task |
 | Currencies on the interest rate page, and their latent curves | 28, all green after 150 s | a probe spec of the harness, as the system administrator                 | 0766e14f1e + this task |
 | HTTP synthetic tests                                        | 175 passed               | =./compass.sh build test_ores.http.synthetic.tests -j6=                  | 0766e14f1e + this task |
-| Generator service tests                                     | 150 passed, 1 failed     | =./compass.sh build test_ores.synthetic.service.tests -j6=               | 0766e14f1e + this task |
+| Generator service tests                                     | 152 passed, 1 failed     | =./compass.sh build test_ores.synthetic.service.tests -j6=               | 0766e14f1e + this task |
 | Web tests, BFF tests                                        | 3232 passed, 1385 passed | =npx vitest run= in =packages/web= and =packages/bff=                    | 0766e14f1e + this task |
 | Browser cases =ibor-beside-overnight.spec.ts=               | 5 passed                 | =npm run harness -- -- ibor-beside-overnight.spec.ts=                    | 0766e14f1e + this task |
 | Browser cases =latent-market= and =market-health=           | 16 passed, 2 failed      | =npm run harness -- -- latent-market.spec.ts market-health.spec.ts=      | 0766e14f1e + this task |
@@ -134,6 +134,9 @@ main at 0766e14f1e with this task's change.
   Plc. On the recreated database that party holds two sets in use and both are green. The
   curves of a party read the series of the party and no row of the system party, so this
   task is not the likely cause; this is an inference and was not proved.
+- The change is in the seeds. A database made before this change keeps the job, the
+  subscriptions and the routes until it is recreated. This is the practice of the project
+  at this stage: no migration is written, and an environment is recreated.
 - No job publishes the curves of a party after provisioning, before this task or after
   it: the removed job listed the curve configurations of the system tenant only.
 - A latent curve exists while a source demands its values. On an installation with no
@@ -169,6 +172,11 @@ via its "Verifies task" field.
 | 4 | The task row of the story still states that the curves have no reader. | story.org | Accept | The description of the task and its row are corrected. |
 | 5 | The Now of the story names the next task. | story.org | Decline | Deliberate: this task waits, and the story goes on with the next one. |
 | 6 | Check that the org links resolve. | investigation | Decline | The one link was in the text before this change and is unchanged. |
+| 7 | PR #5558: the refusal of a run that writes for a class with no feed has no test. | feed_config_handler_tests.cpp | Accept | A case applies as the system tenant to the class ir and is refused. The refusal of a config the class does not hold had its case already. |
+| 8 | PR #5558: the coverage joins a latent curve to a feed by name, and no test holds that contract. | simulator_adapter_tests.cpp | Accept | A case shows that a curve feed states its sample under its source name and the kind ir_curve. |
+| 9 | PR #5558: the seed edits change a recreated database only. | this task | Accept | The Notes state it. |
+| 10 | PR #5558: the two failures that are not from this change need a follow-up each. | product backlog | Accept | Two captures are in the inbox. |
+| 11 | PR #5558: the task states how to reverse the default. | this task | Accept | No change needed. |
 
 * Result
 

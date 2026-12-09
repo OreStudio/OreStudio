@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 94C86577-AC21-433E-A94A-1BD316BCE2A8
+:END:
+#+title: Two cases of the harness spec market-health.spec.ts fail on …
+#+description: Two cases of the harness spec market-health.spec.ts fail on a recreated database with Acme provisioned: they open the list of published curves filtered to amber, and Acme Corporation Plc holds two sets in use, both green. Make the cases state their own amber curve or read a party that holds one. Found on PR #5558; the cause was not proved.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

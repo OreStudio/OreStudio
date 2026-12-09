@@ -34,10 +34,11 @@ import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api, type LogsRange } from '../api/client.js';
+import type { ServiceDetails } from '@ores/wire-protocol/browser';
 import { useTranslation } from '../i18n/Provider.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
-import { PATHS } from '../shell/paths.js';
+import { PATHS, secretPath } from '../shell/paths.js';
 import { SERVICES_QUERY_KEY } from './InstallationHealth.js';
 import { InstanceStateTag } from './OperationsParts.js';
 import { LogsHistogram, bucketWindow, clockRange } from './LogsHistogram.js';
@@ -203,6 +204,23 @@ function Fact({
     );
 }
 
+/**
+ * The vault secret that holds a database service's password.
+ *
+ * The registry states the secret by name for a unit that holds no database, and
+ * the vault provisioning names a database service's secret after its psql
+ * variable, under the services folder. A service with neither has none.
+ */
+function passwordSecretOf(entry: ServiceDetails): string | null {
+    if (entry.password_secret !== null && entry.password_secret !== '') {
+        return entry.password_secret;
+    }
+    if (entry.db_access === null) {
+        return null;
+    }
+    return `services/${entry.db_access.psql_var}_password`;
+}
+
 /** The details the registry states for one entry. */
 function ServiceDetails({ service }: { readonly service: string }): ReactNode {
     const { t } = useTranslation();
@@ -276,7 +294,16 @@ function ServiceDetails({ service }: { readonly service: string }): ReactNode {
                             <span className="font-mono text-xs">{entry.db_access.psql_var}</span>
                         </Fact>
                         <Fact label={t('operations.catalogue.field.envKey')}>
-                            <span className="font-mono text-xs">{entry.db_access.env_key}</span>
+                            {passwordSecretOf(entry) === null ? (
+                                <span className="font-mono text-xs">{entry.db_access.env_key}</span>
+                            ) : (
+                                <Link
+                                    to={secretPath(passwordSecretOf(entry) ?? '')}
+                                    className="font-mono text-xs text-accent underline"
+                                >
+                                    {entry.db_access.env_key}
+                                </Link>
+                            )}
                         </Fact>
                         <Fact label={t('operations.catalogue.field.iamRole')}>
                             <span className="font-mono text-xs">{entry.db_access.iam_role}</span>

@@ -39,7 +39,7 @@ Source: [[./fixing_observations_and_party_fixings.puml][=fixing_observations_and
 | Produced by | The source's publisher, through its adapter | The party's fixings manager |
 | Changed by | A correction from the publisher, as a new version | The party's operations: authorise, override, unauthorise, undo |
 | Status | None; it is the source's value | Required, dormant, unofficial, official |
-| Seen by | The super administrator, across every source; any party, read only | The party that holds the trades |
+| Seen by | The super administrator, across every source; a party that subscribes to the source, read only | The party that holds the trades |
 | Exists when | The source publishes, whether or not any trade needs it | A trade of the party names the source and date |
 
 ** Why the levels are separate
@@ -47,7 +47,9 @@ Source: [[./fixing_observations_and_party_fixings.puml][=fixing_observations_and
 An observation is a public fact about a source. Two parties that trade on the
 same index read the same value, and neither may change it for the other; a
 correction is the publisher's act and reaches every party alike. This is why
-ORE Studio stores fixings once under the system party; see
+ORE Studio stores fixings once under the system party, and why a party reads an
+observation through its subscription to the source rather than through a copy
+([[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]]); see
 [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
 and [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]].
 
@@ -111,6 +113,7 @@ the trades; see
 
 * See also
 
+- [[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]] — completes: the check between the two levels, and the meter of each read.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]] — completes: the definition this note splits in two.
 

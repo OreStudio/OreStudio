@@ -58,7 +58,9 @@ driver and a rate.
 | =per_display_user= | Each person with display access (later) |
 
 A simulated source carries a card with illustrative rates, or published rates
-where they exist. The model is the same.
+where they exist. The model is the same. A publisher whose data is free carries a
+card of zero, so that a party's use of it is recorded and priced like any other
+([[id:CAB2E04B-3480-4D26-AAB4-B3C593065F52][Entitlement and metering of market data by party]]).
 
 ** Rating
 

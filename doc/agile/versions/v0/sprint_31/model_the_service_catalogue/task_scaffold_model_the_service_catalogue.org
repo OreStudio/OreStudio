@@ -8,7 +8,7 @@
 #+filetags: :model_the_service_catalogue:sprint_31:v0:
 #+owner: marco
 #+branch: feature/model-the-service-catalogue
-#+pr:
+#+pr: 5573
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5573][#5573]] | [telemetry] Model the service catalogue and open its page |
 
 * Review
 

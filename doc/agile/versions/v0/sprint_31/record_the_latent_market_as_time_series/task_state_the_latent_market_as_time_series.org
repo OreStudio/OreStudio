@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :doc:architecture:record_the_latent_market_as_time_series:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/state-the-latent-market-as-time-series
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,23 +26,25 @@ The architecture pages state how the latent market is recorded, read and bounded
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:BC2D795D-73A0-4E66-A242-96473B59FBCA][Record the latent market as time series]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
-- The latent market page states the two time series, their shape, their writer, their readers and their retention, with a diagram.
+- The latent market page states the time series, their shape, their writer, their readers and their retention, with a diagram.
 - The page names no JSON store, no thinning and no memory held as a record.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Rewrite the latent page, keeping its ID, as /Recording of the latent market as time series/: the sample and its grading, what is recorded, the writer, the readers, retention and limits.
+- Follow the tick precedent: narrow rows of an object, a coordinate, an instant and a value, with the object's id derived from its name.
+- Record the two further quantities a sample and a grading carry, the cells where a check fails and the measures of the vendor views, as time series of their own, since each evolves over time and no row may hold a list.
+- State that a six-hour period needs the sweep's job to fire hourly, which the housekeeping page already allows.
+- Draw the tables and the flow; remove the diagram of the JSON store.
 
 * Measurements
 
@@ -56,7 +58,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Latent objects; values and check grades per round | 133; 1,486 and 453 | =compass sql= over the latest row of each object in =ores_synthetic_latent_samples_tbl= | 4ac3af1ceb |
+| Bytes of a tick row | 80 | =compass sql= on =pg_column_size= over 1,000 rows of =ores_marketdata_ticks_tbl= | 4ac3af1ceb |
 
 * Notes
 
@@ -84,3 +87,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The latent page is rewritten as /Recording of the latent market as time series/, under its ID: four narrow time series, of values, grades, the cells where checks fail and vendor views, modelled with the =timeseries= shape, written a round each ten seconds, read by the health and the history alike, and kept for six hours by the housekeeping sweep, firing hourly. Two diagrams draw the tables and the flow; the hub names the page.

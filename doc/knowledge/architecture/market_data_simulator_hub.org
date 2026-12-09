@@ -96,10 +96,11 @@ those operations write nothing.
 is the same work from the shell, and it is read after the dry run because it
 addresses the folders and feeds the earlier pages describe.
 
-[[id:5BD775A3-91B2-454A-B8E3-C407EAA10DF3][Grading and retention of latent market samples]]
+[[id:5BD775A3-91B2-454A-B8E3-C407EAA10DF3][Recording of the latent market as time series]]
 is read before the screens because it states what they read of the latent
-market: the grade of each object now, held in memory, and a short history of
-its samples, kept in a store the housekeeping sweep bounds.
+market: its values, grades, faults and views, recorded as time series that the
+health of an object now and its last hour both read, and that the housekeeping
+sweep bounds.
 [[id:5779B40E-1C82-478D-951E-C81C13F7DFEA][The market simulator screens]]
 closes the hub: the authoring surface the operators use, and the states of the
 feed graph as the screens read them.

@@ -21,7 +21,7 @@ A person troubleshooting a latent object that stopped behaving opens it and sees
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Not yet started.                       |
 | Waiting on    | Nothing.                               |
@@ -40,7 +40,7 @@ A person troubleshooting a latent object that stopped behaving opens it and sees
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:6ABF7364-B60A-473B-8D28-C95F3AA8A672][State the latent market as time series]] | BACKLOG | | | Rewrite the architecture of the latent market: values and grades as narrow time series, read by health and history, bounded by housekeeping. |
+| [[id:6ABF7364-B60A-473B-8D28-C95F3AA8A672][State the latent market as time series]] | DONE | 2026-12-09 | 2026-12-09 | Rewrite the architecture of the latent market: values and grades as narrow time series, read by health and history, bounded by housekeeping. |
 | [[id:896C0264-3ACC-454B-A8BA-8107A248D1AC][Record latent values and grades as time series]] | BACKLOG | | | Model the latent values and grades as codegen timeseries entities, declare them in the retained store catalogue at six hours, and write every sample and grading. |
 | [[id:C4319BAD-2131-4044-BBEE-1D3AF01D0E55][Read latent health and history from the time series]] | BACKLOG | | | Move the health read off the watch's memory onto the grade table, and remove the JSON store, its recorder and the before-and-after read. |
 | [[id:13CB42DF-DC43-4F04-A88C-F24BD218EC84][Trace a latent object over the last hour]] | BACKLOG | | | On a latent object's page, draw its grade over the last hour, the movement of each point, and the last good sample against the first bad one. |

@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Every latent sample's values and every grading's results are rows of two time series tables that housekeeping bounds.
+Every latent sample's values and views, and every grading's grades and the cells where checks fail, are rows of four time series tables that housekeeping bounds, with the coordinates of each object in a reference table.
 
 * Status
 
@@ -35,7 +35,7 @@ Every latent sample's values and every grading's results are rows of two time se
 
 * Acceptance
 
-- Both tables are generated from timeseries entity models and declared in the retained store catalogue with a period of six hours.
+- The four tables are generated from timeseries entity models and declared in the retained store catalogue with a period of six hours.
 - A sweep drops their chunks past the period and records the run.
 
 * Plan

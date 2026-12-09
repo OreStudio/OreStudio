@@ -1,0 +1,109 @@
+:PROPERTIES:
+:ID: F9A9712F-E4BF-4C64-BD1E-95D71DE5669A
+:END:
+#+title: Task: Fold the entitlement model into the pages that own it
+#+description: The page Entitlement and metering of market data by party restated pages that already own each part of the model, and its model diagram competed with the existing one. Fold its new rules into the owning pages, bring the existing market data model diagram up to date, and remove the page.
+#+type: task
+#+level: s1
+#+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
+#+owner: marco
+#+branch: feature/fold-the-entitlement-model-into-its-owning-pages
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Each rule of the target entitlement model is stated once, on the page that owns its subject, and the one market data model diagram shows the target, so no second page restates the model.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- The page Entitlement and metering of market data by party and its two diagrams are removed, and no link points to them.
+- The rules it added live on their owning pages: fixings under the storage and check rule, the read count, the history a subscription grants, the check between the two fixing levels, and the system party as the only acquirer.
+- market_data_model.puml shows ticks and streams, fixing observations, party fixings and usage events, with the rate card on the source, and the market data service structure note shows it.
+
+* Plan
+
+The page restated the owning pages, and its class diagram competed with the
+existing =market_data_model.puml= and put the rate card on the provider, where
+the rate card page puts it on the source. Move each new rule to the page whose
+subject it is, bring the one model diagram up to date, show it in the service
+structure note beside the entitlement pages, and remove the page.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Each rule now lives on its owning page:
+
+- The system party as the only acquirer, the system as a pass-through
+  provider, and what the system party fetches from each kind of provider: the
+  service boundary page, with the IBA and EMMI licensing sources.
+- A subscription as the only grant, free providers included, and the history it
+  grants: the subscriptions page, with the EMMI historical data licence.
+- The check between an observation and a party's fixing, the one answer every
+  reader of a day takes, and storage once under the system party: the two-level
+  fixing page.
+- The read count and its granularity: the metering page.
+- A fixing stored once: the acquisition page.
+
+=market_data_model.puml= now shows the shared catalogue, the store of the
+installation (streams, ticks, fixing observations), what a party holds (party
+fixings included) and the usage events, with the rate card on the source. The
+service structure note shows it at the head of the band of the party's series and
+entitlements. The page and its two diagrams are removed, and no link points to
+them.

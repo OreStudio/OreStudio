@@ -118,7 +118,7 @@ const gbpusd: CalibratedFeed = {
     explicit_items: true,
 };
 
-/** A published instant, as the store states it. */
+/** The instant of a sample, as the generator states it. */
 const AS_OF = '2026-11-01T10:00:00.000000Z';
 
 const usdCurve: IrCurveCoverageRow = {
@@ -128,8 +128,8 @@ const usdCurve: IrCurveCoverageRow = {
     provider_code: 'fred',
     bootstrap_config_id: '55555555-5555-4555-8555-555555555555',
     bootstrap_config_name: 'USD SOFR curve',
-    published_as_of: AS_OF,
-    published_state: 'published',
+    latent_health: 'green',
+    latent_observed_at: AS_OF,
     gap: '',
     gap_reason: '',
     curves: [
@@ -139,10 +139,6 @@ const usdCurve: IrCurveCoverageRow = {
             role: 'FUNDING',
             index_tenor: '',
             discount_curve_name: '',
-            published_as_of: AS_OF,
-            published_state: 'published',
-            gap: '',
-            gap_reason: '',
         },
         {
             bootstrap_config_id: '77777777-7777-4777-8777-777777777777',
@@ -150,10 +146,6 @@ const usdCurve: IrCurveCoverageRow = {
             role: 'PROJECTION',
             index_tenor: '3M',
             discount_curve_name: 'USD SOFR curve',
-            published_as_of: '',
-            published_state: '',
-            gap: 'no_publish',
-            gap_reason: 'The curve has never been published.',
         },
     ],
 };
@@ -165,8 +157,8 @@ const jpyCurve: IrCurveCoverageRow = {
     provider_code: '',
     bootstrap_config_id: '66666666-6666-4666-8666-666666666666',
     bootstrap_config_name: 'JPY TONAR curve',
-    published_as_of: '',
-    published_state: '',
+    latent_health: '',
+    latent_observed_at: '',
     gap: 'no_feed',
     gap_reason: 'No synthetic feed holds this currency.',
     curves: [],
@@ -322,27 +314,46 @@ describe('the interest rates coverage', () => {
         expect(html).not.toContain('Window (days)');
     });
 
-    it('states each curve by its own publish, a live funding curve beside an unpublished projection', () => {
+    it('states the latent curve of a currency once, and opens the latent object from it', () => {
         const html = render('/market-data/calibration/interest_rates', irCalibration([usdCurve]));
-        const rows = html.split('data-ir-curve=').slice(1);
-        expect(rows).toHaveLength(2);
-        expect(rows[0]).toContain('>Live</span>');
-        expect(rows[1]).toContain('>No publish</span>');
-        expect(rows[1]).toContain('title="The curve has never been published."');
+        expect(html.match(/data-ir-latent=/g)).toHaveLength(1);
+        expect(html).toContain('data-ir-latent="green"');
+        expect(html).toContain('href="/market-data/synthetic/latent/synthetic.rates.usd.sofr"');
+        expect(html.match(/>Live<\/span>/g)).toHaveLength(1);
+    });
+
+    it('says no sample, with the reason of the generator, for a curve it holds no sample of', () => {
+        const reason = 'The generator does not run it: no source demands its values.';
+        const html = render(
+            '/market-data/calibration/interest_rates',
+            irCalibration([
+                {
+                    ...usdCurve,
+                    latent_health: 'none',
+                    latent_observed_at: '',
+                    gap: 'no_sample',
+                    gap_reason: reason,
+                },
+            ]),
+        );
+        expect(html).toContain('data-ir-latent="none"');
+        expect(html).toContain('>no sample</a>');
+        expect(html).toContain('>No sample</span>');
+        expect(html).toContain(reason);
     });
 
     it('lists every curve of a currency with its role, and a projection with its tenor and discount curve', () => {
         const html = render('/market-data/calibration/interest_rates', irCalibration());
         expect(html.match(/data-ir-curve=/g)).toHaveLength(2);
         expect(html).toContain(
-            'href="/market-data/curve-analytics?curve=77777777-7777-4777-8777-777777777777"',
+            'href="/market-data/curve-blueprints/77777777-7777-4777-8777-777777777777"',
         );
+        expect(html).not.toContain('curve-analytics');
         expect(html).toContain('>Funding</span>');
         expect(html).toContain('>Projection</span>');
         expect(html).toContain(
-            '<td class="py-2 pr-4 font-mono text-xs" data-discounts-off="true">USD SOFR curve</td>',
+            '<td class="py-2 font-mono text-xs" data-discounts-off="true">USD SOFR curve</td>',
         );
-        expect(html).toContain('never published');
         expect(html).toContain('>Discounts off</th>');
     });
 
@@ -357,9 +368,8 @@ describe('the interest rates coverage', () => {
             ['no_feed', 'No feed'],
             ['no_source', 'No public source'],
             ['no_curve_config', 'No curve config'],
-            ['no_publish', 'No publish'],
-            ['not_live', 'Not in use'],
-            ['stale_publish', 'Stale publish'],
+            ['no_sample', 'No sample'],
+            ['latent_red', 'Latent curve red'],
         ] as const;
         for (const [gap, word] of cases) {
             const html = render(

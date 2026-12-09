@@ -1398,7 +1398,7 @@ const calibratedFeedSchema = z.object({
 
 export type CalibratedFeed = z.infer<typeof calibratedFeedSchema>;
 
-/** One currency's IR curve: its source, its config, its latest publish and the gap that stops it. */
+/** One currency's IR curve: its source, its config, its latent curve and the gap that stops it. */
 const irCurveCoverageRowSchema = z.object({
     currency_code: z.string(),
     config_id: z.string(),
@@ -1406,8 +1406,8 @@ const irCurveCoverageRowSchema = z.object({
     provider_code: z.string(),
     bootstrap_config_id: z.string(),
     bootstrap_config_name: z.string(),
-    published_as_of: z.string(),
-    published_state: z.string(),
+    latent_health: z.string().default(''),
+    latent_observed_at: z.string().default(''),
     gap: z.string(),
     gap_reason: z.string(),
     curves: z
@@ -1418,10 +1418,6 @@ const irCurveCoverageRowSchema = z.object({
                 role: z.string(),
                 index_tenor: z.string(),
                 discount_curve_name: z.string(),
-                published_as_of: z.string(),
-                published_state: z.string(),
-                gap: z.string(),
-                gap_reason: z.string(),
             }),
         )
         .default([]),

@@ -20,7 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { SYSTEM_TENANT_ID, wireMillis } from '@ores/wire-protocol';
+import { SYSTEM_TENANT_ID } from '@ores/wire-protocol';
 import {
     subjects as feedSubjects,
     type CalibrateRequest,
@@ -47,10 +47,7 @@ import {
     subjects as irBootstrapSubjects,
     type ListIrCurveBootstrapConfigsResponse,
 } from '@ores/wire-protocol/generated/refdata/protocol/ir_curve_bootstrap_config_protocol';
-import {
-    subjects as publishedCurveSubjects,
-    type GetPublishedCurveSetsRequest,
-} from '@ores/wire-protocol/generated/marketdata/protocol/published_curves_operations_protocol';
+import { subjects as latentMarketSubjects } from '@ores/wire-protocol/generated/synthetic/protocol/latent_market_protocol';
 import { HttpFailure, notFound, notPermitted } from './errors.js';
 import { input, intentSchema, paramId, readAll, refusal, write } from './refdata-calls.js';
 import type { LiveSession } from './sessions.js';
@@ -196,7 +193,7 @@ export interface IrCoverageBootstrapConfig {
     discount_curve_config_id?: string | null | undefined;
 }
 
-/** One curve a currency's bootstrap configs build, with its latest publish. */
+/** One curve a currency's bootstrap configs state: a blueprint of the catalogue. */
 export interface IrCurveOfCurrency {
     bootstrap_config_id: string;
     name: string;
@@ -204,20 +201,13 @@ export interface IrCurveOfCurrency {
     index_tenor: string;
     /** The name of the funding curve a projection discounts off; empty for a funding curve. */
     discount_curve_name: string;
-    published_as_of: string;
-    published_state: string;
-    /** The first fact that keeps this curve from being live, or empty when it is. */
-    gap: IrCurvePublishGap;
-    gap_reason: string;
 }
 
-/** What keeps one curve from being live: it never published, its set is not in use, or it is old. */
-export type IrCurvePublishGap = '' | 'no_publish' | 'not_live' | 'stale_publish';
-
-/** The fields of a published set that say when it was published and where it stands. */
-export interface IrCoveragePublish {
-    as_of: string;
-    state_code: string;
+/** What the generator states of the latent curve of one feed. */
+export interface IrCoverageLatent {
+    health: string;
+    reason: string;
+    observed_at: string;
 }
 
 /** One currency's IR curve, and the gap that keeps it from being covered. */
@@ -228,8 +218,10 @@ export interface IrCurveCoverageRow {
     provider_code: string;
     bootstrap_config_id: string;
     bootstrap_config_name: string;
-    published_as_of: string;
-    published_state: string;
+    /** The grade of the latent curve of the feed: green, amber, red or none; empty with no feed. */
+    latent_health: string;
+    /** The instant of the last sample of the latent curve; empty when the generator holds none. */
+    latent_observed_at: string;
     gap: IrCurveGap;
     gap_reason: string;
     /** Every curve of the currency: its funding curve first, then each projection by name. */
@@ -238,14 +230,14 @@ export interface IrCurveCoverageRow {
 
 /** The first fact a currency is missing, or empty when its curve is covered. */
 export type IrCurveGap =
-    '' | 'no_feed' | 'no_source' | 'no_curve_config' | 'no_publish' | 'not_live' | 'stale_publish';
+    '' | 'no_feed' | 'no_source' | 'no_curve_config' | 'no_sample' | 'latent_red';
 
 export interface IrCurveCoverageInput {
     readonly runs: readonly IrCoverageRun[];
     readonly generationConfigs: readonly IrCoverageConfig[];
     readonly bootstrapConfigs: readonly IrCoverageBootstrapConfig[];
-    readonly publishedBySeries: ReadonlyMap<string, IrCoveragePublish | undefined>;
-    readonly now: Date;
+    /** The latent curve of each feed the generator lists, by the source name of the feed. */
+    readonly latentBySource: ReadonlyMap<string, IrCoverageLatent>;
 }
 
 /** The IR generation config fields the coverage reads. */
@@ -271,26 +263,17 @@ const FUNDING = 'FUNDING';
 /** The price source of a config that starts from a public rate. */
 const FIXING = 'fixing';
 
-const publishedSetSchema = z.looseObject({
-    as_of: z.string(),
-    state_code: z.string().default(''),
-});
-
-/** A curve older than two republish firings states a gap: the job runs every fifteen minutes. */
-const STALE_PUBLISH_MS = 30 * 60 * 1000;
-
 const NO_FEED_REASON = 'No synthetic feed holds this currency.';
 const NO_SOURCE_REASON =
     'The feed keeps a fixed level, because no public source publishes this currency.';
 const FIXED_CONFIG_REASON = 'The feed config starts from its fixed level, not from a fixing.';
 const NO_CURVE_CONFIG_REASON = 'No bootstrap config holds this currency.';
-const NO_PUBLISH_REASON = 'The curve has never been published.';
-const STALE_PUBLISH_REASON = 'The latest curve was published more than 30 minutes ago.';
-const NOT_LIVE_REASON = 'The latest set is not the set in use.';
+const NO_SAMPLE_REASON = 'The generator holds no sample of this curve.';
+const LATENT_RED_REASON = 'A check of the latent curve is red.';
 
 /**
- * One row per supported currency: its synthetic source, its bootstrap config and its latest
- * published curve, with the first gap that stops it being covered and the reason recorded for
+ * One row per supported currency: its synthetic source, its bootstrap config and the latent
+ * curve of its feed, with the first gap that stops it being covered and the reason recorded for
  * it. The currency universe is the union of the feed configs and the bootstrap configs.
  */
 export function irCurveCoverage(input: IrCurveCoverageInput): IrCurveCoverageRow[] {
@@ -339,17 +322,11 @@ function coverageRow(
 ): IrCurveCoverageRow {
     const config = publicConfigOf(configs, runs);
     const run = config === undefined ? undefined : runs.get(config.source_name);
-    // The currency is covered when its funding curve is: a projection curve that
-    // publishes does not stand in for the curve that discounts.
+    // The row names the funding curve of the currency: a projection curve does not stand in
+    // for the curve that discounts.
     const funding = bootstrapConfigs.filter((candidate) => isFunding(candidate));
-    const bootstrap = newestPublishedOf(
-        funding.length > 0 ? funding : bootstrapConfigs,
-        input.publishedBySeries,
-    );
-    const published =
-        bootstrap === undefined
-            ? undefined
-            : input.publishedBySeries.get(bootstrap.output_series_id);
+    const bootstrap = firstByName(funding.length > 0 ? funding : bootstrapConfigs);
+    const latent = config === undefined ? undefined : input.latentBySource.get(config.source_name);
     return {
         currency_code: currency,
         config_id: config?.id ?? '',
@@ -357,10 +334,10 @@ function coverageRow(
         provider_code: run?.start?.provider_code ?? '',
         bootstrap_config_id: bootstrap?.id ?? '',
         bootstrap_config_name: bootstrap?.name ?? '',
-        published_as_of: published?.as_of ?? '',
-        published_state: published?.state_code ?? '',
-        ...gapOf(config, run, bootstrap, published, input.now),
-        curves: curvesOf(bootstrapConfigs, input.publishedBySeries, input.now),
+        latent_health: latent?.health ?? '',
+        latent_observed_at: latent?.observed_at ?? '',
+        ...gapOf(config, run, bootstrap, latent),
+        curves: curvesOf(bootstrapConfigs),
     };
 }
 
@@ -370,11 +347,7 @@ function isFunding(config: IrCoverageBootstrapConfig): boolean {
 }
 
 /** Every curve of one currency, its funding curve first and each projection after, by name. */
-function curvesOf(
-    configs: readonly IrCoverageBootstrapConfig[],
-    publishedBySeries: ReadonlyMap<string, IrCoveragePublish | undefined>,
-    now: Date,
-): IrCurveOfCurrency[] {
+function curvesOf(configs: readonly IrCoverageBootstrapConfig[]): IrCurveOfCurrency[] {
     const names = new Map(configs.map((config) => [config.id, config.name]));
     return [...configs]
         .sort(
@@ -383,7 +356,6 @@ function curvesOf(
                 left.name.localeCompare(right.name),
         )
         .map((config) => {
-            const published = publishedBySeries.get(config.output_series_id);
             const discountsOff = config.discount_curve_config_id ?? '';
             return {
                 bootstrap_config_id: config.id,
@@ -391,9 +363,6 @@ function curvesOf(
                 role: isFunding(config) ? FUNDING : (config.curve_family_role ?? ''),
                 index_tenor: config.index_tenor ?? '',
                 discount_curve_name: discountsOff === '' ? '' : (names.get(discountsOff) ?? ''),
-                published_as_of: published?.as_of ?? '',
-                published_state: published?.state_code ?? '',
-                ...publishGapOf(published, now),
             };
         });
 }
@@ -414,31 +383,19 @@ function publicConfigOf(
     );
 }
 
-/** The curve config whose newest publish is the latest, else the first by name. */
-function newestPublishedOf(
+/** The first curve config by name, which names the curve of a currency on its row. */
+function firstByName(
     configs: readonly IrCoverageBootstrapConfig[],
-    publishedBySeries: ReadonlyMap<string, IrCoveragePublish | undefined>,
 ): IrCoverageBootstrapConfig | undefined {
-    const ordered = [...configs].sort((a, b) => a.name.localeCompare(b.name));
-    let best: IrCoverageBootstrapConfig | undefined;
-    let bestAt = Number.NEGATIVE_INFINITY;
-    for (const config of ordered) {
-        const at = wireMillis(publishedBySeries.get(config.output_series_id)?.as_of ?? '');
-        if (!Number.isNaN(at) && at > bestAt) {
-            best = config;
-            bestAt = at;
-        }
-    }
-    return best ?? ordered[0];
+    return [...configs].sort((a, b) => a.name.localeCompare(b.name))[0];
 }
 
-/** The first gap, in the order a currency falls short of a published curve. */
+/** The first gap, in the order a currency falls short of a sound latent curve. */
 function gapOf(
     config: IrCoverageConfig | undefined,
     run: IrCoverageRun | undefined,
     bootstrap: IrCoverageBootstrapConfig | undefined,
-    published: IrCoveragePublish | undefined,
-    now: Date,
+    latent: IrCoverageLatent | undefined,
 ): { gap: IrCurveGap; gap_reason: string } {
     if (config === undefined) {
         return { gap: 'no_feed', gap_reason: NO_FEED_REASON };
@@ -453,64 +410,67 @@ function gapOf(
     if (bootstrap === undefined) {
         return { gap: 'no_curve_config', gap_reason: NO_CURVE_CONFIG_REASON };
     }
-    return publishGapOf(published, now);
+    return latentGapOf(latent);
 }
 
-/** The first fact that keeps one published curve from being live, or no gap. */
-function publishGapOf(
-    published: IrCoveragePublish | undefined,
-    now: Date,
-): { gap: IrCurvePublishGap; gap_reason: string } {
-    if (published === undefined) {
-        return { gap: 'no_publish', gap_reason: NO_PUBLISH_REASON };
-    }
-    if (published.state_code !== '' && published.state_code !== 'published') {
+/**
+ * The first fact that keeps the latent curve of a feed from being sound, or no gap. An amber
+ * curve is no gap: its checks doubt a value and refuse none.
+ */
+function latentGapOf(latent: IrCoverageLatent | undefined): {
+    gap: IrCurveGap;
+    gap_reason: string;
+} {
+    if (latent === undefined || latent.health === 'none') {
         return {
-            gap: 'not_live',
-            gap_reason: `${NOT_LIVE_REASON} It is ${published.state_code}.`,
+            gap: 'no_sample',
+            gap_reason:
+                latent === undefined || latent.reason === '' ? NO_SAMPLE_REASON : latent.reason,
         };
     }
-    const age = now.getTime() - wireMillis(published.as_of);
-    if (!(age <= STALE_PUBLISH_MS)) {
-        return { gap: 'stale_publish', gap_reason: STALE_PUBLISH_REASON };
+    if (latent.health === 'red') {
+        return { gap: 'latent_red', gap_reason: LATENT_RED_REASON };
     }
     return { gap: '', gap_reason: '' };
 }
 
-/** Each curve's latest published set, read by the output series its bootstrap config names. */
-async function latestPublishedSets(
-    session: LiveSession,
-    configs: readonly IrCoverageBootstrapConfig[],
-): Promise<Map<string, IrCoveragePublish>> {
-    const entries = await Promise.all(
-        configs.map(async (config) => {
-            const reply = await session.client.callAuthenticated(
-                publishedCurveSubjects.get_published_curve_sets_request,
-                {
-                    series_id: config.output_series_id,
-                    limit: 1,
-                    include_candidates: false,
-                } satisfies GetPublishedCurveSetsRequest,
-                operationReplySchema.extend({
-                    sets: z.array(publishedSetSchema).default([]),
-                }),
-            );
-            if (!reply.success) {
-                throw upstreamFailure(reply.message);
-            }
-            return [config.output_series_id, reply.sets.at(-1)] as const;
+/**
+ * The latent curves the generator grades, by the source name of each. The grades are the
+ * generator's own, so the coverage names no party and no published set.
+ */
+async function latentCurves(session: LiveSession): Promise<Map<string, IrCoverageLatent>> {
+    const reply = await session.client.callAuthenticated(
+        latentMarketSubjects.get_latent_market_request,
+        { kind: 'ir_curve' },
+        operationReplySchema.extend({
+            objects: z
+                .array(
+                    z.looseObject({
+                        name: z.string(),
+                        health: z.string().default(''),
+                        reason: z.string().default(''),
+                        observed_at: z.string().default(''),
+                    }),
+                )
+                .default([]),
         }),
     );
-    const published = new Map<string, IrCoveragePublish>();
-    for (const [seriesId, set] of entries) {
-        if (set !== undefined) {
-            published.set(seriesId, set);
-        }
+    if (!reply.success) {
+        throw upstreamFailure(reply.message);
     }
-    return published;
+    return new Map(
+        reply.objects.map((object) => [
+            object.name,
+            {
+                health: object.health,
+                reason: object.reason,
+                observed_at: object.health === 'none' ? '' : object.observed_at,
+            },
+        ]),
+    );
 }
 
-/** The IR coverage of the class: its generation configs, its bootstrap configs and their publishes. */
+/** The IR coverage of the class: its generation configs, its bootstrap configs and its latent curves. */
 /**
  * A failed read of the running feeds fails the coverage. Read on without the runs, every
  * currency whose run kept a fixed level would state that it is covered.
@@ -537,8 +497,7 @@ async function interestRateCoverage(session: LiveSession): Promise<IrCurveCovera
         runs,
         generationConfigs,
         bootstrapConfigs,
-        publishedBySeries: await latestPublishedSets(session, bootstrapConfigs),
-        now: new Date(),
+        latentBySource: await latentCurves(session),
     });
 }
 

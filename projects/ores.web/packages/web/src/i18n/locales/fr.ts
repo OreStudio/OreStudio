@@ -6443,15 +6443,15 @@ const fr: SourceCatalogue = {
             },
             ir: {
                 title: 'Couverture des courbes de taux',
-                lead: 'Une ligne par courbe : le flux que lit sa devise, le rôle de la courbe, la courbe sur laquelle elle actualise, et sa dernière publication.',
+                lead: 'Une ligne par modèle de courbe : le flux que lit sa devise, le dernier échantillon de la courbe latente de ce flux, le rôle de la courbe et la courbe sur laquelle elle actualise.',
                 currency: 'Devise',
                 source: 'Flux source',
                 curve: 'Courbe',
                 role: 'Rôle',
                 tenor: 'Ténor',
                 discountsOff: 'Actualise sur',
-                neverPublished: 'jamais publiée',
-                published: 'Publié',
+                noSample: 'aucun échantillon',
+                latent: 'Courbe latente',
                 stateHeader: 'État',
                 empty: 'Aucune devise ne tient de courbe de taux.',
                 state: {
@@ -6459,10 +6459,8 @@ const fr: SourceCatalogue = {
                     no_feed: 'Aucun flux',
                     no_source: 'Aucune source publique',
                     no_curve_config: 'Aucune configuration de courbe',
-                    no_publish: 'Aucune publication',
-
-                    not_live: 'Pas en usage',
-                    stale_publish: 'Publication périmée',
+                    no_sample: 'Aucun échantillon',
+                    latent_red: 'Courbe latente rouge',
                 },
             },
             policyCard: {

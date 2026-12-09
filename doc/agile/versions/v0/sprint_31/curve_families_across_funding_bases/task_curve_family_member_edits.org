@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/curve-family-member-edits
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

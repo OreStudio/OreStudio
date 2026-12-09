@@ -444,6 +444,7 @@
 -- IR curve bootstrap recipe: pillars before config (which they FK to).
 \ir ./refdata_ir_curve_bootstrap_pillars_notify_trigger_drop.sql
 \ir ./refdata_ir_curve_bootstrap_pillars_drop.sql
+\ir ./refdata_ir_curve_bootstrap_configs_retire_guard_drop.sql
 \ir ./refdata_ir_curve_bootstrap_configs_notify_trigger_drop.sql
 \ir ./refdata_ir_curve_bootstrap_configs_drop.sql
 \ir ./refdata_purpose_types_notify_trigger_drop.sql

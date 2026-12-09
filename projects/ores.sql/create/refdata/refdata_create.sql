@@ -176,6 +176,7 @@
 -- day_count_fraction_types (validation function) and curve_roles (pillar validation).
 \ir ./refdata_ir_curve_bootstrap_configs_create.sql
 \ir ./refdata_ir_curve_bootstrap_configs_notify_trigger_create.sql
+\ir ./refdata_ir_curve_bootstrap_configs_retire_guard_create.sql
 \ir ./refdata_ir_curve_bootstrap_pillars_create.sql
 \ir ./refdata_ir_curve_bootstrap_pillars_notify_trigger_create.sql
 

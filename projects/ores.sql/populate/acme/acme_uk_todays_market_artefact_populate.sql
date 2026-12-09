@@ -65,7 +65,9 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'be1f9a5b-9354-5e1a-a225-2d4cdf89875a', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'DiscountingCurves', 'ois', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'fdafc8ed-691b-5953-83ab-7d52b2b214fd', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'IndexForwardingCurves', 'default', 1),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '5151990b-a694-5349-b6c0-4b9cd00045b1', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'FxSpots', 'default', 2),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '477bf187-7f9c-525b-b11d-b71d243ebd48', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'FxVolatilities', 'default', 3);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '477bf187-7f9c-525b-b11d-b71d243ebd48', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'FxVolatilities', 'default', 3),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'SwaptionVolatilities', 'default', 4),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'c16952bc-af2c-5a70-853b-a63daf3251fd', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'SwapIndexCurves', 'default', 5);
 
     delete from ores_dq_todays_market_entries_artefact_tbl
     where dataset_id = v_dataset_id;
@@ -153,7 +155,14 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'be001e15-c069-5f5e-aff0-6e2784d43f90', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '477bf187-7f9c-525b-b11d-b71d243ebd48', 'USDCHF', null, 'FXVolatility/USD/CHF/USDCHF', null, 26),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'a9cec96f-1973-56be-bc39-a84ad5b00a86', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '477bf187-7f9c-525b-b11d-b71d243ebd48', 'USDCZK', null, 'FXVolatility/USD/CZK/USDCZK', null, 27),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '514bc877-4044-53b2-a6c1-1800a6584d59', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '477bf187-7f9c-525b-b11d-b71d243ebd48', 'USDJPY', null, 'FXVolatility/USD/JPY/USDJPY', null, 28),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '921c28cb-8a81-5549-96fc-747134d3af7a', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '477bf187-7f9c-525b-b11d-b71d243ebd48', 'USDZAR', null, 'FXVolatility/USD/ZAR/USDZAR', null, 29);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '921c28cb-8a81-5549-96fc-747134d3af7a', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '477bf187-7f9c-525b-b11d-b71d243ebd48', 'USDZAR', null, 'FXVolatility/USD/ZAR/USDZAR', null, 29),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '5944dc94-40d4-5d42-88eb-00f08096a9af', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf', 'USD', null, 'SwaptionVolatility/USD/USD_SW_N', null, 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'd447c51c-a3a3-5c36-ba6a-bd7cc8797d7d', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf', 'USD-SOFR', null, 'SwaptionVolatility/USD/USD_SW_N', null, 1),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '574109d7-80b5-5c5e-8bb1-c64e81bac1c9', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf', 'USD-LIBOR-1M', null, 'SwaptionVolatility/USD/USD_SW_N', null, 2),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '9292d862-ff80-5c72-8c6d-67d9b28cd881', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf', 'USD-LIBOR-3M', null, 'SwaptionVolatility/USD/USD_SW_N', null, 3),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '0c68ff37-bbc7-572a-ae5e-84355d1233b0', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', '0e098f86-2dd2-539f-9cb8-4cbe22c2a3bf', 'USD-LIBOR-6M', null, 'SwaptionVolatility/USD/USD_SW_N', null, 4),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '43eea26a-22a1-55fd-85c9-db0c93a04723', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'c16952bc-af2c-5a70-853b-a63daf3251fd', 'USD-CMS-SOFR-1Y', null, '', 'USD-SOFR', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '68042f45-fd76-5330-9020-dd59c5402466', '9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b', 'c16952bc-af2c-5a70-853b-a63daf3251fd', 'USD-CMS-SOFR-30Y', null, '', 'USD-SOFR', 1);
 
     delete from ores_dq_todays_market_configurations_artefact_tbl
     where dataset_id = v_dataset_id;
@@ -174,5 +183,7 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'c5e18f56-8792-5de6-bff3-15731a45cf4e', 'e1e2476c-f669-5690-9d45-6e73dc39ad23', 'DiscountingCurves', 'ois', 0),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '25076a48-6646-51ef-a768-d6ecbbffeacc', 'e1e2476c-f669-5690-9d45-6e73dc39ad23', 'IndexForwardingCurves', 'default', 1),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'dc1a70d6-e20f-59e9-a0d3-2fc728f980dd', 'e1e2476c-f669-5690-9d45-6e73dc39ad23', 'FxSpots', 'default', 2),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '609794d5-2694-5e07-be8d-63a45180cbba', 'e1e2476c-f669-5690-9d45-6e73dc39ad23', 'FxVolatilities', 'default', 3);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '609794d5-2694-5e07-be8d-63a45180cbba', 'e1e2476c-f669-5690-9d45-6e73dc39ad23', 'FxVolatilities', 'default', 3),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'afea7367-2a05-57bd-9460-cdfade2a03a9', 'e1e2476c-f669-5690-9d45-6e73dc39ad23', 'SwaptionVolatilities', 'default', 4),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '9f3a123f-ae07-5495-be04-d9e9af6b963a', 'e1e2476c-f669-5690-9d45-6e73dc39ad23', 'SwapIndexCurves', 'default', 5);
 end $$;

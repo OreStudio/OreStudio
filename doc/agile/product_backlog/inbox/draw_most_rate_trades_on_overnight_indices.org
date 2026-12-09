@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 98C2C418-31A0-4D41-9820-C61B9841EE86
+:END:
+#+title: Draw most rate trades on overnight indices
+#+description: The generated rate books should be mostly modern OIS trades, with a small share on Ibor indices kept so a user can see how an Ibor trade is booked and priced. Today the planner draws a swap uniformly over every convention the market serves.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:trading:generation:ir:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The product direction, stated on 2026-12-09: most generated rate trades are modern
+overnight-index (OIS) trades, and a small share float on Ibor indices, kept so a user
+can see how an Ibor trade is booked, fixed and priced. Today =swap_choices_of= in
+=trade_population_planner.cpp= collects one choice per swap convention the market
+serves and a draw picks among them uniformly, so the Ibor share is whatever share of
+the conventions is Ibor. On the database of 2026-12-09 the books held 93 swaps, 93
+FRAs, 93 caps and 90 swaptions, and every cap and swaption named an Ibor index
+(GBP-LIBOR, USD-LIBOR, HKD-HIBOR). The draw should weight overnight swaps, with the
+Ibor share a stated parameter of the population. A forward rate agreement and an
+Ibor cap stay Ibor by nature; caps and swaptions on overnight rates should be drawn
+where the conventions state them.
+
+* Why
+
+Ibor indices have ceased in most currencies, so a book that is mostly Ibor teaches
+the wrong market. It also makes every option need a forwarding curve and a volatility
+surface for a ceased index, which is the work the volatility story is doing for
+USD, GBP and HKD Ibor swaptions today.
+
+* References
+
+- =projects/ores.synthetic/core/src/service/trade_population_planner.cpp=, =swap_choices_of=.
+
+* See also
+
+- [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]]
+- [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]]

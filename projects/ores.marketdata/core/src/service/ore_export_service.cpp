@@ -22,6 +22,7 @@
 #include "ores.marketdata.api/datum/ore_key_codec.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.core/repository/fx_vol_surface_publish_repository.hpp"
+#include "ores.marketdata.core/repository/ir_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_fixing_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
@@ -187,6 +188,18 @@ bool is_fx_market_input(const std::string& uri) {
            instrument == datum::instrument_type::fx_vol_surface;
 }
 
+/**
+ * @brief Whether @p s is a calibrated swaption surface: the output series of a blueprint.
+ *
+ * A swaption trade names its index and not a surface, as an FX option names its pair, so the
+ * surface travels with every run for the reason the FX surfaces do. Another swaption series,
+ * observed or derived from a history, holds quotes no one published, and a trade's requirement
+ * decides it.
+ */
+bool is_swaption_surface(const domain::market_series& s) {
+    return s.derivation_kind == "IR_VOL_SURFACE_CALIBRATION";
+}
+
 }
 
 std::string measure_lines(const std::vector<const domain::market_series*>& series) {
@@ -214,7 +227,8 @@ series_to_export(const std::vector<domain::market_series>& series,
     // built from are an answer to a need no trade states, so they are always carried.
     const auto wanted = [&requirement_uris](const domain::market_series& s) {
         return !requirement_uris || requirement_uris->contains(s.oresmd_uri) ||
-               is_curve_input(s.oresmd_uri) || is_fx_market_input(s.oresmd_uri);
+               is_curve_input(s.oresmd_uri) || is_fx_market_input(s.oresmd_uri) ||
+               is_swaption_surface(s);
     };
     std::vector<const domain::market_series*> out;
     if (!party) {
@@ -282,6 +296,7 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
     repository::market_observation_repository obs_repo;
     repository::market_fixing_repository fixings_repo;
     repository::fx_vol_surface_publish_repository surface_repo;
+    repository::ir_vol_surface_publish_repository swaption_surface_repo;
 
     const auto all_series = series_repo.read_latest(ctx_);
     ORES_LOG_SEV(lg(), info) << "market data export: read " << all_series.size() << " series in "
@@ -364,36 +379,57 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
                                           << " has no published set at or before the close";
                 continue;
             }
-            for (const auto& o : set->points)
+            for (const auto& o : set->points) {
                 data.push_back(to_datum(o, date));
+                keys_of[sp].push_back(data.back().key);
+            }
             continue;
         }
-        if (quote_series->type() == datum::instrument_type::fx_vol_surface) {
+        const bool fx_surface = quote_series->type() == datum::instrument_type::fx_vol_surface;
+        if (fx_surface || is_swaption_surface(s)) {
             // A surface reaches ORE only as it was published: the newest published set at or before
-            // the close, each point an FX option quote. A candidate is never written.
+            // the close. A candidate is never written.
             if (s.derivation_config_id.is_nil()) {
-                ORES_LOG_SEV(lg(), debug) << "market data export: surface series " << s.id
-                                          << " has no blueprint, so it has no published set";
+                ORES_LOG_SEV(lg(), warn) << "market data export: surface series " << s.id
+                                         << " names no blueprint, so it has no published set";
                 continue;
             }
-            const auto published =
-                surface_repo.read_published_for_blueprint(ctx_, s.derivation_config_id);
-            const auto set = std::ranges::find_if(
-                published, [&](const auto& p) { return !date || p.as_of <= close; });
-            if (set == published.end()) {
+            const auto newest =
+                [&](const auto& published) -> std::optional<std::chrono::system_clock::time_point> {
+                const auto set = std::ranges::find_if(
+                    published, [&](const auto& p) { return !date || p.as_of <= close; });
+                if (set == published.end())
+                    return std::nullopt;
+                return set->as_of;
+            };
+            const auto as_of = fx_surface ?
+                                   newest(surface_repo.read_published_for_blueprint(
+                                       ctx_, s.derivation_config_id)) :
+                                   newest(swaption_surface_repo.read_published_for_blueprint(
+                                       ctx_, s.derivation_config_id));
+            if (!as_of) {
                 ORES_LOG_SEV(lg(), debug) << "market data export: surface series " << s.id
                                           << " has no published set at or before the close";
                 continue;
             }
             for (const auto& o : observations) {
-                if (o.observation_datetime != set->as_of)
+                if (o.observation_datetime != *as_of)
                     continue;
                 const auto point = datum::oresmd_uri_codec::read(o.oresmd_uri);
                 if (!point)
                     throw std::runtime_error("market data export: surface point " +
                                              boost::uuids::to_string(o.id) +
                                              " does not read: " + point.error());
-                const auto quote = fx_option_quote_of(*point);
+                // An FX point is written as an FX option quote. A swaption point is a swaption
+                // quote already, but only the money is written: a wing's strike is a number of
+                // standard deviations, and ORE reads a smile strike as a spread over the money.
+                std::expected<datum::market_datum, std::string> quote = *point;
+                if (fx_surface) {
+                    quote = fx_option_quote_of(*point);
+                } else if (const auto* dimension = point->get<datum::field::dimension>();
+                           !dimension || datum::text_of(datum::value(*dimension)) != "ATM") {
+                    continue;
+                }
                 if (!quote)
                     throw std::runtime_error("market data export: surface point " +
                                              boost::uuids::to_string(o.id) +
@@ -404,12 +440,14 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
                                              boost::uuids::to_string(o.id) +
                                              " has no ORE key: " + key.error());
                 ores::ore::market::market_datum d;
-                d.date = date ? *date :
-                                std::chrono::year_month_day{
-                                    std::chrono::floor<std::chrono::days>(set->as_of)};
+                d.date =
+                    date ?
+                        *date :
+                        std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(*as_of)};
                 d.value = o.value;
                 d.key = *key;
-                surface_pairs.insert(pair_prefix_of(d.key));
+                if (fx_surface)
+                    surface_pairs.insert(pair_prefix_of(d.key));
                 surface_series_carried.insert(sp);
                 surface_points.push_back(std::move(d));
             }

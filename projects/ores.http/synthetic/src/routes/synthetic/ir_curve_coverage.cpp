@@ -33,6 +33,7 @@ namespace ores::http::routes::synthetic {
 namespace {
 
 constexpr std::string_view funding = "FUNDING";
+constexpr std::string_view ois = "OIS";
 constexpr std::string_view fixing = "fixing";
 
 constexpr std::string_view no_feed_reason = "No synthetic feed holds this currency.";
@@ -48,9 +49,14 @@ using generation_config = ores::synthetic::domain::ir_curve_generation_config;
 using bootstrap_config = ores::refdata::domain::ir_curve_bootstrap_config;
 using running_feed = ores::synthetic::messaging::running_feed;
 
-/** A config with no role states the curve the currency discounts off, as the first configs did. */
+/**
+ * Whether a config is the anchor of the currency's OIS family, the curve its overnight feed
+ * builds. A config with no role or no basis states that curve, as the first configs did; the
+ * anchor of another basis, such as an UNSECURED family's, is not the currency's coverage.
+ */
 bool is_funding(const bootstrap_config& config) {
-    return config.curve_family_role.empty() || config.curve_family_role == funding;
+    const bool anchors = config.curve_family_role.empty() || config.curve_family_role == funding;
+    return anchors && (config.funding_basis_code.empty() || config.funding_basis_code == ois);
 }
 
 std::string text_of(const boost::uuids::uuid& id) {

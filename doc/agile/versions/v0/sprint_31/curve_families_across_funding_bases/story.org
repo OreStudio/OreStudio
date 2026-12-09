@@ -63,13 +63,14 @@ in when history is genuinely needed.
 | [[id:93FC0174-5704-491F-A323-EEEE7E12BC9D][Build every due curve in one pass]] | DONE | 2026-12-04 | 2026-12-09 | One read of the configs and the observations the batch needs, one in-memory solve in the plan's levels, one write of every candidate. |
 | [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored candidate]] | DONE | 2026-12-09 | 2026-12-09 | A curve's numbers are computed, versioned and checked before anyone is asked to approve them, so the curve kind stops computing at the apply. |
 | [[id:DF033CD7-32B7-4B51-8B01-A888AD2E083A][Serve a curve's points only from its published set]] | DONE | 2026-12-09 | 2026-12-09 | A read of a curve's output series by as-of answers from published sets only, so no candidate's points reach a reader before a decision publishes them. |
-| [[id:DC86C9A6-0913-4AD1-A063-7EABAB48FF5E][Seed an idiomatic family for every covered currency]] | BACKLOG | | | Each covered currency holds the families its market quotes, built from the instruments that market quotes them on, including the legacy IBOR families the platform teaches with. |
+| [[id:DC86C9A6-0913-4AD1-A063-7EABAB48FF5E][Seed an idiomatic family for every covered currency]] | DONE | 2026-12-09 | 2026-12-09 | Each covered currency holds the families its market quotes, built from the instruments that market quotes them on, including the legacy IBOR families the platform teaches with. |
 | [[id:75B93092-45D8-47CF-8D61-E364CC22DF70][Manage a currency's families from one builder]] | BACKLOG | | | One screen per currency shows the families, the relations between them and each family's members, and an operator adds, removes and builds them. |
 | [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]] | DONE | 2026-12-03 | 2026-12-09 | Analysis of the ways the platform publishes an IR curve, deciding which are necessary and which are accidental, and consolidating them onto one path that states a curve series address once. |
 | [[id:5A481E9C-281A-43A1-A85E-9F4A5F415540][Fit the GMM components by Expectation-Maximisation]] | BACKLOG | | | The documented synthetic GMM is fitted to historical daily observations by Expectation-Maximisation, and the P-measure label names that fit; the seeded components are random parameters, so the document describes a provenance the tree does not implement. |
 | [[id:52C65B81-A286-4368-8008-8DA833570005][Publish each party's discount curve at its one address]] | BACKLOG | | | Each party's funding curve is published under the one address its trades resolve, and ORE's discounting id is a mapping onto that address. Moved here from the folded discount curve story. |
 | [[id:1FDECD04-44A9-4816-8703-520465DFA8F8][Build a projection curve that discounts off the funding curve]] | ABANDONED | | 2026-12-09 | Superseded by Discount a projection off its funding curve, which delivered its acceptance. Moved here from the folded discount curve story. |
 | [[id:B2A56EEA-040B-4DED-9E04-E53D4D22415B][State identity, use and entitlement across the market data chain]] | DONE | 2026-12-09 | 2026-12-09 | One page states which facts a market data name may hold, where a fact of use and a fact of entitlement live, and why an internal value never crosses the port, and a check refuses an identity field that states no reason to be in a name. |
+| [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Build the USD-collateral and onshore families]] | BACKLOG | | | A currency's USD-collateral family and a restricted currency's onshore family are seeded and built, which needs the cross-currency basis swap and the onshore swap point among the instruments the bootstrap engine prices, and the two-level relation from a USD family's anchor to the USD OIS family recorded on the blueprint. |
 
 * Decisions
 
@@ -117,6 +118,12 @@ in when history is genuinely needed.
     because the series also holds every candidate's points. A series is a
     curve's when the bootstrap has stamped it =IR_CURVE_BOOTSTRAP=; its address
     does not tell, because an imported zero quote has the same address.
+12. *An unsecured family is derived from the OIS family's IBOR blueprints.*
+    Each member reads the same quotes and pillars as the index's blueprint in the
+    =OIS= family and differs only in what discounts it, so the seed derives the
+    members rather than repeating them. The anchor is the benchmark tenor where it
+    is seeded. A reader that wants a currency's funding curve names the basis,
+    because a currency now holds more than one.
 
 * Sequence
 
@@ -130,6 +137,7 @@ in when history is genuinely needed.
 | 5     | [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored candidate]] | The candidate the batch writes is what a request names. |
 | 3, 4  | [[id:DC86C9A6-0913-4AD1-A063-7EABAB48FF5E][Seed an idiomatic family for every covered currency]] | It needs both roles buildable, and the batch to measure the cost. |
 | 2, 5  | [[id:75B93092-45D8-47CF-8D61-E364CC22DF70][Manage a currency's families from one builder]] | It reads the family by basis and the members' build state. |
+| 7     | [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Build the USD-collateral and onshore families]] | It extends the engine the seed measured, and reads the USD =OIS= family. |
 | One path | [[id:52C65B81-A286-4368-8008-8DA833570005][Publish each party's discount curve at its one address]] | It publishes at the one address the one-path task defines. |
 
 * Coverage

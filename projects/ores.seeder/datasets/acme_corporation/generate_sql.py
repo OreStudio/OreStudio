@@ -106,7 +106,7 @@ CONFIGURATION_DOCUMENTS = [
     ("curve_configuration", "Curve Configuration",
      ["curve_configurations", "curve_definitions", "yield_curve_configs", "curve_segments",
       "curve_segment_conventions", "curve_quotes", "inflation_curve_configs",
-      "fx_volatility_configs", "fx_volatility_smiles"]),
+      "fx_volatility_configs", "fx_volatility_smiles", "swaption_volatility_configs"]),
     ("risk_report_configs", "Risk Report Configurations",
      ["risk_report_configs", "configuration_analytics", "configuration_analytic_parameters",
       "configuration_market_bindings"]),

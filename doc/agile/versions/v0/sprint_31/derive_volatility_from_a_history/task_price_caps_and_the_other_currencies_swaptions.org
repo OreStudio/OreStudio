@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: FCF292D2-37B9-4C0F-A284-B75A9DF22EDB
+:END:
+#+title: Task: Price the caps and the other currencies' swaptions
+#+description: Only USD has a swaption surface, and no currency has a cap surface. Calibrate, publish and export cap volatility, and a swaption surface for each currency the books trade, so the GBP and HKD swaptions and every cap price.
+#+type: task
+#+level: s1
+#+filetags: :ir:volatility:ore:derive_volatility_from_a_history:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every cap and every swaption in the Acme books prices from a volatility the party
+published. Today only the USD swaptions do: the 19:10 Headline runs of 2026-12-09
+still fail 90 caps and 60 swaptions, each naming the key it lacks.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- A cap volatility surface is calibrated, published and exported for each currency the books hold caps in, with a =CapFloorVolatility= configuration mapped under each index the caps name.
+- A swaption surface is published and exported for each currency the books hold swaptions in, beside the USD one.
+- The Headline runs fail no CapFloor and no Swaption trade for want of a volatility.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+- The failing keys at 19:10 on 2026-12-09: caps on GBP-LIBOR-3M (30), USD-LIBOR-1M (20), USD-LIBOR-6M (10) and HKD-HIBOR-1M, 2W and 3M (10 each); swaptions on GBP-LIBOR-6M (30) and HKD-HIBOR-1M, 2W and 3M (10 each).
+- The USD surface is mapped under the USD Ibor indices as well as under =USD= and =USD-SOFR=, with SOFR swap index bases, because the derived quotes are the one USD swaption market the platform holds. A second currency must not copy that mapping where its index fixes on another basis without saying so: an Ibor swaption priced on an overnight surface misstates its volatility by the basis between them (raised in the review of PR 5595).
+- Cap volatility is a separate object with its own blueprint, calibration and export, not a reuse of the swaption set.
+- [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]] built the USD swaption path, which a second currency reuses by adding a blueprint and a =SWAPTION_SURFACES= entry in the seeder.
+- Every one of these trades floats on an Ibor index. [[id:98C2C418-31A0-4D41-9820-C61B9841EE86][Draw most rate trades on overnight indices]] would move most of them onto overnight indices, which changes the keys this task maps. Decide that first.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

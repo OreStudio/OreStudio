@@ -465,6 +465,10 @@ TEST_CASE("a_read_of_a_curve_serves_its_published_set_and_not_a_later_candidate"
         ores::marketdata::service::ore_export_service(ctx).write_all(std::nullopt);
     CHECK(exported.market_data.contains("DISCOUNT/"));
     CHECK_FALSE(exports_a_factor_of(exported.market_data, "0.5"));
+    // The curve's points are lines of the file, so the file states the curve's measure.
+    CHECK(exported.market_data.contains(
+        "\toresmd://ir/"
+        "USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FIXTURE\n"));
 }
 
 TEST_CASE("a_read_of_a_curve_that_holds_only_a_candidate_serves_nothing", curve_batch_tags) {

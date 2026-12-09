@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 037914DE-18AC-45AE-98DB-FB09A1F9F404
+:END:
+#+title: Story: Value a trade with the party's fixing in force
+#+description: The valuation export writes the published fixing of each day, even where the party has approved an override or stated the day itself. A trade must be valued with the fixing the party uses.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The fixing history a valuation export writes for a party is the party's fixing in force for each day: its override or its stated day where it has one, else the published fixing of a source it subscribes to.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-09                               |
+
+* Acceptance
+
+- The export reads each fixing day through the party's fixing in force.
+- A party override and a stated day each change the exported fixing and the valuation; tests cover both.
+- ores_marketdata_party_fixing_fn has a reader outside tests, or is removed.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:D2799FBE-CF83-4959-982B-AE0080102787][Scaffold story: Value a trade with the party's fixing in force]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:2B9FED8C-CE84-4CD4-B8FE-45983DE024CC][Export the party's fixing in force for each fixing day]] | BACKLOG | | | Initial task for: Value a trade with the party's fixing in force |
+
+* Decisions
+
+* Out of scope
+
+-

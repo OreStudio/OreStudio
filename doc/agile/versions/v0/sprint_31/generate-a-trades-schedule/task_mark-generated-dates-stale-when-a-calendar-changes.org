@@ -8,7 +8,7 @@
 #+filetags: :trading:refdata:calendars:schedule:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
 #+branch: feature/mark-generated-dates-stale-when-a-calendar-changes
-#+pr:
+#+pr: 5567
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -126,7 +126,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5567][#5567]] | [trading] Mark generated dates stale when a calendar changes |
 
 * Review
 

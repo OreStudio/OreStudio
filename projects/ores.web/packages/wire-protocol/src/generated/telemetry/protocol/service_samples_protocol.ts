@@ -181,10 +181,166 @@ export interface GetServiceRosterResponse {
     slots: ServiceRosterSlot[];
 }
 
+/**
+ * @brief One database prefix a service's role may reach, and why.
+ */
+export interface ServiceGrant {
+    /**
+     * @brief Which section named the prefix: dml, select or execute.
+     */
+    grant_kind: string;
+    /**
+     * @brief The table or function prefix the role may reach.
+     */
+    prefix: string;
+    /**
+     * @brief The registry's reason for the grant, empty when it states none.
+     */
+    comment: string;
+}
+
+/**
+ * @brief The database-facing half of a service that holds a database.
+ */
+export interface ServiceDbAccess {
+    /**
+     * @brief The psql variable that names the service's role.
+     */
+    psql_var: string;
+    /**
+     * @brief The environment variable the process reads its password from.
+     */
+    env_key: string;
+    /**
+     * @brief The IAM role the service's account holds.
+     */
+    iam_role: string;
+    /**
+     * @brief The psql variable that names the account, empty when it states none.
+     */
+    account_var: string | null;
+}
+
+/**
+ * @brief One secret a service reads, named and never valued.
+ */
+export interface ServiceSecretRef {
+    /**
+     * @brief Whether it is a publisher key or a placed secret.
+     */
+    ref_kind: string;
+    /**
+     * @brief The name the deployment resolves.
+     */
+    name: string;
+}
+
+/**
+ * @brief One catalogue entry, with the rows the registry states for it.
+ */
+export interface ServiceDetails {
+    /**
+     * @brief The registry's name for the service, which the logs also carry.
+     */
+    service_name: string;
+    /**
+     * @brief The name a person reads.
+     */
+    display_name: string;
+    /**
+     * @brief The short label, such as IAM.
+     */
+    description: string;
+    /**
+     * @brief The sentence that says what the service does.
+     */
+    summary: string;
+    /**
+     * @brief The address the service's account signs in with, empty when none.
+     */
+    email: string;
+    /**
+     * @brief How many instances the installation expects, and at least one.
+     */
+    replicas: number;
+    /**
+     * @brief Whether the installation runs the service; a disabled entry expects no
+     * instance.
+     */
+    enabled: boolean;
+    /**
+     * @brief How the process starts, empty for a compiled service.
+     */
+    runtime: string;
+    /**
+     * @brief The path the runtime starts, empty for a compiled service.
+     */
+    entry_point: string;
+    /**
+     * @brief The IAM username the process signs in as, empty when it signs in as no
+     * account of its own.
+     */
+    service_account: string | null;
+    /**
+     * @brief The consumer the unit proves itself to be at the vault, empty when it
+     * asks nothing.
+     */
+    vault_consumer: string | null;
+    /**
+     * @brief The secret holding the unit's own password, empty when it holds none.
+     */
+    password_secret: string | null;
+    /**
+     * @brief The services this one starts after, in registry order.
+     */
+    dependencies: string[];
+    /**
+     * @brief The prefixes the service's role may reach, ordered by kind and prefix.
+     */
+    grants: ServiceGrant[];
+    /**
+     * @brief The database-facing half, empty for a service that holds no database.
+     */
+    db_access: ServiceDbAccess | null;
+    /**
+     * @brief The secrets the service reads, ordered by kind and name.
+     */
+    secret_refs: ServiceSecretRef[];
+}
+
+/**
+ * @brief Asks for one catalogue entry.
+ */
+export interface GetServiceDetailsRequest {
+    /**
+     * @brief The service to read, as the registry names it.
+     */
+    service_name: string;
+}
+
+/**
+ * @brief The catalogue entry asked for, or why it was not read.
+ */
+export interface GetServiceDetailsResponse {
+    /**
+     * @brief Whether the entry was read.
+     */
+    success: boolean;
+    /**
+     * @brief Why it was not, when it was not.
+     */
+    message: string;
+    /**
+     * @brief The entry, empty when no catalogue row carries the name.
+     */
+    service: ServiceDetails | null;
+}
+
 export const subjects = {
     service_heartbeat_message: 'telemetry.v1.ops.service_heartbeat',
     get_service_samples_request: 'telemetry.v1.services.list',
     get_service_roster_request: 'telemetry.v1.ops.get_service_roster',
+    get_service_details_request: 'telemetry.v1.services.details',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -195,4 +351,5 @@ export const requiresSession = {
     service_heartbeat_message: false,
     get_service_samples_request: true,
     get_service_roster_request: true,
+    get_service_details_request: true,
 } as const;

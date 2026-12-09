@@ -244,6 +244,12 @@ public:
      */
     std::vector<messaging::service_roster_slot>
     list_service_roster(const context& ctx, std::chrono::system_clock::time_point now);
+
+    /**
+     * @brief Reads one catalogue entry with the rows the registry states for it.
+     */
+    std::optional<messaging::service_details> service_details(const context& ctx,
+                                                              const std::string& service_name);
 };
 
 }

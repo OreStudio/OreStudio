@@ -818,4 +818,110 @@ telemetry_repository::list_service_roster(const context& ctx,
     return result;
 }
 
+std::optional<messaging::service_details>
+telemetry_repository::service_details(const context& ctx, const std::string& service_name) {
+    ores::telemetry::log::skip_telemetry_guard guard;
+    ORES_LOG_SEV(lg(), debug) << "Reading the catalogue entry for " << service_name;
+
+    const std::vector<std::optional<std::string>> params{service_name};
+    const auto rows = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT service_name, display_name, description, summary, email, replicas, "
+        "enabled, runtime, entry_point, service_account, vault_consumer, password_secret "
+        "FROM ores_telemetry_services_tbl WHERE service_name = $1",
+        params,
+        lg(),
+        "Reading a catalogue entry");
+    if (rows.empty()) {
+        ORES_LOG_SEV(lg(), debug) << "No catalogue entry named " << service_name;
+        return std::nullopt;
+    }
+    const auto& row = rows.front();
+    if (row.size() < 12) {
+        ORES_LOG_SEV(lg(), warn) << "Skipping the catalogue entry: it reads " << row.size()
+                                 << " column(s), not 12";
+        return std::nullopt;
+    }
+
+    messaging::service_details details;
+    details.service_name = row[0].value_or("");
+    details.display_name = row[1].value_or("");
+    details.description = row[2].value_or("");
+    details.summary = row[3].value_or("");
+    details.email = row[4].value_or("");
+    details.replicas = std::stoi(row[5].value_or("0"));
+    details.enabled = row[6].value_or("") == "t" || row[6].value_or("") == "true";
+    details.runtime = row[7].value_or("");
+    details.entry_point = row[8].value_or("");
+    details.service_account = row[9];
+    details.vault_consumer = row[10];
+    details.password_secret = row[11];
+
+    const auto dependencies = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT depends_on_service_name FROM ores_telemetry_service_dependencies_tbl "
+        "WHERE service_name = $1 ORDER BY depends_on_service_name",
+        params,
+        lg(),
+        "Reading the service's dependencies");
+    for (const auto& dependency : dependencies) {
+        if (!dependency.empty())
+            details.dependencies.push_back(dependency[0].value_or(""));
+    }
+
+    const auto grants = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT grant_kind, prefix, comment FROM ores_telemetry_service_grants_tbl "
+        "WHERE service_name = $1 ORDER BY grant_kind, prefix",
+        params,
+        lg(),
+        "Reading the service's grants");
+    for (const auto& grant_row : grants) {
+        if (grant_row.size() < 3)
+            continue;
+        messaging::service_grant grant;
+        grant.grant_kind = grant_row[0].value_or("");
+        grant.prefix = grant_row[1].value_or("");
+        grant.comment = grant_row[2].value_or("");
+        details.grants.push_back(std::move(grant));
+    }
+
+    const auto access = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT psql_var, env_key, iam_role, account_var "
+        "FROM ores_telemetry_service_db_access_tbl WHERE service_name = $1",
+        params,
+        lg(),
+        "Reading the service's database access");
+    if (!access.empty() && access.front().size() >= 4) {
+        messaging::service_db_access db_access;
+        db_access.psql_var = access.front()[0].value_or("");
+        db_access.env_key = access.front()[1].value_or("");
+        db_access.iam_role = access.front()[2].value_or("");
+        db_access.account_var = access.front()[3];
+        details.db_access = std::move(db_access);
+    }
+
+    const auto secret_refs = query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT ref_kind, name FROM ores_telemetry_service_secret_refs_tbl "
+        "WHERE service_name = $1 ORDER BY ref_kind, name",
+        params,
+        lg(),
+        "Reading the service's secret references");
+    for (const auto& ref_row : secret_refs) {
+        if (ref_row.size() < 2)
+            continue;
+        messaging::service_secret_ref ref;
+        ref.ref_kind = ref_row[0].value_or("");
+        ref.name = ref_row[1].value_or("");
+        details.secret_refs.push_back(std::move(ref));
+    }
+
+    ORES_LOG_SEV(lg(), debug) << "Catalogue entry has " << details.dependencies.size()
+                              << " dependency(ies), " << details.grants.size() << " grant(s) and "
+                              << details.secret_refs.size() << " secret reference(s)";
+    return details;
+}
+
 }

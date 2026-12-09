@@ -262,6 +262,37 @@ public:
     }
 
     /**
+     * @brief Replies with one catalogue entry and the rows the registry states
+     * for it.
+     */
+    void service_details(ores::nats::message msg) {
+        ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Handling " << msg.subject;
+        const auto authorised = authorise(nats_, ctx_, msg, verifier_, samples_read_permission);
+        if (!authorised)
+            return;
+        const auto& ctx = *authorised;
+        if (auto req = decode<get_service_details_request>(msg)) {
+            database::repository::telemetry_repository repo;
+            get_service_details_response resp;
+            try {
+                resp.service = repo.service_details(ctx, req->service_name);
+                resp.success = true;
+                if (!resp.service)
+                    resp.message = "No catalogue entry named " + req->service_name;
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(telemetry_handler_lg(), error)
+                    << "Failed to read the catalogue entry: " << e.what();
+                resp.success = false;
+                resp.message = e.what();
+            }
+            reply(nats_, msg, resp);
+        } else {
+            ORES_LOG_SEV(telemetry_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+        }
+        ORES_LOG_SEV(telemetry_handler_lg(), debug) << "Completed " << msg.subject;
+    }
+
+    /**
      * @brief Receives a fire-and-forget batch of log entries and persists them.
      *
      * Published by wrapper nodes to ingest ORE engine logs. No reply is sent.

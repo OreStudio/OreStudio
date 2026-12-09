@@ -451,6 +451,91 @@ TEST_CASE("list_service_roster_states_every_expected_instance", "[repository]") 
         "Removing the test's catalogue entries");
 }
 
+TEST_CASE("service_details_reads_the_entry_and_its_rows", "[repository]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    telemetry_repository repo;
+
+    boost::uuids::random_generator gen;
+    const auto suffix = boost::uuids::to_string(gen());
+    const auto name = "ores.test.details-" + suffix + ".service";
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_services_tbl "
+        "(service_name, display_name, description, summary, email, replicas, enabled) "
+        "VALUES ($1, $2, $3, $4, $5, $6::integer, true)",
+        {name, "Details Test Service", "Details", "Reads the rows it states.", "details@test", "2"},
+        lg,
+        "Expecting the details test service");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_db_access_tbl "
+        "(service_name, psql_var, env_key, iam_role) "
+        "VALUES ($1, 'details_service', 'DETAILS_SERVICE', 'DetailsService')",
+        {name},
+        lg,
+        "Expecting the details test database access");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_dependencies_tbl "
+        "(service_name, depends_on_service_name) VALUES ($1, 'ores.iam.service')",
+        {name},
+        lg,
+        "Expecting the details test dependency");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_grants_tbl "
+        "(service_name, grant_kind, prefix, comment) "
+        "VALUES ($1, 'dml', 'ores_test_', 'The test writes its table.')",
+        {name},
+        lg,
+        "Expecting the details test grant");
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "INSERT INTO ores_telemetry_service_secret_refs_tbl "
+        "(service_name, ref_kind, name) VALUES ($1, 'publisher_key', 'test_key')",
+        {name},
+        lg,
+        "Expecting the details test secret reference");
+
+    const auto details = repo.service_details(h.context(), name);
+    REQUIRE(details.has_value());
+    CHECK(details->display_name == "Details Test Service");
+    CHECK(details->description == "Details");
+    CHECK(details->summary == "Reads the rows it states.");
+    CHECK(details->email == "details@test");
+    CHECK(details->replicas == 2);
+    CHECK(details->enabled);
+    CHECK_FALSE(details->service_account.has_value());
+
+    REQUIRE(details->dependencies.size() == 1);
+    CHECK(details->dependencies[0] == "ores.iam.service");
+
+    REQUIRE(details->grants.size() == 1);
+    CHECK(details->grants[0].grant_kind == "dml");
+    CHECK(details->grants[0].prefix == "ores_test_");
+    CHECK(details->grants[0].comment == "The test writes its table.");
+
+    REQUIRE(details->db_access.has_value());
+    CHECK(details->db_access->iam_role == "DetailsService");
+    CHECK(details->db_access->env_key == "DETAILS_SERVICE");
+
+    REQUIRE(details->secret_refs.size() == 1);
+    CHECK(details->secret_refs[0].ref_kind == "publisher_key");
+    CHECK(details->secret_refs[0].name == "test_key");
+
+    CHECK_FALSE(repo.service_details(h.context(), name + "-missing").has_value());
+
+    ores::database::query_builder::execute_parameterized_command(
+        h.context(),
+        "DELETE FROM ores_telemetry_services_tbl WHERE service_name = $1",
+        {name},
+        lg,
+        "Removing the test's catalogue entry");
+}
+
 TEST_CASE("read_by_account_reads_the_account_inside_the_window", "[repository]") {
     scoped_database_helper h;
     telemetry_repository repo;

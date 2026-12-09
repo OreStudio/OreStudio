@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: B1234477-CF4C-4358-AB45-67998AF91CDB
+:END:
+#+title: Story: Value the generated trades against ORE's own NPVs
+#+description: Seed the fixings and engines the generated trades need, follow them into a run, and match ORE on a fresh database.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-11-24
+#+updated: 2026-11-24
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+#+predecessor: 0E718054-03B7-43A5-9289-61E505235BBD
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+Continued from: [[id:0E718054-03B7-43A5-9289-61E505235BBD][Run a report on the generated trades with the market data they need]].
+
+* Goal
+
+A person who runs a report over the trades the generator books for Acme sees
+every interest rate and FX trade valued by ORE, or sees it left out of the
+population or the run with its cause named. Today half of them fail inside the
+engine for market data the platform holds but the run does not gather.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                                |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Of 737 generated IR and FX trades, 371 failed to value; each failure class has a diagnosed cause and a task. The FX average forwards now value: 0 of 68 fail, against 65. |
+| Waiting on    | Nothing.                               |
+| Next          | Discount every currency a party's trades hold, then price ceased IBOR legs. |
+| Last touched  | 2026-12-09                             |
+
+* Acceptance
+
+- Every IR and FX type an Acme book permits is generated, or the planner names
+  the market data that stops it.
+- No generated IR or FX trade fails to value for market data the platform
+  publishes: an overnight or WM/R fixing, a discount curve, or a volatility.
+- A run that market readiness calls complete fails for no missing fixing.
+
+* Notes
+
+** The population on 2026-12-09
+
+Measured over the Acme tenant's current trades and the report error events of
+2026-12-09 (=evidence/inv19.sql=).
+
+| Type | Generated | Fail to value | Cause | Task |
+|------+-----------+---------------+-------+------|
+| ForwardRateAgreement | 93 | 0 | | |
+| FxForward | 138 | 0 | | |
+| FxSwap | 69 | 0 | | |
+| Swap | 93 | 55 | Overnight fixing of a ceased LIBOR | [[id:26E493E0-D599-4232-AB0F-0ABDFE4A5797][Price ceased IBOR legs]] |
+| CrossCurrencySwap | 93 | 71 | Overnight fixing or curve of a ceased LIBOR (51); no discount curve for a leg's currency (20) | [[id:26E493E0-D599-4232-AB0F-0ABDFE4A5797][Price ceased IBOR legs]], [[id:8B5F756D-90F1-44E4-A332-E72E753F010F][Discount every currency]] |
+| FxAverageForward | DONE | 65 | 2026-12-09 | [[id:17107265-FE0F-4293-A54F-7B3C4ED25A19][Name the FX fixings]] |
+| CapFloor | 93 | 90 | No cap volatility in the run | [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities]] |
+| Swaption | 90 | 90 | No swaption volatility in the run | [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities]] |
+| 6 IR and 23 FX option and exotic types | 0 | | No generation entry names a book that permits them | [[id:4F5C6118-7B79-4E25-ABC7-32579FBD66A1][Generate the option and exotic books]] |
+
+None of the failures is a fixing the platform lacks. The fixings and curves are
+in the system tenant or in the party's published set, and the run does not
+gather them. That is also why market readiness calls these runs complete: it
+counts the same requirement set the gather uses.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:06886D23-1A52-4BBC-B305-4609D606EEA7][Generate the historical fixings the generated trades need]] | STARTED | 2026-11-19 | | A floating leg that has already reset needs the fixing of its index on each past reset date, and ores.synthetic generates only FX spot and IR curves. Generate the index fixings back from the as-of for the indices the population uses, derived from the generated curve of that index and tenor, deterministic for a seed, in the series the conventions' oresmd URIs name. |
+| [[id:9EFEAA52-D458-4CCF-A6C6-7C5A6A2EF6DC][Give every generated trade type its market data and pricing engines]] | BLOCKED | 2026-11-21 |  | Every type can be priced, or leaves the generator with a stated reason. Measured and diagnosed; the FX and IR fix moved to the connection task. |
+| [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]] | BACKLOG | | | A party demands, is entitled to, and reads exactly the market data its trades name: every convention a trade references has a supplier, the supplier is chosen by a stated rank, and a booking that names a convention no entitled supplier covers is refused. |
+| [[id:D42DC42B-1729-4B1C-9EE8-658208319355][Prove a run on generated trades and market data]] | BACKLOG | | | Every end-to-end run so far has depended on hand-seeded ACME data, which is why a run fails for a data reason rather than a chain reason. The synthetic component already generates the trade population (bond books, counterparties, trade generation configs) and publishes market data (IR curve and FX spot generation configs, feeds into ores.marketdata). Prove a report runs to completion on data the system generates: generate the trades, generate the market data they need, point a report definition at those books, and run it. Record what the generated data cannot yet express, which is the gap a gather has to respect. |
+| [[id:17EB5750-8798-4AEE-8877-771E9B22C55D][Seed five years of public fixings from a DQ dataset]] | BACKLOG | | | A static DQ snapshot holds five years of daily public fixings and seeds every environment, it is refreshed only now and then, and the public sources adapter fills the gap from the latest stored fixing to today. |
+| [[id:B4B85683-D59C-4526-A4BF-7A5B1127BA5E][Value the generated trades in a report and make them correct]] | BACKLOG | |  | A report values every type, and each matches ORE's own NPV for its sample. |
+| [[id:26E493E0-D599-4232-AB0F-0ABDFE4A5797][Price ceased IBOR legs on the market the platform states]] | BACKLOG | | | ORE replaces a LIBOR coupon after its cessation date with a compounded overnight rate, so a generated LIBOR trade needs SONIA, SOFR, TONA or SARON fixings and curves the run never gathers. |
+| [[id:17107265-FE0F-4293-A54F-7B3C4ED25A19][Name the FX fixings a trade averages over]] | BACKLOG | | | The market references function reads no FX index column, so an FxAverageForward's WM/R fixing never becomes a requirement and the run gathers none of them. |
+| [[id:8B5F756D-90F1-44E4-A332-E72E753F010F][Discount every currency a party's trades hold]] | BACKLOG | | | A run's discount curves come from a hand-seeded list per company, so a cross-currency swap with a leg outside that list has no discount curve, while the party publishes one for it. |
+| [[id:4F5C6118-7B79-4E25-ABC7-32579FBD66A1][Generate the option and exotic books]] | BACKLOG | | | Each Acme generation entry scopes one book, and no entry names an options or exotics book, so 6 rates types and 23 FX types plan none. |
+
+* Decisions
+
+* Out of scope
+
+-

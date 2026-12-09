@@ -17,6 +17,65 @@
  *
  */
 
+-- A column joins the list when a trade table starts to hold an address in it.
+-- The pair is the table and the column; every table in it is keyed by
+-- trade_id. Bond issues are keyed by issue and reached through the trade's
+-- bond instrument, so they are read separately. The list is a function of its
+-- own so a test can compare it with the columns the schema holds.
+create or replace function ores_trading_market_reference_columns_fn()
+returns table (table_name text, column_name text) as $$
+    values
+        ('ores_trading_swap_legs_tbl', 'floating_index_code'),
+        ('ores_trading_swap_legs_tbl', 'equity_name'),
+        ('ores_trading_fra_instruments_tbl', 'rate_index'),
+        ('ores_trading_bond_leg_rates_tbl', 'index'),
+        ('ores_trading_bond_leg_rates_tbl', 'front_stub_short_index'),
+        ('ores_trading_bond_leg_rates_tbl', 'front_stub_long_index'),
+        ('ores_trading_bond_leg_rates_tbl', 'back_stub_short_index'),
+        ('ores_trading_bond_leg_rates_tbl', 'back_stub_long_index'),
+        ('ores_trading_inflation_swap_instruments_tbl', 'inflation_index_code'),
+        ('ores_trading_instrument_underlyings_tbl', 'name'),
+        ('ores_trading_scripted_parameter_values_tbl', 'value'),
+        ('ores_trading_commodity_instruments_tbl', 'commodity_code'),
+        ('ores_trading_commodity_instruments_tbl', 'spread_commodity_code'),
+        ('ores_trading_commodity_basket_constituents_tbl', 'underlying_code'),
+        ('ores_trading_equity_option_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_barrier_option_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_digital_option_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_digital_option_instruments_tbl', 'barrier_fixing_index'),
+        ('ores_trading_equity_position_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_accumulator_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_variance_swap_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_asian_option_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_forward_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_swap_instruments_tbl', 'underlying_name'),
+        ('ores_trading_equity_swap_instruments_tbl', 'floating_index'),
+        ('ores_trading_credit_instruments_tbl', 'reference_entity_id'),
+        ('ores_trading_cds_instruments_tbl', 'credit_curve_id'),
+        ('ores_trading_index_cds_instruments_tbl', 'credit_curve_id'),
+        ('ores_trading_credit_linked_swap_instruments_tbl', 'credit_curve_id'),
+        ('ores_trading_risk_participation_instruments_tbl', 'credit_curve_id'),
+        ('ores_trading_synthetic_cdo_instruments_tbl', 'qualifier'),
+        ('ores_trading_swap_legs_tbl', 'floating_index_code_2'),
+        ('ores_trading_swap_legs_tbl', 'fx_index'),
+        ('ores_trading_swap_legs_tbl', 'fx_reset_fx_index'),
+        ('ores_trading_swap_leg_indexings_tbl', 'index_name'),
+        ('ores_trading_rate_digital_option_instruments_tbl', 'index_name'),
+        ('ores_trading_bond_legs_tbl', 'settlement_fx_index'),
+        ('ores_trading_bond_repos_tbl', 'repo_index'),
+        ('ores_trading_bond_trs_tbl', 'funding_index'),
+        ('ores_trading_fx_forward_instruments_tbl', 'settlement_fx_index'),
+        ('ores_trading_fx_asian_forward_instruments_tbl', 'fx_index'),
+        ('ores_trading_fx_asian_option_instruments_tbl', 'fx_index'),
+        ('ores_trading_fx_barrier_option_instruments_tbl', 'barrier_fixing_index'),
+        ('ores_trading_fx_digital_option_instruments_tbl', 'barrier_fixing_index'),
+        ('ores_trading_fx_worst_of_basket_swap_instruments_tbl', 'floating_index'),
+        ('ores_trading_equity_barrier_option_instruments_tbl', 'barrier_fixing_index'),
+        ('ores_trading_composite_instruments_tbl', 'return_fx_index'),
+        ('ores_trading_instrument_options_tbl', 'settlement_fx_index'),
+        ('ores_trading_instrument_option_premiums_tbl', 'settlement_fx_index')
+$$ language sql immutable;
+
 -- =============================================================================
 -- The market data a set of trades names, as oresmd addresses
 -- =============================================================================
@@ -33,12 +92,8 @@
 -- the current rows, which a write earlier in the same transaction is one of.
 --
 -- The function does not filter by party: row-level security limits the rows
--- to the parties the session may see.
---
--- A column joins the list below when a trade table starts to hold an address
--- in it. The pair is the table and the column; every table in it is keyed by
--- trade_id. Bond issues are keyed by issue and reached through the trade's
--- bond instrument, so they are read separately.
+-- to the parties the session may see. The columns it reads are those
+-- ores_trading_market_reference_columns_fn names.
 create or replace function ores_trading_market_references_fn(
     p_tenant_id uuid,
     p_trade_ids uuid[],
@@ -46,42 +101,9 @@ create or replace function ores_trading_market_references_fn(
 )
 returns table (trade_id uuid, oresmd_uri text, source text) as $$
 declare
-    v_columns constant text[][] := array[
-        ['ores_trading_swap_legs_tbl', 'floating_index_code'],
-        ['ores_trading_swap_legs_tbl', 'equity_name'],
-        ['ores_trading_fra_instruments_tbl', 'rate_index'],
-        ['ores_trading_bond_leg_rates_tbl', 'index'],
-        ['ores_trading_bond_leg_rates_tbl', 'front_stub_short_index'],
-        ['ores_trading_bond_leg_rates_tbl', 'front_stub_long_index'],
-        ['ores_trading_bond_leg_rates_tbl', 'back_stub_short_index'],
-        ['ores_trading_bond_leg_rates_tbl', 'back_stub_long_index'],
-        ['ores_trading_inflation_swap_instruments_tbl', 'inflation_index_code'],
-        ['ores_trading_instrument_underlyings_tbl', 'name'],
-        ['ores_trading_scripted_parameter_values_tbl', 'value'],
-        ['ores_trading_commodity_instruments_tbl', 'commodity_code'],
-        ['ores_trading_commodity_instruments_tbl', 'spread_commodity_code'],
-        ['ores_trading_commodity_basket_constituents_tbl', 'underlying_code'],
-        ['ores_trading_equity_option_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_barrier_option_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_digital_option_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_digital_option_instruments_tbl', 'barrier_fixing_index'],
-        ['ores_trading_equity_position_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_accumulator_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_variance_swap_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_asian_option_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_forward_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_swap_instruments_tbl', 'underlying_name'],
-        ['ores_trading_equity_swap_instruments_tbl', 'floating_index'],
-        ['ores_trading_credit_instruments_tbl', 'reference_entity_id'],
-        ['ores_trading_cds_instruments_tbl', 'credit_curve_id'],
-        ['ores_trading_index_cds_instruments_tbl', 'credit_curve_id'],
-        ['ores_trading_credit_linked_swap_instruments_tbl', 'credit_curve_id'],
-        ['ores_trading_risk_participation_instruments_tbl', 'credit_curve_id'],
-        ['ores_trading_synthetic_cdo_instruments_tbl', 'qualifier']
-    ];
-    v_i integer;
+    v_column record;
 begin
-    for v_i in 1 .. array_length(v_columns, 1) loop
+    for v_column in select * from ores_trading_market_reference_columns_fn() loop
         return query execute format(
             'select distinct r.trade_id, r.%2$I::text, %3$L::text
              from %1$I r
@@ -90,8 +112,8 @@ begin
                and (($3 is null and r.valid_to = ores_utility_infinity_timestamp_fn())
                     or (r.valid_from <= $3 and r.valid_to > $3))
                and r.%2$I::text like ''oresmd://%%''',
-            v_columns[v_i][1], v_columns[v_i][2],
-            v_columns[v_i][1] || '.' || v_columns[v_i][2])
+            v_column.table_name, v_column.column_name,
+            v_column.table_name || '.' || v_column.column_name)
         using p_tenant_id, p_trade_ids, p_as_of;
     end loop;
 

@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch: feature/put-the-probability-measure-on-a-series
-#+pr: 5443
+#+branch: feature/state-the-measure-in-the-export
+#+pr: 5591
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
 #+updated: 2026-12-05
-#+environment: bright_faraday
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -35,12 +35,12 @@ say.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | The closed set, the series column and the rule column are modelled and regenerated; every path that creates a series states the measure, and the two derived-volatility adapters stamp =physical= from the kind they derive by. |
+| Now          | Nothing. |
 | Waiting on   | Nothing for the model. The volatility risk premium λ belongs to [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][the change-of-measure task]], and the record below defers it until that task lands. |
-| Next         | State the measure in the export, then close the task. |
-| Last touched | 2026-12-05 |
+| Next         | Nothing. |
+| Last touched | 2026-12-09 |
 
 * Acceptance
 
@@ -176,10 +176,12 @@ changed rule has to be carried into them by hand.
 
 * Result
 
-Not yet closed, and two acceptance items remain: the export, and the half of
-acceptance 3 that names λ.
+Closed with one item handed on. The half of acceptance 3 that names λ belongs to
+[[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][the change-of-measure task]], because no
+step applies a premium until that task adds one, and a λ stamp with nothing behind
+it would be a claim the data cannot support.
 
-What landed on this branch: the closed set as a refdata code table with a
+What landed in #5443: the closed set as a refdata code table with a
 validate function; the measure on the series and on the classification rule, both
 required; the classifier carrying it from the rule to every series the C++ ingest
 creates; the three hand-written SQL creators and the seeds stating it; and a
@@ -198,14 +200,41 @@ and which this task exists to make impossible. The measure now comes from
 =vol_derivation_kind=, which states it once per identity, and it states
 =physical=. A kind may not state =risk_neutral= while nothing applies a premium.
 
-The export is the remaining acceptance item and it is not a deferral of
-convenience: an exported set that mixes a measured level with a quoted one is
-wrong in a way no reader can see, and ORE's own vocabulary does not line up with
-ours term for term. It is the next pull request.
+The export states the measure in the files a run reads. =measure_lines= writes one
+comment line for each series =market_data.txt= or =fixings.txt= carries: the
+measure, the provider and the series URI, sorted by URI, under a line saying that
+ORE reads no measure. A series is stated only when it adds a line to that file. The provider is on the line because two providers' series of
+one item share a URI; without it, 13 lines of a party's file named no single
+series. The statement is per series because one file holds both measures. It
+is a comment because ORE has no notion of measure: its market data loader reads
+every quote as a market quote, and it skips a line that starts with =#=, as its own
+sample =market.txt= files show. That is the place the mapping loses a distinction,
+and the file now says so. The platform's own parser skips the same lines. The
+export tests pin the lines for a quote series and for three series over two
+providers and two measures, and every earlier assertion on the file's data lines
+holds.
+
+On a database recreated from this tree, the Headline Position runs of the UK, US and
+HK parties at 17:40 completed and valued 521 of their 701 trades, the result of the
+16:00 runs before the change; the 180 that fail are every cap and swaption, for want
+of volatility. The UK run's =market.txt= carried 194 measure lines, 159 =physical=
+and 35 =risk_neutral=, ahead of its 266 discount curve quotes, and its =fixings.txt=
+carried 20. ORE read both files.
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Local review: a line of the =measure_lines= comment runs past the column limit | =ore_export_service.hpp= | Accepted | Wrapped. |
+| 2 | Local checks: the new test lines are not clang-formatted, and the backlog index misses the two new captures | =service_ore_export_tests.cpp=, =inbox.org= | Accepted | Formatted and regenerated. |
+| 3 | PR 5591: a line can name a series that adds no datum to the file | =ore_export_service.cpp= | Accepted | A file states only the series that add a line to it, after the raw FX option quotes a published surface replaces are taken out; a new test pins it. |
+| 4 | PR 5591: the measure and the provider are written unescaped | =ore_export_service.hpp= | Accepted | Both are codes from closed sets with no tab or line break; the header comment says so. |
+| 5 | PR 5591: no test asserts that the fixings file carries its measure lines | =service_ore_export_tests.cpp= | Accepted | The fixings round trip checks the header and one line for each of its two series. |
 
 * PRs
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5591][#5591]] | [marketdata] State each series' measure in the files a run reads |
 | [[https://github.com/OreStudio/OreStudio/pull/5443][#5443]] | [marketdata,refdata] State a series' probability measure in the model |
 | [[https://github.com/OreStudio/OreStudio/pull/5430][#5430]] | [agile] Decide that a series states its measure |

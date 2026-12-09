@@ -5,13 +5,13 @@
 #+description: One derivation measures volatility for any asset class, and interest rates is the first class to run the whole chain.
 #+type: story
 #+level: s2
-#+filetags: :marketdata:volatility:derivation:lifecycle:backlog:inbox:product_backlog:
+#+filetags: :sprint_31:v0:marketdata:volatility:derivation:lifecycle:
 #+created: 2026-11-28
 #+updated: 2026-12-04
-#+environment: bright_faraday
+#+environment: clever_dijkstra
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
-This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
 
 * Goal
 
@@ -44,11 +44,11 @@ is the second instance of both.
 | Field         | Value                                  |
 |---------------+----------------------------------------|
 | State         | STARTED                              |
-| Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
-| Now           | The document alignment is merged, and the measure tag is decided but not yet modelled. |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Every series states its measure, and the export states it per series in the files a run reads. Caps and swaptions do not price, because no volatility reaches ORE. |
 | Waiting on    | Nothing.                               |
-| Next          | Land the measure on the series, then the change of measure in the engine. |
-| Last touched  | 2026-12-04                               |
+| Next          | Export the published swaption volatility to ORE under each index the trades name, then price the swaptions. |
+| Last touched  | 2026-12-09                               |
 
 * Acceptance
 
@@ -101,7 +101,7 @@ is the second instance of both.
 | [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived volatility]] | BACKLOG | | | The derivation measures a volatility and projects it, and stops there: no asset class carries the change of measure that turns a physical forecast into an implied level. This adds one step, one parameter per class, to the engine every class already shares. |
 | [[id:592D40D1-43A0-489F-8224-90F59D884208][Align the volatility documents with the shared method]] | DONE | 2026-12-03 | 2026-12-03 | A new shared method page states that a realised volatility is P-measure and an implied volatility is a Q-measure price, and that crossing costs one scalar per asset class. Eight documents still contradict, duplicate or silently omit that. This task aligns them so no page defines the premium locally. |
 | [[id:AE7E2E1C-0827-4772-8091-E5E1319E4EFF][Pin the measure in the derivation's tests]] | BACKLOG | | | Once the derivation carries a change of measure, the only way to keep it honest is to assert the properties that make it auditable: a neutral premium changes nothing, a non-neutral one moves the level monotonically, and no emitted value names a market or implied volatility. |
-| [[id:A38CC9D1-9C9D-40B2-9CE9-395F474C7B39][Tag market data with its measure]] | STARTED | 2026-12-04 | | Nothing says which measure a series is in, so a physical estimate and a risk-neutral quote look alike once stored. |
+| [[id:A38CC9D1-9C9D-40B2-9CE9-395F474C7B39][Tag market data with its measure]] | DONE | 2026-12-04 | 2026-12-09 | Nothing says which measure a series is in, so a physical estimate and a risk-neutral quote look alike once stored. |
 
 * Decisions
 

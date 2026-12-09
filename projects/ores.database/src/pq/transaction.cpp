@@ -28,6 +28,8 @@ namespace ores::database::pq {
 
 namespace {
 
+thread_local statement_tally* innermost_tally = nullptr;
+
 const statement<std::tuple<>,
                 std::string,
                 std::string,
@@ -89,6 +91,20 @@ std::array<param, 6> encode_context(const session_context& context) {
 
 constexpr std::size_t copy_chunk = 1 << 20;
 
+}
+
+statement_tally::statement_tally() noexcept
+    : outer_(innermost_tally) {
+    innermost_tally = this;
+}
+
+statement_tally::~statement_tally() {
+    innermost_tally = outer_;
+}
+
+void statement_tally::count_execution() noexcept {
+    for (auto* t = innermost_tally; t; t = t->outer_)
+        ++t->executions_;
 }
 
 transaction::transaction(connection& c, const session_context& context)
@@ -188,6 +204,8 @@ void transaction::round_trip(std::span<const sent_statement> statements) {
                 } else {
                     if (command.statement->counters)
                         command.statement->counters->executions.fetch_add(1);
+                    if (command.statement != &context_statement)
+                        statement_tally::count_execution();
                     if (command.statement->out)
                         *command.statement->out = std::move(r);
                 }

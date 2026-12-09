@@ -2,21 +2,21 @@
 :ID: 1FDECD04-44A9-4816-8703-520465DFA8F8
 :END:
 #+title: Task: Build a projection curve that discounts off the funding curve
-#+description: Task for: Publish the discount curve, and build projection curves off it
+#+description: Superseded by Discount a projection off its funding curve, which delivered this task's acceptance.
 #+type: task
 #+level: s1
-#+filetags: :publish-the-discount-curve-and-project-off-it:sprint_31:v0:
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch: feature/build-a-projection-curve-off-the-funding-curve
+#+branch:
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
-#+updated: 2026-11-30
+#+updated: 2026-12-09
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:BDFF1FEB-AF28-4D0F-BB7F-0CC72478F033][Publish the discount curve, and build projection curves off it]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -26,12 +26,12 @@ A projection curve is solved with the funding curve's discount factors and its o
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
-| Parent story | [[id:BDFF1FEB-AF28-4D0F-BB7F-0CC72478F033][Publish the discount curve, and build projection curves off it]] |
-| Now          | Not yet started.                       |
+| State        | ABANDONED                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Superseded: another task delivered this work. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-30                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-09                               |
 
 * Acceptance
 
@@ -60,6 +60,27 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** 2026-12-09 — superseded by the dual-curve task of the families story
+
+This task came from the story Publish the discount curve, and build projection
+curves off it, which was folded into
+[[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]].
+The families story already held
+[[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding curve]],
+which is DONE and meets each acceptance line of this task:
+
+- The engine discounts a projection's cash flows with the funding curve and
+  projects its forwards with the curve it solves.
+- The engine uses the funding curve in the solve, not only to check that the
+  curve covers the pillars.
+- The test "a projection curve bootstrapped off a funding curve recovers its own
+  discount factors" in =curve_bootstrap_engine_tests.cpp= prices its 1Y swap with
+  two different curves. A self-discounting solve does not recover the 1Y factor,
+  so the test fails when the two curves are made equal.
+
+The tenor basis spread named in the first acceptance line is not a separate input:
+a projection's own quotes carry it. Nothing is left to do here.
 
 * Test Scenarios
 

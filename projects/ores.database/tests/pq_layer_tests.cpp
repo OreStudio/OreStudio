@@ -318,6 +318,26 @@ TEST_CASE("a statement is prepared once on a connection and run many times", "[p
     CHECK(twice.counters().executions.load() == 3);
 }
 
+TEST_CASE("a tally counts the statements its thread runs and nothing outside it", "[pq]") {
+    ores::testing::scoped_database_helper h;
+    pool p(options_of(h), 1);
+    const statement<std::tuple<std::int32_t>, std::int32_t> one{"pq_tally_one", "select $1"};
+    const auto run = [&] {
+        transact(p, context_of(h), [&](transaction& tx) { return tx.query(one, 1); });
+    };
+
+    run();
+    statement_tally outer;
+    run();
+    {
+        statement_tally inner;
+        run();
+        run();
+        CHECK(inner.executions() == 2);
+    }
+    CHECK(outer.executions() == 3);
+}
+
 TEST_CASE("one connection carries no tenant or party from one transaction to the next", "[pq]") {
     ores::testing::scoped_database_helper h;
     pool p(options_of(h), 1);

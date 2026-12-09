@@ -73,17 +73,17 @@ ir_curve_bootstrap_config read_one_config(const ores::database::context& ctx,
 }
 
 /// Solves one curve of the batch, out of the inputs the batch already read.
-curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
-                                const std::vector<ir_curve_bootstrap_pillar>& pillars,
-                                const batch_state& batch) {
+prepared_curve solve_curve(const ir_curve_bootstrap_config& config,
+                           const std::vector<ir_curve_bootstrap_pillar>& pillars,
+                           const batch_state& batch) {
     namespace quant = ores::analytics::quant::service;
 
-    curve_batch_outcome out;
-    out.config_id = config.id;
-    out.name = config.name;
+    prepared_curve out;
+    out.config = config;
+    out.as_of = batch.as_of;
 
     if (pillars.empty()) {
-        out.status = curve_batch_status::failed;
+        out.state = prepared_state::failed;
         out.reason = "curve '" + config.name + "' has no pillars, so there is no grid to bootstrap";
         return out;
     }
@@ -100,7 +100,7 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
         // read.
         for (const auto& pillar : pillars) {
             if (!raw.rates_by_point_id.contains(pillar.end_tenor_code)) {
-                out.status = curve_batch_status::deferred;
+                out.state = prepared_state::deferred;
                 out.reason = "curve '" + config.name + "' has no quote for pillar '" +
                              pillar.end_tenor_code + "'";
                 return out;
@@ -149,7 +149,7 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
                 // The funding curve is part of this firing and did not build, so the
                 // pair cannot be published: the set this projection would read is the
                 // one in use, which is not what the firing states.
-                out.status = curve_batch_status::deferred;
+                out.state = prepared_state::deferred;
                 out.reason = "curve '" + config.name + "' discounts off '" + funding->name +
                              "', which this firing did not build";
                 return out;
@@ -157,7 +157,7 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
                 discount_curve =
                     read_discount_curve(batch.market, funding->output_series_id, refctx);
                 if (discount_curve.empty()) {
-                    out.status = curve_batch_status::deferred;
+                    out.state = prepared_state::deferred;
                     out.reason = "curve '" + config.name + "' discounts off '" + funding->name +
                                  "', which has published nothing yet";
                     return out;
@@ -177,7 +177,7 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
                                                      day_count_convention,
                                                      interpolation_method,
                                                      is_projection ? &discount_curve : nullptr);
-        out.status = curve_batch_status::solved;
+        out.state = prepared_state::solved;
         out.health_pillars = curve_pillars_of(out.points,
                                               raw.observed_at_by_point_id,
                                               day_count_convention,
@@ -195,12 +195,12 @@ curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
         // The next firing reads the same pair and refuses it the same way, so this is
         // a break in the pair, not an input that has not arrived: it is reported as
         // one.
-        out.status = curve_batch_status::failed;
+        out.state = prepared_state::failed;
         out.reason = "curve '" + config.name + "' discounts off '" + funding_name +
                      "', which does not cover it: " + e.what();
         return out;
     } catch (const std::exception& e) {
-        out.status = curve_batch_status::failed;
+        out.state = prepared_state::failed;
         out.reason = e.what();
         return out;
     }
@@ -276,12 +276,12 @@ curve_batch_result curve_batch_service::build(const ores::database::context& ctx
             const auto found = pillars.find(config.id);
             auto outcome =
                 solve_curve(config, found == pillars.end() ? no_pillars : found->second, state);
-            if (outcome.status == curve_batch_status::solved)
+            if (outcome.state == prepared_state::solved)
                 solved.emplace(config.id, outcome.points);
             else
                 ORES_LOG_SEV(curve_batch_lg(), info)
-                    << "Curve '" << outcome.name << "' as of " << as_of << " did not build: '"
-                    << outcome.reason << "'";
+                    << "Curve '" << outcome.config.name << "' as of " << as_of
+                    << " did not build: '" << outcome.reason << "'";
             out.outcomes.push_back(std::move(outcome));
         }
     }

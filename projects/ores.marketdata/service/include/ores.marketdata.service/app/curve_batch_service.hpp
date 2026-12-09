@@ -20,50 +20,17 @@
 #ifndef ORES_MARKETDATA_SERVICE_APP_CURVE_BATCH_SERVICE_HPP
 #define ORES_MARKETDATA_SERVICE_APP_CURVE_BATCH_SERVICE_HPP
 
-#include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.core/service/curve_build_planner.hpp"
-#include "ores.marketdata.service/app/build_health.hpp"
+#include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
-#include <boost/uuid/uuid.hpp>
 #include <chrono>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace ores::marketdata::service::app {
-
-/**
- * @brief What a batch did with one curve of its set.
- *
- * Solved means the curve was bootstrapped, so the outcome holds its discount
- * factors and the series they were read from. Deferred means one of the inputs
- * the curve declares is not there yet, so the next firing tries again. Failed
- * means the build broke, so the curve and the market it reads disagree and
- * repeating cannot mend it.
- */
-enum class curve_batch_status { solved, deferred, failed };
-
-/**
- * @brief One curve of a batch, and what became of it.
- */
-struct ORES_MARKETDATA_SERVICE_EXPORT curve_batch_outcome final {
-    /// The configuration the points are the output of.
-    boost::uuids::uuid config_id{};
-    /// The curve's name, so a log line or a report names it without a lookup.
-    std::string name;
-    /// What became of the curve, and so which of the fields below are set.
-    curve_batch_status status{curve_batch_status::failed};
-    /// The input that kept the curve out, or the fault that broke it, in words.
-    std::string reason;
-    /// The discount factors, when the curve solved.
-    std::vector<ores::analytics::quant::service::bootstrapped_point> points;
-    /// The market series the quotes were read from, each named once.
-    std::vector<std::string> source_series_ids;
-    /// The facts the health of the curve is graded from, when the curve solved.
-    std::vector<curve_pillar> health_pillars;
-};
 
 /**
  * @brief What a batch came to: one outcome per curve it was given.
@@ -78,7 +45,7 @@ struct ORES_MARKETDATA_SERVICE_EXPORT curve_batch_outcome final {
  * curves whose inputs are not what they declare.
  */
 struct ORES_MARKETDATA_SERVICE_EXPORT curve_batch_result final {
-    std::vector<curve_batch_outcome> outcomes;
+    std::vector<prepared_curve> outcomes;
     std::optional<ores::marketdata::service::curve_build_refusal> refusal;
 };
 

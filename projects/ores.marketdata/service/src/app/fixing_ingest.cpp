@@ -54,6 +54,11 @@ bool adds_to(const stored_fixings& stored, const fixing& f) {
     return found == stored.end() || found->second != f.value;
 }
 
+std::vector<consumer> fixing_owners(std::vector<consumer> consumers) {
+    std::erase_if(consumers, [](const consumer& c) { return !c.tenant_id.is_system(); });
+    return consumers;
+}
+
 fixing_store::fixing_store(const ores::database::context& ctx)
     : ctx_(ctx) {}
 

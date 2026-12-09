@@ -75,6 +75,16 @@ using stored_fixings = std::map<std::chrono::year_month_day, std::string>;
                                                           const fixing& f);
 
 /**
+ * @brief The consumers a fixing is stored for: the system party's alone.
+ *
+ * A fixing is stored once for the installation, under the system party, however many parties
+ * route to its source. A party reads it through its subscription to the publisher, so a
+ * party's route makes no copy.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<consumer>
+fixing_owners(std::vector<consumer> consumers);
+
+/**
  * @brief Writes fixings into the series of each consumer of their source.
  *
  * A fixing is a durable fact, kept for good, so it goes to the fixings table rather than

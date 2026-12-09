@@ -41,11 +41,6 @@ that names it, and a book that holds swaptions or caps prices from it.
 - A book of swaptions or caps prices: the report counts the trades it priced and names no swaption volatility among its market gaps.
 - A currency with no published set leaves its trades unpriced and names the volatility the report lacked, instead of pricing at a default.
 
-* Notes
-
-- ORE's today's market already names =SwaptionVolatilities= and =CapFloorVolatilities= as components the pricing reads (=analytics_todays_market_collection_kinds_populate.sql=). Nothing has ever written them.
-- The ACME books declare =Swaption= in 10 books, =CapFloor= in 10 and =SwaptionStraddle= in 2 (=books.json=), so the gap blocks a real population, not a hypothetical one.
-
 * Plan
 
 (Implementation strategy. Written when work starts; key decisions
@@ -67,6 +62,38 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+- ORE's today's market already names =SwaptionVolatilities= and =CapFloorVolatilities= as components the pricing reads (=analytics_todays_market_collection_kinds_populate.sql=). Nothing has ever written them.
+- The ACME books declare =Swaption= in 10 books, =CapFloor= in 10 and =SwaptionStraddle= in 2 (=books.json=), so the gap blocks a real population, not a hypothetical one.
+
+** Measured on the Acme population of 2026-12-09
+
+Every generated CapFloor and Swaption fails, 180 trades in all (=sprint_31/value_the_generated_trades_against_ore/evidence/inv14.sql=). The
+errors are "did not find capfloor curve for key 'GBP-LIBOR-3M'" and "did not
+find swaption curve for key 'GBP-LIBOR-6M'", with the same for USD-LIBOR-1M,
+USD-LIBOR-6M, HKD-HIBOR-1M, HKD-HIBOR-2W and HKD-HIBOR-3M.
+
+Three gaps stack, and each must close for one trade to price:
+
+1. The run's today's market has no =SwaptionVolatilities= and no
+   =CapFloorVolatilities= section, and its =market.txt= has no swaption or cap
+   quote (job =320a4f49= (=run/wrappers/node_4/jobs/320a4f49-1858-4dbc-a5f2-74ccb10edc52/Input=): 2,275 FX option quotes, none for interest rates).
+   =todays_market_projection.cpp= can write both sections; nothing gives it an
+   entry.
+2. The published sets are too few. Each of the four parties publishes one
+   interest rate surface, =USD-SWAPTION= (=sprint_31/value_the_generated_trades_against_ore/evidence/inv9.sql=). No GBP or HKD swaption
+   set exists, and no cap set exists for any currency.
+3. ORE looks a volatility up by the index the trade names, not by currency. A
+   published USD set must therefore be mapped under each USD index the
+   portfolio names (=USD-LIBOR-1M=, =USD-LIBOR-6M=), the way the forwarding
+   step maps a published curve under each index it serves.
+
+Cap volatility is a separate object with its own blueprint, calibration and
+export, not a reuse of the swaption set. It belongs in this task's acceptance
+or in a sibling task of this story.
+
+[[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]] counts these trades and
+waits on this task for them.
 
 * Test Scenarios
 

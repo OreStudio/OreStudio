@@ -8,12 +8,12 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-each-fixing-once-under-the-system-party
-#+pr:
+#+pr: 5570
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A published fixing is stored once for the installation, under the system party, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +41,10 @@ A published fixing is stored once for the installation, under the system party, 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The store stays general: =fixing_store::store= writes for the consumers it is given, so its tests keep writing into a test tenant.
+- The feed ingest loop chooses the owners. A pure function, =fixing_owners=, keeps only the system tenant's consumers, and the loop's =consumers_of= passes its result to the fixing ingest.
+- The backfill start follows the store. =read_held_through= reads the last stored date from the system tenant's series only; a party's demand holds nothing to start after.
+- A party still reads the stored fixings through the shared read policy until the next task replaces it with the subscription check.
 
 * Measurements
 
@@ -57,7 +58,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Publisher fixing series and fixings held, by holder, after recreate and Acme provisioning | system: 235 series, 839220 fixings; party: none | =compass sql= over market series of reference providers with =type=fixing=, joined to current fixings | f19a74a7a8 |
+| ores.marketdata.service.tests | 560 cases passed | =ctest -R ^ores.marketdata.service.tests$= | f19a74a7a8 |
 
 * Notes
 
@@ -76,12 +78,22 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5570][#5570]] | [marketdata] Store each fixing once under the system party |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5570: a source a party routes and the system party does not loses its fixings silently. | feed ingest loop | Accept | The loop warns once for each such source. |
+| 2 | PR #5570: no loop test stores a fixing for the system party. | loop tests | Decline | The store path is tested in the fixing ingest tests and the owner rule in its unit test; a loop test with a system route would write into the system tenant of the shared test database. |
+| 3 | PR #5570: an empty backfill start for a source only parties demand. | adapter supervisor | No change | Intended: nothing is stored for those parties, so the adapter reads its window; the header now says so. |
+| 4 | PR #5570: the header comment of the backfill start names the old parameter. | adapter supervisor header | Accept | Rewritten for =demanded= and the system party. |
+| 5 | PR #5570: the owner test relies on the default tenant of a consumer. | fixing ingest tests | Accept | The system tenant is set explicitly. |
+| 6 | PR #5570: say the fixing ingest accessor is for observation. | feed ingest loop header | Accept | The comment says so. |
 
 * Result
+
+The fixing ingest stores a published fixing for the system party alone; a party's route to the source no longer makes a copy. =fixing_owners= chooses the owners, and the backfill start reads the system party's series only.
+
+- After a recreate and Acme provisioning, only the system party holds publisher fixing series: 235 series and 839220 fixings, and no party row.
+- A unit test proves that only the system consumer owns a fixing, however many party consumers route to the source. The loop test proves that a party's route stores no row and the fixing is neither dropped nor taken for a tick.

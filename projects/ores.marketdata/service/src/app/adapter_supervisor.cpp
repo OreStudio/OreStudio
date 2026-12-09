@@ -317,7 +317,14 @@ bool adapter_supervisor::send_demand(const std::string& adapter_id) {
 }
 
 std::vector<messaging::held_id> adapter_supervisor::read_held_through(
-    const snapshot& snap, const std::string& adapter_id, const std::set<served_id>& served) const {
+    const snapshot& snap, const std::string& adapter_id, const std::set<served_id>& demanded) const {
+    // A fixing is stored once, under the system party, so where the store stops is where the
+    // system party's series stop. Another party's demand holds nothing of its own to start after.
+    std::set<served_id> served;
+    const auto system_tenant = utility::uuid::tenant_id::system().to_string();
+    for (const auto& s : demanded)
+        if (s.tenant_id == system_tenant)
+            served.insert(s);
     const auto feed = std::ranges::find(snap.catalogue.feeds, adapter_id, &domain::feed::name);
     if (feed == snap.catalogue.feeds.end() || served.empty())
         return {};

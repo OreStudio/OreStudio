@@ -38,7 +38,7 @@ The fixing history a valuation export writes for a party is the party's fixing i
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:D2799FBE-CF83-4959-982B-AE0080102787][Scaffold story: Value a trade with the party's fixing in force]] | STARTED | 2026-12-09 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:D2799FBE-CF83-4959-982B-AE0080102787][Scaffold story: Value a trade with the party's fixing in force]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:2B9FED8C-CE84-4CD4-B8FE-45983DE024CC][Export the party's fixing in force for each fixing day]] | BACKLOG | | | Initial task for: Value a trade with the party's fixing in force |
 
 * Decisions

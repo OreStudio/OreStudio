@@ -3245,6 +3245,13 @@ const fr: SourceCatalogue = {
                 label: 'Source',
                 any: 'Toutes les sources',
             },
+            service: {
+                label: 'Service',
+                any: 'Tous les services',
+                selected: '{count} services',
+                none: 'Aucun service signalé',
+                clear: 'Effacer les services',
+            },
             component: {
                 label: 'Composant',
                 placeholder: 'ores.compute.poller',
@@ -3258,6 +3265,15 @@ const fr: SourceCatalogue = {
                 placeholder: 'Rechercher dans le message',
             },
             search: 'Rechercher',
+            chart: {
+                title: 'Répartition',
+                description:
+                    'Entrées par intervalle de temps, réparties par niveau. Sélectionnez une barre pour ne lire que cet intervalle.',
+                empty: 'Aucune entrée dans cette plage.',
+                entries: '{total} entrées',
+                drilled: 'Lecture de {range}',
+                clear: 'Afficher toute la plage',
+            },
             columns: {
                 time: 'Heure',
                 level: 'Niveau',

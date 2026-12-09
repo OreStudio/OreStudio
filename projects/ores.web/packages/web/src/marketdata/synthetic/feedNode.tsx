@@ -455,6 +455,7 @@ export function FeedMessagesTab({ name }: { readonly name: string }): ReactNode 
                 range: '24h',
                 level: '',
                 source: '',
+                services: [],
                 component: '',
                 tag: name,
                 message: '',

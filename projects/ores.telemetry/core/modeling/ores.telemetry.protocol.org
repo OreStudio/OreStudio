@@ -18,6 +18,7 @@ component states a subject as a literal.
 | Subject | Messages | Direction |
 |---------+----------+-----------|
 | =telemetry.v1.logs.list= | =get_telemetry_logs_request=, =get_telemetry_logs_response= | Served: a caller asks for the log entries a filter selects. |
+| =telemetry.v1.logs.histogram= | =get_telemetry_logs_histogram_request=, =get_telemetry_logs_histogram_response= | Served: a caller asks for the entries a filter selects, counted per time bucket and level. |
 | =telemetry.v1.ops.publish_log_entries= | =publish_log_entries_request= | Ingested: a wrapper node publishes a batch of log entries and waits for no reply. |
 | =telemetry.v1.ops.service_heartbeat= | =service_heartbeat_message= | Ingested: every service publishes that it is alive, and the service timestamps the receipt. |
 | =telemetry.v1.services.list= | =get_service_samples_request=, =get_service_samples_response= | Served: a caller asks for the latest sample of every running instance. |
@@ -28,7 +29,7 @@ component states a subject as a literal.
 
 | Model | Subjects |
 |-------+----------|
-| =ores.telemetry.logs.org= | =logs.list=, =logs.publish= |
+| =ores.telemetry.logs.org= | =logs.list=, =logs.histogram=, =logs.publish= |
 | =ores.telemetry.nats_samples.org= | =nats.server-samples.list=, =nats.stream-samples.list= |
 | =ores.telemetry.service_samples.org= | =services.heartbeat=, =services.list= |
 

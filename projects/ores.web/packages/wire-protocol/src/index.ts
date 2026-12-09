@@ -482,15 +482,24 @@ export {
 export type { BusView } from './operations.js';
 
 // The telemetry logs the operations screen reads: the filter query, the entry
-// rows, the reply carrying the count, and the view the BFF serves the browser.
+// rows, the reply carrying the count, the histogram that counts the filter per
+// bucket and level, and the views the BFF serves the browser.
 export {
+    logsHistogramReplySchema,
+    logsHistogramRequestSchema,
+    logsHistogramViewSchema,
     logsListReplySchema,
     logsListRequestSchema,
     logsViewSchema,
     telemetryLogEntrySchema,
     telemetryLogQuerySchema,
 } from './operations.js';
-export type { LogsListReply, LogsView } from './operations.js';
+export type {
+    LogsHistogramReply,
+    LogsHistogramView,
+    LogsListReply,
+    LogsView,
+} from './operations.js';
 
 // The door: what the deployment offers somebody who is not in it yet, and the
 // registration that acts on that answer.

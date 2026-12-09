@@ -29,7 +29,7 @@ actor "Reader" as reader
 feed -> watch : sample, at most one each 10 s
 watch -> watch : grade the checks;\nkeep the changes of the last hour
 loop each minute
-    recorder -> watch : readings now
+    recorder -> watch : readings now,\none of the 10 s samples of each object
     recorder -> store : one row for each object
 end
 reader -> store : the samples of one object\nand the instants its settings changed

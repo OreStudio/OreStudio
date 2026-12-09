@@ -78,27 +78,28 @@ derives its retention policy, the single sweep of
 [[id:E92D8CA4-C33F-4AE2-808B-9092B100E9C5][Housekeeping of retained data]] applies
 it, and the sweep's telemetry records what it removed. The declaration is what
 binds the store: a time-partitioned table that only states a retention interval
-in its schema is never bounded on an edition of the engine that does not run
-retention jobs, and the sweep visits only the stores the catalogue names.
+in its schema is never bounded on the Apache edition of TimescaleDB, which runs
+no retention jobs, and the sweep visits only the stores the catalogue names.
 
 ** The store
 
 The samples are held in one table, =ores_synthetic_latent_samples_tbl=,
 partitioned on =sampled_at= in chunks of six hours. A row is one object at one
-instant: the instant, the object, its kind, its grade, its values with their
-labels and its checks. The table carries no tenant, because every generator is
+instant: the instant of the write, the object, its kind, its grade, the instant
+of the sample it was graded from, its values with their labels and its checks. The table carries no tenant, because every generator is
 owned by the system tenant
 ([[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]),
 and it is read through the synthetic service under the permission that reads the
 latent market.
 
-The policy the installation starts with keeps two days and is applied every six
+The policy the installation starts with keeps two days and is due every six
 hours; the period is the installation's to shorten or lengthen, as every policy
-period is. A chunk of six hours lets the sweep remove a day in four steps, so
+period is, and the sweep applies a due policy when it runs
+([[id:E92D8CA4-C33F-4AE2-808B-9092B100E9C5][Housekeeping of retained data]]). A chunk of six hours lets the sweep remove a day in four steps, so
 the store never holds much more than its period. The installation's universe of
-about 135 latent objects at one row each a minute writes about 195,000 rows a
-day; the figure is an estimate from the count of feeds, and the size the store
-reaches is measured by the store samples once it runs.
+about 135 latent objects at one row each a minute writes 135 × 1,440, about
+194,000 rows a day; the figure is an estimate from the count of feeds, and the
+size the store reaches is measured by the store samples once it runs.
 
 #+caption: A latent sample from the feed that states it to the sweep that drops it.
 [[proj:doc/knowledge/architecture/latent_market_sample_retention.png]]

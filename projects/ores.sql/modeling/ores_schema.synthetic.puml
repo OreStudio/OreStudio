@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: synthetic
-Tables: 28
+Tables: 34
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -663,6 +663,108 @@ package "synthetic" #F9FBE7 {
     tenant-scoped.
     end note
 
+    entity ores_synthetic_latent_coords_tbl  #F7E5FF {
+        * object_id : uuid <<PK, FK>>
+        * coord : smallint <<PK>>
+        --
+        * label : text
+    }
+
+    note right of ores_synthetic_latent_coords_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Coordinate Table
+    A latent value row stores the point of its object as a small number, not as the
+    label. This table says which label each number means within one object, such as
+    1M 25P or 3M ATM of a surface, or a pillar of a curve. The numbers of an
+    object start at 1 and stay, because a value row refers to them; a new expiry or
+    pillar adds a number rather than changing one. The writer holds the numbers of
+    each object in memory, loaded from this table when the service starts, and adds
+    a row in the transaction of the round that first states a label.
+    The table belongs to no tenant and no party and carries no row-level security,
+    as the latent time series do. It is not a time series: a row, once written,
+    keeps its meaning, so the housekeeping sweep does not bound it.
+    end note
+
+    entity ores_synthetic_latent_faults_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * check_code : text
+        * ts : timestamptz
+        * cell : text
+    }
+
+    note right of ores_synthetic_latent_faults_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Fault Table
+    A latent fault is one cell where one check of one latent object fails at a
+    grading, such as an expiry pair of a calendar arbitrage or the strike of a
+    butterfly. A green check names no cell and writes no row, so a grading writes at
+    most the values of its object times its checks. The instant is that of the
+    grading, so a fault joins the grade it explains on the object, the check and the
+    instant.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+    end note
+
+    entity ores_synthetic_latent_grades_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * check_code : text
+        * ts : timestamptz
+        * grade : smallint
+        * reason : text
+    }
+
+    note right of ores_synthetic_latent_grades_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Grade Table
+    A latent grade is the grade of one check of one latent object at the instant
+    the latent watch graded it. Every grading grades every check of every object
+    the watch holds, a silent object included, so a grading's rows are whole: the
+    health of an object is read from its latest grading alone.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+    end note
+
+    entity ores_synthetic_latent_names_tbl  #F7E5FF {
+        * object_id : uuid <<PK, FK>>
+        --
+        * name : text
+        * kind : text
+    }
+
+    note right of ores_synthetic_latent_names_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Name Table
+    A latent time series row names its object by an identifier derived from the
+    object's name. This table says which object each identifier means, with its
+    kind, so a reader lists the objects and names them. The writer adds a row the
+    first time a round states an object, in the transaction of that round.
+    The table belongs to no tenant and no party and carries no row-level security,
+    as the latent time series do. It is not a time series: a row, once written,
+    keeps its meaning, so the housekeeping sweep does not bound it.
+    end note
+
     entity ores_synthetic_latent_samples_tbl  #F7E5FF {
         * sampled_at : timestamptz <<PK>>
         * object_name : text <<PK>>
@@ -684,6 +786,66 @@ package "synthetic" #F9FBE7 {
     states no retention of its own, because a TimescaleDB retention job does
     not run on the Apache edition and the sweep is the one executor.
     Every generator is the system tenant's, so the table carries no tenant.
+    end note
+
+    entity ores_synthetic_latent_values_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * coord : smallint
+        * ts : timestamptz
+        * value : double
+    }
+
+    note right of ores_synthetic_latent_values_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent Value Table
+    A latent value is the value of one coordinate of one latent object at the
+    instant of a sample: a spot, the rate of a pillar of a curve, or the volatility
+    of one expiry and strike of a surface. The shape is that of a tick, because a
+    latent value is exactly a value of a coordinate of a stream at an instant. The
+    label a coordinate stands for is held once, in ores_synthetic_latent_coords_tbl.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+    end note
+
+    entity ores_synthetic_latent_views_tbl  #F7E5FF {
+        --
+        * object_id : uuid <<FK>>
+        * view_name : text
+        * ts : timestamptz
+        * expected : integer
+        * delivered : integer
+        * repeated : integer
+        * distance : double
+        * allowed : double
+    }
+
+    note right of ores_synthetic_latent_views_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Latent View Table
+    A latent view is what one vendor quotes of a latent object, measured at the
+    instant of a sample: the points it is expected to quote, the points it
+    delivered, those among them that repeat the value before, the distance of its
+    worst fresh point from the clean value and the distance its profile allows. The
+    views checks grade these measures.
+    The table belongs to no tenant and no party: every generator is owned by the
+    system tenant, and the rows are read through the synthetic service under the
+    permission that reads the latent market. It carries no row-level security.
+    The table has no trigger, no valid_to and one unique index, on the key of a
+    point and the time. It states no retention policy of its own: the retained store
+    catalogue declares it, and the housekeeping sweep drops whole chunks past the
+    period of its policy. See
+    doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
     end note
 
     entity ores_synthetic_market_data_generation_configs_tbl <<temporal>> #C6F0D8 {

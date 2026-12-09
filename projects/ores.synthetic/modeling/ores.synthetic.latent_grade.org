@@ -1,0 +1,121 @@
+:PROPERTIES:
+:ID: E5900234-C59D-4100-BD60-409B5234EF5C
+:END:
+#+title: ores.synthetic.latent_grade
+#+description: Codegen entity model for the latent grades: one append-only time series of every check of every latent object at every grading.
+#+type: ores.codegen.entity
+#+component: synthetic
+#+filetags: :model:entity:synthetic:
+#+entity_singular: latent_grade
+#+entity_plural: latent_grades
+#+entity_title: Latent Grade
+#+brief: The grade of one check of a latent object at a grading; TimescaleDB hypertable partitioned by ts.
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+A latent grade is the grade of one check of one latent object at the instant
+the latent watch graded it. Every grading grades every check of every object
+the watch holds, a silent object included, so a grading's rows are whole: the
+health of an object is read from its latest grading alone.
+
+The table belongs to no tenant and no party: every generator is owned by the
+system tenant, and the rows are read through the synthetic service under the
+permission that reads the latent market. It carries no row-level security.
+
+The table has no trigger, no valid_to and one unique index, on the key of a
+point and the time. It states no retention policy of its own: the retained store
+catalogue declares it, and the housekeeping sweep drops whole chunks past the
+period of its policy. See
+doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+
+* Flags
+:PROPERTIES:
+:schema:          public
+:product:         ores
+:component:       synthetic
+:has_tenant_id:   false
+:no_primary_key:  true
+:sql_only:        true
+:END:
+
+* Columns
+
+** object_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:END:
+
+The latent object, by the identifier derived from its name with =latent_object_id=, so a writer and a reader compute the same identifier.
+
+** check_code
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+The check, such as =inputs=, =range=, =motion=, =calendar=, =butterfly=,
+=views= or =view_distance=.
+
+** ts
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+The instant of the grading, in UTC. Also the hypertable partition column.
+
+** grade
+:PROPERTIES:
+:type:     smallint
+:cpp_type: std::int16_t
+:END:
+
+The grade: 0 is green, 1 amber and 2 red, so the worst grade of an object is
+the greatest.
+
+** reason
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:END:
+
+Why the check has its grade; empty for a green check.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:                   ores_synthetic_latent_grades_tbl
+:hypertable:                  true
+:hypertable_partition_column: ts
+:hypertable_chunk_interval:   1 hour
+:no_audit_columns:            true
+:index_prefix:                synthetic_latent_grades
+:END:
+
+The table is not compressed. Chunks of one hour let the sweep remove a period of
+six hours an hour at a time, so the table holds at most the period, one chunk
+and one tick of the sweep.
+
+** Indexes
+
+| name  | columns          | unique | current_only | where_extra |
+|-------+------------------+--------+--------------+-------------|
+| point | object_id, check_code, ts desc | true   | false        |             |
+
+One index serves the reader that takes the latest grading of an object and the
+grades of an object over a span of time. The index is unique, so it is also the key of a point: a round
+written twice changes nothing. It includes =ts= because a unique index on a
+hypertable must include the partition column.
+
+* Physical space
+
+No facet beyond the SQL schema renders: the model states =:sql_only: true=.
+The table sends no notification. The readers read the table when they are asked, and a notification for each
+row of a round every ten seconds would tell them nothing they wait on.
+
+| Address                             | Enabled |
+|-------------------------------------+---------|
+| ores.sql.schema.notify_trigger      | false   |
+| ores.sql.schema.notify_trigger_drop | false   |

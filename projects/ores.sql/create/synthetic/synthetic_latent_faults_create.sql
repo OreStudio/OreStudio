@@ -1,0 +1,75 @@
+/* -*- sql-product: postgres; tab-width: 4; indent-tabs-mode: nil -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+/**
+ * AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * Template: sql_schema_domain_entity_create.mustache
+ * To modify, update the template and regenerate.
+ *
+ * Latent Fault Table
+ *
+ * A latent fault is one cell where one check of one latent object fails at a
+ * grading, such as an expiry pair of a calendar arbitrage or the strike of a
+ * butterfly. A green check names no cell and writes no row, so a grading writes at
+ * most the values of its object times its checks. The instant is that of the
+ * grading, so a fault joins the grade it explains on the object, the check and the
+ * instant.
+ *
+ * The table belongs to no tenant and no party: every generator is owned by the
+ * system tenant, and the rows are read through the synthetic service under the
+ * permission that reads the latent market. It carries no row-level security.
+ *
+ * The table has no trigger, no valid_to and one unique index, on the key of a
+ * point and the time. It states no retention policy of its own: the retained store
+ * catalogue declares it, and the housekeeping sweep drops whole chunks past the
+ * period of its policy. See
+ * doc/knowledge/architecture/recording_of_the_latent_market_as_time_series.org.
+ */
+
+create table if not exists "ores_synthetic_latent_faults_tbl" (
+    "object_id" uuid not null,
+    "check_code" text not null,
+    "ts" timestamp with time zone not null,
+    "cell" text not null
+);
+
+create unique index if not exists synthetic_latent_faults_point_idx
+on "ores_synthetic_latent_faults_tbl" (object_id, check_code, cell, ts desc);
+
+do $$
+declare
+    tsdb_installed boolean;
+begin
+    select exists (
+        select 1 from pg_extension where extname = 'timescaledb'
+    ) into tsdb_installed;
+
+    if tsdb_installed then
+        raise notice 'TimescaleDB detected - creating hypertable (1 hour chunks)';
+
+        perform public.create_hypertable(
+            '"ores_synthetic_latent_faults_tbl"',
+            'ts',
+            chunk_time_interval => interval '1 hour',
+            if_not_exists => true
+        );
+    else
+        raise notice 'TimescaleDB not available - using regular table (manual cleanup required)';
+    end if;
+end $$;

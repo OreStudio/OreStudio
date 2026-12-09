@@ -85,6 +85,9 @@ their components allocate its cost. See [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169
 
 A party's running cost needs no count of its reads. Each subscription interval
 holds the party, the source, the rights and the dates it opened and closed. The
+source is the one each route of the subscription names. A subscription with no
+route, such as a party's to a fixing publisher whose values the system party
+acquires, is priced on the provider's default source. The
 =fixed_per_period=, =per_party= and =per_licence= components of the source's card
 price each billing period the interval overlaps, whole, whatever part of the
 period it covers. The cost of a party to a date is therefore the sum of the bills

@@ -21,6 +21,7 @@
 #define ORES_MARKETDATA_CORE_MESSAGING_PARTY_CURVE_BLUEPRINTS_HPP
 
 #include "ores.marketdata.api/domain/market_series.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_pillar.hpp"
 #include <boost/uuid/name_generator_sha1.hpp>
@@ -171,7 +172,7 @@ struct party_curve_plan {
         series.version = 0;
         series.id = party_copy_id(party.party_id, "market_series", series.id);
         series.party_id = party.party_id;
-        series.derivation_kind = "IR_CURVE_BOOTSTRAP";
+        series.derivation_kind = std::string(service::published_curve_set::curve_bootstrap_kind);
         series.derivation_config_id = config_id;
         series.derivation_config_version = 1;
         if (!own_ids.contains(series.id))

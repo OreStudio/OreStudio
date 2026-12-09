@@ -144,27 +144,16 @@ read_pillar_rates(const curve_market_snapshot& snapshot,
                   const curve_republish_refdata_context& refctx);
 
 /**
- * @brief The stored discount curve of @p output_series_id, out of a snapshot already read.
+ * @brief The discount curve a published set's points state, in date order.
  *
- * This is read_discount_curve() without the read.
- *
- * @throws std::invalid_argument if an observation is not a discount point.
- */
-ORES_MARKETDATA_SERVICE_EXPORT std::vector<ores::analytics::quant::service::bootstrapped_point>
-read_discount_curve(const curve_market_snapshot& snapshot,
-                    const boost::uuids::uuid& output_series_id,
-                    const curve_republish_refdata_context& refctx);
-
-/**
- * @brief The stored discount curve of @p output_series_id at @p as_of, in date order.
+ * The points come from published_curve_set, so a curve reads another curve only
+ * as it was published and never a candidate.
  *
  * @throws std::invalid_argument if an observation is not a discount point.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<ores::analytics::quant::service::bootstrapped_point>
-read_discount_curve(const ores::database::context& ctx,
-                    const boost::uuids::uuid& output_series_id,
-                    std::chrono::system_clock::time_point as_of,
-                    const curve_republish_refdata_context& refctx);
+discount_curve_of(const std::vector<domain::market_observation>& points,
+                  const curve_republish_refdata_context& refctx);
 
 /**
  * @brief The observation's value as a number.

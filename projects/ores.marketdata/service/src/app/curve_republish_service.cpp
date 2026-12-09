@@ -32,6 +32,7 @@
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/observation_lineage_repository.hpp"
 #include "ores.marketdata.core/service/observation_lineage_service.hpp"
+#include "ores.marketdata.core/service/published_curve_set.hpp"
 #include "ores.marketdata.core/service/series_shape_writer.hpp"
 #include "ores.marketdata.service/app/catalogue_page.hpp"
 #include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
@@ -109,7 +110,8 @@ void stamp_output_series(const ores::database::context& ctx,
     if (s.derivation_kind != "OBSERVED")
         return;
 
-    s.derivation_kind = "IR_CURVE_BOOTSTRAP";
+    s.derivation_kind =
+        std::string(ores::marketdata::service::published_curve_set::curve_bootstrap_kind);
     s.derivation_config_id = config.id;
     s.derivation_config_version = config.version;
     s.modified_by = ctx.service_account();
@@ -184,7 +186,9 @@ compute_curve(const ores::database::context& ctx,
                 "curve: " +
                 boost::uuids::to_string(config.id));
         discount_config = read_config(ctx, *config.discount_curve_config_id);
-        discount_curve = read_discount_curve(ctx, discount_config->output_series_id, as_of, refctx);
+        if (const auto funding = ores::marketdata::service::published_curve_set::read(
+                ctx, discount_config->output_series_id, as_of))
+            discount_curve = discount_curve_of(funding->points, refctx);
         if (discount_curve.empty())
             return std::unexpected(curve_deferral{"curve '" + config.name + "' discounts off '" +
                                                   discount_config->name +

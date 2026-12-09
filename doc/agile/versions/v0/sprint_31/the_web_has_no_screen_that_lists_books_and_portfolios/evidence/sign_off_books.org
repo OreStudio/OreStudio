@@ -1,5 +1,5 @@
 #+title: Sign off sheet of the books screens, 2026-12-09
-#+description: The sign off sheet of the books list and record page after the build: the harness run and the agent's walk through the scenario. The owner's verdict is open.
+#+description: The sign off sheet of the books list and record page after the build: the harness run and the agent's walk through the scenario. The owner signed it off.
 
 Sign off sheet for =record books=, from the harness run of 2026-12-09T03:38:02.892Z.
 The Harness column is the run's, at commit =380f917c97= on a database recreated and provisioned on 2026-12-09; a person fills Person with Meets, Gap, N/A or
@@ -148,4 +148,4 @@ The harness marks 20 lines, 1 of them with a failure; 111 lines need the person,
 
 Walked by the agent of the session on 2026-12-09, as the tenant administrator and as a member of Operations acting in ACME Corporation UK plc, with =evidence/scenario_from_the_menu.mjs= and its log. The Person column is that walk: 22 Meets, 0 Gap, 29 N/A and 60 Not checked.
 
-Verdict: /not signed off/. One harness mark is ✗, RS-LIST-03, and it is the shared list's and not this screen's; it is a capture. 0 line(s) are Gap and 60 are Not checked. The sign off that closes the topic is the owner's own walk, and this sheet waits for it.
+Verdict: /signed off/ by the owner, marco, on 2026-12-09, after the owner's own review of the screens. The one harness mark that is ✗, RS-LIST-03, is the shared list's and not this screen's; it is the capture =the_shared_record_list_draws_add_before_refresh=. The lines the agent's walk left Not checked were left to the owner's review, which found nothing to add.

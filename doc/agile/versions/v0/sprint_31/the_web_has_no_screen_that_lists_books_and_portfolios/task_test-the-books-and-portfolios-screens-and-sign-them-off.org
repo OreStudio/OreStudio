@@ -26,11 +26,11 @@ The screens are proved on a fresh database by a scripted scenario that starts at
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2283D8C8-D393-473E-97F0-C4D149EA0646][Manage books and portfolios in reference data]] |
-| Now          | The scenario and the harness ran on a fresh database, and the sheets hold the agent's walk. |
-| Waiting on   | The owner's own walk and verdict. |
-| Next         | The owner runs the scenario and writes the verdict on the two sheets. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -94,7 +94,7 @@ via its "Verifies task" field.
 | 3 | PR 5559: confirm that time-owner.test.ts fails on main. | review | Accept | No check runs on a pull request; the local gate is the check. The test names operations/LogsHistogram.tsx:145, which this branch does not touch. |
 
 * Result
-The scenario and the harness ran on a database recreated and provisioned on 2026-12-09. The verdict is open: it is the owner's.
+The scenario and the harness ran on a database recreated and provisioned on 2026-12-09. The owner reviewed the screens and signed them off on 2026-12-09: "screens looks good".
 
 The scenario found two defects of this story, and both are fixed here.
 - An approved book change cleared the product type restriction of the book. The service that applies a request built the write without =restricts_product_types=. Every edit of a restricted book also named that column as changed. The write and the deltas now carry it, and a server test proves it.
@@ -108,4 +108,4 @@ Three gaps belong to other parts, and each is a capture.
 Acceptance.
 - The scenario reaches every screen from the Reference data menu with no address typed, and passes: met.
 - The harness has no failure that is the screen's: met. The one failure is the shared list's.
-- The sheets carry the owner's verdict: open. The sheets hold the agent's walk, with the lines it did not try marked Not checked.
+- The sheets carry the owner's verdict, and every gap found is a capture or a fix: met. The three captures are in the next backlog.

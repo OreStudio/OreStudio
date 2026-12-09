@@ -26,6 +26,7 @@
 #include "ores.iam.api/workflow/provision_tenant_workflow.hpp"
 #include "ores.iam.client/client/service_token_provider.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/datum/curve_series.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/headers.hpp"
@@ -724,13 +725,10 @@ private:
         const auto response = ask(client, request);
         require_read(response.result, "the market series of the tenant");
 
-        const auto prefix = "oresmd://ir/" + currency + "?type=series&instrument=";
         for (const auto& s : response.market_series) {
             if (s.party_id != party_id)
                 continue;
-            if (!s.oresmd_uri.starts_with(prefix))
-                continue;
-            if (s.oresmd_uri.find("&curve_id=") == std::string::npos)
+            if (ores::marketdata::datum::curve_series_currency(s.oresmd_uri) != currency)
                 continue;
             return s.oresmd_uri;
         }

@@ -49,7 +49,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-LIBOR-1M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('USD', 'discount', 'USD-LIBOR-1M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped USD-LIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -89,7 +89,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-LIBOR-6M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('USD', 'discount', 'USD-LIBOR-6M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped USD-LIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -129,7 +129,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-1M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('GBP', 'discount', 'GBP-LIBOR-1M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -169,7 +169,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-3M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('GBP', 'discount', 'GBP-LIBOR-3M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -209,7 +209,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-6M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('GBP', 'discount', 'GBP-LIBOR-6M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -249,7 +249,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-12M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('GBP', 'discount', 'GBP-LIBOR-12M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-12M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -289,7 +289,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP-LIBOR-1W',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('GBP', 'discount', 'GBP-LIBOR-1W'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped GBP-LIBOR-1W projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -329,7 +329,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve_id=JPY-LIBOR-1M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('JPY', 'discount', 'JPY-LIBOR-1M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped JPY-LIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -369,7 +369,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve_id=JPY-LIBOR-3M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('JPY', 'discount', 'JPY-LIBOR-3M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped JPY-LIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -409,7 +409,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=discount&quote=rate&curve_id=CHF-LIBOR-3M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('CHF', 'discount', 'CHF-LIBOR-3M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped CHF-LIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -449,7 +449,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/CHF?type=series&instrument=discount&quote=rate&curve_id=CHF-LIBOR-6M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('CHF', 'discount', 'CHF-LIBOR-6M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped CHF-LIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -489,7 +489,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-1M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('EUR', 'discount', 'EUR-EURIBOR-1M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -529,7 +529,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-6M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('EUR', 'discount', 'EUR-EURIBOR-6M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-6M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -569,7 +569,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-12M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('EUR', 'discount', 'EUR-EURIBOR-12M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-12M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -609,7 +609,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-EURIBOR-1W',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('EUR', 'discount', 'EUR-EURIBOR-1W'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped EUR-EURIBOR-1W projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -649,7 +649,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-2W',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('HKD', 'discount', 'HKD-HIBOR-2W'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped HKD-HIBOR-2W projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -689,7 +689,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-1M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('HKD', 'discount', 'HKD-HIBOR-1M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped HKD-HIBOR-1M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -729,7 +729,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'physical', 'oresmd://ir/HKD?type=series&instrument=discount&quote=rate&curve_id=HKD-HIBOR-3M',
+        'yield', 'physical', ores_marketdata_curve_series_uri_fn('HKD', 'discount', 'HKD-HIBOR-3M'),
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped HKD-HIBOR-3M projection curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -1289,4 +1289,4 @@ select 'marketdata_market_series (IBOR curves)' as entity, count(*) as count
 from ores_marketdata_market_series_tbl
 where tenant_id = ores_utility_system_tenant_id_fn()
   and valid_to = ores_utility_infinity_timestamp_fn()
-  and oresmd_uri like 'oresmd://ir/%curve_id=%';
+  and ores_marketdata_is_curve_series_uri_fn(oresmd_uri);

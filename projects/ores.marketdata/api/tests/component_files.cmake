@@ -35,6 +35,7 @@ set(files
     "curve_publish_codec_roundtrip_tests.cpp"
     "curve_publish_operations_protocol_codec_roundtrip_tests.cpp"
     "curve_publish_protocol_codec_roundtrip_tests.cpp"
+    "datum_curve_series_tests.cpp"
     "datum_market_datum_tests.cpp"
     "datum_market_reference_tests.cpp"
     "datum_series_stream_tests.cpp"

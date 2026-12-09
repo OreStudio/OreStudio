@@ -36,6 +36,33 @@ const NO_PAGES: ReadonlyMap<string, string> = new Map();
 /** The reason an arrivals change is recorded under: a code, the same in every language. */
 const REASON_CODE = 'system.update';
 
+/**
+ * Restarts a feed that runs through a node of the feed graph. The generator applies a stop and a
+ * start that arrive together as no change, so the start waits until the feed no longer runs. The
+ * node is started whatever happens, so a restart never leaves it stopped.
+ *
+ * @throws when the feed still ran after the last look, so it runs on its old law.
+ */
+export async function restartThroughNode(steps: {
+    readonly stop: () => Promise<void>;
+    readonly start: () => Promise<void>;
+    readonly runs: () => Promise<boolean>;
+    readonly pause: () => Promise<void>;
+    readonly looks: number;
+}): Promise<void> {
+    await steps.stop();
+    let stopped = false;
+    try {
+        for (let look = 0; look < steps.looks && !stopped; look += 1) {
+            await steps.pause();
+            stopped = !(await steps.runs());
+        }
+    } finally {
+        await steps.start();
+    }
+    if (!stopped) throw new Error('The generator did not stop the feed in time');
+}
+
 /** How a save of the arrivals ended: stored, stored but not restarted, or not stored. */
 export type FeedSaveOutcome =
     | { readonly kind: 'saved' }
@@ -362,11 +389,14 @@ export function ArrivalsTab({
     mayWriteFeed,
     running,
     save,
+    restart,
 }: {
     readonly feed: RecordRow;
     readonly mayWriteFeed: boolean;
     readonly running: boolean;
     readonly save: SaveArrivalsLaw;
+    /** How the feed restarts, for a feed that does not stop and start by hand. */
+    readonly restart?: () => Promise<void>;
 }): ReactNode {
     const queries = useQueryClient();
     const source = show(feed['source_name']);
@@ -380,11 +410,14 @@ export function ArrivalsTab({
                 mayWriteFeed={mayWriteFeed}
                 running={running}
                 save={save}
-                restart={async () => {
-                    const id = show(feed['id']);
-                    await api.stopFeed(id);
-                    await api.startFeed(id);
-                }}
+                restart={
+                    restart ??
+                    (async () => {
+                        const id = show(feed['id']);
+                        await api.stopFeed(id);
+                        await api.startFeed(id);
+                    })
+                }
                 saved={async () => {
                     await queries.invalidateQueries({ queryKey: ['records'] });
                     await queries.invalidateQueries({ queryKey: ['history'] });

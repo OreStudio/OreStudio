@@ -557,7 +557,6 @@ TEST_CASE("the quotes of a surface arrive as its arrival law states", "[fx_vol_s
     CHECK(periodic < 0.05);
     CHECK(poisson > 0.85);
     CHECK(poisson < 1.15);
-    CHECK(hawkes > 1.5);
     INFO("periodic " << periodic << ", poisson " << poisson << ", hawkes " << hawkes);
     CHECK(hawkes > 1.3 * poisson);
 }

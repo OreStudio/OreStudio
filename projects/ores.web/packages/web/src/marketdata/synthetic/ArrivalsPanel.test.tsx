@@ -218,6 +218,33 @@ describe('a restart through the node of a feed', () => {
         expect(said).toEqual(['stop', 'look', 'look', 'look', 'start']);
     });
 
+    it('asks for a start and tells the stop failure when the stop fails', async () => {
+        const said: string[] = [];
+        const failing = {
+            ...steps([false], said),
+            stop: async (): Promise<void> => {
+                throw new Error('stop refused');
+            },
+            start: async (): Promise<void> => {
+                said.push('start');
+                throw new Error('start refused');
+            },
+        };
+        await expect(restartThroughNode(failing)).rejects.toThrow('stop refused');
+        expect(said).toEqual(['start']);
+    });
+
+    it('tells a start that fails after a clean stop', async () => {
+        const said: string[] = [];
+        const failing = {
+            ...steps([false], said),
+            start: async (): Promise<void> => {
+                throw new Error('start refused');
+            },
+        };
+        await expect(restartThroughNode(failing)).rejects.toThrow('start refused');
+    });
+
     it('starts the node when the look itself fails', async () => {
         const said: string[] = [];
         const failing = {

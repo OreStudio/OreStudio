@@ -34,12 +34,13 @@ import { regimeLabel, useMarketRegime, useMarketTrace } from './useMarketRegime.
 const NO_PAGES: ReadonlyMap<string, string> = new Map();
 
 /** The reason an arrivals change is recorded under: a code, the same in every language. */
-const REASON_CODE = 'system.update';
+export const REASON_CODE = 'system.update';
 
 /**
  * Restarts a feed that runs through a node of the feed graph. The generator applies a stop and a
  * start that arrive together as no change, so the start waits until the feed no longer runs. The
- * node is started whatever happens, so a restart never leaves it stopped.
+ * node is asked to start whatever happens, a failed stop included, so a restart does not leave
+ * it stopped.
  *
  * @throws when the feed still ran after the last look, so it runs on its old law.
  */
@@ -50,16 +51,19 @@ export async function restartThroughNode(steps: {
     readonly pause: () => Promise<void>;
     readonly looks: number;
 }): Promise<void> {
-    await steps.stop();
     let stopped = false;
     try {
+        await steps.stop();
         for (let look = 0; look < steps.looks && !stopped; look += 1) {
             await steps.pause();
             stopped = !(await steps.runs());
         }
-    } finally {
-        await steps.start();
+    } catch (cause) {
+        // The first failure is the one to tell; a start that also fails adds nothing to it.
+        await steps.start().catch(() => undefined);
+        throw cause;
     }
+    await steps.start();
     if (!stopped) throw new Error('The generator did not stop the feed in time');
 }
 

@@ -140,9 +140,19 @@ via its "Verifies task" field.
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| #  | Comment summary                                                        | File                               | Decision | Notes                                                                                   |
+|----+------------------------------------------------------------------------+------------------------------------+----------+-----------------------------------------------------------------------------------------|
+| 1  | Two checks of the Hawkes spread overlap.                               | feeds_fx_vol_surface_feed_tests.cpp | Accept   | The check against the Poisson spread stays.                                             |
+| 2  | Move the setup of the test to a helper when a second test needs it.    | feeds_fx_vol_surface_feed_tests.cpp | Decline  | One test uses it.                                                                       |
+| 3  | A start that fails hides the first failure.                            | ArrivalsPanel.tsx                  | Accept   | The first failure is told; the start is still asked for.                                |
+| 4  | A stop that fails part way could leave the node stopped.               | ArrivalsPanel.tsx                  | Accept   | A failed stop now also asks for a start.                                                |
+| 5  | The message of a late stop is not translated.                          | ArrivalsPanel.tsx                  | Decline  | Recorded as a limit; its place already shows the English text of the service.          |
+| 6  | The commentary of the stop is English.                                 | volFeeds.tsx                       | Decline  | Intended: the reason code is the neutral part, and a commentary is free text.           |
+| 7  | The new comment detaches the JSDoc of FEED_KEPT.                       | volFeeds.tsx                       | Accept   | One JSDoc comment holds both sentences.                                                 |
+| 8  | Name the literals of the restart, and reuse REASON_CODE.               | volFeeds.tsx                       | Accept   | restartSurface, RESTART_LOOK_MS, RESTART_LOOKS, and the exported REASON_CODE.           |
+| 9  | The list of written fields is a copy by hand.                          | volFeeds.test.tsx                  | Accept   | The comment names the file that owns the list. No runtime list of the write exists.     |
+| 10 | Test a start that fails.                                               | ArrivalsPanel.test.tsx             | Accept   | Two cases: a failed stop, and a failed start after a clean stop.                        |
+| 11 | Run the full check gate.                                               |                                    | Decline  | The owner asked for the relevant gates only.                                            |
 
 * Result
 

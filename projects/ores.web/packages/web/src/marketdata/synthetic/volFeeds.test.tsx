@@ -268,7 +268,8 @@ describe('the vol surface feed screens', () => {
     });
 
     it('carries every field of the row in a save that edits none of them', () => {
-        // The write of a surface feed, field by field, as the generator's protocol states it.
+        // The write of a surface feed, field by field: fx_vol_surface_feed_write in
+        // ores.synthetic.api/messaging/fx_vol_surface_feed_protocol.hpp owns this list.
         const written = [
             'id',
             'config_id',

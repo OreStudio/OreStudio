@@ -27,7 +27,7 @@ package "Catalogue (shared by every tenant, holds no value)" {
   class Provider {
     code
     name
-    kind : data_vendor | reference | system
+    kind : data_vendor | exchange | broker | reference | system
   }
   class Source {
     id
@@ -100,10 +100,32 @@ package "Party" {
 }
 
 package "Usage events (no price)" {
-  class SubscriptionInterval
-  class DemandInterval
-  class DeliveryCount
-  class ReadCount
+  class SubscriptionInterval {
+    party
+    provider
+    source
+    rights
+    from, to
+  }
+  class DemandInterval {
+    party
+    instrument
+    from, to
+  }
+  class DeliveryCount {
+    party
+    instrument
+    period
+    count
+  }
+  class ReadCount {
+    party
+    provider
+    instrument
+    read
+    period
+    count
+  }
 }
 
 Provider "1" -- "*" Source
@@ -131,5 +153,17 @@ Subscription ..> SubscriptionInterval : records
 Party "1" -- "*" DemandInterval
 Party "1" -- "*" DeliveryCount
 Party "1" -- "*" ReadCount
+DemandInterval "*" ..> "1" InternalItem : instrument
+DeliveryCount "*" ..> "1" Stream : counts ticks of
+ReadCount "*" ..> "1" Provider : counts values of
+
+note top of Mapping
+  Provider level. Every source of a provider
+  publishes under the same vendor ids.
+end note
+note top of Route
+  One route for each feed a party takes;
+  a party may take several feeds of one provider.
+end note
 
 @enduml

@@ -84,7 +84,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5562: the diagram narrows the provider kind. | model diagram | Accept | The kind lists data_vendor, exchange, broker, reference and system, as the catalogue page does. |
+| 2 | PR #5562: route cardinality and the lost notes. | model diagram | Accept | Party to route is one to many, as the routing page states: one route for each feed, several feeds of one provider allowed. The note now says so; the mapping note is back. The old one source per party and provider is no longer the rule. |
+| 3 | PR #5562: the usage events are unconnected and empty. | model diagram | Accept | Each event shows the fields of the metering page's table and what it refers to: an item, a stream or a provider. |
+| 4 | PR #5562: the diagram may be unreadable at full width. | model diagram | Decline | Rendered and read: every class, field and label is legible. |
+| 5 | PR #5562: a bullet with three links; access dates. | subscriptions page | Accept | One bullet for each read and its link. The sources were fetched on 2026-12-09, so the date stands. |
 
 * Result
 

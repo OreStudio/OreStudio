@@ -54,11 +54,16 @@ states are read from the period and the flag, and no state is stored beside them
 
 - A subscription is the only grant by which a party reads a provider's values:
   live or stored, quotes or fixings, a vendor or a publisher of fixings. The
-  service checks it on every read: a watch where it starts
-  ([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]),
-  a read of stored ticks ([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]]) and the fixing of a day ([[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]]). A provider that
-  charges nothing is no exception: a party subscribes to it like any other, so
-  that its use is checked and recorded.
+  service checks it on every read.
+- A watch is checked where it starts; see
+  [[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]].
+- A read of stored ticks is checked before a point is returned; see
+  [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]].
+- The fixing of a day is checked between the observation and the party's
+  fixing; see
+  [[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]].
+- A provider that charges nothing is no exception: a party subscribes to it like
+  any other, so that its use is checked and recorded.
 - The party can demand the items that map to instruments of the provider. A
   demand outside the subscription is refused with =not_entitled=.
 - The party takes a route for each feed it receives. A subscription with no route

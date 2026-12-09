@@ -26,6 +26,7 @@ import { subjects } from '@ores/wire-protocol/generated/marketdata/protocol/oper
 import { subjects as publishedCurves } from '@ores/wire-protocol/generated/marketdata/protocol/published_curves_operations_protocol';
 import { subjects as fxForwards } from '@ores/wire-protocol/generated/marketdata/protocol/fx_forward_operation_protocol';
 import { subjects as producedObjects } from '@ores/wire-protocol/generated/marketdata/protocol/produced_object_operation_protocol';
+import { subjects as curveFamilies } from '@ores/wire-protocol/generated/marketdata/protocol/curve_family_operations_protocol';
 import { subjects as marketSeriesSubjects } from '@ores/wire-protocol/generated/marketdata/protocol/market_series_protocol';
 import { HttpFailure } from './errors.js';
 import { NO_ORDER, input, resultSchema } from './refdata-calls.js';
@@ -175,6 +176,15 @@ const publishedSetsBody = z.strictObject({
     series_id: storeUuidSchema,
     limit: z.int().min(1).max(20).default(5),
     include_candidates: z.boolean().default(true),
+});
+
+/**
+ * The curve families one party holds in one currency. An empty currency asks
+ * for the currencies alone, and an empty party for the session's own.
+ */
+const curveFamiliesBody = z.strictObject({
+    currency_code: z.union([z.literal(''), z.string().regex(/^[A-Z]{3}$/)]).default(''),
+    party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
 });
 
 /** The most series one read of a party's catalogue asks for, which is the server's page. */
@@ -432,6 +442,14 @@ export function registerCurveRoutes(
         const session = requireSession(request);
         const body = input(publishedSetsBody, request.body);
         return call(session, publishedCurves.get_published_curve_sets_request, body);
+    });
+
+    // A currency's curve families, their members in the order the build plans them,
+    // and what each member's last build and publish left.
+    server.post('/api/curves/families', async (request) => {
+        const session = requireSession(request);
+        const body = input(curveFamiliesBody, request.body ?? {});
+        return call(session, curveFamilies.get_currency_curve_families_request, body);
     });
 
     // The session party's published forward set of one pair, at or before one as-of, with

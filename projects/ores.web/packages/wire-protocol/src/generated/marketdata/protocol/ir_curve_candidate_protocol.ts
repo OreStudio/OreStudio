@@ -36,8 +36,10 @@ export interface IrCurveCandidateLookup {
 }
 
 export interface IrCurveCandidatesFilter {
+    bootstrap_config_id: string | null;
     party_id: string | null;
     id_one_of: string[] | null;
+    bootstrap_config_id_one_of: string[] | null;
     party_id_one_of: string[] | null;
 }
 

@@ -57,8 +57,10 @@ struct ir_curve_candidate_lookup {
 };
 
 struct ir_curve_candidates_filter {
+    std::optional<boost::uuids::uuid> bootstrap_config_id;
     std::optional<boost::uuids::uuid> party_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
+    std::optional<std::vector<boost::uuids::uuid>> bootstrap_config_id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> party_id_one_of;
 
     friend bool operator==(const ir_curve_candidates_filter&,
@@ -278,8 +280,12 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.ir_curve_candi
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<ir_curve_candidates_filter>) {
     return ::ores::utility::codec::field_list{
+        utility::codec::field{"bootstrap_config_id",
+                              &ir_curve_candidates_filter::bootstrap_config_id},
         utility::codec::field{"party_id", &ir_curve_candidates_filter::party_id},
         utility::codec::field{"id_one_of", &ir_curve_candidates_filter::id_one_of},
+        utility::codec::field{"bootstrap_config_id_one_of",
+                              &ir_curve_candidates_filter::bootstrap_config_id_one_of},
         utility::codec::field{"party_id_one_of", &ir_curve_candidates_filter::party_id_one_of},
     };
 }

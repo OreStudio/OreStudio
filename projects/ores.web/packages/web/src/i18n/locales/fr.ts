@@ -7155,6 +7155,48 @@ const fr: SourceCatalogue = {
             stated: 'Déclarée par la partie',
             observed: 'Constatée',
         },
+        curveFamilies: {
+            title: 'Familles de courbes',
+            lead: "Les familles qu'une devise détient, une par base de financement, ce que lit chaque membre et ce qu'a laissé sa dernière construction.",
+            cardBody:
+                "Les familles d'une devise, leurs relations et la dernière construction de chaque membre.",
+            currency: 'Devise',
+            chooseCurrency: 'Choisir une devise',
+            noCurrency: 'Choisissez une devise pour voir ses familles.',
+            noFamilies: 'Cette partie ne détient aucune famille de courbes dans cette devise.',
+            families: {
+                title: 'Familles',
+                basis: 'Base de financement',
+                anchor: 'Ancre',
+                members: 'Membres',
+                state: "État de l'ancre",
+            },
+            relations: {
+                title: 'Relations',
+                lead: "L'ordre que suit une construction : une projection est construite après l'ancre sur laquelle elle actualise.",
+                selfDiscounting: "{name} s'actualise elle-même.",
+                blocked:
+                    '{name} ne peut pas être construite : elle lit {input}, que cette devise ne détient pas.',
+            },
+            family: {
+                title: 'Famille',
+                lead: 'Une colonne par membre. Chaque cellule est la valeur publiée par le membre au pilier ; une cellule vide est un pilier que le membre ne publie pas.',
+                pillar: 'Pilier',
+                state: 'État',
+                published: 'Publiée au',
+                built: 'Dernière construction au',
+            },
+            member: {
+                never: 'Jamais',
+            },
+            state: {
+                published: 'Publiée',
+                candidate: 'Construite, non publiée',
+                failed: 'Échec',
+                blocked: 'Bloquée',
+                never: 'Jamais construite',
+            },
+        },
         curveBlueprints: {
             title: 'Plans de courbe',
             lead: "Les recettes dont chaque courbe est construite : ses piliers, ses conventions et les ensembles qu'elle a alimentés.",

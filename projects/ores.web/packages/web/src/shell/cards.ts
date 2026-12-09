@@ -260,6 +260,14 @@ export const CARDS = {
         permission: 'marketdata::subscriptions:read',
         screenTitleKey: 'marketdata.subscriptions.title',
     },
+    curveFamilies: {
+        titleKey: 'marketdata.curveFamilies.title',
+        bodyKey: 'marketdata.curveFamilies.cardBody',
+        to: PATHS.curveFamilies,
+        icon: 'document',
+        permission: 'marketdata::curve_publishes:read',
+        screenTitleKey: 'marketdata.curveFamilies.title',
+    },
     curveBlueprints: {
         titleKey: 'marketdata.curveBlueprints.title',
         bodyKey: 'marketdata.curveBlueprints.lead',
@@ -649,7 +657,7 @@ const MARKETDATA_GROUPS = [
     },
     {
         nameKey: 'marketdata.area.groups.method',
-        cards: ['curveBlueprints', 'calibration', 'identityShapes'],
+        cards: ['curveFamilies', 'curveBlueprints', 'calibration', 'identityShapes'],
     },
     {
         nameKey: 'marketdata.area.groups.sources',

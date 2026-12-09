@@ -94,6 +94,9 @@ std::optional<query_builder::condition> ir_curve_candidate_filter_condition(
     if (!filter)
         return std::nullopt;
     std::vector<query_builder::condition> r;
+    if (filter->bootstrap_config_id)
+        r.push_back(query_builder::equals(
+            "bootstrap_config_id", query_builder::filter_value(*filter->bootstrap_config_id)));
     if (filter->party_id)
         r.push_back(
             query_builder::equals("party_id", query_builder::filter_value(*filter->party_id)));
@@ -102,6 +105,12 @@ std::optional<query_builder::condition> ir_curve_candidate_filter_condition(
         for (const auto& v : *filter->id_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("id", std::move(values)));
+    }
+    if (filter->bootstrap_config_id_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->bootstrap_config_id_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("bootstrap_config_id", std::move(values)));
     }
     if (filter->party_id_one_of) {
         std::vector<query_builder::value> values;

@@ -139,6 +139,13 @@ messaging::list_ir_curve_candidates_response ir_curve_candidate_service::list_ir
                                  {.field = "id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
+    if (request.filter && request.filter->bootstrap_config_id_one_of &&
+        request.filter->bootstrap_config_id_one_of->size() > max_batch_size) {
+        response.result = refuse(
+            outcome_code::filter_too_large,
+            {.field = "bootstrap_config_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
     if (request.filter && request.filter->party_id_one_of &&
         request.filter->party_id_one_of->size() > max_batch_size) {
         response.result =

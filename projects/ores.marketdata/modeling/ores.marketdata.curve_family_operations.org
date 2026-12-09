@@ -1,0 +1,285 @@
+:PROPERTIES:
+:ID: 3E7B91C4-52A8-4D6F-9B13-C8E20F4A7D65
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.curve_family_operations
+#+description: Codegen operation model for the curve family builder: the families one currency holds, their members, and the plan the build orders them by.
+#+type: ores.codegen.operation
+#+component: marketdata
+#+subcomponent: api
+#+entity_singular: curve_family_operations
+#+namespace: ores::marketdata::messaging
+#+brief: The read of a currency's curve families.
+#+filetags: :model:operation:marketdata:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+A [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]] is not an entity: it
+is the set of blueprints that share one anchor, and its
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding basis]] is the anchor's. The
+builder screen asks one question about a currency, and no existing read answers
+it: which families does it hold, what does each member read, and what became of
+each member's last build.
+
+The read composes the answer from the blueprints of one party and currency, the
+plan the batch builds them by, each member's newest candidate, and each member's
+published set. The plan is the batch's own planner run over the same edges, so
+the relations the screen draws are the order a build takes and cannot disagree
+with it.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include "ores.utility/domain/protocol.hpp"
+#include <chrono>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** curve_family_member
+
+One blueprint of a family: what it is, what it reads, where the plan places it,
+and what its last build left.
+
+#+begin_src cpp :name comment
+/**
+ * @brief One member of a curve family, and the state of its last build.
+ *
+ * The level is the plan's: zero for a member that reads no other member, one
+ * for a member that reads a level-zero member. A member the plan cannot place
+ * has no level, and blocked_by names the input that keeps it out.
+ */
+#+end_src
+
+*** config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The blueprint's id.
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The blueprint's name, such as =USD-LIBOR-1M=.
+
+*** curve_family_role
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+=FUNDING= for the anchor, =PROJECTION= for a member that discounts off it.
+
+*** funding_basis_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The family's basis, which a projection takes from its anchor.
+
+*** index_tenor
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The tenor of the index the member projects, empty for an overnight anchor.
+
+*** discount_config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The anchor a projection discounts off; empty for an anchor.
+
+*** output_series_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The series the member's builds write, which a reader asks for the published
+points.
+
+*** level
+:PROPERTIES:
+:cpp_type: std::optional<std::uint32_t>
+:END:
+
+The plan level the member builds in; absent when the plan cannot place it.
+
+*** blocked_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The name, or the id when no blueprint holds it, of the input that keeps the
+member out of the plan; empty when the member is placed.
+
+*** candidate_as_of
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+The as-of of the member's newest candidate, absent when it was never built.
+
+*** candidate_failure
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the newest candidate failed, empty when it solved.
+
+*** published_as_of
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+The as-of of the set in force now, absent when nothing is published.
+
+*** published_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+When that set was published.
+
+** curve_family
+
+One family of the currency, named by its basis and its anchor.
+
+#+begin_src cpp :name comment
+/**
+ * @brief One family of a currency: its basis, its anchor and how many members
+ * it holds.
+ *
+ * A projection whose anchor is not among the currency's blueprints forms no
+ * family; it is a member the plan cannot place.
+ */
+#+end_src
+
+*** funding_basis_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** anchor_config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** anchor_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** member_count
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+The members of the family, the anchor among them.
+
+** curve_family_edge
+
+One relation the plan orders by: a member and the member it reads.
+
+#+begin_src cpp :name comment
+/**
+ * @brief One edge of the build plan: @c config_id reads @c input_config_id.
+ */
+#+end_src
+
+*** config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** input_config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** get_currency_curve_families_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.get_currency_curve_families
+:response: get_currency_curve_families_response
+:END:
+
+The families of one currency, as one party holds them.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The curve families one party holds in one currency.
+ *
+ * The party is the caller's own when the request names none. A currency left
+ * empty answers with the currencies the party holds blueprints in and no
+ * family, so a screen opens on the list before a currency is chosen.
+ */
+#+end_src
+
+*** currency_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The party whose blueprints are read; empty for the caller's own.
+
+** get_currency_curve_families_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief A currency's families, their members in plan order, and the edges.
+ */
+#+end_src
+
+*** currency_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** currencies
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+Every currency the party holds a blueprint in, in order.
+
+*** families
+:PROPERTIES:
+:cpp_type: std::vector<curve_family>
+:END:
+
+*** members
+:PROPERTIES:
+:cpp_type: std::vector<curve_family_member>
+:END:
+
+The members of every family, in the plan's order, then the members it cannot
+place, each group by name.
+
+*** edges
+:PROPERTIES:
+:cpp_type: std::vector<curve_family_edge>
+:END:
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:

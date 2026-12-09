@@ -420,6 +420,48 @@ export type FxForwardSpotSource = z.infer<typeof fxForwardSpotSourceSchema>;
 export type FxForwardLadderRow = z.infer<typeof fxForwardLadderRowSchema>;
 export type FxForwardLadder = z.infer<typeof fxForwardLadderSchema>;
 
+/**
+ * One member of a curve family: what it reads, where the build plan places it,
+ * and what its last build and publish left. A member the plan cannot place has
+ * no level and names what keeps it out.
+ */
+const curveFamilyMemberSchema = z.object({
+    config_id: z.string().default(''),
+    name: z.string().default(''),
+    curve_family_role: z.string().default(''),
+    funding_basis_code: z.string().default(''),
+    index_tenor: z.string().default(''),
+    discount_config_id: z.string().default(''),
+    output_series_id: z.string().default(''),
+    level: z.int().nonnegative().nullable().default(null),
+    blocked_by: z.string().default(''),
+    candidate_as_of: nullableWireTimestampSchema,
+    candidate_failure: z.string().default(''),
+    published_as_of: nullableWireTimestampSchema,
+    published_at: nullableWireTimestampSchema,
+});
+
+/** One family of a currency: its basis, its anchor and how many members it holds. */
+const curveFamilySchema = z.object({
+    funding_basis_code: z.string().default(''),
+    anchor_config_id: z.string().default(''),
+    anchor_name: z.string().default(''),
+    member_count: z.int().nonnegative().default(0),
+});
+
+/** A currency's families, their members in plan order, and the edges the plan orders by. */
+const currencyCurveFamiliesSchema = z.object({
+    currency_code: z.string().default(''),
+    currencies: z.array(z.string()).default([]),
+    families: z.array(curveFamilySchema).default([]),
+    members: z.array(curveFamilyMemberSchema).default([]),
+    edges: z.array(z.object({ config_id: z.string(), input_config_id: z.string() })).default([]),
+});
+
+export type CurveFamilyMember = z.infer<typeof curveFamilyMemberSchema>;
+export type CurveFamily = z.infer<typeof curveFamilySchema>;
+export type CurrencyCurveFamilies = z.infer<typeof currencyCurveFamiliesSchema>;
+
 export type PublishedCurvePoint = z.infer<typeof publishedCurvePointSchema>;
 export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
 
@@ -4834,6 +4876,20 @@ export const api = {
                 }),
             );
         return { sets: answer.sets, publishedCount: answer.published_count };
+    },
+
+    /**
+     * The curve families the session party holds in one currency, or, for an
+     * empty currency, only the currencies it holds blueprints in.
+     */
+    async curveFamilies(currencyCode: string): Promise<CurrencyCurveFamilies> {
+        return currencyCurveFamiliesSchema.parse(
+            await request('/api/curves/families', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ currency_code: currencyCode }),
+            }),
+        );
     },
 
     /**

@@ -163,6 +163,7 @@ import { PublishedIrSurfacesPage } from './marketdata/PublishedIrSurfacesPage.js
 import { PublishedSurfacePage } from './marketdata/PublishedSurfacePage.js';
 import { PublishedSurfacesPage } from './marketdata/PublishedSurfacesPage.js';
 import { CurveBlueprintsPage, CurveBlueprintPage } from './marketdata/curveBlueprints.js';
+import { CurveFamiliesPage } from './marketdata/CurveFamiliesPage.js';
 import { SubscriptionsPage } from './marketdata/SubscriptionsPage.js';
 import { FxFeedPage } from './marketdata/synthetic/fxFeeds.js';
 import { IrFeedPage } from './marketdata/synthetic/irFeeds.js';
@@ -1259,6 +1260,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <FxForwardLadderPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.curveFamilies}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <CurveFamiliesPage />
                     ),
                     'workspace',
                 )}

@@ -8,12 +8,12 @@
 #+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
 #+owner: marco
 #+branch: feature/charge-each-party-from-its-subscription-period
-#+pr:
+#+pr: 5565
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The cost a party is charged for a provider follows from its subscription interva
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +41,9 @@ The cost a party is charged for a provider follows from its subscription interva
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Remove the read count from the target pages and the model, and state the running
+cost of a party on the rate card page. Check the billing code for what it already
+prices before changing any code.
 
 * Measurements
 
@@ -76,12 +76,35 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5565][#5565]] | [doc] Charge each party from its subscription period |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5565: fixings dropped from demand without a reason. | fixing process, metering | Keep, with the reason | A demand interval is read only by a per_instrument component, and no fixing publisher's card has one, so a fixing in demand would be recorded and never priced. The rate card page now says so. |
+| 2 | PR #5565: orphan line in the running cost section. | rate cards | Accept | Rewrapped into two paragraphs. |
+| 3 | PR #5565: stray blank line in the usage events package. | model diagram | Accept | Removed; the rendered PNG is unchanged. |
+| 4 | PR #5565: the claim that a publisher's card has no volume component is unsupported. | rate cards | Accept | States the reason, that a publisher licenses use and not volume, and links the boundary page that cites IBA and EMMI. |
+| 5 | PR #5565: the diagram and the site were not checked. | none | Partly | The diagram was rendered and read. The site was not built, on the owner's instruction. |
 
 * Result
+
+The knowledge pages and =market_data_model.puml= state no read count. A read of
+stored values raises no usage event, because the subscription interval that grants
+it is what the card prices. The metering page no longer lists a fixing a live
+trade requires as demand, since no fixing publisher's card charges by instrument.
+The rate card page states the running cost of a party: the sum of the bills of the
+periods since each subscription started.
+
+No code changed. The read count was never built, and
+=projects/ores.marketdata/service/src/app/billing.cpp= already prices subscription
+intervals: =count_events= takes the subscribers and the holders of each right from
+them, and =rate_source= and =allocate= charge =fixed_per_period=, =per_party= and
+=per_licence= from those sets. The bill request takes any period, so a party's
+running cost is the bill of each period since its subscriptions started. A
+component prices a period whole, whatever part of it the interval covers. No
+report sums the periods into one figure; that is not built here.
+
+The same change fixes a link on the subscriptions page that was written as an
+unfilled placeholder.

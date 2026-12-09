@@ -87,8 +87,9 @@ subscription to a source of the index, so that the party subscribes or states th
 day itself. The fixing a party reads for a day is its own fixing in force, else
 the observation of a subscribed source, and every reader of the day takes that one
 answer: the fixings manager, the fixing days of its trades and the export of a
-valuation. Each read is recorded against the party as a read count
-([[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]), and the fixings a live trade requires are in the party's demand.
+valuation. A read raises no usage event: the party's use of the source is
+charged from its subscription interval
+([[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]).
 
 ** The day a party states
 

@@ -78,7 +78,8 @@ uses cannot be served by live ticks, because a trade fixes on days before the
 read: the export of a valuation, which writes the fixing history of every index
 its trades name; the fixings manager, which lists the past and future fixing days
 of the party's live trades; and the coverage of those days. Each is a read under
-the subscription, recorded as a read count ({MET}).
+the subscription and raises no usage event of its own, because the subscription
+interval is what is charged ([[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]).
 
 A subscription grants the stored values of its provider, those observed before
 its start included, because a valuation cannot run without the past fixings of a

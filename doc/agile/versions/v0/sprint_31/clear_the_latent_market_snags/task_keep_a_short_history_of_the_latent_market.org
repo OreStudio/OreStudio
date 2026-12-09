@@ -20,28 +20,33 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The synthetic service keeps a short history of the latent market: one row for each latent object each minute, with its grade, its values and its checks, in a store the housekeeping sweep bounds to two days.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:042EC7D6-4AAE-4775-A435-6E82D2EFF3E7][Clear the latent market snags]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
--
+- =ores_synthetic_latent_samples_tbl= is a hypertable on =sampled_at= in chunks of six hours, and states no retention of its own.
+- The retained store catalogue declares it as =synthetic.latent_samples=, and the policy it derives keeps two days and is due every six hours.
+- The synthetic service writes one row for each sampled latent object each minute, in one statement.
+- A sweep drops the chunks past the period, keeps the rows within it and records the run.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The store follows [[id:5BD775A3-91B2-454A-B8E3-C407EAA10DF3][Grading and retention of latent market samples]]. The table is hand-written SQL beside the telemetry sample tables, which are written the same way. It declares no TimescaleDB retention policy: the catalogue row derives the policy, so the one executor applies it on every edition.
+
+The recorder reads what the latent watch already holds and states each object as the wire states it, with =latent_objects_of=, so a row keeps what the screen showed. The generated JSON codec writes the rows; the insert reads them with =jsonb_to_recordset=, one statement for every object of an instant. It runs beside the heartbeat on the service's executor, and a failed write is logged and tried again the next minute.
+
+The proof of the housekeeping runs in one transaction that rolls back, so it removes nothing a person kept: it writes a chunk three days old and fresh rows, runs the real sweep, and reads the chunks, the rows and the ledger. Its first run failed with "must be owner of hypertable": the table had been made by hand as =postgres=, while an installation makes every table as the DDL user that owns the sweep. Giving the table to that user is the state a fresh installation produces, and the proof then passed.
 
 * Measurements
 
@@ -55,7 +60,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Sweep of the latent samples | 1 chunk of 10 rows three days old dropped, 5 fresh rows kept, ledger row applied | =evidence/prove_latent_history_housekeeping.sql=, output in =evidence/prove_latent_history_housekeeping.out= | 1e2d9bd1bc |
+| Objects recorded a minute | 133 | =compass sql= count of distinct objects over four instants | 1e2d9bd1bc |
+| Size of a row | about 1.1 kB: 413 rows in 456 kB | =hypertable_size= after four minutes | 1e2d9bd1bc |
+| Size at the period | about 210 MB a day, 420 MB over two days, from the size of a row | arithmetic on the two rows above | 1e2d9bd1bc |
+| Synthetic service tests | 155 of 156 passed; the failure reads an AUD/NZD calendar from the shared test database | =ctest -R ores.synthetic= | 1e2d9bd1bc |
 
 * Notes
 
@@ -83,3 +92,7 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+The synthetic service records the latent market once a minute into =ores_synthetic_latent_samples_tbl=. The retained store catalogue declares the table and derives a two-day policy, and the housekeeping sweep drops its old chunks and records the run, as the proof shows.

@@ -111,7 +111,8 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '00861984-f286-5594-af2f-3928fe8d397c', '04fb9b73-c17d-536f-ab92-afe92a42cd64', 'FXVolatilities', 'USDCHF', 'USD/CHF volatility surface, read from the published USDCHF_SSVI grid', 26),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '7c739ca8-f1af-5f6f-b921-9672b0874a8d', '04fb9b73-c17d-536f-ab92-afe92a42cd64', 'FXVolatilities', 'USDCZK', 'USD/CZK volatility surface, read from the published USDCZK_SSVI grid', 27),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'b343c6e0-66b6-5b32-8c87-36e043d8fff2', '04fb9b73-c17d-536f-ab92-afe92a42cd64', 'FXVolatilities', 'USDJPY', 'USD/JPY volatility surface, read from the published USDJPY_SSVI grid', 28),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'f453697e-ee45-5c77-88a9-6c55cd8ad1e6', '04fb9b73-c17d-536f-ab92-afe92a42cd64', 'FXVolatilities', 'USDZAR', 'USD/ZAR volatility surface, read from the published USDZAR_SSVI grid', 29);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'f453697e-ee45-5c77-88a9-6c55cd8ad1e6', '04fb9b73-c17d-536f-ab92-afe92a42cd64', 'FXVolatilities', 'USDZAR', 'USD/ZAR volatility surface, read from the published USDZAR_SSVI grid', 29),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '25fac72b-e776-5ee9-b97b-d315f44272bb', '04fb9b73-c17d-536f-ab92-afe92a42cd64', 'SwaptionVolatilities', 'USD_SW_N', 'USD normal swaption volatilities at the money, read from the published SURFACE-USD surface', 0);
 
     delete from ores_dq_yield_curve_configs_artefact_tbl
     where dataset_id = v_dataset_id;
@@ -486,4 +487,13 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'df9d172e-4b98-5884-b337-bbb73f5bd8b8', 'e7de216a-d160-5898-9565-3d9c7b9f2409', 'Delta', 'Cubic', null, 'Flat', 'V', null, 0.01),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '12d1bb69-71dd-5260-8808-898d674a1f8e', '4bdd1eed-703c-5a98-a4c3-c96a37f705e2', 'Delta', 'Cubic', null, 'Flat', 'V', null, 0.01),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'fb4d7bc7-718f-56c0-bab1-b347bcf9782e', '240f2a96-4268-59c1-88f6-3b3a3971273d', 'Delta', 'Cubic', null, 'Flat', 'V', null, 0.01);
+
+    delete from ores_dq_swaption_volatility_configs_artefact_tbl
+    where dataset_id = v_dataset_id;
+
+    insert into ores_dq_swaption_volatility_configs_artefact_tbl (
+        dataset_id, tenant_id, version, party_id, id, curve_definition_id, dimension, volatility_type, interpolation, extrapolation, output_volatility_type, model_shift, output_shift, day_counter, calendar, business_day_convention, option_tenors, swap_tenors, short_swap_index_base, swap_index_base, quote_tag
+    )
+    values
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '956b93ee-17e9-5ce6-9dc1-49c7a2142021', '25fac72b-e776-5ee9-b97b-d315f44272bb', 'ATM', 'Normal', null, 'Flat', null, null, null, 'A365', 'US', 'ModifiedFollowing', '1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y', '2Y,5Y,10Y,30Y', 'USD-CMS-SOFR-1Y', 'USD-CMS-SOFR-30Y', 'SURFACE-USD');
 end $$;

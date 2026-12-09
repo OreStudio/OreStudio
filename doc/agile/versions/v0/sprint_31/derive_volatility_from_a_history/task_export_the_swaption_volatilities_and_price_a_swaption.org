@@ -5,15 +5,15 @@
 #+description: The published surface reaches ORE as a swaption volatility set with the configuration that names its volatility type and shift. A book whose trades are swaptions or caps prices, and a report states that they did.
 #+type: task
 #+level: s1
-#+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
+#+filetags: :derive_volatility_from_a_history:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/export-the-swaption-volatilities-and-price-a-swaption
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
-#+updated: 2026-11-28
-#+environment: bright_faraday
+#+updated: 2026-12-09
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -27,7 +27,7 @@ that names it, and a book that holds swaptions or caps prices from it.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -43,9 +43,28 @@ that names it, and a book that holds swaptions or caps prices from it.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+This task prices the USD swaptions only. GBP and HKD have no published swaption
+set, and no cap set exists. Their trades stay unpriced and name the volatility
+they lack, which is the fourth acceptance item. Cap volatility is a sibling task.
+
+1. *Export.* A swaption series that a blueprint writes is a calibrated surface.
+   A swaption trade names its index and not a surface, as an FX option names its
+   pair, so the surface travels with every run, as the FX surfaces do. The
+   export writes only the newest published set at or before the close, never a
+   candidate. It writes only the money: a wing's strike level is a number of
+   standard deviations, and ORE reads a smile strike as a spread over the money.
+   Each point becomes =SWAPTION/RATE_NVOL/USD/SURFACE-USD/<expiry>/<term>/ATM=.
+2. *Configuration.* The seeder gives each entity that builds a USD curve an ATM
+   normal =SwaptionVolatility= =USD_SW_N=, on the blueprint's grid (nine
+   expiries, four terms) and under the quote tag =SURFACE-USD=. Its swap index
+   bases are =USD-CMS-SOFR-1Y= and =USD-CMS-SOFR-30Y=, which float on the
+   overnight index every entity builds a curve for. The today's market maps the
+   curve under =USD=, =USD-SOFR= and each USD Ibor index a swaption can name,
+   because ORE looks the volatility up by the trade's index. It also adds a
+   =SwapIndexCurves= collection for the two bases, discounted on =USD-SOFR=.
+3. *Prove.* Recreate the database, publish the surfaces, and run Headline
+   Position. The USD swaptions price. The GBP and HKD swaptions and the caps
+   fail and name the curve they lack.
 
 * Measurements
 

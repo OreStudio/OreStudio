@@ -72,7 +72,9 @@
 --
 -- A day with no fixing states its reason: not_subscribed when the installation
 -- holds a series of the address and no party the session sees subscribes to a
--- source of it, so the party subscribes or states the day itself.
+-- source of it, and before_subscription when every subscribed source refuses
+-- the values from before the subscription started and the day is one of them.
+-- The party subscribes, or states the day itself.
 --
 -- This reads the swap legs. The other families that state a fixing schedule --
 -- a bond's floating leg, a cap or a floor -- hold their legs in their own
@@ -178,7 +180,7 @@ begin
                 else bool_or(f.series_id is not null)
            end,
            case when d.schedule_date is not null and not bool_or(f.series_id is not null)
-                then ores_marketdata_fixing_unread_reason_fn(d.floating_index_code)
+                then ores_marketdata_fixing_unread_reason_fn(d.floating_index_code, d.schedule_date)
            end
     from days d
     cross join (select ores_marketdata_subscribed_providers_fn() as providers) subscribed

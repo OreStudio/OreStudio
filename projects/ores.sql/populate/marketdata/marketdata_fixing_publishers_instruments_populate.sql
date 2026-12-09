@@ -212,7 +212,8 @@ order by 1;
 -- license the use of their benchmarks carry illustrative charges, so a party sees what the same
 -- use would cost; every other publisher's card prices at zero. A zero charge means the use is free,
 -- not that it is unpriced. A publisher licenses the use of its benchmarks rather than a volume of
--- values, so its card has no per_instrument or per_thousand_ticks component.
+-- values, so its card has no per_instrument or per_thousand_ticks component. Its card grants each
+-- subscriber the fixings stored before the subscription started, under a history component.
 insert into ores_marketdata_rate_card_components_tbl (
     id, tenant_id, version, feed_id, driver, licence_right, currency, charge_micros,
     effective_from, modified_by, performed_by, change_reason_code, change_commentary
@@ -227,7 +228,8 @@ cross join (values
     ('fixed_per_period',   '',            100000000::bigint),
     ('per_party',          '',             10000000::bigint),
     ('per_licence',        'non_display',   5000000::bigint),
-    ('per_licence',        'derived',       8000000::bigint)
+    ('per_licence',        'derived',       8000000::bigint),
+    ('history',            '',              2000000::bigint)
 ) as c(driver, licence_right, charge_micros)
 where s.tenant_id = ores_utility_system_tenant_id_fn()
   and s.valid_to = ores_utility_infinity_timestamp_fn()
@@ -246,6 +248,30 @@ where s.tenant_id = ores_utility_system_tenant_id_fn()
         and x.licence_right = c.licence_right
         and x.valid_to = ores_utility_infinity_timestamp_fn()
   );
+
+-- Every other card grants the values stored before a subscription started, free: a card with no
+-- history component refuses them, and no source of the installation's catalogue does.
+insert into ores_marketdata_rate_card_components_tbl (
+    id, tenant_id, version, feed_id, driver, licence_right, currency, charge_micros,
+    effective_from, modified_by, performed_by, change_reason_code, change_commentary
+)
+select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, card.feed_id, 'history', '',
+       card.currency, 0, card.effective_from,
+       current_user, current_user, 'system.initial_load', 'Initial population of the history of the rate cards'
+from (
+    select distinct on (c.feed_id) c.feed_id, c.currency, c.effective_from
+    from ores_marketdata_rate_card_components_tbl c
+    where c.tenant_id = ores_utility_system_tenant_id_fn()
+      and c.valid_to = ores_utility_infinity_timestamp_fn()
+    order by c.feed_id, c.effective_from
+) card
+where not exists (
+    select 1 from ores_marketdata_rate_card_components_tbl x
+    where x.tenant_id = ores_utility_system_tenant_id_fn()
+      and x.feed_id = card.feed_id
+      and x.driver = 'history'
+      and x.valid_to = ores_utility_infinity_timestamp_fn()
+);
 
 -- A source of a reference provider with no card is one a later catalogue added: rating would bill
 -- no party for it, so the count is reported here and should be zero.

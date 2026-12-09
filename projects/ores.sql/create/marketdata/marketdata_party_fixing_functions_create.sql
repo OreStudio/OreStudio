@@ -105,8 +105,9 @@ $$ language plpgsql stable;
 -- where no fixing the session reads holds the day, so a reader sees whether the
 -- party fixed a day the platform did not or stated another value for one it did.
 -- Where the value is null because no party the session sees subscribes to a
--- source of the address, platform_reason says not_subscribed, so the party
--- subscribes or states the day itself.
+-- source of the address, platform_reason says not_subscribed; where the source
+-- refuses the values from before the subscription started, and the day is one
+-- of them, it says before_subscription. The party subscribes or states the day.
 --
 -- The body is plpgsql so that it is read when it is called: the inbox's tables
 -- are created after this file, and a body read at creation would refuse them.
@@ -220,7 +221,7 @@ begin
            platform.value,
            k.auto_approval_code,
            case when platform.value is null
-                then ores_marketdata_fixing_unread_reason_fn(k.oresmd_uri)
+                then ores_marketdata_fixing_unread_reason_fn(k.oresmd_uri, k.fixing_date)
            end
     from ranked k
     left join lateral (

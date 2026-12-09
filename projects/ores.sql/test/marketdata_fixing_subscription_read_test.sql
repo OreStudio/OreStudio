@@ -25,6 +25,10 @@
  * only where a party the session sees subscribes to the provider of its series,
  * and a session that reads no fixing of an address learns why.
  *
+ * A provider whose rate card carries components and no history component
+ * refuses the values from before a subscription started; a history component
+ * grants them.
+ *
  * The behavioural assertions need a tenant that people set up, with two
  * parties, so provision the Acme dataset first, as the test environments do.
  * Without one they are skipped, and the structural assertions still run.
@@ -35,7 +39,7 @@
 
 begin;
 
-select plan(9);
+select plan(14);
 
 -- Structural: no policy admits every system fixing to every tenant.
 select ok(
@@ -50,7 +54,7 @@ select ok(
            where tablename = 'ores_marketdata_market_fixings_tbl'
              and policyname = 'market_fixings_tbl_subscribed_read_policy'
              and cmd = 'SELECT'
-             and qual ~ 'ores_marketdata_subscribed_providers_fn'),
+             and qual ~ 'ores_marketdata_fixing_reads_fn'),
     'the fixings carry a select-only read policy through the subscriptions'
 );
 
@@ -175,6 +179,98 @@ select case when not pg_temp.ready()
            'a session that sees every party reads the fixing one of them subscribes to'),
         is(pg_temp.reason(), null::text,
            'a session that sees every party is given no reason when one of them subscribes'))
+    end;
+
+-- The publisher's card refuses history, and the subscribed party's subscription
+-- opened after the first day the installation holds.
+select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
+
+insert into ores_marketdata_feeds_tbl (
+    id, tenant_id, version, name, publisher_code, session_code, service,
+    provider_key, is_default, description,
+    modified_by, performed_by, change_reason_code, change_commentary
+) values (
+    '00000000-0000-0000-0000-0000000b4001', ores_utility_system_tenant_id_fn(), 0,
+    'pgtap-fixing-read', 'pgtap-fixing-read', 'frankfurter-eu', 'real_time', 'PGTAPFR',
+    true, 'pgTAP fixing read feed',
+    current_user, current_user, 'system.initial_load', 'Fixing read pgTAP fixture'
+);
+
+insert into ores_marketdata_rate_card_components_tbl (
+    id, tenant_id, version, feed_id, driver, licence_right, currency, charge_micros,
+    effective_from, modified_by, performed_by, change_reason_code, change_commentary
+) values (
+    gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0,
+    '00000000-0000-0000-0000-0000000b4001', 'per_party', '', 'USD', 1000000,
+    timestamptz '2026-01-01 00:00:00+00',
+    current_user, current_user, 'system.initial_load', 'Fixing read pgTAP fixture'
+);
+
+insert into ores_marketdata_market_fixings_tbl (id, tenant_id, party_id,
+    series_id, fixing_date, value, source)
+values (gen_random_uuid(), ores_utility_system_tenant_id_fn(), ores_utility_nil_uuid_fn(),
+    '00000000-0000-0000-0000-0000000b3001', date '2031-03-05', '0.0372', 'pgtap-fixing-read');
+
+select set_config('app.current_tenant_id',
+                  coalesce((select id::text from t_tenant),
+                           ores_utility_system_tenant_id_fn()::text),
+                  true);
+
+insert into ores_marketdata_subscription_intervals_tbl (id, tenant_id, version, party_id,
+    provider_code, feed_id, interval_from, display, non_display, derived,
+    modified_by, performed_by, change_reason_code, change_commentary)
+select gen_random_uuid(), t.id, 0, p.id, 'pgtap-fixing-read',
+       '00000000-0000-0000-0000-0000000b4001', timestamptz '2031-03-01 00:00:00+00',
+       false, true, false,
+       current_user, current_user, 'system.new_record', 'Fixing read pgTAP fixture'
+from t_tenant t
+join t_parties p on p.n = 1
+where pg_temp.ready();
+
+create or replace function pg_temp.reason_on(p_day date) returns text as $$
+    select ores_marketdata_fixing_unread_reason_fn(
+        'oresmd://ir/TST?type=fixing&index=ibor&name=PGTAPFR&tenor=1M', p_day);
+$$ language sql;
+
+select pg_temp.as_party(1);
+
+select case when not pg_temp.ready()
+    then skip('no tenant that people set up holds two parties', 3)
+    else collect_tap(
+        is(pg_temp.days_read(), 1,
+           'a card that refuses history admits only the days from the subscription''s start'),
+        is(pg_temp.reason_on(date '2031-02-03'), 'before_subscription',
+           'a day before the subscription started is refused with that reason'),
+        is(pg_temp.reason_on(date '2031-03-05'), null::text,
+           'a day after the subscription started is given no reason'))
+    end;
+
+-- The card grants history.
+select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
+
+insert into ores_marketdata_rate_card_components_tbl (
+    id, tenant_id, version, feed_id, driver, licence_right, currency, charge_micros,
+    effective_from, modified_by, performed_by, change_reason_code, change_commentary
+) values (
+    gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0,
+    '00000000-0000-0000-0000-0000000b4001', 'history', '', 'USD', 500000,
+    timestamptz '2026-01-01 00:00:00+00',
+    current_user, current_user, 'system.initial_load', 'Fixing read pgTAP fixture'
+);
+
+select set_config('app.current_tenant_id',
+                  coalesce((select id::text from t_tenant),
+                           ores_utility_system_tenant_id_fn()::text),
+                  true);
+select pg_temp.as_party(1);
+
+select case when not pg_temp.ready()
+    then skip('no tenant that people set up holds two parties', 2)
+    else collect_tap(
+        is(pg_temp.days_read(), 2,
+           'a card with a history component admits the days before the subscription''s start'),
+        is(pg_temp.reason_on(date '2031-02-03'), null::text,
+           'a day before the subscription started is given no reason when history is granted'))
     end;
 
 select * from finish();

@@ -41,9 +41,13 @@ A party reads a provider's stored values from before its subscription started wh
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The rule extends the read policy of the fixings table that the previous task added, so it binds every reader as that one does.
+
+- The rate card gains a =history= driver. A current =history= component on a card of the provider grants each subscriber the values stored before its subscription started, at its charge; a card with current components and no =history= one refuses them; a provider with no card states no terms and refuses nothing. =ores_marketdata_provider_grants_history_fn= answers that yes or no as the cards' owner, because no tenant reads the cards.
+- =ores_marketdata_fixing_reads_fn= states, for each provider the session subscribes to, the first day it reads: null when history is granted, else the day the earliest of the subscriptions opened, read from the open subscription interval. The policy admits every day of a granted provider's series and the days from the start of a refused one's.
+- =ores_marketdata_fixing_unread_reason_fn= takes the day and names =before_subscription= for a refused day; the party's own fixing in force still answers the day first, as the party fixing read already does.
+- Billing rates and allocates =history= as =per_party=: each subscriber of the period bears it, so history is a component of the subscription and not a charge per read.
+- The seed grants history on every card: the four licensed administrators price it, every other card at zero.
 
 * Measurements
 
@@ -57,7 +61,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Rate cards, and those with a history component, after recreate and Acme provisioning | 47 and 47; priced at 2000000 micros: cme, emmi, iba, wmr | =compass sql= over the current rate card components | cc3d5d3337 |
+| System fixings an Acme entity reads, as the test role | 839250 of 839250 | =psql= as ORES_TEST_DB_USER, visible parties set to the entity | cc3d5d3337 |
+| pgTAP fixing subscription read | 14 tests pass, 5 of them on history | =pg_prove= as ORES_TEST_DB_USER | cc3d5d3337 |
+| pgTAP party fixing, fixing days, route visibility | pass | =pg_prove= as ORES_TEST_DB_USER | cc3d5d3337 |
+| ores.marketdata.core.tests and ores.marketdata.service.tests | both pass | =ctest -R ^ores.marketdata.(core|service).tests$= | cc3d5d3337 |
+| Web typecheck, fixings manager and i18n tests | 20 pass | =tsc --build --force=; =vitest run= | cc3d5d3337 |
 
 * Notes
 
@@ -85,3 +94,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A party reads a provider's fixings from before its subscription started where the provider's rate card grants history, and the card prices that grant for each subscriber of a billing period. A card that refuses history admits only the days from the subscription's start, and a refused day reads the party's own fixing in force, else no value with the reason =before_subscription=, which the fixings manager shows.
+
+- The seed grants history on all 47 cards; the four licensed administrators charge for it.
+- pgTAP proves a refusing card admits only the days from the start and names the reason, and a granting card admits the days before it. A billing test proves the history line charges each subscriber.

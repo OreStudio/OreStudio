@@ -21,5 +21,8 @@
 -- The read of a system fixing through the session's subscriptions.
 drop policy if exists market_fixings_tbl_subscribed_read_policy
     on ores_marketdata_market_fixings_tbl;
-drop function if exists ores_marketdata_fixing_unread_reason_fn(text);
+drop function if exists ores_marketdata_fixing_unread_reason_fn(text, date);
+drop function if exists ores_marketdata_series_readable_from_fn(uuid);
 drop function if exists ores_marketdata_subscribed_providers_fn();
+drop function if exists ores_marketdata_fixing_reads_fn();
+drop function if exists ores_marketdata_provider_grants_history_fn(text);

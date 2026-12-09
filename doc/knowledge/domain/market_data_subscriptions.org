@@ -85,9 +85,12 @@ A subscription grants the stored values of its provider, those observed before
 its start included, because a valuation cannot run without the past fixings of a
 trade booked today. The provider's terms decide what that history costs, and the
 rate card of its source prices it; a benchmark administrator may license history
-apart, as EMMI does with its historical data licence. Where the terms do not allow
-history to be passed on, the card says so, and a read refuses the values before
-the subscription's start with that reason.
+apart, as EMMI does with its historical data licence. The card states the grant
+with a =history= component, priced for each subscriber of a billing period. Where
+the terms do not allow history to be passed on, the card carries no such
+component, and a read refuses the values before the subscription's start with the
+reason that the day precedes it; the party's own fixing in force still answers the
+day ([[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]).
 
 The platform's own uses of history, such as the calibration of the generators and
 the derivation of volatility quotes from stored fixings, are the system party's

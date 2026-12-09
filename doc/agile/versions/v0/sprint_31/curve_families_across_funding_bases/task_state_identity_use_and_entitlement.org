@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-identity-use-and-entitlement
-#+pr:
+#+pr: 5577
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -110,7 +110,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5577][#5577]] | [marketdata] State identity, use and entitlement, and refuse a fact of use in a name |
 
 * Review
 

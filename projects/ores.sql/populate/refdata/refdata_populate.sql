@@ -93,6 +93,7 @@
 \ir ./refdata_ir_curve_bootstrap_configs_populate.sql
 \ir ./refdata_ir_curve_overnight_configs_populate.sql
 \ir ./refdata_ir_curve_bootstrap_ibor_configs_populate.sql
+\ir ./refdata_ir_curve_unsecured_families_populate.sql
 
 \echo ''
 \echo '--- FX Volatility Surface Blueprints ---'

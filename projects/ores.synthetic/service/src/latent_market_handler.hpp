@@ -23,7 +23,9 @@
 #include "feed_kind_registry.hpp"
 #include "generator_fleet.hpp"
 #include "latent_monitor.hpp"
+#include "latent_record.hpp"
 #include "ores.database/domain/context.hpp"
+#include "ores.logging/logger.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
@@ -35,6 +37,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <exception>
+#include <map>
 #include <optional>
 #include <set>
 #include <span>
@@ -44,81 +48,131 @@
 
 namespace ores::synthetic::service {
 
+namespace {
+inline auto& latent_market_handler_lg() {
+    static auto instance =
+        ores::logging::make_logger("ores.synthetic.service.latent_market_handler");
+    return instance;
+}
+}
+
 /**
- * @brief The latent objects as the wire states them, from what the monitor holds.
+ * @brief The latent objects as the wire states them, from their record and the watch.
  *
- * An object the service runs now is running. A derived source is no feed of
- * the fleet, so it is running while its samples arrive within its own limit.
- * The health of an object is the worst grade among its checks.
+ * The record states the health, the checks, the changes of the hour, the values and the
+ * views of an object, so a restart of the service loses none of them. The watch states only
+ * what is live: whether an object runs, and since when the watch has graded it.
  *
- * A node of the graph that holds no sample is an object too, so a person sees that it is
- * missing and why. It has no health, no values and no checks: its reason says what its node
- * says, or that the generator runs it and waits for its first sample. A node that is not
- * expected to run, and that no stop or starved input holds, is a feed nobody asked for, and
- * is left out.
+ * An object the service runs now is running. A derived source is no feed of the fleet, so it
+ * is running while its samples arrive within its own limit; one the watch does not hold yet is
+ * running while the record grades it. The health of an object is the worst grade among its
+ * checks. An object whose inputs are red produced nothing, so it states no values and no views.
+ *
+ * An object the watch holds and the record lacks is a gap of the record, and says so: the watch
+ * grades every object it holds, so it is not a silent feed. A node of the graph that holds no
+ * sample is an object too, so a person sees that it is missing and why. It has no health, no
+ * values and no checks: its reason says what its node says, or that the generator runs it and
+ * waits for its first sample. A node that is not expected to run, and that no stop or starved
+ * input holds, is a feed nobody asked for, and is left out.
  *
  * @param running The source names of the feeds the service runs now.
  * @param kind The kind wanted, or empty for every kind.
  * @param nodes The nodes of the feed graph that state latent samples when they run.
  */
 [[nodiscard]] inline std::vector<ores::synthetic::messaging::latent_object>
-latent_objects_of(std::span<const latent_reading> readings,
+latent_objects_of(std::span<const latent_record> records,
+                  std::span<const latent_reading> readings,
                   const std::set<std::string>& running,
                   const std::string& kind,
                   std::chrono::system_clock::time_point now,
                   std::span<const latent_node> nodes = {}) {
-    std::vector<ores::synthetic::messaging::latent_object> objects;
-    std::set<std::string> sampled;
+    using ores::synthetic::messaging::latent_object;
+    const auto is_derived = [](const std::string& k) {
+        return k == feed::latent_derived_fx_kind || k == feed::latent_derived_ir_kind;
+    };
+    std::map<std::string, const latent_reading*> held;
     for (const auto& reading : readings)
-        sampled.insert(reading.sample.object);
+        held.emplace(reading.sample.object, &reading);
+    std::set<std::string> recorded;
+    for (const auto& record : records)
+        recorded.insert(record.name);
+
+    std::vector<latent_object> objects;
     for (const auto& node : nodes) {
-        if (sampled.contains(node.name) || (!kind.empty() && node.kind != kind))
+        if (recorded.contains(node.name) || held.contains(node.name) ||
+            (!kind.empty() && node.kind != kind))
             continue;
-        const bool held = node.state != "running";
-        const bool runs = !held && running.contains(node.name);
-        if (!held && !runs && !node.expected)
+        const bool stopped = node.state != "running";
+        const bool runs = !stopped && running.contains(node.name);
+        if (!stopped && !runs && !node.expected)
             continue;
-        ores::synthetic::messaging::latent_object object;
+        latent_object object;
         object.name = node.name;
         object.kind = node.kind;
-        object.state = held ? node.state : runs ? "running" : "stopped";
+        object.state = stopped ? node.state : runs ? "running" : "stopped";
         object.health = "none";
-        object.reason = held ? node.reason :
-                        runs ? "The generator runs it, and it has stated no sample yet." :
-                               "The generator does not run it: no source demands its values.";
+        object.reason = stopped ? node.reason :
+                        runs    ? "The generator runs it, and it has stated no sample yet." :
+                                  "The generator does not run it: no source demands its values.";
         objects.push_back(std::move(object));
     }
-    for (const auto& reading : readings) {
-        const auto& sample = reading.sample;
-        if (!kind.empty() && sample.kind != kind)
+
+    const auto runs_now = [&](const std::string& name, const std::string& k, const latent_reading* r) {
+        if (!is_derived(k))
+            return running.contains(name);
+        if (!r)
+            return true;
+        const std::chrono::duration<double> age = now - r->sample.at;
+        return age.count() <= r->sample.stale_after_seconds;
+    };
+
+    for (const auto& [name, reading] : held) {
+        const auto& sample = reading->sample;
+        if (recorded.contains(name) || (!kind.empty() && sample.kind != kind))
             continue;
-        const bool derived = sample.kind == feed::latent_derived_fx_kind ||
-                             sample.kind == feed::latent_derived_ir_kind;
-        const std::chrono::duration<double> age = now - sample.at;
-        const bool runs =
-            derived ? age.count() <= sample.stale_after_seconds : running.contains(sample.object);
-        ores::synthetic::messaging::latent_object object;
-        object.name = sample.object;
+        latent_object object;
+        object.name = name;
         object.kind = sample.kind;
-        object.state = runs ? "running" : "stopped";
-        object.health = std::string(feed::to_string(feed::worst_of(reading.checks)));
+        object.state = runs_now(name, sample.kind, reading) ? "running" : "stopped";
+        object.health = "none";
+        object.reason = "The generator grades it, and the record of the last minute holds none "
+                        "of its gradings.";
         object.observed_at = sample.at;
-        object.watched_since = reading.since;
-        for (const auto& value : sample.values)
-            object.values.push_back({.label = value.label, .value = value.value});
-        for (const auto& view : sample.views)
-            object.views.push_back({.name = view.name,
-                                    .expected = static_cast<std::uint32_t>(view.expected),
-                                    .delivered = static_cast<std::uint32_t>(view.delivered),
-                                    .stale = static_cast<std::uint32_t>(view.stale),
-                                    .distance = view.distance,
-                                    .allowed = view.allowed});
-        for (const auto& check : reading.checks)
+        object.watched_since = reading->since;
+        objects.push_back(std::move(object));
+    }
+
+    for (const auto& record : records) {
+        if (!kind.empty() && record.kind != kind)
+            continue;
+        const auto found = held.find(record.name);
+        const latent_reading* reading = found == held.end() ? nullptr : found->second;
+        latent_object object;
+        object.name = record.name;
+        object.kind = record.kind;
+        object.state = runs_now(record.name, record.kind, reading) ? "running" : "stopped";
+        object.health = std::string(feed::to_string(feed::worst_of(record.checks)));
+        object.observed_at = record.observed_at;
+        object.watched_since = reading ? reading->since : record.graded_at;
+        const auto inputs = std::ranges::find(record.checks, "inputs", &feed::latent_check::code);
+        const bool produced = inputs == record.checks.end() || inputs->grade != feed::latent_grade::red;
+        if (produced) {
+            for (const auto& value : record.values)
+                object.values.push_back({.label = value.label, .value = value.value});
+            for (const auto& view : record.views)
+                object.views.push_back({.name = view.name,
+                                        .expected = static_cast<std::uint32_t>(view.expected),
+                                        .delivered = static_cast<std::uint32_t>(view.delivered),
+                                        .stale = static_cast<std::uint32_t>(view.stale),
+                                        .distance = view.distance,
+                                        .allowed = view.allowed});
+        }
+        for (const auto& check : record.checks)
             object.checks.push_back({.code = check.code,
                                      .grade = std::string(feed::to_string(check.grade)),
                                      .reason = check.reason,
                                      .where = check.where});
-        for (const auto& change : reading.changes)
+        for (const auto& change : record.changes)
             object.changes.push_back({.at = change.at,
                                       .code = change.check.code,
                                       .grade = std::string(feed::to_string(change.check.grade)),
@@ -126,7 +180,7 @@ latent_objects_of(std::span<const latent_reading> readings,
                                       .from = std::string(feed::to_string(change.from))});
         objects.push_back(std::move(object));
     }
-    std::ranges::sort(objects, {}, &ores::synthetic::messaging::latent_object::name);
+    std::ranges::sort(objects, {}, &latent_object::name);
     return objects;
 }
 
@@ -135,7 +189,8 @@ latent_objects_of(std::span<const latent_reading> readings,
  *
  * The answer depends on no party and on no use of an object. The latent market
  * is the installation's, so only the system tenant reads it, and a caller
- * needs to read the feeds of at least one kind. Nothing is stored.
+ * needs to read the feeds of at least one kind. The answer is read from the
+ * record of the latent market, and the watch adds what is live.
  */
 class latent_market_handler {
 public:
@@ -182,10 +237,22 @@ public:
         const std::set<std::string> running(names.begin(), names.end());
         get_latent_market_response resp;
         resp.as_of = now;
-        const auto nodes = sources_.latent_nodes();
-        resp.objects = latent_objects_of(
-            generators_.latent()->readings(now, running), running, req->kind, now, nodes);
-        resp.success = true;
+        try {
+            const auto nodes = sources_.latent_nodes();
+            const auto records = latent_record_reader(ctx_).read(now);
+            resp.objects = latent_objects_of(records,
+                                             generators_.latent()->readings(now, running),
+                                             running,
+                                             req->kind,
+                                             now,
+                                             nodes);
+            resp.success = true;
+        } catch (const std::exception& e) {
+            resp.message = "The request failed. The service log says why.";
+            using namespace ores::logging;
+            ORES_LOG_SEV(latent_market_handler_lg(), error)
+                << "get_latent_market failed: " << e.what();
+        }
         reply(nats_, msg, resp);
     }
 

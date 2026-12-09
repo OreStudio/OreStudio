@@ -51,6 +51,10 @@ create table if not exists "ores_synthetic_latent_grades_tbl" (
 create unique index if not exists synthetic_latent_grades_point_idx
 on "ores_synthetic_latent_grades_tbl" (object_id, check_code, ts desc);
 
+create index if not exists synthetic_latent_grades_not_green_idx
+on "ores_synthetic_latent_grades_tbl" (object_id, check_code, ts desc)
+where grade > 0;
+
 do $$
 declare
     tsdb_installed boolean;

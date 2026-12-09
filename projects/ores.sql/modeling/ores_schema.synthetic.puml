@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: synthetic
-Tables: 34
+Tables: 33
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -763,29 +763,6 @@ package "synthetic" #F9FBE7 {
     The table belongs to no tenant and no party and carries no row-level security,
     as the latent time series do. It is not a time series: a row, once written,
     keeps its meaning, so the housekeeping sweep does not bound it.
-    end note
-
-    entity ores_synthetic_latent_samples_tbl  #F7E5FF {
-        * sampled_at : timestamptz <<PK>>
-        * object_name : text <<PK>>
-        --
-        * kind : text
-        * health : text
-        * observed_at : timestamptz
-        * latent_values : jsonb
-        * checks : jsonb
-    }
-
-    note right of ores_synthetic_latent_samples_tbl
-    The short history of the latent market.
-    The synthetic service writes one row for each latent object it holds a
-    sample of, once a minute, so a reader can see how an object moved and
-    compare it before and after a change of its settings. The rows are
-    telemetry: the retained store catalogue declares the table, and the
-    housekeeping sweep drops its chunks past the policy's period. The table
-    states no retention of its own, because a TimescaleDB retention job does
-    not run on the Apache edition and the sweep is the one executor.
-    Every generator is the system tenant's, so the table carries no tenant.
     end note
 
     entity ores_synthetic_latent_values_tbl  #F7E5FF {

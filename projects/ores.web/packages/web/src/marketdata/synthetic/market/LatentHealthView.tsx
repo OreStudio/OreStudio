@@ -17,6 +17,7 @@
  *
  */
 
+import { LatentMiniPlot, latentCubeOf } from './latentShape.js';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -254,6 +255,10 @@ function ValuesNow({ object }: { readonly object: LatentObject }): ReactNode {
     }
     if (object.values.length === 1) {
         return <span className="tabular-nums">{first.value.toPrecision(6)}</span>;
+    }
+    const cube = latentCubeOf(object.values);
+    if (cube !== undefined && cube.expiries.length > 1) {
+        return <LatentMiniPlot cube={cube} label={t(`${FIELD}.plotOf`, { name: object.name })} />;
     }
     return (
         <Sparkline

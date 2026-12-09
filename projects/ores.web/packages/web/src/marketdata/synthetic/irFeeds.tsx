@@ -33,6 +33,7 @@ import {
 } from '../../refdata/records.js';
 import { syntheticStore } from '../../refdata/store.js';
 import { FeedPage } from './FeedScreens.js';
+import { LatentShapeOf } from './market/LatentObjectPage.js';
 import { feedPath, type FeedKind } from './feedKind.js';
 import { completeIrFeed, curveOf, irSeriesUri } from './irCurve.js';
 import { ArrivalsTab } from './ArrivalsPanel.js';
@@ -485,15 +486,18 @@ export const IR_FEED_KIND: FeedKind = {
         {
             name: 'process',
             render: ({ feed, running, mayWrite, parts }) => (
-                <IrProcessPanel
-                    feed={feed}
-                    running={running === true}
-                    mayWrite={mayWrite}
-                    saved={parts[0] ?? NO_ROWS}
-                    entries={parts[1] ?? NO_ROWS}
-                    valuesResource={PARAMETER_VALUES}
-                    saveEngine={saveEngine(feed)}
-                />
+                <div className="space-y-6">
+                    <LatentShapeOf name={show(feed['source_name'])} />
+                    <IrProcessPanel
+                        feed={feed}
+                        running={running === true}
+                        mayWrite={mayWrite}
+                        saved={parts[0] ?? NO_ROWS}
+                        entries={parts[1] ?? NO_ROWS}
+                        valuesResource={PARAMETER_VALUES}
+                        saveEngine={saveEngine(feed)}
+                    />
+                </div>
             ),
         },
         {

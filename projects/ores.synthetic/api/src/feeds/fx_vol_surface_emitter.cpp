@@ -18,6 +18,7 @@
  *
  */
 #include "ores.synthetic.api/feeds/fx_vol_surface_emitter.hpp"
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <stdexcept>
@@ -43,6 +44,39 @@ constexpr double identity_tolerance = 1e-12;
 std::string fx_vol_point_label(double delta, bool butterfly) {
     return std::format(
         "{}{}", static_cast<int>(std::lround(delta * 100.0)), butterfly ? "BF" : "RR");
+}
+
+std::vector<latent_value> fx_vol_smile_values(std::span<const std::string> expiry_ids,
+                                              std::span<const double> deltas,
+                                              std::span<const double> clean) {
+    const std::size_t per_expiry = 1 + 2 * deltas.size();
+    std::vector<std::size_t> by_delta(deltas.size());
+    for (std::size_t k = 0; k < by_delta.size(); ++k)
+        by_delta[k] = k;
+    std::ranges::sort(by_delta, [&](std::size_t a, std::size_t b) { return deltas[a] < deltas[b]; });
+
+    std::vector<latent_value> out;
+    out.reserve(expiry_ids.size() * per_expiry);
+    for (std::size_t i = 0; i < expiry_ids.size(); ++i) {
+        const std::size_t base = i * per_expiry;
+        if (base + per_expiry > clean.size())
+            break;
+        const double atm = clean[base];
+        const auto wing = [&](std::size_t k, bool call) {
+            const double rr = clean[base + 1 + 2 * k];
+            const double bf = clean[base + 2 + 2 * k];
+            const auto percent = static_cast<int>(std::lround(deltas[k] * 100.0));
+            return latent_value{
+                .label = std::format("{} {}{}", expiry_ids[i], percent, call ? "C" : "P"),
+                .value = atm + bf + (call ? 0.5 : -0.5) * rr};
+        };
+        for (const auto k : by_delta)
+            out.push_back(wing(k, false));
+        out.push_back({.label = expiry_ids[i] + " " + std::string(fx_vol_atm_label), .value = atm});
+        for (auto k = by_delta.rbegin(); k != by_delta.rend(); ++k)
+            out.push_back(wing(*k, true));
+    }
+    return out;
 }
 
 std::expected<fx_vol_surface_emitter, std::string> fx_vol_surface_emitter::make(

@@ -68,6 +68,16 @@ export interface CurveFamilyEdge {
 }
 
 /**
+ * @brief One member of a family build: solved, deferred or failed, and why.
+ */
+export interface CurveFamilyBuildOutcome {
+    config_id: string;
+    name: string;
+    state: string;
+    reason: string;
+}
+
+/**
  * @brief The curve families one party holds in one currency.
  *
  * The party is the caller's own when the request names none. A currency left
@@ -92,8 +102,30 @@ export interface GetCurrencyCurveFamiliesResponse {
     message: string;
 }
 
+/**
+ * @brief Builds every blueprint one party holds in one currency, now.
+ *
+ * The build solves the members in the plan's order and stores each solved
+ * member as a candidate. It publishes nothing: a candidate waits for the
+ * decision that publishes it.
+ */
+export interface BuildCurveFamilyRequest {
+    currency_code: string;
+    party_id: string;
+}
+
+/**
+ * @brief What each member's build came to, in the plan's order.
+ */
+export interface BuildCurveFamilyResponse {
+    outcomes: CurveFamilyBuildOutcome[];
+    success: boolean;
+    message: string;
+}
+
 export const subjects = {
     get_currency_curve_families_request: 'marketdata.v1.ops.get_currency_curve_families',
+    build_curve_family_request: 'marketdata.v1.ops.build_curve_family',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -102,4 +134,5 @@ export const subjects = {
  */
 export const requiresSession = {
     get_currency_curve_families_request: true,
+    build_curve_family_request: true,
 } as const;

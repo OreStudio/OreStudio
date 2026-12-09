@@ -7094,6 +7094,23 @@ export const en: SourceCatalogue = {
             member: {
                 never: 'Never',
             },
+            build: {
+                title: 'Build',
+                lead: 'Builds every member of this currency now and stores each as a candidate. Nothing is published.',
+                start: 'Build now',
+                running: 'Building…',
+                state: {
+                    solved: 'Built',
+                    deferred: 'Deferred',
+                    failed: 'Failed',
+                },
+            },
+            remove: {
+                action: 'Remove',
+                title: 'Remove {name}',
+                lead: 'The blueprint is retired and the member is no longer built. The store refuses while another member discounts off it.',
+                confirm: 'Remove member',
+            },
             state: {
                 published: 'Published',
                 candidate: 'Built, not published',
@@ -10736,6 +10753,8 @@ export const en: SourceCatalogue = {
         sensitivityTemplatesDelete: 'remove the sensitivity templates',
         curvePublishesRead: 'Read the published curves',
         fxForwardPublishesRead: 'Read the published FX forwards',
+        curveBootstrapCompute: 'Build curve candidates',
+        curveBlueprintsDelete: 'Remove curve blueprints',
         fxVolSurfacePublishesRead: 'Read the published FX volatility surfaces',
         irVolSurfacePublishesRead: 'Read the published interest rate volatility surfaces',
         marketReadinessRead:

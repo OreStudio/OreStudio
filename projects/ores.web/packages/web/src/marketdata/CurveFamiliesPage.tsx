@@ -18,14 +18,22 @@
  *
  */
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { api, type CurrencyCurveFamilies, type CurveFamilyMember } from '../api/client.js';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useHolds } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
+import {
+    api,
+    type CurrencyCurveFamilies,
+    type CurveFamilyBuild,
+    type CurveFamilyMember,
+} from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
+import { ReasonFields, useReason } from '../refdata/shared.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
-import { Notice, Tag } from '../ui/Primitives.js';
+import { Button, Dialog, Notice, Tag } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
 import { familyGrid, memberStateOf, membersOf, type MemberState } from './curveFamilies.js';
 
@@ -143,6 +151,8 @@ function Family({
     readonly anchorId: string;
 }): ReactNode {
     const { t, language } = useTranslation();
+    const mayRemove = useHolds()(PERMISSION.curveBlueprintsDelete);
+    const [removing, setRemoving] = useState<CurveFamilyMember | undefined>(undefined);
     const members = membersOf(answer.members, anchorId);
     const sets = useQueries({
         queries: members.map((member) => ({
@@ -209,6 +219,22 @@ function Family({
                             </td>
                         ))}
                     </tr>
+                    {mayRemove && (
+                        <tr>
+                            <th />
+                            {members.map((m) => (
+                                <td key={m.config_id} className="px-3">
+                                    <button
+                                        type="button"
+                                        className="text-xs text-accent hover:underline"
+                                        onClick={() => setRemoving(m)}
+                                    >
+                                        {t('marketdata.curveFamilies.remove.action')}
+                                    </button>
+                                </td>
+                            ))}
+                        </tr>
+                    )}
                     {grid.pillars.map((pillar, row) => (
                         <tr key={pillar}>
                             <th className="text-left font-mono text-xs">{pillar}</th>
@@ -224,7 +250,123 @@ function Family({
                     ))}
                 </tbody>
             </table>
+            {removing !== undefined && (
+                <RemoveMemberDialog
+                    member={removing}
+                    currency={answer.currency_code}
+                    onClose={() => setRemoving(undefined)}
+                />
+            )}
         </section>
+    );
+}
+
+/** Builds the currency's members now and says how each ended; nothing is published. */
+function BuildBand({ currency }: { readonly currency: string }): ReactNode {
+    const { t } = useTranslation();
+    const queries = useQueryClient();
+    const mayBuild = useHolds()(PERMISSION.curveBootstrapCompute);
+    const build = useMutation({
+        mutationFn: () => api.buildCurveFamilies(currency),
+        onSuccess: () => void queries.invalidateQueries({ queryKey: ['curve-families', currency] }),
+    });
+    return (
+        <section className="card p-4 space-y-3">
+            <header className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                    <h2 className="text-lg font-medium">
+                        {t('marketdata.curveFamilies.build.title')}
+                    </h2>
+                    <p className="text-xs text-ink-faint">
+                        {t('marketdata.curveFamilies.build.lead')}
+                    </p>
+                </div>
+                <Button disabled={!mayBuild || build.isPending} onClick={() => build.mutate()}>
+                    {build.isPending
+                        ? t('marketdata.curveFamilies.build.running')
+                        : t('marketdata.curveFamilies.build.start')}
+                </Button>
+            </header>
+            {build.error !== null && <Notice tone="error">{build.error.message}</Notice>}
+            {build.data !== undefined && <BuildOutcomes build={build.data} />}
+        </section>
+    );
+}
+
+function BuildOutcomes({ build }: { readonly build: CurveFamilyBuild }): ReactNode {
+    const { t } = useTranslation();
+    const tone = (state: string): 'up' | 'warn' | 'down' =>
+        state === 'solved' ? 'up' : state === 'deferred' ? 'warn' : 'down';
+    return (
+        <ul className="space-y-1 text-sm">
+            {build.outcomes.map((outcome) => (
+                <li key={outcome.config_id} className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-mono text-xs">{outcome.name}</span>
+                    <Tag tone={tone(outcome.state)}>
+                        {t(`marketdata.curveFamilies.build.state.${outcome.state}`)}
+                    </Tag>
+                    {outcome.reason !== '' && (
+                        <span className="text-xs text-ink-faint">{outcome.reason}</span>
+                    )}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** The question a removal asks: which member goes, and why. */
+function RemoveMemberDialog({
+    member,
+    currency,
+    onClose,
+}: {
+    readonly member: CurveFamilyMember;
+    readonly currency: string;
+    readonly onClose: () => void;
+}): ReactNode {
+    const { t } = useTranslation();
+    const queries = useQueryClient();
+    const reason = useReason('delete');
+    const [commentary, setCommentary] = useState('');
+    const missing = reason.needsCommentary && commentary.trim() === '';
+    const remove = useMutation({
+        mutationFn: () =>
+            api.removeCurveFamilyMember(member.config_id, {
+                reason_code: reason.code,
+                commentary: commentary.trim(),
+            }),
+        onSuccess: () => {
+            void queries.invalidateQueries({ queryKey: ['curve-families', currency] });
+            onClose();
+        },
+    });
+    return (
+        <Dialog
+            title={t('marketdata.curveFamilies.remove.title', { name: member.name })}
+            name="remove-curve-family-member"
+            onClose={onClose}
+            footer={
+                <>
+                    <Button onClick={onClose}>{t('refdata.records.cancel')}</Button>
+                    <Button
+                        variant="danger"
+                        disabled={reason.code === '' || missing || remove.isPending}
+                        onClick={() => remove.mutate()}
+                    >
+                        {t('marketdata.curveFamilies.remove.confirm')}
+                    </Button>
+                </>
+            }
+        >
+            <p className="text-sm">{t('marketdata.curveFamilies.remove.lead')}</p>
+            <ReasonFields
+                reason={reason}
+                commentary={commentary}
+                onCommentary={setCommentary}
+                missing={missing}
+            />
+            {remove.error !== null && <Notice tone="error">{remove.error.message}</Notice>}
+        </Dialog>
     );
 }
 
@@ -294,6 +436,7 @@ export function CurveFamiliesPage(): ReactNode {
                         onSelect={(family) => choose({ family })}
                     />
                     <Relations answer={data} />
+                    <BuildBand currency={currency} />
                     {anchorId !== '' && <Family answer={data} anchorId={anchorId} />}
                 </>
             )}

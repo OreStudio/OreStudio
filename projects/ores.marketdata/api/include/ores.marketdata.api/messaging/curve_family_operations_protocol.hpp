@@ -93,6 +93,19 @@ struct curve_family_edge {
 };
 
 /**
+ * @brief One member of a family build: solved, deferred or failed, and why.
+ */
+struct curve_family_build_outcome {
+    std::string config_id;
+    std::string name;
+    std::string state;
+    std::string reason;
+
+    friend bool operator==(const curve_family_build_outcome&,
+                           const curve_family_build_outcome&) = default;
+};
+
+/**
  * @brief The curve families one party holds in one currency.
  *
  * The party is the caller's own when the request names none. A currency left
@@ -131,6 +144,42 @@ struct get_currency_curve_families_response {
 
     friend bool operator==(const get_currency_curve_families_response&,
                            const get_currency_curve_families_response&) = default;
+};
+
+/**
+ * @brief Builds every blueprint one party holds in one currency, now.
+ *
+ * The build solves the members in the plan's order and stores each solved
+ * member as a candidate. It publishes nothing: a candidate waits for the
+ * decision that publishes it.
+ */
+struct build_curve_family_request {
+    using response_type = struct build_curve_family_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.build_curve_family";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string currency_code;
+    std::string party_id;
+
+    friend bool operator==(const build_curve_family_request&,
+                           const build_curve_family_request&) = default;
+};
+
+/**
+ * @brief What each member's build came to, in the plan's order.
+ */
+struct build_curve_family_response {
+    std::vector<curve_family_build_outcome> outcomes;
+    bool success = false;
+    std::string message;
+
+    friend bool operator==(const build_curve_family_response&,
+                           const build_curve_family_response&) = default;
 };
 
 /**
@@ -194,6 +243,23 @@ struct get_currency_curve_families_response {
 }
 
 /**
+ * @brief The members of curve_family_build_outcome, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<curve_family_build_outcome>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"config_id", &curve_family_build_outcome::config_id},
+        ::ores::utility::codec::field{"name", &curve_family_build_outcome::name},
+        ::ores::utility::codec::field{"state", &curve_family_build_outcome::state},
+        ::ores::utility::codec::field{"reason", &curve_family_build_outcome::reason},
+    };
+}
+
+/**
  * @brief The members of get_currency_curve_families_request, named as the wire names them and in
  * the order the type declares them.
  *
@@ -231,6 +297,37 @@ struct get_currency_curve_families_response {
     };
 }
 
+/**
+ * @brief The members of build_curve_family_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<build_curve_family_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"currency_code", &build_curve_family_request::currency_code},
+        ::ores::utility::codec::field{"party_id", &build_curve_family_request::party_id},
+    };
+}
+
+/**
+ * @brief The members of build_curve_family_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<build_curve_family_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"outcomes", &build_curve_family_response::outcomes},
+        ::ores::utility::codec::field{"success", &build_curve_family_response::success},
+        ::ores::utility::codec::field{"message", &build_curve_family_response::message},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -265,6 +362,18 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::curve
 };
 template <>
 struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::curve_family_build_outcome> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::curve_family_build_outcome& v);
+    static ores::marketdata::messaging::curve_family_build_outcome read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::curve_family_build_outcome& v);
+    static ores::marketdata::messaging::curve_family_build_outcome
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
     wire_traits<ores::marketdata::messaging::get_currency_curve_families_request> {
     static constexpr bool is_generated = true;
 
@@ -289,6 +398,32 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::get_currency_curve_families_response& v);
     static ores::marketdata::messaging::get_currency_curve_families_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::build_curve_family_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::build_curve_family_request& v);
+    static ores::marketdata::messaging::build_curve_family_request read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::build_curve_family_request& v);
+    static ores::marketdata::messaging::build_curve_family_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::build_curve_family_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::build_curve_family_response& v);
+    static ores::marketdata::messaging::build_curve_family_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::build_curve_family_response& v);
+    static ores::marketdata::messaging::build_curve_family_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

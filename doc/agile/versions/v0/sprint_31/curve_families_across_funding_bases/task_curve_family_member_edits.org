@@ -2,7 +2,7 @@
 :ID: DE87FC41-307F-4723-B27E-D57C0B636B9D
 :END:
 #+title: Task: Add and remove a family member from the builder
-#+description: From the curve families screen, the operator adds a projection member to a family, removes one, and starts a build. The service checks a new member before it saves it, refuses to remove a member another blueprint reads, and a deferred member says which input kept it out.
+#+description: From the curve families screen, the operator removes a member and builds a currency now. The store refuses to remove a blueprint another reads, and each built member says how its build ended.
 #+type: task
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
@@ -26,24 +26,25 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
-- From a family on the curve families screen, the operator adds a projection member and the service checks it before it saves it: its anchor exists, its basis matches, and its tenor is new in the family.
-- The operator removes a member, and the service refuses when another blueprint reads it.
-- The operator starts a build of the family, and a deferred member says which input kept it out.
+- Moved to [[id:5220E977-5137-4086-8AC5-4963D624A695][Add a projection member to a family by workflow]]: the operator adds a projection member, and a check says whether it would build before anything is saved. Adding writes rows of two owners, so the user chose a workflow for it.
+- The operator removes a member, and the store refuses when another blueprint discounts off it, naming that blueprint.
+- The operator starts a build of the currency, nothing is published, and a deferred or failed member says which input kept it out.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *The guard lives in the store.* A =before update of valid_to= trigger on the blueprint table refuses to close the live row of a blueprint that a live blueprint discounts off, and names it. The delete rule rewrites a delete into that update, so every writer meets the guard. The insert trigger closes the old version one trigger level deeper, so a new version passes; the tenant purger deletes with the rules disabled, so it is not refused. Codegen has no delete-guard section and its generator is a prebuilt binary, so the trigger is a hand-written file, as the session settings trigger is.
+2. *The screen says why.* The generated refdata handler reports any store refusal as an internal failure with the raw database text. The BFF therefore checks first and answers 409 with the member's name; the trigger stays the safety net for a race.
+3. *The build is the batch build.* =marketdata.v1.ops.build_curve_family= runs =curve_batch_service::build= over the party's blueprints in the currency and stores every outcome as a candidate in one transaction, under =marketdata::curve_bootstrap:compute=. It raises nothing, so nothing is published.
+4. *The add is its own task.* A member needs an output series (marketdata) and a blueprint with pillars (refdata). The republish path refuses a missing output series rather than minting one. The user chose a workflow plan, with each owner writing its own rows.
 
 * Measurements
 
@@ -57,7 +58,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Retire guard pgTAP | 6/6 pass; test 2 fails with the trigger dropped | =run_tests.sh refdata_ir_curve_bootstrap_config_retire_guard_test.sql= | a85bea59f3 + working tree |
+| Family builder and reader cases | 9 cases, 51 assertions pass | =ores.marketdata.service.tests "[curve_family_builder],[curve_family_reader]"= | a85bea59f3 + working tree |
+| Marketdata service suite | 567 cases, 3156 assertions pass | =ores.marketdata.service.tests "~[feed_ingest_loop]"= | a85bea59f3 + working tree |
+| BFF curves tests | 53 pass | =npx vitest run src/curves.test.ts= | a85bea59f3 + working tree |
+| Acme USD live build | 5 members built, 0 deferred, 0 failed | headless browser, Build now on =/market-data/curve-families?currency=USD= | a85bea59f3 + working tree |
+| Acme live removals | USD-SOFR-FOMC refused with 409 naming USD-LIBOR-1M; USD-LIBOR-1M-UNSECURED retired | headless browser, Remove on the family grid | a85bea59f3 + working tree |
 
 * Notes
 
@@ -85,3 +91,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The curve families screen now removes a member and builds a currency.
+
+The store refuses to retire a curve blueprint while a live blueprint discounts off it, and names that blueprint. A hand-written =before update of valid_to= trigger enforces it for every writer, with a pgTAP test that fails without it. The BFF checks the same rule first, so the person reads a 409 that names the member rather than the raw database text the generated refdata handler would pass on.
+
+=marketdata.v1.ops.build_curve_family= builds the party's blueprints in one currency with the batch build and stores each outcome as a candidate, publishing nothing. The screen lists how each member ended, with the reason for a deferred or failed one.
+
+Acceptance bullets two and three are met. The first, adding a member, needs rows of two owners and moved to [[id:5220E977-5137-4086-8AC5-4963D624A695][Add a projection member to a family by workflow]], as the user chose.
+

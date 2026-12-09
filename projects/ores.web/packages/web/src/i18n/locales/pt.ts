@@ -7133,6 +7133,23 @@ const pt: SourceCatalogue = {
             member: {
                 never: 'Nunca',
             },
+            build: {
+                title: 'Construção',
+                lead: 'Constrói agora cada membro desta moeda e guarda cada um como candidato. Nada é publicado.',
+                start: 'Construir agora',
+                running: 'A construir…',
+                state: {
+                    solved: 'Construída',
+                    deferred: 'Adiada',
+                    failed: 'Falhou',
+                },
+            },
+            remove: {
+                action: 'Remover',
+                title: 'Remover {name}',
+                lead: 'A planta é retirada e o membro deixa de ser construído. A base recusa enquanto outro membro descontar sobre ele.',
+                confirm: 'Remover membro',
+            },
             state: {
                 published: 'Publicada',
                 candidate: 'Construída, não publicada',
@@ -10803,6 +10820,8 @@ const pt: SourceCatalogue = {
         sensitivityTemplatesDelete: 'remover os modelos de sensibilidade',
         curvePublishesRead: 'Ler as curvas publicadas',
         fxForwardPublishesRead: 'Ler os câmbios a prazo publicados',
+        curveBootstrapCompute: 'Construir curvas candidatas',
+        curveBlueprintsDelete: 'Remover plantas de curva',
         fxVolSurfacePublishesRead: 'Ler as superfícies de volatilidade de câmbio publicadas',
         irVolSurfacePublishesRead: 'Ler as superfícies de volatilidade de taxas publicadas',
         marketReadinessRead:

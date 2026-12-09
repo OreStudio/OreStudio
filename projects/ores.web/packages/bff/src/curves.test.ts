@@ -731,6 +731,95 @@ describe('the published curve routes', () => {
         expect(calls).toHaveLength(0);
     });
 
+    it('builds a currency and returns how each member ended', async () => {
+        const outcomes = [
+            { config_id: 'a', name: 'USD-SOFR', state: 'solved', reason: '' },
+            {
+                config_id: 'b',
+                name: 'USD-LIBOR-3M',
+                state: 'failed',
+                reason: "no quote for pillar '2Y'",
+            },
+        ];
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.build_curve_family': { success: true, message: '', outcomes },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/build', {
+            currency_code: 'USD',
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ outcomes });
+        expect(calls[0]?.body).toEqual({ currency_code: 'USD', party_id: '' });
+    });
+
+    it('refuses a build that names no currency', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/build', {});
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
+    it("retires a member's blueprint with the person's reason", async () => {
+        const id = '11111111-2222-4333-8444-555555555555';
+        const { server, sessionId, calls } = buildTestServer({
+            'refdata.v1.ir_curve_bootstrap_configs.list': {
+                result: { outcome: 'ok', message: '' },
+                bootstrap_configs: [
+                    { id, name: 'USD-LIBOR-3M', discount_curve_config_id: 'anchor' },
+                ],
+            },
+            'refdata.v1.ir_curve_bootstrap_configs.delete': {
+                result: { outcome: 'ok', message: '' },
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'POST',
+            '/api/curves/families/remove-member',
+            {
+                config_id: id,
+                intent: { reason_code: 'common.other', commentary: 'no longer traded' },
+            },
+        );
+        expect(response.statusCode).toBe(200);
+        expect(calls.at(-1)?.body).toEqual({
+            removal: { key: { id }, precondition: { kind: 'any', version: null } },
+            intent: { reason_code: 'common.other', commentary: 'no longer traded' },
+        });
+    });
+
+    it('refuses to retire a blueprint a member discounts off, naming the member', async () => {
+        const anchor = '11111111-2222-4333-8444-555555555555';
+        const { server, sessionId, calls } = buildTestServer({
+            'refdata.v1.ir_curve_bootstrap_configs.list': {
+                result: { outcome: 'ok', message: '' },
+                bootstrap_configs: [
+                    { id: anchor, name: 'USD-SOFR', discount_curve_config_id: null },
+                    { id: 'm2', name: 'USD-LIBOR-6M', discount_curve_config_id: anchor },
+                    { id: 'm1', name: 'USD-LIBOR-3M', discount_curve_config_id: anchor },
+                ],
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'POST',
+            '/api/curves/families/remove-member',
+            {
+                config_id: anchor,
+                intent: { reason_code: 'common.other', commentary: '' },
+            },
+        );
+        expect(response.statusCode).toBe(409);
+        expect(response.json().message).toBe(
+            'Cannot remove the curve blueprint USD-SOFR: USD-LIBOR-3M discounts off it. Remove the members that read it first.',
+        );
+        expect(
+            calls.some((call) => call.subject === 'refdata.v1.ir_curve_bootstrap_configs.delete'),
+        ).toBe(false);
+    });
+
     it("reads the party's published forward set and returns it without the outcome fields", async () => {
         const { server, sessionId, calls } = buildTestServer({
             'marketdata.v1.ops.get_published_fx_forward': {

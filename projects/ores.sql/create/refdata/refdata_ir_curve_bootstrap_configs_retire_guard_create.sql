@@ -57,9 +57,6 @@ begin
 end;
 $$ language plpgsql security definer set search_path = public, pg_temp;
 
-drop trigger if exists ores_refdata_ir_curve_bootstrap_configs_retire_guard_trg
-    on ores_refdata_ir_curve_bootstrap_configs_tbl;
-
-create trigger ores_refdata_ir_curve_bootstrap_configs_retire_guard_trg
+create or replace trigger ores_refdata_ir_curve_bootstrap_configs_retire_guard_trg
 before update of valid_to on ores_refdata_ir_curve_bootstrap_configs_tbl
 for each row execute function ores_refdata_ir_curve_bootstrap_configs_retire_guard_fn();

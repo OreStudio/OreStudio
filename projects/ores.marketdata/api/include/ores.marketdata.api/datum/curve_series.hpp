@@ -47,8 +47,8 @@ curve_series_uri(std::string_view currency,
                  std::string_view curve_id,
                  std::optional<std::string_view> day_counter = std::nullopt);
 
-/// The currency of a discount or a zero curve series, or none when @p uri is
-/// not the address of one.
+/// The currency of a discount or a zero curve series quoted as a rate, or none
+/// when @p uri is not the address of one; a zero spread is not a curve series.
 ORES_MARKETDATA_API_EXPORT std::optional<std::string> curve_series_currency(std::string_view uri);
 
 }

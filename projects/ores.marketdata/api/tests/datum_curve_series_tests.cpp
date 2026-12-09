@@ -56,5 +56,8 @@ TEST_CASE("a_curve_series_currency_is_read_only_from_a_curve_series_address", cu
     CHECK_FALSE(curve_series_currency(
         "oresmd://ir/"
         "EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-ESTR&role=FUNDING"));
+    CHECK_FALSE(
+        curve_series_currency("oresmd://ir/EUR?type=series&instrument=zero"
+                              "&quote=yield_spread&curve_id=BANK_EUR_LEND&day_counter=A365"));
     CHECK_FALSE(curve_series_currency("not an address"));
 }

@@ -619,8 +619,13 @@ ore_projection_of(nats_client& owners, const std::string& report_definition_id) 
                     ores::marketdata::datum::instrument_type::zero,
                     it->second,
                     *y.day_counter);
-                if (uri)
-                    curve_uri_of_curve_name["Yield/" + y.currency + "/" + it->second] = *uri;
+                if (!uri) {
+                    ORES_LOG_SEV(run_configuration_operations_lg(), ores::logging::warn)
+                        << "The curve configuration's curve " << y.currency << "/" << it->second
+                        << " has no curve series address, so no series feeds it: " << uri.error();
+                    continue;
+                }
+                curve_uri_of_curve_name["Yield/" + y.currency + "/" + it->second] = *uri;
             }
         } else if (code == "todays_market") {
             market = run_configuration_operations_call(

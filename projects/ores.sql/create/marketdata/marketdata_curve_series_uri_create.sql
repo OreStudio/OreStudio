@@ -42,6 +42,8 @@ create or replace function ores_marketdata_curve_series_uri_fn(
 )
 returns text
 language plpgsql immutable as $$
+declare
+    v_uri text;
 begin
     if coalesce(p_currency, '') = '' or coalesce(p_curve_id, '') = '' then
         raise exception 'A curve series address needs a currency and a curve id, not % and %.',
@@ -49,12 +51,21 @@ begin
             using errcode = '22023';
     end if;
     if p_instrument = 'discount' and p_day_counter is null then
-        return format('oresmd://ir/%s?type=series&instrument=discount&quote=rate&curve_id=%s',
-                      p_currency, p_curve_id);
+        v_uri := format('oresmd://ir/%s?type=series&instrument=discount&quote=rate&curve_id=%s',
+                        p_currency, p_curve_id);
     elsif p_instrument = 'zero' and coalesce(p_day_counter, '') <> '' then
-        return format(
+        v_uri := format(
             'oresmd://ir/%s?type=series&instrument=zero&quote=rate&curve_id=%s&day_counter=%s',
             p_currency, p_curve_id, p_day_counter);
+    end if;
+    -- A value holding a delimiter of the address would write one the
+    -- recogniser refuses, so the builder refuses it here instead.
+    if v_uri is not null then
+        if not ores_marketdata_is_curve_series_uri_fn(v_uri) then
+            raise exception 'A curve series address holds an ISO currency and values without &, not %.', v_uri
+                using errcode = '22023';
+        end if;
+        return v_uri;
     end if;
     raise exception 'A curve series is a discount curve without a day counter or a zero curve with one, not % with %.',
         coalesce(p_instrument, 'none'), coalesce(p_day_counter, 'no day counter')

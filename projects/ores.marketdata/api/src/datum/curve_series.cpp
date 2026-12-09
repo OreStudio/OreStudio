@@ -50,6 +50,8 @@ curve_series_uri(std::string_view currency,
                 text = curve_id;
                 break;
             case field::day_counter:
+                if (!day_counter)
+                    return std::unexpected(std::string("the curve's row needs a day counter"));
                 text = *day_counter;
                 break;
             default:
@@ -69,7 +71,7 @@ curve_series_uri(std::string_view currency,
 
 std::optional<std::string> curve_series_currency(std::string_view uri) {
     const auto datum = oresmd_uri_codec::read(uri);
-    if (!datum || !datum->is_series() ||
+    if (!datum || !datum->is_series() || datum->quote() != quote_type::rate ||
         (datum->type() != instrument_type::discount && datum->type() != instrument_type::zero))
         return std::nullopt;
     for (const auto& fv : datum->fields())

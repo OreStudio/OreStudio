@@ -29,7 +29,7 @@
 
 begin;
 
-select plan(8);
+select plan(9);
 
 select is(
     ores_marketdata_curve_series_uri_fn('EUR', 'discount', 'EUR-ESTR'),
@@ -61,6 +61,12 @@ select throws_ok(
     'an instrument that is not a curve is refused'
 );
 
+select throws_ok(
+    $$ select ores_marketdata_curve_series_uri_fn('USD', 'discount', 'USD&SOFR') $$,
+    '22023', null,
+    'a curve id holding a delimiter of the address is refused'
+);
+
 select ok(
     ores_marketdata_is_curve_series_uri_fn(
         ores_marketdata_curve_series_uri_fn('GBP', 'zero', 'GBP-SONIA', 'A365'))
@@ -74,15 +80,17 @@ select ok(
         'oresmd://ir/EUR?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D')
     and not ores_marketdata_is_curve_series_uri_fn(
         'oresmd://ir/EUR?type=series&instrument=discount&quote=rate&curve_id=EUR-ESTR&role=FUNDING')
+    and not ores_marketdata_is_curve_series_uri_fn(
+        'oresmd://ir/EUR?type=series&instrument=zero&quote=yield_spread&curve_id=BANK_EUR_LEND&day_counter=A365')
     and not ores_marketdata_is_curve_series_uri_fn(null),
-    'the test refuses a swap series, an address with a field of use, and nothing'
+    'the test refuses a swap series, an address with a field of use, a zero spread, and nothing'
 );
 
 select is(
     (select count(*)::int
      from ores_marketdata_market_series_tbl s
      where s.valid_to = ores_utility_infinity_timestamp_fn()
-       and s.oresmd_uri ~ '^oresmd://ir/[^?]*[?]type=series&instrument=(discount|zero)&'
+       and s.oresmd_uri ~ '^oresmd://ir/[^?]*[?]type=series&instrument=(discount|zero)&quote=rate&'
        and not ores_marketdata_is_curve_series_uri_fn(s.oresmd_uri)),
     0,
     'every stored curve series is an address the builder writes'

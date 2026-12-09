@@ -358,6 +358,10 @@ via its "Verifies task" field.
 | 1 | A deployment needs its database recreated; say so in the PR | PR body | fixed | stated in a PR comment, since the body is generated |
 | 2 | The new ceiling prose has long lines | wide_types.org | fixed | rewrapped |
 | 3 | Run the full ctest before merge | — | declined | no check runs on a PR here; the story runs the narrow gates, and no component outside ores.marketdata reads the removed fields |
+| 4 | PR #5584: the SQL and C++ recognisers differ in strictness | curve_series.cpp | fixed | a stored zero spread showed it: the C++ reader now requires a rate quote, as the SQL one does and both builders write; a trade's reference curve can no longer name a zero spread, which is not a curve |
+| 5 | PR #5584: the SQL builder does not escape a delimiter in a value | curve_series_uri_create.sql | fixed | the builder refuses an address its recogniser refuses, with a test |
+| 6 | PR #5584: a curve the run configuration cannot name is skipped silently | run_configuration_operations.cpp | fixed | logged as a warning with the reason |
+| 7 | PR #5584: the day counter is dereferenced without a local check | curve_series.cpp | fixed | checked in its case |
 
 * Result
 

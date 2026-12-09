@@ -36,9 +36,11 @@ import { latentCubeOf, latentFormat } from './latentShape.js';
 /**
  * A latent object before and after a change of its settings.
  *
- * The history keeps one sample of the object a minute. A comparison draws the
- * last sample kept before the instant chosen, dashed, against the last sample
- * before the next change, or the latest one when no change follows. The
+ * The history keeps one sample of the object a minute, at the minute of its
+ * write, so a sample is placed by the instant it was graded from. A comparison
+ * draws the last sample graded before the instant chosen, dashed, against the
+ * last sample graded before the next change, or the latest one when no change
+ * follows. The
  * instants offered are the changes of the feed's settings, the newest first,
  * and the oldest sample kept, so an object whose settings did not change can
  * still be read against where it was.
@@ -60,7 +62,7 @@ export interface Comparison {
 
 /** The instants a comparison can be made at: the changes, the newest first, then the oldest sample. */
 export function compareInstants(history: LatentHistory): readonly string[] {
-    const oldest = history.samples[0]?.sampledAt;
+    const oldest = history.samples[0]?.observedAt;
     const changes = [...history.settingsChanged].reverse();
     return oldest === undefined || changes.includes(oldest) ? changes : [...changes, oldest];
 }
@@ -78,9 +80,9 @@ export function comparisonAt(history: LatentHistory, at: string): Comparison | u
     let before: LatentHistorySample | undefined;
     let after: LatentHistorySample | undefined;
     for (const sample of history.samples) {
-        const kept = Date.parse(sample.sampledAt);
-        if (kept <= instant) before = sample;
-        if (kept > instant && (next === undefined || kept < next)) after = sample;
+        const graded = Date.parse(sample.observedAt);
+        if (graded <= instant) before = sample;
+        if (graded > instant && (next === undefined || graded < next)) after = sample;
     }
     return before === undefined || after === undefined ? undefined : { before, after };
 }
@@ -148,8 +150,8 @@ export function LatentCompare({ object }: { readonly object: LatentObject }): Re
                 </label>
                 <p className="text-xs text-ink-faint" data-latent-compare={at}>
                     {t(`${FIELD}.drawn`, {
-                        before: time(comparison.before.sampledAt),
-                        after: time(comparison.after.sampledAt),
+                        before: time(comparison.before.observedAt),
+                        after: time(comparison.after.observedAt),
                     })}
                 </p>
                 {after !== undefined && before !== undefined ? (

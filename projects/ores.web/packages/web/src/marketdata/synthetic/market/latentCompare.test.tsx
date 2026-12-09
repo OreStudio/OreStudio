@@ -102,6 +102,21 @@ describe('the comparison of a latent object before and after a change', () => {
         expect(comparison?.after.sampledAt).toBe('2026-12-09T10:04:00Z');
     });
 
+    it('places a sample by the instant it was graded from, not the minute it was kept', () => {
+        const kept = '2026-12-09T10:01:00Z';
+        const history: LatentHistory = {
+            ...HISTORY,
+            samples: [
+                sample('2026-12-09T10:00:00Z', 0.1),
+                { ...sample(kept, 0.2), observedAt: '2026-12-09T10:01:40Z' },
+            ],
+            settingsChanged: ['2026-12-09T10:01:30Z'],
+        };
+        const comparison = comparisonAt(history, '2026-12-09T10:01:30Z');
+        expect(comparison?.before.sampledAt).toBe('2026-12-09T10:00:00Z');
+        expect(comparison?.after.sampledAt).toBe(kept);
+    });
+
     it('draws nothing when no sample was kept before the instant', () => {
         expect(comparisonAt(HISTORY, '2026-12-09T09:00:00Z')).toBeUndefined();
     });

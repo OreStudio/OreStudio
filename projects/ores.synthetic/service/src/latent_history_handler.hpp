@@ -32,6 +32,9 @@
 #include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <utility>
@@ -87,13 +90,52 @@ settings_changes(std::vector<std::chrono::system_clock::time_point> instants) {
     return out;
 }
 
+/// A sample the history kept: the minute it was kept, as the store states it, and the instant
+/// it was graded from.
+struct latent_history_kept {
+    std::string sampled_at;
+    std::chrono::system_clock::time_point observed_at;
+};
+
+/**
+ * @brief The samples a comparison draws, by the minute each was kept, the oldest first.
+ *
+ * A comparison at a change draws the last sample graded at or before it against the last one
+ * graded before the next change, or the latest; a comparison at the oldest sample draws it
+ * against the last one before the first change. So the samples it needs are the oldest, the
+ * latest, and the last one graded at or before each change, whatever the length of the history.
+ */
+[[nodiscard]] inline std::vector<std::string>
+latent_history_picks(const std::vector<latent_history_kept>& kept,
+                     const std::vector<std::chrono::system_clock::time_point>& changes) {
+    if (kept.empty())
+        return {};
+    std::vector<std::size_t> picked{0, kept.size() - 1};
+    for (const auto change : changes) {
+        const auto after = std::ranges::find_if(
+            kept, [change](const latent_history_kept& k) { return k.observed_at > change; });
+        if (after != kept.begin())
+            picked.push_back(static_cast<std::size_t>(std::distance(kept.begin(), after)) - 1);
+    }
+    std::ranges::sort(picked);
+    const auto [first, last] = std::ranges::unique(picked);
+    picked.erase(first, last);
+    std::vector<std::string> out;
+    out.reserve(picked.size());
+    for (const auto i : picked)
+        out.push_back(kept[i].sampled_at);
+    return out;
+}
+
 /**
  * @brief Answers the history of one latent object, and when the settings of its feed changed.
  *
  * The history is the short one the recorder keeps, one sample a minute for two days at most. A
  * setting changed when a version of the feed's settings began, so the instants are the starts
- * of the versions of the rows the object's source name keys, and of a surface's expiries. Like
- * the latent market, the history depends on no party, and only the system tenant reads it.
+ * of the versions of the rows the object's source name keys, and of a surface's expiries. The
+ * answer holds only the samples a comparison draws, so its size follows the number of changes,
+ * not the length of the history. Like the latent market, the history depends on no party, and
+ * only the system tenant reads it.
  */
 class latent_history_handler {
     [[nodiscard]] static auto& lg() {
@@ -140,9 +182,8 @@ public:
         const auto hours = std::to_string(std::clamp<std::uint32_t>(req->hours, 1, 48));
         get_latent_history_response resp;
         try {
-            resp.samples = latent_history_samples(
-                ores::database::query_builder::execute_parameterized_multi_column_query(
-                    *ctx, samples_sql, {req->object, hours}, lg(), "Reading a latent history"));
+            using ores::database::query_builder::execute_parameterized_multi_column_query;
+            using ores::platform::time::datetime;
             std::vector<std::chrono::system_clock::time_point> instants;
             for (const auto& at : ores::database::query_builder::execute_parameterized_string_query(
                      *ctx,
@@ -150,8 +191,27 @@ public:
                      {req->object, hours},
                      lg(),
                      "Reading when the settings of a latent object changed"))
-                instants.push_back(ores::platform::time::datetime::from_iso8601_utc(at));
+                instants.push_back(datetime::from_iso8601_utc(at));
             resp.settings_changed = settings_changes(std::move(instants));
+
+            std::vector<latent_history_kept> kept;
+            for (const auto& row : execute_parameterized_multi_column_query(
+                     *ctx, kept_sql, {req->object, hours}, lg(), "Reading a latent history"))
+                if (row.size() == 2 && row[0] && row[1])
+                    kept.push_back({*row[0], datetime::from_iso8601_utc(*row[1])});
+            const auto picks = latent_history_picks(kept, resp.settings_changed);
+            if (!picks.empty()) {
+                std::string minutes = "{";
+                for (const auto& at : picks)
+                    minutes += (minutes.size() > 1 ? "," : "") + at;
+                minutes += '}';
+                resp.samples = latent_history_samples(execute_parameterized_multi_column_query(
+                    *ctx,
+                    samples_sql,
+                    {req->object, minutes},
+                    lg(),
+                    "Reading the samples of a latent comparison"));
+            }
             resp.success = true;
         } catch (const std::exception& e) {
             ORES_LOG_SEV(lg(), ores::logging::warn)
@@ -164,6 +224,13 @@ public:
 private:
     static constexpr const char* iso_of = "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'";
 
+    inline static const std::string kept_sql =
+        std::string("select to_char(sampled_at at time zone 'UTC', ") + iso_of +
+        "), to_char(observed_at at time zone 'UTC', " + iso_of +
+        ") from ores_synthetic_latent_samples_tbl"
+        " where object_name = $1 and sampled_at >= now() - make_interval(hours => $2::int)"
+        " order by sampled_at";
+
     inline static const std::string samples_sql =
         std::string("select to_char(s.sampled_at at time zone 'UTC', ") + iso_of +
         "), to_char(s.observed_at at time zone 'UTC', " + iso_of +
@@ -171,8 +238,7 @@ private:
         " from ores_synthetic_latent_samples_tbl s"
         " left join lateral jsonb_array_elements(s.latent_values) with ordinality as e(item, n)"
         " on true"
-        " where s.object_name = $1"
-        "   and s.sampled_at >= now() - make_interval(hours => $2::int)"
+        " where s.object_name = $1 and s.sampled_at = any($2::timestamptz[])"
         " order by s.sampled_at, e.n";
 
     inline static const std::string changes_sql =

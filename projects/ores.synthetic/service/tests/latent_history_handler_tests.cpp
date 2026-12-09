@@ -25,6 +25,8 @@
 
 namespace {
 
+using ores::synthetic::service::latent_history_kept;
+using ores::synthetic::service::latent_history_picks;
 using ores::synthetic::service::latent_history_rows_t;
 using ores::synthetic::service::latent_history_samples;
 using ores::synthetic::service::settings_changes;
@@ -83,4 +85,26 @@ TEST_CASE("the rows one save writes a moment apart are one change of settings",
     REQUIRE(changes.size() == 2);
     CHECK(changes[0] == saved);
     CHECK(changes[1] == saved + 7min);
+}
+
+TEST_CASE("a comparison reads the oldest, the latest and the last sample before each change",
+          history_handler_tags) {
+    const std::chrono::system_clock::time_point t0{std::chrono::hours{490000}};
+    std::vector<latent_history_kept> kept;
+    for (int i = 0; i < 10; ++i)
+        kept.push_back({"m" + std::to_string(i), t0 + std::chrono::minutes{i} + 40s});
+
+    const auto picks = latent_history_picks(kept, {t0 + 3min + 50s, t0 + 6min + 10s});
+
+    CHECK(picks == std::vector<std::string>{"m0", "m3", "m5", "m9"});
+}
+
+TEST_CASE("a change before every sample and a change twice in one minute pick nothing more",
+          history_handler_tags) {
+    const std::chrono::system_clock::time_point t0{std::chrono::hours{490000}};
+    const std::vector<latent_history_kept> kept{{"m0", t0 + 40s}, {"m1", t0 + 100s}};
+
+    CHECK(latent_history_picks(kept, {t0, t0 + 50s, t0 + 55s}) ==
+          std::vector<std::string>{"m0", "m1"});
+    CHECK(latent_history_picks({}, {t0}).empty());
 }

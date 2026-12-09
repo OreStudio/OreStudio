@@ -459,7 +459,7 @@ and after a change.
 :cpp_type: std::vector<latent_history_sample>
 :END:
 #+begin_src cpp :name comment
-/** @brief The samples of the object over the hours asked for, the oldest first. */
+/** @brief The samples a comparison draws: the oldest, the latest and the last graded at or before each change, the oldest first. */
 #+end_src
 
 *** settings_changed

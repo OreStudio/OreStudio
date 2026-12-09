@@ -223,7 +223,8 @@ struct get_latent_history_response {
     bool success = false;
     /** @brief Why the read was refused; empty otherwise. */
     std::string message;
-    /** @brief The samples of the object over the hours asked for, the oldest first. */
+    /** @brief The samples a comparison draws: the oldest, the latest and the last graded at or
+     * before each change, the oldest first. */
     std::vector<latent_history_sample> samples;
     /** @brief The instants a setting of the object's feed changed over those hours, the oldest
      * first. */

@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch: feature/put-the-probability-measure-on-a-series
+#+branch: feature/state-the-measure-in-the-export
 #+pr: 5443
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
 #+updated: 2026-12-05
-#+environment: bright_faraday
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.

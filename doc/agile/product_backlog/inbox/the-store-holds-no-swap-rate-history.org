@@ -96,7 +96,7 @@ stream:
 - [[id:51A8996C-246F-475F-ACBB-3E2C65976C8B][What the synthetic generators can be calibrated from]] — the investigation that supersedes this capture, with the measurements of what the store holds.
 - [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] — the task that found it, with the measurements, the store model and the by-hand proof.
 - [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] — the story that carries the work.
-- [[file:doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py][=ir_swap_history.py=]] — the generator that produced the history used for the proof.
+- [[file:doc/agile/versions/v0/sprint_31/derive_volatility_from_a_history/evidence/ir_swap_history.py][=ir_swap_history.py=]] — the generator that produced the history used for the proof.
 
 * See also
 

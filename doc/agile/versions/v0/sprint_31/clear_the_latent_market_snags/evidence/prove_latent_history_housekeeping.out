@@ -1,0 +1,11 @@
+BEGIN
+INSERT 0 10
+INSERT 0 5
+before|proof.fresh|5
+before|proof.old|10
+old chunks before|1
+sweep|latent_samples_2d|drop_chunks|public.ores_synthetic_latent_samples_tbl|1|applied
+after|proof.fresh|5
+old chunks after|0
+ledger|latent_samples_2d|drop_chunks|1|applied|
+ROLLBACK

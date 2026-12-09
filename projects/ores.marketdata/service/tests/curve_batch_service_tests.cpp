@@ -18,6 +18,7 @@
  *
  */
 #include "curve_publish_fixture.hpp"
+#include "ores.database/pq/statement.hpp"
 #include "ores.marketdata.core/repository/curve_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.service/app/build_health.hpp"
@@ -39,7 +40,7 @@ constexpr const char* curve_batch_tags = "[curve_batch_service]";
 namespace {
 
 using ores::marketdata::service::app::curve_batch_service;
-using ores::marketdata::service::app::curve_batch_status;
+using ores::marketdata::service::app::prepared_state;
 using ores::marketdata::service::tests::as_of;
 using ores::marketdata::service::tests::curve_fixture;
 
@@ -58,11 +59,11 @@ configs_of(const ores::database::context& ctx, const std::vector<boost::uuids::u
     return out;
 }
 
-const ores::marketdata::service::app::curve_batch_outcome&
+const ores::marketdata::service::app::prepared_curve&
 outcome_of(const ores::marketdata::service::app::curve_batch_result& built,
            const boost::uuids::uuid& config_id) {
     const auto found = std::ranges::find_if(
-        built.outcomes, [&](const auto& outcome) { return outcome.config_id == config_id; });
+        built.outcomes, [&](const auto& outcome) { return outcome.config.id == config_id; });
     if (found == built.outcomes.end())
         throw std::runtime_error("the batch states no outcome for " +
                                  boost::uuids::to_string(config_id));
@@ -86,10 +87,10 @@ TEST_CASE("a_batch_solves_a_funding_curve_and_the_projection_that_reads_it_in_on
     REQUIRE_FALSE(built.refusal.has_value());
     REQUIRE(built.outcomes.size() == 2);
     // The funding curve is solved before the projection that names it.
-    CHECK(built.outcomes[0].config_id == f.config_id);
-    CHECK(built.outcomes[0].status == curve_batch_status::solved);
-    CHECK(built.outcomes[1].config_id == projection_id);
-    CHECK(built.outcomes[1].status == curve_batch_status::solved);
+    CHECK(built.outcomes[0].config.id == f.config_id);
+    CHECK(built.outcomes[0].state == prepared_state::solved);
+    CHECK(built.outcomes[1].config.id == projection_id);
+    CHECK(built.outcomes[1].state == prepared_state::solved);
     CHECK(built.outcomes[1].points.size() == 2);
 
     // The projection states the quotes it read and the set it discounted off.
@@ -111,10 +112,35 @@ TEST_CASE("a_batch_anchors_the_funding_curve_it_solved_at_its_reference_date", c
         *f.party, configs_of(*f.party, {f.config_id, projection_id}), as_of);
 
     REQUIRE_FALSE(built.refusal.has_value());
-    CHECK(outcome_of(built, f.config_id).status == curve_batch_status::solved);
+    CHECK(outcome_of(built, f.config_id).state == prepared_state::solved);
     const auto& projection = outcome_of(built, projection_id);
-    CHECK(projection.status == curve_batch_status::solved);
+    CHECK(projection.state == prepared_state::solved);
     CHECK(projection.points.size() == 2);
+}
+
+TEST_CASE("a_batch_issues_as_many_statements_for_three_curves_as_for_one", curve_batch_tags) {
+    curve_fixture f;
+    const auto projection_id = f.seed_projection_curve();
+    const auto short_projection_id = f.seed_projection_curve_with_a_short_pillar();
+    const auto one = configs_of(*f.party, {f.config_id});
+    const auto three = configs_of(*f.party, {f.config_id, projection_id, short_projection_id});
+
+    const auto statements_of = [&](const auto& configs) {
+        ores::database::pq::statement_tally tally;
+        const auto built = curve_batch_service::build(*f.party, configs, as_of);
+        REQUIRE_FALSE(built.refusal.has_value());
+        for (const auto& outcome : built.outcomes)
+            REQUIRE(outcome.state == prepared_state::solved);
+        return tally.executions();
+    };
+
+    // The invariant is that the count does not grow with the curves, not the count
+    // itself: a read added once for the whole batch moves both sides together.
+    const auto for_one = statements_of(one);
+    const auto for_three = statements_of(three);
+    INFO("one curve: " << for_one << " statements, three curves: " << for_three);
+    CHECK(for_one > 0);
+    CHECK(for_three == for_one);
 }
 
 TEST_CASE("a_batch_defers_a_curve_whose_pillars_have_no_quote_at_the_instant", curve_batch_tags) {
@@ -126,7 +152,7 @@ TEST_CASE("a_batch_defers_a_curve_whose_pillars_have_no_quote_at_the_instant", c
 
     REQUIRE_FALSE(built.refusal.has_value());
     REQUIRE(built.outcomes.size() == 1);
-    CHECK(outcome_of(built, f.config_id).status == curve_batch_status::deferred);
+    CHECK(outcome_of(built, f.config_id).state == prepared_state::deferred);
     CHECK(outcome_of(built, f.config_id).reason.contains("has no quote for pillar"));
     CHECK(f.output_point_count() == 0);
 }
@@ -145,12 +171,12 @@ TEST_CASE("a_batch_defers_a_projection_whose_funding_member_did_not_build", curv
     REQUIRE_FALSE(built.refusal.has_value());
     REQUIRE(built.outcomes.size() == 3);
 
-    CHECK(outcome_of(built, broken_id).status == curve_batch_status::failed);
+    CHECK(outcome_of(built, broken_id).state == prepared_state::failed);
     const auto& projection = outcome_of(built, projection_id);
-    CHECK(projection.status == curve_batch_status::deferred);
+    CHECK(projection.state == prepared_state::deferred);
     CHECK(projection.reason.contains("which this firing did not build"));
     // One broken curve does not cost the firing the ones that can build.
-    CHECK(outcome_of(built, f.config_id).status == curve_batch_status::solved);
+    CHECK(outcome_of(built, f.config_id).state == prepared_state::solved);
 }
 
 TEST_CASE("a_batch_fails_a_projection_its_funding_curve_cannot_span", curve_batch_tags) {
@@ -165,7 +191,7 @@ TEST_CASE("a_batch_fails_a_projection_its_funding_curve_cannot_span", curve_batc
 
     REQUIRE_FALSE(built.refusal.has_value());
     const auto& projection = outcome_of(built, projection_id);
-    CHECK(projection.status == curve_batch_status::failed);
+    CHECK(projection.state == prepared_state::failed);
     CHECK(projection.reason.contains("does not cover it"));
 }
 
@@ -178,7 +204,7 @@ TEST_CASE("an_apply_writes_the_curve_a_firing_built_instead_of_building_it_again
     const auto built = curve_batch_service::build(*f.party, configs, as_of);
     REQUIRE_FALSE(built.refusal.has_value());
     REQUIRE(built.outcomes.size() == 1);
-    REQUIRE(built.outcomes[0].status == curve_batch_status::solved);
+    REQUIRE(built.outcomes[0].state == prepared_state::solved);
 
     // A factor no market behind the fixture can produce. The apply writes it only
     // if it writes what the firing stated; a rebuild would write its own solved
@@ -187,7 +213,7 @@ TEST_CASE("an_apply_writes_the_curve_a_firing_built_instead_of_building_it_again
     ores::marketdata::service::app::prepared_curve prepared;
     prepared.config = configs.front();
     prepared.as_of = as_of;
-    prepared.state = ores::marketdata::service::app::prepared_state::solved;
+    prepared.state = prepared_state::solved;
     prepared.points = built.outcomes[0].points;
     prepared.source_series_ids = built.outcomes[0].source_series_ids;
     prepared.points.front().discount_factor = planted;
@@ -269,7 +295,7 @@ TEST_CASE("an_apply_stores_the_pillars_a_firing_stated", curve_batch_tags) {
     const auto configs = configs_of(*f.party, {f.config_id});
     const auto built = curve_batch_service::build(*f.party, configs, as_of);
     REQUIRE(built.outcomes.size() == 1);
-    REQUIRE(built.outcomes[0].status == curve_batch_status::solved);
+    REQUIRE(built.outcomes[0].state == prepared_state::solved);
     REQUIRE_FALSE(built.outcomes[0].health_pillars.empty());
 
     // A tenor no pillar of the fixture has. The record holds it only if the
@@ -277,7 +303,7 @@ TEST_CASE("an_apply_stores_the_pillars_a_firing_stated", curve_batch_tags) {
     ores::marketdata::service::app::prepared_curve prepared;
     prepared.config = configs.front();
     prepared.as_of = as_of;
-    prepared.state = ores::marketdata::service::app::prepared_state::solved;
+    prepared.state = prepared_state::solved;
     prepared.points = built.outcomes[0].points;
     prepared.source_series_ids = built.outcomes[0].source_series_ids;
     prepared.health_pillars = built.outcomes[0].health_pillars;
@@ -320,7 +346,7 @@ TEST_CASE("an_apply_refuses_a_built_curve_that_is_not_the_one_it_applies", curve
     ores::marketdata::service::app::prepared_curve prepared;
     prepared.config = configs.front();
     prepared.as_of = as_of;
-    prepared.state = ores::marketdata::service::app::prepared_state::solved;
+    prepared.state = prepared_state::solved;
     prepared.points = built.outcomes[0].points;
 
     CHECK_THROWS_AS(kind.prepare_with(*f.party, subject, &prepared), std::invalid_argument);

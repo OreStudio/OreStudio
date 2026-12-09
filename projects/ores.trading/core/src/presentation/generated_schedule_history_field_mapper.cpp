@@ -46,6 +46,7 @@ render_generated_schedule_fields(const domain::generated_schedule& v) {
                       .value = ores::platform::time::datetime::to_iso8601_date(v.horizon_first)});
     fields.push_back({.name = "Horizon Last",
                       .value = ores::platform::time::datetime::to_iso8601_date(v.horizon_last)});
+    fields.push_back({.name = "Calendar Codes", .value = v.calendar_codes});
     fields.push_back({.name = "Computed At",
                       .value = ores::platform::time::datetime::to_iso8601_utc(v.computed_at)});
     fields.push_back({.name = "Is Stale", .value = v.is_stale ? "true" : "false"});

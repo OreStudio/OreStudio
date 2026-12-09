@@ -312,9 +312,32 @@ calendar_materialisation_service::regenerate(const std::string& calendar_code,
             to_write.size(),
             {ores::utility::domain::precondition_kind::must_not_exist, std::nullopt});
         repository::calendar_date_repository(ctx_).write(to_write, claims);
+        std::map<std::string, std::pair<std::chrono::year_month_day, std::chrono::year_month_day>>
+            spans;
+        for (const auto& row : to_write) {
+            const auto [span, added] = spans.try_emplace(row.calendar_code, row.date, row.date);
+            span->second.first = std::min(span->second.first, row.date);
+            span->second.second = std::max(span->second.second, row.date);
+        }
+        for (const auto& [code, span] : spans)
+            record_change(code, span.first, span.second);
     }
 
     return to_write.size();
+}
+
+void calendar_materialisation_service::record_change(const std::string& calendar_code,
+                                                     std::chrono::year_month_day first,
+                                                     std::chrono::year_month_day last) {
+    const auto found =
+        std::ranges::find(changes_, calendar_code, &messaging::calendar_days_change::calendar_code);
+    if (found == changes_.end()) {
+        changes_.push_back(
+            {.calendar_code = calendar_code, .first_date = first, .last_date = last});
+        return;
+    }
+    found->first_date = std::min(found->first_date, first);
+    found->last_date = std::max(found->last_date, last);
 }
 
 std::size_t
@@ -365,14 +388,21 @@ calendar_materialisation_service::purge_shared_copies(std::optional<std::string>
     const auto own_id = own.to_string();
     for (const auto& code : shared) {
         std::size_t removed = 0;
-        for (const auto& d : days.read_latest_by_calendar(code))
-            if (d.tenant_id == own_id)
-                ++removed;
+        std::optional<std::chrono::year_month_day> first;
+        std::optional<std::chrono::year_month_day> last;
+        for (const auto& d : days.read_latest_by_calendar(code)) {
+            if (d.tenant_id != own_id)
+                continue;
+            ++removed;
+            first = first ? std::min(*first, d.date) : d.date;
+            last = last ? std::max(*last, d.date) : d.date;
+        }
         if (removed == 0)
             continue;
         ORES_LOG_SEV(lg(), info) << "Purging " << removed << " day(s) of " << code
                                  << " that the installation holds.";
         days.remove_by_calendar(code);
+        record_change(code, *first, *last);
         out.rows_removed += removed;
         ++out.calendars_purged;
     }

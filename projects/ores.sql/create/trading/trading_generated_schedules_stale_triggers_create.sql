@@ -63,11 +63,11 @@ begin
     insert into ores_trading_generated_schedules_tbl (
         trade_id, owner_role, owner_number, generated_kind, tenant_id, version,
         source_schedule_role, source_sequence_number, horizon_first, horizon_last,
-        computed_at, is_stale, modified_by, performed_by,
+        calendar_codes, computed_at, is_stale, modified_by, performed_by,
         change_reason_code, change_commentary, valid_from, valid_to)
     select g.trade_id, g.owner_role, g.owner_number, g.generated_kind, g.tenant_id,
            g.version, g.source_schedule_role, g.source_sequence_number,
-           g.horizon_first, g.horizon_last, g.computed_at, true,
+           g.horizon_first, g.horizon_last, g.calendar_codes, g.computed_at, true,
            c.modified_by, c.modified_by,
            'system.update', 'The stated schedule changed',
            clock_timestamp(), ores_utility_infinity_timestamp_fn()
@@ -136,11 +136,11 @@ begin
     insert into ores_trading_generated_schedules_tbl (
         trade_id, owner_role, owner_number, generated_kind, tenant_id, version,
         source_schedule_role, source_sequence_number, horizon_first, horizon_last,
-        computed_at, is_stale, modified_by, performed_by,
+        calendar_codes, computed_at, is_stale, modified_by, performed_by,
         change_reason_code, change_commentary, valid_from, valid_to)
     select g.trade_id, g.owner_role, g.owner_number, g.generated_kind, g.tenant_id,
            g.version, g.source_schedule_role, g.source_sequence_number,
-           g.horizon_first, g.horizon_last, g.computed_at, true,
+           g.horizon_first, g.horizon_last, g.calendar_codes, g.computed_at, true,
            c.modified_by, c.modified_by,
            'system.update', 'The leg changed',
            clock_timestamp(), ores_utility_infinity_timestamp_fn()

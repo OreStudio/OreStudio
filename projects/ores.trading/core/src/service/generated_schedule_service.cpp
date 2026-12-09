@@ -173,6 +173,7 @@ generated_schedule_to_domain(const messaging::generated_schedule_write& write) {
     v.source_sequence_number = write.source_sequence_number;
     v.horizon_first = write.horizon_first;
     v.horizon_last = write.horizon_last;
+    v.calendar_codes = write.calendar_codes;
     v.computed_at = write.computed_at;
     v.is_stale = write.is_stale;
     return v;

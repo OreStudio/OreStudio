@@ -24,9 +24,9 @@
 #include "ores.marketdata.service/app/produced_object_reader.hpp"
 #include "ores.refdata.core/repository/fx_forward_blueprint_repository.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
+#include <boost/algorithm/string/case_conv.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
-#include <boost/algorithm/string/case_conv.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -147,8 +147,9 @@ TEST_CASE("a message the store refuses does not stop the act it was written in",
 
     const auto rows = ores::marketdata::repository::build_message_repository{}.read_latest(ctx);
     const auto of = [&](const std::string& pair) {
-        return std::ranges::count_if(
-            rows, [&](const auto& row) { return row.party_id == party && row.subject_key == pair; });
+        return std::ranges::count_if(rows, [&](const auto& row) {
+            return row.party_id == party && row.subject_key == pair;
+        });
     };
     CHECK(of("EUR/TRY") == 0);
     CHECK(of("USD/TRY") == 1);
@@ -244,8 +245,7 @@ TEST_CASE("a refusal that names its data is recorded with the reference", build_
     CHECK(build_message_of(refused_ladder(party, "EUR/TRY"), "the.account")->about.empty());
 }
 
-TEST_CASE("the read of produced objects states the data a message is about",
-          build_message_tags) {
+TEST_CASE("the read of produced objects states the data a message is about", build_message_tags) {
     ores::testing::scoped_database_helper h;
     const auto ctx = h.context();
     const auto party = boost::uuids::random_generator{}();

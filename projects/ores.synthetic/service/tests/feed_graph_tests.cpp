@@ -389,18 +389,17 @@ TEST_CASE("a series no node makes answers no node", "[feed_graph]") {
 TEST_CASE("a series two sources read is one stored node, and two providers' series are two",
           "[feed_graph]") {
     auto sources = derived_sources();
-    sources.push_back({.name = "derived-ir-vol-b",
-                       .provider_code = "orestudio",
-                       .asset_class = "ir",
-                       .instrument = "swaption",
-                       .inputs = {{.name = usd_5y,
-                                   .role = "term_fixing",
-                                   .stored = true,
-                                   .provider_code = "ustreasury"},
-                                  {.name = usd_5y_uri + " (tradeweb)",
-                                   .role = "term_fixing",
-                                   .stored = true,
-                                   .provider_code = "tradeweb"}}});
+    sources.push_back(
+        {.name = "derived-ir-vol-b",
+         .provider_code = "orestudio",
+         .asset_class = "ir",
+         .instrument = "swaption",
+         .inputs = {
+             {.name = usd_5y, .role = "term_fixing", .stored = true, .provider_code = "ustreasury"},
+             {.name = usd_5y_uri + " (tradeweb)",
+              .role = "term_fixing",
+              .stored = true,
+              .provider_code = "tradeweb"}}});
     auto g = build_feed_graph({}, {}, sources);
     derive_states(g, {});
 
@@ -423,8 +422,9 @@ TEST_CASE("the derived interest rate source reads its terms and the curve of eac
     const auto source = derived_ir_graph_source(
         {.name = ir_vol,
          .provider_code = "orestudio",
-         .terms = {{.ccy = "USD", .term = "5Y", .uri = usd_5y_uri, .provider_code = "ustreasury"},
-                   {.ccy = "CHF", .term = "5Y", .uri = "oresmd://ir/CHF?t=5Y", .provider_code = "snb"}},
+         .terms =
+             {{.ccy = "USD", .term = "5Y", .uri = usd_5y_uri, .provider_code = "ustreasury"},
+              {.ccy = "CHF", .term = "5Y", .uri = "oresmd://ir/CHF?t=5Y", .provider_code = "snb"}},
          .waiting = {{"JPY", "JGB"}}},
         curves);
 

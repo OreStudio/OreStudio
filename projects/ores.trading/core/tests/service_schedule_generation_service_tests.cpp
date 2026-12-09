@@ -74,8 +74,10 @@ struct schedule_generation_calendars final : business_day_port {
                            std::unexpected{std::string{"the calendars could not be read"}});
             return answers;
         }
-        for (std::size_t i = 0; i < expressions.size(); ++i)
-            answers.emplace_back(business_day_mask::from_words(schedule_generation_horizon, words));
+        for (const auto& expression : expressions)
+            answers.emplace_back(ores::trading::service::read_calendar{
+                .days = business_day_mask::from_words(schedule_generation_horizon, words),
+                .codes = {expression}});
         return answers;
     }
 };
@@ -85,7 +87,7 @@ struct schedule_generation_indexes final : index_convention_port {
     std::map<std::string, index_fixing_convention> known{
         {"oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=3M",
          {.observation = ores::analytics::quant::domain::fixing_observation::per_period,
-          .fixing_calendar = "TARGET",
+          .fixing_calendar = "UK",
           .fixing_days = 2}}};
 
     [[nodiscard]] std::vector<answer> of(std::span<const std::string> addresses,
@@ -255,6 +257,7 @@ TEST_CASE("schedule_generation_stores_the_period_dates_of_each_leg", "[service]"
         CHECK(header.source_sequence_number == 1);
         CHECK(header.horizon_first == year{2024} / January / 1);
         CHECK(header.horizon_last == year{2060} / December / 31);
+        CHECK(header.calendar_codes == "TARGET");
         CHECK_FALSE(header.is_stale);
     }
 
@@ -451,6 +454,7 @@ TEST_CASE("schedule_generation_stores_the_fixing_dates_of_a_floating_leg", "[ser
         CHECK(header.owner_number == 1);
         CHECK(header.source_schedule_role == "schedule");
         CHECK(header.horizon_last == year{2060} / December / 31);
+        CHECK(header.calendar_codes == "TARGET,UK");
         CHECK_FALSE(header.is_stale);
     }
     CHECK(fixing_headers == 1);

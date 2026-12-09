@@ -22,6 +22,7 @@
 
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.refdata.api/messaging/calendar_materialisation_protocol.hpp"
 #include "ores.refdata.core/export.hpp"
 #include <chrono>
 #include <cstdint>
@@ -139,8 +140,25 @@ public:
     [[nodiscard]] purge_result
     purge_shared_copies(std::optional<std::string> calendar_code = std::nullopt);
 
+    /**
+     * @brief The days this service wrote or removed since it was made: each
+     * calendar once, with the span of days it changed, in the order it first
+     * changed them.
+     */
+    [[nodiscard]] const std::vector<ores::refdata::messaging::calendar_days_change>&
+    changes() const {
+        return changes_;
+    }
+
 private:
+    /// Adds the days from @p first to @p last of @p calendar_code to the
+    /// changes, widening the span the calendar already has.
+    void record_change(const std::string& calendar_code,
+                       std::chrono::year_month_day first,
+                       std::chrono::year_month_day last);
+
     context ctx_;
+    std::vector<ores::refdata::messaging::calendar_days_change> changes_;
 };
 
 }

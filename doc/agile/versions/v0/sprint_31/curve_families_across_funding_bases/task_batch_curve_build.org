@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch: feature/batch-curve-build
-#+pr: 5446
+#+branch: feature/count-the-statements-of-a-curve-sweep
+#+pr: 5569
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-05
+#+updated: 2026-12-09
 #+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | The sweep builds its set in one pass and writes every candidate in one transaction. |
-| Waiting on   | Nothing: #5438 is merged.              |
-| Next         | Count the statements a firing issues, so the fixed-read shape cannot regress. |
-| Last touched | 2026-12-05                               |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
 
 * Acceptance
 
@@ -139,9 +139,30 @@ task and name that file in the Command column.
 | The same, after the snapshot lift | 7 | one config, one pillar list, three reference tables, one series read and one observation read, whatever the number of pillars | =2df846beb7= |
 | Reads the compute path issued for a 38-curve firing before the batch | 722 | 38 times the 19 above. An earlier row on this page said 837, which counted a different model: it charged the output series and the diary read per curve as well. This row is the model every row below uses | =bea4803aee= |
 | Reads the compute path issues for a 38-curve firing, after the batch | 6 | the batch row below, unchanged by the number of curves | =bea4803aee= |
+| Statements a batch runs for one curve, and for three | 10 and 10 | =ores.marketdata.service.tests "a_batch_issues_as_many_statements_for_three_curves_as_for_one" -s=, which prints both counts | =298db841cf= |
 | Reads a batch issues for its inputs | 6, and one more when a convention walks an event schedule | counted from the read calls in =curve_batch_service::build=: the pillars, the tenors, the conventions, the resolutions, the series and the as-of snapshot. A read is not a statement, and the snapshot issues several (=read_as_of_all= reads the series and the manual points besides the snapshot itself) | =33029f2a98= |
 
 * Notes
+
+** 2026-12-09 — the statement count is asserted, and the batch answers in the apply's shape
+
+The seam the 2026-12-04 note found missing is a =statement_tally= in the database
+layer. A round trip runs on the thread that asks for it, so a tally opened around
+a call counts every statement that call sends, whatever repository sends it. The
+statement that binds the tenant and the party rides every round trip and is not
+counted. A test in =pq_layer_tests.cpp= proves that a tally counts only what runs
+while it lives, and that tallies nest.
+
+The batch test builds one curve and then three, a funding curve and two
+projections that discount off it, and asserts the same count for both: 10
+statements. The test was checked against a planted defect. With one extra config
+read for each curve, the count went to 11 for one curve and 13 for three, and the
+test failed.
+
+Review row 9 was deferred to this slice, and it is done here. The batch now
+answers in =prepared_curve=, the shape the apply writes, so =curve_batch_outcome=,
+=curve_batch_status= and the translation =prepared_of= are deleted. A firing hands
+each solved curve to the apply as the batch stated it.
 
 ** 2026-12-04 — the batch solves a firing's curves; it does not yet publish them
 
@@ -245,6 +266,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5569][#5569]] | [marketdata] Assert that a curve batch's statement count does not grow |
 | [[https://github.com/OreStudio/OreStudio/pull/5446][#5446]] | [agile] Address the review of the blame repoint |
 | [[https://github.com/OreStudio/OreStudio/pull/5445][#5445]] | [agile] Repoint the tick scheduler blame at its owner |
 | [[https://github.com/OreStudio/OreStudio/pull/5440][#5440]] | [agile] Answer the tick scheduler blame |
@@ -263,8 +285,8 @@ via its "Verifies task" field.
 | 6 | A branch for a curve no level holds can never run, because every edge names a curve of the batch | curve_batch_service.cpp | fixed | deleted, with the rule it relied on stated where the edges are declared |
 | 7 | The Doxygen for =@param= sits on the class, two enums document another type's fields, and the snapshot overloads drop their =@throws= | curve_batch_service.hpp, prepared_curve.hpp, curve_pillar_reader.hpp | fixed | moved to =build=, reworded, and the two overloads now say which they are and what they throw |
 | 8 | The single-curve path now reads the whole tenant's market, where it read each pillar's own series | curve_pillar_reader.cpp | noted | a volume cost, not a correctness one; the scoped snapshot is the next step |
-| 9 | =curve_batch_status= and =prepared_state=, and =curve_batch_outcome= and =prepared_curve=, are one shape stated twice, with =prepared_of= translating between them | curve_batch_service.hpp, prepared_curve.hpp | deferred | a real duplication, and merging them is a change to the batch's answer as well as the payload. Left for the slice that adds the count assertion, so one review reads both |
-| 10 | Nothing asserts the statements a firing issues, so the fixed-read property can regress unseen | task | deferred | the seam does not exist: the statement counters live on each statement object and are not reachable from a context |
+| 9 | =curve_batch_status= and =prepared_state=, and =curve_batch_outcome= and =prepared_curve=, are one shape stated twice, with =prepared_of= translating between them | curve_batch_service.hpp, prepared_curve.hpp | fixed | a real duplication, and merging them is a change to the batch's answer as well as the payload. Fixed with the count assertion: the batch answers in =prepared_curve=, and the other shape and the translation are deleted |
+| 10 | Nothing asserts the statements a firing issues, so the fixed-read property can regress unseen | task | fixed | =statement_tally= counts the statements a thread runs, and a test asserts that three curves cost as many statements as one |
 | 11 | A deferred curve still raises a request the firing never reuses | publish_due_curves_handler.hpp | noted | pre-existing; a deferral is the market's answer for now and the request records why the set was asked for |
 | 12 | The =#+updated= and =#+blocked_on= frontmatter did not match the Status rows | task | fixed | =2026-12-05= and =none= |
 | 13 | The tests assert an outcome order the batch's doc did not promise | curve_batch_service_tests.cpp | fixed | the result's doc now states that outcomes are in the plan's order and why a caller depends on it |
@@ -272,6 +294,10 @@ via its "Verifies task" field.
 | 15 | The blame page's blurb pointed at an `Environment` field the table calls `Owner`, and it narrated its own earlier attribution | blame report | fixed | the blurb names `Owner`, and the guidance is stated as a rule rather than as the page's history |
 | 16 | The blame page's numbers carried no sampling command and no commit, so by this page's own rule they were not measurements | blame report | fixed | the sampling command, the tree and the load command are shown beside the figures |
 | 17 | `compass pr create` overwrites `#+pr:` with the bookkeeping PR that merges none of the task's work | task | noted | #5438 is the PR that merged the work; the field is rewritten on every raise, so it is recorded here rather than corrected twice |
+| 18 | A statement that fails is not counted, and the class doc does not say so | statement.hpp | fixed | success-only is intended; the doc now says a refused or aborted statement is not counted |
+| 19 | A tally moved across threads or closed out of order leaves a dangling pointer | statement.hpp | fixed | the move operations are deleted, and the doc says a tally is a stack-scoped local of one thread, which a coroutine cannot hold across a resume on another thread |
+| 20 | The count test asserts equality, and its comment should say equality is the invariant, not the number 10 | curve_batch_service_tests.cpp | fixed | a comment above the counts says so |
+| 21 | Check that the feed ingest loop SIGSEGV has its own tracking item | task | fixed | the blame report on the ingest bursts is DONE, so the crash at app_feed_ingest_loop_tests.cpp:1342 is filed as the capture a_feed_ingest_burst_test_crashes_with_sigsegv |
 
 * Result
 
@@ -298,15 +324,17 @@ deferral a projection states now names the member that kept it out instead of
 saying the store holds nothing yet. Both changes are in the notes and are
 deliberate.
 
+*The last slice, 2026-12-09.* A =statement_tally= in the database layer counts
+the statements a thread runs. A test asserts that a batch of three curves runs as
+many statements as a batch of one: 10. The test fails when one extra read is
+planted for each curve. The batch answers in =prepared_curve=, so the duplicate
+outcome shape and its translation are deleted (review row 9).
+
 *What is open, and why.*
 
-- The number of statements a firing issues is still asserted by nothing: there is
-  no seam, because the statement counters live on each statement object and are not
-  reachable from a context. This is the remaining slice.
-- =curve_batch_status= and =prepared_state=, and =curve_batch_outcome= and
-  =prepared_curve=, are one shape stated twice, with =prepared_of= translating
-  between them. Merging them is a change to the batch's answer as well as its
-  payload, and it wants the same review as the count assertion.
+- A person's publish of one curve writes one act per candidate, not one act per
+  set, because each apply opens its own transaction. This is outside the sweep
+  that this task changed.
 - The single-curve path reads the tenant's whole market where it read each pillar's
   own series. A volume cost, not a correctness one.
 

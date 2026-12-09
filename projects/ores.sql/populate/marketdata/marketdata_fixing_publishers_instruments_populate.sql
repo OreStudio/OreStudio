@@ -203,3 +203,64 @@ where v.tenant_id = ores_utility_system_tenant_id_fn()
                           'boi', 'nifc', 'fbil', 'tba', 'bist')
 group by 1, 2
 order by 1;
+
+\echo '--- Fixing Rate Cards ---'
+
+-- Every source of a reference provider carries a card, so that a party's subscription to a fixing
+-- publisher is priced like any other. A source that already has a card keeps it. This file runs
+-- after every catalogue, so it prices the sources of all of them. The four administrators that
+-- license the use of their benchmarks carry illustrative charges, so a party sees what the same
+-- use would cost; every other publisher's card prices at zero. A zero charge means the use is free,
+-- not that it is unpriced. A publisher licenses the use of its benchmarks rather than a volume of
+-- values, so its card has no per_instrument or per_thousand_ticks component.
+insert into ores_marketdata_rate_card_components_tbl (
+    id, tenant_id, version, feed_id, driver, licence_right, currency, charge_micros,
+    effective_from, modified_by, performed_by, change_reason_code, change_commentary
+)
+select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, s.id, c.driver,
+       c.licence_right, 'USD',
+       case when s.publisher_code in ('wmr', 'iba', 'emmi', 'cme') then c.charge_micros else 0 end,
+       timestamptz '2026-01-01 00:00:00+00',
+       current_user, current_user, 'system.initial_load', 'Initial population of the fixing rate cards'
+from ores_marketdata_feeds_tbl s
+cross join (values
+    ('fixed_per_period',   '',            100000000::bigint),
+    ('per_party',          '',             10000000::bigint),
+    ('per_licence',        'non_display',   5000000::bigint),
+    ('per_licence',        'derived',       8000000::bigint)
+) as c(driver, licence_right, charge_micros)
+where s.tenant_id = ores_utility_system_tenant_id_fn()
+  and s.valid_to = ores_utility_infinity_timestamp_fn()
+  and exists (
+      select 1 from ores_marketdata_providers_tbl p
+      where p.tenant_id = s.tenant_id
+        and p.code = s.publisher_code
+        and p.kind = 'reference'
+        and p.valid_to = ores_utility_infinity_timestamp_fn()
+  )
+  and not exists (
+      select 1 from ores_marketdata_rate_card_components_tbl x
+      where x.tenant_id = ores_utility_system_tenant_id_fn()
+        and x.feed_id = s.id
+        and x.driver = c.driver
+        and x.licence_right = c.licence_right
+        and x.valid_to = ores_utility_infinity_timestamp_fn()
+  );
+
+-- A source of a reference provider with no card is one a later catalogue added: rating would bill
+-- no party for it, so the count is reported here and should be zero.
+select 'reference sources without a rate card' as entity, count(*) as count
+from ores_marketdata_feeds_tbl s
+join ores_marketdata_providers_tbl p
+  on p.tenant_id = s.tenant_id
+ and p.code = s.publisher_code
+ and p.kind = 'reference'
+ and p.valid_to = ores_utility_infinity_timestamp_fn()
+where s.tenant_id = ores_utility_system_tenant_id_fn()
+  and s.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+      select 1 from ores_marketdata_rate_card_components_tbl x
+      where x.tenant_id = s.tenant_id
+        and x.feed_id = s.id
+        and x.valid_to = ores_utility_infinity_timestamp_fn()
+  );

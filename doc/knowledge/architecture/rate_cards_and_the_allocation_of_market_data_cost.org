@@ -58,7 +58,9 @@ driver and a rate.
 | =per_display_user= | Each person with display access (later) |
 
 A simulated source carries a card with illustrative rates, or published rates
-where they exist. The model is the same.
+where they exist. The model is the same. A publisher whose data is free carries a
+card of zero, so that a party's use of it is recorded and priced like any other
+([[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]).
 
 ** Rating
 
@@ -78,6 +80,24 @@ component.
 
 A composite has no card. Its demand counts as demand on its input providers, so
 their components allocate its cost. See [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]].
+
+** Running cost of a party
+
+A party's running cost needs no count of its reads. Each subscription interval
+holds the party, the source, the rights and the dates it opened and closed. The
+source is the one each route of the subscription names. A subscription with no
+route, such as a party's to a fixing publisher whose values the system party
+acquires, is priced on the provider's default source. The
+=fixed_per_period=, =per_party= and =per_licence= components of the source's card
+price each billing period the interval overlaps, whole, whatever part of the
+period it covers. The cost of a party to a date is therefore the sum of the bills
+of the periods since each of its subscriptions started, under the card in force in
+each period.
+
+A card with a =per_instrument= or =per_thousand_ticks= component adds the party's
+demand intervals and delivery counts. A fixing publisher's card carries neither,
+because a publisher licenses the use of its benchmarks rather than a volume of
+values ([[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]).
 
 ** Real bill and shadow bill
 

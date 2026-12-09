@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID: 1D9046BE-3522-406C-BDEE-264260C2E729
+:END:
+#+title: Task: State the target entitlement of market data on the knowledge pages
+#+description: The knowledge pages state how the system party acquires all market data once, how each party reads only what it subscribes to, and how every use is metered, quotes and fixings alike.
+#+type: task
+#+level: s1
+#+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
+#+owner: marco
+#+branch: feature/state-the-target-entitlement-of-market-data
+#+pr: 5561
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The knowledge pages state the target state of market data entitlement: one acquisition by the system party, one store, one check of the subscription on every read of a party, one meter of every use, and the history a party reads, in keeping with the fixings manager. Diagrams show the data flow and the data model, and the pages link rather than restate.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53276A37-85D9-47A2-9208-88AB8E71E6F5][Give each party only the market data it subscribes to]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-09                               |
+
+* Acceptance
+
+- A knowledge page owns the uniform model of acquisition, entitlement and metering, with a data flow diagram and a data model diagram.
+- The pages on stored ticks, subscriptions, metering, fixing acquisition, the two levels of a fixing and data read across tenants state the target and link to that page.
+- No page narrates history; each states the target state.
+
+* Plan
+
+Write one page that owns the uniform model, and bring every page that states a
+part of it to the target state with a link to that page, rather than restating
+it.
+
+- New page:
+  /Entitlement and metering of market data by party/ (later folded into its owning pages by the task /Fold the entitlement model into the pages that own it/),
+  with a component diagram of the flow and a class diagram of the data model,
+  listed first in the usage band of
+  [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]].
+- Changed pages: storage and entitlement of stored ticks, market data
+  subscriptions, event-based metering (the read count event), acquisition of
+  daily fixings (the system party as acquirer), the two levels of a fixing and
+  the fixing process (the check between them), the production chain, rate cards
+  (a card of zero), and data read across tenants (a value is never shared).
+- The two defaults of the story's Decisions are stated as the target: what the
+  system party receives, and the history a subscription grants.
+- The licensing claims cite IBA and EMMI; the EMMI historical data licence was
+  read to confirm its title.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5561][#5561]] | [doc] State the entitlement and metering of market data by party |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | PR #5561: add an access date to the web sources. | new page | Accept | Each source states accessed 2026-12-09. |
+| 2 | PR #5561: say whether a free provider needs a subscription. | new page | Accept | A price of zero grants no access; a party subscribes to a free provider like any other. |
+| 3 | PR #5561: how the refusal of history combines with the fixing of a day. | new page | Accept | Such a day reads the party's own fixing in force, else no value with the reason. |
+| 4 | PR #5561: state the granularity of the read count. | new page | Accept | One count for each read and instrument, holding the values returned, flushed in batches. |
+| 5 | PR #5561: "item" and "instrument" in the two event tables. | new page, model diagram | Accept | The events use instrument, as the metering page does, and the page says what it means. |
+
+* Result
+
+The knowledge pages state the target state. The page
+/Entitlement and metering of market data by party/ (later folded into its owning pages by the task /Fold the entitlement model into the pages that own it/)
+owns the model: the system party acquires every value once, a party reads only
+the providers it subscribes to, every read passes the check, and every delivery
+and every read is metered. It states the history a party reads and how the
+fixings manager fits, with a flow diagram and a data model diagram. Nine pages
+state their part of the target and link to it. No page narrates history.

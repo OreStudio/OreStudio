@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :trading:refdata:calendars:schedule:generate-a-trades-schedule:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/mark-generated-dates-stale-when-a-calendar-changes
+#+pr: 5567
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-08
@@ -26,11 +26,11 @@ A generated schedule whose calendar changed below its horizon is marked stale.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:9CA898DC-2944-4CB9-9771-BE28B18F26A5][Generate a trade's schedule in bulk]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -38,13 +38,39 @@ A generated schedule whose calendar changed below its horizon is marked stale.
 - A generated schedule records the calendar codes the engine read, after the resolution of ORE names
 - A change to a materialised day of one of those calendars, at or before the horizon the schedule read, marks the schedule stale
 - An extension of the materialised horizon forward marks nothing
-- The writer that marks the rows has the approval of the owner under the gate entity_writes/sql_writer
+- Refdata announces each change of materialised days with one notice per command, naming each calendar once with the span of days that changed; trading marks its own rows from the notice, in C++, with no SQL writer (owner's decision, 2026-12-09, in place of a writer under the gate entity_writes/sql_writer)
+- The mark reads the schedules once per notice and tenant, and writes in bounded transactions
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The owner first saw a SQL trigger on the calendar days that wrote the
+generated schedules, and chose the event design on 2026-12-09, because the
+trigger crossed the component boundary: trading reads calendars over the bus
+and stores none of them, and the trigger put trading's writes into refdata's
+table and transaction.
+
+1. /Record the calendars read./ The business day answer of refdata names the
+   codes of the calendars its words were read from, a name of ORE resolved to
+   the codes it stands for. The trading port carries them, and each generated
+   schedule stores them, joined by commas, in =calendar_codes=. The fixing
+   dates of a leg also hold the codes of its period dates, because they are
+   derived from them.
+2. /Announce the change./ =calendar_materialisation_service= records, per
+   calendar, the span of days each command wrote or removed. The handler of
+   the regenerate and purge commands sends =refdata.v1.events.calendar_dates.updated=
+   with the tenant, the time and the changes, in notices of at most 1,000
+   calendars, also when a command fails part way.
+3. /Mark in trading./ The trading service takes each notice in its queue
+   group. A change to the system tenant's days reaches every active tenant.
+   Per tenant, one read of the current schedules whose horizon shares a day
+   with the changed days, bounded by an index on the end of the horizon; a
+   filter in memory by calendar code, horizon and time of computation; writes
+   of at most 1,000 rows a transaction over the version read. A row a run
+   replaced in the meantime is read and judged again.
+4. /Order the run's time./ A run stamps =computed_at= before it reads the
+   calendars, so a schedule computed after a change read the changed days. A
+   schedule computed up to five minutes after the change is marked as well,
+   because the two services' clocks can disagree.
 
 * Measurements
 
@@ -58,9 +84,33 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Suites on the recreated database | trading core 394 cases, refdata core 647, refdata api 7,264, trading api 5,754, database 89; all pass | =publish/bin/<suite> -r compact= | 6dfc813f17 and this branch |
+| A rebuild of TARGET to 2061 as the system | 365 days written; one notice; each of the 2 active tenants read 0 schedules and marked 0 | =POST /api/refdata/calendars/TARGET/rebuild=, trading service log | 6dfc813f17 and this branch |
+| A purge of Acme's own copy of UnitedKingdom.Settlement for 2030 | 365 days removed; one notice of 2030-01-01 to 2030-12-31; 93 schedules read, 31 marked, the 62 on UnitedKingdom.Exchange left current | =POST /api/refdata/calendars/dates/purge=, trading service log, a query of the schedules | 6dfc813f17 and this branch |
+| The same purge after the read filters by calendar code in SQL | 31 schedules read, 31 marked, 0 left unmarked | =POST /api/refdata/calendars/dates/purge=, trading service log | 1fa8251a35 and this branch |
+| A new generation run after the marks | 93 schedules written, 0 dates written, 0 schedules left stale | =POST /api/v1/trading/ops/generate_schedules= | 6dfc813f17 and this branch |
 
 * Notes
+
+- /What marks today./ Refdata writes days in two commands: the regenerate,
+  which only extends a calendar forward, and the purge of a tenant's copies.
+  An extension falls past the horizon every stored schedule read, so it marks
+  nothing; the purge marks. A change to a calendar's rules or exceptions does
+  not reach its days at all, so it marks nothing either. The capture
+  [[id:5673C71D-56DA-421D-997D-7CEB9B80EF46][Re-materialise calendar days when a calendar's rules or exceptions change]]
+  holds that work, and it sends the same notice.
+- /Lost notices./ The notice is a plain NATS publish. A notice sent while no
+  trading service listens is lost, and the dates it would have marked read as
+  current. The capture names two ways to close the gap.
+- /Over-marking./ The horizon stored is the whole horizon of the calendar the
+  engine read, 2020 to 2060, not the span of the schedule's dates. A change to
+  a day inside it marks the schedule even when no date of the schedule moves:
+  one run more than needed. A narrower window needs the span of days each
+  adjustment reads, which depends on the convention, and an error there would
+  leave a stale schedule unmarked.
+- /Producers that send nothing./ The start-up build and the provisioning step
+  of a tenant also write days, and send no notice. They only extend forward or
+  build the first days of a new tenant, which no stored schedule has read.
 
 * Test Scenarios
 
@@ -77,12 +127,34 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5567][#5567]] | [trading] Mark generated dates stale when a calendar changes |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local gate: the subject verb =calendar_days_changed= is outside the closed set | =ores.refdata.calendar_materialisation_messages.org= | Accept | The notice is =refdata.v1.events.calendar_dates.updated=. |
+| 2 | Local gate: the generated_schedule structs pass the field ceiling | =generated_schedule.hpp=, =generated_schedule_entity.hpp= | Accept | The owner approved two exceptions in =.compass.org= on 2026-12-09. |
+| 3 | Local gate: a header includes the context it only names; two file-local names collide in the unity build | =calendar_change_handler.hpp=, =generated_schedule_horizon_queries.cpp=, =calendar_staleness_service.cpp= | Accept | Forward declaration; names made unique. |
+| 4 | Local review: =changed_at= is stamped after the write commits | =calendar_days_changed_publisher.cpp= | No change | A run that began between the commit and the notice is marked once more than it needs; none is missed. |
+| 5 | Local review: the trading handler marks inline on the subscription callback | =calendar_change_handler.cpp= | No change | The work per notice is one read per tenant and writes of at most 1,000 rows; a slow tenant delays the notices after it. |
+| 6 | A failed retry ends the mark loop and loses the later chunks | =calendar_staleness_service.cpp= | Accept | Each chunk's retry is caught and logged; the loop goes on and the log counts the rows left unmarked. |
+| 7 | The horizon read loads every schedule in the horizon before the code filter | =generated_schedule_horizon_queries.cpp= | Accept | The read filters by calendar code in SQL, by array overlap; the purge reads 31 rows, not 93. An extension past every horizon already read 0, as the 2061 rebuild shows. |
+| 8 | =calendar_codes= has no default, and a code with a comma would split | =schedule_generation_service.cpp= | Accept in part | The database is recreated, never migrated, so no default. A comment states the comma assumption; none of the 183 codes holds one. |
+| 9 | The notice is not durable | | No change | The capture's Durability section names a revision sweep or a JetStream consumer. |
+| 10 | The handler does database work on the subscription callback | | No change | Recorded as item 5. |
+| 11 | A stray blank line ends the SQL file | =trading_generated_schedules_stale_triggers_create.sql= | Accept | Removed. |
+| 12 | Comment the shared =changed_at= of a split notice; note the over-marking of tenants with their own copy | | No change | The publisher stamps one time per command; the over-marking of a tenant with its own copy is safe and the task's Notes cover over-marking. |
+| 13 | No test of a retry that fails twice, or of more than 1,000 marks | | No change | Both need a database fixture of more than 1,000 rows and a forced version conflict; the end-to-end purge exercised the read, the filter and the write. |
 
 * Result
+
+Generated schedules now name the calendars they were read from, and trading
+marks them stale from a notice refdata sends when it writes or removes
+calendar days. All five acceptance items are met. On the recreated database a
+purge of a tenant's copy of UnitedKingdom.Settlement marked exactly the 31
+schedules that read it, and a new run cleared the marks. An extension of
+TARGET past the horizon marked nothing. The SQL trigger of the first draft is
+gone. Calendar rule and exception changes do not yet reach the days; the
+capture "Re-materialise calendar days when a calendar's rules or exceptions
+change" holds that work.

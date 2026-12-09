@@ -47,6 +47,8 @@ struct generated_fixing_dates final {
     std::vector<std::size_t> source;
     /// For each leg derived, the horizon of the fixing calendar it read.
     std::vector<ores::analytics::quant::domain::date_horizon> horizon;
+    /// For each leg derived, the codes of the fixing calendars it read.
+    std::vector<std::vector<std::string>> calendar_codes;
     std::vector<std::chrono::sys_days> dates;
     std::vector<std::size_t> ends;
     /// The floating legs that have no fixing dates, and why. @c row is the

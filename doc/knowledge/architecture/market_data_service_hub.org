@@ -83,6 +83,17 @@ universe is checked against the catalogue and never defines it.
 
 ** The party's series and entitlements
 
+The system party acquires every value once, a party reads only the providers it
+subscribes to, and each party is charged from the period of its subscriptions.
+The pages below state each part, and the model they share is drawn here.
+
+#+caption: The market data model: the shared catalogue, the store of the installation that holds each value once, what a party holds, and the usage events that hold no price.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/market_data_model.png]]
+
+Source: [[proj:doc/knowledge/architecture/market_data_model.puml][=market_data_model.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/market_data_model.puml=.
+
 [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]
 turns from what a provider offers to what a party holds: the key of a series, the
 stream it points at, and the observations that make up its history.

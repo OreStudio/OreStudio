@@ -789,7 +789,8 @@ lacks_of(std::span<const last_attempt> not_set_up,
         stopped;
     for (const auto& attempt : not_set_up) {
         const auto object_kind = std::string(produced_kind_code(attempt.kind));
-        if (!request.asset_class.empty() && produced_asset_class(attempt.kind) != request.asset_class)
+        if (!request.asset_class.empty() &&
+            produced_asset_class(attempt.kind) != request.asset_class)
             continue;
         if (!request.kind.empty() && object_kind != request.kind)
             continue;
@@ -808,14 +809,14 @@ lacks_of(std::span<const last_attempt> not_set_up,
     std::vector<messaging::produced_lack> lacks;
     for (const auto& [key, names] : stopped) {
         const auto kind = produced_objects::kind_of_code(std::get<3>(key));
-        lacks.push_back({.kind = std::get<0>(key),
-                         .key = std::get<1>(key),
-                         .object_kind = std::get<3>(key),
-                         .asset_class =
-                             kind ? std::string(produced_asset_class(*kind)) : std::string{},
-                         .party_id = std::get<2>(key),
-                         .party = {},
-                         .objects = {names.begin(), names.end()}});
+        lacks.push_back(
+            {.kind = std::get<0>(key),
+             .key = std::get<1>(key),
+             .object_kind = std::get<3>(key),
+             .asset_class = kind ? std::string(produced_asset_class(*kind)) : std::string{},
+             .party_id = std::get<2>(key),
+             .party = {},
+             .objects = {names.begin(), names.end()}});
     }
     return lacks;
 }
@@ -858,9 +859,8 @@ messaging::produced_object produced_object_of(const produced_object_facts& facts
     object.health = object.own_health;
     if (health)
         object.measures = produced_objects::measures_of(*health);
-    const auto graded = std::ranges::find_if(object.measures, [](const auto& measure) {
-        return measure.code == last_build_measure;
-    });
+    const auto graded = std::ranges::find_if(
+        object.measures, [](const auto& measure) { return measure.code == last_build_measure; });
     if (graded != object.measures.end())
         graded->messages = facts.messages;
     return object;
@@ -901,13 +901,13 @@ produced_objects_of(std::span<const produced_object_facts> facts,
         auto object = produced_object_of(fact);
         auto key = produced_objects::key_of(fact.kind, fact.party_id, fact.subject_id);
         if (node_of.emplace(key, nodes.size()).second) {
-            ref_of.insert_or_assign(key,
-                                    messaging::produced_object_ref{.kind = object.kind,
-                                                                   .subject_id = fact.subject_id,
-                                                                   .party_id = fact.party_id,
-                                                                   .name = fact.name,
-                                                                   .in_use =
-                                                                       !fact.publish_id.empty()});
+            ref_of.insert_or_assign(
+                key,
+                messaging::produced_object_ref{.kind = object.kind,
+                                               .subject_id = fact.subject_id,
+                                               .party_id = fact.party_id,
+                                               .name = fact.name,
+                                               .in_use = !fact.publish_id.empty()});
             health_node node{.id = key, .name = fact.name};
             for (const auto& measure : object.measures)
                 node.measures.push_back(produced_objects::measure_of(measure));

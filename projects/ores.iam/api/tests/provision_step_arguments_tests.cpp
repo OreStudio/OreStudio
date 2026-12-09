@@ -288,6 +288,30 @@ TEST_CASE("a market data step reads its provider", "[provision_step]") {
     CHECK(arguments.source == "bloomberg-a");
 }
 
+TEST_CASE("a market data step reads the parties that subscribe to every fixing publisher",
+          "[provision_step]") {
+    const auto arguments = parse_market_data_arguments(R"({
+        "provider": "bloomberg", "source": "bloomberg-a",
+        "fixing_subscribers": ["Acme Corporation Plc", "ACME Corporation UK plc"]})");
+
+    CHECK(arguments.fixing_subscribers ==
+          std::vector<std::string>{"Acme Corporation Plc", "ACME Corporation UK plc"});
+}
+
+TEST_CASE("a market data step that names no fixing subscriber subscribes no party to the publishers",
+          "[provision_step]") {
+    const auto arguments =
+        parse_market_data_arguments(R"({"provider": "bloomberg", "source": "bloomberg-a"})");
+
+    CHECK(arguments.fixing_subscribers.empty());
+}
+
+TEST_CASE("a market data step refuses fixing subscribers that are not a list of names",
+          "[provision_step]") {
+    CHECK_THROWS(parse_market_data_arguments(
+        R"({"provider": "bloomberg", "source": "bloomberg-a", "fixing_subscribers": "Acme"})"));
+}
+
 TEST_CASE("a market data step reads the provider and source it names for each party",
           "[provision_step]") {
     // The demonstration's entities take their data from different vendors, so the step states one

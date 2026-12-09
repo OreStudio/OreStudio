@@ -1,0 +1,254 @@
+:PROPERTIES:
+:ID: 0B5B04A6-C7FD-4DC3-B841-6ED908835A2F
+:END:
+#+title: Investigation: How each party receives market data
+#+description: How quotes and fixings reach a party today, where the subscription model is bypassed, which uses need history, and how the fixings manager reads a fixing; ends with recommendations for one entitlement model.
+#+type: investigation
+#+level: s1
+#+filetags: :give_each_party_only_the_market_data_it_subscribes_to:sprint_31:v0:
+#+created: 2026-12-09
+#+updated: 2026-12-09
+
+A point-in-time record, written on 2026-12-09 while the story that commissioned it
+was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into how quotes and fixings reach a party, where a
+read passes no subscription, which uses need history, and how the fixings manager
+reads a fixing. It ends with recommendations for one entitlement model.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+The platform must know which market data each party uses, because it will charge
+each party for that use. The owner stated the target on 2026-12-09:
+
+- The system holds the licence agreements with every provider, real or
+  simulated, and the system party receives all the data the providers offer.
+- Each party reads only the market data it subscribes to. To a party the system
+  is a pass-through provider.
+- Every use is recorded against the party, so the cost is charged back
+  correctly.
+
+The question arose from the task
+[[id:E0450859-CFA7-4A36-A0F2-D884E5BCD531][Stop building a market for the system party]]
+(PR #5558). That task left the system party with 39 routes: 37 to publishers of
+fixings and 2 to the derived source. Every tenant reads the fixings those routes
+store, and no tenant subscribes to them. Quotes do not work that way.
+
+* Methodology
+
+- Read the knowledge pages on delivery, storage, routing, subscriptions,
+  rights, metering, demand, fixings and the fixings manager; each is linked
+  where it is used below.
+- Read the code of the ingest loop (=feed_ingest_loop.cpp=, =fixing_ingest.cpp=),
+  the entitlement check (=tick_entitlement.cpp=), the history and as-of reads
+  (=market_observation_repository.cpp=), the export of a valuation run
+  (=ore_export_service.cpp=, =market_series_handler.hpp=) and the SQL of the
+  fixings (=marketdata_market_fixings_create.sql=,
+  =marketdata_party_fixing_functions_create.sql=,
+  =trading_fixing_days_functions_create.sql=).
+- Measured the store with =./compass.sh sql= on a database recreated on
+  2026-12-09 at main 0766e14f1e plus PR #5558, with the Acme tenant provisioned.
+  The counts below come from that database, and the queries are in
+  [[file:evidence/how_each_party_receives_market_data_queries.sql][=evidence/how_each_party_receives_market_data_queries.sql=]].
+
+* Paths taken
+
+** Finding 1: three storage paths for provider data
+
+#+caption: The three paths by which the ingest stores a value of a provider, on 2026-12-09.
+#+attr_html: :width 100%
+[[file:how_each_party_receives_market_data_paths.png]]
+
+Source: [[file:how_each_party_receives_market_data_paths.puml][=how_each_party_receives_market_data_paths.puml=]].
+
+| Path | What | Where it is stored | Copies | Retention |
+|------+------+--------------------+--------+-----------|
+| 1 | A quote tick of any provider | =ores_marketdata_ticks_tbl=, owned by the installation, no tenant and no row-level security | One for each source | 90 days |
+| 2 | A fixing from a publisher the system party routes to | =ores_marketdata_market_fixings_tbl=, in the system party's series | One, because the system party is the only consumer | Durable |
+| 3 | A fixing from a feed a tenant's party routes to | The same table, in each routed party's series | One for each routed party | Durable |
+
+Path 1 follows
+[[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]]:
+the value is a fact about the source, stored once, and the right is checked
+where a party reads.
+
+Paths 2 and 3 are one mechanism. =fixing_ingest= writes a fixing into the series
+of every consumer of its source, where a consumer is a party with a route
+(=feed_ingest_loop.cpp=, =consumers_by_source_=). The fixing is stored once only
+because the system party is the only consumer of the publishers. Measured: the
+system party holds 236 fixing series from 35 publishers. The four Acme parties
+each hold their own copy of 27 ICE swap rate indices, which is 108 series.
+
+** Finding 2: the reads and their checks
+
+#+caption: The reads of a party, the store each reads and the check each makes, on 2026-12-09.
+#+attr_html: :width 100%
+[[file:how_each_party_receives_market_data_reads.png]]
+
+Source: [[file:how_each_party_receives_market_data_reads.puml][=how_each_party_receives_market_data_reads.puml=]].
+
+| Read | Where | Store | Subscription checked | Use recorded |
+|------+-------+-------+----------------------+--------------|
+| Live watch of a feed | =watchable_feeds=, =tick_entitlement.cpp= | Ticks, on the feed's subject | Yes: route and right, where the watch starts ([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]) | Yes: delivery count |
+| History read of a series | =may_read_ticks=, =tick_entitlement.cpp=; =series_tick_reader.cpp= | Ticks | Yes | No |
+| Export of a valuation run, quotes | =streams_of_every_series=, =market_observation_repository.cpp= | The party's observations and the ticks at the close | Yes: =computable_providers= (display, non-display or derived) | No |
+| Export of a valuation run, fixings | =series_to_export= and the fixing read, =ore_export_service.cpp= | The party's own fixing series, then the system party's | No | No |
+| Fixings manager, platform value of a day | =ores_marketdata_platform_fixing_fn= and =ores_marketdata_party_fixings_fn=, =marketdata_party_fixing_functions_create.sql= | The system party's fixings | No | No |
+| Fixing days of a party's trades | =trading_fixing_days_functions_create.sql= | The system party's fixings | No | No |
+| Requirement coverage | =marketdata_requirement_coverage_functions_create.sql=; =requirement_coverage_repository.cpp= | The system party's fixings | No | No |
+
+The fixings table has a select policy that admits the system tenant's rows to
+every tenant (=market_fixings_tbl_shared_reference_read_policy=). The policy
+cites [[id:0EAAEDFD-7954-4649-A463-9EE377B023F7][Data read across tenants]], whose rule is to share a row only when every
+tenant has a reason to read it. That page does not list the fixings table. The
+catalogue tables, such as the series, the feeds and the providers, have the same
+policy. They describe the data and hold no value, so the rule fits them.
+
+The check of a tick read takes the party's current subscription
+(=read_latest=). It does not compare the subscription's period with the time of
+the point, so a party that subscribes today reads the whole stored history.
+
+** Finding 3: what the meter records
+
+[[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]
+defines four events: subscription interval, demand interval, delivery count and
+access record. The first three are written (measured: 62, 26,860 and 126,844
+rows). The access record is marked as later. No event records a stored read: a
+history read, an export for a valuation and a read of a fixing are free and
+invisible to the bill. Measured deliveries: the Acme tenant took 7,353,044
+vendor ticks and 647,782 reference ticks; the system tenant took 9,640.
+
+** Finding 4: the kinds of provider
+
+The catalogue has three provider kinds: =data_vendor= (bloomberg, ice, lseg,
+tradeweb), =reference= (39 providers) and =system= (latent). The =reference= kind
+holds central banks and statistics offices (ecb, nyfed, boe, imf, ustreasury)
+beside benchmark administrators whose benchmarks are licensed in the market
+(emmi for EURIBOR, iba for the ICE benchmarks, wmr for the WM/Reuters fixings,
+cme for Term SOFR). That the administrators license their benchmarks is the
+author's knowledge of the market and is not cited on any page of the repository.
+The kind decides nothing about access today. Access to fixings is decided by
+which party the seed routes, not by the provider.
+
+** Finding 5: the fixings manager
+
+[[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]]
+separates the observation, stored once for the installation, from the party
+fixing, which is one party's adoption of it. The story
+[[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] built the party level as approval requests:
+a party states a fixing, a second person approves it, and a later statement
+overrides it. =ores_marketdata_party_fixing_fn= answers the fixing a party
+reads for a day: the party's fixing in force, else the platform's.
+
+- The platform value the manager shows beside a party's fixing is read with no
+  subscription check, so a party sees the value of every publisher.
+- =ores_marketdata_party_fixing_fn= has no reader outside its tests. The export
+  of a valuation run reads the fixing series (path 2 or 3) and not the party's
+  fixing in force. A party fixing that the fixings manager approved therefore
+  does not reach a valuation. This is outside the question of this
+  investigation, and it is recorded because the target must not depend on it.
+
+** Finding 6: the uses that need history
+
+The target prefers ticking data alone. The uses below read stored values instead
+of live ticks, so each one is a case of history.
+
+| # | Use | Who | What it reads | Can it be live only |
+|---+-----+-----+---------------+---------------------|
+| H1 | Export of a valuation run | A party | Quotes at the close of the valuation date and the whole fixing history of every index its trades name | No. A coupon that has fixed, a compounded overnight rate and an average read past fixings |
+| H2 | Fixings manager | A party | The historic and future fixing days of its live trades, with the platform's value of each | No. A trade booked today can have fixed in the past |
+| H3 | Fixing days and requirement coverage | A party | Whether a stored fixing holds each day its trades require | No, for the same reason |
+| H4 | History read of a series | A party | The ticks of a series, at most 90 days | Not by definition, and it is already read through the subscription |
+| H5 | Publication of a party's curves and surfaces | A party | Its entitled quotes at an as-of | Reads live and stored quotes through the subscription; its output is the party's own data ([[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]) |
+| H6 | Calibration of the generators | The system party | Public fixings over a window ([[id:5B561453-D754-466E-9234-5360AC611F02][Calibrating a synthetic feed]]) | No, and no party uses it |
+| H7 | Derived volatility quotes | The system party | Historical fixings ([[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]], [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]) | No; its output reaches a party as ticks of the derived source, under a subscription |
+| H8 | Backfill of a publisher's history | The system party | The replay cache ([[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]]) | No; it is acquisition |
+
+H1, H2 and H3 are a party's reads of stored fixings, and they cannot be replaced by
+ticking data. H6, H7 and H8 are the system party's, and their cost belongs to the
+platform. H4 and H5 already pass the check.
+
+** Finding 7: what "receives all" means beside demand
+
+[[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]]
+makes an adapter produce only the items its parties need, so that a live vendor is
+paid for those items only. A system party that receives everything a vendor offers
+would pay for every item. A publisher of daily fixings has no such cost and is
+fetched whole.
+
+* Conclusions
+
+1. Quotes already follow the target: stored once, read through the
+   subscription. Fixings do not. They are stored in the series of each consumer,
+   and every tenant reads the system party's copy with no check.
+2. Four reads of a party pass no subscription: the fixings of a valuation export,
+   the platform value of the fixings manager, the fixing days and the
+   requirement coverage. All four read fixings. Finding 2 names the function of
+   each.
+3. No stored read is recorded. A party's use of history, which is most of its
+   use of fixings, does not reach the bill.
+4. History is a real need of a party and not an exception that can be designed
+   away: H1 to H3 read past fixings because trades fix in the past.
+5. The provider kind does not distinguish free publishers from licensed
+   administrators, and it does not need to if every provider is reached through
+   a subscription and priced by its rate card.
+6. The fixings manager's two levels fit the target unchanged. Only the platform
+   value it reads lacks the check.
+7. The right is checked against the current subscription and not its period.
+   Whether a subscription grants the history stored before it began is not
+   stated anywhere.
+
+* Recommendations
+
+1. *One acquisition.* The system party is the only acquirer. It receives the
+   data of every provider and stores each value once, quotes and fixings alike.
+   No value is copied into a party's series; the party's series is its view of
+   the shared store, as it is for quotes. For a live vendor, "all the data"
+   means every item any party demands plus what the platform's own derivations
+   need, because demand is what the vendor charges for; for a publisher of daily
+   fixings it means everything it publishes. An item that only the platform's
+   own derivations need is the platform's cost and is charged to no party. A
+   vendor's item enters the demand when a party demands it, so a new party's
+   demand opens it then. The owner should confirm this reading.
+2. *One entitlement.* Every read of a provider's value by a party passes the
+   check of its subscription to that provider: live, history, export, the
+   fixings manager and the fixing days. The fixings table stops sharing its rows;
+   the catalogue tables keep sharing, because they hold no value.
+3. *One meter.* Every delivery and every stored read records a usage event for
+   the party, the provider, the item and the period. A read count joins the
+   delivery count. The fixing days of a party's live trades are its demand for
+   fixings, and open its demand intervals as an instrument does for quotes.
+4. *Every provider alike.* A party subscribes to a central bank as it does to a
+   vendor. A free publisher has a rate card of zero; a licensed administrator has
+   its own card. The system holds the licences, and the provider kind grants
+   nothing.
+5. *History under the subscription.* State H1 to H3 as stored reads of the
+   subscribed provider, metered as reads. State whether a subscription grants
+   the values stored before its start; the recommendation is that it does for
+   the items the party's trades require, because a valuation cannot run without
+   them, and that the rate card of the provider prices it. H6 to H8 stay the
+   system party's and charge no party.
+6. *The fixings manager unchanged in shape.* The platform value it shows and the
+   day's read come only from providers the party subscribes to. A day whose
+   source the party does not subscribe to reads as having no platform value, with
+   that reason, so that the party subscribes or states its own fixing. A party's
+   own fixing in force is the value a valuation reads; this is a separate
+   defect, found in Finding 5, and needs its own task.
+7. *Documentation to the target state.* State the model on the pages that own
+   it: storage and entitlement, delivery, subscriptions, metering, the fixing
+   acquisition and the two fixing levels, and data read across tenants. Draw
+   the data flow and the data model of the target.
+8. *Then the stories.* Write the stories that build the target once the pages
+   state it: one store for fixings, the check on every read, the read meter, the
+   subscriptions of the parties to the publishers, and the valuation reading the
+   party's fixing in force.
+
+* See also
+
+- [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] — the model quotes already follow.
+- [[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]] — the live half.
+- [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] and [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]] — the entitlement and the route.
+- [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]] and [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] — the meter and the bill.
+- [[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]] and [[id:B5CA0D8F-D9C5-4F09-ABD7-7ED6F0FEF1A5][Fixing management and its controls]] — the two levels of a fixing.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — how publishers are fetched.
+- [[id:0EAAEDFD-7954-4649-A463-9EE377B023F7][Data read across tenants]] — the rule the fixings table bends.

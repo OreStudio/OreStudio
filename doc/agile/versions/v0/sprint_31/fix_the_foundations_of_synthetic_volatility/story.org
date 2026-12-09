@@ -39,7 +39,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:5FBFEBB4-D06E-4FA1-BE21-402EA21DDE4F][Scaffold story: Fix the foundations of synthetic volatility]] | STARTED | 2026-12-09 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:5FBFEBB4-D06E-4FA1-BE21-402EA21DDE4F][Scaffold story: Fix the foundations of synthetic volatility]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:F4D24296-3644-4A63-B012-299AE82969BD][Correct the documented foundations of synthetic volatility]] | BACKLOG | | | Bring the pages that own synthetic volatility into line with the investigation: how a latent surface starts, what the board carries, what the derived sources are for, and the one pattern every asset class follows. |
 | [[id:7829B608-3D7D-47E4-B7CD-321A45A7FB42][State the measure of the derived volatility series]] | BACKLOG | | | Stamp the derived FX and IR volatility series physical, as their kinds state, rather than the risk_neutral the seeds and rules give every volatility series. |
 | [[id:D23950E5-48BC-4239-9972-E6C78DA86196][Define one latent surface pattern for every asset class]] | BACKLOG | | | Lift the asset-class-neutral contract out of the FX surface feed: the underlying it is struck against, its physical law, its state processes, its smile parameterisation, its correlation with the underlying and its contributors. |

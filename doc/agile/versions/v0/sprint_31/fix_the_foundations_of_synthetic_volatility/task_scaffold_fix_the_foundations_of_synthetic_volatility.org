@@ -26,11 +26,11 @@ The two stories exist, wired into the sprint, with the investigation that commis
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -84,3 +84,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Both stories are in Sprint 31. The foundations story holds the investigation, the documentation task and seven code tasks. The bridge story holds its goal, acceptance and analysis, with tasks to break out later. The site page, audience and compass-ng checks passed.

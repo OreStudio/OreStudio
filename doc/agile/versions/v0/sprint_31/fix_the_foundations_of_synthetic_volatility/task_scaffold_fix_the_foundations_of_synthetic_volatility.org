@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/fix-the-foundations-of-synthetic-volatility
-#+pr:
+#+pr: 5600
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5600][#5600]] | [agile] Plan the foundations and the bridge of synthetic volatility |
 
 * Review
 

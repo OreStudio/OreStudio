@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:health:web:see_the_latent_market_and_what_went_wrong_building_it:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/list-a-latent-object-that-states-no-sample
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A super admin sees on the Health tab every latent object of the installation, al
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2B36D5C2-880D-465A-BDCB-72E5263424D7][See the latent market and what went wrong building it]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-08                               |
 
 * Acceptance
@@ -41,9 +41,30 @@ A super admin sees on the Health tab every latent object of the installation, al
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *Where the whole list comes from.* The monitor holds the objects that stated
+   a sample; the feed graph holds every node, with its state and the reason of
+   it. The read joins the two: a spot, a curve or a surface of the graph with
+   no sample is an object.
+2. *The fleet answers its latent nodes.* =latent_nodes= reads the feeds once,
+   builds the graph with its states, and answers each spot, curve and surface
+   with its kind, its state, its reason and whether it is expected to run. A
+   derived index is left out: it is a view of its curve and states fixings, no
+   latent sample.
+3. *What an object with no sample states.* Its health is =none= and it has no
+   check and no value. Its state and reason are those of its node when a stop
+   or a starved input holds it. When its node runs, it says that the generator
+   runs it and waits for its first sample, or that no source demands its
+   values. A feed that is not expected to run and that nothing holds is left
+   out, by the earlier decision not to list every unused blueprint.
+4. *The wire.* =latent_object= gains =reason=; =health= also takes =none= and
+   =state= also takes =starved= and =failing=.
+5. *The screens.* The Health tab lists such an object after the red ones, with
+   its reason in the place of its failing checks. Its page shows the reason
+   and keeps the Made from and Messages tabs. The words of the states are the
+   words of the feed graph, so no new word is needed.
+6. *The subscription moved.* The read needs the fleet, which lives in the
+   application and not in the registrar, so its subscription is now beside the
+   verbs of the simulated sources.
 
 * Measurements
 
@@ -57,9 +78,26 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Objects 90 s after a restart | 113: 57 with a sample, 56 with none (25 spots and 18 curves not yet run, 13 surfaces that run and wait) | a probe that read =/api/synthetic/latent-market= | e7f9b6d482 |
+| Objects 8 min after the restart | 133, each with a sample | the same probe | e7f9b6d482 |
+| Before the derived indices were left out: curves that said "no sample yet" 8 min after a restart | 3, the three derived indices, for ever | the same probe on the earlier build | e7f9b6d482 |
+| Time of the read, load average 47 | 227 ms, 607 ms and 450 ms | the same probe | e7f9b6d482 |
+| Rows with no health on the Health tab, 90 s after a restart | 56, each with its reason; the page of one shows the reason and its two tabs | a probe with two screenshots | e7f9b6d482 |
+| Harness spec of the latent market | 9 of 9 pass | =npm run harness -- -- latent-market.spec.ts= | e7f9b6d482 |
+| Tests of the generator service | 150 of 150 cases pass | =./compass.sh build test_ores.synthetic.service.tests -j6= | e7f9b6d482 |
+| Web tests of the generator screens | 299 of 299 pass | =npx vitest run src/marketdata/synthetic= | e7f9b6d482 |
+| BFF tests of the generator | 100 of 100 pass | =npx vitest run src/synthetic.test.ts= | e7f9b6d482 |
 
 * Notes
+
+- *A stopped node keeps its sample for one hour.* An object whose node an
+  operator stops is listed with its last sample and the state stopped. It
+  becomes an object with no sample after a restart, or when the hour ends.
+- *The first minutes after a restart.* A feed that no source has demanded yet
+  says that no source demands its values. That is true at that moment and
+  goes when the demand arrives; 90 s after a restart 43 objects said so.
+- *The read costs one read of the feeds.* Each read of the latent market now
+  builds the feed graph. The Health tab reads every 10 s.
 
 * Test Scenarios
 
@@ -85,3 +123,27 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The Health tab lists every spot, curve and surface of the installation, also
+one that states no sample, with the reason.
+
+- *The read answers each latent node of the feed graph, with or without a
+  sample.* Met for the spots, the curves and the surfaces: 133 objects.
+- *An object with no sample states that it has none and why.* Met: stopped
+  with the words of the stop, starved with its input, or waiting for its
+  first sample.
+- *The Health tab lists it and links to its page.* Met; 56 such rows were on
+  the tab 90 s after a restart, and the page of one opened.
+
+Known limits.
+
+- A derived source with no sample is not listed: the graph does not state
+  which of the two derived kinds a node is. The two derived sources of this
+  installation held a sample in every read.
+- No harness case holds an object with no sample in a steady state: such an
+  object exists after a restart only. The harness checks the shape of each
+  one it meets; a unit test of the generator and a test of the web cover the
+  rules.
+- The fleet's =latent_nodes= has no unit test: the fleet is private to the
+  application. The live probe covers it.
+- The full check gate was not run, by instruction.

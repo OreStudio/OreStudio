@@ -31,6 +31,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <thread>
@@ -453,6 +454,112 @@ TEST_CASE("a contributor no adapter serves quotes nothing while the vendors quot
           "0 point(s)");
     REQUIRE(watch->samples.size() == 2);
     CHECK(watch->samples.back().views.empty());
+}
+
+namespace {
+
+// The spread of the gaps between the quotes of one surface, as their standard deviation over
+// their mean: one for arrivals with no memory, and more than one when the quotes come in bursts.
+// The gaps are in the market's operational time, where a law holds whatever the regime does to
+// the pace of the clock.
+double gap_spread_of_quotes(const ores::analytics::quant::domain::arrival_spec& arrival) {
+    using namespace std::chrono;
+    using ores::analytics::quant::domain::market_member_kind;
+    const std::string name = "synthetic.fx_vol.eurusd";
+    manual_run_clock clock(system_clock::now());
+    run_market market(clock, {}, 7);
+    market.add_block(1, name, 3, -0.5, 0.2, 0.9);
+    market.build(3600.0, 0.0, 1.0);
+    ores::nats::service::client nats(ores::testing::make_nats_options());
+    nats.connect();
+    REQUIRE(nats.is_connected());
+
+    // One vendor views the surface, and its adapter is given every point: a contributor no
+    // adapter serves quotes nothing.
+    auto input = feed_input();
+    input.contributors = {"vendor"};
+    fx_vol_surface_feed feed(
+        nats, name, "test.synthetic.fx_vol.arrivals", input, 7, market, 1.0, arrival);
+    const auto emitter = make_fx_vol_surface_emitter(input, 7);
+    REQUIRE(emitter);
+    fx_vol_surface_feed::point_targets targets;
+    for (std::size_t i = 0; i < emitter->points_per_contributor(); ++i) {
+        const auto& point = emitter->points()[i];
+        targets.emplace(std::pair{point.expiry_id, point.label},
+                        adapter_target{.id = {.id_scheme = "test_ticker",
+                                              .external_id = point.expiry_id + point.label,
+                                              .field = "BID"},
+                                       .subject = "test.synthetic.fx_vol.arrivals.adapter",
+                                       .faults = {}});
+    }
+    feed.attach("adapter-vendor", "vendor", std::move(targets));
+
+    const year_month_day spot_date{year{2026}, November, day{16}};
+    const auto flat = [&](double rate) {
+        return std::vector<ores::analytics::quant::domain::curve_point>{
+            {.date = spot_date, .discount_factor = 1.0},
+            {.date = year_month_day{sys_days{spot_date} + days{365}},
+             .discount_factor = std::exp(-rate)}};
+    };
+    const auto at = system_clock::now();
+    auto& values = market.values();
+    values.publish_curve(
+        values.member_of(market_member_kind::curve,
+                         curve_member_code("synthetic.test.ir.yield_curve.ois.eur")),
+        spot_date,
+        flat(0.03),
+        at);
+    values.publish_curve(
+        values.member_of(market_member_kind::curve,
+                         curve_member_code("synthetic.test.ir.yield_curve.ois.usd")),
+        spot_date,
+        flat(0.01),
+        at);
+    values.publish_spot(
+        values.member_of(market_member_kind::spot, "synthetic.test.spot.eurusd"), 1.0842, at);
+
+    feed.start();
+    std::vector<double> gaps;
+    double last = 0.0;
+    std::uint64_t quoted = feed.publish_count();
+    for (int i = 0; i < 1500; ++i) {
+        const auto fired = market.loop().step();
+        REQUIRE(fired);
+        // Each tick of the scheduler is a set of quotes of the surface.
+        REQUIRE(feed.publish_count() > quoted);
+        quoted = feed.publish_count();
+        gaps.push_back(fired->tau - last);
+        last = fired->tau;
+    }
+    feed.stop();
+
+    double mean = 0.0;
+    for (const double gap : gaps)
+        mean += gap;
+    mean /= static_cast<double>(gaps.size());
+    double variance = 0.0;
+    for (const double gap : gaps)
+        variance += (gap - mean) * (gap - mean);
+    variance /= static_cast<double>(gaps.size());
+    return std::sqrt(variance) / mean;
+}
+
+}
+
+TEST_CASE("the quotes of a surface arrive as its arrival law states", "[fx_vol_surface_feed]") {
+    using ores::analytics::quant::domain::arrival_spec;
+    // The gaps of a periodic feed are equal, and those of a Poisson feed spread as far as their
+    // mean. A Hawkes feed quotes in bursts, so its gaps spread further.
+    const double periodic = gap_spread_of_quotes({.mode = "periodic", .ticks_per_hour = 36.0});
+    const double poisson = gap_spread_of_quotes({.mode = "poisson", .ticks_per_hour = 36.0});
+    const double hawkes = gap_spread_of_quotes(
+        {.mode = "hawkes", .ticks_per_hour = 36.0, .branching_ratio = 0.8, .decay = 0.05});
+    CHECK(periodic < 0.05);
+    CHECK(poisson > 0.85);
+    CHECK(poisson < 1.15);
+    CHECK(hawkes > 1.5);
+    INFO("periodic " << periodic << ", poisson " << poisson << ", hawkes " << hawkes);
+    CHECK(hawkes > 1.3 * poisson);
 }
 
 TEST_CASE("a vendor view of a surface is named in the vendor's namespace",

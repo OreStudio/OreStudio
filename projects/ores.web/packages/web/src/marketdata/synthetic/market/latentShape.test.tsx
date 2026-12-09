@@ -22,7 +22,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { LatentObject } from '../../../api/client.js';
 import { TranslationProvider } from '../../../i18n/Provider.js';
-import { LatentShapePlot, latentCubeOf } from './latentShape.js';
+import { LatentShapePlot, latentCubeOf, latentFormat } from './latentShape.js';
 
 /**
  * The shape of a latent object is read from the labels of its values: a surface
@@ -56,7 +56,7 @@ function surface(values: LatentObject['values']): LatentObject {
 
 describe('the shape of a latent object', () => {
     it('reads a surface as one row for each expiry and one column for each strike', () => {
-        const cube = latentCubeOf(SMILES);
+        const cube = latentCubeOf(SMILES, 'fx_vol_surface');
 
         expect(cube?.expiries).toEqual(['1M', '3M']);
         expect(cube?.terms).toEqual(['25P', 'ATM', '25C']);
@@ -65,18 +65,27 @@ describe('the shape of a latent object', () => {
     });
 
     it('reads a curve as one line of its pillars, in the order it states them', () => {
-        const cube = latentCubeOf([
-            { label: '1M', value: 0.036 },
-            { label: '10Y', value: 0.041 },
-        ]);
+        const cube = latentCubeOf(
+            [
+                { label: 'ON Rate', value: 0.031 },
+                { label: '1M', value: 0.036 },
+                { label: '10Y', value: 0.041 },
+            ],
+            'ir_curve',
+        );
 
         expect(cube?.expiries).toEqual(['']);
-        expect(cube?.terms).toEqual(['1M', '10Y']);
+        expect(cube?.terms).toEqual(['ON Rate', '1M', '10Y']);
+    });
+
+    it('reads a volatility as a percentage and any other value as a level', () => {
+        expect(latentFormat('derived_ir_vol')(0.0712)).toBe('7.1%');
+        expect(latentFormat('ir_curve')(0.0712)).toBe('0.0712');
     });
 
     it('reads no shape from a spot', () => {
-        expect(latentCubeOf([{ label: 'spot', value: 1.16 }])).toBeUndefined();
-        expect(latentCubeOf([])).toBeUndefined();
+        expect(latentCubeOf([{ label: 'spot', value: 1.16 }], 'fx_spot')).toBeUndefined();
+        expect(latentCubeOf([], 'fx_vol_surface')).toBeUndefined();
     });
 
     it('draws a surface as one smile for each expiry', () => {

@@ -82,7 +82,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5585: the latent ATM is now the clean quote, not the surface's own ATM. | fx_vol_surface_feed.cpp | Decline | The emitter computes the clean quotes from the surface it stepped, on every step, so they are that surface's quotes. |
+| 2 | PR #5585: two deltas that round to one percent give duplicate labels. | fx_vol_surface_emitter.cpp | Decline | The emitter's own point labels round the delta the same way, so such deltas already clash before the smile. |
+| 3 | PR #5585: the emitter header includes latent_checks.hpp for one type. | fx_vol_surface_emitter.hpp | Decline | latent_value is declared there and in no lighter header. |
+| 4 | PR #5585: a surface is told from a curve by a space in its labels. | latentShape.tsx | Accept | The kind decides: an FX volatility surface is a grid, any other object a line. A test reads a curve pillar whose label holds a space. |
+| 5 | PR #5585: a volatility is told by the word vol in the kind. | latentShape.tsx | Accept | A named set of the volatility kinds decides. Tested. |
+| 6 | PR #5585: confirm show returns an empty string for a missing source name. | volFeeds.tsx | Decline | It does, and the read is disabled for an empty name. |
+| 7 | PR #5585: the new imports break the import order. | LatentHealthView.tsx | Decline | The project states no import order rule, and the formatter passes. |
+| 8 | Main moved: expiryColour takes the number of expiries since PR #5583. | latentShape.tsx | Accept | The small picture passes it. |
 
 * Result
 

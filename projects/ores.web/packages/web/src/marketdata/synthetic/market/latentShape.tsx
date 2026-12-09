@@ -29,15 +29,18 @@ import { SmileChart, expiryColour, smilePaths } from '../../SmileChart.js';
  *
  * A value names its place on the object by its label. A surface labels a value
  * by its expiry and its strike, such as "1M 25P", so its values make a grid of
- * one line for each expiry; a curve labels a value by its pillar alone, so its
- * values make one line. An object with one value, a spot, has no shape to draw.
+ * one line for each expiry; any other object labels a value by its pillar, so
+ * its values make one line. An object with one value, a spot, has no shape.
  */
 
 const FIELD = 'marketdata.health.latent.object';
 
+const SURFACE_KIND = 'fx_vol_surface';
+const VOL_KINDS: ReadonlySet<string> = new Set([SURFACE_KIND, 'derived_fx_vol', 'derived_ir_vol']);
+
 /** The values of an object as a grid, in the order the object states them. */
-export function latentCubeOf(values: LatentObject['values']): IrCube | undefined {
-    const gridded = values.length > 0 && values.every((value) => value.label.includes(' '));
+export function latentCubeOf(values: LatentObject['values'], kind: string): IrCube | undefined {
+    const gridded = kind === SURFACE_KIND;
     const rows: string[] = [];
     const columns: string[] = [];
     const cells = new Map<string, number>();
@@ -59,7 +62,7 @@ export function latentCubeOf(values: LatentObject['values']): IrCube | undefined
 
 /** How a value of the object reads on an axis: a volatility as a percentage. */
 export function latentFormat(kind: string): (value: number) => string {
-    return kind.includes('vol')
+    return VOL_KINDS.has(kind)
         ? (value) => `${(value * 100).toFixed(1)}%`
         : (value) => value.toFixed(4);
 }
@@ -67,7 +70,7 @@ export function latentFormat(kind: string): (value: number) => string {
 /** The full picture of an object's shape, or nothing when it has none. */
 export function LatentShapePlot({ object }: { readonly object: LatentObject }): ReactNode {
     const { t } = useTranslation();
-    const cube = latentCubeOf(object.values);
+    const cube = latentCubeOf(object.values, object.kind);
     if (cube === undefined) return null;
     return (
         <div className="space-y-2" data-latent-plot={object.name}>
@@ -109,7 +112,7 @@ export function LatentMiniPlot({
                         key={row}
                         d={path}
                         fill="none"
-                        stroke={expiryColour(row)}
+                        stroke={expiryColour(row, cube.expiries.length)}
                         strokeWidth={1}
                     />
                 ),

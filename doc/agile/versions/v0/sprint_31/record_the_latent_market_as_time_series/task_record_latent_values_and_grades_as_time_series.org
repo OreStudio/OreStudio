@@ -8,7 +8,7 @@
 #+filetags: :sql:synthetic:record_the_latent_market_as_time_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/record-latent-values-and-grades-as-time-series
-#+pr:
+#+pr: 5596
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -79,7 +79,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5596][#5596]] | [synthetic] Record the latent market as time series |
 
 * Review
 

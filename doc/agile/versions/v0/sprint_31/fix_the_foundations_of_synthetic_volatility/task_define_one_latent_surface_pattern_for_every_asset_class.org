@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/define-one-latent-surface-pattern-for-every-asset-class
-#+pr:
+#+pr: 5606
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -89,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5606][#5606]] | [synthetic] Define one latent surface pattern for every asset class |
 
 * Review
 

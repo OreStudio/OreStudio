@@ -35,13 +35,14 @@ namespace ores::marketdata::service::app {
  * @brief How the value of an item was made, as a series of that item states it.
  *
  * The producer made the value once, so every series of the item states the same
- * derivation: a party's series takes the one the item already carries rather
- * than starting as an observed value.
+ * derivation and the same measure: a party's series takes the ones the item already
+ * carries rather than starting as an observed value under its classification's measure.
  */
 struct series_derivation final {
     std::string kind;
     boost::uuids::uuid config_id;
     int config_version = 0;
+    std::string probability_measure;
 
     bool operator==(const series_derivation& other) const = default;
 };
@@ -52,6 +53,8 @@ struct series_derivation final {
  *
  * A computed index is seeded with its derivation under the system party before
  * any fixing lands, so a series created later for a party reads it from there.
+ * A producer writes its own series in the system tenant, so a tenant that holds no
+ * derived series of the item reads the stamp and the measure from the producer's.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::optional<series_derivation>
 derivation_of(const ores::database::context& tenant_ctx,

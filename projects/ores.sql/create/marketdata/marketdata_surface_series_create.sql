@@ -30,13 +30,15 @@
  *  - The fx_option series is filed under orestudio, the publisher of the
  *    platform's own arithmetic, and it carries the derived source's own
  *    derivation stamp, derived_fx_method_id() and derived_fx_method_version of
- *    ores.synthetic's derived_fx_vol, so it reads as the feed's own series. The
- *    feed finds a series by its URI, party and provider, so it writes into this
- *    one and does not create a second. The stamp is copied here, so a change to
- *    it there must change it here too.
+ *    ores.synthetic's derived_fx_vol, and its physical measure, so it reads as the
+ *    feed's own series. The feed finds a series by its URI, party and provider, so
+ *    it writes into this one and does not create a second. The stamp is copied
+ *    here, so a change to it there must change it here too.
  *
  *  - The fx_vol_surface series starts OBSERVED, as a bootstrapped curve's series
- *    does, and the calibration claims it on its first run.
+ *    does, and the calibration claims it on its first run. It starts physical, the
+ *    measure of the derived quotes a blueprint reads, and the calibration states the
+ *    measure of the quotes it was fitted to.
  *
  * A new series is keyed by its party and URI, so a rerun converges on the same
  * rows.
@@ -85,7 +87,7 @@ begin
         )
         values (
             quotes_series_id, p_tenant_id, 0, p_party_id, v_quotes_uri, 'volatility',
-            'risk_neutral',
+            'physical',
             'orestudio', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9'::uuid, 1,
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import',
@@ -113,7 +115,7 @@ begin
         )
         values (
             surface_series_id, p_tenant_id, 0, p_party_id, v_surface_uri, 'volatility',
-            'risk_neutral',
+            'physical',
             'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import',

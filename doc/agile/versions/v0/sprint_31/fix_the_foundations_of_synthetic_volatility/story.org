@@ -63,6 +63,8 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:BD0EA067-062D-4A99-AA58-DF5F6EB008A8][Stage a latent swaption surface and its views]] | DONE | 2026-12-10 | 2026-12-10 | A swaption volatility surface feed and a vendor view of it are entities: stored, staged, published, permissioned and seeded, one USD surface on the swaption blueprint's grid with four vendors quoting it. |
 | [[id:A93486A6-1C6E-485C-AFE4-3CE44A16D34A][Tick a latent swaption surface that follows its curve]] | DONE | 2026-12-10 | 2026-12-10 | A feed class steps a swaption surface on the run's loop: it starts when its curve's volatility state is on the board, follows the curve's law each tick, and sends each contributor's points to the adapters that serve it. |
 | [[id:1D3B582F-803D-4A2A-904B-9B892C5A1819][Register the swaption surface feed kind]] | DONE | 2026-12-10 | 2026-12-10 | The service lists a swaption surface as a feed kind: one block per swap tenor anchored on its curve, offered to each vendor that views it, built and held as the FX surface is. |
+| [[id:9F0F2931-39B6-482E-AC9E-80E4302EA2FB][Seed each vendor's swaption ids]] | DONE | 2026-12-10 | 2026-12-10 | The vendor catalogue tool writes the id each vendor quotes for each point of a staged swaption surface, and a seed installs them as vendor instruments mapped to the point's item, so the market data service asks for them. |
+| [[id:C026C138-7255-4C2E-B05B-FC0A07656E3E][Quote a swaption whose swap outlasts its curve]] | BACKLOG | | | The seeded swaption grid reaches 40Y while the generated SOFR curve ends at 30Y, so the surface refuses every point whose swap ends past the curve and publishes nothing. |
 
 * Decisions
 

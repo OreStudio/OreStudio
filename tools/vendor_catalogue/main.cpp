@@ -114,6 +114,24 @@
  * A surface's line is expanded to the five labels its feed quotes at the expiry, and its rows go
  * to the volatility seed, which runs after the surfaces are staged.
  *
+ * A swaption line (swpt: provider, currency, expiry, term) names one expiry and one term of a
+ * swaption surface a vendor views. It is expanded to the five strike levels the surface quotes,
+ * and its rows go to the swaption seed, which runs after the swaption surfaces are staged. Its
+ * item is the derived source's quote of the point, the item the surface writes. The query's line
+ * for it, added to the union above:
+ *
+ *     union all
+ *     select distinct 'swpt', c.provider_code, f.currency_code, trim(x.expiry), trim(y.term),
+ *            '', '', ''
+ *     from ores_dq_swaption_vol_surface_feeds_artefact_tbl f
+ *     cross join lateral regexp_split_to_table(f.expiries, ',') as x (expiry)
+ *     cross join lateral regexp_split_to_table(f.terms, ',') as y (term)
+ *     join ores_dq_swaption_vol_views_artefact_tbl l
+ *       on l.dataset_id = f.dataset_id and l.feed_id = f.id
+ *     join ores_dq_fx_vol_contributors_artefact_tbl c
+ *       on c.dataset_id = l.dataset_id and c.id = l.contributor_id
+ *     where f.enabled
+ *
  * With no --write the statements go to stdout. With no input file the quotes are read from stdin.
  */
 #include "ores.marketdata.api/datum/market_datum.hpp"
@@ -123,6 +141,7 @@
 #include "ores.marketdata.core/vendor/provider_notation.hpp"
 #include "ores.marketdata.core/vendor/quote_description.hpp"
 #include "ores.synthetic.api/domain/ir_curve_generation_config.hpp"
+#include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/index_fixings.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
 #include <algorithm>
@@ -157,6 +176,8 @@ constexpr std::string_view vol_begin_marker = "-- BEGIN GENERATED fx option ids"
 constexpr std::string_view vol_end_marker = "-- END GENERATED fx option ids";
 constexpr std::string_view fixing_begin_marker = "-- BEGIN GENERATED fixing ids";
 constexpr std::string_view fixing_end_marker = "-- END GENERATED fixing ids";
+constexpr std::string_view swaption_begin_marker = "-- BEGIN GENERATED swaption ids";
+constexpr std::string_view swaption_end_marker = "-- END GENERATED swaption ids";
 
 /// The seed of the volatility points, which runs after the surfaces are staged.
 constexpr std::string_view default_option_seed =
@@ -166,6 +187,10 @@ constexpr std::string_view default_option_seed =
 /// staged. Every fixing is written under the administrator that publishes it.
 constexpr std::string_view default_fixing_seed =
     "projects/ores.sql/populate/marketdata/marketdata_fixing_publishers_instruments_populate.sql";
+
+/// The seed of the swaption points, which runs after the swaption surfaces are staged.
+constexpr std::string_view default_swaption_seed =
+    "projects/ores.sql/populate/marketdata/marketdata_vendor_swaption_instruments_populate.sql";
 
 /// The labels a surface feed quotes at each expiry.
 constexpr std::array<std::string_view, 5> option_labels{"ATM", "25RR", "25BF", "10RR", "10BF"};
@@ -201,6 +226,15 @@ struct option_feed final {
     std::string quote_currency_code;
     std::string expiry;
     std::string strike_label;
+};
+
+/// One point of one swaption surface a vendor views, as the artefact tables state it.
+struct swaption_feed final {
+    std::string provider_code;
+    std::string currency_code;
+    std::string expiry;
+    std::string term;
+    std::string strike_level;
 };
 
 /**
@@ -384,6 +418,32 @@ row_of(const option_feed& p, std::size_t& unnamed_by_notation, std::size_t& unna
     return row;
 }
 
+/// The row for one swaption point: the provider's id and the derived source's item of the point,
+/// or null for both when the provider cannot name the point.
+quote_row
+row_of(const swaption_feed& p, std::size_t& unnamed_by_notation, std::size_t& unnamed_by_provider) {
+    quote_row row;
+    const auto* notation = vendor::notation_of(p.provider_code);
+    if (notation == nullptr) {
+        ++unnamed_by_provider;
+        return row;
+    }
+    const vendor::swaption_quote description{p.currency_code, p.expiry, p.term, p.strike_level};
+    const auto written = notation->write(description);
+    if (!written) {
+        std::cerr << "no id: " << p.provider_code << " " << p.currency_code << " " << p.expiry
+                  << "x" << p.term << " " << p.strike_level << ": " << written.error().message
+                  << '\n';
+        ++unnamed_by_notation;
+        return row;
+    }
+    require_round_trip(*notation, description, *written);
+    row.id = *written;
+    row.oresmd_uri = ores::synthetic::feed::derived_ir_quote_uri(
+        {.ccy = p.currency_code, .expiry = p.expiry, .term = p.term, .strike = p.strike_level});
+    return row;
+}
+
 /// The row for one currency pair: the provider's id and the pair's item, or null for both when
 /// the provider cannot name the pair.
 quote_row
@@ -519,6 +579,26 @@ std::string vol_statement_of(const row_map<option_feed>& rows) {
                            quoted(feed.quote_currency_code),
                            quoted(feed.expiry),
                            quoted(feed.strike_label));
+        out += id_columns_of(row);
+        out += (++i == rows.size()) ? ");\n" : "),\n";
+    }
+    return out;
+}
+
+/// The statement that fills the swaption seed's lookup, one row for each point of each surface of
+/// each vendor that views it.
+std::string swaption_statement_of(const row_map<swaption_feed>& rows) {
+    std::string out = counts_comment(rows);
+    out += "    insert into t_swaption_id (provider_code, currency_code, expiry, term,\n"
+           "        strike_level, id_scheme, external_id, field, oresmd_uri) values\n";
+    std::size_t i = 0;
+    for (const auto& [feed, row] : rows) {
+        out += std::format("    ({}, {}, {}, {}, {}, ",
+                           quoted(feed.provider_code),
+                           quoted(feed.currency_code),
+                           quoted(feed.expiry),
+                           quoted(feed.term),
+                           quoted(feed.strike_level));
         out += id_columns_of(row);
         out += (++i == rows.size()) ? ");\n" : "),\n";
     }
@@ -689,6 +769,7 @@ struct feeds final {
     std::vector<pair_feed> pairs;
     std::vector<pillar_feed> pillars;
     std::vector<option_feed> options;
+    std::vector<swaption_feed> swaptions;
     std::vector<fixing_feed> fixings;
 };
 
@@ -722,6 +803,15 @@ feeds read_feeds(std::istream& in) {
             for (const auto label : option_labels)
                 out.options.push_back(
                     option_feed{fields[1], fields[2], fields[3], fields[4], std::string(label)});
+        } else if (fields[0] == "swpt") {
+            // A swaption line names one expiry and one term; each strike level is a point.
+            if (fields.size() < 5)
+                throw std::runtime_error(
+                    "expected at least five tab separated fields for a swaption, got '" + line +
+                    "'");
+            for (const auto level : ores::synthetic::feed::derived_ir_strike_levels)
+                out.swaptions.push_back(
+                    swaption_feed{fields[1], fields[2], fields[3], fields[4], std::string(level)});
         } else if (fields[0] == "fixir" || fields[0] == "fixfx") {
             if (fields.size() < 4)
                 throw std::runtime_error(
@@ -773,6 +863,12 @@ bool fixing_less(const fixing_feed& a, const fixing_feed& b) {
            std::tie(b.kind, b.key_a, b.key_b, b.key_c);
 }
 
+/// The order of the swaption points, and the identity the seed joins on.
+bool swaption_less(const swaption_feed& a, const swaption_feed& b) {
+    return std::tie(a.provider_code, a.currency_code, a.expiry, a.term, a.strike_level) <
+           std::tie(b.provider_code, b.currency_code, b.expiry, b.term, b.strike_level);
+}
+
 /// The order of the surface points, and the identity the seed joins on.
 bool option_less(const option_feed& a, const option_feed& b) {
     return std::tie(a.provider_code,
@@ -807,6 +903,7 @@ int main(int argc, char** argv) {
                          "    fx provider base quote\n"
                          "    ir provider currency index-family instrument start end tenor\n"
                          "    vol provider base quote expiry\n"
+                         "    swpt provider currency expiry term\n"
                          "    fixir currency index-family tenor\n"
                          "    fixfx base quote fixing-source\n"
                          "  Writes the seeds' three lookup tables.\n";
@@ -854,6 +951,10 @@ int main(int argc, char** argv) {
         for (const auto& p : input.options)
             vol_rows.emplace(p, row_of(p, unnamed_by_notation, unnamed_by_provider));
 
+        row_map<swaption_feed> swaption_rows(swaption_less);
+        for (const auto& p : input.swaptions)
+            swaption_rows.emplace(p, row_of(p, unnamed_by_notation, unnamed_by_provider));
+
         std::map<fixing_feed,
                  std::optional<fixing_row>,
                  bool (*)(const fixing_feed&, const fixing_feed&)>
@@ -871,9 +972,12 @@ int main(int argc, char** argv) {
             fixing_rows.empty() ? std::string() : fixing_statement_of(fixing_rows);
         const auto ir_statement = ir_statement_of(ir_rows);
         const auto vol_statement = vol_rows.empty() ? std::string() : vol_statement_of(vol_rows);
+        const auto swaption_statement =
+            swaption_rows.empty() ? std::string() : swaption_statement_of(swaption_rows);
 
         if (!write) {
-            std::cout << fx_statement << ir_statement << vol_statement << fixing_statement;
+            std::cout << fx_statement << ir_statement << vol_statement << swaption_statement
+                      << fixing_statement;
             return 0;
         }
 
@@ -895,6 +999,32 @@ int main(int argc, char** argv) {
                 out << option_updated;
                 std::cout << "wrote " << vol_rows.size() << " surface point(s) to "
                           << option_seed_path.string() << '\n';
+            }
+        }
+
+        // The swaption points have a seed of their own, which runs after the swaption surfaces
+        // are staged.
+        if (!swaption_rows.empty()) {
+            const auto swaption_seed_path =
+                std::filesystem::path(std::string(default_swaption_seed));
+            std::ifstream swaption_file(swaption_seed_path);
+            if (!swaption_file)
+                throw std::runtime_error("cannot read the seed: " + swaption_seed_path.string());
+            std::ostringstream swaption_text;
+            swaption_text << swaption_file.rdbuf();
+            swaption_file.close();
+            const auto swaption_updated = replaced(swaption_text.str(),
+                                                   swaption_begin_marker,
+                                                   swaption_end_marker,
+                                                   swaption_statement);
+            if (swaption_updated != swaption_text.str()) {
+                std::ofstream out(swaption_seed_path);
+                if (!out)
+                    throw std::runtime_error("cannot write the seed: " +
+                                             swaption_seed_path.string());
+                out << swaption_updated;
+                std::cout << "wrote " << swaption_rows.size() << " swaption point(s) to "
+                          << swaption_seed_path.string() << '\n';
             }
         }
 

@@ -1393,6 +1393,7 @@ set(files
     "messaging/zero_inflation_index_convention_protocol_codec.cpp"
     "workflow/book_apply_workflow.cpp"
     "workflow/counterparty_apply_workflow.cpp"
+    "workflow/curve_family_member_add_workflow.cpp"
     "workflow/portfolio_apply_workflow.cpp"
 )
 
@@ -3242,5 +3243,6 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/ores.refdata.api.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/workflow/book_apply_workflow.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/workflow/counterparty_apply_workflow.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/workflow/curve_family_member_add_workflow.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.refdata.api/workflow/portfolio_apply_workflow.hpp"
 )

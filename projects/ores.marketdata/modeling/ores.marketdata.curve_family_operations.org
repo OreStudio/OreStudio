@@ -371,3 +371,149 @@ The party whose blueprints are built; empty for the caller's own.
 :PROPERTIES:
 :cpp_type: std::string
 :END:
+
+** check_curve_family_member_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.check_curve_family_member
+:response: check_curve_family_member_response
+:END:
+
+Build a candidate member in memory before it is added.
+
+#+begin_src cpp :name comment
+/**
+ * @brief Builds a projection of the currency as a member of a family, in
+ * memory, and writes nothing.
+ *
+ * The member is the source projection discounting off the anchor. The check
+ * builds the anchor and the member from today's quotes and says whether the
+ * member solves, and when it does not, which input keeps it out.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The party whose blueprints are read; empty for the caller's own.
+
+*** anchor_config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The funding blueprint the member discounts off.
+
+*** source_config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The projection blueprint the member copies.
+
+** check_curve_family_member_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the member would solve, and why not when it would not.
+ */
+#+end_src
+
+*** outcome
+:PROPERTIES:
+:cpp_type: curve_family_build_outcome
+:END:
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** add_curve_family_member_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.add_curve_family_member
+:response: add_curve_family_member_response
+:END:
+
+Add a projection member to a family by workflow.
+
+#+begin_src cpp :name comment
+/**
+ * @brief Adds the source projection to the anchor's family, as a new blueprint.
+ *
+ * The add checks the member first and refuses one that would not solve. It
+ * then starts a workflow that writes the member's output series and its
+ * blueprint, and answers with the run, not with the member: the member exists
+ * once the run completes.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The party whose family gains the member; empty for the caller's own.
+
+*** anchor_config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** source_config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The new blueprint's name, unused by any blueprint of the party.
+
+*** change_reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** change_commentary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** add_curve_family_member_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The run that adds the member, and the identifier the member will have.
+ */
+#+end_src
+
+*** config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** workflow_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:

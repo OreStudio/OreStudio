@@ -25,7 +25,13 @@ import { describe, expect, it } from 'vitest';
 import type { CurrencyCurveFamilies, CurveFamilyMember, PublishedCurveSet } from '../api/client.js';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { CurveFamiliesPage } from './CurveFamiliesPage.js';
-import { familyGrid, memberStateOf, membersOf, tenorDays } from './curveFamilies.js';
+import {
+    addableSources,
+    familyGrid,
+    memberStateOf,
+    membersOf,
+    tenorDays,
+} from './curveFamilies.js';
 
 const SOFR = 'a0000000-0000-0000-0000-000000000001';
 const UNSECURED = 'a0000000-0000-0000-0000-000000000002';
@@ -183,6 +189,17 @@ describe('the curve family helpers', () => {
         ]);
     });
 
+    it('offers a family the projections it does not hold, and no anchor', () => {
+        expect(addableSources(families.members, UNSECURED).map((m) => m.name)).toEqual([
+            'USD-LIBOR-1M',
+            'USD-LIBOR-3M',
+            'USD-LIBOR-12M',
+        ]);
+        expect(addableSources(families.members, SOFR).map((m) => m.name)).toEqual([
+            'USD-LIBOR-12M',
+        ]);
+    });
+
     it('names the state each member is in', () => {
         expect(memberStateOf(sofr)).toBe('published');
         expect(memberStateOf(libor3m)).toBe('failed');
@@ -259,6 +276,19 @@ describe('the curve families page', () => {
             'refdata::ir_curve_bootstrap_configs:delete',
         ]);
         expect(holder.match(/>Remove</g)).toHaveLength(3);
+    });
+
+    it('offers an add only to a person who may write and build a blueprint', () => {
+        const writer = ['refdata::ir_curve_bootstrap_configs:write'];
+        expect(draw('/market-data/curve-families?currency=USD', writer)).not.toContain(
+            'Add a member',
+        );
+        expect(
+            draw('/market-data/curve-families?currency=USD', [
+                ...writer,
+                'marketdata::curve_bootstrap:compute',
+            ]),
+        ).toContain('Add a member');
     });
 
     it('shows the family the address selects', () => {

@@ -18,7 +18,7 @@
  *
  */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useHolds } from '../access/holds.js';
@@ -26,6 +26,7 @@ import { PERMISSION } from '../access/permissions.js';
 import {
     api,
     type CurrencyCurveFamilies,
+    type CurveFamily,
     type CurveFamilyBuild,
     type CurveFamilyMember,
 } from '../api/client.js';
@@ -35,7 +36,13 @@ import { AreaTrail } from '../shell/AreaTrail.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { Button, Dialog, Notice, Tag } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
-import { familyGrid, memberStateOf, membersOf, type MemberState } from './curveFamilies.js';
+import {
+    addableSources,
+    familyGrid,
+    memberStateOf,
+    membersOf,
+    type MemberState,
+} from './curveFamilies.js';
 
 function toneOf(state: MemberState): 'up' | 'accent' | 'warn' | 'down' | 'muted' {
     if (state === 'published') return 'up';
@@ -151,8 +158,13 @@ function Family({
     readonly anchorId: string;
 }): ReactNode {
     const { t, language } = useTranslation();
-    const mayRemove = useHolds()(PERMISSION.curveBlueprintsDelete);
+    const holds = useHolds();
+    const mayRemove = holds(PERMISSION.curveBlueprintsDelete);
+    const mayAdd =
+        holds(PERMISSION.curveBlueprintsWrite) && holds(PERMISSION.curveBootstrapCompute);
     const [removing, setRemoving] = useState<CurveFamilyMember | undefined>(undefined);
+    const [adding, setAdding] = useState(false);
+    const family = answer.families.find((f) => f.anchor_config_id === anchorId);
     const members = membersOf(answer.members, anchorId);
     const sets = useQueries({
         queries: members.map((member) => ({
@@ -172,8 +184,21 @@ function Family({
         at === null ? t('marketdata.curveFamilies.member.never') : formatDateTime(at, language);
     return (
         <section className="card p-4 space-y-3 overflow-x-auto">
-            <h2 className="text-lg font-medium">{t('marketdata.curveFamilies.family.title')}</h2>
-            <p className="text-xs text-ink-faint">{t('marketdata.curveFamilies.family.lead')}</p>
+            <header className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                    <h2 className="text-lg font-medium">
+                        {t('marketdata.curveFamilies.family.title')}
+                    </h2>
+                    <p className="text-xs text-ink-faint">
+                        {t('marketdata.curveFamilies.family.lead')}
+                    </p>
+                </div>
+                {mayAdd && family !== undefined && (
+                    <Button onClick={() => setAdding(true)}>
+                        {t('marketdata.curveFamilies.add.action')}
+                    </Button>
+                )}
+            </header>
             <table className="text-sm">
                 <thead className="text-left text-xs text-ink-faint">
                     <tr>
@@ -250,6 +275,9 @@ function Family({
                     ))}
                 </tbody>
             </table>
+            {adding && family !== undefined && (
+                <AddMemberDialog answer={answer} family={family} onClose={() => setAdding(false)} />
+            )}
             {removing !== undefined && (
                 <RemoveMemberDialog
                     member={removing}
@@ -311,6 +339,211 @@ function BuildOutcomes({ build }: { readonly build: CurveFamilyBuild }): ReactNo
                 </li>
             ))}
         </ul>
+    );
+}
+
+/**
+ * The question an add asks: which projection joins the family, under which
+ * name. The add is offered only once a check of that projection solved.
+ */
+function AddMemberDialog({
+    answer,
+    family,
+    onClose,
+}: {
+    readonly answer: CurrencyCurveFamilies;
+    readonly family: CurveFamily;
+    readonly onClose: () => void;
+}): ReactNode {
+    const { t } = useTranslation();
+    const queries = useQueryClient();
+    const sources = addableSources(answer.members, family.anchor_config_id);
+    const [sourceId, setSourceId] = useState('');
+    const [name, setName] = useState('');
+    const [commentary, setCommentary] = useState('');
+    const source = sources.find((m) => m.config_id === sourceId);
+    const check = useMutation({
+        mutationFn: (id: string) => api.checkCurveFamilyMember(family.anchor_config_id, id),
+    });
+    const add = useMutation({
+        mutationFn: () =>
+            api.addCurveFamilyMember({
+                anchorConfigId: family.anchor_config_id,
+                sourceConfigId: sourceId,
+                name: name.trim(),
+                commentary: commentary.trim(),
+            }),
+    });
+    const choose = (id: string): void => {
+        setSourceId(id);
+        check.reset();
+        const chosen = sources.find((m) => m.config_id === id);
+        setName(chosen === undefined ? '' : `${chosen.name}-${family.funding_basis_code}`);
+    };
+    const solved = check.data?.outcome.state === 'solved' && check.variables === sourceId;
+    const tone = (state: string): 'up' | 'warn' | 'down' =>
+        state === 'solved' ? 'up' : state === 'deferred' ? 'warn' : 'down';
+    return (
+        <Dialog
+            title={t('marketdata.curveFamilies.add.title', { basis: family.funding_basis_code })}
+            name="add-curve-family-member"
+            onClose={onClose}
+            footer={
+                <>
+                    <Button onClick={onClose}>{t('refdata.records.cancel')}</Button>
+                    <Button
+                        disabled={source === undefined || check.isPending}
+                        onClick={() => check.mutate(sourceId)}
+                    >
+                        {check.isPending
+                            ? t('marketdata.curveFamilies.add.checking')
+                            : t('marketdata.curveFamilies.add.check')}
+                    </Button>
+                    <Button
+                        variant="primary"
+                        disabled={!solved || name.trim() === '' || add.isPending || add.isSuccess}
+                        onClick={() => add.mutate()}
+                    >
+                        {t('marketdata.curveFamilies.add.confirm')}
+                    </Button>
+                </>
+            }
+        >
+            <p className="text-sm">
+                {t('marketdata.curveFamilies.add.lead', { anchor: family.anchor_name })}
+            </p>
+            {sources.length === 0 ? (
+                <Notice tone="info">{t('marketdata.curveFamilies.add.noSource')}</Notice>
+            ) : (
+                <label className="block space-y-1 text-sm">
+                    <span>{t('marketdata.curveFamilies.add.source')}</span>
+                    <select
+                        value={sourceId}
+                        onChange={(event) => choose(event.target.value)}
+                        className="input"
+                    >
+                        <option value="">{t('marketdata.curveFamilies.add.chooseSource')}</option>
+                        {sources.map((m) => (
+                            <option key={m.config_id} value={m.config_id}>
+                                {m.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            )}
+            <label className="block space-y-1 text-sm">
+                <span>{t('marketdata.curveFamilies.add.name')}</span>
+                <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value.toUpperCase())}
+                    className="input font-mono"
+                />
+            </label>
+            <label className="block space-y-1 text-sm">
+                <span>{t('marketdata.curveFamilies.add.commentary')}</span>
+                <input
+                    value={commentary}
+                    onChange={(event) => setCommentary(event.target.value)}
+                    className="input"
+                />
+            </label>
+            {check.data !== undefined && check.variables === sourceId && (
+                <p className="flex flex-wrap items-baseline gap-2 text-sm">
+                    <Tag tone={tone(check.data.outcome.state)}>
+                        {t(`marketdata.curveFamilies.build.state.${check.data.outcome.state}`)}
+                    </Tag>
+                    {check.data.outcome.reason !== '' && (
+                        <span className="text-xs text-ink-faint">{check.data.outcome.reason}</span>
+                    )}
+                </p>
+            )}
+            {source !== undefined && check.data === undefined && !check.isPending && (
+                <p className="text-xs text-ink-faint">
+                    {t('marketdata.curveFamilies.add.checkFirst')}
+                </p>
+            )}
+            {check.error !== null && <Notice tone="error">{check.error.message}</Notice>}
+            {add.error !== null && <Notice tone="error">{add.error.message}</Notice>}
+            {add.data !== undefined && (
+                <MemberRun
+                    instanceId={add.data.workflow_instance_id}
+                    name={name.trim()}
+                    currency={answer.currency_code}
+                />
+            )}
+        </Dialog>
+    );
+}
+
+const OPEN_RUN = new Set(['', 'pending', 'in_progress', 'compensating']);
+
+/**
+ * The run that adds a member: each step and its state while it runs, the error
+ * of a step that failed and a retry from it, and the family read again once
+ * the run completes.
+ */
+function MemberRun({
+    instanceId,
+    name,
+    currency,
+}: {
+    readonly instanceId: string;
+    readonly name: string;
+    readonly currency: string;
+}): ReactNode {
+    const { t } = useTranslation();
+    const queries = useQueryClient();
+    const run = useQuery({
+        queryKey: ['curve-family-member-run', instanceId],
+        queryFn: () => api.workflowProgress(instanceId),
+        refetchInterval: (query) =>
+            query.state.data !== undefined && !OPEN_RUN.has(query.state.data.status) ? false : 1000,
+    });
+    const status = run.data?.status ?? '';
+    useEffect(() => {
+        if (status === 'completed')
+            void queries.invalidateQueries({ queryKey: ['curve-families', currency] });
+    }, [status, currency, queries]);
+    const retry = useMutation({
+        mutationFn: () => api.retryWorkflow(instanceId),
+        onSuccess: () => void run.refetch(),
+    });
+    const tone = (state: string): 'up' | 'warn' | 'down' | 'muted' =>
+        state === 'completed'
+            ? 'up'
+            : state === 'failed'
+              ? 'down'
+              : state === ''
+                ? 'muted'
+                : 'warn';
+    return (
+        <div className="space-y-2">
+            <Notice tone={status === 'failed' ? 'error' : 'info'}>
+                {t(
+                    `marketdata.curveFamilies.add.run.${status === 'completed' || status === 'failed' ? status : 'running'}`,
+                    { name },
+                )}
+            </Notice>
+            <ul className="space-y-1 text-sm">
+                {(run.data?.steps ?? []).map((step) => (
+                    <li key={step.name} className="flex flex-wrap items-baseline gap-2">
+                        <Tag tone={tone(step.status)}>{step.status || 'pending'}</Tag>
+                        <span>{step.label || step.name}</span>
+                        {step.error !== '' && (
+                            <span className="text-xs text-ink-faint">{step.error}</span>
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {status === 'failed' && (
+                <Button disabled={retry.isPending} onClick={() => retry.mutate()}>
+                    {t('marketdata.curveFamilies.add.run.retry')}
+                </Button>
+            )}
+            {retry.data !== undefined && !retry.data.success && (
+                <Notice tone="error">{retry.data.message}</Notice>
+            )}
+        </div>
     );
 }
 

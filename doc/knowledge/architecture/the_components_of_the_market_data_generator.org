@@ -394,6 +394,20 @@ generated spots' mixtures carry no skew and one GARCH shape, so their law is clo
 over an expiry and the start's smile is nearly flat. Both are findings about the spots' law,
 not about the surface, which starts where that law puts it.
 
+A swaption surface starts from its curve's law by the same rule. Its underlying is a
+currency's generated curve, whose short-rate process states its variance, the reversion of
+that variance, and the mean reversion $a$ of the rate itself, which carries a short rate's
+volatility to a swaption's. A pillar of expiry $T$ on a swap of tenor $\tau$ starts at the ATM
+normal volatility
+$\sqrt{\bar v(T)}\,\sqrt{(1 - e^{-2aT})/(2aT)}\,(1 - e^{-a\tau})/(a\tau)$, where $\bar v(T)$ is
+the state's variance forecast to the expiry and the two factors are the Gaussian projection
+the derived interest rate source projects through
+([[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]), so the
+latent surface and the derived quotes read one model. Each swap tenor is one slice along the
+expiries, on normal total variance, and a Gaussian short rate has no skew, so the smile starts
+flat. For a square-root or lognormal short rate the Gaussian factor is an approximation, worst
+at a long tenor with little reversion.
+
 The derived sources are not a part of the pattern. They describe the same underlyings from
 their fixing histories ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]), so each is a provider of
 its own and a check on the fit of the physical law: the law and the derived quotes are
@@ -537,8 +551,9 @@ variance forecast, and its skew and curvature from the spot's mixture. Its level
 on every tick to what the spot's state forecasts. A surface over a
 constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to the
 risk-neutral measure with a stated premium, so every derived quote and every surface
-calibrated from them states the physical measure. Swaption and cap and floor surfaces are not
-generated: their quotes come from the derived source alone.
+calibrated from them states the physical measure. The law a swaption surface starts from is
+implemented; no feed generates the surface yet, so swaption and cap and floor quotes come from
+the derived source alone.
 
 * See also
 

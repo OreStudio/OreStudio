@@ -130,7 +130,8 @@ std::optional<domain::volatility_state> black_karasinski_process::physical_volat
     const double s2 = sigma_ * sigma_;
     return domain::volatility_state{.variance = s2 * std::exp(2.0 * log_rate_),
                                     .long_run_variance = s2 * std::exp(2.0 * theta_),
-                                    .reversion = kappa_};
+                                    .reversion = kappa_,
+                                    .level_reversion = kappa_};
 }
 
 double black_karasinski_process::discount_factor(std::size_t ticks_ahead) const {

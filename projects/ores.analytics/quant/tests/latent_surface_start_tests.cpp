@@ -162,6 +162,61 @@ TEST_CASE("the most skewed and fattest-tailed law starts without butterfly arbit
     }
 }
 
+TEST_CASE("a swaption pillar starts at its short rate's volatility carried by the projection",
+          "[latent_surface_start]") {
+    const domain::volatility_state hull_white{
+        .variance = 1e-4, .long_run_variance = 1e-4, .level_reversion = 0.05};
+    const double a = 0.05;
+    for (const auto [expiry, term] :
+         {std::pair{1.0, 10.0}, std::pair{5.0, 5.0}, std::pair{0.25, 2.0}}) {
+        const auto vol = service::swaption_atm_normal_volatility(
+            hull_white, {.expiry_years = expiry, .term_years = term});
+        REQUIRE(vol);
+        const double expected =
+            0.01 * std::sqrt((1.0 - std::exp(-2.0 * a * expiry)) / (2.0 * a * expiry)) *
+            (1.0 - std::exp(-a * term)) / (a * term);
+        CHECK(*vol == Catch::Approx(expected));
+    }
+
+    // A short rate stressed above its long-run variance quotes higher at a short expiry than a
+    // long one, as its forecast falls back.
+    auto stressed = hull_white;
+    stressed.variance = 4e-4;
+    stressed.reversion = 2.0;
+    const auto short_expiry = service::swaption_atm_normal_volatility(
+        stressed, {.expiry_years = 0.25, .term_years = 5.0});
+    const auto long_expiry = service::swaption_atm_normal_volatility(
+        stressed, {.expiry_years = 10.0, .term_years = 5.0});
+    REQUIRE(short_expiry);
+    REQUIRE(long_expiry);
+    CHECK(*short_expiry > 1.5 * *long_expiry);
+}
+
+TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smile",
+          "[latent_surface_start]") {
+    const domain::volatility_state hull_white{
+        .variance = 1e-4, .long_run_variance = 1e-4, .level_reversion = 0.05};
+    const auto start = service::start_swaption_tenor(hull_white, ladder, 10.0);
+    REQUIRE(start);
+    REQUIRE(start->expiries.size() == ladder.size());
+    CHECK(start->rho == 0.0);
+    for (std::size_t i = 0; i < ladder.size(); ++i) {
+        const auto vol = service::swaption_atm_normal_volatility(
+            hull_white, {.expiry_years = ladder[i].years, .term_years = 10.0});
+        REQUIRE(vol);
+        CHECK(start->expiries[i].atm_total_variance ==
+              Catch::Approx(*vol * *vol * ladder[i].years));
+    }
+    const auto generator =
+        service::latent_surface_generator::make(*start, still_dynamics(ladder.size()), 1.0 / 252.0);
+    CHECK(generator.has_value());
+
+    const domain::volatility_state no_variance{};
+    CHECK_FALSE(service::start_swaption_tenor(no_variance, ladder, 10.0));
+    CHECK_FALSE(service::start_swaption_tenor(hull_white, {}, 10.0));
+    CHECK_FALSE(service::start_swaption_tenor(hull_white, ladder, 0.0));
+}
+
 TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent_surface_start]") {
     auto empty = stressed;
     empty.variance = 0.0;

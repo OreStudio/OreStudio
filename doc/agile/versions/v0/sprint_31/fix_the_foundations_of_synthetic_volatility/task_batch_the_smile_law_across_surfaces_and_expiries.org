@@ -133,6 +133,14 @@ via its "Verifies task" field.
 | L2 | Local: a held slice was compared with an expiry read alone to 1e-12, which two grids cannot meet | =latent_surface_start_tests.cpp= | Accepted | Compared with the unheld smile of the same law |
 | L3 | Local: "span" named both the time between expiries and a step's kernel | =latent_surface_start.hpp= | Accepted | The step's kernel is =step_kernel_= |
 | L4 | Local: the step column was written and never read | =latent_surface_start.hpp= | Accepted | Removed |
+| R1 | State that a law belongs to the thread that reads it | =latent_surface_start.hpp= | Accepted | The spans show the last read and change with the next |
+| R2 | A refused read leaves its buffers partly written | =latent_surface_start.cpp= | No change | The header says so and every caller returns the refusal |
+| R3 | =smile_from_law= checks the expiry before the state | =latent_surface_start.cpp= | No change | Both refuse; only the message's order differs, and no test reads it |
+| R4 | Say why trapezoids serve the spot's memory | =latent_surface_start.cpp= | Accepted | Its error grows from zero, smallest at the short expiries |
+| R5 | Guard the law's expiries against the generator's | emitter | No change | =latent_surface_generator::follow= refuses a slice count other than its expiries' |
+| R6 | Run the cost bound on an optimised build regularly | tests | No change | The local check gate builds the release preset and runs it on every change to the compiled tree |
+| R7 | =smile_from_law= allocates a whole law | =latent_surface_start.cpp= | No change | It reads once; a surface keeps a law |
+| R8 | Give the =1e-9= a reason | =latent_surface_start.cpp= | Accepted | It keeps one expiry alone at 512 steps |
 | L5 | Local: subject-coverage and answer-shapes failed in the check gate | services | No change | One marketdata subject timed out at startup and passes on a rerun; the shape gaps are main's labels, histogram route and a marketdata coverage timeout, none touched here |
 
 * Result

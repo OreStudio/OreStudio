@@ -172,6 +172,8 @@ surface_law::make(std::span<const latent_surface_expiry> expiries) {
     previous = 0.0;
     for (const auto& expiry : expiries) {
         const double span = expiry.years - previous;
+        // The tolerance keeps rounding from adding a step to a span that is an exact multiple of
+        // the longest step, so one expiry alone keeps its 512.
         auto steps = std::max(least_segment_steps,
                               static_cast<std::size_t>(std::ceil(span / longest_step - 1e-9)));
         steps += steps % 2;
@@ -234,7 +236,10 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
         covariance[i] = factors[i].correlation * factors[i].volatility_of_variance;
 
     // The forward curve along the grid. Each factor's e^(-k t) and each B_j(u) =
-    // int_0^u xi^{3/2} e^(-k_j (u - t)) dt step by the decay of the step they cross.
+    // int_0^u xi^{3/2} e^(-k_j (u - t)) dt step by the decay of the step they cross. B_j steps
+    // by trapezoids: its error grows with u from zero, so it is smallest at the short expiries
+    // whose curvature cancels most, and the surface's smiles stay within 2e-4 of each expiry
+    // read alone.
     std::array<double, domain::most_variance_factors> decayed{};
     std::array<double, domain::most_variance_factors> spot_memory{};
     decayed.fill(1.0);

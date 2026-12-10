@@ -130,7 +130,9 @@ smile_from_law(const domain::volatility_state& state,
  * G_i(s + h) = e^(-k_i h) G_i(s) + G_i(h). The rule matters at a short expiry, whose curvature is
  * a difference of nearly equal integrals.
  *
- * The buffers are sized by make, so read allocates nothing but the message of a refusal.
+ * The buffers are sized by make, so read allocates nothing but the message of a refusal. A law
+ * belongs to the thread that reads it: read writes its buffers, and the spans smiles, expiries
+ * and slices return show the last read and change with the next.
  */
 class ORES_ANALYTICS_QUANT_EXPORT surface_law final {
 public:

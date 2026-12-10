@@ -128,6 +128,13 @@ via its "Verifies task" field.
 | 1 | Local review: the basis swap required a foreign curve its formula never reads | curve_bootstrap_engine.cpp | Accept | Removed; the header says why the foreign leg reads no curve. |
 | 2 | Local review: a new test file shifted a unity batch and exposed a missing =catch_approx= include | service_fx_expiry_dates_tests.cpp | Accept | Included where it is used. |
 | 3 | Local review: the new test's anonymous names collided with the FOMC test's in one unity batch | curve_bootstrap_engine_cross_currency_tests.cpp | Accept | Prefixed. |
+| 4 | PR review: the struct split the error's docblock from its class | curve_bootstrap_engine.hpp | Accept | The struct and its docblock sit above the error's. |
+| 5 | PR review: a basis swap whose last period accrues nothing solved silently | curve_bootstrap_engine.cpp | Accept | Refused with invalid_argument. |
+| 6 | PR review: state the constant notional in the role description | refdata_curve_roles_populate.sql | Accept | The description names no mark-to-market resets. |
+| 7 | PR review: the new roles order after NONE | refdata_curve_roles_populate.sql | No change | Moving NONE changes a seeded row's order for a cosmetic gain. |
+| 8 | PR review: confirm badge orders 140 and 141 are free | dq_badge_definitions_artefact_populate.sql | No change | The highest order before was 139. |
+| 9 | PR review: test a basis swap whose schedule does not end at its maturity | curve_bootstrap_engine_cross_currency_tests.cpp | Accept | Added. |
+| 10 | PR review: the header comment of the roles seed ran past the width | refdata_curve_roles_populate.sql | Accept | Re-wrapped. |
 
 * Result
 

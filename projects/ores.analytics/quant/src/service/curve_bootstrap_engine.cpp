@@ -48,6 +48,7 @@ const std::vector<bootstrapped_point>&
 read_cross_curve(const std::vector<bootstrapped_point>* curve,
                  std::string_view what,
                  const bootstrap_pillar& pillar) {
+    // The lambda dereferences curve, so it runs only after the null check below.
     const auto covers = [&](std::chrono::year_month_day d) {
         return std::chrono::sys_days(d) >= std::chrono::sys_days(curve->front().date) &&
                std::chrono::sys_days(d) <= std::chrono::sys_days(curve->back().date);
@@ -400,6 +401,10 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                     else
                         earlier += coupon * get_df(d);
                 }
+                if (last_coupon == 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: XCCY_BASIS pillar '" +
+                                                p.point_id +
+                                                "' accrues nothing in its last period");
                 df_end = (df_start - earlier) / (1.0 + last_coupon);
                 if (df_end <= 0.0)
                     throw std::invalid_argument("curve_bootstrap_engine: XCCY_BASIS pillar '" +

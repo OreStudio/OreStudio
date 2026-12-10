@@ -130,3 +130,20 @@ TEST_CASE("a cross-currency pillar without the curves it reads is refused",
                         xccy_value_date, basis, A365, xccy_method, nullptr, &cross),
                     discount_curve_required_error);
 }
+
+TEST_CASE("an XCCY_BASIS pillar whose schedule does not end at its maturity is refused",
+          "[curve_bootstrap_engine]") {
+    const auto projection = xccy_flat_curve(0.035);
+    cross_currency_curves cross;
+    cross.domestic_projection = &projection;
+
+    const std::vector<bootstrap_pillar> pillars{{"1Y",
+                                                 bootstrap_curve_role_code::XCCY_BASIS,
+                                                 -0.002,
+                                                 xccy_value_date,
+                                                 xccy_one_year,
+                                                 {xccy_six_months}}};
+    CHECK_THROWS_AS(curve_bootstrap_engine::bootstrap(
+                        xccy_value_date, pillars, A365, xccy_method, nullptr, &cross),
+                    std::invalid_argument);
+}

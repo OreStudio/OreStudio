@@ -99,17 +99,6 @@ struct ORES_ANALYTICS_QUANT_EXPORT bootstrapped_point {
 };
 
 /**
- * @brief A PROJECTION config's pillar needed a point beyond what the
- * supplied external (FUNDING) discount curve covers, or no external curve
- * was supplied at all for a PROJECTION bootstrap.
- *
- * Distinct from std::invalid_argument (a caller programming error) --
- * this is the "fails/defers cleanly" signal the Funding-before-Projection
- * build order calls for: the caller (the future official-curve-republish
- * task) is expected to catch this and defer the bootstrap run, not treat
- * it as a bug.
- */
-/**
  * @brief What a curve placed against another currency reads.
  *
  * An FX_FORWARD pillar quotes forward points of the currency against the
@@ -132,6 +121,17 @@ struct ORES_ANALYTICS_QUANT_EXPORT cross_currency_curves {
     double fx_points_scale = 10000.0;
 };
 
+/**
+ * @brief A PROJECTION config's pillar needed a point beyond what the
+ * supplied external (FUNDING) discount curve covers, or no external curve
+ * was supplied at all for a PROJECTION bootstrap.
+ *
+ * Distinct from std::invalid_argument (a caller programming error) --
+ * this is the "fails/defers cleanly" signal the Funding-before-Projection
+ * build order calls for: the caller (the future official-curve-republish
+ * task) is expected to catch this and defer the bootstrap run, not treat
+ * it as a bug.
+ */
 class ORES_ANALYTICS_QUANT_EXPORT discount_curve_required_error : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;

@@ -105,6 +105,9 @@ public:
      * @param anchor_series The anchor spot's series id.
      * @param name The feed's source name, which names the block and its drivers.
      * @param segments How many forward variances the surface has.
+     * @param feed The feed that reads the block's drivers, when it is not the block's own name: a
+     *        feed of several surfaces, such as a swaption feed's one per swap tenor, reads the
+     *        drivers of each of its blocks in the order they were added.
      * @throws std::invalid_argument for two numbers that are not a correlation, a name
      *         already recorded, or a block added after the build.
      */
@@ -112,7 +115,8 @@ public:
                    const std::string& name,
                    std::size_t segments,
                    double anchor_skew,
-                   double neighbour);
+                   double neighbour,
+                   const std::string& feed = {});
 
     /// Whether @p name has a block in the market.
     [[nodiscard]] bool has_block(const std::string& name) const;
@@ -153,6 +157,8 @@ private:
     domain::market_board values_;
     /// The market series each feed's series drives, in the feed's own order.
     std::map<std::uint64_t, std::vector<std::uint32_t>> drivers_;
+    /// The feed that reads each block's drivers, by the block's name, in the order added.
+    std::vector<std::string> block_feeds_;
     bool built_ = false;
 };
 

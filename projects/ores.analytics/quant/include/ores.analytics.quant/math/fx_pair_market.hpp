@@ -97,6 +97,22 @@ pair_market_at(double spot,
                std::chrono::year_month_day value_date,
                std::string context);
 
+/**
+ * @brief One currency's discount factor at @p value_date, by the rule both pair_market_at
+ * overloads read each side with: the curve's own point, or a log-linear walk in days from the
+ * spot date, where the factor is exactly one.
+ *
+ * Refuses an empty curve, a factor not above zero, points out of date order or before the spot
+ * date, and a value date before the spot date or after the curve's last point.
+ *
+ * @param context The caller, prefixed to the error message.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<double, std::string>
+discount_factor_at(std::span<const fx_curve_point> curve,
+                   std::chrono::year_month_day spot_date,
+                   std::chrono::year_month_day value_date,
+                   std::string context);
+
 }
 
 #endif

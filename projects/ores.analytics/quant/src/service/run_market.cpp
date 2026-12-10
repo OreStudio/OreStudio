@@ -41,7 +41,8 @@ void run_market::add_block(std::uint64_t anchor_series,
                            const std::string& name,
                            std::size_t segments,
                            double anchor_skew,
-                           double neighbour) {
+                           double neighbour,
+                           const std::string& feed) {
     if (built_)
         throw std::invalid_argument(
             "run_market: a block cannot be added once the market is built, because its "
@@ -53,6 +54,7 @@ void run_market::add_block(std::uint64_t anchor_series,
         throw std::invalid_argument("run_market: the block '" + name +
                                     "' cannot be made: " + block.error());
     config_.blocks.push_back(std::move(*block));
+    block_feeds_.push_back(feed.empty() ? name : feed);
 }
 
 bool run_market::has_block(const std::string& name) const {
@@ -78,13 +80,12 @@ void run_market::build(double cell_width, double start, double fastest_gap) {
                                         std::to_string(id));
         return static_cast<std::uint32_t>(known - market_.series_id.begin());
     };
-    for (const block_spec& block : config_.blocks) {
+    for (std::size_t b = 0; b < config_.blocks.size(); ++b) {
+        const block_spec& block = config_.blocks[b];
         drivers_[block.anchor] = {index_of(block.anchor)};
-        std::vector<std::uint32_t> members;
-        members.reserve(block.members.size());
+        auto& members = drivers_[math::series_key(block_feeds_[b])];
         for (const auto id : block.members)
             members.push_back(index_of(id));
-        drivers_[math::series_key(block.name)] = std::move(members);
     }
 
     built_ = true;

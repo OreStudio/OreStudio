@@ -8957,12 +8957,14 @@ const pt: SourceCatalogue = {
                 sensitivity:
                     'A força com que um regime de mercado move esta superfície, sendo um a média.',
                 start_skew:
-                    'O rho SSVI em que a superfície começa e para o qual reverte, entre -1 e 1. O câmbio cota geralmente uma assimetria negativa.',
+                    'A assimetria de cada vencimento quando o spot não indica volatilidade, entre -1 e 1. Um spot que indica a sua volatilidade fixa a assimetria de cada vencimento a partir da sua lei. O câmbio cota geralmente uma assimetria negativa.',
                 start_curvature:
-                    'O eta SSVI em que a superfície começa e para o qual reverte, acima de 0 e abaixo da raiz quadrada de 2 (1,4142). Define quanto as asas sobem acima do ATM.',
-                skew_reversion: 'A rapidez com que a assimetria volta ao início, por ano.',
+                    'O eta SSVI de cada vencimento quando o spot não indica volatilidade, acima de 0 e abaixo da raiz quadrada de 2 (1,4142): a curvatura de cada vencimento é eta vezes a raiz da sua variância total ATM. Um spot que indica a sua volatilidade fixa a curvatura de cada vencimento a partir da sua lei. Define quanto as asas sobem acima do ATM.',
+                skew_reversion:
+                    'A rapidez com que o fator de assimetria comum volta à assimetria da lei em cada vencimento, por ano.',
                 skew_volatility: 'Quanto a assimetria se move, por raiz quadrada de um ano.',
-                curvature_reversion: 'A rapidez com que a curvatura volta ao início, por ano.',
+                curvature_reversion:
+                    'A rapidez com que o fator de curvatura comum volta à curvatura da lei em cada vencimento, por ano.',
                 curvature_volatility: 'Quanto a curvatura se move, por raiz quadrada de um ano.',
                 spot_skew_correlation: 'Como a assimetria se move com o spot, entre -1 e 1.',
                 segment_correlation:

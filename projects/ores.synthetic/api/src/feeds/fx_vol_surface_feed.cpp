@@ -386,7 +386,7 @@ void fx_vol_surface_feed::follow_underlying() {
         if (followed.error() != status_.follow_refusal)
             ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
                 << "Synthetic surface '" << source_name_
-                << "' keeps its levels: " << followed.error();
+                << "' keeps the law it last followed: " << followed.error();
         status_.follow_refusal = std::move(followed.error());
         return;
     }

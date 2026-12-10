@@ -9030,14 +9030,15 @@ const fr: SourceCatalogue = {
                 sensitivity:
                     'La force avec laquelle un régime de marché fait bouger cette surface, un étant la moyenne.',
                 start_skew:
-                    'Le rho SSVI de départ de la surface, vers lequel elle revient, entre -1 et 1. Le change cote souvent une asymétrie négative.',
+                    "L'asymétrie de chaque échéance quand le spot n'indique aucune volatilité, entre -1 et 1. Un spot qui indique sa volatilité fixe l'asymétrie de chaque échéance à partir de sa loi. Le change cote souvent une asymétrie négative.",
                 start_curvature:
-                    "L'eta SSVI de départ de la surface, vers lequel elle revient, au-dessus de 0 et en dessous de la racine carrée de 2 (1,4142). Il fixe la hauteur des ailes au-dessus de l'ATM.",
-                skew_reversion: "La vitesse à laquelle l'asymétrie revient à son départ, par an.",
+                    "L'eta SSVI de chaque échéance quand le spot n'indique aucune volatilité, au-dessus de 0 et en dessous de la racine carrée de 2 (1,4142) : la courbure de chaque échéance est eta fois la racine de sa variance totale ATM. Un spot qui indique sa volatilité fixe la courbure de chaque échéance à partir de sa loi. Il fixe la hauteur des ailes au-dessus de l'ATM.",
+                skew_reversion:
+                    "La vitesse à laquelle le facteur d'asymétrie commun revient à l'asymétrie de la loi à chaque échéance, par an.",
                 skew_volatility:
                     "L'ampleur des mouvements de l'asymétrie, par racine carrée d'année.",
                 curvature_reversion:
-                    'La vitesse à laquelle la courbure revient à son départ, par an.',
+                    'La vitesse à laquelle le facteur de courbure commun revient à la courbure de la loi à chaque échéance, par an.',
                 curvature_volatility:
                     "L'ampleur des mouvements de la courbure, par racine carrée d'année.",
                 spot_skew_correlation: "Comment l'asymétrie bouge avec le spot, entre -1 et 1.",

@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-a-short-rate-an-unspanned-variance-factor
-#+pr:
+#+pr: 5623
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -111,7 +111,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5623][#5623]] | [quant,synthetic] Give a short rate an unspanned variance factor |
 
 * Review
 

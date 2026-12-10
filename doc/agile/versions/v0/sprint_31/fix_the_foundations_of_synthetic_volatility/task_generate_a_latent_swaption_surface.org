@@ -91,6 +91,12 @@ task and name that file in the Command column.
 
 * Notes
 
+The feed waits on the smile: a swaption surface is generated only once
+[[id:FF32C13C-32C0-4FFB-A906-4399C4EF1FD8][State a variance factor's dynamics on the market board]],
+[[id:9923176C-5294-4D7E-965D-0EB030E00D0F][Read a latent surface's smile from its underlying's law]] and
+[[id:FED1AFBD-A6D7-47E3-8508-94DD4938E28B][Give a short rate an unspanned variance factor]] are done, so its smile
+is normal SABR read from the curve's law rather than flat.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

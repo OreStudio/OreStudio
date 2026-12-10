@@ -424,3 +424,66 @@ TEST_CASE("a generator given the identity takes its normals already correlated",
     REQUIRE(other);
     CHECK(other->step(9.0, normals).rho == Catch::Approx(stepped.rho).margin(1e-14));
 }
+
+TEST_CASE("a surface moves with its levels and keeps its own deviation from them",
+          "[latent_surface_generator]") {
+    auto g = make_generator();
+    const auto start = start_surface();
+    const std::vector<double> still(g.factor_count(), 0.0);
+
+    std::vector<double> stressed;
+    for (const auto& e : start.expiries)
+        stressed.push_back(4.0 * e.atm_total_variance);
+    REQUIRE(g.move_levels(stressed));
+    g.step(0.0, still);
+    for (std::size_t i = 0; i < stressed.size(); ++i)
+        CHECK(g.surface().expiries[i].atm_total_variance == Catch::Approx(stressed[i]));
+
+    std::vector<double> calm;
+    for (const auto& e : start.expiries)
+        calm.push_back(e.atm_total_variance);
+    REQUIRE(g.move_levels(calm));
+    g.step(0.0, still);
+    for (std::size_t i = 0; i < calm.size(); ++i)
+        CHECK(g.surface().expiries[i].atm_total_variance == Catch::Approx(calm[i]));
+
+    auto spot = stream_of(5);
+    auto factors = stream_of(6);
+    std::normal_distribution<double> normal;
+    for (int step = 0; step < 60; ++step)
+        g.step(normal(spot), factors);
+    const double before = g.surface().expiries.back().atm_total_variance;
+    REQUIRE(before != Catch::Approx(calm.back()).epsilon(1e-3));
+    std::vector<double> doubled;
+    for (const double c : calm)
+        doubled.push_back(2.0 * c);
+    REQUIRE(g.move_levels(doubled));
+    g.step(0.0, still);
+    CHECK(g.surface().expiries.back().atm_total_variance ==
+          Catch::Approx(2.0 * before).epsilon(0.01));
+}
+
+TEST_CASE("a surface moved to levels it cannot hold is refused", "[latent_surface_generator]") {
+    auto g = make_generator();
+    const std::vector<double> short_list{0.01};
+    CHECK_FALSE(g.move_levels(short_list));
+    const std::vector<double> falling{0.05, 0.04, 0.06, 0.07, 0.08};
+    CHECK_FALSE(g.move_levels(falling));
+}
+
+TEST_CASE("a surface stressed far above its start stays free of static arbitrage",
+          "[latent_surface_generator]") {
+    auto g = make_generator();
+    std::vector<double> extreme;
+    for (const auto& e : start_surface().expiries)
+        extreme.push_back(16.0 * e.years);
+    REQUIRE(g.move_levels(extreme));
+    auto spot = stream_of(3);
+    auto factors = stream_of(4);
+    std::normal_distribution<double> normal;
+    for (int step = 0; step < 5000; ++step) {
+        const auto& s = g.step(normal(spot), factors);
+        REQUIRE(ssvi_violations(s).empty());
+    }
+    CHECK(g.surface().expiries.back().atm_total_variance > 8.0);
+}

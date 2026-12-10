@@ -319,11 +319,11 @@ Three rules hold for every class.
   underlying's volatility forecast to that expiry, so the start has the term structure the
   underlying's state implies, and the shape is read from the law. The surface is struck
   against the generated underlying, so it must price the volatility that underlying has.
-- *A surface follows its underlying.* Its levels revert toward the volatility the
-  underlying's current state forecasts, which it reads from the board. A surface that only
-  shared its underlying's shocks could quote a stressed volatility over a calm underlying.
-  An underlying whose process holds no volatility state publishes none, and its surface
-  reverts toward the long-run level of the underlying's law, which does not move.
+- *A surface follows its underlying.* Its levels are the volatility the underlying's
+  current state forecasts, read from the board, and its own noise moves around them. A
+  surface that only shared its underlying's shocks could quote a stressed volatility over a
+  calm underlying. An underlying whose process holds no volatility state publishes none, and
+  its surface stays at the levels it started from.
 - *The measure is crossed once, where the surface reads the law.* The physical law is
   carried to the risk-neutral measure by the volatility risk premium λ of
   [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]], at the start and in the reversion
@@ -350,6 +350,38 @@ A surface waits for its start. The spot publishes its state on the board with it
 the surface's first tick that reads the spot also reads the state, and the surface restarts
 its emitter from the law before it publishes. A spot whose process states no volatility, a
 constant-variance spot, has no member on the board, and its surface keeps its row's start.
+
+A surface follows its state on every tick after its start. Each forward variance is a level
+times the surface's own deviation from it: the level is what the spot's state forecasts for
+that segment now, read from the same board member on every tick, and the deviation reverts to
+one at the segment's reversion speed with the square-root noise the row configures, scaled so
+that at a fixed level the forward variance moves exactly as a square-root process around it.
+A surface that only reverted toward the forecast would lag it: the rows revert at two a year,
+while a GJR-GARCH persistence of 0.95 a day decays at about thirteen a year
+($-252 \ln 0.95$), and a level reverting at $a$ toward a target decaying at $b$ covers at
+most $(a/b)^{b/(b-a)}$ of the gap, about a tenth here, so a stress would be gone before the
+surface had quoted it. Moving the level instead moves the surface with its spot on the same tick and leaves the
+surface's own noise around it. The skew and the curvature keep the levels of the start, since
+the state carries the shape of the law and the law does not move.
+
+On a simulated run of a GJR-GARCH spot started at four times its long-run variance, under a
+surface started at the calm law, the one-month ATM volatility averaged 7.2% over the first
+ten days against the 4.7% of the calm start and a forecast of 7.3%, and 5.0% over the last
+ten days of 120, as the spot's variance decayed; the test that runs it is
+=latent_surface_start_tests.cpp=, and every one of its surfaces passes the arbitrage checks
+below.
+On a live run with USDJPY's spot started at four times its long-run variance, its one-week
+surface quoted 8.6% at the start and 7.9% three ticks later as the spot's forecast fell from
+8.6% to 7.2%, while the median one-week ATM of the thirteen other pairs stayed near 5.5%; the
+evidence is =surface_follow.py= beside the task that measured it.
+
+Every tick stays free of static arbitrage. The forward variances stay positive, so the ATM
+total variance rises with the expiry and the slices do not cross. Gatheral and Jacquier
+(2014) give two butterfly conditions for SSVI: with $\gamma = 1/2$, $\eta^2 (1 + |\rho|) \le
+4$, which an $\eta$ held below $\sqrt{2}$ keeps, and $\eta \sqrt{\theta} (1 + |\rho|) < 4$,
+which binds at the longest expiry once its variance rises. The generator holds $\eta$ below
+that second bound on every step, so a stressed surface gives up curvature rather than admit
+arbitrage.
 
 The start sits below the derived quotes of the same pairs. Over the first fourteen surfaces of
 a run, 182 expiries, the start's ATM volatility was 1.5 points below the derived ATM on
@@ -501,8 +533,8 @@ its strikes without a restart.
 
 The latent surface pattern is implemented for FX alone, and in part. An FX surface over a
 GJR-GARCH spot starts where the spot's law puts it: its term structure from the spot's
-variance forecast, and its skew and curvature from the spot's mixture. Its processes revert
-to that start and do not yet follow the spot's state as it moves. A surface over a
+variance forecast, and its skew and curvature from the spot's mixture. Its levels then move
+on every tick to what the spot's state forecasts. A surface over a
 constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to the
 risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. Swaption and cap and floor surfaces are not

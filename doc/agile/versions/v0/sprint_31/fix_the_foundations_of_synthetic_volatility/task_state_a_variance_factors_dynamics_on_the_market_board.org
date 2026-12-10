@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-a-variance-factors-dynamics-on-the-market-board
-#+pr:
+#+pr: 5619
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -100,7 +100,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5619][#5619]] | [quant] State a variance factor's dynamics on the market board |
 
 * Review
 

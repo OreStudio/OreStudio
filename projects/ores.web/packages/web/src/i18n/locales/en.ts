@@ -6157,7 +6157,7 @@ export const en: SourceCatalogue = {
                 object: {
                     lead: 'One latent object of the generator: why it has its grade, and what repairs it.',
                     back: 'Health of the latent market',
-                    tab: { messages: 'Messages', trace: 'Last hour' },
+                    tab: { messages: 'Messages', trace: 'Last hour', law: 'Law' },
                     unknown:
                         'The generator holds no sample of this object, so it has no check to show. An object states none while its node is stopped, and the generator keeps a sample for one hour. Its node and its messages are below.',
                     health: 'Health',
@@ -6195,6 +6195,139 @@ export const en: SourceCatalogue = {
                     turnLegend:
                         'The solid lines are the last good sample. The dashed lines are the first bad sample.',
                     turnPlot: 'The last good sample against the first bad one',
+                    law: {
+                        none: 'This object follows no law yet. A surface states its law after it first follows the state of its spot.',
+                        lead: 'The surface takes its target smile from the law of its spot. The tables show the state that the law read at the last sample, the smile that the law gives at each expiry, the slice that matches the smile, and the bounds that changed that slice. The Last hour tab keeps each number of the law over the last hour.',
+                        stateTitle: 'State that the law read',
+                        stateLead:
+                            'The variance factors of {underlying} at the last sample. A half-life is the number of trading days in which the deviation of a factor from its long-run variance decreases by half.',
+                        factor: 'Factor {n}',
+                        days: '{days} days',
+                        noReversion: 'No reversion',
+                        factorCorrelation: 'Correlation between the factors',
+                        dailySkewness: 'Daily skewness of the independent part',
+                        dailyKurtosis: 'Daily excess kurtosis of the independent part',
+                        readingsTitle: 'Smile at each expiry',
+                        readingsLead:
+                            'The law gives the ATM volatility, the skew and the curvature of each expiry. The forward variance expansion gives one part of the skew and the curvature. The independent part gives the remainder. The matched slice has the level, the skew and the curvature of the smile. The held slice is the target after the bounds. The quoted ATM volatility is the value that the surface quotes now. The gap is the quote minus the target.',
+                        slice: 'ρ {rho}, ψ {psi}',
+                        givenUp: 'Curvature given up: ψ {psi}',
+                        settingsTitle: 'Settings that the law reads',
+                        settingsLead:
+                            'All the settings are fixed in code at this time. Each row names the file that sets the value. A setting with a bound shows whether the bound changed a slice at the last sample.',
+                        fixedInCode: 'Fixed in code',
+                        noBound: 'No bound',
+                        acted: 'Acted',
+                        idle: 'Did not act',
+                        equationsTitle: 'Equations',
+                        equationsLead: 'Show the equations of the law and their sources',
+                        col: {
+                            factor: 'Factor',
+                            variance: 'Variance',
+                            longRun: 'Long-run variance',
+                            reversion: 'Reversion a year',
+                            halfLife: 'Half-life',
+                            volOfVar: 'Volatility of variance',
+                            correlation: 'Correlation with the spot',
+                            expiry: 'Expiry',
+                            atm: 'ATM volatility',
+                            skew: 'Skew',
+                            curvature: 'Curvature',
+                            expansionSkew: 'Skew, expansion',
+                            independentSkew: 'Skew, independent',
+                            expansionCurvature: 'Curvature, expansion',
+                            independentCurvature: 'Curvature, independent',
+                            matched: 'Matched slice',
+                            held: 'Held slice (target)',
+                            quoted: 'Quoted ATM',
+                            gap: 'Gap',
+                            heldBy: 'Bounds that acted',
+                            setting: 'Setting',
+                            value: 'Value',
+                            does: 'What it does',
+                            setIn: 'Where it is set',
+                            acted: 'Last sample',
+                        },
+                        bound: {
+                            gram_charlier: 'Gram-Charlier region',
+                            curvature_floor: 'Curvature floor',
+                            rho_bound: 'Bound on ρ',
+                            psi_floor: 'Floor on ψ',
+                            butterfly: 'Butterfly bound',
+                            calendar: 'Calendar hold',
+                        },
+                        setting: {
+                            days_per_year: {
+                                name: 'Trading days a year',
+                                does: 'Changes an expiry in years to the number of days over which the daily shape of the independent part is carried.',
+                            },
+                            expansion_order: {
+                                name: 'Order of the expansion',
+                                does: 'The order in the volatility of variance at which the forward variance expansion gives the skew and the curvature.',
+                            },
+                            expansion_steps: {
+                                name: 'Steps of one expiry',
+                                does: 'The number of integration steps from now to the longest expiry. One expiry alone uses this number.',
+                            },
+                            least_span_steps: {
+                                name: 'Least steps between expiries',
+                                does: 'The smallest number of steps between two expiries, so that a short expiry has a fine grid.',
+                            },
+                            least_excess_kurtosis: {
+                                name: 'Least excess kurtosis',
+                                does: 'The excess kurtosis of the independent part is not less than this value.',
+                            },
+                            most_excess_kurtosis: {
+                                name: 'Most excess kurtosis',
+                                does: 'The excess kurtosis of the independent part is not more than this value, so that its density stays positive.',
+                            },
+                            rho_bound: {
+                                name: 'Bound on ρ',
+                                does: 'The largest size of ρ. A skew that needs more makes ψ larger.',
+                            },
+                            psi_floor: {
+                                name: 'Floor on ψ',
+                                does: 'ψ is not less than this value times the square root of θ, so that no slice is flat.',
+                            },
+                            butterfly_margin: {
+                                name: 'Butterfly margin',
+                                does: 'The part of the butterfly bounds that a slice can use. A slice outside them gives up curvature.',
+                            },
+                            calendar_tolerance: {
+                                name: 'Calendar tolerance',
+                                does: 'The tolerance of the check that a slice does not cross the slice of the expiry before it.',
+                            },
+                        },
+                        equation: {
+                            forecast: {
+                                title: 'ATM variance',
+                                formula: 'σ²(T) = Σᵢ [Lᵢ + (vᵢ − Lᵢ)(1 − e^(−kᵢT)) / (kᵢT)]',
+                                source: 'Hull, Options, Futures, and Other Derivatives, the chapter on volatility.',
+                            },
+                            expansion: {
+                                title: 'Skew and curvature of the expansion',
+                                formula:
+                                    'skew = σ[C^xξ/(2v²) + (4C^μ v − 3(C^xξ)²)/(8v³)];  curvature = σ(4C^μ v + C^ξξ v − 6(C^xξ)²)/(8v⁴)',
+                                source: "Bergomi and Guyon (2012), Stochastic volatility's orderly smiles, Risk.",
+                            },
+                            independent: {
+                                title: 'Independent part',
+                                formula: 'skew += s_T/(6√T);  curvature += k_T/(24σT)',
+                                source: 'Backus, Foresi, Li and Wu (1997), Accounting for biases in Black-Scholes.',
+                            },
+                            slice: {
+                                title: 'Slice that matches the smile',
+                                formula: 'ρψ = 2S√(θT);  ψ² = 8Cθ√(θT) + 2(ρψ)²',
+                                source: 'Hendriks and Martini (2019), The extended SSVI volatility surface, Journal of Computational Finance.',
+                            },
+                            bounds: {
+                                title: 'Bounds that hold a slice',
+                                formula:
+                                    'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ;  ψ/θ ≤ ψ′/θ′;  |ρψ − ρ′ψ′| ≤ ψ − ψ′',
+                                source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance; Hendriks and Martini (2019).',
+                            },
+                        },
+                    },
                     col: {
                         point: 'Point',
                         value: 'Value',

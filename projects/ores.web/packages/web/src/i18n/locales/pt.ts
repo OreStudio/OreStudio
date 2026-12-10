@@ -6189,7 +6189,7 @@ const pt: SourceCatalogue = {
                 object: {
                     lead: 'Um objeto latente do gerador: porque tem a sua classificação, e o que o repara.',
                     back: 'Saúde do mercado latente',
-                    tab: { messages: 'Mensagens', trace: 'Última hora' },
+                    tab: { messages: 'Mensagens', trace: 'Última hora', law: 'Lei' },
                     unknown:
                         'O gerador não detém nenhuma amostra deste objeto, logo não há verificações a mostrar. Um objeto não declara nenhuma enquanto o seu nó está parado, e o gerador guarda uma amostra durante uma hora. O seu nó e as suas mensagens estão abaixo.',
                     health: 'Saúde',
@@ -6228,6 +6228,139 @@ const pt: SourceCatalogue = {
                     turnLegend:
                         'As linhas cheias são a última amostra boa. As linhas tracejadas são a primeira amostra má.',
                     turnPlot: 'A última amostra boa face à primeira má',
+                    law: {
+                        none: 'Este objeto ainda não segue nenhuma lei. Uma superfície indica a sua lei depois de seguir o estado do seu spot pela primeira vez.',
+                        lead: 'A superfície tira o seu smile alvo da lei do seu spot. As tabelas mostram o estado que a lei leu na última amostra, o smile que a lei dá em cada vencimento, a fatia que corresponde ao smile e os limites que alteraram essa fatia. O separador Última hora guarda cada número da lei na última hora.',
+                        stateTitle: 'Estado que a lei leu',
+                        stateLead:
+                            'Os fatores de variância de {underlying} na última amostra. Uma meia-vida é o número de dias úteis em que o desvio de um fator da sua variância de longo prazo diminui para metade.',
+                        factor: 'Fator {n}',
+                        days: '{days} dias',
+                        noReversion: 'Sem reversão',
+                        factorCorrelation: 'Correlação entre os fatores',
+                        dailySkewness: 'Assimetria diária da parte independente',
+                        dailyKurtosis: 'Excesso de curtose diário da parte independente',
+                        readingsTitle: 'Smile em cada vencimento',
+                        readingsLead:
+                            'A lei dá a volatilidade ATM, a inclinação e a curvatura de cada vencimento. A expansão da variância forward dá uma parte da inclinação e da curvatura. A parte independente dá o resto. A fatia ajustada tem o nível, a inclinação e a curvatura do smile. A fatia retida é o alvo depois dos limites. A volatilidade ATM cotada é o valor que a superfície cota agora. A diferença é a cotação menos o alvo.',
+                        slice: 'ρ {rho}, ψ {psi}',
+                        givenUp: 'Curvatura cedida: ψ {psi}',
+                        settingsTitle: 'Parâmetros que a lei lê',
+                        settingsLead:
+                            'Todos os parâmetros estão fixados no código neste momento. Cada linha indica o ficheiro que fixa o valor. Um parâmetro com um limite indica se o limite alterou uma fatia na última amostra.',
+                        fixedInCode: 'Fixado no código',
+                        noBound: 'Sem limite',
+                        acted: 'Atuou',
+                        idle: 'Não atuou',
+                        equationsTitle: 'Equações',
+                        equationsLead: 'Mostrar as equações da lei e as suas fontes',
+                        col: {
+                            factor: 'Fator',
+                            variance: 'Variância',
+                            longRun: 'Variância de longo prazo',
+                            reversion: 'Reversão por ano',
+                            halfLife: 'Meia-vida',
+                            volOfVar: 'Volatilidade da variância',
+                            correlation: 'Correlação com o spot',
+                            expiry: 'Vencimento',
+                            atm: 'Volatilidade ATM',
+                            skew: 'Inclinação',
+                            curvature: 'Curvatura',
+                            expansionSkew: 'Inclinação, expansão',
+                            independentSkew: 'Inclinação, independente',
+                            expansionCurvature: 'Curvatura, expansão',
+                            independentCurvature: 'Curvatura, independente',
+                            matched: 'Fatia ajustada',
+                            held: 'Fatia retida (alvo)',
+                            quoted: 'ATM cotada',
+                            gap: 'Diferença',
+                            heldBy: 'Limites que atuaram',
+                            setting: 'Parâmetro',
+                            value: 'Valor',
+                            does: 'O que faz',
+                            setIn: 'Onde é fixado',
+                            acted: 'Última amostra',
+                        },
+                        bound: {
+                            gram_charlier: 'Região de Gram-Charlier',
+                            curvature_floor: 'Piso de curvatura',
+                            rho_bound: 'Limite de ρ',
+                            psi_floor: 'Piso de ψ',
+                            butterfly: 'Limite borboleta',
+                            calendar: 'Restrição de calendário',
+                        },
+                        setting: {
+                            days_per_year: {
+                                name: 'Dias úteis por ano',
+                                does: 'Converte um vencimento em anos no número de dias ao longo dos quais a forma diária da parte independente é levada.',
+                            },
+                            expansion_order: {
+                                name: 'Ordem da expansão',
+                                does: 'A ordem na volatilidade da variância em que a expansão da variância forward dá a inclinação e a curvatura.',
+                            },
+                            expansion_steps: {
+                                name: 'Passos de um vencimento',
+                                does: 'O número de passos de integração de agora até ao vencimento mais longo. Um vencimento sozinho usa este número.',
+                            },
+                            least_span_steps: {
+                                name: 'Mínimo de passos entre vencimentos',
+                                does: 'O menor número de passos entre dois vencimentos, para que um vencimento curto tenha uma grelha fina.',
+                            },
+                            least_excess_kurtosis: {
+                                name: 'Excesso de curtose mínimo',
+                                does: 'O excesso de curtose da parte independente não é menor do que este valor.',
+                            },
+                            most_excess_kurtosis: {
+                                name: 'Excesso de curtose máximo',
+                                does: 'O excesso de curtose da parte independente não é maior do que este valor, para que a sua densidade fique positiva.',
+                            },
+                            rho_bound: {
+                                name: 'Limite de ρ',
+                                does: 'O maior tamanho de ρ. Uma inclinação que precisa de mais torna ψ maior.',
+                            },
+                            psi_floor: {
+                                name: 'Piso de ψ',
+                                does: 'ψ não é menor do que este valor vezes a raiz quadrada de θ, para que nenhuma fatia seja plana.',
+                            },
+                            butterfly_margin: {
+                                name: 'Margem borboleta',
+                                does: 'A parte dos limites borboleta que uma fatia pode usar. Uma fatia fora deles cede curvatura.',
+                            },
+                            calendar_tolerance: {
+                                name: 'Tolerância de calendário',
+                                does: 'A tolerância do controlo de que uma fatia não cruza a fatia do vencimento anterior.',
+                            },
+                        },
+                        equation: {
+                            forecast: {
+                                title: 'Variância ATM',
+                                formula: 'σ²(T) = Σᵢ [Lᵢ + (vᵢ − Lᵢ)(1 − e^(−kᵢT)) / (kᵢT)]',
+                                source: 'Hull, Options, Futures, and Other Derivatives, the chapter on volatility.',
+                            },
+                            expansion: {
+                                title: 'Inclinação e curvatura da expansão',
+                                formula:
+                                    'skew = σ[C^xξ/(2v²) + (4C^μ v − 3(C^xξ)²)/(8v³)];  curvature = σ(4C^μ v + C^ξξ v − 6(C^xξ)²)/(8v⁴)',
+                                source: "Bergomi and Guyon (2012), Stochastic volatility's orderly smiles, Risk.",
+                            },
+                            independent: {
+                                title: 'Parte independente',
+                                formula: 'skew += s_T/(6√T);  curvature += k_T/(24σT)',
+                                source: 'Backus, Foresi, Li and Wu (1997), Accounting for biases in Black-Scholes.',
+                            },
+                            slice: {
+                                title: 'Fatia que corresponde ao smile',
+                                formula: 'ρψ = 2S√(θT);  ψ² = 8Cθ√(θT) + 2(ρψ)²',
+                                source: 'Hendriks and Martini (2019), The extended SSVI volatility surface, Journal of Computational Finance.',
+                            },
+                            bounds: {
+                                title: 'Limites que retêm uma fatia',
+                                formula:
+                                    'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ;  ψ/θ ≤ ψ′/θ′;  |ρψ − ρ′ψ′| ≤ ψ − ψ′',
+                                source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance; Hendriks and Martini (2019).',
+                            },
+                        },
+                    },
                     col: {
                         point: 'Ponto',
                         value: 'Valor',

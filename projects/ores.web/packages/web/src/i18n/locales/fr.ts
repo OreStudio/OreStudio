@@ -6239,7 +6239,7 @@ const fr: SourceCatalogue = {
                 object: {
                     lead: 'Un objet latent du générateur : pourquoi il a sa note, et ce qui le répare.',
                     back: 'Santé du marché latent',
-                    tab: { messages: 'Messages', trace: 'Dernière heure' },
+                    tab: { messages: 'Messages', trace: 'Dernière heure', law: 'Loi' },
                     unknown:
                         'Le générateur ne détient aucun échantillon de cet objet, donc aucun contrôle à montrer. Un objet n’en déclare aucun tant que son nœud est arrêté, et le générateur garde un échantillon pendant une heure. Son nœud et ses messages sont ci-dessous.',
                     health: 'Santé',
@@ -6279,6 +6279,139 @@ const fr: SourceCatalogue = {
                     turnLegend:
                         'Les lignes pleines sont le dernier bon échantillon. Les lignes pointillées sont le premier mauvais échantillon.',
                     turnPlot: 'Le dernier bon échantillon face au premier mauvais',
+                    law: {
+                        none: "Cet objet ne suit encore aucune loi. Une surface indique sa loi après avoir suivi l'état de son spot une première fois.",
+                        lead: "La surface prend son smile cible de la loi de son spot. Les tableaux montrent l'état que la loi a lu au dernier échantillon, le smile que la loi donne à chaque échéance, la tranche qui correspond au smile et les bornes qui ont modifié cette tranche. L'onglet Dernière heure garde chaque nombre de la loi sur la dernière heure.",
+                        stateTitle: 'État que la loi a lu',
+                        stateLead:
+                            "Les facteurs de variance de {underlying} au dernier échantillon. Une demi-vie est le nombre de jours de bourse pendant lesquels l'écart d'un facteur à sa variance de long terme diminue de moitié.",
+                        factor: 'Facteur {n}',
+                        days: '{days} jours',
+                        noReversion: 'Pas de retour',
+                        factorCorrelation: 'Corrélation entre les facteurs',
+                        dailySkewness: 'Asymétrie quotidienne de la partie indépendante',
+                        dailyKurtosis: 'Excès de kurtosis quotidien de la partie indépendante',
+                        readingsTitle: 'Smile à chaque échéance',
+                        readingsLead:
+                            "La loi donne la volatilité ATM, la pente et la courbure de chaque échéance. Le développement de la variance forward donne une partie de la pente et de la courbure. La partie indépendante donne le reste. La tranche ajustée a le niveau, la pente et la courbure du smile. La tranche retenue est la cible après les bornes. La volatilité ATM cotée est la valeur que la surface cote maintenant. L'écart est la cotation moins la cible.",
+                        slice: 'ρ {rho}, ψ {psi}',
+                        givenUp: 'Courbure abandonnée : ψ {psi}',
+                        settingsTitle: 'Paramètres que la loi lit',
+                        settingsLead:
+                            'Tous les paramètres sont fixés dans le code pour le moment. Chaque ligne nomme le fichier qui fixe la valeur. Un paramètre avec une borne indique si la borne a modifié une tranche au dernier échantillon.',
+                        fixedInCode: 'Fixé dans le code',
+                        noBound: 'Aucune borne',
+                        acted: 'A agi',
+                        idle: "N'a pas agi",
+                        equationsTitle: 'Équations',
+                        equationsLead: 'Afficher les équations de la loi et leurs sources',
+                        col: {
+                            factor: 'Facteur',
+                            variance: 'Variance',
+                            longRun: 'Variance de long terme',
+                            reversion: 'Retour par an',
+                            halfLife: 'Demi-vie',
+                            volOfVar: 'Volatilité de la variance',
+                            correlation: 'Corrélation avec le spot',
+                            expiry: 'Échéance',
+                            atm: 'Volatilité ATM',
+                            skew: 'Pente',
+                            curvature: 'Courbure',
+                            expansionSkew: 'Pente, développement',
+                            independentSkew: 'Pente, indépendante',
+                            expansionCurvature: 'Courbure, développement',
+                            independentCurvature: 'Courbure, indépendante',
+                            matched: 'Tranche ajustée',
+                            held: 'Tranche retenue (cible)',
+                            quoted: 'ATM cotée',
+                            gap: 'Écart',
+                            heldBy: 'Bornes qui ont agi',
+                            setting: 'Paramètre',
+                            value: 'Valeur',
+                            does: 'Rôle',
+                            setIn: 'Où il est fixé',
+                            acted: 'Dernier échantillon',
+                        },
+                        bound: {
+                            gram_charlier: 'Région de Gram-Charlier',
+                            curvature_floor: 'Plancher de courbure',
+                            rho_bound: 'Borne sur ρ',
+                            psi_floor: 'Plancher sur ψ',
+                            butterfly: 'Borne papillon',
+                            calendar: 'Contrainte calendaire',
+                        },
+                        setting: {
+                            days_per_year: {
+                                name: 'Jours de bourse par an',
+                                does: 'Convertit une échéance en années en nombre de jours sur lesquels la forme quotidienne de la partie indépendante est portée.',
+                            },
+                            expansion_order: {
+                                name: 'Ordre du développement',
+                                does: "L'ordre en volatilité de la variance auquel le développement de la variance forward donne la pente et la courbure.",
+                            },
+                            expansion_steps: {
+                                name: "Pas d'une échéance",
+                                does: "Le nombre de pas d'intégration d'aujourd'hui à l'échéance la plus longue. Une échéance seule utilise ce nombre.",
+                            },
+                            least_span_steps: {
+                                name: 'Pas minimum entre échéances',
+                                does: "Le plus petit nombre de pas entre deux échéances, pour qu'une échéance courte ait une grille fine.",
+                            },
+                            least_excess_kurtosis: {
+                                name: 'Excès de kurtosis minimum',
+                                does: "L'excès de kurtosis de la partie indépendante n'est pas inférieur à cette valeur.",
+                            },
+                            most_excess_kurtosis: {
+                                name: 'Excès de kurtosis maximum',
+                                does: "L'excès de kurtosis de la partie indépendante n'est pas supérieur à cette valeur, pour que sa densité reste positive.",
+                            },
+                            rho_bound: {
+                                name: 'Borne sur ρ',
+                                does: 'La plus grande taille de ρ. Une pente qui demande plus rend ψ plus grand.',
+                            },
+                            psi_floor: {
+                                name: 'Plancher sur ψ',
+                                does: "ψ n'est pas inférieur à cette valeur fois la racine carrée de θ, pour qu'aucune tranche ne soit plate.",
+                            },
+                            butterfly_margin: {
+                                name: 'Marge papillon',
+                                does: "La part des bornes papillon qu'une tranche peut utiliser. Une tranche hors de ces bornes abandonne de la courbure.",
+                            },
+                            calendar_tolerance: {
+                                name: 'Tolérance calendaire',
+                                does: "La tolérance du contrôle qu'une tranche ne croise pas la tranche de l'échéance précédente.",
+                            },
+                        },
+                        equation: {
+                            forecast: {
+                                title: 'Variance ATM',
+                                formula: 'σ²(T) = Σᵢ [Lᵢ + (vᵢ − Lᵢ)(1 − e^(−kᵢT)) / (kᵢT)]',
+                                source: 'Hull, Options, Futures, and Other Derivatives, the chapter on volatility.',
+                            },
+                            expansion: {
+                                title: 'Pente et courbure du développement',
+                                formula:
+                                    'skew = σ[C^xξ/(2v²) + (4C^μ v − 3(C^xξ)²)/(8v³)];  curvature = σ(4C^μ v + C^ξξ v − 6(C^xξ)²)/(8v⁴)',
+                                source: "Bergomi and Guyon (2012), Stochastic volatility's orderly smiles, Risk.",
+                            },
+                            independent: {
+                                title: 'Partie indépendante',
+                                formula: 'skew += s_T/(6√T);  curvature += k_T/(24σT)',
+                                source: 'Backus, Foresi, Li and Wu (1997), Accounting for biases in Black-Scholes.',
+                            },
+                            slice: {
+                                title: 'Tranche qui correspond au smile',
+                                formula: 'ρψ = 2S√(θT);  ψ² = 8Cθ√(θT) + 2(ρψ)²',
+                                source: 'Hendriks and Martini (2019), The extended SSVI volatility surface, Journal of Computational Finance.',
+                            },
+                            bounds: {
+                                title: 'Bornes qui retiennent une tranche',
+                                formula:
+                                    'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ;  ψ/θ ≤ ψ′/θ′;  |ρψ − ρ′ψ′| ≤ ψ − ψ′',
+                                source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance; Hendriks and Martini (2019).',
+                            },
+                        },
+                    },
                     col: {
                         point: 'Point',
                         value: 'Valeur',

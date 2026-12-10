@@ -81,6 +81,9 @@ struct feed_build_outcome final {
  * run can build one market from every surface before any feed starts.
  */
 struct feed_latent_block final {
+    /// The block's name in the market, or empty for the feed's own source name. A feed of
+    /// several blocks names each, and the market hands it their drivers in order.
+    std::string name;
     /// The source name of the feed the surface is struck against, whose series anchors the block.
     std::string anchor;
     /// The surface's forward variances, one for each expiry row.
@@ -130,8 +133,8 @@ struct feed_kind_candidate final {
     std::optional<boost::uuids::uuid> folder_id;
     /** The asset class an FX feed belongs to. Other kinds leave it empty. */
     std::string asset_class_code;
-    /** The block the feed declares in the run's market, or nothing when it declares none. */
-    std::optional<feed_latent_block> block;
+    /** The blocks the feed declares in the run's market, in the order it reads their drivers. */
+    std::vector<feed_latent_block> blocks;
     /** The currency pair of an FX feed, base then quote. Other kinds leave it empty. */
     std::optional<std::pair<std::string, std::string>> fx_pair;
     /** The feeds a surface reads, by their source names. Empty for other kinds. */
@@ -151,6 +154,8 @@ struct feed_kind_candidate final {
      * kinds leave both empty.
      */
     std::vector<ores::marketdata::vendor::fx_option_quote> option_points;
+    /** The points of a swaption volatility surface feed, offered as option_points are. */
+    std::vector<ores::marketdata::vendor::swaption_quote> swaption_points;
     /**
      * @brief The address of the fixings a curve states its index's rate for, or nothing.
      *

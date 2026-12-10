@@ -163,14 +163,22 @@ private:
     std::map<std::string, bool> adapters_;
 };
 
+}
+
+template <>
+constexpr std::string_view ores::synthetic::service::surface_kind<recording_surface>() {
+    return ores::synthetic::feed::fx_vol_surface_feed_kind;
+}
+
+namespace {
+
 using recording_surfaces = ores::synthetic::service::basic_shared_surfaces<recording_surface>;
 using recording_hold = ores::synthetic::service::basic_shared_surface_hold<recording_surface>;
 
 // One offer: the id it answers and the feed, by source name, that it builds.
 generator_offer offer_of(const std::string& pair, const std::string& source_name) {
-    return {.id = pair_id(pair), .make = [source_name] {
-                return std::make_shared<named_generator>(source_name);
-            }};
+    return {.id = pair_id(pair),
+            .make = [source_name] { return std::make_shared<named_generator>(source_name); }};
 }
 
 std::shared_ptr<domain::i_feed> feed_named(const std::string& source_name) {

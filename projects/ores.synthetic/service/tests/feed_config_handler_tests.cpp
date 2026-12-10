@@ -67,6 +67,8 @@
 #include "ores.synthetic.core/repository/ir_curve_generation_config_repository.hpp"
 #include "ores.synthetic.core/repository/ir_curve_template_entry_repository.hpp"
 #include "ores.synthetic.core/repository/market_data_generation_config_repository.hpp"
+#include "ores.synthetic.core/repository/swaption_vol_surface_feed_repository.hpp"
+#include "ores.synthetic.core/repository/swaption_vol_view_repository.hpp"
 #include "ores.synthetic.core/repository/yield_curve_process_parameter_definition_repository.hpp"
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -632,6 +634,7 @@ TEST_CASE("feed_config_start_stops_and_lists_both_kinds_by_config_id",
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::ir_curve_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     // FX start by config_id: the server resolves the config, its children,
@@ -720,6 +723,7 @@ TEST_CASE("feed_config_refuses_a_hand_start_of_a_volatility_surface",
                                   test_party,
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     // A surface runs while a provider's simulated source holds it, so a hand start is refused
@@ -778,6 +782,124 @@ TEST_CASE("a_volatility_surface_builds_from_its_rows_and_its_pair_convention",
     // The surface reads and correlates with the one spot feed its config names, by its URI and
     // its provider, and not with whichever feed of the pair ticked last.
     CHECK(target.row.candidate.inputs.spot == seeds.fx_enabled_source);
+}
+
+TEST_CASE("a_swaption_surface_declares_a_block_for_each_tenor_on_the_curve_it_follows",
+          "[feed_config_handler][integration]") {
+    namespace dom = ores::synthetic::domain;
+    namespace repo = ores::synthetic::repository;
+    config_fixture f;
+    const auto test_party = resolve_test_party(f.db);
+    const auto seeds = seed_configs(f.db, test_party);
+    auto& ctx = f.db.context();
+    const auto now = std::chrono::system_clock::now();
+    auto uuid = boost::uuids::random_generator();
+
+    std::optional<dom::fx_vol_contributor> contributor;
+    for (const auto& existing : repo::fx_vol_contributor_repository().read_latest(ctx))
+        if (existing.provider_code == "demo" && existing.tenant_id == f.db.tenant_id())
+            contributor = existing;
+    REQUIRE(contributor.has_value());
+
+    dom::swaption_vol_surface_feed surface;
+    surface.tenant_id = f.db.tenant_id();
+    surface.id = uuid();
+    surface.party_id = test_party;
+    surface.config_id = seeds.container_id;
+    surface.currency_code = "USD";
+    surface.source_name = "synthetic.feed_config.test.swaption.usd." +
+                          boost::uuids::to_string(surface.id).substr(0, 8);
+    surface.ticks_per_hour = 4;
+    surface.enabled = true;
+    surface.skew_reversion = 3.0;
+    surface.skew_volatility = 0.6;
+    surface.curvature_reversion = 3.0;
+    surface.curvature_volatility = 0.4;
+    surface.rate_skew_correlation = -0.3;
+    surface.segment_correlation = 0.8;
+    surface.variance_reversion = 2.0;
+    surface.variance_volatility = 0.1;
+    surface.noise_scale = 0.1;
+    surface.expiries = "1Y, 5Y";
+    surface.terms = "2Y, 10Y";
+    surface.curve_name = seeds.ir_enabled_source;
+    surface.modified_by = f.db.db_user();
+    surface.performed_by = f.db.db_user();
+    surface.change_reason_code = "system.test";
+    surface.change_commentary = "feed config test seed";
+    surface.recorded_at = now;
+    repo::swaption_vol_surface_feed_repository().write(ctx, surface);
+    const auto surface_id = boost::uuids::to_string(surface.id);
+
+    const auto target = [&f, &surface_id] {
+        for (const auto& t : f.registry.targets(f.db.context()))
+            if (t.row.candidate.feed_config_id == surface_id)
+                return t;
+        FAIL("the swaption surface is not a start target");
+        return ores::synthetic::service::feed_start_target{};
+    };
+
+    // Each tenor is a block of its own, named for the tenor and anchored on the curve, in the
+    // order the feed reads their drivers.
+    const auto listed = target();
+    const auto& blocks = listed.row.candidate.blocks;
+    REQUIRE(blocks.size() == 2);
+    CHECK(blocks[0].name == surface.source_name + "/2Y");
+    CHECK(blocks[1].name == surface.source_name + "/10Y");
+    for (const auto& block : blocks) {
+        CHECK(block.anchor == seeds.ir_enabled_source);
+        CHECK(block.segments == 2);
+        CHECK(block.correlation.underlying_skew == -0.3);
+    }
+    // Every tenor, expiry and strike level is a point a vendor is offered.
+    CHECK(listed.row.candidate.swaption_points.size() == 2 * 2 * 5);
+
+    // A surface that no vendor views has nobody to quote it, so it is refused by name.
+    const auto unviewed = listed.row.candidate.build_input({});
+    CHECK_FALSE(unviewed.input.has_value());
+    CHECK(unviewed.skip_reason == "Feed config has no view: " + surface_id);
+
+    dom::swaption_vol_view view;
+    view.tenant_id = f.db.tenant_id();
+    view.id = uuid();
+    view.party_id = test_party;
+    view.feed_id = surface.id;
+    view.contributor_id = contributor->id;
+    view.config_id = seeds.container_id;
+    view.source_name = "synthetic.test.ir.swaption.usd";
+    view.enabled = true;
+    view.modified_by = f.db.db_user();
+    view.performed_by = f.db.db_user();
+    view.change_reason_code = "system.test";
+    view.change_commentary = "feed config test seed";
+    view.recorded_at = now;
+    repo::swaption_vol_view_repository().write(ctx, view);
+
+    const auto viewed = target();
+    REQUIRE(viewed.row.candidate.views.size() == 1);
+    CHECK(viewed.row.candidate.views.begin()->second.provider_code == "demo");
+    const auto outcome = viewed.row.candidate.build_input({});
+    INFO(outcome.skip_reason);
+    REQUIRE(outcome.input.has_value());
+    const ores::synthetic::feed::feed_build_context bctx{
+        .nats = f.nats, .auth_nats = f.auth_nats, .market = f.run.market_};
+    const auto built = f.registry.factory().make(viewed.row.kind->kind, bctx, *outcome.input);
+    REQUIRE(built != nullptr);
+    CHECK(built->source_name() == surface.source_name);
+    CHECK(built->kind() == ores::synthetic::feed::swaption_vol_surface_feed_kind);
+
+    // A surface follows its curve's law, so one that names no curve feed is refused.
+    auto stored = repo::swaption_vol_surface_feed_repository().read_latest(ctx, surface_id);
+    REQUIRE(stored.size() == 1);
+    auto orphan = stored.front();
+    orphan.curve_name = "synthetic.feed_config.test.ir.no_such_curve";
+    orphan.change_commentary = "names no curve";
+    repo::swaption_vol_surface_feed_repository().write(ctx, orphan);
+    const auto refused = target().row.candidate.build_input({});
+    CHECK_FALSE(refused.input.has_value());
+    CHECK(refused.skip_reason ==
+          "No curve feed is named synthetic.feed_config.test.ir.no_such_curve, so the swaption "
+          "surface has no curve to follow");
 }
 
 TEST_CASE("a_pair_whose_calendar_holds_no_dates_is_refused_as_waiting_for_them",
@@ -852,6 +974,7 @@ TEST_CASE("feed_config_reports_not_found_and_disabled_uniformly",
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::ir_curve_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     const auto missing_id = boost::uuids::to_string(boost::uuids::random_generator()());
@@ -932,6 +1055,7 @@ TEST_CASE("feed_config_start_rejects_missing_children", "[feed_config_handler][i
                                   {"synthetic::fx_spot_generation_configs:read",
                                    "synthetic::ir_curve_generation_configs:read",
                                    "synthetic::fx_vol_surface_feeds:read",
+                                   "synthetic::swaption_vol_surface_feeds:read",
                                    "synthetic::feeds:run"});
 
     const auto fx_no_comps = send_request<start_feed_request, start_feed_response>(

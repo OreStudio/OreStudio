@@ -183,7 +183,6 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
                                    const std::vector<derived_graph_source>& derived = {}) {
     namespace msg = ores::synthetic::messaging;
     using ores::synthetic::feed::fx_option_view_name;
-    using ores::synthetic::feed::fx_vol_surface_feed_kind;
 
     feed_graph out;
     std::map<std::string, std::vector<std::string>> sources_of;
@@ -232,7 +231,8 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
             source_edges(c.source_name, target.container_provider_code);
             continue;
         }
-        if (target.row.kind->kind != fx_vol_surface_feed_kind) {
+        // A surface its vendors hold is a latent node, whose views are what they quote.
+        if (!target.row.kind->held_by_adapters) {
             out.nodes.push_back({.name = c.source_name,
                                  .kind = std::string(node_kind::upstream),
                                  .provider_code = target.container_provider_code,
@@ -247,13 +247,12 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
         edge(c.source_name, c.inputs.spot, "spot");
         edge(c.source_name, c.inputs.base_curve, "base_curve");
         edge(c.source_name, c.inputs.quote_curve, "quote_curve");
-        if (!c.fx_pair)
-            continue;
         for (const auto& [contributor, view] : c.views) {
-            const auto name =
-                view.source_name.empty() ?
-                    fx_option_view_name(view.provider_code, c.fx_pair->first, c.fx_pair->second) :
-                    view.source_name;
+            std::string name = view.source_name;
+            if (name.empty() && c.fx_pair)
+                name = fx_option_view_name(view.provider_code, c.fx_pair->first, c.fx_pair->second);
+            if (name.empty())
+                continue;
             out.nodes.push_back({.name = name,
                                  .kind = std::string(node_kind::view),
                                  .provider_code = view.provider_code,

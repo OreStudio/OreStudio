@@ -226,6 +226,9 @@ ores::synthetic::feed::ir_curve_resolved_entry resolved_pillar(const std::string
     e.start_tenor_code = start_tenor;
     e.point_id = end_tenor;
     e.curve_role = curve_role;
+    e.instrument_code = curve_role == "DEPOSIT" ? "DEPO" :
+                        curve_role == "SWAP"    ? "IRS" :
+                                                  curve_role;
     e.ticks_ahead_start = ticks_ahead_start;
     e.ticks_ahead_end = ticks_ahead_end;
     e.year_fraction = static_cast<double>(ticks_ahead_end - ticks_ahead_start) / 365.0;
@@ -611,9 +614,8 @@ TEST_CASE("a source that stops no longer waits for reference data", "[simulator_
 
 TEST_CASE("the runner survives a generator whose start throws", "[simulator_adapter][runner]") {
     generator_runner runner([] {
-        return std::vector{generator_offer{.id = bbg_id("EUR/USD"), .make = [] {
-                                               return std::make_shared<failing_generator>();
-                                           }}};
+        return std::vector{generator_offer{
+            .id = bbg_id("EUR/USD"), .make = [] { return std::make_shared<failing_generator>(); }}};
     });
 
     const auto out = runner.apply({bbg_id("EUR/USD")});
@@ -846,10 +848,7 @@ TEST_CASE("the offers are the startable system configs of the provider that have
             [](const auto&, const auto&) {
                 return std::optional<ores::synthetic::domain::market_data_generation_config>{};
             },
-        .containers =
-            [containers](const auto&) {
-                return containers();
-            }});
+        .containers = [containers](const auto&) { return containers(); }});
 
     svc::feed_kind kind;
     kind.kind = std::string(ores::synthetic::feed::fx_spot_feed_kind);
@@ -980,11 +979,13 @@ TEST_CASE("a curve that serves an adapter publishes a tick under each pillar's o
     std::vector<ores::synthetic::feed::ir_pillar_quote_target> targets{
         {.start_tenor_code = "SPOT",
          .end_tenor_code = "3M",
+         .instrument_code = "DEPO",
          .target = {.id = deposit_id,
                     .subject =
                         domain::adapter_ingress_subject(adapter_id, deposit_id.external_id)}},
         {.start_tenor_code = "3M",
          .end_tenor_code = "6M",
+         .instrument_code = "FRA",
          .target = {.id = fra_id,
                     .subject = domain::adapter_ingress_subject(adapter_id, fra_id.external_id)}}};
 
@@ -1052,6 +1053,7 @@ TEST_CASE("a curve whose process takes no variable step advances one tick howeve
         1.0,
         {{.start_tenor_code = "SPOT",
           .end_tenor_code = "3M",
+          .instrument_code = "DEPO",
           .target = {.id = id,
                      .subject = domain::adapter_ingress_subject(adapter_id, id.external_id)}}});
 
@@ -1179,11 +1181,14 @@ TEST_CASE("a curve is offered once for each of its pillars, all under the curve'
     REQUIRE(targets.size() == 3);
     CHECK(targets[0].start_tenor_code == "SPOT");
     CHECK(targets[0].end_tenor_code == "3M");
+    CHECK(targets[0].instrument_code == "DEPO");
     CHECK(targets[0].target.id.external_id == "USD/sofr/DEPO/SPOT/3M");
     CHECK(targets[0].target.subject ==
           domain::adapter_ingress_subject("demo-a", "USD/sofr/DEPO/SPOT/3M"));
     CHECK(targets[1].start_tenor_code == "3M");
     CHECK(targets[1].end_tenor_code == "6M");
+    CHECK(targets[1].instrument_code == "FRA");
+    CHECK(targets[2].instrument_code == "IRS");
     CHECK(targets[2].target.id.external_id == "USD/sofr/IRS/SPOT/2Y");
 }
 
@@ -1264,6 +1269,7 @@ TEST_CASE("a curve publishes only where the ingest listens",
     const auto serving =
         make({{.start_tenor_code = "SPOT",
                .end_tenor_code = "3M",
+               .instrument_code = "DEPO",
                .target = {.id = id,
                           .subject = domain::adapter_ingress_subject(adapter_id, id.external_id),
                           .provider_code = "demo"}}});

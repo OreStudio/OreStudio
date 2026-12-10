@@ -624,9 +624,12 @@ TEST_CASE("the volatility state of two Gaussian factors is the variance of their
     const auto state = p.physical_volatility();
     REQUIRE(state.has_value());
     const double variance = 0.01 * 0.01 + 0.02 * 0.02 + 2.0 * -0.5 * 0.01 * 0.02;
-    CHECK(state->variance == Catch::Approx(variance));
-    CHECK(state->long_run_variance == Catch::Approx(variance));
-    CHECK(state->reversion == 0.0);
+    REQUIRE(state->factor_count == 1);
+    CHECK(state->variance() == Catch::Approx(variance));
+    CHECK(state->long_run_variance() == Catch::Approx(variance));
+    CHECK(state->factors[0].reversion == 0.0);
+    CHECK(state->factors[0].volatility_of_variance == 0.0);
+    CHECK(state->backbone == 0.0);
     // The factors' reversions weighted by the variance each contributes: 0.1 by 1e-4, 0.5 by 4e-4.
     CHECK(state->level_reversion == Catch::Approx((0.1 * 1e-4 + 0.5 * 4e-4) / 5e-4));
 }

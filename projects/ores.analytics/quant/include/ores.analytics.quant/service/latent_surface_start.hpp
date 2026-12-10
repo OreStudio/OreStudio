@@ -45,9 +45,10 @@ struct latent_surface_start_settings final {
 };
 
 /**
- * @brief The mean annual variance a state forecasts over the next @p years.
+ * @brief The mean annual variance a state forecasts over the next @p years: the sum of its
+ * factors' forecasts.
  *
- * A variance reverting at speed k from v0 to L has the mean L + (v0 - L)(1 - e^(-kT)) / (kT)
+ * A factor reverting at speed k from v0 to L has the mean L + (v0 - L)(1 - e^(-kT)) / (kT)
  * over [0, T]: the term structure of a GARCH(1,1) variance forecast, with k the log of one over
  * the persistence per day (Hull, Options, Futures, and Other Derivatives, the chapter on
  * volatility), and the mean of a Cox-Ingersoll-Ross variance alike. With no reversion it is v0.
@@ -73,8 +74,13 @@ forecast_variance(const domain::volatility_state& state, double years) noexcept;
  * eta sqrt(theta) (1 + |rho|) < 4 and binds at a long, volatile expiry, so eta is also held below
  * 4 / (1.99 sqrt(theta)) at the longest expiry.
  *
- * Refuses a state whose variances are not positive and finite or whose reversion is negative,
- * no expiry, and expiries that do not rise strictly in years.
+ * Refuses a state with no factor or more than it can carry, a factor whose variance is not
+ * finite, whose long-run variance, reversion or volatility of variance is negative or not
+ * finite, whose variance is below zero without reverting, or whose correlation lies outside
+ * [-1, 1], a factor correlation outside [-1, 1], a total variance that is not positive, a
+ * backbone outside [0, 1], no expiry, expiries that do not rise strictly in years, and an expiry
+ * the state forecasts no positive variance to, which factors reverting at different speeds can
+ * give.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<ssvi_parameters, std::string>
 start_from_law(const domain::volatility_state& state,

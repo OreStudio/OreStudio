@@ -77,10 +77,10 @@ public:
     void set_tail_tilt(double tilt) override;
     double max_step() const override;
     double current() const override;
-    /// The day's variance, its long-run level and its reversion, annualised over the
-    /// trading year, with the shape of a day's return over all days: the inner law's skewness,
-    /// and the excess kurtosis its moving variance adds to the inner law's. A variance with no
-    /// fourth moment states the most excess kurtosis a Gram-Charlier smile takes, four.
+    /// One variance factor, annualised over the trading year: the day's variance, its long-run
+    /// level, its reversion, and the volatility of variance and correlation with the shock of
+    /// its diffusion limit. The independent part is the inner law's day, whose excess kurtosis
+    /// is held to the most a Gram-Charlier smile takes, four.
     std::optional<domain::volatility_state> physical_volatility() const override;
 
     /// The variance of the market day in progress.

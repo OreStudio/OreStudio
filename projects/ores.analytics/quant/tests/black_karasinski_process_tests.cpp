@@ -490,8 +490,13 @@ TEST_CASE("the volatility state of a Black-Karasinski rate scales with the rate 
 
     const auto state = p.physical_volatility();
     REQUIRE(state.has_value());
-    CHECK(state->variance == Catch::Approx(0.25 * 0.25 * 0.02 * 0.02));
-    CHECK(state->long_run_variance == Catch::Approx(0.25 * 0.25 * 0.03 * 0.03));
-    CHECK(state->reversion == Catch::Approx(0.2));
+    REQUIRE(state->factor_count == 1);
+    CHECK(state->variance() == Catch::Approx(0.25 * 0.25 * 0.02 * 0.02));
+    CHECK(state->long_run_variance() == Catch::Approx(0.25 * 0.25 * 0.03 * 0.03));
+    CHECK(state->factors[0].reversion == Catch::Approx(0.2));
+    // The variance is the square of a lognormal rate's: its log moves by twice the rate's.
+    CHECK(state->factors[0].volatility_of_variance == Catch::Approx(0.5));
+    CHECK(state->factors[0].correlation == 1.0);
+    CHECK(state->backbone == 1.0);
     CHECK(state->level_reversion == Catch::Approx(0.2));
 }

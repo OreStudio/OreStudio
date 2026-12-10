@@ -213,8 +213,12 @@ published under the feed's source name by a process that has one. It states the
 underlying's variance as one or more factors and, beside them, what the factors do not
 carry. For each factor it states four annual numbers and a correlation: the variance the
 factor contributes now, the variance it reverts to, the speed it reverts at, its volatility of
-variance, and the correlation of the underlying's shock with the factor's. Beside the factors
-it states the backbone, the power of the underlying's level its volatility scales with; the
+variance, and the correlation of the underlying's shock with the factor's. The volatility of
+variance is of the factor's change over the underlying's whole variance, so a short-run
+component that is a deviation from the long-run one, and may fall below zero, has one too; and
+the state gives the correlation of the two factors' shocks with each other, which is one for
+the components of a component GARCH, as both move on the day's shock. Beside the factors it
+states the backbone, the power of the underlying's level its volatility scales with; the
 skewness and excess kurtosis of the part of a day's return that is independent from day to
 day; and the speed the underlying's own level reverts at, which a short rate has and a spot
 does not. A reader forecasts the variance to any horizon from the factors alone, and reads the
@@ -563,9 +567,9 @@ The latent surface pattern is implemented for FX alone, and in part. An FX surfa
 GJR-GARCH spot starts with its term structure from the spot's variance forecast, and its levels
 move on every tick to what the spot's state forecasts. The rest of the pattern above is the
 target, not yet built: the spot's variance is one GJR-GARCH component and the system's
-calibrations hold its asymmetry at zero; the board states a day's skewness and excess kurtosis
-in place of the factors' volatility of variance and correlation; the start reads its skew and
-curvature from those two moments by a Gram-Charlier smile and holds them as one SSVI $\rho$ and
+calibrations hold its asymmetry at zero, so its one factor states a correlation of zero; the
+start reads its skew and curvature from the independent part's two moments by a Gram-Charlier
+smile, ignoring the factors' volatility of variance and correlation, and holds them as one SSVI $\rho$ and
 $\eta$ for every expiry, which revert to the start's values rather than follow the state; and
 the feed states the correlation of spot with the forward variances. A surface over a
 constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to

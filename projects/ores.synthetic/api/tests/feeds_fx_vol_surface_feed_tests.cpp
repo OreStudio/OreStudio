@@ -196,11 +196,11 @@ TEST_CASE("a feed row fills every part of the latent surface contract", "[fx_vol
 TEST_CASE("a surface given its spot's volatility state starts where the spot's law puts it",
           "[fx_vol_surface_feed]") {
     const auto in = feed_input();
-    const ores::analytics::quant::domain::volatility_state spot{.variance = 0.0144,
-                                                                .long_run_variance = 0.0064,
-                                                                .reversion = 4.0,
-                                                                .skewness = -0.25,
-                                                                .excess_kurtosis = 3.0};
+    const ores::analytics::quant::domain::volatility_state spot{
+        .factors = {{{.variance = 0.0144, .long_run_variance = 0.0064, .reversion = 4.0}}},
+        .factor_count = 1,
+        .skewness = -0.25,
+        .excess_kurtosis = 3.0};
     const auto spec = fx_vol_latent_surface(in, 99, spot);
     REQUIRE(spec);
 

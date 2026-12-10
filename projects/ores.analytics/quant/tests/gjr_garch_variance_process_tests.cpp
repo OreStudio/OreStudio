@@ -501,9 +501,16 @@ TEST_CASE("the volatility state is the day's variance and its law, over the trad
 
     const auto state = p.physical_volatility();
     REQUIRE(state.has_value());
-    CHECK(state->variance == Catch::Approx(2e-4 * 252.0));
-    CHECK(state->long_run_variance == Catch::Approx(1e-4 * 252.0));
-    CHECK(state->reversion == Catch::Approx(-std::log(0.8) * 252.0));
+    REQUIRE(state->factor_count == 1);
+    CHECK(state->variance() == Catch::Approx(2e-4 * 252.0));
+    CHECK(state->long_run_variance() == Catch::Approx(1e-4 * 252.0));
+    CHECK(state->factors[0].reversion == Catch::Approx(-std::log(0.8) * 252.0));
+    CHECK(state->backbone == 1.0);
+    // The asymmetry makes the variance rise on a fall: a negative correlation.
+    CHECK(state->factors[0].correlation < 0.0);
+    CHECK(
+        state->factors[0].volatility_of_variance ==
+        Catch::Approx(math::variance_motion(model, {}).volatility_of_variance * std::sqrt(252.0)));
 }
 
 TEST_CASE("the volatility state carries the shape of the inner law's day", "[gjr_garch_variance]") {
@@ -519,9 +526,17 @@ TEST_CASE("the volatility state carries the shape of the inner law's day", "[gjr
 
     const auto state = p.physical_volatility();
     REQUIRE(state.has_value());
+    // The independent part is the inner law's day; the moving variance is the factor's.
     CHECK(state->skewness == -0.2);
-    // The day's shock has a kurtosis of 4.5 and the moving variance adds to it, past the four
-    // a Gram-Charlier smile takes.
-    CHECK(math::unconditional_excess_kurtosis(model, 4.5) > 4.0);
-    CHECK(state->excess_kurtosis == 4.0);
+    CHECK(state->excess_kurtosis == 1.5);
+
+    const daily_variance_frame wild{
+        .ticks_per_day = 4.0,
+        .inner_daily_variance = 1e-4,
+        .inner_daily_drift = 0.0,
+        .measure = return_measure::log_return,
+        .inner_daily_shape = {.skewness = -0.2, .excess_kurtosis = 9.0}};
+    gjr_garch_variance_process q(
+        std::make_unique<scripted_process>(std::vector<double>{0.001}), model, wild, 1e-4);
+    CHECK(q.physical_volatility()->excess_kurtosis == 4.0);
 }

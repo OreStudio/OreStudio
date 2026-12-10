@@ -54,7 +54,9 @@ struct series_derivation final {
  * A computed index is seeded with its derivation under the system party before
  * any fixing lands, so a series created later for a party reads it from there.
  * A producer writes its own series in the system tenant, so a tenant that holds no
- * derived series of the item reads the stamp and the measure from the producer's.
+ * derived series of the item reads the stamp and the measure from the producer's. This
+ * holds for a quote and for a fixing alike: the feed ingest and the fixing ingest both
+ * call it, and a tenant's copy of a computed index takes the producer's stamp too.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::optional<series_derivation>
 derivation_of(const ores::database::context& tenant_ctx,

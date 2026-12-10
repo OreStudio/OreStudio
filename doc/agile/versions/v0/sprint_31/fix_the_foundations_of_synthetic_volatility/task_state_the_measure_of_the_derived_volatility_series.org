@@ -102,6 +102,12 @@ via its "Verifies task" field.
 | L2 | A tenant's derived series was created OBSERVED and risk_neutral | feed_ingest_loop.cpp | Accepted | The ingest reads the producer's stamp from the system tenant |
 | L3 | A reflowed comment broke mid-sentence | marketdata_surface_series_create.sql | Accepted | Rewrapped |
 | L4 | Changed C++ was not clang-formatted | four files | Accepted | Formatted |
+| 1 | The system-tenant fallback reaches the fixing ingest too | feed_series.hpp | Accepted | Intended: a tenant's computed-index series takes the producer's stamp. Stated in the header |
+| 2 | A tenant inherits a config id that lives in the system tenant | feed_series.cpp | Declined | Only surface series resolve their config id, against tenant blueprints (ore_export_service.cpp:392-409). A derived quote's config id is a method id with no row |
+| 3 | Calibration now throws when a source series is not stored | fx and ir calibration services | Declined | It throws as the unstored output series already does, through the same handling. A fit to an unstored series is refused |
+| 4 | Share a helper for the claim commentary | both calibration services | Declined | Each string names its own asset class; a helper saves two lines |
+| 5 | No unit test for create_feed_series | feed_series.cpp | Declined | The branch needs two tenants in a database; the pgTAP check over live derived series guards it, and the recreated database showed it |
+| 6 | fitted_measure takes a span of strings | fitted_measure.hpp | No change | As the reviewer says, fine at this size |
 
 * Result
 

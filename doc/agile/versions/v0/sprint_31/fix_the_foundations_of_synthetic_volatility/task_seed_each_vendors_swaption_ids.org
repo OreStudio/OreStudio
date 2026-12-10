@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-swaption-vendor-ids
-#+pr:
+#+pr: 5633
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -90,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5633][#5633]] | [marketdata] Seed each vendor's swaption ids |
 
 * Review
 

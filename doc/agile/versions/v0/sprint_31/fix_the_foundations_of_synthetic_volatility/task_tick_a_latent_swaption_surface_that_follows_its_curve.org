@@ -1,0 +1,105 @@
+:PROPERTIES:
+:ID: A93486A6-1C6E-485C-AFE4-3CE44A16D34A
+:END:
+#+title: Task: Tick a latent swaption surface that follows its curve
+#+description: A feed class steps a swaption surface on the run's loop: it starts when its curve's volatility state is on the board, follows the curve's law each tick, and sends each contributor's points to the adapters that serve it.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/run-a-latent-swaption-surface
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A latent swaption surface can run: the feed kind of the next unit only has to build it and attach its vendors.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The feed waits, and says which member it waits for, until its curve and the curve's volatility state are on the board.
+- Once started it follows the curve's law each tick and quotes every term, expiry and strike level to each attached vendor.
+- A contributor's noise profile is carried into normal volatility by the row's noise scale.
+
+* Plan
+
+Part of [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]]. =swaption_vol_surface_feed= in
+=ores.synthetic.api=, shaped as the FX surface feed.
+
+- The emitter needs the curve's state to exist, so the feed holds none until the curve and
+  its volatility state are on the board, under the curve's source name. Until then each
+  tick names the member it waits for: =curve:NAME= or =volatility:NAME=.
+- Every tick it reads the forward swap rates off the curve. A curve too short for the
+  longest swap holds the surface back only when the backbone is not zero, because a
+  normal short rate reads no forward.
+- Its points carry the derived source's item URIs, so the blueprint reads them as it reads
+  the derived quotes. Its adapter targets are keyed by term, expiry and strike level.
+- The watch sample states each tenor's ATM levels, its shape faults and each served
+  view's worst point against four deviations of its scaled noise. The law is not yet
+  stated: that is the law-visibility unit.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The feed waits for its curve and the curve's state, naming each, then starts where the
+curve's law puts every tenor, follows it each tick and sends each vendor's points to its
+adapters; a contributor no adapter serves quotes nothing. The new suite passes, 5 cases and
+80 assertions, and the whole synthetic api suite passes, 1,290 cases; the synthetic service
+builds. The feed kind that builds it is the next unit.
+

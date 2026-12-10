@@ -61,6 +61,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | An emitter that holds one latent surface per swap tenor of a currency, started from and following the curve's law, and quotes the derived source's swaption items. |
 | [[id:39E0EF4E-948B-451E-9ACB-1D9EB0307650][Name a swaption point in each vendor's notation]] | DONE | 2026-12-10 | 2026-12-10 | Each vendor notation reads and writes a point of a swaption volatility surface: ATM and the strikes one and two ATM deviations from the money, in the vendor's style. |
 | [[id:BD0EA067-062D-4A99-AA58-DF5F6EB008A8][Stage a latent swaption surface and its views]] | DONE | 2026-12-10 | 2026-12-10 | A swaption volatility surface feed and a vendor view of it are entities: stored, staged, published, permissioned and seeded, one USD surface on the swaption blueprint's grid with four vendors quoting it. |
+| [[id:A93486A6-1C6E-485C-AFE4-3CE44A16D34A][Tick a latent swaption surface that follows its curve]] | DONE | 2026-12-10 | 2026-12-10 | A feed class steps a swaption surface on the run's loop: it starts when its curve's volatility state is on the board, follows the curve's law each tick, and sends each contributor's points to the adapters that serve it. |
 
 * Decisions
 

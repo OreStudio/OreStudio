@@ -25,10 +25,12 @@
 #include "ores.marketdata.core/vendor/provider_notation.hpp"
 #include <boost/spirit/home/x3.hpp>
 #include <algorithm>
+#include <array>
 #include <expected>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ores::marketdata::vendor::detail {
 
@@ -331,6 +333,80 @@ inline std::expected<void, notation_error> check_option(const fx_option_quote& o
         return fail(notation_error::kind::not_representable,
                     "An expiry is a period such as 1M or 10Y, not '" + o.expiry + "'.");
     return {};
+}
+
+/*
+ * A swaption point's strike level, in the word a provider's id spells it with: ATM, or P and M
+ * for a strike above and below the forward, then the ATM deviations. A provider's id spells no
+ * sign, so the words are the notation's own. The ids are synthetic: they follow each provider's
+ * style and are not checked against a provider's own catalogue.
+ */
+inline constexpr std::array<std::pair<std::string_view, std::string_view>, 5> swaption_level_words{
+    {{"ATM", "ATM"}, {"-2", "M2"}, {"-1", "M1"}, {"+1", "P1"}, {"+2", "P2"}}};
+
+/// The word a provider spells @p level with, or none for a level the surface does not quote.
+inline std::optional<std::string_view> swaption_word_of(std::string_view level) {
+    for (const auto& [l, word] : swaption_level_words)
+        if (l == level)
+            return word;
+    return std::nullopt;
+}
+
+/// The level a provider's @p word spells, or none for a word that is no level.
+inline std::optional<std::string_view> swaption_level_of(std::string_view word) {
+    for (const auto& [level, w] : swaption_level_words)
+        if (w == word)
+            return level;
+    return std::nullopt;
+}
+
+inline const auto swaption_word = x3::raw[x3::string("ATM") | x3::string("M2") | x3::string("M1") |
+                                          x3::string("P1") | x3::string("P2")];
+
+/**
+ * @brief Reads the swaption point that a provider separates with dots and ends with an equals
+ * sign: the currency, the word SWVOL, the level's word, the expiry and the term, as in
+ * USD.SWVOL.ATM.1Y.10Y=.
+ *
+ * @return Whether @p text is one such point; @p swaption holds it when it is.
+ */
+inline bool parse_dot_swaption(std::string_view text, swaption_quote& swaption) {
+    std::string word;
+    const auto grammar = currency_code[assign_to(swaption.currency)] >> x3::lit(".SWVOL.") >>
+                         swaption_word[assign_to(word)] >> x3::lit('.') >>
+                         period_tenor[assign_to(swaption.expiry)] >> x3::lit('.') >>
+                         period_tenor[assign_to(swaption.term)] >> x3::lit('=');
+    if (!parse_all(text, grammar))
+        return false;
+    swaption.strike_level = std::string(*swaption_level_of(word));
+    return true;
+}
+
+/**
+ * @brief A swaption point that can be written: a currency, a level the surface quotes, and an
+ * expiry and a term that are periods.
+ */
+inline std::expected<void, notation_error> check_swaption(const swaption_quote& s) {
+    if (!parse_all(s.currency, currency_code))
+        return fail(notation_error::kind::not_representable,
+                    "A swaption's currency is three capital letters, not '" + s.currency + "'.");
+    if (!swaption_word_of(s.strike_level))
+        return fail(notation_error::kind::not_representable,
+                    "A swaption's strike level is ATM, -2, -1, +1 or +2, not '" + s.strike_level +
+                        "'.");
+    if (!parse_all(s.expiry, period_tenor))
+        return fail(notation_error::kind::not_representable,
+                    "A swaption's expiry is a period such as 1M or 10Y, not '" + s.expiry + "'.");
+    if (!parse_all(s.term, period_tenor))
+        return fail(notation_error::kind::not_representable,
+                    "A swaption's term is a period such as 1Y or 30Y, not '" + s.term + "'.");
+    return {};
+}
+
+/// The same point as a provider that writes it with dots and a final equals sign writes it.
+inline std::string write_dot_swaption(const swaption_quote& s) {
+    return s.currency + ".SWVOL." + std::string(*swaption_word_of(s.strike_level)) + "." +
+           s.expiry + "." + s.term + "=";
 }
 
 }

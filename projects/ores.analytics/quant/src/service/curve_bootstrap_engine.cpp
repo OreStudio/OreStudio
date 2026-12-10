@@ -23,6 +23,8 @@
 #include <cmath>
 #include <magic_enum/magic_enum.hpp>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 
 namespace ores::analytics::quant::service {
 
@@ -40,6 +42,28 @@ bool is_supported_interpolation_method(interpolation_method_code method) {
 double interpolation_time_metric(std::chrono::year_month_day a, std::chrono::year_month_day b) {
     return static_cast<double>((std::chrono::sys_days(b) - std::chrono::sys_days(a)).count()) /
            365.0;
+}
+
+const std::vector<bootstrapped_point>&
+read_cross_curve(const std::vector<bootstrapped_point>* curve,
+                 std::string_view what,
+                 const bootstrap_pillar& pillar) {
+    const auto covers = [&](std::chrono::year_month_day d) {
+        return std::chrono::sys_days(d) >= std::chrono::sys_days(curve->front().date) &&
+               std::chrono::sys_days(d) <= std::chrono::sys_days(curve->back().date);
+    };
+    if (curve == nullptr || curve->empty())
+        throw discount_curve_required_error("curve_bootstrap_engine: pillar '" + pillar.point_id +
+                                            "' needs the " + std::string(what) +
+                                            " curve, and none was supplied");
+    bool covered = covers(pillar.start_date) && covers(pillar.end_date);
+    for (const auto& d : pillar.fixed_leg_dates)
+        covered = covered && covers(d);
+    if (!covered)
+        throw discount_curve_required_error("curve_bootstrap_engine: the " + std::string(what) +
+                                            " curve does not cover pillar '" + pillar.point_id +
+                                            "'");
+    return *curve;
 }
 
 }
@@ -97,7 +121,8 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                                   const std::vector<bootstrap_pillar>& pillars,
                                   day_count_convention_code day_count_convention,
                                   interpolation_method_code interpolation_method,
-                                  const std::vector<bootstrapped_point>* discount_curve) {
+                                  const std::vector<bootstrapped_point>* discount_curve,
+                                  const cross_currency_curves* cross_currency) {
     if (pillars.empty())
         throw std::invalid_argument("curve_bootstrap_engine: pillars must not be empty");
     if (!is_supported_interpolation_method(interpolation_method))
@@ -306,6 +331,80 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                     }
                     df_end = 0.5 * (lo + hi);
                 }
+                break;
+            }
+            case bootstrap_curve_role_code::FX_FORWARD: {
+                const auto& foreign =
+                    read_cross_curve(cross_currency ? cross_currency->foreign_discount : nullptr,
+                                     "foreign discount",
+                                     p);
+                if (cross_currency->fx_spot <= 0.0 || cross_currency->fx_points_scale <= 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: FX_FORWARD pillar '" +
+                                                p.point_id +
+                                                "' needs a positive spot and points scale");
+                const double spot = cross_currency->fx_spot;
+                const double forward = spot + p.observed_rate / cross_currency->fx_points_scale;
+                if (forward <= 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: FX_FORWARD pillar '" +
+                                                p.point_id +
+                                                "' implies a forward at or below zero");
+                const double foreign_start =
+                    interpolate_discount_factor(foreign, p.start_date, interpolation_method);
+                const double foreign_end =
+                    interpolate_discount_factor(foreign, p.end_date, interpolation_method);
+                df_end = get_df(p.start_date) * spot / forward * foreign_end / foreign_start;
+                break;
+            }
+            case bootstrap_curve_role_code::XCCY_BASIS: {
+                const auto& projection =
+                    read_cross_curve(cross_currency ? cross_currency->domestic_projection : nullptr,
+                                     "domestic projection",
+                                     p);
+                if (p.fixed_leg_dates.empty() || std::chrono::sys_days(p.fixed_leg_dates.back()) !=
+                                                     std::chrono::sys_days(p.end_date))
+                    throw std::invalid_argument(
+                        "curve_bootstrap_engine: XCCY_BASIS pillar '" + p.point_id +
+                        "' must supply a non-empty payment schedule ending at its own end_date");
+                // With both notional exchanges the currency's leg is worth zero:
+                //   -P(start) + sum_i (F_i + s) t_i P(d_i) + P(end) = 0
+                // so the maturity factor solves in closed form once every
+                // earlier payment date lies on the solved part of the curve.
+                const double df_start = get_df(p.start_date);
+                double earlier = 0.0;
+                double last_coupon = 0.0;
+                auto previous = p.start_date;
+                for (std::size_t i = 0; i < p.fixed_leg_dates.size(); ++i) {
+                    const auto& d = p.fixed_leg_dates[i];
+                    const bool is_maturity = i + 1 == p.fixed_leg_dates.size();
+                    if (!is_maturity &&
+                        std::chrono::sys_days(d) > std::chrono::sys_days(curve_points.back().date))
+                        throw std::invalid_argument(
+                            "curve_bootstrap_engine: XCCY_BASIS pillar '" + p.point_id +
+                            "' has a payment date between the last solved point and its own "
+                            "maturity -- payment dates must align with the curve's tenor grid");
+                    const double accrual =
+                        day_count_calculator::year_fraction(previous, d, day_count_convention);
+                    if (accrual <= 0.0) {
+                        previous = d;
+                        continue;
+                    }
+                    const double forward =
+                        (interpolate_discount_factor(projection, previous, interpolation_method) /
+                             interpolate_discount_factor(projection, d, interpolation_method) -
+                         1.0) /
+                        accrual;
+                    const double coupon = (forward + p.observed_rate) * accrual;
+                    previous = d;
+                    if (is_maturity)
+                        last_coupon = coupon;
+                    else
+                        earlier += coupon * get_df(d);
+                }
+                df_end = (df_start - earlier) / (1.0 + last_coupon);
+                if (df_end <= 0.0)
+                    throw std::invalid_argument("curve_bootstrap_engine: XCCY_BASIS pillar '" +
+                                                p.point_id +
+                                                "' implies a maturity factor at or below zero");
                 break;
             }
             default:

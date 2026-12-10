@@ -172,6 +172,8 @@ values
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role_deposit', 0, 'Deposit', 'Bootstraps as a deposit: today, or spot, to its end tenor.', '#14b8a6', '#ffffff', 'info', 'badge bg-info', 126),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role_fra', 0, 'FRA', 'Bootstraps as a forward rate agreement over its own period.', '#14b8a6', '#ffffff', 'info', 'badge bg-info', 127),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role_swap', 0, 'Swap', 'Bootstraps as a swap from spot to its end tenor.', '#14b8a6', '#ffffff', 'info', 'badge bg-info', 128),
+    (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role_fx_forward', 0, 'FX forward', 'Bootstraps as an FX forward: forward points place it against the foreign discount curve.', '#14b8a6', '#ffffff', 'info', 'badge bg-info', 140),
+    (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role_xccy_basis', 0, 'Cross-currency basis', 'Bootstraps as a cross-currency basis swap against the foreign overnight rate flat.', '#14b8a6', '#ffffff', 'info', 'badge bg-info', 141),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'curve_publish_state_published', 0, 'Published', 'The set a desk prices from.', '#22c55e', '#ffffff', 'success', 'badge bg-success', 129),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'curve_publish_state_withdrawn', 0, 'Withdrawn', 'The set was taken out of use.', '#ef4444', '#ffffff', 'danger', 'badge bg-danger', 130),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'curve_publish_state_superseded', 0, 'Superseded', 'A later set replaced this one.', '#6b7280', '#ffffff', 'secondary', 'badge bg-secondary', 131),

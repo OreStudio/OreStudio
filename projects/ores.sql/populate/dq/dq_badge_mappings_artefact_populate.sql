@@ -214,6 +214,8 @@ values
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role', 'DEPOSIT', 'bootstrap_curve_role_deposit', 0),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role', 'FRA', 'bootstrap_curve_role_fra', 0),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role', 'SWAP', 'bootstrap_curve_role_swap', 0),
+    (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role', 'FX_FORWARD', 'bootstrap_curve_role_fx_forward', 0),
+    (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'bootstrap_curve_role', 'XCCY_BASIS', 'bootstrap_curve_role_xccy_basis', 0),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'curve_publish_state', 'published', 'curve_publish_state_published', 0),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'curve_publish_state', 'withdrawn', 'curve_publish_state_withdrawn', 0),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'curve_publish_state', 'superseded', 'curve_publish_state_superseded', 0),

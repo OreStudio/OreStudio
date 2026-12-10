@@ -36,7 +36,7 @@ namespace ores::analytics::quant::service {
  * enumerator here). Reference data reads its codes into these values in
  * ores.refdata.core's quant_codes mapping.
  */
-enum class bootstrap_curve_role_code { DEPOSIT, FRA, SWAP };
+enum class bootstrap_curve_role_code { DEPOSIT, FRA, SWAP, FX_FORWARD, XCCY_BASIS };
 
 /**
  * @brief The interpolation methods this engine implements -- a strongly
@@ -109,6 +109,29 @@ struct ORES_ANALYTICS_QUANT_EXPORT bootstrapped_point {
  * task) is expected to catch this and defer the bootstrap run, not treat
  * it as a bug.
  */
+/**
+ * @brief What a curve placed against another currency reads.
+ *
+ * An FX_FORWARD pillar quotes forward points of the currency against the
+ * foreign currency, and covered interest parity places the curve against the
+ * foreign discount curve: P(T) = P(start) * S / F * Pf(T) / Pf(start), where
+ * S is the spot in units of the currency per unit of the foreign currency and
+ * F = S + points / fx_points_scale.
+ *
+ * An XCCY_BASIS pillar quotes the spread over the currency's index on a
+ * constant-notional basis swap against the foreign overnight rate flat. The
+ * foreign leg is worth par on the foreign discount curve, so it reads no
+ * curve, and the currency's leg, with both notional exchanges, is worth
+ * zero: the forwards of the currency's index come from the domestic
+ * projection curve and the cash flows discount on the curve being solved.
+ */
+struct ORES_ANALYTICS_QUANT_EXPORT cross_currency_curves {
+    const std::vector<bootstrapped_point>* foreign_discount = nullptr;
+    const std::vector<bootstrapped_point>* domestic_projection = nullptr;
+    double fx_spot = 0.0;
+    double fx_points_scale = 10000.0;
+};
+
 class ORES_ANALYTICS_QUANT_EXPORT discount_curve_required_error : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
@@ -160,13 +183,19 @@ public:
      *        (see class docs); its sole role today is the presence/
      *        coverage check, raising discount_curve_required_error when
      *        that check fails.
+     * @param cross_currency Required by FX_FORWARD and XCCY_BASIS pillars:
+     *        the foreign discount curve and the spot for FX_FORWARD, the
+     *        domestic projection curve for XCCY_BASIS, each covering the
+     *        pillar's dates. Raises discount_curve_required_error when a pillar needs
+     *        a curve the input does not hold or cover.
      */
     static std::vector<bootstrapped_point>
     bootstrap(std::chrono::year_month_day value_date,
               const std::vector<bootstrap_pillar>& pillars,
               day_count_convention_code day_count_convention,
               interpolation_method_code interpolation_method,
-              const std::vector<bootstrapped_point>* discount_curve = nullptr);
+              const std::vector<bootstrapped_point>* discount_curve = nullptr,
+              const cross_currency_curves* cross_currency = nullptr);
 
     /**
      * @brief Interpolates the discount factor at @p query_date from a

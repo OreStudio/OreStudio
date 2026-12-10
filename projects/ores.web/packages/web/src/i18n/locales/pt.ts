@@ -7301,6 +7301,10 @@ const pt: SourceCatalogue = {
                 },
                 discountMeans:
                     'A curva de financiamento em que esta projecao se desconta durante a construcao.',
+                foreignAnchorMeans:
+                    'A ancora de outra moeda contra a qual esta curva se coloca: a ancora OIS em USD para uma curva colateralizada em USD.',
+                indexCurveMeans:
+                    'A ancora OIS da propria moeda, que projeta a perna flutuante dos seus swaps de base.',
                 fundingBasisMeans: {
                     OIS: 'O indice a vista da propria moeda: o dinheiro que esta curva desconta rende a taxa a vista domestica.',
                     USD: 'Garantia a vista em USD, que situa a curva face a familia OIS USD pela base de cambio.',
@@ -7330,6 +7334,10 @@ const pt: SourceCatalogue = {
                     DEPOSIT: 'Constroi-se como um deposito: do spot ao seu tenor de fim.',
                     FRA: 'Constroi-se como um acordo de taxa futura sobre o seu proprio periodo.',
                     SWAP: 'Constroi-se como um swap do spot ao seu tenor de fim.',
+                    FX_FORWARD:
+                        'Constroi-se a partir dos pontos a termo de cambio contra a ancora estrangeira e o spot do par.',
+                    XCCY_BASIS:
+                        'Constroi-se como um swap de base entre moedas contra o overnight em USD, do spot ao seu tenor de fim.',
                     other: 'Um papel que este ecra nao conhece.',
                 },
                 nameMeans:

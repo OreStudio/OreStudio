@@ -50,8 +50,22 @@ export const CURVE_FAMILY_ROLES = ['FUNDING', 'PROJECTION'] as const;
  */
 export const NAMED_FUNDING_BASES = ['OIS', 'USD', 'UNSECURED'] as const;
 
-/** The three instrument roles one pillar bootstraps as. */
-export const PILLAR_ROLES = ['DEPOSIT', 'FRA', 'SWAP'] as const;
+/** The instrument roles one pillar bootstraps as. */
+export const PILLAR_ROLES = ['DEPOSIT', 'FRA', 'SWAP', 'FX_FORWARD', 'XCCY_BASIS'] as const;
+
+/**
+ * Whether a blueprint is an anchor placed against another currency's: a funding
+ * curve of the USD basis or of a jurisdiction's restricted cash. Only such an
+ * anchor names a foreign anchor and an index curve, and the store refuses the
+ * two links on any other.
+ */
+export function placedAgainstForeign(values: Readonly<Record<string, unknown>>): boolean {
+    const basis = show(values['funding_basis_code']);
+    return (
+        show(values['curve_family_role']) === 'FUNDING' &&
+        (basis === 'USD' || basis.startsWith('ONSHORE-'))
+    );
+}
 
 /** The two-segment method, whose split tenor is a knot of its own. */
 export const TWO_SEGMENT_METHOD = 'FLAT_FORWARD_THEN_LOG_LINEAR';

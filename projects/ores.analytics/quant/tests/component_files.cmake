@@ -37,6 +37,7 @@ set(files
     "curve_instrument_pricer_tests.cpp"
     "day_count_calculator_tests.cpp"
     "domain_date_convention_tests.cpp"
+    "essvi_surface_tests.cpp"
     "fixing_dates_tests.cpp"
     "fixing_replay_tests.cpp"
     "forward_rate_calculator_tests.cpp"

@@ -300,21 +300,24 @@ TEST_CASE("a node of the graph that holds no sample is an object that says why",
     CHECK(surfaces.size() == 2);
 }
 
-TEST_CASE("the wire states a trace's paths and its turn, with the grades named", latent_monitor_tags) {
+TEST_CASE("the wire states a trace's paths and its turn, with the grades named",
+          latent_monitor_tags) {
     using ores::synthetic::feed::latent_grade;
     using ores::synthetic::service::latent_trace;
     using ores::synthetic::service::latent_trace_response_of;
     const auto now = std::chrono::system_clock::now();
     const latent_trace trace{
-        .paths = {{.label = "1M ATM", .points = {{.at = now - 60s, .value = 0.1}, {.at = now, .value = 0.2}}}},
-        .turn = ores::synthetic::service::latent_turn{.last_good_at = now - 60s,
-                            .first_bad_at = now,
-                            .last_good = {{.label = "1M ATM", .value = 0.1}},
-                            .first_bad = {{.label = "1M ATM", .value = 0.2}},
-                            .failed = {{.code = "range",
-                                        .grade = latent_grade::red,
-                                        .reason = "Out of range.",
-                                        .where = {"1M ATM"}}}}};
+        .paths = {{.label = "1M ATM",
+                   .points = {{.at = now - 60s, .value = 0.1}, {.at = now, .value = 0.2}}}},
+        .turn =
+            ores::synthetic::service::latent_turn{.last_good_at = now - 60s,
+                                                  .first_bad_at = now,
+                                                  .last_good = {{.label = "1M ATM", .value = 0.1}},
+                                                  .first_bad = {{.label = "1M ATM", .value = 0.2}},
+                                                  .failed = {{.code = "range",
+                                                              .grade = latent_grade::red,
+                                                              .reason = "Out of range.",
+                                                              .where = {"1M ATM"}}}}};
 
     const auto resp = latent_trace_response_of(trace);
 
@@ -329,4 +332,37 @@ TEST_CASE("the wire states a trace's paths and its turn, with the grades named",
     CHECK(resp.turn->failed[0].where == std::vector<std::string>{"1M ATM"});
 
     CHECK(!latent_trace_response_of(latent_trace{}).turn.has_value());
+}
+
+TEST_CASE("a surface states its law from the watch, and its law's numbers only in its trace",
+          latent_monitor_tags) {
+    using ores::synthetic::service::latent_record;
+    latent_monitor monitor;
+    ores::synthetic::messaging::latent_law law;
+    law.underlying = "eurusd";
+    law.expiries.push_back({});
+    law.expiries.back().expiry_id = "1M";
+    monitor.observe({.object = "surface",
+                     .kind = "fx_vol_surface",
+                     .at = latent_start,
+                     .law = law,
+                     .law_values = {{.label = "law skew 1M", .value = -0.12}}});
+    const auto now = latent_start + 5s;
+    const auto readings = monitor.readings(now);
+    const std::vector<latent_record> records{
+        {.name = "surface",
+         .kind = "fx_vol_surface",
+         .graded_at = now,
+         .checks = {{.code = "inputs"}},
+         .observed_at = latent_start,
+         .values = {{.label = "1M ATM", .value = 0.08}, {.label = "law skew 1M", .value = -0.12}}}};
+
+    const auto objects = latent_objects_of(records, readings, {"surface"}, "", now);
+    REQUIRE(objects.size() == 1);
+    REQUIRE(objects[0].values.size() == 1);
+    CHECK(objects[0].values.front().label == "1M ATM");
+    REQUIRE(objects[0].law);
+    CHECK(objects[0].law->underlying == "eurusd");
+    REQUIRE(objects[0].law->expiries.size() == 1);
+    CHECK(objects[0].law->expiries.front().expiry_id == "1M");
 }

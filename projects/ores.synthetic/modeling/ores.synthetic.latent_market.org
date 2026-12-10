@@ -207,6 +207,349 @@ reads it, and no tick carries a latent value.
 /** @brief The grade the check had before the change. */
 #+end_src
 
+** latent_law_factor
+#+begin_src cpp :name comment
+/**
+ * @brief One variance factor of the state a surface's law read.
+ */
+#+end_src
+
+*** variance
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The variance the factor contributes now, a year; below zero for a deviation under its mean. */
+#+end_src
+
+*** long_run_variance
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The variance the factor reverts to, a year. */
+#+end_src
+
+*** reversion
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief How fast the factor reverts, a year; zero for none. */
+#+end_src
+
+*** volatility_of_variance
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief How much the factor's forward variances move, a year. */
+#+end_src
+
+*** correlation
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The correlation of the factor's moves with the underlying's. */
+#+end_src
+
+** latent_law_expiry
+#+begin_src cpp :name comment
+/**
+ * @brief How a surface's law reads one expiry: the smile, its parts, the slices and the bounds that held them.
+ */
+#+end_src
+
+*** expiry_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The expiry, as the surface names it. */
+#+end_src
+
+*** years
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The expiry in years. */
+#+end_src
+
+*** atm_volatility
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The ATM volatility the state forecasts to the expiry. */
+#+end_src
+
+*** skew
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The law's skew of the implied volatility in log-moneyness at the money. */
+#+end_src
+
+*** curvature
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The law's curvature of the implied volatility in log-moneyness at the money. */
+#+end_src
+
+*** expansion_skew
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The forward variance expansion's part of the skew; the rest is the independent part's. */
+#+end_src
+
+*** expansion_curvature
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The forward variance expansion's part of the curvature; the rest is the independent part's. */
+#+end_src
+
+*** skewness
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The independent part's skewness over the expiry's days, as held. */
+#+end_src
+
+*** excess_kurtosis
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The independent part's excess kurtosis over the expiry's days, as held. */
+#+end_src
+
+*** matched_theta
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The ATM total variance of the slice matched to the smile. */
+#+end_src
+
+*** matched_rho
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The rho of the slice matched to the smile. */
+#+end_src
+
+*** matched_psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The psi of the slice matched to the smile. */
+#+end_src
+
+*** held_theta
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The ATM total variance of the slice the bounds held: the surface's target. */
+#+end_src
+
+*** held_rho
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The rho of the slice the bounds held. */
+#+end_src
+
+*** held_psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The psi of the slice the bounds held. */
+#+end_src
+
+*** held_by
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+#+begin_src cpp :name comment
+/** @brief The bounds that shaped the reading: gram_charlier, curvature_floor, rho_bound, psi_floor, butterfly, calendar. */
+#+end_src
+
+*** quoted_theta
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The ATM total variance of the slice the surface quotes now. */
+#+end_src
+
+*** quoted_rho
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The rho of the slice the surface quotes now. */
+#+end_src
+
+*** quoted_psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The psi of the slice the surface quotes now. */
+#+end_src
+
+** latent_law_setting
+#+begin_src cpp :name comment
+/**
+ * @brief A setting a surface's law reads, with its value, where it is set and whether it acted.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief A stable name a reader labels. */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The setting's value. */
+#+end_src
+
+*** set_in
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The source file that fixes the value: every setting is fixed in code today. */
+#+end_src
+
+*** bound
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The bound the setting acts through, or empty for a setting that bounds nothing. */
+#+end_src
+
+*** acted
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+#+begin_src cpp :name comment
+/** @brief Whether the bound acted on some expiry at the last reading. */
+#+end_src
+
+** latent_law
+#+begin_src cpp :name comment
+/**
+ * @brief The state a surface's law read at its last sample and how the law read each expiry.
+ */
+#+end_src
+
+*** underlying
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+#+begin_src cpp :name comment
+/** @brief The source name of the series whose state the law read. */
+#+end_src
+
+*** factors
+:PROPERTIES:
+:cpp_type: std::vector<latent_law_factor>
+:END:
+#+begin_src cpp :name comment
+/** @brief The state's variance factors. */
+#+end_src
+
+*** factor_correlation
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The correlation of the factors' moves with one another. */
+#+end_src
+
+*** skewness
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The independent part's daily skewness. */
+#+end_src
+
+*** excess_kurtosis
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The independent part's daily excess kurtosis. */
+#+end_src
+
+*** expiries
+:PROPERTIES:
+:cpp_type: std::vector<latent_law_expiry>
+:END:
+#+begin_src cpp :name comment
+/** @brief How the law read each expiry, in expiry order. */
+#+end_src
+
+*** settings
+:PROPERTIES:
+:cpp_type: std::vector<latent_law_setting>
+:END:
+#+begin_src cpp :name comment
+/** @brief Every setting the law reads. */
+#+end_src
+
 ** latent_object
 #+begin_src cpp :name comment
 /**
@@ -300,6 +643,14 @@ reads it, and no tick carries a latent value.
 :END:
 #+begin_src cpp :name comment
 /** @brief The changes of the checks over the last hour, the oldest first. */
+#+end_src
+
+*** law
+:PROPERTIES:
+:cpp_type: std::optional<latent_law>
+:END:
+#+begin_src cpp :name comment
+/** @brief How a surface's law read its underlying's state at the last sample; none for an object that follows no law. */
 #+end_src
 
 ** get_latent_market_request

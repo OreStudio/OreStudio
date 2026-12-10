@@ -21,8 +21,10 @@
 #define ORES_SYNTHETIC_API_FEEDS_LATENT_CHECKS_HPP
 
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
 #include <chrono>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -122,7 +124,15 @@ struct latent_sample final {
     std::vector<latent_view> views;
     /// The longest the object may go with no sample before it is stale, in seconds.
     double stale_after_seconds = 120.0;
+    /// How the object's law read its underlying's state, for an object that follows one.
+    std::optional<messaging::latent_law> law;
+    /// The law's numbers to keep over time, under labels that begin with law_value_prefix. They
+    /// are kept with the values and graded by no range.
+    std::vector<latent_value> law_values;
 };
+
+/// The start of the label of a value that states the law rather than the object's output.
+inline constexpr std::string_view law_value_prefix = "law ";
 
 /**
  * @brief Whether the inputs of an object are present and fresh.

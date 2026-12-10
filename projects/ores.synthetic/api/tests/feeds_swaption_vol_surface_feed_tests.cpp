@@ -268,3 +268,47 @@ TEST_CASE("a swaption surface waits for its curve and its curve's state, then qu
     CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at + seconds(1), .drivers = drivers}) ==
           "0 point(s)");
 }
+
+TEST_CASE("a curve too short for the longest swap holds back only a rate with a backbone",
+          "[swaption_vol_surface_feed]") {
+    using namespace std::chrono;
+    using qdomain::market_member_kind;
+    manual_run_clock clock(system_clock::now());
+    run_market market(clock, {}, 7);
+    ores::nats::service::client nats(ores::testing::make_nats_options());
+
+    swaption_vol_surface_feed feed(
+        nats,
+        "synthetic.latent.ir.swaption_vol_surface.usd",
+        "test.synthetic.swaption.short",
+        {.config = swaption_feed_row(), .contributors = {"clean"}, .contributor_profiles = {}},
+        7,
+        market,
+        1.0,
+        qdomain::arrival_spec{.mode = "periodic", .ticks_per_hour = 12.0});
+
+    // Five years of curve: enough for a 1Y into 2Y swap, short of a 5Y into 2Y one.
+    const auto at = system_clock::now();
+    const year_month_day spot_date{year{2026}, December, day{10}};
+    std::vector<qdomain::curve_point> curve{{.date = spot_date, .discount_factor = 1.0}};
+    for (int y = 1; y <= 5; ++y)
+        curve.push_back({.date = year_month_day{sys_days{spot_date} + days{365 * y}},
+                         .discount_factor = std::exp(-0.03 * y)});
+    auto& values = market.values();
+    values.publish_curve(
+        values.member_of(market_member_kind::curve, followed_curve_name), spot_date, curve, at);
+    const auto state = values.member_of(market_member_kind::volatility_state, followed_curve_name);
+    values.publish_volatility_state(state, followed_curve_rate, at);
+
+    const std::vector<double> drivers(8, 0.0);
+    CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at, .drivers = drivers}) ==
+          "0 point(s)");
+    REQUIRE(feed.emitter());
+
+    auto with_backbone = followed_curve_rate;
+    with_backbone.backbone = 0.5;
+    values.publish_volatility_state(state, with_backbone, at + seconds(1));
+    const auto refused =
+        feed.tick({.elapsed_seconds = 1.0, .observed_at = at + seconds(1), .drivers = drivers});
+    CHECK(refused.starts_with("no market: the 5Yx2Y forward"));
+}

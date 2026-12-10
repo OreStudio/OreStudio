@@ -95,6 +95,18 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
 
+- PR #5630, round 1, Claude review: no blocking issues.
+  - A local tick shadowed the member function. Fixed: renamed.
+  - Noise scaled twice, once for the emitter and once per sample. Fixed: scaled once in the
+    constructor and kept.
+  - The watch relies on the emitter's point order. Fixed: a comment states it.
+  - The sinks were copied twice a tick. Fixed: the tick passes its copy to the sample.
+  - The step is one day whatever the arrival rate. Not changed: the FX surface takes the same
+    step, and a change belongs to both.
+  - Transitive includes. Fixed: span, chrono and the eSSVI header are included.
+  - A backbone that appears on a short curve. Fixed: a test publishes on a five-year curve with
+    a normal rate and refuses, naming the forward, once the backbone is not zero.
+
 * Result
 
 The feed waits for its curve and the curve's state, naming each, then starts where the

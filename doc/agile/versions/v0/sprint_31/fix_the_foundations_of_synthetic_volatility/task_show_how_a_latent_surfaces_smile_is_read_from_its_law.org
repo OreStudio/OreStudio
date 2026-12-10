@@ -1,0 +1,96 @@
+:PROPERTIES:
+:ID: E5A8F62D-9962-441C-9794-87934DB96EE8
+:END:
+#+title: Task: Show how a latent surface's smile is read from its law
+#+description: Make every step from an underlying's volatility state to a surface's smile visible in the health of the latent market, so a person sees at a glance what the law gave and why a surface quotes the smile it does.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person can follow, for any latent surface and expiry, the state the law read, the smile it gave, the slice matched to it and any bound that held it, at a glance and with the detail one step away.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The health of the latent market shows, per surface, the state its law read: each factor's variance, long-run variance, reversion, volatility of variance and correlation, with each reversion as a half-life.
+- Per expiry, it shows the law's ATM volatility, skew and curvature, the parts the expansion and the independent part each gave, and the eSSVI slice matched to them.
+- A slice that a butterfly bound or a clamp held is marked, with the bound named and the curvature it gave up, so a surface that gave up shape says so.
+- The surface's quoted smile is shown beside its law's target, with the gap between them, and the telemetry carries the same numbers so they can be charted over time.
+- Every new number has a label a person reads without the code, in every locale the web supports.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+Today the only trace of the law is the surface's start line in the synthetic service's log,
+which prints the one SSVI $\rho$ and $\eta$ and the ATM volatility per expiry. The state the law
+read, the skew and curvature per expiry, the split between the forward variance expansion and the
+independent part, and whether a butterfly bound held a slice are computed and discarded. The
+web's variance views already show the calibration's components and half-lives; this task carries
+the same legibility from the spot's law through to the surface it starts and follows.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

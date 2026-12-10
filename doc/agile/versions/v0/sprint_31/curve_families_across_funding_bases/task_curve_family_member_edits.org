@@ -88,7 +88,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The depth test passes every nested close | retire_guard_create.sql | Accept | The comment now says a nested close is not guarded and must check for itself. |
+| 2 | The reader lookup ignores the party | retire_guard_create.sql | Accept | Documented: the reader is any live blueprint of the tenant. A family is tenant-wide, so naming it is right. |
+| 3 | A retire and a new reader can race | retire_guard_create.sql | Accept | Documented as a limit; a lock in the generated insert trigger is out of reach of this change. |
+| 4 | Map 23503 to a conflict in the generated handler | ir_curve_bootstrap_config_handler.hpp | Decline | The handler comes from the prebuilt generator, whose source is outside this repository. |
+| 5 | The pgTAP message pattern depends on seed names | retire_guard_test.sql | Decline | The test asserts the seeded USD family on purpose; a rename should fail it. |
+| 6 | Config reads are not filtered in the repository | curve_family_builder.cpp | Decline | A party holds a few hundred blueprints; one paged read is the pattern the reader uses. |
+| 7 | Confirm the permission in build_family | published_curves_handler.hpp | No change | =context_of(msg, "marketdata::curve_bootstrap:compute")=. |
+| 8 | The removal pre-check reads every blueprint | curves.ts | Decline | The list holds no filter on the discount id; one read per removal is cheap at this size. |
+| 9 | Prove a clean recreate | refdata_create.sql | Accept | =compass db recreate= succeeded and the guard test passes on the new database. |
 
 * Result
 

@@ -25,7 +25,12 @@
  * blueprint, so a family never keeps a projection whose anchor is gone.
  * A new version also closes the live row, from inside the insert trigger; the
  * nesting depth tells that close from a retire, so a version save passes.
+ * The depth test passes every nested close, not only a version save: a function
+ * or trigger that closes a blueprint is not guarded, and must check for itself.
  * The tenant purger deletes with the rules disabled, so it closes no row here.
+ * A retire and an insert of a new member that reads it can race: neither sees
+ * the other's uncommitted row, so both can commit. The reader is any live
+ * blueprint of the tenant, whatever its party.
  */
 
 create or replace function ores_refdata_ir_curve_bootstrap_configs_retire_guard_fn()

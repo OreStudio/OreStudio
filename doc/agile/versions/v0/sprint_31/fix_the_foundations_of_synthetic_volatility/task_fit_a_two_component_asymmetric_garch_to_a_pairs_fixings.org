@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/fit-a-two-component-asymmetric-garch-to-a-pairs-fixings
-#+pr:
+#+pr: 5620
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -107,7 +107,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5620][#5620]] | [synthetic] Fit a two-component asymmetric GARCH to a pair's fixings |
 
 * Review
 

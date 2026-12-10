@@ -1,0 +1,108 @@
+:PROPERTIES:
+:ID: BD0EA067-062D-4A99-AA58-DF5F6EB008A8
+:END:
+#+title: Task: Stage a latent swaption surface and its views
+#+description: A swaption volatility surface feed and a vendor view of it are entities: stored, staged, published, permissioned and seeded, one USD surface on the swaption blueprint's grid with four vendors quoting it.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/stage-a-latent-swaption-feed
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The feed kind that runs a latent swaption surface has rows to read: each currency's surface, its laws, its grid and the curve it follows, and each vendor that quotes it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- swaption_vol_surface_feed and swaption_vol_view are generated entities with SQL, RLS, permissions, history, events, HTTP routes and shell commands.
+- The latent dataset stages one USD surface on the USD swaption blueprint's expiries and terms, following Bloomberg's untenored USD curve, and a view for each of the four contributors.
+- The publish writes the surface under the latent collection and each view in its vendor's collection, in an IR Volatility folder, named by the scheme.
+
+* Plan
+
+Part of [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]]. Two entity models, derived from the FX
+surface's by a script: =swaption_vol_surface_feed=, one row per currency, and
+=swaption_vol_view=, one per vendor that quotes it.
+
+- A surface holds the laws of every tenor in scalars: the skew and curvature reversion
+  and volatility, one variance reversion and volatility for every expiry, the
+  correlations, its expiries and terms as lists, and the curve it follows. It states no
+  start level, because it starts where the curve's law puts it.
+- A view reuses the vendor's =fx_vol_contributor= noise profile. The surface's
+  =noise_scale= carries the profile from lognormal points into normal volatility.
+- The latent dataset stages one surface for each currency of an IR swaption blueprint,
+  on its expiries and terms, following Bloomberg's untenored curve of the currency.
+- The publish files a surface under the latent collection and each view in its
+  vendor's collection, in an IR Volatility folder under Rates, named
+  =synthetic.latent.ir.swaption_vol_surface.<ccy>= and =synthetic.<vendor>.ir.swaption.<ccy>=.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Both entities are generated and wired: tables, RLS, permissions for the Trading role,
+history, events, HTTP routes and shell commands. A fresh database publishes one USD
+surface on 1M to 10Y expiries and 2Y, 5Y, 10Y and 30Y terms, following
+=synthetic.bloomberg.ir.yield_curve.sofr.usd=, and four views, each in its vendor's IR
+Volatility folder. The naming and oresmd URI pgTAP tests pass, 15 assertions; the
+synthetic api, core, HTTP and shell suites pass. Nothing runs a surface yet: the feed kind
+follows in the next unit.
+

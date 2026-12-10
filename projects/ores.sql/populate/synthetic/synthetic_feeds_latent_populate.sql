@@ -52,6 +52,13 @@
  * records the latent surface itself, as market ticks, for the tests to
  * compare against.
  *
+ * Each currency of a published swaption volatility surface blueprint has one
+ * latent swaption surface, at that blueprint's expiries and swap tenors. It
+ * follows the Bloomberg discounting curve of its currency, the one with no
+ * tenor, and starts where that curve's law puts it, so it states no level of its
+ * own. The same four contributors quote it, their noise scaled into normal
+ * volatility by the surface's noise scale.
+ *
  * Ids are derived from names, so the publish writes new versions of the same
  * rows on a second run. This runs after the refdata layer, which stages the
  * blueprints, and after the Bloomberg dataset. This script is idempotent.
@@ -70,7 +77,7 @@ BEGIN
         'Raw',
         'OreStudio Code Generation Methodology',
         'Synthetic Feeds: Latent',
-        'The latent FX volatility surfaces that the vendors quote with noise of their own: no vendor''s market, so the system provider latent publishes them.',
+        'The latent FX and swaption volatility surfaces that the vendors quote with noise of their own: no vendor''s market, so the system provider latent publishes them.',
         'ORESTUDIO',
         'Latent feeds for the Synthetic data collections bundle',
         current_date,
@@ -219,4 +226,81 @@ begin
            0, p.feed_id, c.contributor_id
     from t_vol_pairs p
     cross join t_vol_contributors c;
+end $$;
+
+do $$
+declare
+    v_dataset_id uuid;
+    v_spot_dataset_id uuid;
+    v_tenant_id uuid := ores_utility_system_tenant_id_fn();
+begin
+    select id into v_dataset_id
+    from ores_dq_datasets_tbl
+    where tenant_id = v_tenant_id
+      and code = 'synthetic.feeds.latent'
+      and valid_to = ores_utility_infinity_timestamp_fn();
+
+    select id into v_spot_dataset_id
+    from ores_dq_datasets_tbl
+    where tenant_id = v_tenant_id
+      and code = 'synthetic.feeds.bloomberg'
+      and valid_to = ores_utility_infinity_timestamp_fn();
+
+    if exists (
+        select 1 from ores_dq_swaption_vol_surface_feeds_artefact_tbl where dataset_id = v_dataset_id
+    ) then
+        raise debug 'Latent swaption surfaces already populated for dataset %', v_dataset_id;
+        return;
+    end if;
+
+    create temporary table t_swaption_currencies (
+        currency text, feed_id uuid, expiries text, terms text, curve_name text
+    ) on commit drop;
+
+    insert into t_swaption_currencies (currency, feed_id, expiries, terms, curve_name)
+    select b.currency_code,
+           md5('synthetic.feeds.latent|swaption_vol_surface_feed|' || b.currency_code)::uuid,
+           b.output_expiries, b.output_terms,
+           ores_synthetic_yield_curve_name_fn(c.provider_code, c.index_family, c.currency_code, c.tenor)
+    from ores_refdata_ir_vol_surface_blueprints_tbl b
+    join ores_dq_ir_curve_generation_configs_artefact_tbl c
+      on c.dataset_id = v_spot_dataset_id
+     and c.currency_code = b.currency_code
+     and c.tenor = ''
+    where b.tenant_id = v_tenant_id
+      and b.valid_to = ores_utility_infinity_timestamp_fn();
+
+    if not exists (select 1 from t_swaption_currencies) then
+        raise exception 'No swaption blueprint currency has a Bloomberg curve: the blueprints must be published first.';
+    end if;
+
+    if (select count(*) from t_swaption_currencies) <> (select count(distinct currency) from t_swaption_currencies) then
+        raise exception 'A currency has more than one swaption blueprint or untenored Bloomberg curve, so its surface has no single grid or curve.';
+    end if;
+
+    insert into ores_dq_swaption_vol_surface_feeds_artefact_tbl (
+        dataset_id, tenant_id, id, version, currency_code, provider_code,
+        ticks_per_hour, enabled, auto_start, arrival_mode, branching_ratio, decay, sensitivity,
+        skew_reversion, skew_volatility, curvature_reversion, curvature_volatility,
+        rate_skew_correlation, segment_correlation,
+        variance_reversion, variance_volatility, noise_scale,
+        expiries, terms, curve_name
+    )
+    select v_dataset_id, v_tenant_id, c.feed_id, 0, c.currency, 'latent',
+           12, true, true, 'periodic', 0.0, 1.0, 1.0,
+           3.0, 0.6, 3.0, 0.4,
+           -0.3, 0.9,
+           2.0, 0.08, 0.1,
+           c.expiries, c.terms, c.curve_name
+    from t_swaption_currencies c;
+
+    insert into ores_dq_swaption_vol_views_artefact_tbl (
+        dataset_id, tenant_id, id, version, feed_id, contributor_id
+    )
+    select v_dataset_id, v_tenant_id,
+           md5('synthetic.feeds.latent|swaption_vol_view|' || c.currency || '|' || x.provider_code)::uuid,
+           0, c.feed_id,
+           md5('synthetic.feeds.latent|fx_vol_contributor|' || x.provider_code)::uuid
+    from t_swaption_currencies c
+    cross join (values ('bloomberg'), ('ice'), ('tradeweb'), ('demo')) as x(provider_code);
 end $$;

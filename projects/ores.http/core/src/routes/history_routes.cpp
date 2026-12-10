@@ -126,6 +126,8 @@ constexpr std::string_view history_types[]{
     "ores.synthetic.ir_curve_template_entry",
     "ores.synthetic.market_data_generation_config",
     "ores.synthetic.market_data_provider",
+    "ores.synthetic.swaption_vol_surface_feed",
+    "ores.synthetic.swaption_vol_view",
     "ores.synthetic.variance_calibration",
     "ores.synthetic.variance_calibration_input",
     "ores.synthetic.variance_calibration_input_point",

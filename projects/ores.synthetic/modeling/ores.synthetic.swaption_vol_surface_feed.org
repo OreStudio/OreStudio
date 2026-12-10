@@ -1,0 +1,640 @@
+:PROPERTIES:
+:ID: C9842450-45E1-4053-A8B3-B96864612BAE
+:ores.sql.schema.domain_entity_artefact_create.enabled: true
+:ores.cpp.wire-codec.enabled: true
+:ores.cpp.http-route.web_records_header.enabled: true
+:ores.cpp.http-route.web_records_implementation.enabled: true
+:ores.cpp.http-route.web_records_tests.enabled: true
+:END:
+#+title: ores.synthetic.swaption_vol_surface_feed
+#+description: Codegen entity model for the synthetic swaption_vol_surface_feed table; a synthetic swaption volatility surface for one currency: the expiries and swap tenors it quotes and how its eSSVI state moves.
+#+type: ores.codegen.entity
+#+web_resource: swaption-vol-surface-feeds
+#+web_writes: many
+#+web_system_owned: true
+#+web_key_read: hand-written
+#+component: synthetic
+#+filetags: :model:entity:synthetic:
+#+entity_singular: swaption_vol_surface_feed
+#+entity_plural: swaption_vol_surface_feeds
+#+entity_title: Swaption Volatility Surface Feed
+#+brief: A synthetic swaption volatility surface for one currency: the expiries and swap tenors it quotes and how its eSSVI state moves.
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+A synthetic swaption volatility surface of one currency, struck against the curve
+=curve_name= names and following its short rate's law. Each swap tenor of =terms= is
+a latent eSSVI surface along =expiries=, on normal total variance, its expiries each
+an option on a forward swap of its own. Each tenor's state is the variance of each
+expiry, a skew driver and a curvature driver, each reverting to where the curve's law
+puts it. The surface is quoted by the vendors whose =swaption_vol_view= rows name it.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     synthetic
+:profile:       uuid-identified-lookup
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID uniquely identifying this row.
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:server_owned: true
+:END:
+
+Owning party: the system party, which runs the installation's feeds.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** config_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:natural_key: true
+:END:
+
+Parent =market_data_generation_config= this feed belongs to.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** currency_code
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:natural_key: true
+:no_generator_suffix: true
+:END:
+
+The currency of the swaps the surface's swaptions are options on, such as USD.
+
+#+begin_src cpp :name generator
+// no_generator_suffix: the column is validated against the currency table, and the parent config keeps each row unique.
+std::string("USD")
+#+end_src
+
+** source_name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The source the feed publishes under, which names its subject.
+
+#+begin_src cpp :name generator
+std::string("synthetic.ir_vol.usd")
+#+end_src
+
+** ticks_per_hour
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+
+How many surfaces the feed emits an hour.
+
+#+begin_src cpp :name generator
+12
+#+end_src
+
+** enabled
+:PROPERTIES:
+:type:     boolean
+:cpp_type: bool
+:nullable: false
+:END:
+
+Whether the feed may be started at all.
+
+#+begin_src cpp :name generator
+true
+#+end_src
+
+** auto_start
+:PROPERTIES:
+:type:     boolean
+:cpp_type: bool
+:nullable: false
+:END:
+
+Whether the feed starts on its own when the service starts.
+
+#+begin_src cpp :name generator
+false
+#+end_src
+
+** folder_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+The =folder= the feed lives under, as every feed of a collection does.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
+** asset_class_code
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "interest_rates"
+:END:
+
+The asset class the feed belongs to: always =interest_rates=.
+
+#+begin_src cpp :name generator
+std::string("interest_rates")
+#+end_src
+
+** arrival_mode
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "periodic"
+:default:       'periodic'
+:END:
+
+How the feed's ticks arrive: =periodic=, =poisson= or =hawkes=, as for every feed.
+
+#+begin_src cpp :name generator
+std::string("periodic")
+#+end_src
+
+** branching_ratio
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 0.0
+:default:       0.0
+:END:
+
+For =hawkes=: the expected number of further ticks per tick, below one.
+
+#+begin_src cpp :name generator
+0.0
+#+end_src
+
+** decay
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 1.0
+:default:       1.0
+:END:
+
+For =hawkes=: how fast a burst fades, per second.
+
+#+begin_src cpp :name generator
+1.0
+#+end_src
+
+** sensitivity
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 1.0
+:default:       1.0
+:END:
+
+How strongly a market-wide regime moves this feed, where one is the average.
+
+#+begin_src cpp :name generator
+1.0
+#+end_src
+
+** skew_reversion
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+How fast the skew driver reverts to its start, per year.
+
+#+begin_src cpp :name generator
+3.0
+#+end_src
+
+** skew_volatility
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The volatility of the skew driver, per square root of a year.
+
+#+begin_src cpp :name generator
+0.6
+#+end_src
+
+** curvature_reversion
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+How fast the curvature driver reverts to its start, per year.
+
+#+begin_src cpp :name generator
+3.0
+#+end_src
+
+** curvature_volatility
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The volatility of the curvature driver, per square root of a year.
+
+#+begin_src cpp :name generator
+0.4
+#+end_src
+
+** rate_skew_correlation
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The correlation of the curve's short rate with each tenor's skew driver. The curve takes no shock from the run's market yet, so the correlation acts once it does.
+
+#+begin_src cpp :name generator
+-0.3
+#+end_src
+
+** segment_correlation
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The correlation of neighbouring forward variances; segments further apart correlate by this factor once for each step between them, so the curve mostly moves as one.
+
+#+begin_src cpp :name generator
+0.9
+#+end_src
+
+** variance_reversion
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The reversion speed of each expiry's variance to its level, per year, the same for every
+expiry and tenor.
+
+#+begin_src cpp :name generator
+2.0
+#+end_src
+
+** variance_volatility
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The volatility of each expiry's variance, per square root of a year, the same for every
+expiry and tenor.
+
+#+begin_src cpp :name generator
+0.08
+#+end_src
+
+** noise_scale
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+What a vendor's noise profile is multiplied by on this surface. A profile states its noise in
+an FX surface's lognormal volatility, and a swaption quotes normal volatility, a level near a
+tenth as large, so the scale keeps a vendor's noise the same share of the quote.
+
+#+begin_src cpp :name generator
+0.1
+#+end_src
+
+** expiries
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The option expiries every tenor quotes, comma separated, such as 1M,3M,1Y,10Y.
+
+#+begin_src cpp :name generator
+std::string("1M,3M,6M,1Y,2Y,5Y,10Y")
+#+end_src
+
+** terms
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The swap tenors the surface quotes, comma separated, such as 2Y,5Y,10Y,30Y.
+
+#+begin_src cpp :name generator
+std::string("2Y,5Y,10Y,30Y")
+#+end_src
+
+** curve_name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The source name of the curve whose short rate the surface follows and whose forward swap
+rates strike it: an edge of the feed graph, stored so the surface reads the curve it names
+rather than one a rule finds.
+
+#+begin_src cpp :name generator
+std::string("synthetic.bloomberg.ir.yield_curve.sofr.usd")
+#+end_src
+
+* Artefact columns
+:PROPERTIES:
+:key: id
+:END:
+
+The synthetic feed import carries one row per swaption volatility surface feed. The parent
+generation config, the folder and the source name are made when the row publishes, so the
+import carries the row's own id, which its vendor views name.
+
+** id
+:PROPERTIES:
+:type: uuid
+:END:
+
+** version
+:PROPERTIES:
+:type: integer
+:END:
+
+** currency_code
+:PROPERTIES:
+:type: text
+:END:
+
+** provider_code
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+** ticks_per_hour
+:PROPERTIES:
+:type: integer
+:END:
+
+** enabled
+:PROPERTIES:
+:type: boolean
+:END:
+
+** auto_start
+:PROPERTIES:
+:type: boolean
+:END:
+
+** arrival_mode
+:PROPERTIES:
+:type: text
+:END:
+
+** branching_ratio
+:PROPERTIES:
+:type: double precision
+:END:
+
+** decay
+:PROPERTIES:
+:type: double precision
+:END:
+
+** sensitivity
+:PROPERTIES:
+:type: double precision
+:END:
+
+** skew_reversion
+:PROPERTIES:
+:type: double precision
+:END:
+
+** skew_volatility
+:PROPERTIES:
+:type: double precision
+:END:
+
+** curvature_reversion
+:PROPERTIES:
+:type: double precision
+:END:
+
+** curvature_volatility
+:PROPERTIES:
+:type: double precision
+:END:
+
+** rate_skew_correlation
+:PROPERTIES:
+:type: double precision
+:END:
+
+** segment_correlation
+:PROPERTIES:
+:type: double precision
+:END:
+
+** variance_reversion
+:PROPERTIES:
+:type: double precision
+:END:
+
+** variance_volatility
+:PROPERTIES:
+:type: double precision
+:END:
+
+** noise_scale
+:PROPERTIES:
+:type: double precision
+:END:
+
+** expiries
+:PROPERTIES:
+:type: text
+:END:
+
+** terms
+:PROPERTIES:
+:type: text
+:END:
+
+** curve_name
+:PROPERTIES:
+:type: text
+:END:
+
+* Artefact indexes
+
+** currency_code
+:PROPERTIES:
+:columns: currency_code
+:END:
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_synthetic_swaption_vol_surface_feeds_tbl
+:END:
+
+** Checks
+
+| expression |
+|------------|
+| "source_name" like 'synthetic.%' |
+| "ticks_per_hour" > 0 |
+| "arrival_mode" in ('periodic', 'poisson', 'hawkes') |
+| "branching_ratio" >= 0 and "branching_ratio" < 1 |
+| "decay" > 0 and "decay" < 'Infinity' |
+| "sensitivity" > 0 and "sensitivity" < 'Infinity' |
+| "skew_reversion" >= 0 and "skew_reversion" < 'Infinity' |
+| "skew_volatility" >= 0 and "skew_volatility" < 'Infinity' |
+| "curvature_reversion" >= 0 and "curvature_reversion" < 'Infinity' |
+| "curvature_volatility" >= 0 and "curvature_volatility" < 'Infinity' |
+| "rate_skew_correlation" > -1 and "rate_skew_correlation" < 1 |
+| "segment_correlation" >= 0 and "segment_correlation" < 1 |
+| "variance_reversion" >= 0 and "variance_reversion" < 'Infinity' |
+| "variance_volatility" >= 0 and "variance_volatility" < 'Infinity' |
+| "noise_scale" >= 0 and "noise_scale" < 'Infinity' |
+| "expiries" <> '' |
+| "terms" <> '' |
+| "curve_name" like 'synthetic.%' |
+
+* Foreign keys
+
+** config_id
+:PROPERTIES:
+:table:         ores_synthetic_market_data_generation_configs_tbl
+:error_message: Invalid config_id: %. No active market_data_generation_config found with this id.
+:nullable:      false
+:END:
+
+** folder_id
+:PROPERTIES:
+:table:         ores_synthetic_folders_tbl
+:error_message: Invalid folder_id: %. No active folder found with this id.
+:nullable:      true
+:END:
+
+* Insert trigger
+** Validations
+
+| column           | validation_function                       |
+|------------------+-------------------------------------------|
+| currency_code    | ores_refdata_validate_currency_fn         |
+| asset_class_code | ores_refdata_validate_asset_class_code_fn |
+
+* Validation function
+:PROPERTIES:
+:tenant_scope: both
+:order_by:     id
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: swaption_vol_surface_feed
+:entity_plural_short:   swaption_vol_surface_feeds
+:entity_singular_words: swaption volatility surface feed
+:entity_plural_words:   swaption volatility surface feeds
+:system_tenant_visible: true
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#include <optional>
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <optional>
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: f
+:END:
+
+** Table display
+
+| column         | header     |
+|----------------+------------|
+| currency_code  | Currency   |
+| source_name    | Source     |
+| terms          | Terms      |
+| ticks_per_hour | Ticks/Hour |
+| enabled        | Enabled    |
+| version        | Version    |
+
+* See also
+
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][A synthetic contributor publishes noisy observations of a latent surface]]

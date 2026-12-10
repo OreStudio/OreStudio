@@ -6080,6 +6080,32 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'synthetic.v1.swaption_vol_surface_feeds.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['swaption_vol_surface_feeds'],
+    },
+    'synthetic.v1.swaption_vol_surface_feeds_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'synthetic.v1.swaption_vol_views.list': {
+        asOf: true,
+        filter: [
+            'feed_id',
+            'contributor_id',
+            'id_one_of',
+            'feed_id_one_of',
+            'contributor_id_one_of',
+        ],
+        rows: ['swaption_vol_views'],
+    },
+    'synthetic.v1.swaption_vol_views_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'synthetic.v1.trade_generation_books.list': {
         asOf: true,
         filter: ['config_id', 'id_one_of', 'config_id_one_of'],

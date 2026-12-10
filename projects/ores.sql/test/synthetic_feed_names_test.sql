@@ -27,7 +27,7 @@
 
 begin;
 
-select plan(10);
+select plan(12);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -81,6 +81,18 @@ select is(
     ores_synthetic_fx_option_view_name_fn('bloomberg', 'AUD', 'USD'),
     'synthetic.bloomberg.fx.fx_option.audusd',
     'a vendor view is named in its vendor namespace, as the C++ twin names it'
+);
+
+select is(
+    ores_synthetic_swaption_vol_surface_name_fn('latent', 'USD'),
+    'synthetic.latent.ir.swaption_vol_surface.usd',
+    'a latent swaption surface is named by its currency'
+);
+
+select is(
+    ores_synthetic_swaption_view_name_fn('bloomberg', 'USD'),
+    'synthetic.bloomberg.ir.swaption.usd',
+    'a vendor view of a swaption surface is named in its vendor namespace'
 );
 
 select is(

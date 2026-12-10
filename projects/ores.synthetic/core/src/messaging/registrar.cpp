@@ -62,6 +62,10 @@
 #include "ores.synthetic.core/messaging/publish_from_dq_handler.hpp"
 #include "ores.synthetic.core/messaging/stopped_feed_node_history_provider_registrar.hpp"
 #include "ores.synthetic.core/messaging/stopped_feed_node_registrar.hpp"
+#include "ores.synthetic.core/messaging/swaption_vol_surface_feed_history_provider_registrar.hpp"
+#include "ores.synthetic.core/messaging/swaption_vol_surface_feed_registrar.hpp"
+#include "ores.synthetic.core/messaging/swaption_vol_view_history_provider_registrar.hpp"
+#include "ores.synthetic.core/messaging/swaption_vol_view_registrar.hpp"
 #include "ores.synthetic.core/messaging/trade_generation_book_registrar.hpp"
 #include "ores.synthetic.core/messaging/trade_generation_config_registrar.hpp"
 #include "ores.synthetic.core/messaging/trade_generation_counterparty_registrar.hpp"
@@ -172,6 +176,16 @@ registrar::register_handlers(ores::nats::service::client& nats,
     }
     {
         auto s = register_fx_vol_view_handlers(nats, ctx, verifier);
+        subs.insert(
+            subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
+    }
+    {
+        auto s = register_swaption_vol_surface_feed_handlers(nats, ctx, verifier);
+        subs.insert(
+            subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
+    }
+    {
+        auto s = register_swaption_vol_view_handlers(nats, ctx, verifier);
         subs.insert(
             subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
     }
@@ -307,6 +321,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_fx_vol_surface_feed_history_provider(hist_registry);
         register_fx_vol_surface_feed_expiry_history_provider(hist_registry);
         register_fx_vol_view_history_provider(hist_registry);
+        register_swaption_vol_surface_feed_history_provider(hist_registry);
+        register_swaption_vol_view_history_provider(hist_registry);
         register_stopped_feed_node_history_provider(hist_registry);
         register_yield_curve_process_parameter_definition_history_provider(hist_registry);
         register_yield_curve_process_type_history_provider(hist_registry);

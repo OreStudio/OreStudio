@@ -59,3 +59,19 @@ create or replace function ores_synthetic_fx_option_view_name_fn(
 ) returns text as $$
     select 'synthetic.' || lower(p_provider) || '.fx.fx_option.' || lower(p_base || p_quote);
 $$ language sql immutable;
+
+-- A swaption vol surface of a currency, every swap tenor in one:
+-- synthetic.latent.ir.swaption_vol_surface.usd.
+create or replace function ores_synthetic_swaption_vol_surface_name_fn(
+    p_source text, p_currency text
+) returns text as $$
+    select 'synthetic.' || lower(p_source) || '.ir.swaption_vol_surface.' || lower(p_currency);
+$$ language sql immutable;
+
+-- One vendor's quotes of a latent swaption surface, in the vendor's namespace:
+-- synthetic.bloomberg.ir.swaption.usd.
+create or replace function ores_synthetic_swaption_view_name_fn(
+    p_provider text, p_currency text
+) returns text as $$
+    select 'synthetic.' || lower(p_provider) || '.ir.swaption.' || lower(p_currency);
+$$ language sql immutable;

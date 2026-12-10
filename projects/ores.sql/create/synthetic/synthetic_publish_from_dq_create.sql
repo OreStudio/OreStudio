@@ -77,6 +77,7 @@ declare
     v_ir_asset_class_folder_id uuid;
     v_ir_folder_id uuid;
     v_vol_folder_id uuid;
+    v_ir_vol_folder_id uuid;
     v_fx_config_id uuid;
     v_ir_config_id uuid;
     v_dataset_name text;
@@ -213,6 +214,9 @@ begin
         where dataset_id = p_dataset_id
         union all
         select provider_code from ores_dq_fx_vol_surface_feeds_artefact_tbl
+        where dataset_id = p_dataset_id
+        union all
+        select provider_code from ores_dq_swaption_vol_surface_feeds_artefact_tbl
         where dataset_id = p_dataset_id
     ) p
     having count(*) = count(p.provider_code)
@@ -1147,6 +1151,147 @@ begin
                 'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name
             from (select 1) as _link
             left join ores_synthetic_fx_vol_views_tbl existing
+                on existing.tenant_id = p_target_tenant_id and existing.id = r.id
+               and existing.valid_to = ores_utility_infinity_timestamp_fn()
+            where not (p_mode = 'insert_only' and existing.id is not null)
+            returning version into v_new_version;
+            if not found then
+                v_skipped := v_skipped + 1;
+            elsif v_new_version = 1 then
+                v_inserted := v_inserted + 1;
+            else
+                v_updated := v_updated + 1;
+            end if;
+        end loop;
+    end if;
+
+    -- =========================================================================
+    -- Swaption volatility surfaces: one row per currency, each swap tenor a
+    -- latent surface of its own, and the views that quote it. A view's
+    -- contributor is the vendor's noise profile its FX views share, which the
+    -- dataset publishes above or an earlier publish wrote.
+    -- =========================================================================
+
+    if exists (
+        select 1 from ores_dq_swaption_vol_surface_feeds_artefact_tbl a
+        where a.dataset_id = p_dataset_id
+    ) then
+        if v_ir_asset_class_folder_id is null then
+            select id into v_ir_asset_class_folder_id
+            from ores_synthetic_folders_tbl
+            where tenant_id = p_target_tenant_id and party_id = v_party_id
+              and kind = 'asset_class' and parent_id = v_collection_folder_id and name = 'Rates'
+              and valid_to = ores_utility_infinity_timestamp_fn();
+        end if;
+        if v_ir_asset_class_folder_id is null then
+            v_ir_asset_class_folder_id := gen_random_uuid();
+            insert into ores_synthetic_folders_tbl (
+                tenant_id, id, version, party_id, parent_id, name, kind, collection_id,
+                modified_by, performed_by, change_reason_code, change_commentary
+            ) values (
+                p_target_tenant_id, v_ir_asset_class_folder_id, 0, v_party_id, v_collection_folder_id,
+                'Rates', 'asset_class', null,
+                coalesce(ores_iam_current_service_fn(), current_user), current_user,
+                'system.external_data_import', 'Asset class folder'
+            );
+        end if;
+
+        select id into v_ir_vol_folder_id
+        from ores_synthetic_folders_tbl
+        where tenant_id = p_target_tenant_id and party_id = v_party_id
+          and kind = 'instrument_type' and parent_id = v_ir_asset_class_folder_id
+          and name = 'IR Volatility'
+          and valid_to = ores_utility_infinity_timestamp_fn();
+        if v_ir_vol_folder_id is null then
+            v_ir_vol_folder_id := gen_random_uuid();
+            insert into ores_synthetic_folders_tbl (
+                tenant_id, id, version, party_id, parent_id, name, kind, collection_id,
+                modified_by, performed_by, change_reason_code, change_commentary
+            ) values (
+                p_target_tenant_id, v_ir_vol_folder_id, 0, v_party_id, v_ir_asset_class_folder_id,
+                'IR Volatility', 'instrument_type', null,
+                coalesce(ores_iam_current_service_fn(), current_user), current_user,
+                'system.external_data_import', 'Instrument type folder'
+            );
+        end if;
+
+        for r in
+            select * from ores_dq_swaption_vol_surface_feeds_artefact_tbl a
+            where a.dataset_id = p_dataset_id order by a.currency_code
+        loop
+            insert into ores_synthetic_swaption_vol_surface_feeds_tbl (
+                tenant_id, id, version, party_id, config_id, folder_id,
+                currency_code, source_name, ticks_per_hour, enabled, auto_start, asset_class_code,
+                arrival_mode, branching_ratio, decay, sensitivity,
+                skew_reversion, skew_volatility, curvature_reversion, curvature_volatility,
+                rate_skew_correlation, segment_correlation,
+                variance_reversion, variance_volatility, noise_scale,
+                expiries, terms, curve_name,
+                modified_by, performed_by, change_reason_code, change_commentary
+            )
+            select
+                p_target_tenant_id, r.id, coalesce(existing.version, 0), v_party_id,
+                v_config_id, v_ir_vol_folder_id,
+                r.currency_code,
+                ores_synthetic_swaption_vol_surface_name_fn(
+                    coalesce(r.provider_code, lower(replace(v_config_name, ' ', ''))),
+                    r.currency_code),
+                r.ticks_per_hour, r.enabled, r.auto_start, 'interest_rates',
+                r.arrival_mode, r.branching_ratio, r.decay, r.sensitivity,
+                r.skew_reversion, r.skew_volatility, r.curvature_reversion, r.curvature_volatility,
+                r.rate_skew_correlation, r.segment_correlation,
+                r.variance_reversion, r.variance_volatility, r.noise_scale,
+                r.expiries, r.terms, r.curve_name,
+                coalesce(ores_iam_current_service_fn(), current_user), current_user,
+                'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name
+            from (select 1) as _feed
+            left join ores_synthetic_swaption_vol_surface_feeds_tbl existing
+                on existing.tenant_id = p_target_tenant_id and existing.id = r.id
+               and existing.valid_to = ores_utility_infinity_timestamp_fn()
+            where not (p_mode = 'insert_only' and existing.id is not null)
+            returning version into v_new_version;
+            if not found then
+                v_skipped := v_skipped + 1;
+            elsif v_new_version = 1 then
+                v_inserted := v_inserted + 1;
+            else
+                v_updated := v_updated + 1;
+            end if;
+        end loop;
+
+        for r in
+            select a.*, c.provider_code, s.currency_code, vendor.id as vendor_config_id
+            from ores_dq_swaption_vol_views_artefact_tbl a
+            join ores_synthetic_fx_vol_contributors_tbl c
+              on c.tenant_id = p_target_tenant_id and c.id = a.contributor_id
+             and c.valid_to = ores_utility_infinity_timestamp_fn()
+            join ores_synthetic_swaption_vol_surface_feeds_tbl s
+              on s.tenant_id = p_target_tenant_id and s.id = a.feed_id
+             and s.valid_to = ores_utility_infinity_timestamp_fn()
+            left join ores_synthetic_market_data_generation_configs_tbl vendor
+              on vendor.tenant_id = p_target_tenant_id and vendor.provider_code = c.provider_code
+             and vendor.valid_to = ores_utility_infinity_timestamp_fn()
+            where a.dataset_id = p_dataset_id order by a.feed_id, a.contributor_id
+        loop
+            if r.vendor_config_id is null then
+                raise exception 'The swaption view of contributor % has no collection of its provider % to live in.',
+                    r.contributor_id, r.provider_code;
+            end if;
+            insert into ores_synthetic_swaption_vol_views_tbl (
+                tenant_id, id, version, party_id, feed_id, contributor_id,
+                config_id, folder_id, source_name, enabled, auto_start,
+                modified_by, performed_by, change_reason_code, change_commentary
+            )
+            select
+                p_target_tenant_id, r.id, coalesce(existing.version, 0), v_party_id,
+                r.feed_id, r.contributor_id, r.vendor_config_id,
+                existing.folder_id,
+                ores_synthetic_swaption_view_name_fn(r.provider_code, r.currency_code),
+                true, true,
+                coalesce(ores_iam_current_service_fn(), current_user), current_user,
+                'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name
+            from (select 1) as _link
+            left join ores_synthetic_swaption_vol_views_tbl existing
                 on existing.tenant_id = p_target_tenant_id and existing.id = r.id
                and existing.valid_to = ores_utility_infinity_timestamp_fn()
             where not (p_mode = 'insert_only' and existing.id is not null)

@@ -60,6 +60,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:7A01A752-1CC0-4C77-B2A7-0198E0D13A26][Read a swaption tenor's smile from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | Read each swaption pillar's smile in Bachelier volatility from the curve's law, normal SABR with the curve's backbone, and hold each expiry of a tenor alone. |
 | [[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | An emitter that holds one latent surface per swap tenor of a currency, started from and following the curve's law, and quotes the derived source's swaption items. |
 | [[id:39E0EF4E-948B-451E-9ACB-1D9EB0307650][Name a swaption point in each vendor's notation]] | DONE | 2026-12-10 | 2026-12-10 | Each vendor notation reads and writes a point of a swaption volatility surface: ATM and the strikes one and two ATM deviations from the money, in the vendor's style. |
+| [[id:BD0EA067-062D-4A99-AA58-DF5F6EB008A8][Stage a latent swaption surface and its views]] | DONE | 2026-12-10 | 2026-12-10 | A swaption volatility surface feed and a vendor view of it are entities: stored, staged, published, permissioned and seeded, one USD surface on the swaption blueprint's grid with four vendors quoting it. |
 
 * Decisions
 

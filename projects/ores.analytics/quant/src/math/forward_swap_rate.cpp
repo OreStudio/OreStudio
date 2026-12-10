@@ -16,10 +16,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#    include "ores.analytics.quant/math/forward_swap_rate.hpp"
-#    include <algorithm>
-#    include <cmath>
-#    include <format>
+#include "ores.analytics.quant/math/forward_swap_rate.hpp"
+#include <algorithm>
+#include <cmath>
+#include <format>
 
 namespace ores::analytics::quant::math {
 

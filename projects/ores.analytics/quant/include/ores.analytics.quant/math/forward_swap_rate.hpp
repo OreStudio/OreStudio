@@ -16,15 +16,15 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#    ifndef ORES_ANALYTICS_QUANT_MATH_FORWARD_SWAP_RATE_HPP
-#        define ORES_ANALYTICS_QUANT_MATH_FORWARD_SWAP_RATE_HPP
+#ifndef ORES_ANALYTICS_QUANT_MATH_FORWARD_SWAP_RATE_HPP
+#define ORES_ANALYTICS_QUANT_MATH_FORWARD_SWAP_RATE_HPP
 
-#        include "ores.analytics.quant/export.hpp"
-#        include "ores.analytics.quant/math/fx_pair_market.hpp"
-#        include <chrono>
-#        include <expected>
-#        include <span>
-#        include <string>
+#include "ores.analytics.quant/export.hpp"
+#include "ores.analytics.quant/math/fx_pair_market.hpp"
+#include <chrono>
+#include <expected>
+#include <span>
+#include <string>
 
 namespace ores::analytics::quant::math {
 
@@ -52,4 +52,4 @@ forward_swap_rate(std::span<const fx_curve_point> curve,
 
 }
 
-#    endif
+#endif

@@ -16,15 +16,15 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#    include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
-#    include "ores.synthetic.api/feeds/swaption_vol_surface_emitter.hpp"
-#    include <catch2/catch_approx.hpp>
-#    include <catch2/catch_test_macros.hpp>
-#    include <cmath>
-#    include <cstddef>
-#    include <stdexcept>
-#    include <string>
-#    include <vector>
+#include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
+#include "ores.synthetic.api/feeds/swaption_vol_surface_emitter.hpp"
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 using namespace ores::analytics::quant::service;
 using namespace ores::synthetic::feed;

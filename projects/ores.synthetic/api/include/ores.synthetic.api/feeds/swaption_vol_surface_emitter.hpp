@@ -16,20 +16,20 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#    ifndef ORES_SYNTHETIC_API_FEEDS_SWAPTION_VOL_SURFACE_EMITTER_HPP
-#        define ORES_SYNTHETIC_API_FEEDS_SWAPTION_VOL_SURFACE_EMITTER_HPP
+#ifndef ORES_SYNTHETIC_API_FEEDS_SWAPTION_VOL_SURFACE_EMITTER_HPP
+#define ORES_SYNTHETIC_API_FEEDS_SWAPTION_VOL_SURFACE_EMITTER_HPP
 
-#        include "ores.analytics.quant/domain/volatility_state.hpp"
-#        include "ores.analytics.quant/service/latent_surface_generator.hpp"
-#        include "ores.analytics.quant/service/latent_surface_start.hpp"
-#        include "ores.synthetic.api/export.hpp"
-#        include "ores.synthetic.api/feeds/latent_surface.hpp"
-#        include <cstddef>
-#        include <expected>
-#        include <optional>
-#        include <span>
-#        include <string>
-#        include <vector>
+#include "ores.analytics.quant/domain/volatility_state.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
+#include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/latent_surface.hpp"
+#include <cstddef>
+#include <expected>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
 
 namespace ores::synthetic::feed {
 
@@ -193,4 +193,4 @@ private:
 
 }
 
-#    endif
+#endif

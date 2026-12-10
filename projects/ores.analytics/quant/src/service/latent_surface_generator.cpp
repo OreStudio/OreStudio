@@ -23,7 +23,6 @@
 #include <cmath>
 #include <format>
 #include <limits>
-#include <numbers>
 #include <optional>
 #include <random>
 #include <stdexcept>
@@ -33,14 +32,8 @@ namespace ores::analytics::quant::service {
 
 namespace {
 
-constexpr double fixed_gamma = 0.5;
-constexpr double curvature_bound = std::numbers::sqrt2;
-
 /// A forward variance never reaches zero, so the ATM total variance keeps rising.
 constexpr double variance_floor_fraction = 1e-6;
-
-/// How far inside the butterfly bound at the longest expiry a published eta stays.
-constexpr double published_butterfly_margin = 0.99;
 
 /// The exact step of an Ornstein-Uhlenbeck process, so a large step keeps the stationary spread.
 double step_ou(double x, double level, double reversion, double volatility, double dt, double z) {
@@ -98,38 +91,51 @@ std::expected<void, std::string> check_dynamics(const latent_surface_dynamics& d
     return {};
 }
 
+/// Why a list of slices cannot be a surface's levels and targets, or nothing when it can.
+std::expected<void, std::string> check_slices(std::span<const essvi_slice> slices,
+                                              std::span<const essvi_expiry> expiries) {
+    double theta = 0.0;
+    for (std::size_t j = 0; j < slices.size(); ++j) {
+        const auto& s = slices[j];
+        const auto& id = expiries[j].expiry_id;
+        if (!(s.theta > theta) || !std::isfinite(s.theta))
+            return std::unexpected(std::format(
+                "The ATM total variance of {} does not rise from the expiry before it.", id));
+        if (!(std::abs(s.rho) < 1.0))
+            return std::unexpected(
+                std::format("The skew {} of {} is not inside (-1, 1).", s.rho, id));
+        if (!(s.psi > 0.0 && std::isfinite(s.psi)))
+            return std::unexpected(
+                std::format("The curvature {} of {} is not positive and finite.", s.psi, id));
+        theta = s.theta;
+    }
+    return {};
+}
+
 }
 
 std::expected<latent_surface_generator, std::string> latent_surface_generator::make(
-    const ssvi_parameters& start, latent_surface_dynamics dynamics, double dt) {
+    const essvi_surface& start, latent_surface_dynamics dynamics, double dt) {
     if (!(dt > 0.0))
         return std::unexpected(std::string("A step must be a positive year fraction."));
     const auto& expiries = start.expiries;
     if (expiries.empty())
         return std::unexpected(std::string("The surface has no expiry."));
-    if (!(std::abs(start.rho) < 1.0))
-        return std::unexpected(std::format("The skew {} is not inside (-1, 1).", start.rho));
-    if (!(start.eta > 0.0 && start.eta < curvature_bound))
-        return std::unexpected(
-            std::format("The curvature {} is not inside (0, sqrt(2)).", start.eta));
 
     latent_surface_generator g;
+    std::vector<essvi_slice> slices;
+    slices.reserve(expiries.size());
     double years = 0.0;
-    double theta = 0.0;
     for (const auto& e : expiries) {
         if (!(e.years > years))
             return std::unexpected(
                 std::format("Expiry {} does not come after the one before it.", e.expiry_id));
-        if (!(e.atm_total_variance > theta))
-            return std::unexpected(
-                std::format("The ATM total variance of {} does not rise from the expiry before it.",
-                            e.expiry_id));
-        const double segment = e.years - years;
-        g.segment_years_.push_back(segment);
-        g.variance_levels_.push_back((e.atm_total_variance - theta) / segment);
+        g.segment_years_.push_back(e.years - years);
+        slices.push_back(e.slice);
         years = e.years;
-        theta = e.atm_total_variance;
     }
+    if (auto checked = check_slices(slices, expiries); !checked)
+        return std::unexpected(checked.error());
 
     if (auto checked = check_dynamics(dynamics, expiries.size()); !checked)
         return std::unexpected(checked.error());
@@ -140,12 +146,12 @@ std::expected<latent_surface_generator, std::string> latent_surface_generator::m
     g.root_ = root.matrixL();
     g.dynamics_ = std::move(dynamics);
     g.dt_ = dt;
-    g.deviations_.assign(g.variance_levels_.size(), 1.0);
-    g.skew_driver_ = std::atanh(start.rho);
-    g.skew_level_ = g.skew_driver_;
-    g.curvature_driver_ = -std::log(curvature_bound / start.eta - 1.0);
-    g.curvature_level_ = g.curvature_driver_;
     g.surface_.expiries = expiries;
+    g.variance_levels_.resize(expiries.size());
+    g.skew_targets_.resize(expiries.size());
+    g.curvature_targets_.resize(expiries.size());
+    g.deviations_.assign(expiries.size(), 1.0);
+    g.set_law(slices);
     g.publish();
     return g;
 }
@@ -154,8 +160,8 @@ std::size_t latent_surface_generator::factor_count() const noexcept {
     return deviations_.size() + 2;
 }
 
-const ssvi_parameters& latent_surface_generator::step(double underlying_shock,
-                                                      std::span<const double> independent) {
+const essvi_surface& latent_surface_generator::step(double underlying_shock,
+                                                    std::span<const double> independent) {
     if (independent.size() != factor_count())
         throw std::invalid_argument(std::format(
             "A step reads {} independent normal(s), not {}.", factor_count(), independent.size()));
@@ -179,14 +185,10 @@ const ssvi_parameters& latent_surface_generator::step(double underlying_shock,
         deviations_[j] = std::max(next, variance_floor_fraction);
     }
     const auto skew_index = static_cast<Eigen::Index>(deviations_.size() + 1);
-    skew_driver_ = step_ou(skew_driver_,
-                           skew_level_,
-                           dynamics_.skew_reversion,
-                           dynamics_.skew_volatility,
-                           dt_,
-                           z(skew_index));
+    skew_driver_ = step_ou(
+        skew_driver_, 0.0, dynamics_.skew_reversion, dynamics_.skew_volatility, dt_, z(skew_index));
     curvature_driver_ = step_ou(curvature_driver_,
-                                curvature_level_,
+                                0.0,
                                 dynamics_.curvature_reversion,
                                 dynamics_.curvature_volatility,
                                 dt_,
@@ -196,29 +198,29 @@ const ssvi_parameters& latent_surface_generator::step(double underlying_shock,
 }
 
 std::expected<void, std::string>
-latent_surface_generator::move_levels(std::span<const double> atm_total_variances) {
-    if (atm_total_variances.size() != variance_levels_.size())
-        return std::unexpected(std::format("A surface of {} expiries reverts toward {} level(s).",
-                                           variance_levels_.size(),
-                                           atm_total_variances.size()));
-    double theta = 0.0;
-    for (std::size_t j = 0; j < atm_total_variances.size(); ++j) {
-        if (!(atm_total_variances[j] > theta) || !std::isfinite(atm_total_variances[j]))
-            return std::unexpected(
-                std::format("The level of {} does not rise from the expiry before it.",
-                            surface_.expiries[j].expiry_id));
-        theta = atm_total_variances[j];
-    }
-    theta = 0.0;
-    for (std::size_t j = 0; j < atm_total_variances.size(); ++j) {
-        variance_levels_[j] = (atm_total_variances[j] - theta) / segment_years_[j];
-        theta = atm_total_variances[j];
-    }
+latent_surface_generator::follow(std::span<const essvi_slice> law) {
+    if (law.size() != surface_.expiries.size())
+        return std::unexpected(std::format(
+            "A surface of {} expiries follows {} slice(s).", surface_.expiries.size(), law.size()));
+    if (auto checked = check_slices(law, surface_.expiries); !checked)
+        return std::unexpected(checked.error());
+    set_law(law);
+    publish();
     return {};
 }
 
-const ssvi_parameters& latent_surface_generator::step(double underlying_shock,
-                                                      math::rng_stream& stream) {
+void latent_surface_generator::set_law(std::span<const essvi_slice> law) {
+    double theta = 0.0;
+    for (std::size_t j = 0; j < law.size(); ++j) {
+        variance_levels_[j] = (law[j].theta - theta) / segment_years_[j];
+        theta = law[j].theta;
+        skew_targets_[j] = std::atanh(law[j].rho);
+        curvature_targets_[j] = law[j].psi;
+    }
+}
+
+const essvi_surface& latent_surface_generator::step(double underlying_shock,
+                                                    math::rng_stream& stream) {
     std::normal_distribution<double> normal;
     std::vector<double> independent(factor_count());
     for (auto& x : independent)
@@ -226,24 +228,20 @@ const ssvi_parameters& latent_surface_generator::step(double underlying_shock,
     return step(underlying_shock, independent);
 }
 
-const ssvi_parameters& latent_surface_generator::surface() const noexcept {
+const essvi_surface& latent_surface_generator::surface() const noexcept {
     return surface_;
 }
 
 void latent_surface_generator::publish() {
     double theta = 0.0;
+    const double curvature_move = std::exp(curvature_driver_);
     for (std::size_t j = 0; j < deviations_.size(); ++j) {
         theta += variance_levels_[j] * deviations_[j] * segment_years_[j];
-        surface_.expiries[j].atm_total_variance = theta;
+        surface_.expiries[j].slice = {.theta = theta,
+                                      .rho = std::tanh(skew_targets_[j] + skew_driver_),
+                                      .psi = curvature_targets_[j] * curvature_move};
     }
-    surface_.rho = std::tanh(skew_driver_);
-    // Eta below the square root of two keeps eta^2 (1 + |rho|) <= 4. Gatheral and Jacquier's other
-    // condition, eta sqrt(theta) (1 + |rho|) < 4, binds at the longest expiry once its variance
-    // rises, so eta is held below it there.
-    const double butterfly =
-        published_butterfly_margin * 4.0 / ((1.0 + std::abs(surface_.rho)) * std::sqrt(theta));
-    surface_.eta = std::min(curvature_bound / (1.0 + std::exp(-curvature_driver_)), butterfly);
-    surface_.gamma = fixed_gamma;
+    hold_essvi_surface(surface_.expiries);
 }
 
 std::optional<std::string> contributor_noise_profile_error(const contributor_noise_profile& p) {

@@ -31,7 +31,7 @@ using ores::analytics::quant::service::fx_vol_slice_market;
 using ores::analytics::quant::service::fx_vol_surface_quotes;
 using ores::analytics::quant::service::latent_surface_generator;
 using ores::analytics::quant::service::observe_contributor_point;
-using ores::analytics::quant::service::ssvi_parameters;
+using ores::analytics::quant::service::essvi_surface;
 
 namespace {
 
@@ -209,17 +209,23 @@ fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generato
     : generator_(std::move(generator)) {}
 
 std::expected<void, std::string>
-fx_vol_surface_emitter::move_levels(const ores::analytics::quant::domain::volatility_state& state) {
+fx_vol_surface_emitter::follow(const ores::analytics::quant::domain::volatility_state& state) {
     const auto& expiries = generator_.surface().expiries;
-    std::vector<double> levels;
-    levels.reserve(expiries.size());
+    std::vector<ores::analytics::quant::service::latent_surface_expiry> wanted;
+    wanted.reserve(expiries.size());
     for (const auto& e : expiries)
-        levels.push_back(ores::analytics::quant::service::forecast_variance(state, e.years) *
-                         e.years);
-    return generator_.move_levels(levels);
+        wanted.push_back({.expiry_id = e.expiry_id, .years = e.years});
+    const auto law = ores::analytics::quant::service::start_from_law(state, wanted);
+    if (!law)
+        return std::unexpected(law.error());
+    std::vector<ores::analytics::quant::service::essvi_slice> slices;
+    slices.reserve(law->expiries.size());
+    for (const auto& e : law->expiries)
+        slices.push_back(e.slice);
+    return generator_.follow(slices);
 }
 
-const ssvi_parameters& fx_vol_surface_emitter::surface() const noexcept {
+const essvi_surface& fx_vol_surface_emitter::surface() const noexcept {
     return generator_.surface();
 }
 

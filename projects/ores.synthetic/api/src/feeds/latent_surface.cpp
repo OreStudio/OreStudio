@@ -52,8 +52,7 @@ std::expected<void, std::string> check_latent_surface(const latent_surface_spec&
                 std::format("Contributor '{}' cannot be applied: {}.", c.source_name, *why));
     }
     const auto& k = spec.correlation;
-    if (!is_correlation(k.underlying_variance) || !is_correlation(k.underlying_skew) ||
-        !is_correlation(k.neighbour))
+    if (!is_correlation(k.underlying_skew) || !is_correlation(k.neighbour))
         return std::unexpected(
             std::string("A surface's correlations must be finite numbers in [-1, 1]."));
     return {};

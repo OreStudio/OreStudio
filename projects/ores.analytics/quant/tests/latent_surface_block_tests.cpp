@@ -92,7 +92,7 @@ latent_config surface_config(const block_spec& block) {
 
 TEST_CASE("a surface's block anchors on its spot and names its drivers in order",
           "[latent_surface_block]") {
-    const auto block = latent_surface_block(surface_name, surface_spot, 5, 0.3, -0.4, 0.9);
+    const auto block = latent_surface_block(surface_name, surface_spot, 5, -0.4, 0.9);
     REQUIRE(block);
     CHECK(block->name == surface_name);
     CHECK(block->anchor == surface_spot);
@@ -103,7 +103,7 @@ TEST_CASE("a surface's block anchors on its spot and names its drivers in order"
         CHECK(block->members[i] == latent_surface_driver_id(surface_name, i));
     CHECK(block->members[0] != block->anchor);
     // The matrix the block carries is the one the generator would have used.
-    const auto matrix = ores::analytics::quant::math::latent_surface_correlation(5, 0.3, -0.4, 0.9);
+    const auto matrix = ores::analytics::quant::math::latent_surface_correlation(5, -0.4, 0.9);
     REQUIRE(matrix);
     for (std::size_t i = 0; i < block->size; ++i)
         for (std::size_t j = 0; j < block->size; ++j)
@@ -114,7 +114,7 @@ TEST_CASE("a surface's block anchors on its spot and names its drivers in order"
 }
 
 TEST_CASE("a surface's loadings give every stated correlation exactly", "[latent_surface_block]") {
-    const auto block = latent_surface_block(surface_name, surface_spot, 5, 0.3, -0.4, 0.9);
+    const auto block = latent_surface_block(surface_name, surface_spot, 5, -0.4, 0.9);
     REQUIRE(block);
     auto market = make_latent_market(surface_config(*block));
 
@@ -129,8 +129,8 @@ TEST_CASE("a surface's loadings give every stated correlation exactly", "[latent
     CHECK(surface_dot(b_spot, b_spot) == Catch::Approx(1.0).margin(1e-14));
 
     // Two drivers correlate by the dot product of their loadings, exactly.
-    CHECK(surface_dot(b_spot, surface_loadings(market, first)) == Catch::Approx(0.3).margin(1e-14));
-    CHECK(surface_dot(b_spot, surface_loadings(market, last)) == Catch::Approx(0.3).margin(1e-14));
+    CHECK(surface_dot(b_spot, surface_loadings(market, first)) == 0.0);
+    CHECK(surface_dot(b_spot, surface_loadings(market, last)) == 0.0);
     CHECK(surface_dot(b_spot, surface_loadings(market, skew)) == Catch::Approx(-0.4).margin(1e-14));
     CHECK(surface_dot(b_spot, surface_loadings(market, curvature)) == 0.0);
     // Neighbouring segments move together at 0.9, and the correlation falls by that factor
@@ -142,15 +142,14 @@ TEST_CASE("a surface's loadings give every stated correlation exactly", "[latent
           Catch::Approx(std::pow(0.9, 4.0)).margin(1e-14));
 }
 
-TEST_CASE("a surface's driver moves with its spot as the feed states", "[latent_surface_block]") {
+TEST_CASE("a surface's skew driver moves with its spot as the feed states, and nothing else does",
+          "[latent_surface_block]") {
     // The loadings are exact, so this is the ordinary normal the feed hands its generator,
     // recovered by sampling the drivers at the same instants.
-    constexpr double spot_variance = 0.3;
     constexpr double spot_skew = -0.4;
     constexpr int runs = 400;
     constexpr int ticks = 25;
-    const auto block =
-        latent_surface_block(surface_name, surface_spot, 5, spot_variance, spot_skew, 0.9);
+    const auto block = latent_surface_block(surface_name, surface_spot, 5, spot_skew, 0.9);
     REQUIRE(block);
 
     std::vector<double> spot;
@@ -174,15 +173,15 @@ TEST_CASE("a surface's driver moves with its spot as the feed states", "[latent_
         }
     }
 
-    CHECK(surface_corr(spot, segment) == Catch::Approx(spot_variance).margin(0.04));
+    CHECK(std::abs(surface_corr(spot, segment)) < 0.04);
     CHECK(surface_corr(spot, skew) == Catch::Approx(spot_skew).margin(0.04));
     CHECK(std::abs(surface_corr(spot, curvature)) < 0.04);
 }
 
 TEST_CASE("a surface's block refuses a name it cannot key its drivers by",
           "[latent_surface_block]") {
-    CHECK_FALSE(latent_surface_block("", surface_spot, 5, 0.3, -0.4, 0.9).has_value());
-    // The three numbers are refused before any driver is named.
-    CHECK_FALSE(latent_surface_block(surface_name, surface_spot, 5, 1.0, -0.4, 0.9).has_value());
-    CHECK_FALSE(latent_surface_block(surface_name, surface_spot, 0, 0.3, -0.4, 0.9).has_value());
+    CHECK_FALSE(latent_surface_block("", surface_spot, 5, -0.4, 0.9).has_value());
+    // The two numbers are refused before any driver is named.
+    CHECK_FALSE(latent_surface_block(surface_name, surface_spot, 5, -1.0, 0.9).has_value());
+    CHECK_FALSE(latent_surface_block(surface_name, surface_spot, 0, -0.4, 0.9).has_value());
 }

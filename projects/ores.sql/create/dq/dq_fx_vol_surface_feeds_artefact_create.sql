@@ -47,7 +47,6 @@ create table if not exists "ores_dq_fx_vol_surface_feeds_artefact_tbl" (
     "skew_volatility" double precision not null,
     "curvature_reversion" double precision not null,
     "curvature_volatility" double precision not null,
-    "spot_variance_correlation" double precision not null,
     "spot_skew_correlation" double precision not null,
     "segment_correlation" double precision not null,
     "start_skew" double precision not null,

@@ -71,7 +71,6 @@ ores::synthetic::domain::fx_vol_surface_feed feed_row() {
     row.skew_volatility = 0.6;
     row.curvature_reversion = 3.0;
     row.curvature_volatility = 0.4;
-    row.spot_variance_correlation = 0.3;
     row.spot_skew_correlation = -0.4;
     row.segment_correlation = 0.9;
     row.start_skew = -0.1;
@@ -148,8 +147,10 @@ TEST_CASE("a feed row makes an emitter that starts where the row says", "[fx_vol
     CHECK(surface.expiries[0].expiry_id == "1M");
     CHECK(surface.expiries[1].expiry_id == "3M");
     CHECK(surface.expiries[2].expiry_id == "6M");
-    CHECK(surface.rho == Catch::Approx(-0.1));
-    CHECK(surface.eta == Catch::Approx(0.8));
+    for (const auto& e : surface.expiries) {
+        CHECK(e.slice.rho == Catch::Approx(-0.1));
+        CHECK(e.slice.psi == Catch::Approx(0.8 * std::sqrt(e.slice.theta)));
+    }
 
     // One normal for each segment, the skew and the curvature.
     CHECK(emitter->points_per_contributor() == 15);
@@ -172,21 +173,19 @@ TEST_CASE("a feed row fills every part of the latent surface contract", "[fx_vol
     CHECK(spec->underlying[0] == "synthetic.test.spot.eurusd");
     CHECK(spec->underlying[1] == "synthetic.test.ir.yield_curve.ois.eur");
     CHECK(spec->underlying[2] == "synthetic.test.ir.yield_curve.ois.usd");
-    // The law, in the SSVI parameterisation: each expiry's ATM total variance, the skew and
-    // the curvature, in year fraction order.
+    // The law, an eSSVI slice per expiry in year fraction order: the row's ATM total variance,
+    // and its skew and curvature, psi being the curvature times the root of theta.
     REQUIRE(spec->law.expiries.size() == 3);
     CHECK(spec->law.expiries[0].expiry_id == "1M");
-    CHECK(spec->law.expiries[0].atm_total_variance ==
-          Catch::Approx(0.070 * 0.070 * spec->law.expiries[0].years));
-    CHECK(spec->law.rho == Catch::Approx(-0.1));
-    CHECK(spec->law.eta == Catch::Approx(0.8));
-    CHECK(spec->law.gamma == Catch::Approx(0.5));
+    const auto& first = spec->law.expiries[0].slice;
+    CHECK(first.theta == Catch::Approx(0.070 * 0.070 * spec->law.expiries[0].years));
+    CHECK(first.rho == Catch::Approx(-0.1));
+    CHECK(first.psi == Catch::Approx(0.8 * std::sqrt(first.theta)));
     // The state processes, one forward variance per segment, with the identity for a matrix.
     CHECK(spec->state.variance_reversion.size() == 3);
     CHECK(spec->state.skew_reversion == Catch::Approx(3.0));
     CHECK(spec->state.correlation.isIdentity());
-    // The correlation is the row's loadings on the spot.
-    CHECK(spec->correlation.underlying_variance == Catch::Approx(0.3));
+    // The correlation is the row's loading of the skew on the spot and of neighbouring segments.
     CHECK(spec->correlation.underlying_skew == Catch::Approx(-0.4));
     CHECK(spec->correlation.neighbour == Catch::Approx(0.9));
     REQUIRE(spec->contributors.size() == 1);
@@ -207,19 +206,21 @@ TEST_CASE("a surface given its spot's volatility state starts where the spot's l
     // The row's ATM volatilities and shape give way to the spot's law; the rest of the
     // contract is the row's.
     REQUIRE(spec->law.expiries.size() == 3);
-    for (const auto& expiry : spec->law.expiries)
-        CHECK(expiry.atm_total_variance ==
+    for (const auto& expiry : spec->law.expiries) {
+        CHECK(expiry.slice.theta ==
               Catch::Approx(ores::analytics::quant::service::forecast_variance(spot, expiry.years) *
                             expiry.years));
-    CHECK(spec->law.rho < 0.0);
-    CHECK(spec->law.rho != Catch::Approx(-0.1));
+        CHECK(expiry.slice.rho < 0.0);
+        CHECK(expiry.slice.rho != Catch::Approx(-0.1));
+    }
     CHECK(spec->state.skew_reversion == Catch::Approx(3.0));
-    CHECK(spec->correlation.underlying_variance == Catch::Approx(0.3));
 
     // The emitter takes the same start.
     const auto emitter = make_fx_vol_surface_emitter(in, 99, spot);
     REQUIRE(emitter);
-    CHECK(emitter->surface().rho == Catch::Approx(spec->law.rho));
+    for (std::size_t i = 0; i < spec->law.expiries.size(); ++i)
+        CHECK(emitter->surface().expiries[i].slice.rho ==
+              Catch::Approx(spec->law.expiries[i].slice.rho));
 }
 
 TEST_CASE("a latent surface contract that cannot describe a surface is refused",
@@ -555,7 +556,7 @@ double gap_spread_of_quotes(const ores::analytics::quant::domain::arrival_spec& 
     const std::string name = "synthetic.fx_vol.eurusd";
     manual_run_clock clock(system_clock::now());
     run_market market(clock, {}, 7);
-    market.add_block(1, name, 3, -0.5, 0.2, 0.9);
+    market.add_block(1, name, 3, 0.2, 0.9);
     market.build(3600.0, 0.0, 1.0);
     ores::nats::service::client nats(ores::testing::make_nats_options());
     nats.connect();

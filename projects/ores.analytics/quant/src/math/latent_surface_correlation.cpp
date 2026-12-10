@@ -24,16 +24,12 @@
 
 namespace ores::analytics::quant::math {
 
-std::expected<Eigen::MatrixXd, std::string> latent_surface_correlation(std::size_t segments,
-                                                                       double spot_variance,
-                                                                       double spot_skew,
-                                                                       double neighbour) {
+std::expected<Eigen::MatrixXd, std::string>
+latent_surface_correlation(std::size_t segments, double spot_skew, double neighbour) {
     if (segments == 0)
         return std::unexpected(std::string("A surface has at least one forward variance."));
-    const std::pair<const char*, double> stated[] = {
-        {"spot with the forward variance", spot_variance},
-        {"spot with the skew", spot_skew},
-        {"neighbouring forward variances", neighbour}};
+    const std::pair<const char*, double> stated[] = {{"spot with the skew", spot_skew},
+                                                     {"neighbouring forward variances", neighbour}};
     for (const auto& [what, value] : stated)
         if (!(std::abs(value) < 1.0))
             return std::unexpected(std::format(
@@ -45,7 +41,6 @@ std::expected<Eigen::MatrixXd, std::string> latent_surface_correlation(std::size
     correlation(0, skew) = correlation(skew, 0) = spot_skew;
     for (std::size_t i = 0; i < segments; ++i) {
         const auto row = static_cast<Eigen::Index>(i + 1);
-        correlation(0, row) = correlation(row, 0) = spot_variance;
         for (std::size_t j = 0; j < segments; ++j) {
             if (i == j)
                 continue;
@@ -56,9 +51,8 @@ std::expected<Eigen::MatrixXd, std::string> latent_surface_correlation(std::size
     const Eigen::LLT<Eigen::MatrixXd> root(correlation);
     if (root.info() != Eigen::Success)
         return std::unexpected(std::format(
-            "Spot at {}, the skew at {} and neighbouring segments at {} are not a correlation of "
+            "Spot with the skew at {} and neighbouring segments at {} are not a correlation of "
             "{} segment(s): the matrix they describe is not positive definite.",
-            spot_variance,
             spot_skew,
             neighbour,
             segments));

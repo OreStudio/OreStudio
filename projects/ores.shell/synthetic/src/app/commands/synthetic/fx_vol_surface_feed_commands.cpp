@@ -142,9 +142,9 @@ void fx_vol_surface_feed_commands::register_commands(cli::Menu& root_menu, nats_
         "add <config_id> <base_currency_code> <quote_currency_code> <source_name> <ticks_per_hour> "
         "<enabled> <auto_start> <folder_id> <asset_class_code> <arrival_mode> <branching_ratio> "
         "<decay> <sensitivity> <skew_reversion> <skew_volatility> <curvature_reversion> "
-        "<curvature_volatility> <spot_variance_correlation> <spot_skew_correlation> "
-        "<segment_correlation> <start_skew> <start_curvature> <spot_oresmd_uri> "
-        "<spot_provider_code> <base_curve_name> <quote_curve_name> <reason> <commentary>");
+        "<curvature_volatility> <spot_skew_correlation> <segment_correlation> <start_skew> "
+        "<start_curvature> <spot_oresmd_uri> <spot_provider_code> <base_curve_name> "
+        "<quote_curve_name> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -154,10 +154,10 @@ void fx_vol_surface_feed_commands::register_commands(cli::Menu& root_menu, nats_
         "set <id> <config_id> <base_currency_code> <quote_currency_code> <source_name> "
         "<ticks_per_hour> <enabled> <auto_start> <folder_id> <asset_class_code> <arrival_mode> "
         "<branching_ratio> <decay> <sensitivity> <skew_reversion> <skew_volatility> "
-        "<curvature_reversion> <curvature_volatility> <spot_variance_correlation> "
-        "<spot_skew_correlation> <segment_correlation> <start_skew> <start_curvature> "
-        "<spot_oresmd_uri> <spot_provider_code> <base_curve_name> <quote_curve_name> <reason> "
-        "<commentary> [--version <n>]");
+        "<curvature_reversion> <curvature_volatility> <spot_skew_correlation> "
+        "<segment_correlation> <start_skew> <start_curvature> <spot_oresmd_uri> "
+        "<spot_provider_code> <base_curve_name> <quote_curve_name> <reason> <commentary> "
+        "[--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -167,10 +167,9 @@ void fx_vol_surface_feed_commands::register_commands(cli::Menu& root_menu, nats_
         "put-many --count <n> <id> <config_id> <base_currency_code> <quote_currency_code> "
         "<source_name> <ticks_per_hour> <enabled> <auto_start> <folder_id> <asset_class_code> "
         "<arrival_mode> <branching_ratio> <decay> <sensitivity> <skew_reversion> <skew_volatility> "
-        "<curvature_reversion> <curvature_volatility> <spot_variance_correlation> "
-        "<spot_skew_correlation> <segment_correlation> <start_skew> <start_curvature> "
-        "<spot_oresmd_uri> <spot_provider_code> <base_curve_name> <quote_curve_name> <reason> "
-        "<commentary>");
+        "<curvature_reversion> <curvature_volatility> <spot_skew_correlation> "
+        "<segment_correlation> <start_skew> <start_curvature> <spot_oresmd_uri> "
+        "<spot_provider_code> <base_curve_name> <quote_curve_name> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -371,8 +370,8 @@ void fx_vol_surface_feed_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 26 + 2) {
-            fail(out) << "Expected " << (26 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 25 + 2) {
+            fail(out) << "Expected " << (25 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -414,9 +413,6 @@ void fx_vol_surface_feed_commands::process_add(std::ostream& out,
         fx_vol_surface_feed_read_token(req.change.write.curvature_volatility,
                                        parsed->positionals[next++],
                                        "curvature_volatility");
-        fx_vol_surface_feed_read_token(req.change.write.spot_variance_correlation,
-                                       parsed->positionals[next++],
-                                       "spot_variance_correlation");
         fx_vol_surface_feed_read_token(req.change.write.spot_skew_correlation,
                                        parsed->positionals[next++],
                                        "spot_skew_correlation");
@@ -479,8 +475,8 @@ void fx_vol_surface_feed_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 27 + 2) {
-            fail(out) << "Expected " << (27 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 26 + 2) {
+            fail(out) << "Expected " << (26 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -522,9 +518,6 @@ void fx_vol_surface_feed_commands::process_set(std::ostream& out,
         fx_vol_surface_feed_read_token(req.change.write.curvature_volatility,
                                        parsed->positionals[next++],
                                        "curvature_volatility");
-        fx_vol_surface_feed_read_token(req.change.write.spot_variance_correlation,
-                                       parsed->positionals[next++],
-                                       "spot_variance_correlation");
         fx_vol_surface_feed_read_token(req.change.write.spot_skew_correlation,
                                        parsed->positionals[next++],
                                        "spot_skew_correlation");
@@ -599,8 +592,8 @@ void fx_vol_surface_feed_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 27 + 2) {
-            fail(out) << "Expected " << (change_count * 27 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 26 + 2) {
+            fail(out) << "Expected " << (change_count * 26 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -644,9 +637,6 @@ void fx_vol_surface_feed_commands::process_put_many(std::ostream& out,
             fx_vol_surface_feed_read_token(change.write.curvature_volatility,
                                            parsed->positionals[next++],
                                            "curvature_volatility");
-            fx_vol_surface_feed_read_token(change.write.spot_variance_correlation,
-                                           parsed->positionals[next++],
-                                           "spot_variance_correlation");
             fx_vol_surface_feed_read_token(change.write.spot_skew_correlation,
                                            parsed->positionals[next++],
                                            "spot_skew_correlation");

@@ -1159,7 +1159,6 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 run_market_of_the_run.add_block(anchor->second,
                                                 row.candidate.source_name,
                                                 block.segments,
-                                                block.correlation.underlying_variance,
                                                 block.correlation.underlying_skew,
                                                 block.correlation.neighbour);
             } catch (const std::exception& e) {

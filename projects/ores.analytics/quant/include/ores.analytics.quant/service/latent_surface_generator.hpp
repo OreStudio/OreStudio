@@ -22,7 +22,7 @@
 
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/rng_stream.hpp"
-#include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include <Eigen/Cholesky>
 #include <Eigen/Core>
 #include <cstddef>
@@ -38,10 +38,11 @@ namespace ores::analytics::quant::service {
  * @brief How the state of a latent volatility surface moves.
  *
  * The state is the forward variance of each segment between quoted expiries, each a level
- * times a square-root deviation that reverts to one, and two Ornstein-Uhlenbeck drivers: the skew
- * is the hyperbolic tangent of the first, the curvature a bounded logistic of the second. The
- * levels move with move_levels; the drivers revert to where the surface started. See the option vol
- * surfaces section of the synthetic market data generation approach.
+ * times a square-root deviation that reverts to one, and two Ornstein-Uhlenbeck drivers shared by
+ * every expiry, reverting to zero: each expiry's skew is the hyperbolic tangent of its target's
+ * inverse plus the first, and its curvature its target times the exponential of the second. The
+ * levels and targets move with follow. See the option vol surfaces section of the synthetic
+ * market data generation approach.
  */
 struct latent_surface_dynamics final {
     /// One for each segment, in expiry order: the reversion speed of its forward variance.
@@ -60,14 +61,12 @@ struct latent_surface_dynamics final {
 };
 
 /**
- * @brief A latent volatility surface: an SSVI surface whose parameters evolve.
+ * @brief A latent volatility surface: an eSSVI surface whose slices evolve.
  *
- * The exponent gamma is fixed at 1/2, so the curvature is phi(theta) = eta / sqrt(theta) and
- * every surface it emits is free of static arbitrage while each ATM total variance theta stays
- * below two. The forward variances are positive, so theta rises with the expiry; the skew lies in
- * (-1, 1) and the curvature eta in (0, sqrt(2)). The butterfly condition
- * theta * phi * (1 + |rho|) < 4 reads eta * sqrt(theta) * (1 + |rho|) < 4, which these bounds
- * give only while theta < 2.
+ * Each expiry has a slice of its own, its ATM total variance theta, skew rho and curvature psi.
+ * The forward variances are positive, so theta rises with the expiry, and every published
+ * surface is held by hold_essvi_surface, so it is free of butterfly and calendar arbitrage
+ * however far the drivers and the targets move.
  *
  * The forward variances step by Euler with a floor, because their shocks must be correlated with
  * the underlying's and the exact transition draws its own. The Feller condition is not enforced,
@@ -76,11 +75,12 @@ struct latent_surface_dynamics final {
 class ORES_ANALYTICS_QUANT_EXPORT latent_surface_generator final {
 public:
     /**
-     * @brief Starts at a fitted surface, which is also the level every process reverts to.
+     * @brief Starts at a surface, whose slices are the levels and the targets until follow moves
+     * them.
      *
-     * The start's ATM total variances, skew and curvature are kept, and its gamma is ignored.
-     * Refuses a start whose ATM total variance does not rise strictly with the expiry, a skew or
-     * a curvature outside its bounds, dynamics that do not name one value for each segment, a
+     * Refuses a start whose ATM total variance does not rise strictly with the expiry, a skew
+     * outside (-1, 1) or a curvature that is not positive and finite, dynamics that do not name
+     * one value for each segment, a
      * correlation that is not a positive definite matrix of the right size with a unit diagonal,
      * a reversion, volatility or correlation that is not a finite number, and a step that is not
      * positive.
@@ -88,7 +88,7 @@ public:
      * @param dt The year fraction one step represents.
      */
     [[nodiscard]] static std::expected<latent_surface_generator, std::string>
-    make(const ssvi_parameters& start, latent_surface_dynamics dynamics, double dt);
+    make(const essvi_surface& start, latent_surface_dynamics dynamics, double dt);
 
     /// The number of independent standard normals each step reads besides the underlying's.
     [[nodiscard]] std::size_t factor_count() const noexcept;
@@ -106,31 +106,34 @@ public:
      * @param independent One independent standard normal for each factor; see factor_count.
      * @throws std::invalid_argument when independent does not hold factor_count normals.
      */
-    const ssvi_parameters& step(double underlying_shock, std::span<const double> independent);
+    const essvi_surface& step(double underlying_shock, std::span<const double> independent);
 
     /// Advances the state one step, drawing its independent normals from the stream.
-    const ssvi_parameters& step(double underlying_shock, math::rng_stream& stream);
+    const essvi_surface& step(double underlying_shock, math::rng_stream& stream);
 
     /**
-     * @brief Moves each segment's level: the forward variances of a surface whose ATM total
-     * variance at each expiry is the one given.
+     * @brief Moves the levels and the shape targets to the surface the underlying's law gives
+     * now, one slice per expiry.
      *
      * Each forward variance is its level times the surface's own deviation, which reverts to one
-     * at the segment's reversion speed. A surface that follows its underlying moves its levels to
-     * what the underlying's state forecasts now, so it moves with the underlying on the same
-     * step and keeps its own noise around that. The skew and the curvature keep their levels.
+     * at the segment's reversion speed, and each expiry's skew and curvature are its targets moved
+     * by the two shared drivers. A surface that follows its underlying moves both to what the
+     * underlying's state gives now, so it moves with the underlying on the same step, in level and
+     * in shape, and keeps its own noise around both. The surface is republished.
      *
-     * Refuses a list that does not hold one value for each expiry, or values that do not rise
-     * strictly from zero, which would give a segment no positive forward variance.
+     * Refuses a list that does not hold one slice for each expiry, ATM total variances that do not
+     * rise strictly from zero, a skew outside (-1, 1) and a curvature that is not positive and
+     * finite.
      */
-    [[nodiscard]] std::expected<void, std::string>
-    move_levels(std::span<const double> atm_total_variances);
+    [[nodiscard]] std::expected<void, std::string> follow(std::span<const essvi_slice> law);
 
     /// The surface the state gives now.
-    [[nodiscard]] const ssvi_parameters& surface() const noexcept;
+    [[nodiscard]] const essvi_surface& surface() const noexcept;
 
 private:
     latent_surface_generator() = default;
+    /// Sets the levels and the shape targets from one slice per expiry.
+    void set_law(std::span<const essvi_slice> law);
     void publish();
 
     latent_surface_dynamics dynamics_;
@@ -140,11 +143,12 @@ private:
     /// Each segment's forward variance is its level times its deviation, which reverts to one.
     std::vector<double> variance_levels_;
     std::vector<double> deviations_;
+    /// Each expiry's skew and curvature before the drivers move them.
+    std::vector<double> skew_targets_;
+    std::vector<double> curvature_targets_;
     double skew_driver_ = 0.0;
-    double skew_level_ = 0.0;
     double curvature_driver_ = 0.0;
-    double curvature_level_ = 0.0;
-    ssvi_parameters surface_;
+    essvi_surface surface_;
 };
 
 /**

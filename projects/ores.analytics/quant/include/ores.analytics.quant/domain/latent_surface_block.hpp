@@ -46,16 +46,14 @@ namespace ores::analytics::quant::domain {
  * @param name The feed's source name, which names the block and its drivers.
  * @param underlying The anchor underlying's series id.
  * @param segments How many forward variances the surface has.
- * @param underlying_variance The correlation of the underlying with every forward variance.
  * @param underlying_skew The correlation of the underlying with the skew driver.
  * @param neighbour The correlation of neighbouring forward variances.
- * @return The block, or why the three numbers do not describe a correlation.
+ * @return The block, or why the two numbers do not describe a correlation.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<block_spec, std::string>
 latent_surface_block(const std::string& name,
                      std::uint64_t underlying,
                      std::size_t segments,
-                     double underlying_variance,
                      double underlying_skew,
                      double neighbour);
 

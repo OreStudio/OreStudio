@@ -61,7 +61,7 @@ const std::uint64_t spot = series_key("synthetic.fx.eurusd");
 TEST_CASE("a run's market maps a spot's one driver and a surface's seven", "[run_market]") {
     run_market_clock clock;
     run_market run(clock, {}, 42);
-    run.add_block(spot, run_market_surface, 5, 0.3, -0.4, 0.9);
+    run.add_block(spot, run_market_surface, 5, -0.4, 0.9);
 
     run.build(3600.0, 0.0, 60.0);
 
@@ -79,20 +79,18 @@ TEST_CASE("a run's market maps a spot's one driver and a surface's seven", "[run
 TEST_CASE("a market that is built refuses another block", "[run_market]") {
     run_market_clock clock;
     run_market run(clock, {}, 42);
-    run.add_block(spot, run_market_surface, 5, 0.3, -0.4, 0.9);
-    CHECK_THROWS_AS(run.add_block(spot, run_market_surface, 5, 0.3, -0.4, 0.9),
-                    std::invalid_argument);
+    run.add_block(spot, run_market_surface, 5, -0.4, 0.9);
+    CHECK_THROWS_AS(run.add_block(spot, run_market_surface, 5, -0.4, 0.9), std::invalid_argument);
 
     run.build(3600.0, 0.0, 60.0);
-    CHECK_THROWS_AS(run.add_block(spot, "another.surface", 5, 0.3, -0.4, 0.9),
-                    std::invalid_argument);
+    CHECK_THROWS_AS(run.add_block(spot, "another.surface", 5, -0.4, 0.9), std::invalid_argument);
     CHECK_THROWS_AS(run.build(3600.0, 0.0, 60.0), std::invalid_argument);
 }
 
 TEST_CASE("a surface's drivers reach its tick as the market's normals", "[run_market]") {
     run_market_clock clock;
     run_market run(clock, {}, 42);
-    run.add_block(spot, run_market_surface, 5, 0.3, -0.4, 0.9);
+    run.add_block(spot, run_market_surface, 5, -0.4, 0.9);
     run.build(3600.0, 0.0, 60.0);
 
     std::vector<double> surface_drivers;

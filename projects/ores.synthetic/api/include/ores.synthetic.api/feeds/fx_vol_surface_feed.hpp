@@ -162,10 +162,12 @@ fx_option_view_name(std::string_view provider_code, std::string_view base, std::
  *
  * The underlying is the pair's spot feed, then the base and the quote curves. The law is where
  * the underlying's physical law puts the surface when its volatility state is given
- * (start_from_law), and otherwise the row's start: its skew and curvature, and one ATM
- * volatility for each expiry. The state is
+ * (start_from_law), and otherwise the row's start: one ATM volatility for each expiry, and its
+ * skew and curvature for every expiry, a slice's psi being the curvature times the root of its
+ * ATM total variance. The state is
  * the row's laws with the identity for their matrix, because the latent market correlates the
- * shocks, and the correlation is the row's loadings on the spot.
+ * shocks, and the correlation is the row's loading of the skew on the spot and of neighbouring
+ * segments on each other.
  *
  * Refuses a tenor that does not read, expiries that do not rise, ATM total variances that do
  * not rise with them, a noise profile list of the wrong length, a state start_from_law refuses,

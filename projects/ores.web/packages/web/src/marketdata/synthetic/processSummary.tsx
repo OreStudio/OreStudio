@@ -100,7 +100,10 @@ export function curveLines(
 }
 
 /** The parameters of one feed's process, read when this is drawn. */
-/** A surface's SSVI start: its skew and curvature, and the gamma the generator holds. */
+/**
+ * A surface's row start, used when its spot states no volatility: the skew and SSVI curvature of
+ * every expiry, at the gamma that turns eta into each expiry's curvature.
+ */
 export function surfaceLines(
     feed: RecordRow | undefined,
     t: (key: string) => string,

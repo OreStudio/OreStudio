@@ -23,7 +23,7 @@
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/fx_delta.hpp"
 #include "ores.analytics.quant/math/fx_smile_quotes.hpp"
-#include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include <expected>
 #include <span>
 #include <string>
@@ -55,7 +55,7 @@ struct fx_vol_slice_quotes final {
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT
     std::expected<std::vector<fx_vol_slice_quotes>, std::string>
-    fx_vol_surface_quotes(const ssvi_parameters& surface,
+    fx_vol_surface_quotes(const essvi_surface& surface,
                           std::span<const fx_vol_slice_market> markets,
                           std::span<const double> deltas);
 

@@ -305,19 +305,6 @@ The volatility of the curvature driver, per square root of a year.
 0.4
 #+end_src
 
-** spot_variance_correlation
-:PROPERTIES:
-:type:     double precision
-:cpp_type: double
-:nullable: false
-:END:
-
-The correlation of spot with every forward variance. It has no universal sign in FX: a crisis lifts the volatility of a pair whichever way its safe-haven currency moves.
-
-#+begin_src cpp :name generator
-0.3
-#+end_src
-
 ** spot_skew_correlation
 :PROPERTIES:
 :type:     double precision
@@ -524,11 +511,6 @@ import carries the row's own id, which its expiries and contributor links name.
 :type: double precision
 :END:
 
-** spot_variance_correlation
-:PROPERTIES:
-:type: double precision
-:END:
-
 ** spot_skew_correlation
 :PROPERTIES:
 :type: double precision
@@ -603,7 +585,6 @@ import carries the row's own id, which its expiries and contributor links name.
 | "skew_volatility" >= 0 and "skew_volatility" < 'Infinity' |
 | "curvature_reversion" >= 0 and "curvature_reversion" < 'Infinity' |
 | "curvature_volatility" >= 0 and "curvature_volatility" < 'Infinity' |
-| "spot_variance_correlation" > -1 and "spot_variance_correlation" < 1 |
 | "spot_skew_correlation" > -1 and "spot_skew_correlation" < 1 |
 | "segment_correlation" >= 0 and "segment_correlation" < 1 |
 | "start_skew" > -1 and "start_skew" < 1 |

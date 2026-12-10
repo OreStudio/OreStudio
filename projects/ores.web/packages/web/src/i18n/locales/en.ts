@@ -5641,7 +5641,6 @@ export const en: SourceCatalogue = {
             skew_volatility: 'Skew volatility',
             curvature_reversion: 'Curvature reversion',
             curvature_volatility: 'Curvature volatility',
-            spot_variance_correlation: 'Spot and variance correlation',
             spot_skew_correlation: 'Spot and skew correlation',
             segment_correlation: 'Segment correlation',
             atm_vol: 'ATM volatility',
@@ -8906,15 +8905,15 @@ export const en: SourceCatalogue = {
                 sensitivity:
                     'How strongly a market-wide regime moves this surface, where one is the average.',
                 start_skew:
-                    'The SSVI rho the surface starts at and reverts to, between -1 and 1. FX usually quotes a negative skew.',
+                    "The skew of every expiry when the spot states no volatility, between -1 and 1. A spot that states its volatility sets each expiry's skew from its law instead. FX usually quotes a negative skew.",
                 start_curvature:
-                    'The SSVI eta the surface starts at and reverts to, above 0 and below the square root of 2 (1.4142). It sets how far the wings rise above the ATM.',
-                skew_reversion: 'How fast the skew returns to its start, per year.',
+                    "The SSVI eta of every expiry when the spot states no volatility, above 0 and below the square root of 2 (1.4142): each expiry's curvature is eta times the root of its ATM total variance. A spot that states its volatility sets each expiry's curvature from its law instead. It sets how far the wings rise above the ATM.",
+                skew_reversion:
+                    "How fast the shared skew driver returns to the law's skew at every expiry, per year.",
                 skew_volatility: 'How far the skew moves, per square root of a year.',
-                curvature_reversion: 'How fast the curvature returns to its start, per year.',
+                curvature_reversion:
+                    "How fast the shared curvature driver returns to the law's curvature at every expiry, per year.",
                 curvature_volatility: 'How far the curvature moves, per square root of a year.',
-                spot_variance_correlation:
-                    'How the forward variances move with spot, between -1 and 1.',
                 spot_skew_correlation: 'How the skew moves with spot, between -1 and 1.',
                 segment_correlation:
                     'How closely neighbouring forward variances move together, from 0 to just below 1.',

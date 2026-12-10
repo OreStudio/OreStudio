@@ -105,13 +105,12 @@ public:
      * @param anchor_series The anchor spot's series id.
      * @param name The feed's source name, which names the block and its drivers.
      * @param segments How many forward variances the surface has.
-     * @throws std::invalid_argument for three numbers that are not a correlation, a name
+     * @throws std::invalid_argument for two numbers that are not a correlation, a name
      *         already recorded, or a block added after the build.
      */
     void add_block(std::uint64_t anchor_series,
                    const std::string& name,
                    std::size_t segments,
-                   double anchor_variance,
                    double anchor_skew,
                    double neighbour);
 

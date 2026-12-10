@@ -91,6 +91,13 @@ task and name that file in the Command column.
 
 * Notes
 
+- *A swaption tenor is not one underlying across its expiries.* Each expiry of a fixed swap tenor
+  is an option on a different forward swap, so its normal total variance need not rise with the
+  expiry: a short rate whose variance falls can give a five-year pillar below the one-year one.
+  =start_swaption_tenor= refuses such a ladder today, because the eSSVI generator holds a calendar
+  condition across expiries. This task decides whether a swaption surface keeps that condition,
+  holds it along another axis, or drops it, before a feed generates the surface.
+
 The feed waits on the smile: a swaption surface is generated only once
 [[id:FF32C13C-32C0-4FFB-A906-4399C4EF1FD8][State a variance factor's dynamics on the market board]],
 [[id:9923176C-5294-4D7E-965D-0EB030E00D0F][Read a latent surface's smile from its underlying's law]] and

@@ -1526,7 +1526,6 @@ describe('synthetic writes', () => {
         skew_volatility: 0.3,
         curvature_reversion: 2,
         curvature_volatility: 0.3,
-        spot_variance_correlation: -0.3,
         spot_skew_correlation: -0.5,
         segment_correlation: 0.9,
         start_skew: -0.1,

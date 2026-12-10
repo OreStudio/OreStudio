@@ -1,0 +1,3 @@
+both      accepted  26692 crossed 0
+phi only  accepted  81834 crossed 75514
+rho only  accepted  19305 crossed 407

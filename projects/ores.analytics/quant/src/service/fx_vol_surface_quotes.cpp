@@ -25,7 +25,7 @@
 namespace ores::analytics::quant::service {
 
 std::expected<std::vector<fx_vol_slice_quotes>, std::string>
-fx_vol_surface_quotes(const ssvi_parameters& surface,
+fx_vol_surface_quotes(const essvi_surface& surface,
                       std::span<const fx_vol_slice_market> markets,
                       std::span<const double> deltas) {
     std::vector<fx_vol_slice_quotes> out;
@@ -33,14 +33,14 @@ fx_vol_surface_quotes(const ssvi_parameters& surface,
     std::vector<math::fx_wing_reading> wings(deltas.size());
     for (const auto& m : markets) {
         const auto expiry =
-            std::ranges::find(surface.expiries, m.expiry_id, &ssvi_expiry_fit::expiry_id);
+            std::ranges::find(surface.expiries, m.expiry_id, &essvi_expiry::expiry_id);
         if (expiry == surface.expiries.end())
             return std::unexpected(std::format("The surface has no expiry {}.", m.expiry_id));
-        const double theta = expiry->atm_total_variance;
+        const auto& slice = expiry->slice;
+        const double theta = slice.theta;
         const double years = expiry->years;
-        const double phi = ssvi_phi(theta, surface.eta, surface.gamma);
         const auto smile = [&](double k) {
-            return std::sqrt(ssvi_total_variance(k, theta, surface.rho, phi) / years);
+            return std::sqrt(essvi_total_variance(slice, k) / years);
         };
         const auto atm = math::read_smile(
             smile, std::sqrt(theta / years), years, m.market, m.convention, deltas, wings);

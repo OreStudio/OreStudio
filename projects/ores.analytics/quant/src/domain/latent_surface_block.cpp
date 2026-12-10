@@ -30,14 +30,12 @@ std::uint64_t latent_surface_driver_id(std::string_view name, std::size_t index)
 std::expected<block_spec, std::string> latent_surface_block(const std::string& name,
                                                             std::uint64_t underlying,
                                                             std::size_t segments,
-                                                            double underlying_variance,
                                                             double underlying_skew,
                                                             double neighbour) {
     if (name.empty())
         return std::unexpected(std::string("A surface's block needs the feed's name."));
 
-    const auto correlation =
-        math::latent_surface_correlation(segments, underlying_variance, underlying_skew, neighbour);
+    const auto correlation = math::latent_surface_correlation(segments, underlying_skew, neighbour);
     if (!correlation)
         return std::unexpected(correlation.error());
 

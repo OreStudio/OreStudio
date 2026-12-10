@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/hold-an-essvi-slice-per-expiry-in-the-latent-surface-generator
+#+pr: 5622
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -26,11 +26,11 @@ A latent surface quotes the term structure of skew and curvature its underlying'
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -40,9 +40,31 @@ A latent surface quotes the term structure of skew and curvature its underlying'
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *The data shape.* =essvi_surface= in =ores.analytics.quant= holds one =essvi_slice=
+  ($\theta$, $\rho$, $\psi$) per expiry, and replaces =ssvi_parameters= everywhere a latent
+  surface is held: the start, the generator, the FX quote reader and =latent_surface_spec.law=.
+  The tenants' SSVI calibration keeps =ssvi_parameters=, since it fits one $\rho$ and $\eta$.
+- *Holding a slice.* =hold_essvi_slice= keeps $\theta$, holds $\rho$ inside 0.99 and $\psi$
+  between its floor and the butterfly bounds, and against the slice before it holds $\psi$
+  between the earlier $\psi$ and the earlier $\varphi$ times $\theta$, and $\rho\psi$ within
+  $\psi - \psi'$ of the earlier $\rho'\psi'$. Where the butterfly bounds then bind, it bisects
+  from the earlier slice's ($\psi$, $\rho\psi$), which meets both. =hold_essvi_surface= holds
+  the slices in expiry order.
+- *The calendar conditions.* $\theta$ rises, $\varphi$ does not, and the $\rho\psi$ bound. The
+  first set tried, the $\rho\psi$ bound alone, let 407 of 19,305 pairs cross; with $\varphi$
+  not rising added, none of 26,692 did (=evidence/essvi_calendar_conditions.py=).
+- *The generator.* Per-expiry targets $\bar\rho_i$ and $\bar\psi_i$, and two shared
+  Ornstein-Uhlenbeck drivers reverting to zero:
+  $\rho_i = \tanh(\operatorname{artanh}\bar\rho_i + y)$ and $\psi_i = \bar\psi_i e^u$. Every
+  published surface is held. =follow(slices)= replaces =move_levels= and moves the levels and the
+  targets together; the logistic bound on $\eta$ goes with it.
+- *Following the law.* =start_from_law= returns the held per-expiry surface, with no averaging and
+  no $\eta$ ceiling. The FX emitter's =follow(state)= calls it on every tick.
+- *The spot-variance correlation.* Removed from the feed row, the SQL, the DQ artefact, the web
+  form and =latent_surface_correlation=: the levels follow the state, so the law's covariance
+  arrives through them, and stating it on the deviation as well would count it twice.
+- *A row start.* A constant-variance spot keeps its row's start, its skew at every expiry and
+  $\psi = \eta\sqrt\theta$.
 
 * Measurements
 
@@ -56,9 +78,26 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Pairs held by both calendar conditions that crossed | 0 of 26,692 | =python3 evidence/essvi_calendar_conditions.py= | 4b0ed880d7..40fe9e9312 |
+| Held slices with a negative density or a crossing, of random pairs | 0 of 4,000 | =ores.analytics.quant.tests '[essvi_surface]'= | 4b0ed880d7..40fe9e9312 |
+| Live slices failing a butterfly or calendar condition, 10 FX surfaces | 0 of 130 | =python3 evidence/live_essvi_starts.py <synthetic service log>=, output in =evidence/live_essvi_starts_2026_12_10.txt= | 40fe9e9312 |
+| Generator steps with an arbitrage violation, calm and stressed | 0 of 10,000 | =ores.analytics.quant.tests '[latent_surface_generator]'= | 4b0ed880d7..40fe9e9312 |
+| =start_from_law= per surface per tick, 13 expiries, 2 factors | median 386 µs (377-389), 5 runs, 8 cores | =ores.analytics.quant.tests 'the law a surface follows is measured against a tick'= | 4b0ed880d7..40fe9e9312 |
 
 * Notes
+
+- *The per-tick cost.* A surface now reads its whole smile law on every tick, not only the
+  forecast: 386 µs for 13 expiries, about 30 µs an expiry, because each expiry integrates its
+  own 512-step grid from zero. At the rows' twelve ticks an hour this is negligible; at
+  thousands of surfaces a second it is not. One pass over the longest expiry would serve every
+  shorter one. That is the work of
+  [[id:0D34D79F-22FE-4E15-9A66-3F9B9D0FCC63][Batch the smile law across surfaces and expiries]],
+  and the hidden benchmark above is its baseline.
+- *Settings this task removes.* The $\eta$ ceiling of 1.4, the exponent $\gamma$ of one half
+  and the averaging of the slices into one $\rho$ and $\eta$ no longer exist, so
+  [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]]
+  no longer needs to show them. The settings left are =essvi_rho_bound= 0.99,
+  =essvi_butterfly_margin= 0.99, =essvi_psi_floor= 0.01 and the expansion's 512 steps.
 
 * Test Scenarios
 
@@ -75,12 +114,38 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5622][#5622]] | [quant,synthetic] Hold an eSSVI slice per expiry and follow the law's shape |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | Local review: the web help still said a surface starts at and reverts to its row's rho and eta | =locales/*.ts=, =processSummary.tsx= | Accepted | Fixed in 40fe9e9312: the row sets every expiry only when the spot states no volatility |
+| L2 | Local review: =follow= reads the whole law on every tick, a cost =move_levels= did not have | =fx_vol_surface_emitter.cpp= | Accepted, deferred | Measured at 386 µs a surface; the batch task owns the fix and has the baseline |
+| L3 | Local review: the follow refusal said the surface keeps its levels | =fx_vol_surface_feed.cpp= | Accepted | Fixed in 40fe9e9312 |
+| L4 | Ratchet: three wide-type records sat above the types' new field counts | =compass/checks/wide_types.org= | Accepted | Lowered in 316773deba |
+| R1 | =std::clamp= in =hold_essvi_slice= has its bounds reversed when theta does not rise; =start_swaption_tenor= does not keep theta rising | =essvi_surface.cpp=, =latent_surface_start.cpp= | Accepted | A non-rising theta is held alone and reported; the swaption start refuses it, with a test. The swaption task decides what a swaption surface holds |
+| R2 | =hold_essvi_surface= passes a NaN or non-positive theta through; validate in =start_swaption_tenor= | =latent_surface_start.cpp= | Accepted | The swaption start refuses a theta that is not finite or does not rise |
+| R3 | Sixty bisection steps where forty suffice | =essvi_surface.cpp= | Accepted | Forty, 2^-40 of the move |
+| R4 | =psi = 0.0= in the swaption start reads like a bug | =latent_surface_start.cpp= | Accepted | Comment added |
+| R5 | Schema change without a migration | SQL | Declined | Recreating the database is the project's only migration; there is no incremental runner |
+| R6 | Evidence limits | evidence | No change | Already stated in the PR and the pages |
+| R7 | =check_slices= runs twice in =make= | =latent_surface_generator.cpp= | Declined | =make= calls it once and then =set_law=; it does not go through =follow= |
 
 * Result
+
+A latent FX surface now holds one eSSVI slice per expiry and follows its spot's law in level and
+shape on every tick. Both acceptance criteria are met:
+
+- Every emitted surface passes the eSSVI butterfly and calendar conditions, including under
+  stress: 0 violations in 10,000 generator steps, calm and stressed far above the start; 0
+  negative densities or crossings in 4,000 random held pairs; and 0 faults in 130 live slices of
+  10 FX surfaces.
+- A stressed spot moves the surface's levels and shape targets on the same tick (=follow= reads
+  =start_from_law= on every tick, tested in "a surface follows its law's shape at every expiry, on
+  the tick it is given"), and the feed no longer states the spot-variance correlation: the column
+  is gone from the model, SQL, DQ artefact, shell and web.
+
+Live, each surface's skew has its own term structure: USDMXN's falls from 0.47 at one week to
+0.05 at five years, USDJPY's from -0.40 to -0.05, while EURUSD's stays near -0.18. The per-tick
+cost of the law, 386 µs a surface, is the baseline of the batch task.

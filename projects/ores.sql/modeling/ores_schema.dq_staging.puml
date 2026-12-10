@@ -2304,7 +2304,6 @@ package "dq_staging" #F3E5F5 {
         * skew_volatility : double
         * curvature_reversion : double
         * curvature_volatility : double
-        * spot_variance_correlation : double
         * spot_skew_correlation : double
         * segment_correlation : double
         * start_skew : double

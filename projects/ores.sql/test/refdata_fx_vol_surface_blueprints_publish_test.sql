@@ -179,7 +179,7 @@ values (
     'b1a5e0c3-9f2d-4c8e-a6b7-0d1e2f3a4b5c', ores_utility_system_tenant_id_fn(), 0,
     (select id from t_party),
     'oresmd://fx/EUR?type=series&instrument=fx_option&quote=rate_lnvol&ccy=PLN',
-    'volatility', 'risk_neutral', 'orestudio', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9', 1,
+    'volatility', 'physical', 'orestudio', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9', 1,
     current_user, current_user, 'system.new_record', 'The series the derived feed wrote first');
 
 select is(

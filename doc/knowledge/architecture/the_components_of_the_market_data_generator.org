@@ -308,6 +308,14 @@ estimated from the same fixings, and a wide gap between them shows a poor fit. T
 compared in the physical measure, before the crossing, so that a volatility risk premium
 is never read as a misfit. Neither is ever a surface's start.
 
+Every series states the measure of its values, so a reader can tell a price from an
+estimate. A derived volatility series states the physical measure, because nothing in the
+derivation carries a realised volatility to the risk-neutral one. A surface calibrated
+from quotes states the measure of what it was fitted to: it is risk-neutral only when every
+series the fit read is, and physical otherwise, so one physical quote among risk-neutral
+ones makes the surface physical. The calibration restates the measure of its output on
+each fit, so a surface whose sources change measure follows them.
+
 ** Placement of a new asset class
 
 A generator is code plus config, and the shape is designed so that a new asset class adds
@@ -434,7 +442,8 @@ The latent surface pattern is implemented for FX alone, and in part. An FX surfa
 starts at one volatility for every expiry, the volatility of the main component of its
 spot's mixture, with the skew and the curvature at their defaults, and its processes
 revert to that start. The board carries no volatility state, and nothing crosses to the
-risk-neutral measure with a stated premium. Swaption and cap and floor surfaces are not
+risk-neutral measure with a stated premium, so every derived quote and every surface
+calibrated from them states the physical measure. Swaption and cap and floor surfaces are not
 generated: their quotes come from the derived source alone.
 
 * See also

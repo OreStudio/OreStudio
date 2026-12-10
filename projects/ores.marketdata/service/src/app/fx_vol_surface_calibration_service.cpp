@@ -27,6 +27,7 @@
 #include "ores.marketdata.api/domain/fx_vol_surface_calibration.hpp"
 #include "ores.marketdata.api/domain/market_observation.hpp"
 #include "ores.marketdata.api/domain/observation_lineage.hpp"
+#include "ores.marketdata.core/classification/fitted_measure.hpp"
 #include "ores.marketdata.core/repository/fx_vol_surface_calibration_repository.hpp"
 #include "ores.marketdata.core/repository/fx_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
@@ -461,15 +462,30 @@ void build(const context& ctx,
     const auto source_weights = json_numbers(weights);
     const auto writer = ores::service::messaging::delegated_actor(ctx);
 
-    if (!claimed) {
+    std::vector<std::string> source_measures;
+    source_measures.reserve(source_ids.size());
+    for (const auto& id : source_ids) {
+        const auto rows = offered_again(
+            [&] { return repository::market_series_repository{}.read_latest(ctx, id); });
+        if (rows.empty())
+            throw std::invalid_argument("A source series of " + blueprint.name + ", " + id +
+                                        ", is not stored.");
+        source_measures.push_back(rows.front().probability_measure);
+    }
+    const std::string measure(ores::marketdata::core::fitted_measure(source_measures));
+
+    if (!claimed || output_series.probability_measure != measure) {
         output_series.derivation_kind = "FX_VOL_SURFACE_CALIBRATION";
         output_series.derivation_config_id = blueprint.id;
         output_series.derivation_config_version = blueprint.version;
+        output_series.probability_measure = measure;
         output_series.modified_by = writer;
         output_series.performed_by = ctx.service_account();
         output_series.change_reason_code = "system.derived_series";
         output_series.change_commentary =
-            "Claimed by FX volatility surface blueprint " + blueprint.name;
+            claimed ? "The measure of the quotes FX volatility surface blueprint " +
+                          blueprint.name + " was fitted to" :
+                      "Claimed by FX volatility surface blueprint " + blueprint.name;
         surface.claim = std::move(output_series);
     }
 

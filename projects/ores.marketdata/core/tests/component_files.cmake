@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "adapter_eventing_integration_tests.cpp"
+    "classification_fitted_measure_tests.cpp"
     "classification_series_classifier_tests.cpp"
     "composite_eventing_integration_tests.cpp"
     "composite_input_eventing_integration_tests.cpp"

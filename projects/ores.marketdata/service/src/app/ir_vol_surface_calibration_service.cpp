@@ -25,6 +25,7 @@
 #include "ores.marketdata.api/domain/ir_vol_surface_calibration.hpp"
 #include "ores.marketdata.api/domain/market_observation.hpp"
 #include "ores.marketdata.api/domain/observation_lineage.hpp"
+#include "ores.marketdata.core/classification/fitted_measure.hpp"
 #include "ores.marketdata.core/repository/ir_vol_surface_calibration_repository.hpp"
 #include "ores.marketdata.core/repository/ir_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
@@ -424,19 +425,30 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             std::vector<std::string>{boost::uuids::to_string(blueprint.source_series_id)});
         const auto source_weights = ores::utility::codec::json::write(std::vector<double>{1.0});
 
+        const auto source_rows = repository::market_series_repository{}.read_latest(
+            ctx, boost::uuids::to_string(blueprint.source_series_id));
+        if (source_rows.empty())
+            throw std::invalid_argument("The source series of " + blueprint.name +
+                                        " is not stored.");
+        const std::vector<std::string> source_measures{source_rows.front().probability_measure};
+        const std::string measure(ores::marketdata::core::fitted_measure(source_measures));
+
         // The candidate is one act: a grid without its lineage or its record would be a surface
         // nobody can trace.
         ores::database::repository::unit_of_work uow(ctx);
         const auto& tx = uow.ctx();
-        if (!claimed) {
+        if (!claimed || output_series.probability_measure != measure) {
             output_series.derivation_kind = "IR_VOL_SURFACE_CALIBRATION";
             output_series.derivation_config_id = blueprint.id;
             output_series.derivation_config_version = blueprint.version;
+            output_series.probability_measure = measure;
             output_series.modified_by = writer;
             output_series.performed_by = ctx.service_account();
             output_series.change_reason_code = "system.derived_series";
             output_series.change_commentary =
-                "Claimed by interest rate volatility surface blueprint " + blueprint.name;
+                claimed ? "The measure of the quotes interest rate volatility surface blueprint " +
+                              blueprint.name + " was fitted to" :
+                          "Claimed by interest rate volatility surface blueprint " + blueprint.name;
             repository::market_series_repository{}.write(tx, output_series);
         }
 

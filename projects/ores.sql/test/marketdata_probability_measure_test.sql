@@ -29,14 +29,17 @@
  * - the set holds exactly the two members it names, because a third would be a
  *   typo the store could not tell from them;
  * - a write that states a code outside the set is refused, and so is one that
- *   states nothing.
+ *   states nothing;
+ * - a derived volatility is physical, because no step carries it to the
+ *   risk-neutral measure: no derived series the seed holds states otherwise, and
+ *   the function that creates a surface blueprint's derived series states it.
  *
  * Run with: pg_prove -d <database> test/marketdata_probability_measure_test.sql
  */
 
 begin;
 
-select plan(4);
+select plan(6);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -93,6 +96,31 @@ select throws_like(
        limit 1 $$,
     'Invalid probability_measure_code%',
     'a series that states no measure is refused');
+
+select is(
+    (select count(*)
+     from ores_marketdata_market_series_tbl s
+     where s.valid_to = ores_utility_infinity_timestamp_fn()
+       and s.derivation_kind in ('FX_VOL_DERIVATION', 'IR_VOL_DERIVATION')
+       and s.probability_measure <> 'physical'),
+    0::bigint,
+    'no derived volatility series states a measure other than physical');
+
+-- The series is created in one statement and read in the next, because a statement does not
+-- see the rows a function it calls inserts.
+create temporary table t_probe on commit drop as
+select * from ores_marketdata_publish_surface_series_fn(
+    ores_utility_system_tenant_id_fn(),
+    ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
+    'EUR', 'HUF', 'EURHUF_MEASURE_PROBE');
+
+select is(
+    (select s.probability_measure
+     from t_probe f
+     join ores_marketdata_market_series_tbl s on s.id = f.quotes_series_id
+     where s.valid_to = ores_utility_infinity_timestamp_fn()),
+    'physical',
+    'a surface blueprint''s derived quote series is created physical');
 
 select * from finish();
 

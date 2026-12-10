@@ -71,9 +71,10 @@ spot with the skew, and the correlation of neighbouring forward variances, which
 falls by that factor for each segment between two of them. The feed builds the
 matrix from them and refuses one that is not a correlation, so no stored matrix
 can drift out of shape. The points a feed quotes are its expiries by the 25 and
-10 delta wings, so they are not stored either. Its starting quotes come by rank
-from a real vol source or from
-[[id:099697A6-8526-48E0-A63D-DB3932C06468][the derived source]].
+10 delta wings, so they are not stored either. It starts from the physical law of its
+spot, as [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] states; the
+[[id:099697A6-8526-48E0-A63D-DB3932C06468][derived source]] is a provider of its own and a
+check on that law's fit, never the surface's start.
 
 ** Rationale for the layer
 

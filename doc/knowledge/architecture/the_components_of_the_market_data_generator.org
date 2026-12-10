@@ -32,7 +32,7 @@ of shape.
 | The run's market | =run_market= | the loop, the noise and the values, and the block-to-series map between them |
 | The loop | =tick_scheduler= | operational time, the series heap, the arrival laws, the pace, the heat, the regime, the history and the trace |
 | The noise | =latent_market= | named factors, their keyed paths, per-series loadings, and the driver a series reads |
-| The values | =market_board= | a curve per currency and a spot per pair, each with the time it was last published |
+| The values | =market_board= | a curve per currency, a spot per pair, an index's rate and an underlying's volatility state, each with the time it was last published |
 | A generator | =i_feed= | one config row's quotes: its process, its tick body and the subjects it publishes on |
 | The factory and the registry | =feed_factory=, =feed_kind_registry= | the kind variation point: one string selects the build input and the builder |
 | The engines | =fx_vol_surface_generator=, =fx_vol_surface_emitter=, the process library | the mathematics a generator holds: SSVI state, mixture and GARCH variance, short rates |
@@ -184,11 +184,12 @@ driver span, never a zero, so a feed cannot mistake "not driven" for "drawn zero
   [[id:D6FDEFC6-ECF9-4C9A-A566-9BB61FCDBAC1][the yield curve process type catalogue]], whose =discount_factor(ticks)= prices
   every pillar it publishes and is the curve it puts on the board
   ([[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]).
-- *Volatility surfaces.* An SSVI surface whose state is a Cox-Ingersoll-Ross forward
-  variance per expiry segment, a hyperbolic tangent of an Ornstein-Uhlenbeck skew and a
-  logistic of a second OU for curvature, every process reverting to where it started, so
-  each emitted surface is inside the bounds that keep it free of static arbitrage
-  ([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]).
+- *Volatility surfaces.* Every surface follows the
+  [[#latent-surface-pattern][latent volatility surface pattern]] below. The FX surface is an
+  SSVI surface whose state is a Cox-Ingersoll-Ross forward variance per expiry segment, a
+  hyperbolic tangent of an Ornstein-Uhlenbeck skew and a logistic of a second OU for
+  curvature, each process held inside the bounds that keep every emitted surface free of
+  static arbitrage ([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]).
 
 The measures are deliberately split, as the approach note sets out: the states are
 real-world, the surfaces are a risk-neutral parameterisation, and the guarantee is
@@ -206,7 +207,12 @@ Source: [[./the_components_of_the_market_data_generator_board.puml][=the_compone
 The board holds what a vendor would not publish: its own curves and spots, which its own
 feeds must agree on. A curve member is a spot date at one and a discount factor per
 pillar date, so a reader interpolates from a spot date outwards; a spot member is one
-number. Each member carries the time it was published, which is what tells a quiet market
+number. A volatility state member is the physical volatility state of an underlying,
+published by the process that has one: the daily variance of a spot's GJR-GARCH, or the
+short-rate volatility of a curve. It is what a surface reads to follow its underlying.
+The board holds no prices, no history and no lineage, and it holds nothing that is fixed
+for a run, such as a configuration: only the values one feed needs from another to stay
+consistent. Each member carries the time it was published, which is what tells a quiet market
 from a stopped feed.
 
 *** One tick
@@ -254,6 +260,50 @@ socket -- =feeds_fx_vol_surface_tick_tests.cpp=.
 | A feed's sensitivity | that series | scales its intensity and its step, without moving any other series' marks |
 | A feed's arrival law | that series | its gap distribution, which the loop builds when the feed is added |
 | The loadings | the driven series | the correlation between two series, set from the shell, read by the latent market |
+
+*** The latent volatility surface pattern
+:PROPERTIES:
+:CUSTOM_ID: latent-surface-pattern
+:END:
+
+Every volatility surface the generator emits, whatever its asset class, is one latent
+surface built from six parts. A class supplies each part. It does not supply a path of its
+own, and a class that needs what the pattern lacks extends the pattern for every class.
+
+| Part | What it is | FX option | Swaption | Cap and floor |
+|------+------------+-----------+----------+---------------|
+| Underlying | what the surface is struck against, read from the board | the pair's spot and its two curves | the currency's curve | the currency's curve |
+| Physical law | the underlying's distribution over each expiry, and the state it is forecast from | the spot's mixture and its GJR-GARCH variance | the curve's short-rate process | the curve's short-rate process |
+| State processes | bounded mean-reverting processes on the surface's parameters | a forward variance per segment, the skew and the curvature | an ATM normal volatility per pillar, and the smile | an ATM normal volatility per expiry, and the smile |
+| Smile parameterisation | the shape the states describe, held inside its no-arbitrage bounds | SSVI | the normal skew smile, SABR later | the normal skew smile, SABR later |
+| Correlation | the shocks the surface shares with its underlying, through the latent market | spot with the level and with the skew | the curve with the level | the curve with the level |
+| Contributors | the vendors that observe the surface, each with noise of its own | one view per vendor | one view per vendor | one view per vendor |
+
+#+caption: A latent surface reads its underlying's state from the board, crosses to the risk-neutral measure once, and is observed by contributors.
+[[proj:doc/knowledge/architecture/the_components_of_the_market_data_generator_latent_surface.png]]
+
+Source: [[./the_components_of_the_market_data_generator_latent_surface.puml][=the_components_of_the_market_data_generator_latent_surface.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/the_components_of_the_market_data_generator_latent_surface.puml=.
+
+Three rules hold for every class.
+
+- *A surface starts from its underlying's physical law.* Each expiry's ATM level is the
+  underlying's volatility forecast to that expiry, so the start has the term structure the
+  underlying's state implies, and the shape is read from the law. The surface is struck
+  against the generated underlying, so it must price the volatility that underlying has.
+- *A surface follows its underlying.* Its levels revert toward the volatility the
+  underlying's current state forecasts, which it reads from the board. A surface that only
+  shared its underlying's shocks could quote a stressed volatility over a calm underlying.
+- *The measure is crossed once, where the surface reads the law.* The physical law is
+  carried to the risk-neutral measure by the volatility risk premium λ of
+  [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]], at the start and in the reversion
+  level. The state processes read no distribution, so they cross nothing again.
+
+The derived sources are not a part of the pattern. They describe the same underlyings from
+their fixing histories ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]), so each is a provider of
+its own and a check on the fit of the physical law: the law and the derived quotes are
+estimated from the same fixings, and a wide gap between them shows a poor fit. Neither is
+ever a surface's start.
 
 ** Placement of a new asset class
 
@@ -374,10 +424,15 @@ The shape above is the code: =run_market= lives in =ores.analytics.quant=, owns 
 loop, its noise and its values, and installs the driver hook on the loop it owns. The
 board is not the loop's, and no feed reaches values through it.
 
-What remains of the board task is the half the shape was built for: a surface still
-takes its markets when it is built rather than building them from =values()= on every
-tick, so a curve's move does not yet reach the surface's quotes
-([[id:DDF8585F-75EE-4190-B20B-8A913DC1F883][Build the run's market board and strike every surface against it]], stage 4).
+A surface resolves its markets from the board on every tick, so a curve's move reaches
+its strikes without a restart.
+
+The latent surface pattern is implemented for FX alone, and in part. An FX surface
+starts at one volatility for every expiry, the volatility of the main component of its
+spot's mixture, with the skew and the curvature at their defaults, and its processes
+revert to that start. The board carries no volatility state, and nothing crosses to the
+risk-neutral measure with a stated premium. Swaption and cap and floor surfaces are not
+generated: their quotes come from the derived source alone.
 
 * See also
 

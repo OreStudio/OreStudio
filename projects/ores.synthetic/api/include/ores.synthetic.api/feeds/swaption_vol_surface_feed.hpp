@@ -214,7 +214,6 @@ private:
     std::string refuse(std::string reason, std::chrono::system_clock::time_point at);
     /// Starts or moves the surface to the curve's law now.
     std::expected<void, std::string> follow_curve();
-    void state_sample(std::chrono::system_clock::time_point at);
 
     struct board_members final {
         ores::analytics::quant::domain::market_board::member_id curve = 0;
@@ -227,6 +226,7 @@ private:
     };
     using sink_map = std::map<std::string, sink>;
     static bool serves(const sink_map& sinks, const std::string& contributor);
+    void state_sample(std::chrono::system_clock::time_point at, const sink_map& sinks);
 
     ores::nats::service::client& nats_;
     std::string source_name_;
@@ -234,6 +234,8 @@ private:
     std::string role_;
     std::vector<std::string> series_uris_;
     swaption_vol_surface_feed_build_input input_;
+    /// Each contributor's profile in normal volatility, as its emitter applies it.
+    std::vector<ores::analytics::quant::service::contributor_noise_profile> scaled_profiles_;
     std::uint64_t run_seed_ = 0;
     swaption_vol_grid grid_;
     std::size_t driver_count_ = 0;

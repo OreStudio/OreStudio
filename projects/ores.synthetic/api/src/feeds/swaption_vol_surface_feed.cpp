@@ -20,16 +20,19 @@
 #include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include "ores.analytics.quant/math/forward_swap_rate.hpp"
 #include "ores.analytics.quant/math/rng_stream.hpp"
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <format>
 #include <limits>
 #include <ranges>
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -210,6 +213,12 @@ swaption_vol_surface_feed::swaption_vol_surface_feed(
         throw std::invalid_argument("Feed " + source_name_ + " did not start: " + grid.error());
     grid_ = std::move(*grid);
     driver_count_ = swaption_vol_driver_count(grid_);
+    scaled_profiles_.reserve(input_.contributors.size());
+    for (std::size_t c = 0; c < input_.contributors.size(); ++c)
+        scaled_profiles_.push_back(
+            input_.contributor_profiles.size() == input_.contributors.size() ?
+                scale_noise_profile(input_.contributor_profiles[c], input_.config.noise_scale) :
+                contributor_noise_profile{});
 
     // The curve and its volatility state are the members the curve's feed publishes under its
     // own source name, so the surface reads the curve its row names and no other.
@@ -307,7 +316,8 @@ bool swaption_vol_surface_feed::serves(const sink_map& sinks, const std::string&
         sinks, [&](const auto& entry) { return entry.second.contributor == contributor; });
 }
 
-void swaption_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at) {
+void swaption_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at,
+                                             const sink_map& sinks) {
     if (!watch_ || !watch_->due(source_name_, at) || !emitter_)
         return;
     // A normal volatility from a hundredth of a basis point a year to a thousand basis points.
@@ -336,21 +346,13 @@ void swaption_vol_surface_feed::state_sample(std::chrono::system_clock::time_poi
                  .where = grid_.terms[t].term_id + " " + violation.expiry_id});
         }
 
-    std::shared_ptr<const sink_map> sinks;
-    {
-        const std::lock_guard lock(sinks_mu_);
-        sinks = sinks_;
-    }
     const auto levels = derived_ir_strike_levels.size();
     const auto expiries = grid_.expiries.size();
     for (std::size_t c = 0; c < emitter_->contributor_count(); ++c) {
         const auto& who = emitter_->contributor_name(c);
-        if (!serves(*sinks, who))
+        if (!serves(sinks, who))
             continue;
-        const auto profile =
-            input_.contributor_profiles.empty() ?
-                contributor_noise_profile{} :
-                scale_noise_profile(input_.contributor_profiles[c], input_.config.noise_scale);
+        const auto& profile = scaled_profiles_[c];
         latent_view view{.name = who, .expected = per_contributor};
         double worst_excess = -std::numeric_limits<double>::infinity();
         for (std::size_t i = 0; i < per_contributor; ++i) {
@@ -362,7 +364,8 @@ void swaption_vol_surface_feed::state_sample(std::chrono::system_clock::time_poi
                 ++view.stale;
                 continue;
             }
-            // Four deviations of the point's noise, beside its bias, outlier and half a step.
+            // Four deviations of the point's noise, beside its bias, outlier and half a step. The
+            // emitter orders a contributor's points by term, then expiry, then strike level.
             const double years = grid_.expiries[(i / levels) % expiries].years;
             const double wing = 0.5 * std::erf(std::abs(point.distance) / std::sqrt(2.0));
             const double noise = profile.noise * (1.0 + profile.wing_widening * wing) *
@@ -423,20 +426,20 @@ std::string swaption_vol_surface_feed::tick(const tick_context& context) {
                 const auto target = sink.targets.find(key);
                 if (target == sink.targets.end())
                     continue;
-                ores::marketdata::messaging::adapter_tick tick;
-                tick.id_scheme = target->second.id.id_scheme;
-                tick.external_id = target->second.id.external_id;
-                tick.field = target->second.id.field;
-                tick.value = std::format("{}", *point.value);
-                tick.vendor_time = now;
-                tick.sequence = published_.load(std::memory_order_relaxed) + sent;
-                nats_.publish(target->second.subject, codec.encode(tick));
+                ores::marketdata::messaging::adapter_tick message;
+                message.id_scheme = target->second.id.id_scheme;
+                message.external_id = target->second.id.external_id;
+                message.field = target->second.id.field;
+                message.value = std::format("{}", *point.value);
+                message.vendor_time = now;
+                message.sequence = published_.load(std::memory_order_relaxed) + sent;
+                nats_.publish(target->second.subject, codec.encode(message));
                 ++sent;
             }
         }
     }
     published_.fetch_add(sent, std::memory_order_relaxed);
-    state_sample(now);
+    state_sample(now, *sinks);
     return std::format("{} point(s)", sent);
 }
 

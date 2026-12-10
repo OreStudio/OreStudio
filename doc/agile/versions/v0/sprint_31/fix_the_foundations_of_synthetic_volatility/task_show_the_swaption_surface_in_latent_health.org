@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-the-swaption-surface-in-latent-health
-#+pr:
+#+pr: 5635
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5635][#5635]] | [synthetic] Show the swaption surface in the latent market's health |
 
 * Review
 

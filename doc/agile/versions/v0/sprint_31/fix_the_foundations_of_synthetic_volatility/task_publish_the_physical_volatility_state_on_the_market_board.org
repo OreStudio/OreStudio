@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-the-physical-volatility-state-on-the-market-board
-#+pr:
+#+pr: 5607
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -85,7 +85,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5607][#5607]] | [analytics] Publish the physical volatility state on the market board |
 
 * Review
 

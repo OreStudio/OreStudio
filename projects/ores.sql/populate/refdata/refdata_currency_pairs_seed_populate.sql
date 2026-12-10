@@ -132,6 +132,11 @@ begin
         ('USD', 'CAD', 'major'),
         ('AUD', 'USD', 'major'),
         ('NZD', 'USD', 'major'),
+        -- USD Scandinavian pairs. Their currencies appear in the EUR crosses below,
+        -- so the coverage pass at the end would not pair them against USD.
+        ('USD', 'SEK', 'minor'),
+        ('USD', 'NOK', 'minor'),
+        ('USD', 'DKK', 'minor'),
         -- EUR crosses
         ('EUR', 'GBP', 'minor'),
         ('EUR', 'JPY', 'minor'),

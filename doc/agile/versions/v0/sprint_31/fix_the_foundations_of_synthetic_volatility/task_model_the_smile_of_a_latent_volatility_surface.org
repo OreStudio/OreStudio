@@ -1,0 +1,112 @@
+:PROPERTIES:
+:ID: DF14B69B-31CE-4CB8-ABC5-16FC8F15407E
+:END:
+#+title: Task: Model the smile of a latent volatility surface
+#+description: Review the literature on where a smile's skew and curvature come from, measure the generator against it, and set out a design every asset class can share.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/model-the-smile-of-a-latent-volatility-surface
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A knowledge page from which a reader understands how a latent surface's smile is set and how it evolves, with the limits of the current law stated and a general design to remove them.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The generator's documentation matches the merged code.
+- A knowledge page reviews the literature on the origin and dynamics of skew and curvature, cites its sources, and draws the smile's place in the generator.
+- The page states which limits of the current implementation stop a realistic smile, with evidence, and a design that every asset class reuses.
+
+* Plan
+
+The swaption feed waits on this task: a surface with an unrealistic smile is not worth
+generating for a second class.
+
+1. Check the generator's pages against the merged code, and fix what drifted: the volatility
+   state's six fields, the forward variance as a level times a deviation, and the change of
+   measure stated as a target.
+2. Review the literature on the origin of skew and curvature: moment expansions, GARCH option
+   pricing, stochastic volatility and the forward variance expansion, jumps, SABR for rates,
+   the change of measure, and the parameterisations that hold a term structure of the smile.
+3. Measure the system law against it: read the approved GARCH calibrations, and compute the
+   smile the law implies by the forward variance expansion of Bergomi and Guyon (2012).
+4. Write one page that a reader can follow from the underlying's state to the smile a
+   contributor quotes, with the limits and a design every asset class shares, and wire it
+   into both structure notes, the approach page and the generator page.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| System GARCH calibrations, every approved pair | alpha 0.05, gamma 0, beta 0.90, persistence 0.95 | =compass sql= on =ores_synthetic_variance_calibrations_tbl=, system tenant | 6ca9ad2d75 |
+| Diffusion limit of the system GARCH | reversion 12.93 a year, volatility of variance 1.12 | =evidence/smile_of_the_garch_law.py= | 6ca9ad2d75 |
+| 25-delta butterfly of the system law, 1W to 5Y, at 10% | at most 0.01 vol points | =evidence/smile_of_the_garch_law_2026_12_10.txt= | 6ca9ad2d75 |
+| 25-delta risk reversal and butterfly of a slow factor at 1Y, correlation -0.3 | -1.05 and 0.17 vol points | =evidence/smile_of_the_garch_law_2026_12_10.txt= | 6ca9ad2d75 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+[[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]] reviews where a smile's skew
+and curvature come from and measures the generator against it. The smile is set by the
+covariance of the underlying with its variance and by the volatility of that variance, and the
+generator reads a day's moments instead. Three limits stop every approach in the literature, not
+only the present one: the board carries moments and not dynamics, the system law has no
+covariance, and its one variance factor reverts too fast for a smile to outlive a few weeks. The
+page sets out a law every asset class shares: variance factors with their volatility and their
+correlation to the underlying, one smile law by the forward variance expansion, eSSVI slices per
+expiry, a surface that follows its shape as it follows its levels, and only the quoting left to
+the class. The generator's pages now match the merged code.

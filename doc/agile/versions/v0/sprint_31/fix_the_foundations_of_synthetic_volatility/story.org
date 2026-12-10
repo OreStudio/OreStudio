@@ -49,6 +49,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]] | STARTED | 2026-12-10 | | Generate each currency's swaption surface by the latent surface pattern, struck against the generated curves and observed by contributors, so swaption quotes move with rates and reach tenants as vendor views. |
 | [[id:5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0][Generate a latent cap and floor surface]] | BACKLOG | | | Generate each currency's cap and floor surface by the same pattern, consistent with its swaption surface and its curves. |
 | [[id:9C0029F2-3118-4436-A36A-34E738AEAA15][Project a short rate's volatility to a swaption's]] | DONE | 2026-12-10 | 2026-12-10 | Give a latent swaption surface the law it starts from: the short rate's variance forecast carried to each pillar by the projection the derived interest rate source uses. |
+| [[id:DF14B69B-31CE-4CB8-ABC5-16FC8F15407E][Model the smile of a latent volatility surface]] | DONE | 2026-12-10 | 2026-12-10 | Review the literature on where a smile's skew and curvature come from, measure the generator against it, and set out a design every asset class can share. |
 
 * Decisions
 
@@ -68,6 +69,13 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
 - A surface follows its underlying by its levels, not by reverting toward them: each forward
   variance is the state's forecast times the surface's own deviation, so the surface moves
   with its underlying on the same tick at any configured speed.
+- No further asset class is generated until a surface has a realistic skew and curvature. A
+  smile is set by the underlying's dynamics, the covariance of the underlying with its variance
+  and the volatility of that variance, not by a day's moments, so the Gram-Charlier start is
+  replaced by a law every class shares: variance factors stated on the board, the forward
+  variance expansion of Bergomi and Guyon, eSSVI slices per expiry, and a shape that follows the
+  state as the levels do. The reasoning is in
+  [[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]].
 
 * Out of scope
 

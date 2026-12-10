@@ -1,0 +1,382 @@
+:PROPERTIES:
+:ID: 30ABE50F-593A-45E1-9CCB-1064FD73812F
+:END:
+#+title: The smile of a latent volatility surface
+#+description: Where a latent surface's skew and curvature come from, how they evolve, and the law every asset class needs to set them.
+#+type: knowledge
+#+level: cross
+#+filetags: :market_data:synthetic:volatility:architecture:uml:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+* Summary
+
+The smile of a latent volatility surface, its skew and its curvature at each expiry, is set
+by the joint dynamics of the surface's underlying and of that underlying's variance, and not
+by the moments of one day's return. The literature on stochastic volatility states the
+dependence exactly: at second order in the volatility of variance, the skew at the money is
+produced only by the covariance of the underlying with its forward variances, and the
+curvature by the variance of those forward variances and the square of that covariance
+(Bergomi and Guyon 2012). The latent surfaces of the market data generator read a different
+quantity, the skewness and the kurtosis of a day's return, through a moment expansion that
+the same literature finds poorly reproduces skew and curvature (De Leo et al. 2012). And the
+underlying laws they read carry neither the covariance nor a variance factor slow enough for
+a smile to survive past a few weeks. This page reviews where a smile comes from, measures the
+generator against that review, and sets out a law of the underlying and a parameterisation of
+the slices that every asset class can share, with only its quoting left to the class.
+
+* Detail
+
+** The subject and its place
+
+A latent surface is the surface the generator holds as the truth, which contributors observe
+with noise of their own. Its six parts, its start and its following of the underlying are set
+out in the latent volatility surface pattern of
+[[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]]; the SSVI form it is
+held in is [[id:5910304A-FA45-461E-B2A2-8F24FA798769][SVI Volatility Parameterisation]], and the bounds that keep
+it free of static arbitrage are [[id:3F7A2C91-84BE-4E12-B5D0-1D6E5F08A432][Vol surface no-arbitrage conditions]].
+This page concerns two of those parts, the physical law and the smile parameterisation, in
+the one respect the pattern leaves open: where the shape of each slice comes from, and how
+that shape moves.
+
+#+caption: Where a latent surface's smile comes from: the underlying's state on the board, a smile law per expiry, the change of measure, the slices and the generator; parts marked target are not built.
+[[proj:doc/knowledge/architecture/the_smile_of_a_latent_volatility_surface_law.png]]
+
+Source: [[./the_smile_of_a_latent_volatility_surface_law.puml][=the_smile_of_a_latent_volatility_surface_law.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/the_smile_of_a_latent_volatility_surface_law.puml=.
+
+** What a realistic smile requires
+
+A smile is realistic when four properties hold, each of which a quoted market shows and a
+model can fail.
+
+1. *Skew, and its sign.* The slope of implied volatility in log-moneyness, quoted in FX as the
+   risk reversal. In currency options it is not constant: it moves through time and changes
+   sign, which Carr and Wu (2007) model as a stochastic skew and find to fit currency options
+   better than jump-diffusion stochastic volatility models.
+2. *Curvature.* The convexity in log-moneyness, quoted in FX as the butterfly.
+3. *A term structure of both.* Skew and curvature are present at every quoted expiry and
+   decay with it at rates a model must match; a one-factor model cannot set the decay of the
+   short and the long end apart (Bergomi 2005).
+4. *Dynamics.* How the smile moves with its underlying: sticky strike, sticky delta and the
+   ratio between them, measured by [[id:96108D1A-6808-4D68-B226-FD03192C8009][Skew Stickiness Ratio]].
+
+For a swaption the same four hold in normal volatility, where the skew also depends on how a
+rate's volatility scales with its level, the backbone of Hagan, Kumar, Lesniewski and
+Woodward (2002).
+
+** Where skew and curvature come from
+
+*** Moments of the terminal return
+
+The first family reads the smile from the moments of the return to the expiry. A Gram-Charlier
+or Edgeworth expansion of the density around the normal gives a smile quadratic in
+moneyness, whose slope is set by the skewness and whose curvature by the excess kurtosis
+(Jarrow and Rudd 1982; Corrado and Su 1996; Backus, Foresi, Li and Wu 1997, summarised in
+[[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Accounting for biases in Black-Scholes]]). For independent days the
+skewness of an $n$-day return falls as $1/\sqrt{n}$ and the excess kurtosis as $1/n$; when
+the variance clusters, the kurtosis of an aggregated return decays more slowly (Drost and
+Nijman 1993).
+
+The family states what a distribution at one horizon looks like and says nothing of how it
+arose. A fat tail produced by a jump and one produced by a moving variance have the same
+kurtosis and different smiles at the next expiry. Measured on index options, the skew and
+the curvature that the expansion predicts from the moments are far from the fair ones: the
+relation between skew and skewness is inverted at low and high volatility, and the
+curvature at the money is small although the returns are strongly kurtic (De Leo, Vargas,
+Ciliberti and Bouchaud 2012). The expansion holds where its premise holds, for a component of
+the return that is independent from day to day, such as jumps, and is not a model of the
+smile that a moving variance produces.
+
+*** GARCH option pricing
+
+The second family prices options under a GARCH law of the underlying. Duan (1995) carries a
+GARCH return to a risk-neutral measure by a locally risk-neutral valuation relationship,
+and Heston and Nandi (2000) give a GARCH whose option prices have a closed form; in both the
+asymmetry of the variance's response to a fall produces the skew. Christoffersen, Jacobs,
+Ornthanalai and Wang (2008) price options under a GARCH with a long-run and a short-run
+component, after Engle and Lee (1999), and find it fits the term structure of the smile
+better than a single component, because one component fast enough to fit the short end
+erases the long one. Nelson (1990) shows that a GARCH(1,1) converges in its diffusion limit
+to a stochastic volatility model, whose variance has a volatility of $\sqrt{2}\,\alpha$ per
+unit of time for normal shocks. A GARCH law is therefore a stochastic volatility law, and
+the third family applies to it.
+
+*** Stochastic volatility and the forward variance view
+
+In a stochastic volatility model the variance is a second state, and the smile is a
+function of the joint law of the underlying and that state. Heston (1993) gives a closed
+form for a square-root variance, in which the correlation of the two shocks sets the skew
+and the volatility of variance the curvature. Bergomi (2005) models the curve of forward
+variances directly, with two factors, so that the term structure of the volatility of
+volatility, the forward skew and the correlation of spot with volatility can be set apart,
+and Bergomi (2016) develops the class. Bergomi and Guyon (2012) expand the smile of any
+diffusive forward variance model to second order in the volatility of variance $\varepsilon$.
+With $v = \int_0^T \xi_0^s\,ds$ the total variance to the expiry $T$ and
+$\hat\sigma_T = \sqrt{v/T}$ the variance swap volatility, the implied volatility at the
+log-moneyness $k$ is $\hat\sigma^{ATM}_T + \mathcal{S}_T k + \mathcal{C}_T k^2$, with the skew
+and the curvature
+
+\[
+\mathcal{S}_T = \hat\sigma_T\left[\frac{\varepsilon}{2v^2}C^{x\xi}
+  + \frac{\varepsilon^2}{8v^3}\left(4C^{\mu}v - 3\left(C^{x\xi}\right)^2\right)\right],
+\qquad
+\mathcal{C}_T = \hat\sigma_T\,\frac{\varepsilon^2}{8v^4}
+  \left(4C^{\mu}v + C^{\xi\xi}v - 6\left(C^{x\xi}\right)^2\right),
+\]
+
+where $C^{x\xi}$ integrates the covariance of the log of the underlying with the forward
+variances to the expiry, $C^{\xi\xi}$ the covariance of the forward variances with one
+another, and $C^{\mu}$ the sensitivity of the first to the second. Three consequences
+follow. The skew is produced by the covariance of the underlying with its variance alone, and
+vanishes with it at both orders. The curvature is produced by the volatility of variance even
+without that covariance. And for a variance whose shock scales as $\xi^{\varphi}$, the skew at
+short expiries scales as $\hat\sigma^{2\varphi - 2}$, so its level moves with the variance
+unless $\varphi = 1$ (Bergomi and Guyon 2012). The expansion needs, from the underlying, a
+model of its forward variances and their covariance with it; it needs no moment of a return.
+
+*** Jumps
+
+Jumps give a smile that is steep at short expiries and flattens with the expiry, and a
+diffusive volatility cannot reproduce the short end alone (Bates 1996). Carr and Wu (2007)
+separate up and down jumps in the currency, each with an intensity of its own, and obtain
+the stochastic skew of the first requirement above. Because independent jumps aggregate as
+independent days do, the moment expansion of the first family is the right description of
+their part of the smile, and the forward variance expansion of the third the right
+description of the rest.
+
+*** Rates
+
+For a rate quoted in normal volatility, the SABR model of Hagan, Kumar, Lesniewski and
+Woodward (2002) states the smile from four parameters: the level, the backbone $\beta$ with
+which a rate's volatility scales with the rate, the correlation $\rho$ of the rate with its
+volatility, and the volatility of volatility $\nu$. The backbone is a property of the rate's
+own law: a Gaussian short rate has $\beta = 0$, a square-root rate behaves locally as
+$\beta = 1/2$, and a lognormal rate as $\beta = 1$. The remaining two are the same covariance
+and volatility of variance the forward variance expansion reads. The
+[[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][swaption derivation]] holds $\beta = 0$ and authors $\rho$
+and $\nu$.
+
+*** The change of measure
+
+The surface is a price, and the law it starts from is physical. By Girsanov's theorem, a
+change to an equivalent measure under which the underlying and its variance remain
+diffusions changes their drifts and leaves their diffusion coefficients unchanged, so the
+correlation of the underlying with its variance and the volatility of variance carry over,
+and the level and reversion of the variance do not. The difference in the variance's drift
+is the variance risk premium (Carr and Wu 2009), which
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]] states as λ.
+The skew of risk-neutral prices is steeper than the physical skewness of returns (Bakshi,
+Kapadia and Madan 2003); that part of a premium is not carried by a change of drift and sits
+in the jumps or in a correlation stated for the risk-neutral measure.
+
+*** Parameterisations that hold a term structure of the smile
+
+SSVI holds one correlation $\rho$ and one curvature function $\varphi(\theta)$ for every slice
+(Gatheral and Jacquier 2014), so its skew and curvature at each expiry are tied to the ATM
+total variance by one formula. Hendriks and Martini (2019) extend it so that $\rho$ depends on
+the expiry, the eSSVI surface, and give the necessary and sufficient conditions for two such
+slices to be free of calendar spread arbitrage. A slice of eSSVI is the triple
+$(\theta_T, \rho_T, \psi_T)$, with $\psi_T = \theta_T\varphi(\theta_T)$, and the butterfly
+conditions of SSVI hold slice by slice. An expansion that gives an ATM level, a skew and a
+curvature per expiry therefore fixes one eSSVI slice per expiry, which SSVI cannot hold.
+
+** The latent surface measured against the review
+
+*** What the generator does now
+
+An FX surface starts from its spot's law: its ATM level at each expiry is the spot's variance
+forecast, and its smile is the Gram-Charlier smile of the skewness and excess kurtosis of a
+day's return, carried to each expiry and averaged over the expiries into one $\rho$ and one
+$\eta$ of SSVI. On each tick its forward variances move with the spot's forecast and its own
+deviation, and its $\rho$ and $\eta$ revert, through an Ornstein-Uhlenbeck driver each, to
+the values of the start, with shocks correlated to the spot by three numbers the feed states.
+The sequence of one tick is drawn below.
+
+#+caption: One tick of a latent surface: the underlying publishes its state, the surface moves its levels to the state's forecast and steps its own noise; moving the shape with the state is a target.
+[[proj:doc/knowledge/architecture/the_smile_of_a_latent_volatility_surface_tick.png]]
+
+Source: [[./the_smile_of_a_latent_volatility_surface_tick.puml][=the_smile_of_a_latent_volatility_surface_tick.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/the_smile_of_a_latent_volatility_surface_tick.puml=.
+
+*** What the system law produces
+
+Every approved variance calibration of the system tenant's currency pairs holds $\alpha = 0.05$,
+$\gamma = 0$ and $\beta = 0.90$, a persistence of 0.95 a day, and every spot mixture is
+symmetric; every surface started from them had $\rho = 0$ and $\eta \approx 0.044$, near its
+floor, as =surface_start_gap.py= beside the task that measured the start records. The diffusion limit of that GARCH is a lognormal variance that reverts at
+$-252\ln 0.95 = 12.9$ a year with a volatility of variance of $\sqrt{2}\cdot 0.05\sqrt{252} = 1.12$
+(Nelson 1990). The forward variance expansion of a one-factor lognormal variance, at a
+volatility of 10%, gives the following 25-delta risk reversals and butterflies, in volatility
+points. The curvature omits the terms in the correlation, so where the correlation is not zero
+it is the leading order only.
+
+| Expiry | System variance, no correlation: BF | System variance, correlation −0.3: RR | Slow factor, correlation −0.3: RR | Slow factor, no correlation: BF |
+|--------+------+-------+-------+------|
+| 1W | 0.00 | −0.15 | −0.21 | 0.01 |
+| 1M | 0.01 | −0.24 | −0.42 | 0.03 |
+| 3M | 0.01 | −0.25 | −0.69 | 0.09 |
+| 1Y | 0.00 | −0.16 | −1.05 | 0.22 |
+| 5Y | 0.00 | −0.08 | −0.97 | 0.18 |
+
+The slow factor reverts at one a year with a volatility of variance of 1.5. The evidence is
+=smile_of_the_garch_law.py= and its output beside the task that measured it. The table is
+derived, not measured on a run: it is the smile the law would imply, read by the expansion.
+
+*** The limits
+
+Seven limits follow from the review and the table, and the first three stop every approach
+the review describes, not only the present one.
+
+1. *The board carries moments, not dynamics.* The volatility state holds the variance's level,
+   long-run level and reversion, and the skewness and excess kurtosis of a day. The forward
+   variance expansion, GARCH option pricing and SABR each need the covariance of the
+   underlying with its variance and the volatility of variance, and the state carries
+   neither, so no reader of the board can apply them.
+2. *The system law has no covariance.* With $\gamma = 0$ and symmetric mixtures, the spot's
+   return is uncorrelated with its variance, so its skew is zero by any of the three families;
+   the table's first column is the case. A realistic skew needs a law that states one.
+3. *One fast variance factor.* A variance that reverts at 12.9 a year forgets a shock within
+   weeks. The curvature grows with the volatility of variance squared times the integral of
+   $g(s)^2$, with $g(s) = (1 - e^{-k(T-s)})/k \le 1/k$, so a fast reversion shrinks it at
+   every expiry; the butterfly of the system law is at most a hundredth of a volatility point,
+   and to reach the slow factor's curvature at one year it would need a volatility of variance
+   near 8.5, $1.12\sqrt{0.4728/0.0083}$ from the evidence above. A slow factor, as
+   in the table, gives a smile at one and five years. This is the one-component limit of
+   Christoffersen et al. (2008) and of Bergomi (2005).
+4. *One $\rho$ and one $\eta$ for every expiry.* SSVI ties every slice's shape to one pair, so
+   the start averages a shape that falls with the expiry, and no state can hold the per-expiry
+   skew and curvature an expansion gives.
+5. *The shape does not follow the state.* The levels move with the underlying's variance on
+   each tick; $\rho$ and $\eta$ revert to the start's values. Under a stochastic volatility
+   law the short-expiry skew moves with the variance's level unless $\varphi = 1$, and the
+   curvature moves with it in any case.
+6. *Two sources of one correlation.* The feed states the correlation of its shocks with the
+   spot's in three numbers, and a law that stated its covariance would state it again; the
+   two can disagree.
+7. *No premium on the shape.* The change of measure acts on no part of the smile, and the
+   part of the risk-neutral skew that a change of drift does not carry has no stated source.
+
+** A law every asset class can share
+
+The review sets the design. Each part below is the same for every class; what is left to a
+class is listed after it.
+
+1. *The underlying states its variance as factors.* The volatility state carries, for each
+   variance factor, its level, its reversion and its volatility of variance; the correlation
+   of the underlying's shock with each factor; the backbone, which is one for a price and the
+   rate's own for a short rate; and the skewness and excess kurtosis of the part of a day's
+   return that is independent from day to day. A GARCH with a long-run and a short-run
+   component (Engle and Lee 1999) with its asymmetry $\gamma$ estimated from fixings states
+   the first two; a short-rate process states the backbone from its own law.
+2. *One smile law.* For each expiry, the ATM level is the factors' variance forecast, the skew
+   and the curvature are the forward variance expansion of Bergomi and Guyon (2012) over the
+   factors, and the independent part adds its moment smile, scaled as independent days. The
+   law is a function of the state alone, so a reader of the board can apply it on any tick.
+3. *The change of measure acts on the drifts.* λ moves the factors' levels and reversions,
+   and the correlation and the volatility of variance carry over. A risk-neutral skew beyond
+   that is a stated premium on the independent part, a named assumption with a stated source.
+4. *One slice per expiry.* The level, skew and curvature at an expiry fix an eSSVI slice
+   $(\theta_T, \rho_T, \psi_T)$, held inside the butterfly conditions of each slice and the
+   calendar conditions of Hendriks and Martini (2019) between neighbours.
+5. *The surface follows its law in full.* On each tick the generator moves its levels and its
+   shape targets to what the law gives for the state now, and its own noise moves around both,
+   as the levels already do.
+6. *One correlation.* The correlation of the surface's shocks with its underlying's is read
+   from the law, so the feed no longer states it.
+
+What a class supplies is its quoting and its units, not its smile.
+
+| Class | Variance of | Implied volatility | Quoted at | Quirk |
+|-------+-------------+--------------------+-----------+-------|
+| FX option | log return | lognormal | deltas, by the pair's conventions | the premium-adjusted delta of some pairs |
+| Swaption | absolute change of the rate | normal | strikes around the forward swap rate, per expiry and tenor | a tenor dimension, reached by the projection of the short rate's volatility |
+| Cap and floor | absolute change of the rate | normal | strikes per caplet expiry | agreement with the swaption surface of the currency |
+
+The forward variance expansion is stated for the log of a price, so the normal-volatility
+classes need its counterpart in the Bachelier convention; that counterpart is not derived
+here, and the design labels it as open.
+
+** What would remain open
+
+- *The Bachelier counterpart* of the expansion, for the rate classes.
+- *The accuracy of a second-order expansion* at a large volatility of variance, which bounds how
+  far the law can be read without pricing the slice by simulation.
+- *The source of the risk-neutral skew* beyond a change of drift, which no public data the
+  project holds calibrates.
+- *The estimation of a slow factor* from fixings, which needs a history several times longer
+  than its reversion time.
+
+* See also
+
+- [[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]] -- completes: the
+  latent surface pattern this page sets the smile of.
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] -- contradicts: its chosen
+  route reads the smile from the moments of the spot's return, which this page finds cannot
+  produce a realistic smile.
+- [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Accounting for biases in Black-Scholes]] -- completes: the moment
+  smile, which this page keeps for the part of a return that is independent from day to day.
+- [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]] -- completes: the GARCH whose
+  diffusion limit is the stochastic volatility law the expansion reads.
+- [[id:5910304A-FA45-461E-B2A2-8F24FA798769][SVI Volatility Parameterisation]] and
+  [[id:3F7A2C91-84BE-4E12-B5D0-1D6E5F08A432][Vol surface no-arbitrage conditions]] -- completes: the form and the
+  bounds the slices are held in.
+- [[id:96108D1A-6808-4D68-B226-FD03192C8009][Skew Stickiness Ratio]] -- answers: how a smile that follows its
+  underlying's state moves with spot.
+- [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]] -- completes:
+  the premium λ that acts on the factors' drifts.
+- [[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic swaption quotes from a rate history]] --
+  exemplifies: a normal SABR smile whose correlation and volatility of volatility the shared
+  law would state.
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] -- completes:
+  the contributors that observe the surface this page shapes.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] -- the structure note
+  that orders this cluster.
+- [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]] -- the structure note of the domain this page draws on.
+
+* Sources
+
+- Backus, D., Foresi, S., Li, K. and Wu, L. (1997). "Accounting for biases in Black-Scholes."
+  Working paper. [[https://econwpa.ub.uni-muenchen.de/econ-wp/fin/papers/0207/0207008.pdf][PDF]].
+- Bakshi, G., Kapadia, N. and Madan, D. (2003). "Stock return characteristics, skew laws, and the
+  differential pricing of individual equity options." /Review of Financial Studies/, 16(1), 101-143.
+- Bates, D. S. (1996). "Jumps and stochastic volatility: exchange rate processes implicit in
+  Deutsche mark options." /Review of Financial Studies/, 9(1), 69-107.
+- Bergomi, L. (2005). "Smile dynamics II." /Risk/, October 2005.
+  [[https://www.risk.net/derivatives/equity-derivatives/1500225/smile-dynamics-ii][risk.net]].
+- Bergomi, L. (2016). /Stochastic Volatility Modeling/. Chapman and Hall/CRC.
+- Bergomi, L. and Guyon, J. (2012). "Stochastic volatility's orderly smiles." /Risk/, May 2012,
+  60-66. [[https://www.risk.net/derivatives/2171452/stochastic-volatilitys-orderly-smiles][risk.net]];
+  the expansion's coefficients are stated in Guyon, J. (2013), "Stochastic volatility's orderly
+  smiles", Fields Institute seminar,
+  [[https://gfs.fields.utoronto.ca/programs/cim/12-13/finance_seminar/JulienGuyon.pdf][PDF]].
+- Carr, P. and Wu, L. (2007). "Stochastic skew in currency options." /Journal of Financial
+  Economics/, 86(1), 213-247. [[https://doi.org/10.1016/j.jfineco.2006.03.010][doi:10.1016/j.jfineco.2006.03.010]].
+- Carr, P. and Wu, L. (2009). "Variance risk premiums." /Review of Financial Studies/, 22(3),
+  1311-1341.
+- Christoffersen, P., Jacobs, K., Ornthanalai, C. and Wang, Y. (2008). "Option valuation with
+  long-run and short-run volatility components." /Journal of Financial Economics/, 90(3), 272-297.
+- Corrado, C. J. and Su, T. (1996). "Skewness and kurtosis in S&P 500 index returns implied by
+  option prices." /Journal of Financial Research/, 19(2), 175-192.
+- De Leo, L., Vargas, V., Ciliberti, S. and Bouchaud, J.-P. (2012). "We've walked a million miles
+  for one of these smiles." arXiv:1203.5703. [[https://arxiv.org/abs/1203.5703][arXiv]].
+- Drost, F. C. and Nijman, T. E. (1993). "Temporal aggregation of GARCH processes."
+  /Econometrica/, 61(4), 909-927. [[https://doi.org/10.2307/2951767][doi:10.2307/2951767]].
+- Duan, J.-C. (1995). "The GARCH option pricing model." /Mathematical Finance/, 5(1), 13-32.
+- Engle, R. F. and Lee, G. G. J. (1999). "A long-run and short-run component model of stock
+  return volatility." In Engle, R. F. and White, H. (eds.), /Cointegration, Causality, and
+  Forecasting/, Oxford University Press, 475-497.
+- Gatheral, J. and Jacquier, A. (2014). "Arbitrage-free SVI volatility surfaces." /Quantitative
+  Finance/, 14(1), 59-71. [[https://doi.org/10.1080/14697688.2013.819986][doi:10.1080/14697688.2013.819986]].
+- Hagan, P. S., Kumar, D., Lesniewski, A. S. and Woodward, D. E. (2002). "Managing smile risk."
+  /Wilmott Magazine/, September 2002, 84-108.
+- Hendriks, S. and Martini, C. (2019). "The extended SSVI volatility surface." /Journal of
+  Computational Finance/, 22(5), 25-39. [[https://doi.org/10.21314/JCF.2019.365][doi:10.21314/JCF.2019.365]].
+- Heston, S. L. (1993). "A closed-form solution for options with stochastic volatility with
+  applications to bond and currency options." /Review of Financial Studies/, 6(2), 327-343.
+- Heston, S. L. and Nandi, S. (2000). "A closed-form GARCH option valuation model." /Review of
+  Financial Studies/, 13(3), 585-625.
+- Jarrow, R. and Rudd, A. (1982). "Approximate option valuation for arbitrary stochastic
+  processes." /Journal of Financial Economics/, 10(3), 347-369.
+- Nelson, D. B. (1990). "ARCH models as diffusion approximations." /Journal of Econometrics/,
+  45(1-2), 7-38.

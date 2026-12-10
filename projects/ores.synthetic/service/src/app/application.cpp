@@ -26,8 +26,8 @@
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
 #include "../inputs_awaited.hpp"
-#include "../latent_series_writer.hpp"
 #include "../latent_market_handler.hpp"
+#include "../latent_series_writer.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
 #include "../simulator_adapter.hpp"
@@ -1126,38 +1126,37 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
      * loop reads its driver source without a lock, so the source must be in place before the
      * loop runs.
      *
-     * A surface hangs off the spot feed its config names: the block's anchor is that feed's
-     * series, so the surface's forward variances, skew and curvature load on the very series
-     * the spot publishes, the same feed whose level the surface reads. A surface that names no
-     * spot feed has no anchor, and it is left out with a warning rather than started to move on
-     * its own.
+     * A surface hangs off the feed it is struck against, the anchor of its latent surface
+     * contract: the block's anchor is that feed's series, so the surface's forward variances,
+     * skew and curvature load on the very series its underlying publishes, the same feed whose
+     * level the surface reads. A surface whose anchor is no feed of the run is left out with a
+     * warning rather than started to move on its own.
      */
     {
         const auto rows = registry.rows(db_ctx);
-        std::map<std::string, std::uint64_t> spot_series;
+        std::map<std::string, std::uint64_t> feed_series;
         for (const auto& row : rows)
-            if (row.kind->kind == feed::fx_spot_feed_kind)
-                spot_series[row.candidate.source_name] =
-                    ores::analytics::quant::math::series_key(row.candidate.source_name);
+            feed_series[row.candidate.source_name] =
+                ores::analytics::quant::math::series_key(row.candidate.source_name);
 
         for (const auto& row : rows) {
             if (!row.candidate.block)
                 continue;
-            const auto anchor = spot_series.find(row.candidate.inputs.spot);
-            if (anchor == spot_series.end()) {
+            const auto& block = *row.candidate.block;
+            const auto anchor = feed_series.find(block.anchor);
+            if (block.anchor.empty() || anchor == feed_series.end()) {
                 ORES_LOG_SEV(lg(), warn)
                     << "Synthetic surface '" << row.candidate.source_name
-                    << "' names no spot feed by its URI and provider, so it is not in the run's "
-                    << "market";
+                    << "' is struck against no feed of the run, so it is not in the run's market";
                 continue;
             }
             try {
                 run_market_of_the_run.add_block(anchor->second,
                                                 row.candidate.source_name,
-                                                row.candidate.block->segments,
-                                                row.candidate.block->spot_variance,
-                                                row.candidate.block->spot_skew,
-                                                row.candidate.block->neighbour);
+                                                block.segments,
+                                                block.correlation.underlying_variance,
+                                                block.correlation.underlying_skew,
+                                                block.correlation.neighbour);
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), warn) << "Synthetic surface '" << row.candidate.source_name
                                          << "' has no block: " << e.what();
@@ -1299,8 +1298,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 std::string(service_name), std::string(service_version), nats);
             boost::asio::co_spawn(ioc, [hb]() { return hb->run(); }, boost::asio::detached);
             auto series = std::make_shared<latent_series_writer>(db_ctx, generators);
-            boost::asio::co_spawn(
-                ioc, [series]() { return series->run(); }, boost::asio::detached);
+            boost::asio::co_spawn(ioc, [series]() { return series->run(); }, boost::asio::detached);
         });
     co_await std::move(service_run);
 

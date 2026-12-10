@@ -17,7 +17,7 @@
  *
  */
 #include "ores.analytics.quant/service/run_market.hpp"
-#include "ores.analytics.quant/domain/fx_vol_surface_block.hpp"
+#include "ores.analytics.quant/domain/latent_surface_block.hpp"
 #include <algorithm>
 #include <stdexcept>
 #include <string>
@@ -25,7 +25,7 @@
 namespace ores::analytics::quant::service {
 
 using domain::block_spec;
-using domain::fx_vol_surface_block;
+using domain::latent_surface_block;
 using domain::latent_driver;
 using domain::make_latent_market;
 
@@ -49,7 +49,7 @@ void run_market::add_block(std::uint64_t anchor_series,
             "loadings are written in one pass while the market is made");
     if (has_block(name))
         throw std::invalid_argument("run_market: the block '" + name + "' already exists");
-    auto block = fx_vol_surface_block(
+    auto block = latent_surface_block(
         name, anchor_series, segments, anchor_variance, anchor_skew, neighbour);
     if (!block)
         throw std::invalid_argument("run_market: the block '" + name +

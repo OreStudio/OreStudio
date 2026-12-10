@@ -16,7 +16,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.analytics.quant/math/fx_vol_surface_correlation.hpp"
+#include "ores.analytics.quant/math/latent_surface_correlation.hpp"
 #include <Eigen/Cholesky>
 #include <cmath>
 #include <format>
@@ -24,7 +24,7 @@
 
 namespace ores::analytics::quant::math {
 
-std::expected<Eigen::MatrixXd, std::string> fx_vol_surface_correlation(std::size_t segments,
+std::expected<Eigen::MatrixXd, std::string> latent_surface_correlation(std::size_t segments,
                                                                        double spot_variance,
                                                                        double spot_skew,
                                                                        double neighbour) {

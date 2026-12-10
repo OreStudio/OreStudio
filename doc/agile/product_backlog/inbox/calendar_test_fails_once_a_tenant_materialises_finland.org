@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: FE1457E9-1AE0-4FC3-935C-715901AA2AB8
+:END:
+#+title: A pair whose calendar holds no dates test fails once a tenant materialises Finland
+#+description: feed_config_handler_tests.cpp:787 (a_pair_whose_calendar_holds_no_dates_is_refused_as_waiting_for_them) expects read_pair_expiry_date_rule to refuse AUD/NZD on a Finland calendar with no dates, but on a database provisioned with Acme the rule reads: the case is not isolated from provisioned calendar dates. Seen on 2026-12-10 while running ores.synthetic.service.tests for the latent surface contract, which does not touch refdata calendars.
+#+type: capture
+#+level: cross
+#+filetags: :bug:testing:refdata:synthetic:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

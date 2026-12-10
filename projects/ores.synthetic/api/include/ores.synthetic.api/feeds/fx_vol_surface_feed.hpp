@@ -65,7 +65,7 @@ struct fx_vol_surface_feed_build_input final {
     /// Who observes the surface, one entry for each contributor row.
     std::vector<std::string> contributors;
     /// Their noise profiles, in the same order; empty means every one is the clean contributor.
-    std::vector<ores::analytics::quant::service::fx_vol_noise_profile> contributor_profiles;
+    std::vector<ores::analytics::quant::service::contributor_noise_profile> contributor_profiles;
     /// The pair's FX option convention, which states the quoting convention of each expiry.
     ores::refdata::domain::fx_option_convention convention;
     /// The deltas, besides ATM, to quote a risk reversal and a butterfly at.
@@ -155,6 +155,21 @@ curve_member_code(std::string_view curve_source_name);
  */
 [[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::string
 fx_option_view_name(std::string_view provider_code, std::string_view base, std::string_view quote);
+
+/**
+ * @brief The latent surface a row describes, in the parts every asset class states.
+ *
+ * The underlying is the pair's spot feed, then the base and the quote curves. The law is the
+ * row's start: its skew and curvature, and one ATM volatility for each expiry. The state is
+ * the row's laws with the identity for their matrix, because the latent market correlates the
+ * shocks, and the correlation is the row's loadings on the spot.
+ *
+ * Refuses a tenor that does not read, expiries that do not rise, ATM total variances that do
+ * not rise with them, a noise profile list of the wrong length, and what
+ * check_latent_surface refuses.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::expected<latent_surface_spec, std::string>
+fx_vol_latent_surface(const fx_vol_surface_feed_build_input& input, std::uint64_t run_seed);
 
 /**
  * @brief The emitter a row describes, at its start.

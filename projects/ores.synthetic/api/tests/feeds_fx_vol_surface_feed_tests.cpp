@@ -161,6 +161,62 @@ TEST_CASE("a feed row makes an emitter that starts where the row says", "[fx_vol
     CHECK(*points[0].value == Catch::Approx(0.070).margin(1e-3));
 }
 
+TEST_CASE("a feed row fills every part of the latent surface contract", "[fx_vol_surface_feed]") {
+    const auto in = feed_input();
+    const auto spec = fx_vol_latent_surface(in, 99);
+    REQUIRE(spec);
+
+    // The underlying is the spot, which anchors the shocks, then the curves its forward reads.
+    REQUIRE(spec->underlying.size() == 3);
+    CHECK(spec->underlying[0] == "synthetic.test.spot.eurusd");
+    CHECK(spec->underlying[1] == "synthetic.test.ir.yield_curve.ois.eur");
+    CHECK(spec->underlying[2] == "synthetic.test.ir.yield_curve.ois.usd");
+    // The law, in the SSVI parameterisation: each expiry's ATM total variance, the skew and
+    // the curvature, in year fraction order.
+    REQUIRE(spec->law.expiries.size() == 3);
+    CHECK(spec->law.expiries[0].expiry_id == "1M");
+    CHECK(spec->law.expiries[0].atm_total_variance ==
+          Catch::Approx(0.070 * 0.070 * spec->law.expiries[0].years));
+    CHECK(spec->law.rho == Catch::Approx(-0.1));
+    CHECK(spec->law.eta == Catch::Approx(0.8));
+    CHECK(spec->law.gamma == Catch::Approx(0.5));
+    // The state processes, one forward variance per segment, with the identity for a matrix.
+    CHECK(spec->state.variance_reversion.size() == 3);
+    CHECK(spec->state.skew_reversion == Catch::Approx(3.0));
+    CHECK(spec->state.correlation.isIdentity());
+    // The correlation is the row's loadings on the spot.
+    CHECK(spec->correlation.underlying_variance == Catch::Approx(0.3));
+    CHECK(spec->correlation.underlying_skew == Catch::Approx(-0.4));
+    CHECK(spec->correlation.neighbour == Catch::Approx(0.9));
+    REQUIRE(spec->contributors.size() == 1);
+    CHECK(spec->contributors[0].source_name == "reference");
+}
+
+TEST_CASE("a latent surface contract that cannot describe a surface is refused",
+          "[fx_vol_surface_feed]") {
+    const auto valid = fx_vol_latent_surface(feed_input(), 99);
+    REQUIRE(valid);
+    CHECK(check_latent_surface(*valid));
+
+    auto unstruck = *valid;
+    unstruck.underlying.clear();
+    CHECK_FALSE(check_latent_surface(unstruck));
+
+    auto unobserved = *valid;
+    unobserved.contributors.clear();
+    CHECK_FALSE(check_latent_surface(unobserved));
+
+    auto twice = *valid;
+    twice.contributors.push_back(twice.contributors.front());
+    const auto refused = check_latent_surface(twice);
+    REQUIRE_FALSE(refused);
+    CHECK(refused.error() == "The contributor 'reference' observes the surface twice.");
+
+    auto beyond = *valid;
+    beyond.correlation.neighbour = 1.5;
+    CHECK_FALSE(check_latent_surface(beyond));
+}
+
 TEST_CASE("a feed row whose expiries cannot make a surface is refused", "[fx_vol_surface_feed]") {
     // A tenor that does not read.
     auto bad_tenor = feed_input();
@@ -186,7 +242,7 @@ TEST_CASE("a feed row whose expiries cannot make a surface is refused", "[fx_vol
     CHECK_FALSE(make_fx_vol_surface_emitter(twice, 1).has_value());
 
     auto mismatched = feed_input();
-    mismatched.contributor_profiles = {fx_vol_noise_profile{}, fx_vol_noise_profile{}};
+    mismatched.contributor_profiles = {contributor_noise_profile{}, contributor_noise_profile{}};
     CHECK_FALSE(make_fx_vol_surface_emitter(mismatched, 1).has_value());
 
     // No delta beyond ATM is a surface nobody can read a risk reversal from.
@@ -236,7 +292,8 @@ TEST_CASE("a surface is quoted against the market a step hands it", "[fx_vol_sur
 TEST_CASE("each contributor of a surface is its own stream", "[fx_vol_surface_feed]") {
     auto in = feed_input();
     in.contributors = {"reference", "broker"};
-    in.contributor_profiles = {fx_vol_noise_profile{}, fx_vol_noise_profile{.noise = 0.01}};
+    in.contributor_profiles = {contributor_noise_profile{},
+                               contributor_noise_profile{.noise = 0.01}};
     auto emitter = make_fx_vol_surface_emitter(in, 7);
     REQUIRE(emitter);
     CHECK(emitter->contributor_count() == 2);

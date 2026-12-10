@@ -17,7 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/service/fx_vol_surface_quotes.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_emitter.hpp"
 #include <algorithm>
 #include <catch2/catch_approx.hpp>
@@ -74,8 +75,8 @@ std::vector<fx_vol_slice_market> emitter_markets(const ssvi_parameters& start) {
 }
 
 /// The laws of the drivers. The matrix is the identity because the market correlates.
-fx_vol_surface_dynamics emitter_dynamics(std::size_t segments) {
-    fx_vol_surface_dynamics d;
+latent_surface_dynamics emitter_dynamics(std::size_t segments) {
+    latent_surface_dynamics d;
     d.variance_reversion.assign(segments, 2.0);
     d.variance_volatility.assign(segments, 0.08);
     d.skew_reversion = 3.0;
@@ -92,12 +93,12 @@ ores::analytics::quant::math::rng_stream emitter_stream(std::uint64_t series) {
     return rng_stream(stream_key{.run_seed = 3, .series = series, .purpose = draw_purpose::market});
 }
 
-fx_vol_contributor_spec emitter_clean() {
+latent_contributor_spec emitter_clean() {
     return {.source_name = "reference", .profile = {}, .stream = emitter_stream(1)};
 }
 
-fx_vol_contributor_spec emitter_noisy(double noise) {
-    fx_vol_noise_profile profile;
+latent_contributor_spec emitter_noisy(double noise) {
+    contributor_noise_profile profile;
     profile.noise = noise;
     return {.source_name = "broker", .profile = profile, .stream = emitter_stream(2)};
 }
@@ -117,21 +118,24 @@ std::vector<fx_market> markets_of(const std::vector<fx_vol_slice_market>& slices
 std::vector<fx_market> current_markets;
 
 std::expected<fx_vol_surface_emitter, std::string>
-make_emitter(std::vector<fx_vol_contributor_spec> contributors,
+make_emitter(std::vector<latent_contributor_spec> contributors,
              std::vector<fx_vol_slice_market> markets,
-             fx_vol_surface_dynamics dynamics,
+             latent_surface_dynamics dynamics,
              std::vector<double> deltas = emitter_deltas) {
     const auto start = emitter_start();
     current_markets = markets_of(markets);
     std::vector<fx_quote_convention> conventions;
     for (std::size_t i = 0; i < start.expiries.size(); ++i)
         conventions.push_back(i < markets.size() ? markets[i].convention : emitter_convention);
-    return fx_vol_surface_emitter::make(start,
-                                        std::move(dynamics),
-                                        emitter_day,
-                                        std::move(conventions),
-                                        std::move(deltas),
-                                        std::move(contributors));
+    return fx_vol_surface_emitter::make(
+        latent_surface_spec{.underlying = {"test.spot"},
+                            .law = start,
+                            .state = std::move(dynamics),
+                            .correlation = {},
+                            .contributors = std::move(contributors)},
+        emitter_day,
+        std::move(conventions),
+        std::move(deltas));
 }
 
 }
@@ -285,13 +289,15 @@ TEST_CASE("the emitter refuses what it cannot step", "[fx_vol_surface_emitter]")
     CHECK_FALSE(make_emitter({}, emitter_markets(start), emitter_dynamics(start.expiries.size()))
                     .has_value());
     // An expiry with no convention has no meaning for its quotes, so one short is refused.
-    const auto short_of_one =
-        fx_vol_surface_emitter::make(start,
-                                     emitter_dynamics(start.expiries.size()),
-                                     emitter_day,
-                                     std::vector(start.expiries.size() - 1, emitter_convention),
-                                     emitter_deltas,
-                                     {emitter_clean()});
+    const auto short_of_one = fx_vol_surface_emitter::make(
+        latent_surface_spec{.underlying = {"test.spot"},
+                            .law = start,
+                            .state = emitter_dynamics(start.expiries.size()),
+                            .correlation = {},
+                            .contributors = {emitter_clean()}},
+        emitter_day,
+        std::vector(start.expiries.size() - 1, emitter_convention),
+        emitter_deltas);
     REQUIRE_FALSE(short_of_one.has_value());
     CHECK(short_of_one.error() == "A surface of 3 expiries needs one convention for each, not 2.");
     // A market per expiry: the count is a step's business now, and a step one market short is
@@ -403,8 +409,8 @@ TEST_CASE("the latent smile runs from the deepest put to the deepest call",
     const std::vector<std::string> expiries{"1M", "3M"};
     const std::vector<double> deltas{0.25, 0.10};
     // Each expiry: the ATM, then the risk reversal and the butterfly at 25 and then at 10.
-    const std::vector<double> clean{0.07, 0.004, 0.002, 0.010, 0.006,
-                                    0.08, -0.002, 0.001, -0.006, 0.004};
+    const std::vector<double> clean{
+        0.07, 0.004, 0.002, 0.010, 0.006, 0.08, -0.002, 0.001, -0.006, 0.004};
 
     const auto smile = fx_vol_smile_values(expiries, deltas, clean);
 
@@ -412,8 +418,16 @@ TEST_CASE("the latent smile runs from the deepest put to the deepest call",
     std::vector<std::string> labels;
     for (const auto& value : smile)
         labels.push_back(value.label);
-    CHECK(labels == std::vector<std::string>{"1M 10P", "1M 25P", "1M ATM", "1M 25C", "1M 10C",
-                                             "3M 10P", "3M 25P", "3M ATM", "3M 25C", "3M 10C"});
+    CHECK(labels == std::vector<std::string>{"1M 10P",
+                                             "1M 25P",
+                                             "1M ATM",
+                                             "1M 25C",
+                                             "1M 10C",
+                                             "3M 10P",
+                                             "3M 25P",
+                                             "3M ATM",
+                                             "3M 25C",
+                                             "3M 10C"});
     CHECK(smile[2].value == Catch::Approx(0.07));
     CHECK(smile[3].value == Catch::Approx(0.07 + 0.002 + 0.002));
     CHECK(smile[1].value == Catch::Approx(0.07 + 0.002 - 0.002));

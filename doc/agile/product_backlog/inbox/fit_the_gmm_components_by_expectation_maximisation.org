@@ -81,8 +81,8 @@ fixture data.
 
 * References
 
--
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]], the GMM paragraph and its provenance rule.
 
 * See also
 
--
+- =projects/ores.analytics/quant/include/ores.analytics.quant/math/gjr_garch.hpp=, the fit with evidence this work follows.

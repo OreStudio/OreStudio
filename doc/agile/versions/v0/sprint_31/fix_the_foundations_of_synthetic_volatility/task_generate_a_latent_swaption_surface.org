@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch: feature/generate-a-latent-swaption-surface
-#+pr: 5613
+#+branch: feature/generate-a-latent-swaption-feed
+#+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -56,7 +56,8 @@ generator to its curve's shock. Its contributors are the FX surface's.
 
 The work is phased so that each phase is a PR that ends in something checkable.
 
-1. *The law, in =ores.analytics.quant=.* The volatility state gains the rate at which the
+1. *The law, in =ores.analytics.quant=.* Delivered by
+   [[id:9C0029F2-3118-4436-A36A-34E738AEAA15][Project a short rate's volatility to a swaption's]]. The volatility state gains the rate at which the
    underlying's level reverts, which the projection needs and which the variance's own
    reversion is not: zero for a spot, the mean reversion of a short rate. Each short-rate
    process states it. A swaption pillar's ATM normal volatility is the root of the state's
@@ -105,19 +106,12 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| [[https://github.com/OreStudio/OreStudio/pull/5613][#5613]] | [analytics] Start a latent swaption surface from its curve's law |
+|    |       |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-| R1 | An infinite reversion passes the swaption law's check | latent_surface_start.cpp | Accepted | One check_state for both entry points, finite and not negative for both reversions |
-| R2 | One message for two reversions | latent_surface_start.cpp | Accepted | Each reversion has its own message |
-| R3 | The state checks repeat start_from_law's | latent_surface_start.cpp | Accepted | check_state and check_expiry are shared |
-| R4 | A non-finite expiry reads as out of order | latent_surface_start.cpp | Accepted | It is refused as not a finite length first |
-| R5 | Document the two-factor reversion's error | architecture page | Accepted | The page states the weighted reversion and when it misleads |
-| R6 | Black-Karasinski's kappa reverts the log of the rate | black_karasinski_process.cpp | Accepted | A comment at the field |
-| R7 | No test of a negative or infinite reversion, or of which error | latent_surface_start_tests.cpp | Accepted | Each refusal checks its message |
-| R8 | Name the volatility in the closed-form test | latent_surface_start_tests.cpp | Accepted | sigma and a are named constants |
+|   |                 |      |          |       |
 
 * Result

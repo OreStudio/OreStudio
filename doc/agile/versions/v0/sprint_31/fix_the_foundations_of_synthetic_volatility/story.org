@@ -58,6 +58,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:0D34D79F-22FE-4E15-9A66-3F9B9D0FCC63][Batch the smile law across surfaces and expiries]] | DONE | 2026-12-10 | 2026-12-10 | Read the smile of every expiry of every latent surface in one data-oriented pass, measured against a budget, so a market of many surfaces reads its smiles on every tick without slowing its loop. |
 | [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]] | DONE | 2026-12-10 | 2026-12-10 | Make every step from an underlying's volatility state to a surface's smile visible in the health of the latent market, so a person sees at a glance what the law gave and why a surface quotes the smile it does. |
 | [[id:7A01A752-1CC0-4C77-B2A7-0198E0D13A26][Read a swaption tenor's smile from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | Read each swaption pillar's smile in Bachelier volatility from the curve's law, normal SABR with the curve's backbone, and hold each expiry of a tenor alone. |
+| [[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | An emitter that holds one latent surface per swap tenor of a currency, started from and following the curve's law, and quotes the derived source's swaption items. |
 
 * Decisions
 

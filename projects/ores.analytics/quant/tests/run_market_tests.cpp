@@ -76,6 +76,26 @@ TEST_CASE("a run's market maps a spot's one driver and a surface's seven", "[run
     CHECK(run.noise().series_id.size() == 8);
 }
 
+TEST_CASE("a feed of several surfaces reads each block's drivers in the order they were added",
+          "[run_market]") {
+    run_market_clock clock;
+    run_market run(clock, {}, 42);
+    const std::string feed = "synthetic.ir_vol.usd";
+    const std::uint64_t curve = series_key("synthetic.ir.usd");
+    run.add_block(curve, feed + "/1Y", 3, -0.3, 0.8, feed);
+    run.add_block(curve, feed + "/10Y", 4, -0.3, 0.8, feed);
+
+    run.build(3600.0, 0.0, 60.0);
+
+    CHECK(run.has_block(feed + "/1Y"));
+    CHECK(run.has_block(feed + "/10Y"));
+    // Three forward variances and two shape drivers, then four and two.
+    CHECK(run.driver_count_of(series_key(feed)) == 5 + 6);
+    // A block a feed reads is no feed of its own.
+    CHECK(run.driver_count_of(series_key(feed + "/1Y")) == 0);
+    CHECK(run.driver_count_of(curve) == 1);
+}
+
 TEST_CASE("a market that is built refuses another block", "[run_market]") {
     run_market_clock clock;
     run_market run(clock, {}, 42);

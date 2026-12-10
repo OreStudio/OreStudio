@@ -41,6 +41,7 @@ set(files
     "fixing_dates_tests.cpp"
     "fixing_replay_tests.cpp"
     "forward_rate_calculator_tests.cpp"
+    "forward_swap_rate_tests.cpp"
     "fx_delta_tests.cpp"
     "fx_forward_calculator_tests.cpp"
     "fx_pair_market_tests.cpp"

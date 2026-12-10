@@ -7,8 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch: feature/generate-a-latent-swaption-feed
-#+pr:
+#+branch:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -82,6 +81,26 @@ variance factor: its correlation with the rate gives the skew, its volatility of
 curvature. Checked against Hagan's normal SABR smile in the limit of a variance that does not
 revert. The feed then follows this law as the FX surface follows its spot's.
 
+The emitter is delivered by
+[[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]].
+
+The feed's shape, decided while building it:
+
+- *One feed per currency, one surface per swap tenor.* A currency's feed holds a latent surface for
+  each tenor along the expiries, and the run's market gives the feed one block per tenor, whose
+  drivers the feed reads in the order the blocks were added (=run_market::add_block='s =feed=).
+- *The derived source's items.* The latent quotes are the swaption items the derived source quotes:
+  each tenor, each expiry, ATM and the money moved by a whole number of ATM deviations
+  (=derived_ir_strike_levels=). A strike d deviations away sits at d sqrt(theta) of normal total
+  variance, so a quote needs no forward, and a party's IR blueprint calibrates from the vendors'
+  views as it does from the derived quotes.
+- *Forwards only for a backbone.* A Gaussian rate's law reads no forward. A square-root or
+  lognormal rate's reads each pillar's forward swap rate, from the curve on the board
+  (=forward_swap_rate=: annual fixed leg, single curve).
+- *The curve takes no shock from the market yet.* The run's market anchors a block on its
+  underlying's series, and a curve's process draws its own normal. Until it takes the market's,
+  a swaption surface moves with its curve through the law it follows, not through its shocks.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -131,7 +150,6 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
 
 * Review
 

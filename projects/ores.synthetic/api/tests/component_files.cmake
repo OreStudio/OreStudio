@@ -56,6 +56,7 @@ set(files
     "feeds_ir_curve_index_rate_tests.cpp"
     "feeds_ir_curve_xccy_basis_tests.cpp"
     "feeds_publish_subject_tests.cpp"
+    "feeds_swaption_vol_surface_emitter_tests.cpp"
     "feeds_variance_calibration_tests.cpp"
     "folder_codec_roundtrip_tests.cpp"
     "folder_protocol_codec_roundtrip_tests.cpp"

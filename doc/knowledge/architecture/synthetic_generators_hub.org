@@ -76,11 +76,10 @@ that synthetic contributors observe, each with its own noise, so a party meets a
 broker-like feed and the clean contributor stays the truth the tests compare
 against.
 
-[[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]]
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]]
 follows, because a contributor observes a shape the surface must first have: it
-reviews where skew and curvature come from, measures the surfaces against that
-review, and sets out the law of the underlying every asset class needs to set a
-realistic smile.
+sets out the approaches the literature offers for a realistic skew and curvature,
+and what each needs of the law of the underlying a surface is struck against.
 
 ** Fixings, and the level of a feed
 

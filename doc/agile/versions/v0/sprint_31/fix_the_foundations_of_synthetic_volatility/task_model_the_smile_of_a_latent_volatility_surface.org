@@ -52,9 +52,12 @@ generating for a second class.
    the change of measure, and the parameterisations that hold a term structure of the smile.
 3. Measure the system law against it: read the approved GARCH calibrations, and compute the
    smile the law implies by the forward variance expansion of Bergomi and Guyon (2012).
-4. Write one page that a reader can follow from the underlying's state to the smile a
-   contributor quotes, with the limits and a design every asset class shares, and wire it
-   into both structure notes, the approach page and the generator page.
+4. Write the literature review as a knowledge page, the approaches alone, and wire it into
+   both structure notes, the approach page and the generator page.
+5. Write the measurement of the generator, its limits and the recommended design as an
+   investigation beside the story, citing the review and the generator page.
+6. Once the approach is settled, write it as the target state of the latent surface pattern
+   on the generator page, citing the review and not the investigation.
 
 * Measurements
 
@@ -100,8 +103,9 @@ via its "Verifies task" field.
 
 * Result
 
-[[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]] reviews where a smile's skew
-and curvature come from and measures the generator against it. The smile is set by the
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]] sets out the
+approaches the literature offers for a realistic skew and curvature, and
+[[id:4F5A1FBE-9E20-4DE4-9113-D627C0BF66B5][Investigation: A realistic smile for latent volatility surfaces]] measures the generator against it. The smile is set by the
 covariance of the underlying with its variance and by the volatility of that variance, and the
 generator reads a day's moments instead. Three limits stop every approach in the literature, not
 only the present one: the board carries moments and not dynamics, the system law has no

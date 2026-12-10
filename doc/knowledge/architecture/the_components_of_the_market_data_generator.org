@@ -349,8 +349,8 @@ $\rho\eta/(2\sqrt{T})$ and the curvature $\eta^2(1-2\rho^2)/(4\sigma T)$, by dif
 (the surface of Gatheral and Jacquier 2014), so $\rho\eta = s/3$ and $\eta^2 = \kappa/3 + 2(s/3)^2$ match the
 two. SSVI holds one $\rho$ and one $\eta$ while the shape fades with the expiry, so the start
 takes the mean over the expiries, and the short expiries' smiles are flatter than the law's.
-Why a day's moments cannot set a realistic smile, and the law that can, are the subject of
-[[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]].
+The approaches the literature offers for setting the smile, and what each needs of the law,
+are in [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]].
 
 A surface waits for its start. The spot publishes its state on the board with its level, so
 the surface's first tick that reads the spot also reads the state, and the surface restarts
@@ -576,8 +576,8 @@ the derived source alone.
   noise, and the correlation it buys.
 - [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] -- the
   vendor and contributor split on top of this shape.
-- [[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]] -- where a latent surface's
-  skew and curvature come from, and the limits of the law it reads now.
+- [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]] -- the
+  approaches to a realistic skew and curvature, and what each needs of the underlying's law.
 - [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][One scheduler draws every feed's gaps]] -- the arrivals this loop implements.
 - [[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]] and
   [[id:9D778F72-8FF6-4F01-AF4B-696DC7BA855A][The market's volatility channel]] -- the regime and its reach into prices.

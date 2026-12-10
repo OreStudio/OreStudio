@@ -88,10 +88,10 @@ with spot. That method is in the option vol surface section of
 [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]],
 which belongs to the synthetic generation cluster rather than this one; read it
 here only when the question is how a surface is made to move.
-[[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]] is its
-counterpart for the shape: a review of where skew and curvature come from, from
-the moments of a return, GARCH option pricing, stochastic volatility and jumps,
-applied to how a generated surface sets them.
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]]
+is its counterpart for the shape: the approaches the literature offers for a
+generated surface's skew and curvature, from the moments of a return, GARCH
+option pricing, stochastic volatility, jumps and SABR.
 
 ** What is traded on it
 

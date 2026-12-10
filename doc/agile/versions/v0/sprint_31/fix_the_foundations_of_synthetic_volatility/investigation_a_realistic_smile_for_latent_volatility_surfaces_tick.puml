@@ -17,7 +17,7 @@
 ' Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 '
 @startuml the_components_of_the_market_data_generator_latent_surface
-@startuml the_smile_of_a_latent_volatility_surface_tick
+@startuml investigation_a_realistic_smile_for_latent_volatility_surfaces_tick
 hide footbox
 participant "Underlying feed" as spot
 participant "Latent market" as latent

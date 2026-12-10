@@ -75,7 +75,7 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
   replaced by a law every class shares: variance factors stated on the board, the forward
   variance expansion of Bergomi and Guyon, eSSVI slices per expiry, and a shape that follows the
   state as the levels do. The reasoning is in
-  [[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]].
+  [[id:4F5A1FBE-9E20-4DE4-9113-D627C0BF66B5][Investigation: A realistic smile for latent volatility surfaces]].
 
 * Out of scope
 

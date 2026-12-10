@@ -335,9 +335,9 @@ that its bound holds on every path.
 The level of each forward variance is the variance its spot's current state forecasts for
 that segment, read from the market board on every tick, so the surface moves with its spot's
 volatility on the tick the spot's state moves and keeps its own noise around it. The skew and
-the curvature revert to the levels the spot's law set at the start. How the smile's levels are
-set, and why the present law cannot set realistic ones, is the subject of
-[[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]].
+the curvature revert to the levels the spot's law set at the start. The approaches to setting
+those levels, and what each needs of the spot's law, are reviewed in
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]].
 
 *** Correlation with spot
 
@@ -409,12 +409,12 @@ parameters cannot be fitted to option prices.  Three public routes exist.
   capped, and under the repositories' terms of use.  At best they give occasional
   observations to check another route against.
 
-Route 2 is the chosen route, and its method is contested:
-[[id:30ABE50F-593A-45E1-9CCB-1064FD73812F][The smile of a latent volatility surface]] finds
-that the moments of a return cannot set a realistic smile, that the smile is set
-by the covariance of the spot with its variance and by the volatility of that
-variance (Bergomi and Guyon 2012), and that the spot's present law states
-neither.  Its premise stands: every input is data the project holds or an
+Route 2 is the chosen route, and the literature contests its method: as
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]]
+sets out, a moment expansion reproduces skew and curvature poorly, and the smile
+is set by the covariance of the spot with its variance and by the volatility of
+that variance (Bergomi and Guyon 2012), which the moments of a return do not
+state.  Its premise stands: every input is data the project holds or an
 assumption with a name; the curvature is consistent with the spot the same run
 publishes, because both come from one model; and a real source of option
 quotes, should the project hold one, ranks above it with no change to any

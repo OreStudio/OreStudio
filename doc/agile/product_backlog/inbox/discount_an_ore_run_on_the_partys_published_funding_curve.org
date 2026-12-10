@@ -1,0 +1,52 @@
+:PROPERTIES:
+:ID: 44AD2FA6-6FE4-452B-BE5C-17E4E91F06DD
+:END:
+#+title: Discount an ORE run on the party's published funding curve
+#+description: ORE's discounting id names a curve the run builds from swap quotes; decide whether it reads the party's published funding curve instead, and publish its points under that id.
+#+type: capture
+#+level: cross
+#+filetags: :curves:ore:discounting:multi_curve:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Each party's funding curve is published, with points, under the id that ORE's
+discounting role names, and that id maps onto the curve's one address. For EUR
+on Acme, ORE's today's market names =Yield/EUR/EUR1D= as the discounting curve.
+The zero series at that id holds no points, while the party's =EUR-ESTR=
+funding anchor holds its published points at its own address.
+
+Two designs answer it, and they differ in what the ORE run builds from:
+
+- /The run keeps building from quotes./ The publish or the export writes the
+  anchor's points under the ORE id as well. ORE reads them only where a curve
+  configuration segment names them, so the points travel without changing a
+  valuation.
+- /The run reads the published curve./ The curve configuration of each
+  discounting id becomes a segment over the published points, so the run
+  discounts on the curve the party built and approved. Every valuation then
+  moves with the party's curve and not with the run's own bootstrap.
+
+The choice is a contract decision about what an ORE run prices on, and the
+investigation of the two curve representations leaves it open.
+
+* Why
+
+The story [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]]
+builds and publishes each party's curves. An ORE run still discounts on a curve
+it bootstraps itself from the same quotes, so the published funding curve and the
+curve a valuation uses are two curves that agree only by construction.
+
+The task [[id:52C65B81-A286-4368-8008-8DA833570005][Publish each party's discount curve at its one address]]
+held this line and closed without it.
+
+* References
+
+- [[id:590ED2B4-01D5-42E6-AA7A-72766E4F7408][Investigation: Two representations of an interest rate curve]], section Recommendations.
+
+* See also
+
+- [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]]

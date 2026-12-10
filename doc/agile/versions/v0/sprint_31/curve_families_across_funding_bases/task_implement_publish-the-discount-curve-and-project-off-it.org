@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/discount-curve-at-ore-id
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
-#+updated: 2026-12-09
+#+updated: 2026-12-10
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ A party holds a discount curve that a trade's reference resolves to, published u
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | ABANDONED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing.                               |
 | Waiting on   | Nothing.                               |
-| Next         | Start after the one-path publish task. |
-| Last touched | 2026-12-09                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-10                             |
 
 * Acceptance
 
@@ -97,3 +97,21 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Abandoned on 2026-12-10. Two of the three acceptance lines are delivered by
+other tasks of this story, and the third waits on a contract decision.
+
+- One canonical address that every writer and the validator accept is the
+  result of [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]].
+- A projection solved with the funding curve's discount factors, proved by a
+  test that can fail, is the result of
+  [[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding curve]].
+- Each party's funding curve under the id ORE's discounting role names is not
+  delivered. On a fresh database, Acme's =EUR-ESTR= anchor holds 28 published
+  points, and the zero series at ORE's =Yield/EUR/EUR1D= holds none. An ORE run
+  builds =EUR1D= from swap quotes through its curve configuration, so points
+  written under that id change no valuation unless the configuration reads them.
+  Whether a run discounts on the party's published curve is a contract decision,
+  which the investigation of the two curve representations leaves open. The
+  capture [[id:44AD2FA6-6FE4-452B-BE5C-17E4E91F06DD][Discount an ORE run on the party's published funding curve]]
+  holds the line and the two designs.

@@ -26,6 +26,7 @@
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include "ores.testing/nats_options_helper.hpp"
+#include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -290,7 +291,7 @@ TEST_CASE("a swaption surface waits for its curve and its curve's state, then qu
           "0 point(s)");
 }
 
-TEST_CASE("a curve too short for the longest swap holds back only a rate with a backbone",
+TEST_CASE("a surface whose longest swap outlasts its curve quotes on the curve held flat",
           "[swaption_vol_surface_feed]") {
     using namespace std::chrono;
     using qdomain::market_member_kind;
@@ -308,7 +309,8 @@ TEST_CASE("a curve too short for the longest swap holds back only a rate with a 
         1.0,
         qdomain::arrival_spec{.mode = "periodic", .ticks_per_hour = 12.0});
 
-    // Five years of curve: enough for a 1Y into 2Y swap, short of a 5Y into 2Y one.
+    // Five years of curve: enough for a 1Y into 2Y swap, short of a 5Y into 2Y one, which is
+    // priced on the curve held flat past its end.
     const auto at = system_clock::now();
     const year_month_day spot_date{year{2026}, December, day{10}};
     std::vector<qdomain::curve_point> curve{{.date = spot_date, .discount_factor = 1.0}};
@@ -325,11 +327,19 @@ TEST_CASE("a curve too short for the longest swap holds back only a rate with a 
     CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at, .drivers = drivers}) ==
           "0 point(s)");
     REQUIRE(feed.emitter());
+    const std::vector<double> gaussian(feed.emitter()->clean().begin(),
+                                       feed.emitter()->clean().end());
 
+    // A backbone reads every forward, the 5Yx2Y one held flat past the curve, and moves the smile
+    // it reads; a refused forward would leave the Gaussian surface in place.
     auto with_backbone = followed_curve_rate;
     with_backbone.backbone = 0.5;
     values.publish_volatility_state(state, with_backbone, at + seconds(1));
-    const auto refused =
+    const auto quoted =
         feed.tick({.elapsed_seconds = 1.0, .observed_at = at + seconds(1), .drivers = drivers});
-    CHECK(refused.starts_with("no market: the 5Yx2Y forward"));
+    CHECK(quoted == "0 point(s)");
+    const auto clean = feed.emitter()->clean();
+    REQUIRE(clean.size() == gaussian.size());
+    CHECK(std::ranges::all_of(clean, [](double v) { return std::isfinite(v) && v > 0.0; }));
+    CHECK_FALSE(std::ranges::equal(clean, gaussian));
 }

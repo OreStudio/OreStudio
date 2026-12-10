@@ -2,13 +2,13 @@
 :ID: C026C138-7255-4C2E-B05B-FC0A07656E3E
 :END:
 #+title: Task: Quote a swaption whose swap outlasts its curve
-#+description: The seeded swaption grid reaches 40Y while the generated SOFR curve ends at 30Y, so the surface refuses every point whose swap ends past the curve and publishes nothing.
+#+description: The generated SOFR curve ends at 30Y, so every swap of the seeded grid that ends after it, from 1M into 30Y on, was refused and the surface published nothing.
 #+type: task
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/hold-the-curve-flat-past-its-end
+#+pr: 5634
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -26,11 +26,11 @@ The latent USD swaption surface ticks on its whole seeded grid, each point struc
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -40,9 +40,10 @@ The latent USD swaption surface ticks on its whole seeded grid, each point struc
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The first plan extended the curve to 40Y and 50Y. The knowledge base states a 30Y ceiling for
+interest rate curves and a flat hold past a term structure's end, so the product owner chose the
+flat hold instead. =forward_swap_rate= reads a date past the curve's last point at the zero rate
+of that point; =discount_factor_at= and every FX reader keep their refusal.
 
 * Measurements
 
@@ -56,7 +57,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Forward swap rate cases | 7 passed | =ores.analytics.quant.tests "[forward_swap_rate]"= | branch head |
+| Quant suite | 996 cases passed | =ores.analytics.quant.tests= | branch head |
+| Synthetic api suite | 1292 cases passed | =ores.synthetic.api.tests= | branch head |
+| Bloomberg swaption ids ticked in 40 s | 179 of 180, 44 ticks on 30Y swaps | =nats sub= on the ingress subjects, counted against the seed | branch head |
+| ICE and Tradeweb swaption ticks in 40 s | 349 on 180 shared id strings, 86 on 30Y swaps | the same | branch head |
 
 * Notes
 
@@ -75,12 +80,25 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5634][#5634]] | [quant] Hold the curve flat past its end for a forward swap rate |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The feed test's "0 point(s)" cannot tell a priced tick from an empty one | feeds_swaption_vol_surface_feed_tests.cpp | Accept | The test also checks that the backbone moved every clean value and that each is finite and positive. With the old refusal put back, both checks fail. |
+| 2 | The spot-date refusal has no test | forward_swap_rate_tests.cpp | Accept | A curve of the spot date alone is refused with its reason. |
+| 3 | No test pins the boundary at the last pillar | forward_swap_rate_tests.cpp | Accept | A swap that starts on the last pillar prices at the flat rate. |
+| 4 | Confirm <cmath> for std::pow | forward_swap_rate.cpp | No change | It is included. |
+| 5 | Move the discount lambda into a named helper | forward_swap_rate.cpp | Decline | It has one caller and reads its context and spot from the enclosing function. |
+| 6 | The implementation comment reads awkwardly | forward_swap_rate.cpp | Accept | Reworded. |
+| 7 | State that the last point is the latest | forward_swap_rate.hpp | Accept | The header says so, citing the date order discount_factor_at requires. |
 
 * Result
+
+=forward_swap_rate= holds the curve flat past its last point, and states the rule in its header.
+A flat curve prices a swap that outlasts it as if the curve went on, and a rising curve's last zero
+rate holds rather than its slope; both are tests. With the services restarted on this build and
+Acme provisioned, the USD swaption surface started from the SOFR curve's law and all three
+vendors' ids ticked, 30Y swaps included. The components page states the flat hold and that a
+latent feed now generates the swaption surface.

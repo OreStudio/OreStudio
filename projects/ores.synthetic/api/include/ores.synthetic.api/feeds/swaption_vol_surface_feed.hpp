@@ -99,7 +99,8 @@ scale_noise_profile(const ores::analytics::quant::service::contributor_noise_pro
 /**
  * @brief The forward swap rate of each tenor at each expiry, tenor by tenor, from the curve.
  *
- * Refuses what forward_swap_rate refuses, among them a swap that ends after the curve.
+ * Refuses what forward_swap_rate refuses. A swap that ends after the curve is priced on the curve
+ * held flat past its last point.
  */
 [[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::expected<std::vector<double>, std::string>
 swaption_forwards(std::span<const ores::analytics::quant::domain::curve_point> curve,

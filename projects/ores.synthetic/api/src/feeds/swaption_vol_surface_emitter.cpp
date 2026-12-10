@@ -218,4 +218,18 @@ swaption_vol_surface_emitter::follow(const ores::analytics::quant::domain::volat
     return {};
 }
 
+
+std::optional<messaging::latent_law> latent_law_of(const swaption_vol_surface_emitter& emitter,
+                                                   const std::string& underlying) {
+    if (!emitter.followed())
+        return std::nullopt;
+    std::vector<latent_law_part> parts;
+    parts.reserve(emitter.terms().size());
+    for (std::size_t t = 0; t < emitter.terms().size(); ++t)
+        parts.push_back({.name = emitter.terms()[t].term_id,
+                         .law = &emitter.law(t),
+                         .surface = &emitter.surface(t)});
+    return latent_law_of(*emitter.followed(), parts, underlying);
+}
+
 }

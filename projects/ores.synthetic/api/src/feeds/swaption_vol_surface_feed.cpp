@@ -345,15 +345,19 @@ void swaption_vol_surface_feed::state_sample(std::chrono::system_clock::time_poi
             sample.values.push_back(
                 {.label = points[i].term_id + " " + points[i].expiry_id + " ATM",
                  .value = clean[i]});
+    if (auto law = latent_law_of(*emitter_, input_.config.curve_name)) {
+        sample.law_values = latent_law_values(*law);
+        sample.law = std::move(law);
+    }
+    // A tenor's expiries are options on different forward swaps, so no calendar bound links them:
+    // only a butterfly is a fault of its shape.
     for (std::size_t t = 0; t < grid_.terms.size(); ++t)
         for (const auto& violation :
-             ores::analytics::quant::service::essvi_violations(emitter_->surface(t))) {
-            const bool calendar =
-                violation.kind == ores::analytics::quant::service::essvi_arbitrage_kind::calendar;
-            sample.shape_faults.push_back(
-                {.kind = calendar ? "calendar" : "butterfly",
-                 .where = grid_.terms[t].term_id + " " + violation.expiry_id});
-        }
+             ores::analytics::quant::service::essvi_violations(emitter_->surface(t)))
+            if (violation.kind == ores::analytics::quant::service::essvi_arbitrage_kind::butterfly)
+                sample.shape_faults.push_back(
+                    {.kind = "butterfly",
+                     .where = grid_.terms[t].term_id + " " + violation.expiry_id});
 
     const auto levels = derived_ir_strike_levels.size();
     const auto expiries = grid_.expiries.size();

@@ -32,11 +32,12 @@
 
 namespace ores::synthetic::feed {
 
-/// The kind of a latent object: a spot feed, a curve feed, a latent FX surface
+/// The kind of a latent object: a spot feed, a curve feed, a latent FX or swaption surface
 /// or a derived volatility source.
 inline constexpr std::string_view latent_spot_kind = "fx_spot";
 inline constexpr std::string_view latent_curve_kind = "ir_curve";
 inline constexpr std::string_view latent_surface_kind = "fx_vol_surface";
+inline constexpr std::string_view latent_swaption_surface_kind = "swaption_vol_surface";
 inline constexpr std::string_view latent_derived_fx_kind = "derived_fx_vol";
 inline constexpr std::string_view latent_derived_ir_kind = "derived_ir_vol";
 

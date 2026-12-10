@@ -86,7 +86,9 @@ export function nodePage(
             : feedPageOf({ kind: 'fx_vol_view', id: node.feed_config_id });
     if (node.feed_config_id === '') return undefined;
     if (node.kind === 'latent')
-        return feedPageOf({ kind: 'fx_vol_surface', id: node.feed_config_id });
+        return node.name.includes('.swaption_vol_surface.')
+            ? undefined
+            : feedPageOf({ kind: 'fx_vol_surface', id: node.feed_config_id });
     return feedPageOf({
         kind: node.name.includes('.ir.yield_curve.') ? 'ir_curve' : 'fx_spot',
         id: node.feed_config_id,

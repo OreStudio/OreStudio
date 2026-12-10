@@ -226,7 +226,8 @@ struct latent_law {
 struct latent_object {
     /** @brief The source name of the object, which is its own. */
     std::string name;
-    /** @brief `fx_spot`, `ir_curve`, `fx_vol_surface`, `derived_fx_vol` or `derived_ir_vol`. */
+    /** @brief `fx_spot`, `ir_curve`, `fx_vol_surface`, `swaption_vol_surface`, `derived_fx_vol` or
+     * `derived_ir_vol`. */
     std::string kind;
     /** @brief `running` when the generator runs the object now, and `stopped` otherwise. An object
      * with no sample states the state of its node, which is also `starved` or `failing`. */

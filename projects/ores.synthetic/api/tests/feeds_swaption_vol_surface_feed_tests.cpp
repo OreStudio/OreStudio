@@ -273,6 +273,15 @@ TEST_CASE("a swaption surface waits for its curve and its curve's state, then qu
     REQUIRE(sample.views.size() == 1);
     CHECK(sample.views.front().name == "vendor");
     CHECK(sample.views.front().delivered == per_contributor);
+    // The law states every tenor's expiries, each under its tenor, and reads the followed curve.
+    REQUIRE(sample.law);
+    CHECK(sample.law->underlying == swaption_feed_row().curve_name);
+    REQUIRE(sample.law->expiries.size() == 4);
+    CHECK(sample.law->expiries.front().expiry_id == "2Y 1Y");
+    CHECK(sample.law->expiries.back().expiry_id == "10Y 5Y");
+    CHECK(sample.law_values.size() == 4 * sample.law->expiries.size());
+    CHECK(std::ranges::none_of(sample.shape_faults,
+                               [](const auto& fault) { return fault.kind == "calendar"; }));
 
     for (int i = 0; i < 50 && adapter_ticks.size() < per_contributor; ++i)
         std::this_thread::sleep_for(milliseconds(100));

@@ -26,6 +26,7 @@
 #include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
+#include "ores.synthetic.api/feeds/latent_law.hpp"
 #include "ores.synthetic.api/feeds/latent_surface.hpp"
 #include <cstddef>
 #include <expected>
@@ -227,13 +228,6 @@ private:
  */
 [[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::optional<messaging::latent_law>
 latent_law_of(const fx_vol_surface_emitter& emitter, const std::string& underlying);
-
-/**
- * @brief The law's numbers to keep over time, per expiry: its ATM volatility, skew and curvature,
- * and the gap of the quoted ATM volatility from the law's, each under law_value_prefix.
- */
-[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::vector<latent_value>
-latent_law_values(const messaging::latent_law& law);
 
 }
 

@@ -47,7 +47,8 @@ struct feed_node final {
 [[nodiscard]] inline bool states_latent_samples(std::string_view feed_kind) {
     return feed_kind == ores::synthetic::feed::latent_spot_kind ||
            feed_kind == ores::synthetic::feed::latent_curve_kind ||
-           feed_kind == ores::synthetic::feed::latent_surface_kind;
+           feed_kind == ores::synthetic::feed::latent_surface_kind ||
+           feed_kind == ores::synthetic::feed::latent_swaption_surface_kind;
 }
 
 /**

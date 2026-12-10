@@ -38,6 +38,8 @@ constexpr double curvature_bound = std::numbers::sqrt2;
 
 /// A forward variance never reaches zero, so the ATM total variance keeps rising.
 constexpr double variance_floor_fraction = 1e-6;
+
+/// How far inside the butterfly bound at the longest expiry a published eta stays.
 constexpr double published_butterfly_margin = 0.99;
 
 /// The exact step of an Ornstein-Uhlenbeck process, so a large step keeps the stationary spread.

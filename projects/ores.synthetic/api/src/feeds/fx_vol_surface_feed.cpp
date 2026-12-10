@@ -381,10 +381,15 @@ void fx_vol_surface_feed::follow_underlying() {
     if (!state.published)
         return;
     if (auto followed = emitter_.move_levels(state.volatility); !followed) {
-        ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
-            << "Synthetic surface '" << source_name_ << "' keeps its levels: " << followed.error();
+        if (followed.error() != status_.follow_refusal)
+            ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
+                << "Synthetic surface '" << source_name_
+                << "' keeps its levels: " << followed.error();
+        status_.follow_refusal = std::move(followed.error());
         return;
     }
+    status_.follow_refusal.clear();
+    // The surface logged is the one the last tick published: this tick's step comes after.
     const auto& shortest = emitter_.surface().expiries.front();
     const double forecast =
         ores::analytics::quant::service::forecast_variance(state.volatility, shortest.years);

@@ -353,6 +353,8 @@ private:
         std::string refusal;
         bool published_once = false;
         bool cleared_after_refusal = false;
+        /// Why the levels last stayed put, so each reason is logged once; empty once they move.
+        std::string follow_refusal;
     };
     publication_status status_;
     std::shared_ptr<node_journal> journal_;

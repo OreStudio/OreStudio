@@ -103,6 +103,12 @@ via its "Verifies task" field.
 | L3 | A unity build merged two butterfly_margin constants | latent_surface_generator.cpp | Accepted | The generator's is published_butterfly_margin |
 | L4 | The follow log reads the surface before the tick's step, so it lags one tick | fx_vol_surface_feed.cpp | No change | A diagnostic line; the measured stress is unaffected, and the lag is named on the task |
 | L5 | The live run is three ticks: a surface ticks 12 times an hour | evidence | No change | The rise and settle are measured on a simulated run of 120 days in the quant tests |
+| R1 | Confirm forecast_variance is the average variance to the horizon | latent_surface_start.cpp | No change | It is: L + (v0 - L)(1 - e^-kT)/(kT), so times T is the ATM total variance |
+| R2 | The margin constant reads as if the floor's comment covers it | latent_surface_generator.cpp | Accepted | A comment of its own and a blank line |
+| R3 | A failing level move warns on every tick | fx_vol_surface_feed.cpp | Accepted | Each distinct reason is logged once; cleared when the levels move |
+| R4 | The follow log lags one tick | fx_vol_surface_feed.cpp | Accepted | A comment above the log says so |
+| R5 | A level move moves every expiry in one tick | latent_surface_generator.cpp | No change | The level is the GARCH forecast, which moves little per tick; the surface stays arbitrage-free |
+| R6 | Run the wider gate | tests | Accepted, in part | quant and synthetic api pass; synthetic service 168 of 169, the one failure the captured calendar test outside this diff |
 
 * Result
 

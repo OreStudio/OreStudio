@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/run-a-latent-swaption-surface
-#+pr:
+#+pr: 5630
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -87,7 +87,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5630][#5630]] | [synthetic] Tick a latent swaption surface that follows its curve |
 
 * Review
 

@@ -26,11 +26,11 @@ A swaption tenor's law gives each pillar its level, skew and curvature from the 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -96,9 +96,10 @@ via its "Verifies task" field.
 
 * Review
 
-| # | Comment summary | File | Decision | Notes |
-|---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+- Local review. =start_swaption_tenor= refuses a rate whose backbone is not zero when no
+  forwards are given. Accepted as stated: the refusal names the missing forwards, the swaption
+  feed passes the curve's forward swap rates, and no caller reads a rate law today.
+- Misspell over the changed files: clean.
 
 * Result
 

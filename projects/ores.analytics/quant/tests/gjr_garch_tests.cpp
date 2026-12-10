@@ -385,3 +385,80 @@ TEST_CASE("a moving variance adds kurtosis to a day's return", "[gjr_garch]") {
     REQUIRE(wild.has_value());
     CHECK(std::isinf(unconditional_excess_kurtosis(*wild, 3.0)));
 }
+
+namespace {
+
+/// The volatility of u = (alpha + gamma 1{z < 0}) z^2 and its correlation with z, over samples.
+gjr_garch_variance_motion sampled_motion(const gjr_garch_shape& shape,
+                                         const std::vector<double>& shocks) {
+    double su = 0.0;
+    double suu = 0.0;
+    double szu = 0.0;
+    double sz = 0.0;
+    double szz = 0.0;
+    for (const double z : shocks) {
+        const double u = (shape.alpha + (z < 0.0 ? shape.gamma : 0.0)) * z * z;
+        su += u;
+        suu += u * u;
+        szu += z * u;
+        sz += z;
+        szz += z * z;
+    }
+    const auto n = static_cast<double>(shocks.size());
+    const double var_u = suu / n - (su / n) * (su / n);
+    const double var_z = szz / n - (sz / n) * (sz / n);
+    const double cov = szu / n - (sz / n) * (su / n);
+    return {.volatility_of_variance = std::sqrt(var_u),
+            .correlation = cov / std::sqrt(var_u * var_z)};
+}
+
+double sampled_p_minus(const std::vector<double>& shocks) {
+    double total = 0.0;
+    for (const double z : shocks)
+        if (z < 0.0)
+            total += z * z;
+    return total / static_cast<double>(shocks.size());
+}
+
+}
+
+TEST_CASE("a symmetric GARCH variance moves by root two alpha and does not correlate",
+          "[gjr_garch]") {
+    const auto model = garch_model_of({.alpha = 0.05, .gamma = 0.0, .beta = 0.90}, 1e-4);
+    const auto motion = variance_motion(model, {});
+    CHECK(motion.volatility_of_variance == Catch::Approx(std::sqrt(2.0) * 0.05));
+    CHECK(motion.correlation == Catch::Approx(0.0).margin(1e-12));
+}
+
+TEST_CASE("a GARCH variance's motion matches sampled shocks, normal and skewed", "[gjr_garch]") {
+    std::mt19937_64 engine(7);
+    constexpr std::size_t count = 2'000'000;
+    const gjr_garch_shape shape{.alpha = 0.03, .gamma = 0.10, .beta = 0.85};
+
+    std::normal_distribution<double> normal;
+    std::vector<double> normals(count);
+    for (auto& z : normals)
+        z = normal(engine);
+    const auto normal_model = garch_model_of(shape, 1e-4, 0.5);
+    const auto normal_motion = variance_motion(normal_model, {});
+    const auto normal_sample = sampled_motion(shape, normals);
+    CHECK(normal_motion.volatility_of_variance ==
+          Catch::Approx(normal_sample.volatility_of_variance).epsilon(0.01));
+    CHECK(normal_motion.correlation == Catch::Approx(normal_sample.correlation).margin(0.005));
+    CHECK(normal_motion.correlation < -0.3);
+
+    // A day's shock as the standardised sum of fifty skewed draws, reflected to fall more
+    // often than it rises: skewness -2 / sqrt(50) and excess kurtosis 6 / 50.
+    constexpr double draws = 50.0;
+    std::gamma_distribution<double> sum(draws, 1.0);
+    std::vector<double> skewed(count);
+    for (auto& z : skewed)
+        z = -(sum(engine) - draws) / std::sqrt(draws);
+    const auto skewed_model = garch_model_of(shape, 1e-4, sampled_p_minus(skewed));
+    const auto skewed_motion = variance_motion(
+        skewed_model, {.skewness = -2.0 / std::sqrt(draws), .excess_kurtosis = 6.0 / draws});
+    const auto skewed_sample = sampled_motion(shape, skewed);
+    CHECK(skewed_motion.volatility_of_variance ==
+          Catch::Approx(skewed_sample.volatility_of_variance).epsilon(0.02));
+    CHECK(skewed_motion.correlation == Catch::Approx(skewed_sample.correlation).margin(0.01));
+}

@@ -42,11 +42,27 @@ bool finite_not_negative(double x) noexcept {
 
 /// Why a state cannot start a surface, or nothing when it can.
 std::expected<void, std::string> check_state(const domain::volatility_state& state) {
-    if (!positive_finite_variance(state.variance) ||
-        !positive_finite_variance(state.long_run_variance))
+    if (state.factor_count == 0 || state.factor_count > domain::most_variance_factors)
+        return std::unexpected(std::format("A volatility state carries one to {} variance factors.",
+                                           domain::most_variance_factors));
+    for (const auto& f : state.active()) {
+        if (!finite_not_negative(f.variance) || !finite_not_negative(f.long_run_variance))
+            return std::unexpected(
+                "A variance factor's variances must be finite and not negative.");
+        if (!finite_not_negative(f.reversion))
+            return std::unexpected(
+                "A variance factor's reversion must be finite and not negative.");
+        if (!finite_not_negative(f.volatility_of_variance))
+            return std::unexpected(
+                "A variance factor's volatility of variance must be finite and not negative.");
+        if (!(f.correlation >= -1.0 && f.correlation <= 1.0))
+            return std::unexpected("A variance factor's correlation must lie in [-1, 1].");
+    }
+    if (!positive_finite_variance(state.variance()) ||
+        !positive_finite_variance(state.long_run_variance()))
         return std::unexpected("The volatility state's variances must be positive and finite.");
-    if (!finite_not_negative(state.reversion))
-        return std::unexpected("The volatility state's reversion must be finite and not negative.");
+    if (!(state.backbone >= 0.0 && state.backbone <= 1.0))
+        return std::unexpected("The volatility state's backbone must lie in [0, 1].");
     if (!finite_not_negative(state.level_reversion))
         return std::unexpected(
             "The volatility state's level reversion must be finite and not negative.");
@@ -68,11 +84,14 @@ std::expected<void, std::string> check_expiry(const latent_surface_expiry& expir
 }
 
 double forecast_variance(const domain::volatility_state& state, double years) noexcept {
-    const double kt = state.reversion * years;
-    if (!(kt > 0.0))
-        return state.variance;
-    return state.long_run_variance +
-           (state.variance - state.long_run_variance) * -std::expm1(-kt) / kt;
+    double sum = 0.0;
+    for (const auto& f : state.active()) {
+        const double kt = f.reversion * years;
+        sum += kt > 0.0 ? f.long_run_variance +
+                              (f.variance - f.long_run_variance) * -std::expm1(-kt) / kt :
+                          f.variance;
+    }
+    return sum;
 }
 
 std::expected<ssvi_parameters, std::string>

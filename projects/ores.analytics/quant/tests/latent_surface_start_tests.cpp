@@ -36,11 +36,11 @@ using service::start_from_law;
 namespace {
 
 /// A stressed spot: a variance of 16% a year now, reverting to 9% over about four months.
-const domain::volatility_state stressed{.variance = 0.0256,
-                                        .long_run_variance = 0.0081,
-                                        .reversion = 3.0,
-                                        .skewness = -0.3,
-                                        .excess_kurtosis = 4.0};
+const domain::volatility_state stressed{
+    .factors = {{{.variance = 0.0256, .long_run_variance = 0.0081, .reversion = 3.0}}},
+    .factor_count = 1,
+    .skewness = -0.3,
+    .excess_kurtosis = 4.0};
 
 const std::vector<latent_surface_expiry> ladder{{.expiry_id = "1M", .years = 1.0 / 12.0},
                                                 {.expiry_id = "3M", .years = 0.25},
@@ -64,16 +64,24 @@ service::latent_surface_dynamics still_dynamics(std::size_t segments) {
 
 TEST_CASE("a variance forecast runs from the state now to its long-run level",
           "[latent_surface_start]") {
-    CHECK(forecast_variance(stressed, 1e-9) == Catch::Approx(stressed.variance));
+    CHECK(forecast_variance(stressed, 1e-9) == Catch::Approx(stressed.variance()));
     CHECK(forecast_variance(stressed, 1e4) ==
-          Catch::Approx(stressed.long_run_variance).epsilon(1e-3));
+          Catch::Approx(stressed.long_run_variance()).epsilon(1e-3));
     // L + (v0 - L)(1 - e^(-kT)) / (kT) at T = 1, kT = 3.
     const double one_year = 0.0081 + (0.0256 - 0.0081) * (1.0 - std::exp(-3.0)) / 3.0;
     CHECK(forecast_variance(stressed, 1.0) == Catch::Approx(one_year));
 
+    // Two factors forecast the sum of their forecasts: a slow one reverting at one a year from
+    // 0.004 to 0.002 adds its own term.
+    auto two = stressed;
+    two.factors[1] = {.variance = 0.004, .long_run_variance = 0.002, .reversion = 1.0};
+    two.factor_count = 2;
+    const double slow = 0.002 + 0.002 * (1.0 - std::exp(-1.0));
+    CHECK(forecast_variance(two, 1.0) == Catch::Approx(one_year + slow));
+
     auto still = stressed;
-    still.reversion = 0.0;
-    CHECK(forecast_variance(still, 5.0) == still.variance);
+    still.factors[0].reversion = 0.0;
+    CHECK(forecast_variance(still, 5.0) == still.variance());
 }
 
 TEST_CASE("each expiry starts at the variance its underlying's state forecasts to it",
@@ -145,9 +153,8 @@ TEST_CASE("the generator starts at the law's surface", "[latent_surface_start]")
 
 TEST_CASE("the most skewed and fattest-tailed law starts without butterfly arbitrage",
           "[latent_surface_start]") {
-    const domain::volatility_state wild{.variance = 1.0,
-                                        .long_run_variance = 1.0,
-                                        .reversion = 0.0,
+    const domain::volatility_state wild{.factors = {{{.variance = 1.0, .long_run_variance = 1.0}}},
+                                        .factor_count = 1,
                                         .skewness = -3.0,
                                         .excess_kurtosis = 40.0};
     const std::vector<latent_surface_expiry> short_ladder{{.expiry_id = "1D", .years = 1.0 / 252.0},
@@ -168,7 +175,10 @@ TEST_CASE("a swaption pillar starts at its short rate's volatility carried by th
     constexpr double sigma = 0.01;
     constexpr double a = 0.05;
     const domain::volatility_state hull_white{
-        .variance = sigma * sigma, .long_run_variance = sigma * sigma, .level_reversion = a};
+        .factors = {{{.variance = sigma * sigma, .long_run_variance = sigma * sigma}}},
+        .factor_count = 1,
+        .backbone = 0.0,
+        .level_reversion = a};
     for (const auto [expiry, term] :
          {std::pair{1.0, 10.0}, std::pair{5.0, 5.0}, std::pair{0.25, 2.0}}) {
         const auto vol = service::swaption_atm_normal_volatility(
@@ -183,8 +193,8 @@ TEST_CASE("a swaption pillar starts at its short rate's volatility carried by th
     // A short rate stressed above its long-run variance quotes higher at a short expiry than a
     // long one, as its forecast falls back.
     auto stressed = hull_white;
-    stressed.variance = 4e-4;
-    stressed.reversion = 2.0;
+    stressed.factors[0].variance = 4e-4;
+    stressed.factors[0].reversion = 2.0;
     const auto short_expiry = service::swaption_atm_normal_volatility(
         stressed, {.expiry_years = 0.25, .term_years = 5.0});
     const auto long_expiry = service::swaption_atm_normal_volatility(
@@ -197,7 +207,10 @@ TEST_CASE("a swaption pillar starts at its short rate's volatility carried by th
 TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smile",
           "[latent_surface_start]") {
     const domain::volatility_state hull_white{
-        .variance = 1e-4, .long_run_variance = 1e-4, .level_reversion = 0.05};
+        .factors = {{{.variance = 1e-4, .long_run_variance = 1e-4}}},
+        .factor_count = 1,
+        .backbone = 0.0,
+        .level_reversion = 0.05};
     const auto start = service::start_swaption_tenor(hull_white, ladder, 10.0);
     REQUIRE(start);
     REQUIRE(start->expiries.size() == ladder.size());
@@ -220,8 +233,21 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
         REQUIRE_FALSE(refused);
         return refused.error();
     };
-    CHECK(refusal({}, ladder, 10.0) ==
+    CHECK(refusal({}, ladder, 10.0) == "A volatility state carries one to 2 variance factors.");
+    auto empty = hull_white;
+    empty.factors[0].variance = 0.0;
+    CHECK(refusal(empty, ladder, 10.0) ==
           "The volatility state's variances must be positive and finite.");
+    auto perfect = hull_white;
+    perfect.factors[0].correlation = 1.5;
+    CHECK(refusal(perfect, ladder, 10.0) == "A variance factor's correlation must lie in [-1, 1].");
+    auto jittery = hull_white;
+    jittery.factors[0].volatility_of_variance = -0.1;
+    CHECK(refusal(jittery, ladder, 10.0) ==
+          "A variance factor's volatility of variance must be finite and not negative.");
+    auto steep = hull_white;
+    steep.backbone = 2.0;
+    CHECK(refusal(steep, ladder, 10.0) == "The volatility state's backbone must lie in [0, 1].");
     auto receding = hull_white;
     receding.level_reversion = -0.1;
     CHECK(refusal(receding, ladder, 10.0) ==
@@ -240,11 +266,11 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
 
 TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent_surface_start]") {
     auto empty = stressed;
-    empty.variance = 0.0;
+    empty.factors[0].variance = 0.0;
     CHECK_FALSE(start_from_law(empty, ladder).has_value());
 
     auto backwards = stressed;
-    backwards.reversion = -1.0;
+    backwards.factors[0].reversion = -1.0;
     CHECK_FALSE(start_from_law(backwards, ladder).has_value());
 
     CHECK_FALSE(start_from_law(stressed, std::vector<latent_surface_expiry>{}).has_value());
@@ -270,7 +296,7 @@ TEST_CASE("a surface over a stressed spot quotes the stress and settles as the s
     const auto stressed_now = spot->physical_volatility();
     REQUIRE(stressed_now);
     auto calm = *stressed_now;
-    calm.variance = calm.long_run_variance;
+    calm.factors[0].variance = calm.factors[0].long_run_variance;
 
     const auto start = start_from_law(calm, ladder);
     REQUIRE(start);

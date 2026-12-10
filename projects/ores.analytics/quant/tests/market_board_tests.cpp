@@ -217,11 +217,23 @@ TEST_CASE("an index rate publishes its rate and reads it back", "[market_board]"
     CHECK_THROWS_AS(board.publish_spot(id, 0.04, at), std::invalid_argument);
 }
 
-TEST_CASE("a volatility state publishes its three values and reads them back", "[market_board]") {
+TEST_CASE("a volatility state publishes its factors and reads them back", "[market_board]") {
     market_board board;
     const auto id = board.member_of(market_member_kind::volatility_state, "synthetic.spot.eurusd");
     const auto at = board_clock::time_point(std::chrono::seconds(1'000));
-    const volatility_state state{.variance = 0.04, .long_run_variance = 0.01, .reversion = 2.0};
+    const volatility_state state{.factors = {{{.variance = 0.03,
+                                               .long_run_variance = 0.008,
+                                               .reversion = 12.0,
+                                               .volatility_of_variance = 1.1,
+                                               .correlation = -0.4},
+                                              {.variance = 0.01,
+                                               .long_run_variance = 0.002,
+                                               .reversion = 1.0,
+                                               .volatility_of_variance = 0.6,
+                                               .correlation = -0.2}}},
+                                 .factor_count = 2,
+                                 .skewness = -0.1,
+                                 .excess_kurtosis = 0.5};
 
     CHECK_FALSE(board.view(id).published);
     board.publish_volatility_state(id, state, at);

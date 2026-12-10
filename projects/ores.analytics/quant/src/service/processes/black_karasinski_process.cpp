@@ -128,9 +128,15 @@ double black_karasinski_process::current() const {
 
 std::optional<domain::volatility_state> black_karasinski_process::physical_volatility() const {
     const double s2 = sigma_ * sigma_;
-    return domain::volatility_state{.variance = s2 * std::exp(2.0 * log_rate_),
-                                    .long_run_variance = s2 * std::exp(2.0 * theta_),
-                                    .reversion = kappa_,
+    // The variance is the square of a lognormal rate's, so its log moves by twice the log of
+    // the rate, on the rate's own shock.
+    return domain::volatility_state{.factors = {{{.variance = s2 * std::exp(2.0 * log_rate_),
+                                                  .long_run_variance = s2 * std::exp(2.0 * theta_),
+                                                  .reversion = kappa_,
+                                                  .volatility_of_variance = 2.0 * sigma_,
+                                                  .correlation = 1.0}}},
+                                    .factor_count = 1,
+                                    .backbone = 1.0,
                                     // Kappa reverts the log of the rate; a Gaussian projection
                                     // reads it as the rate's own, an approximation.
                                     .level_reversion = kappa_};

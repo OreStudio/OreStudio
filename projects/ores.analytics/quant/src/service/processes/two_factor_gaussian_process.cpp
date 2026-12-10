@@ -131,7 +131,10 @@ std::optional<domain::volatility_state> two_factor_gaussian_process::physical_vo
     const double level_reversion =
         vx + vy > 0.0 ? (vx * kappa_x_ + vy * kappa_y_) / (vx + vy) : 0.0;
     return domain::volatility_state{
-        .variance = variance, .long_run_variance = variance, .level_reversion = level_reversion};
+        .factors = {{{.variance = variance, .long_run_variance = variance}}},
+        .factor_count = 1,
+        .backbone = 0.0,
+        .level_reversion = level_reversion};
 }
 
 double two_factor_gaussian_process::discount_factor(std::size_t ticks_ahead) const {

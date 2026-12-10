@@ -142,6 +142,25 @@ double unconditional_excess_kurtosis(const gjr_garch_model& model, double shock_
     return shock_kurtosis * (1.0 - persistence * persistence) / (1.0 - m) - 3.0;
 }
 
+gjr_garch_variance_motion variance_motion(const gjr_garch_model& model,
+                                          const return_shape& shock_shape) noexcept {
+    const auto& [alpha, gamma, beta] = model.shape();
+    const double skew = shock_shape.skewness;
+    const double root = std::sqrt(2.0 / std::numbers::pi);
+    const double fourth = 3.0 + shock_shape.excess_kurtosis;
+    const double negative_third = skew / 2.0 - root;
+    const double negative_fourth = 1.5 - 2.0 * skew * root + shock_shape.excess_kurtosis / 2.0;
+    const double mean = alpha + gamma * model.p_minus();
+    const double variance = alpha * alpha * fourth +
+                            (2.0 * alpha * gamma + gamma * gamma) * negative_fourth - mean * mean;
+    if (!(variance > 0.0))
+        return {};
+    const double volatility = std::sqrt(variance);
+    const double covariance = alpha * skew + gamma * negative_third;
+    return {.volatility_of_variance = volatility,
+            .correlation = std::clamp(covariance / volatility, -1.0, 1.0)};
+}
+
 double negative_second_moment(const mixture& m) {
     const auto [mean, variance] = moments_of(m);
     if (!(variance > 0.0))

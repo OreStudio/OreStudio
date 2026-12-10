@@ -340,8 +340,13 @@ TEST_CASE("the volatility state of a CIR rate scales with the shifted rate",
 
     const auto state = p.physical_volatility();
     REQUIRE(state.has_value());
-    CHECK(state->variance == Catch::Approx(0.05 * 0.05 * 0.02));
-    CHECK(state->long_run_variance == Catch::Approx(0.05 * 0.05 * 0.04));
-    CHECK(state->reversion == Catch::Approx(0.3));
+    REQUIRE(state->factor_count == 1);
+    CHECK(state->variance() == Catch::Approx(0.05 * 0.05 * 0.02));
+    CHECK(state->long_run_variance() == Catch::Approx(0.05 * 0.05 * 0.04));
+    CHECK(state->factors[0].reversion == Catch::Approx(0.3));
+    // The variance is linear in the rate: its log moves by sigma over the root of the rate.
+    CHECK(state->factors[0].volatility_of_variance == Catch::Approx(0.05 / std::sqrt(0.02)));
+    CHECK(state->factors[0].correlation == 1.0);
+    CHECK(state->backbone == 0.5);
     CHECK(state->level_reversion == Catch::Approx(0.3));
 }

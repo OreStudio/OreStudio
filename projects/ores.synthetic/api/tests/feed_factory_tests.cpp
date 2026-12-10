@@ -786,7 +786,8 @@ TEST_CASE("a curve publishes the volatility state of its process under its own n
     const auto view = market.values().view(*member);
     REQUIRE(view.published);
     // The fixture's Vasicek sigma is 0.01, a constant variance.
-    CHECK(view.volatility.variance == Catch::Approx(1e-4));
-    CHECK(view.volatility.long_run_variance == Catch::Approx(1e-4));
-    CHECK(view.volatility.reversion == 0.0);
+    REQUIRE(view.volatility.factor_count == 1);
+    CHECK(view.volatility.variance() == Catch::Approx(1e-4));
+    CHECK(view.volatility.long_run_variance() == Catch::Approx(1e-4));
+    CHECK(view.volatility.factors[0].reversion == 0.0);
 }

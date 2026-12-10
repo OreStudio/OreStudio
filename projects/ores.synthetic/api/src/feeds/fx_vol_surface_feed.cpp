@@ -395,7 +395,7 @@ void fx_vol_surface_feed::follow_underlying() {
         ores::analytics::quant::service::forecast_variance(state.volatility, shortest.years);
     ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
         << "SYNTHETIC SURFACE FOLLOW: '" << source_name_ << "' spot variance "
-        << state.volatility.variance << " forecast " << shortest.expiry_id << " "
+        << state.volatility.variance() << " forecast " << shortest.expiry_id << " "
         << std::sqrt(forecast) << " atm " << shortest.expiry_id << " "
         << std::sqrt(shortest.atm_total_variance / shortest.years);
 }

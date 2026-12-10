@@ -158,6 +158,32 @@ ORES_ANALYTICS_QUANT_EXPORT return_shape shape_of(const mixture& m);
 ORES_ANALYTICS_QUANT_EXPORT double unconditional_excess_kurtosis(const gjr_garch_model& model,
                                                                  double shock_kurtosis) noexcept;
 
+/// How a GJR-GARCH variance moves in its diffusion limit, per day.
+struct gjr_garch_variance_motion final {
+    /// The standard deviation of the relative change of the variance over a day.
+    double volatility_of_variance = 0.0;
+    /// The correlation of the day's shock with the change of the variance.
+    double correlation = 0.0;
+};
+
+/**
+ * @brief The volatility of a GJR-GARCH variance and its correlation with the shock, per day.
+ *
+ * The variance moves by h (u - E[u]) for u = (alpha + gamma 1{z < 0}) z^2, so its relative
+ * change has the standard deviation of u, and the shock z correlates with it by
+ * (alpha E[z^3] + gamma E[z^3 1{z < 0}]) / sd(u), which is the diffusion limit of Nelson (1990,
+ * Journal of Econometrics 45) with the asymmetry of Glosten, Jagannathan and Runkle (1993). A
+ * normal shock and no asymmetry give sqrt(2) alpha and zero; an asymmetry makes the
+ * correlation negative. The moments of a shock below zero are those of the shock's first
+ * Edgeworth terms, E[z^3 1{z < 0}] = skew / 2 - sqrt(2 / pi) and E[z^4 1{z < 0}] = 3 / 2 -
+ * 2 skew sqrt(2 / pi) + excess kurtosis / 2, which are exact for a normal shock and match
+ * daily_negative_second_moment's reading of a day's shock.
+ *
+ * @param shock_shape The skewness and excess kurtosis of a day's standardised shock.
+ */
+ORES_ANALYTICS_QUANT_EXPORT gjr_garch_variance_motion
+variance_motion(const gjr_garch_model& model, const return_shape& shock_shape) noexcept;
+
 /**
  * @brief E[z^2 1{z < 0}] of the mixture standardised to mean zero and variance one.
  *

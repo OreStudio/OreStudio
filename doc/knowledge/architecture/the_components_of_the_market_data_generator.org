@@ -563,9 +563,9 @@ The latent surface pattern is implemented for FX alone, and in part. An FX surfa
 GJR-GARCH spot starts with its term structure from the spot's variance forecast, and its levels
 move on every tick to what the spot's state forecasts. The rest of the pattern above is the
 target, not yet built: the spot's variance is one GJR-GARCH component and the system's
-calibrations hold its asymmetry at zero; the board states a day's skewness and excess kurtosis
-in place of the factors' volatility of variance and correlation; the start reads its skew and
-curvature from those two moments by a Gram-Charlier smile and holds them as one SSVI $\rho$ and
+calibrations hold its asymmetry at zero, so its one factor states a correlation of zero; the
+start reads its skew and curvature from the independent part's two moments by a Gram-Charlier
+smile, ignoring the factors' volatility of variance and correlation, and holds them as one SSVI $\rho$ and
 $\eta$ for every expiry, which revert to the start's values rather than follow the state; and
 the feed states the correlation of spot with the forward variances. A surface over a
 constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to

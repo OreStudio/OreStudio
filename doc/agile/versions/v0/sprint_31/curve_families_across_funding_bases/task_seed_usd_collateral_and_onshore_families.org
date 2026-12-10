@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch: feature/xccy-basis-quotes
+#+branch: feature/seed-usd-collateral-families
 #+pr: 5614
 #+blocked_on:
 #+blocked_since:
@@ -27,11 +27,11 @@ are seeded and built from the instruments the engine now prices.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -75,14 +75,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| USD families published on Acme | 8 currencies, 4 parties each, 6 points each | =compass sql= over the output series of configs with basis =USD= | 432b03e5ad |
+| marketdata service suite | 576 test cases pass | =ores.marketdata.service.tests "~[feed_ingest_loop]"= | e336be6cdc |
 
 * Notes
 
-The blueprint editor screen does not show =foreign_anchor_config_id= or
-=index_curve_config_id= after the first unit. A USD or onshore anchor is
-written by the seed and by the party copy; the editor gains the two links with
-the seed unit, where an operator first meets such an anchor.
+The blueprint editor shows =foreign_anchor_config_id= and
+=index_curve_config_id= on a =FUNDING= blueprint of the =USD= or
+=ONSHORE-<JUR>= basis.
 
 Split from
 [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Price FX forwards and cross-currency basis swaps in the bootstrap engine]]
@@ -142,3 +142,25 @@ via its "Verifies task" field.
 | 14 | PR #5614: two service tests fail with the fleet up | simulator_adapter_tests.cpp, feed_config_handler_tests.cpp | No change | Pre-existing and outside this change; the class is the calendar capture filed with PR #5608. |
 
 * Result
+
+The USD-collateral families are seeded and built live. The third unit seeds
+one family for each currency that holds a funding =OIS= anchor in the system
+tenant: EUR, GBP, JPY, CHF, AUD, CAD, NZD and SEK. Each family places its
+anchor against =USD-SOFR-FOMC= by six cross-currency basis pillars from twelve
+months to ten years, and names its own =OIS= anchor as the index curve. On a
+fresh database, Acme provisioning publishes all eight families on all four
+parties, six points each.
+
+Two defects stood in the way and are fixed. The single-curve path solved a
+config on its own and read neither the foreign anchor nor the index curve, so
+each family failed there with no domestic projection; =prepare()= now runs the
+batch with one config. The currency pairs seed held no USD/SEK, USD/NOK or
+USD/DKK pair, because its coverage pass skips a currency that a EUR cross
+already names; the three pairs join the curated list.
+
+NOK has no family: the system tenant holds no NOK funding anchor. No
+=ONSHORE-<JUR>= family is seeded: no feed quotes onshore forward points, which
+waits on the capture
+[[id:E059AD2B-B567-45CD-BD08-033EE317E1EA][Quote FX forward points from the spot and the curves]].
+The acceptance line on onshore families is met in its conditional form, as the
+seed holds no jurisdiction that quotes them.

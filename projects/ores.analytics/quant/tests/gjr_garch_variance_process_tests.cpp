@@ -505,3 +505,23 @@ TEST_CASE("the volatility state is the day's variance and its law, over the trad
     CHECK(state->long_run_variance == Catch::Approx(1e-4 * 252.0));
     CHECK(state->reversion == Catch::Approx(-std::log(0.8) * 252.0));
 }
+
+TEST_CASE("the volatility state carries the shape of the inner law's day", "[gjr_garch_variance]") {
+    const auto model = decorated_model_of({.alpha = 0.1, .gamma = 0.2, .beta = 0.6}, 1e-4);
+    const daily_variance_frame frame{
+        .ticks_per_day = 4.0,
+        .inner_daily_variance = 1e-4,
+        .inner_daily_drift = 0.0,
+        .measure = return_measure::log_return,
+        .inner_daily_shape = {.skewness = -0.2, .excess_kurtosis = 1.5}};
+    gjr_garch_variance_process p(
+        std::make_unique<scripted_process>(std::vector<double>{0.001}), model, frame, 1e-4);
+
+    const auto state = p.physical_volatility();
+    REQUIRE(state.has_value());
+    CHECK(state->skewness == -0.2);
+    // The day's shock has a kurtosis of 4.5 and the moving variance adds to it, past the four
+    // a Gram-Charlier smile takes.
+    CHECK(math::unconditional_excess_kurtosis(model, 4.5) > 4.0);
+    CHECK(state->excess_kurtosis == 4.0);
+}

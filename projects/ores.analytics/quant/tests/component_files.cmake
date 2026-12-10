@@ -58,6 +58,7 @@ set(files
     "latent_market_tests.cpp"
     "latent_surface_block_tests.cpp"
     "latent_surface_generator_tests.cpp"
+    "latent_surface_start_tests.cpp"
     "levenberg_marquardt_tests.cpp"
     "libor_market_model_process_tests.cpp"
     "main.cpp"

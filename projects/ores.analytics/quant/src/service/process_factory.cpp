@@ -102,7 +102,9 @@ process_factory::make_gjr_garch_process(const std::string& process_type,
     const daily_variance_frame frame{.ticks_per_day = ticks_per_day,
                                      .inner_daily_variance = moments.variance * ticks_per_day,
                                      .inner_daily_drift = moments.mean * ticks_per_day,
-                                     .measure = measure};
+                                     .measure = measure,
+                                     .inner_daily_shape =
+                                         math::over_days(math::shape_of(per_tick), ticks_per_day)};
     const auto model =
         math::gjr_garch_model::make(shape,
                                     frame.inner_daily_variance,

@@ -115,6 +115,33 @@ mixture_moments moments_of(const mixture& m) {
     return {.mean = mean, .variance = variance};
 }
 
+return_shape shape_of(const mixture& m) {
+    const auto [mean, variance] = moments_of(m);
+    if (!(variance > 0.0))
+        return {.skewness = 0.0, .excess_kurtosis = 0.0};
+    double third = 0.0;
+    double fourth = 0.0;
+    for (std::size_t k = 0; k < m.means.size(); ++k) {
+        const double d = m.means[k] - mean;
+        const double s2 = m.stdevs[k] * m.stdevs[k];
+        third += m.weights[k] * (d * d * d + 3.0 * d * s2);
+        fourth += m.weights[k] * (d * d * d * d + 6.0 * d * d * s2 + 3.0 * s2 * s2);
+    }
+    return {.skewness = third / std::pow(variance, 1.5),
+            .excess_kurtosis = fourth / (variance * variance) - 3.0};
+}
+
+double unconditional_excess_kurtosis(const gjr_garch_model& model, double shock_kurtosis) noexcept {
+    const auto& [alpha, gamma, beta] = model.shape();
+    const double p = model.p_minus();
+    const double persistence = model.persistence();
+    const double m = beta * beta + 2.0 * beta * (alpha + p * gamma) +
+                     shock_kurtosis * (alpha * alpha + p * (2.0 * alpha * gamma + gamma * gamma));
+    if (!(m < 1.0))
+        return std::numeric_limits<double>::infinity();
+    return shock_kurtosis * (1.0 - persistence * persistence) / (1.0 - m) - 3.0;
+}
+
 double negative_second_moment(const mixture& m) {
     const auto [mean, variance] = moments_of(m);
     if (!(variance > 0.0))

@@ -47,6 +47,8 @@ export interface IrCurveGenerationConfigWrite {
     rate_source: string;
     derived_spread_basis_points: number;
     derived_spread_source: string;
+    xccy_basis_basis_points: number;
+    xccy_basis_source: string;
     description: string;
     fixed_leg_payment_frequency_code: string;
     source_name: string;

@@ -713,6 +713,8 @@ begin
                 a.rate_source,
                 a.derived_spread_basis_points,
                 a.derived_spread_source,
+                a.xccy_basis_basis_points,
+                a.xccy_basis_source,
                 a.provider_code
             from ores_dq_ir_curve_generation_configs_artefact_tbl a
             where a.dataset_id = p_dataset_id
@@ -742,6 +744,7 @@ begin
                 fixed_leg_payment_frequency_code, source_name,
                 price_source, rate_source,
                 derived_spread_basis_points, derived_spread_source,
+                xccy_basis_basis_points, xccy_basis_source,
                 asset_class_code,
                 modified_by, performed_by, change_reason_code, change_commentary
             )
@@ -780,6 +783,8 @@ begin
                 r.rate_source,
                 r.derived_spread_basis_points,
                 r.derived_spread_source,
+                r.xccy_basis_basis_points,
+                r.xccy_basis_source,
                 'interest_rates',
                 coalesce(ores_iam_current_service_fn(), current_user), current_user,
                 'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name

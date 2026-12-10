@@ -144,9 +144,10 @@ void ir_curve_generation_config_commands::register_commands(cli::Menu& root_menu
         },
         "add <config_id> <currency_code> <index_family> <tenor> <role> <process_type> "
         "<ticks_per_hour> <enabled> <auto_start> <price_source> <rate_source> "
-        "<derived_spread_basis_points> <derived_spread_source> <description> "
-        "<fixed_leg_payment_frequency_code> <source_name> <folder_id> <asset_class_code> "
-        "<arrival_mode> <branching_ratio> <decay> <sensitivity> <reason> <commentary>");
+        "<derived_spread_basis_points> <derived_spread_source> <xccy_basis_basis_points> "
+        "<xccy_basis_source> <description> <fixed_leg_payment_frequency_code> <source_name> "
+        "<folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay> <sensitivity> "
+        "<reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -155,10 +156,10 @@ void ir_curve_generation_config_commands::register_commands(cli::Menu& root_menu
         },
         "set <id> <config_id> <currency_code> <index_family> <tenor> <role> <process_type> "
         "<ticks_per_hour> <enabled> <auto_start> <price_source> <rate_source> "
-        "<derived_spread_basis_points> <derived_spread_source> <description> "
-        "<fixed_leg_payment_frequency_code> <source_name> <folder_id> <asset_class_code> "
-        "<arrival_mode> <branching_ratio> <decay> <sensitivity> <reason> <commentary> [--version "
-        "<n>]");
+        "<derived_spread_basis_points> <derived_spread_source> <xccy_basis_basis_points> "
+        "<xccy_basis_source> <description> <fixed_leg_payment_frequency_code> <source_name> "
+        "<folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay> <sensitivity> "
+        "<reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -167,9 +168,10 @@ void ir_curve_generation_config_commands::register_commands(cli::Menu& root_menu
         },
         "put-many --count <n> <id> <config_id> <currency_code> <index_family> <tenor> <role> "
         "<process_type> <ticks_per_hour> <enabled> <auto_start> <price_source> <rate_source> "
-        "<derived_spread_basis_points> <derived_spread_source> <description> "
-        "<fixed_leg_payment_frequency_code> <source_name> <folder_id> <asset_class_code> "
-        "<arrival_mode> <branching_ratio> <decay> <sensitivity> <reason> <commentary>");
+        "<derived_spread_basis_points> <derived_spread_source> <xccy_basis_basis_points> "
+        "<xccy_basis_source> <description> <fixed_leg_payment_frequency_code> <source_name> "
+        "<folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay> <sensitivity> "
+        "<reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -370,8 +372,8 @@ void ir_curve_generation_config_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 22 + 2) {
-            fail(out) << "Expected " << (22 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 24 + 2) {
+            fail(out) << "Expected " << (24 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -404,6 +406,11 @@ void ir_curve_generation_config_commands::process_add(std::ostream& out,
         ir_curve_generation_config_read_token(req.change.write.derived_spread_source,
                                               parsed->positionals[next++],
                                               "derived_spread_source");
+        ir_curve_generation_config_read_token(req.change.write.xccy_basis_basis_points,
+                                              parsed->positionals[next++],
+                                              "xccy_basis_basis_points");
+        ir_curve_generation_config_read_token(
+            req.change.write.xccy_basis_source, parsed->positionals[next++], "xccy_basis_source");
         ir_curve_generation_config_read_token(
             req.change.write.description, parsed->positionals[next++], "description");
         ir_curve_generation_config_read_token(req.change.write.fixed_leg_payment_frequency_code,
@@ -467,8 +474,8 @@ void ir_curve_generation_config_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 23 + 2) {
-            fail(out) << "Expected " << (23 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 25 + 2) {
+            fail(out) << "Expected " << (25 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -502,6 +509,11 @@ void ir_curve_generation_config_commands::process_set(std::ostream& out,
         ir_curve_generation_config_read_token(req.change.write.derived_spread_source,
                                               parsed->positionals[next++],
                                               "derived_spread_source");
+        ir_curve_generation_config_read_token(req.change.write.xccy_basis_basis_points,
+                                              parsed->positionals[next++],
+                                              "xccy_basis_basis_points");
+        ir_curve_generation_config_read_token(
+            req.change.write.xccy_basis_source, parsed->positionals[next++], "xccy_basis_source");
         ir_curve_generation_config_read_token(
             req.change.write.description, parsed->positionals[next++], "description");
         ir_curve_generation_config_read_token(req.change.write.fixed_leg_payment_frequency_code,
@@ -577,8 +589,8 @@ void ir_curve_generation_config_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 23 + 2) {
-            fail(out) << "Expected " << (change_count * 23 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 25 + 2) {
+            fail(out) << "Expected " << (change_count * 25 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -614,6 +626,11 @@ void ir_curve_generation_config_commands::process_put_many(std::ostream& out,
             ir_curve_generation_config_read_token(change.write.derived_spread_source,
                                                   parsed->positionals[next++],
                                                   "derived_spread_source");
+            ir_curve_generation_config_read_token(change.write.xccy_basis_basis_points,
+                                                  parsed->positionals[next++],
+                                                  "xccy_basis_basis_points");
+            ir_curve_generation_config_read_token(
+                change.write.xccy_basis_source, parsed->positionals[next++], "xccy_basis_source");
             ir_curve_generation_config_read_token(
                 change.write.description, parsed->positionals[next++], "description");
             ir_curve_generation_config_read_token(change.write.fixed_leg_payment_frequency_code,

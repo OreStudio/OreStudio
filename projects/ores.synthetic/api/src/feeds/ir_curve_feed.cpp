@@ -121,7 +121,8 @@ ir_curve_feed::ir_curve_feed(
     // with no id fails the build: a pillar the adapter cannot name has nowhere to publish.
     for (const auto& e : entries_) {
         const auto found = std::ranges::find_if(adapter_targets, [&e](const auto& t) {
-            return t.start_tenor_code == e.start_tenor_code && t.end_tenor_code == e.point_id;
+            return t.start_tenor_code == e.start_tenor_code && t.end_tenor_code == e.point_id &&
+                   t.instrument_code == e.instrument_code;
         });
         if (found == adapter_targets.end()) {
             if (!adapter_targets.empty())
@@ -143,7 +144,8 @@ ir_curve_feed::ir_curve_feed(
                                                          e.start_tenor_code,
                                                          e.point_id,
                                                          e.start_date,
-                                                         e.end_date};
+                                                         e.end_date,
+                                                         e.instrument_code};
         const auto made = ores::marketdata::core::pillar_quote_datum(quote);
         if (!made)
             throw std::invalid_argument("ir_curve_feed: the pillar " + e.start_tenor_code + " to " +
@@ -418,6 +420,9 @@ std::shared_ptr<ir_curve_feed> make_ir_curve_feed(
     std::vector<ir_pillar_quote_target> adapter_targets,
     std::optional<ir_curve_start> start) {
     auto resolved = resolve(entries, refctx, cfg.fixed_leg_payment_frequency_code);
+    for (auto& e : resolved)
+        if (e.curve_role == "XCCY_BASIS")
+            e.xccy_basis = cfg.xccy_basis_basis_points / 10000.0;
 
     // A curve that took a fixing starts its short rate there: the initial_rate value row is
     // replaced for this run, and the config keeps the rate it states.

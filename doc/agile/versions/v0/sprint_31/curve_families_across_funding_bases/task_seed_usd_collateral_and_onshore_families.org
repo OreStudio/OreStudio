@@ -92,6 +92,14 @@ that reads another currency's family: the insert trigger requires a projection's
 anchor to be of its own currency and basis. The engine reads the foreign curve
 and the spot through =cross_currency_curves=, which the batch does not fill yet.
 
+The second unit quotes the cross-currency basis and not the FX forward points.
+An IR curve feed prices a basis swap from its own process and the currency's
+basis against USD, which its config now holds. A forward also needs the pair's
+spot, which another feed publishes, so no one feed holds every input. The
+forward points are the capture
+[[id:E059AD2B-B567-45CD-BD08-033EE317E1EA][Quote FX forward points from the spot and the curves]].
+Until a feed quotes them, a USD family starts at its twelve-month basis pillar.
+
 The synthetic coverage route (=ir_curve_coverage.cpp=, =is_funding=) names a
 currency by its =OIS= anchor only. A currency whose only anchor is of another
 basis shows no curve there; decide whether coverage extends to it.

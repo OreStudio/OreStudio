@@ -29,7 +29,11 @@ sixty, one column per identity field of the codec's schema.
 2026-12-02, by the funding basis, the second half of the family key the record
 is read by, and to twenty-two and twenty-three on 2026-12-10, by the two curves
 a USD or onshore anchor is placed against: each is a link the store checks as
-the row is written, so each is a column of the record.
+the row is written, so each is a column of the record. The synthetic
+=ir_curve_generation_config=, its entity and its write rose by two each, to thirty-three,
+thirty-four and twenty-five on 2026-12-10, by the currency's basis against USD
+and its source: the feed prices the curve's basis pillars from the same process
+as its other pillars, so the basis is a parameter of the curve's config.
 
 Two more rose on 2026-12-07, by =awaiting_authorisation=. =jwt_claims= rose to
 nineteen: the claim is in the token's payload, so a service that verifies the
@@ -124,7 +128,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/commodity_future_contract_terms_entity.hpp | commodity_future_contract_terms_entity | 29 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/report_instance_entity.hpp | report_instance_entity | 29 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/fx_spot_generation_config.hpp | fx_spot_generation_config | 29 |
-| projects/ores.synthetic/core/include/ores.synthetic.core/repository/ir_curve_generation_config_entity.hpp | ir_curve_generation_config_entity | 29 |
+| projects/ores.synthetic/core/include/ores.synthetic.core/repository/ir_curve_generation_config_entity.hpp | ir_curve_generation_config_entity | 34 |
 | projects/ores.trading/api/include/ores.trading.api/messaging/bond_leg_rate_protocol.hpp | bond_leg_rate_write | 29 |
 | projects/ores.trading/core/include/ores.trading.core/repository/equity_barrier_option_instrument_entity.hpp | equity_barrier_option_instrument_entity | 29 |
 | projects/ores.dq/core/include/ores.dq.core/repository/dataset_entity.hpp | dataset_entity | 28 |
@@ -132,7 +136,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/portfolio.hpp | option_data | 28 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/commodity_future_contract_terms.hpp | commodity_future_contract_terms | 28 |
 | projects/ores.reporting/api/include/ores.reporting.api/domain/report_instance.hpp | report_instance | 28 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/domain/ir_curve_generation_config.hpp | ir_curve_generation_config | 28 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/domain/ir_curve_generation_config.hpp | ir_curve_generation_config | 33 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_instrument_data.hpp | bond_instrument_data | 28 |
 | projects/ores.trading/api/include/ores.trading.api/domain/instrument.hpp | fx_instrument_data | 28 |
 | projects/ores.trading/core/include/ores.trading.core/repository/bond_issue_leg_schedule_entity.hpp | bond_issue_leg_schedule_entity | 28 |
@@ -353,7 +357,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/variance_calibration_input.hpp | variance_calibration_input | 20 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/feeds/fx_vol_surface_feed.hpp | fx_vol_surface_feed | 18 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/feed_config_protocol.hpp | feed_start | 20 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/messaging/ir_curve_generation_config_protocol.hpp | ir_curve_generation_config_write | 20 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/messaging/ir_curve_generation_config_protocol.hpp | ir_curve_generation_config_write | 25 |
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/calibration_policy_entity.hpp | calibration_policy_entity | 20 |
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/fx_vol_contributor_entity.hpp | fx_vol_contributor_entity | 20 |
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/yield_curve_process_parameter_definition_entity.hpp | yield_curve_process_parameter_definition_entity | 20 |

@@ -52,6 +52,8 @@ create table if not exists "ores_dq_ir_curve_generation_configs_artefact_tbl" (
     "rate_source" text not null default 'process',
     "derived_spread_basis_points" double precision not null default 0.0,
     "derived_spread_source" text null,
+    "xccy_basis_basis_points" double precision not null default 0.0,
+    "xccy_basis_source" text null,
     "provider_code" text null,
     "arrival_mode" text not null default 'periodic',
     "branching_ratio" double precision not null default 0.0,

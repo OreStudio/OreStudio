@@ -281,6 +281,39 @@ begin
         (11, 'SPOT', '30Y', 'IRS')
     ) as e(sequence_index, start_tenor_code, end_tenor_code, instrument_code);
 
+    -- The currencies a dealer funds against USD quote a cross-currency basis against USD
+    -- overnight flat. The basis of each is authored: its sign and rough size at five years,
+    -- with no public term-structure source, so the source says so.
+    create temporary table t_bloomberg_xccy (
+        currency_code text, basis_points double precision
+    ) on commit drop;
+
+    insert into t_bloomberg_xccy values
+        ('EUR', -10.0), ('GBP', -5.0), ('JPY', -40.0), ('CHF', -20.0), ('AUD', 15.0),
+        ('CAD', -5.0), ('NZD', 20.0), ('SEK', -10.0), ('NOK', -5.0);
+
+    update ores_dq_ir_curve_generation_configs_artefact_tbl c
+    set xccy_basis_basis_points = x.basis_points,
+        xccy_basis_source = 'Authored: the sign and rough size of the currency''s five-year '
+                            || 'basis against USD SOFR; no public term-structure source.'
+    from t_bloomberg_xccy x
+    where c.dataset_id = v_dataset_id
+      and c.currency_code = x.currency_code
+      and c.tenor = '';
+
+    insert into ores_dq_ir_curve_template_entries_artefact_tbl (
+        dataset_id, tenant_id, currency_code, index_family, tenor,
+        sequence_index, start_tenor_code, end_tenor_code, instrument_code
+    )
+    select
+        v_dataset_id, v_tenant_id, c.currency_code, c.index_family, '',
+        e.sequence_index, 'SPOT', e.end_tenor_code, 'XCCY'
+    from t_bloomberg_ir c
+    join t_bloomberg_xccy x on x.currency_code = c.currency_code
+    cross join (values
+        (12, '12M'), (13, '2Y'), (14, '3Y'), (15, '5Y'), (16, '7Y'), (17, '10Y')
+    ) as e(sequence_index, end_tenor_code);
+
     -- The USD FOMC-dated short end: one series per meeting-dated OIS pillar,
     -- with the main USD curve's calibration so the two segments move together.
     insert into ores_dq_ir_curve_generation_configs_artefact_tbl (

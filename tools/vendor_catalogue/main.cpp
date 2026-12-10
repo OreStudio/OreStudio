@@ -316,7 +316,8 @@ std::string pillar_datum_uri(const pillar_feed& p, const std::string& index_teno
                                    p.start_tenor_code,
                                    p.end_tenor_code,
                                    std::chrono::year{2026} / 1 / 1,
-                                   std::chrono::year{2026} / 1 / 2};
+                                   std::chrono::year{2026} / 1 / 2,
+                                   p.instrument_code};
     const auto made = core::pillar_quote_datum(quote);
     if (!made)
         throw std::runtime_error("no datum for the pillar " + p.currency_code + " " +

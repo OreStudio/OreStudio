@@ -385,6 +385,8 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
             rate_source: code.default('process'),
             derived_spread_basis_points: z.number().default(0),
             derived_spread_source: text.default(''),
+            xccy_basis_basis_points: z.number().default(0),
+            xccy_basis_source: text.default(''),
             description: text,
             fixed_leg_payment_frequency_code: z.string().max(100),
             source_name: label,

@@ -201,23 +201,23 @@ covariance are the parameters of SABR.
 
 * See also
 
-- [[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]] -- answers: the latent
-  surface pattern whose physical law and smile parameterisation these approaches would set.
-- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] -- contradicts: its chosen
-  route reads the smile from the moments of a return, which the first family does and the
-  review finds poorly reproduces skew and curvature.
-- [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Accounting for biases in Black-Scholes]] -- completes: the moment
-  smile in detail.
-- [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]] -- completes: the GARCH whose
-  diffusion limit is a stochastic volatility law.
+- [[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]] -- the latent
+  volatility surface pattern, whose physical law and smile parameterisation these approaches
+  set.
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] -- the generation
+  method of each asset class, including its option volatility surfaces.
+- [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Accounting for biases in Black-Scholes]] -- the moment smile of the
+  first family, in detail.
+- [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]] -- the GARCH family of
+  variance models.
 - [[id:5910304A-FA45-461E-B2A2-8F24FA798769][SVI Volatility Parameterisation]] and
-  [[id:3F7A2C91-84BE-4E12-B5D0-1D6E5F08A432][Vol surface no-arbitrage conditions]] -- completes: the form and the
-  bounds a slice is held in.
-- [[id:96108D1A-6808-4D68-B226-FD03192C8009][Skew Stickiness Ratio]] -- completes: the dynamics of a smile with spot.
-- [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]] -- completes:
-  the premium λ a change of drift carries.
-- [[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic swaption quotes from a rate history]] --
-  exemplifies: a normal SABR smile with an authored correlation and volatility of volatility.
+  [[id:3F7A2C91-84BE-4E12-B5D0-1D6E5F08A432][Vol surface no-arbitrage conditions]] -- the form a slice is held in,
+  and the bounds that keep it free of static arbitrage.
+- [[id:96108D1A-6808-4D68-B226-FD03192C8009][Skew Stickiness Ratio]] -- the dynamics of a smile with spot.
+- [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]] -- the
+  volatility risk premium between the physical and the risk-neutral measure.
+- [[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic swaption quotes from a rate history]] -- the
+  swaption smile in normal volatility.
 - [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] -- the structure note
   that orders this cluster.
 - [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]] -- the structure note of the domain this page draws on.

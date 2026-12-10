@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :web:synthetic:record_the_latent_market_as_time_series:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/trace-a-latent-object-over-the-last-hour
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A person sees when and how a latent object stopped behaving.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:BC2D795D-73A0-4E66-A242-96473B59FBCA][Record the latent market as time series]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -39,9 +39,28 @@ A person sees when and how a latent object stopped behaving.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The grade over the hour is drawn already: each check's tile on the dashboard
+has its hour strip. The trace adds the two other parts, read on demand for one
+object.
+
+- *Wire.* =get_latent_trace_request= names one object; its response holds
+  =paths=, one =latent_point_path= per coordinate with its points of the hour,
+  and an optional =latent_turn=: the last grading where every check was green,
+  the first after it that was not, the values at both instants, and the checks
+  that failed at the second. The messages join the =latent_market= model.
+- *Read.* =latent_record_reader::trace(name, now)= reads the values of the hour
+  through the point index, and the turn from the gradings of the day: the latest
+  grading not green whose predecessor was green. The values at each instant are
+  one probe per coordinate. The turn reads the record's whole day, so a turn
+  older than the hour is still found.
+- *Route.* =GET /api/synthetic/latent-trace?name== in =ores.http=, which serves
+  =/api=; the BFF is a comparison copy and gets no new route.
+- *Screen.* A Trace tab on the object's page: a small plot of each point over
+  the hour, and the last good sample against the first bad one, point by point,
+  with the checks that failed.
+
+Sizes measured on the live record (see Measurements) need no bucketing: the
+largest object states 910 values in an hour.
 
 * Measurements
 
@@ -55,7 +74,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Most values of one object in an hour | 910 (65 coordinates, 14 samples, fx_vol_surface); 792 (yield_curve); 325 (fx_spot) | =trace2.sql=: count of the values table per object over the hour | 70f57ba234 |
+| Turn read over the record held (930 gradings, 2.6 hours) | 10.7 ms | =explain analyze= of the turn query for usdmxn | 70f57ba234 |
 
 * Notes
 
@@ -83,3 +103,22 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The page of a latent object has a Last hour tab. It draws each point of the
+object over the hour as a step line on its own scale, with the points that a
+check fails on now in red. It draws the last sample where every check was green
+against the first after it where one was not: the two shapes over each other,
+the checks that failed with where, and a table of each point at both samples.
+The grade over the hour stays on the dashboard's hour strips.
+
+=GET /api/synthetic/latent-trace?name== in =ores.http= forwards
+=get_latent_trace_request= to the synthetic service, whose
+=latent_record_reader::trace= reads the values of the hour and the turn from the
+record. The turn is sought over the record's day.
+
+Acceptance is met. Four database tests write rounds with the writer's own
+function and read the trace back: the paths of the hour, the turn and its failed
+checks, a turn older than the hour, no turn for an object that never was green,
+and an empty trace for an unknown object. The route refuses a missing, long or
+unknown parameter, and the running server answers the route with 401 without a
+login. The screen was not seen in a browser, because the route needs a login.

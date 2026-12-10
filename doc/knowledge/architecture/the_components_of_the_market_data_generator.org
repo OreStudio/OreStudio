@@ -329,6 +329,39 @@ Three rules hold for every class.
   [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]], at the start and in the reversion
   level. The state processes read no distribution, so they cross nothing again.
 
+The start is =start_from_law= in =ores.analytics.quant=, and it reads only the
+underlying's volatility state. A state reverting at speed $k$ from $v_0$ to $L$ forecasts the
+mean variance $L + (v_0 - L)(1 - e^{-kT})/(kT)$ to an expiry $T$, the GARCH(1,1) term
+structure of Hull (/Options, Futures, and Other Derivatives/, the chapter on volatility), so
+each expiry's ATM total variance is that times $T$. The state also carries the skewness $s$
+and the excess kurtosis $\kappa$ of a day's return. A GJR-GARCH spot states the skewness of
+its mixture over a day's ticks, and the kurtosis of a day over all days, which its moving
+variance raises above the mixture's (He and Teräsvirta 1999; Ling and McAleer 2002), held at
+the four a Gram-Charlier smile takes. =over_days= carries them to each expiry
+with the clustering decay the derived quotes use, and the Gram-Charlier smile of Backus,
+Foresi, Li and Wu (1997) turns them into an ATM slope $s/(6\sqrt{T})$ and curvature
+$\kappa/(12\sigma T)$ in log-moneyness. An SSVI slice with $\gamma = 1/2$ has the slope
+$\rho\eta/(2\sqrt{T})$ and the curvature $\eta^2(1-2\rho^2)/(4\sigma T)$, by differentiating the slice twice at the money
+(the surface of Gatheral and Jacquier 2014), so $\rho\eta = s/3$ and $\eta^2 = \kappa/3 + 2(s/3)^2$ match the
+two. SSVI holds one $\rho$ and one $\eta$ while the shape fades with the expiry, so the start
+takes the mean over the expiries, and the short expiries' smiles are flatter than the law's.
+
+A surface waits for its start. The spot publishes its state on the board with its level, so
+the surface's first tick that reads the spot also reads the state, and the surface restarts
+its emitter from the law before it publishes. A spot whose process states no volatility, a
+constant-variance spot, has no member on the board, and its surface keeps its row's start.
+
+The start sits below the derived quotes of the same pairs. Over the first fourteen surfaces of
+a run, 182 expiries, the start's ATM volatility was 1.5 points below the derived ATM on
+average and 1.8 points from it in absolute terms, widening with the expiry to 5.6 points at
+USDJPY five years; the evidence is =surface_start_gap.py= beside the task that measured it.
+The derived quotes read windows of fixings as long as each expiry, while a spot's long-run
+variance is its mixture's, which would explain a gap that grows with the expiry; that reading
+is inferred and not measured. Every start had $\rho = 0$ and $\eta \approx 0.044$: the
+generated spots' mixtures carry no skew and one GARCH shape, so their law is close to normal
+over an expiry and the start's smile is nearly flat. Both are findings about the spots' law,
+not about the surface, which starts where that law puts it.
+
 The derived sources are not a part of the pattern. They describe the same underlyings from
 their fixing histories ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]), so each is a provider of
 its own and a check on the fit of the physical law: the law and the derived quotes are
@@ -466,12 +499,11 @@ board is not the loop's, and no feed reaches values through it.
 A surface resolves its markets from the board on every tick, so a curve's move reaches
 its strikes without a restart.
 
-The latent surface pattern is implemented for FX alone, and in part: the FX surface fills
-the contract, but its parts are not yet the ones the rules ask for. An FX surface
-starts at one volatility for every expiry, the volatility of the main component of its
-spot's mixture, with the skew and the curvature at their defaults, and its processes
-revert to that start. The spot and curve feeds publish their volatility state to the
-board, but no surface reads it yet, and nothing crosses to the
+The latent surface pattern is implemented for FX alone, and in part. An FX surface over a
+GJR-GARCH spot starts where the spot's law puts it: its term structure from the spot's
+variance forecast, and its skew and curvature from the spot's mixture. Its processes revert
+to that start and do not yet follow the spot's state as it moves. A surface over a
+constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to the
 risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. Swaption and cap and floor surfaces are not
 generated: their quotes come from the derived source alone.

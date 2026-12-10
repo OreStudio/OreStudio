@@ -21,6 +21,7 @@
 
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/mixture_tilt.hpp"
+#include "ores.analytics.quant/math/return_moments.hpp"
 #include <expected>
 #include <span>
 #include <string>
@@ -131,6 +132,31 @@ struct mixture_moments final {
 };
 
 ORES_ANALYTICS_QUANT_EXPORT mixture_moments moments_of(const mixture& m);
+
+/**
+ * @brief The skewness and excess kurtosis of a mixture of normals.
+ *
+ * A component with mean mu and stdev s, a distance d = mu - m from the mixture's mean m,
+ * contributes d^3 + 3 d s^2 to the third central moment and d^4 + 6 d^2 s^2 + 3 s^4 to the
+ * fourth. A mixture with no variance has no shape.
+ */
+ORES_ANALYTICS_QUANT_EXPORT return_shape shape_of(const mixture& m);
+
+/**
+ * @brief The excess kurtosis of a day's return under a GJR-GARCH variance, over all days.
+ *
+ * A day's return is its variance times a shock of kurtosis K. Its variance moves from day to day,
+ * so the return's kurtosis over all days exceeds K: it is K (1 - P^2) / (1 - m), with P the
+ * persistence and m = beta^2 + 2 beta (alpha + p gamma) + K (alpha^2 + p (2 alpha gamma +
+ * gamma^2)), for p the probability of a negative shock (He and Terasvirta, 1999, Journal of
+ * Econometrics 92(1); Ling and McAleer, 2002, Journal of Econometrics 106(1)). The fourth
+ * moment of a shock below zero is taken as p K, exact for a symmetric shock. Infinite when m is
+ * one or more, where the fourth moment does not exist.
+ *
+ * @param shock_kurtosis The kurtosis of a day's shock, three for a normal one.
+ */
+ORES_ANALYTICS_QUANT_EXPORT double unconditional_excess_kurtosis(const gjr_garch_model& model,
+                                                                 double shock_kurtosis) noexcept;
 
 /**
  * @brief E[z^2 1{z < 0}] of the mixture standardised to mean zero and variance one.

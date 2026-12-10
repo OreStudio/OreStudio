@@ -137,8 +137,15 @@ public:
     }
 
 private:
-    /// The spot this feed puts on the run's board, and where it publishes.
-    std::optional<ores::analytics::quant::domain::market_board::member_id> board_member_;
+    /// The members this feed publishes on the run's board, each taken once when it is built.
+    struct board_members final {
+        /// The pair's spot.
+        std::optional<ores::analytics::quant::domain::market_board::member_id> spot;
+        /// The physical volatility state of the process, under the feed's source name; none
+        /// when the process states none.
+        std::optional<ores::analytics::quant::domain::market_board::member_id> volatility;
+    };
+    board_members board_;
 
     const std::string& published_subject() const {
         return adapter_ ? adapter_->subject : nats_subject_;

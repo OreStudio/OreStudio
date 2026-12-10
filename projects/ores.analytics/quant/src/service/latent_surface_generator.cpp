@@ -17,7 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/math/normal.hpp"
 #include <algorithm>
 #include <cmath>
@@ -53,7 +53,7 @@ bool non_negative(double x) noexcept {
     return std::isfinite(x) && x >= 0.0;
 }
 
-std::expected<void, std::string> check_dynamics(const fx_vol_surface_dynamics& d,
+std::expected<void, std::string> check_dynamics(const latent_surface_dynamics& d,
                                                 std::size_t segments) {
     if (d.variance_reversion.size() != segments || d.variance_volatility.size() != segments)
         return std::unexpected(std::format(
@@ -75,13 +75,13 @@ std::expected<void, std::string> check_dynamics(const fx_vol_surface_dynamics& d
     const auto size = static_cast<Eigen::Index>(segments + 3);
     const auto& c = d.correlation;
     if (c.rows() != size || c.cols() != size)
-        return std::unexpected(std::format(
-            "The correlation is {}x{}; spot, {} segment(s), the skew and the curvature need {}x{}.",
-            c.rows(),
-            c.cols(),
-            segments,
-            size,
-            size));
+        return std::unexpected(std::format("The correlation is {}x{}; the underlying, {} "
+                                           "segment(s), the skew and the curvature need {}x{}.",
+                                           c.rows(),
+                                           c.cols(),
+                                           segments,
+                                           size,
+                                           size));
     if (!c.allFinite())
         return std::unexpected(std::string("The correlation holds an entry that is not a number."));
     for (Eigen::Index i = 0; i < size; ++i) {
@@ -97,8 +97,8 @@ std::expected<void, std::string> check_dynamics(const fx_vol_surface_dynamics& d
 
 }
 
-std::expected<fx_vol_surface_generator, std::string> fx_vol_surface_generator::make(
-    const ssvi_parameters& start, fx_vol_surface_dynamics dynamics, double dt) {
+std::expected<latent_surface_generator, std::string> latent_surface_generator::make(
+    const ssvi_parameters& start, latent_surface_dynamics dynamics, double dt) {
     if (!(dt > 0.0))
         return std::unexpected(std::string("A step must be a positive year fraction."));
     const auto& expiries = start.expiries;
@@ -110,7 +110,7 @@ std::expected<fx_vol_surface_generator, std::string> fx_vol_surface_generator::m
         return std::unexpected(
             std::format("The curvature {} is not inside (0, sqrt(2)).", start.eta));
 
-    fx_vol_surface_generator g;
+    latent_surface_generator g;
     double years = 0.0;
     double theta = 0.0;
     for (const auto& e : expiries) {
@@ -147,20 +147,21 @@ std::expected<fx_vol_surface_generator, std::string> fx_vol_surface_generator::m
     return g;
 }
 
-std::size_t fx_vol_surface_generator::factor_count() const noexcept {
+std::size_t latent_surface_generator::factor_count() const noexcept {
     return variances_.size() + 2;
 }
 
-const ssvi_parameters& fx_vol_surface_generator::step(double spot_shock,
+const ssvi_parameters& latent_surface_generator::step(double underlying_shock,
                                                       std::span<const double> independent) {
     if (independent.size() != factor_count())
         throw std::invalid_argument(std::format(
             "A step reads {} independent normal(s), not {}.", factor_count(), independent.size()));
     Eigen::VectorXd e(static_cast<Eigen::Index>(factor_count() + 1));
-    e(0) = spot_shock;
+    e(0) = underlying_shock;
     for (std::size_t i = 0; i < independent.size(); ++i)
         e(static_cast<Eigen::Index>(i + 1)) = independent[i];
-    // The root is lower triangular with a unit first entry, so the first shock is spot's own.
+    // The root is lower triangular with a unit first entry, so the first shock is the underlying's
+    // own.
     const Eigen::VectorXd z = root_ * e;
 
     const double sqrt_dt = std::sqrt(dt_);
@@ -189,19 +190,20 @@ const ssvi_parameters& fx_vol_surface_generator::step(double spot_shock,
     return surface_;
 }
 
-const ssvi_parameters& fx_vol_surface_generator::step(double spot_shock, math::rng_stream& stream) {
+const ssvi_parameters& latent_surface_generator::step(double underlying_shock,
+                                                      math::rng_stream& stream) {
     std::normal_distribution<double> normal;
     std::vector<double> independent(factor_count());
     for (auto& x : independent)
         x = normal(stream);
-    return step(spot_shock, independent);
+    return step(underlying_shock, independent);
 }
 
-const ssvi_parameters& fx_vol_surface_generator::surface() const noexcept {
+const ssvi_parameters& latent_surface_generator::surface() const noexcept {
     return surface_;
 }
 
-void fx_vol_surface_generator::publish() {
+void latent_surface_generator::publish() {
     double theta = 0.0;
     for (std::size_t j = 0; j < variances_.size(); ++j) {
         theta += variances_[j] * segment_years_[j];
@@ -212,41 +214,7 @@ void fx_vol_surface_generator::publish() {
     surface_.gamma = fixed_gamma;
 }
 
-std::expected<std::vector<fx_vol_slice_quotes>, std::string>
-fx_vol_surface_quotes(const ssvi_parameters& surface,
-                      std::span<const fx_vol_slice_market> markets,
-                      std::span<const double> deltas) {
-    std::vector<fx_vol_slice_quotes> out;
-    out.reserve(markets.size());
-    std::vector<math::fx_wing_reading> wings(deltas.size());
-    for (const auto& m : markets) {
-        const auto expiry =
-            std::ranges::find(surface.expiries, m.expiry_id, &ssvi_expiry_fit::expiry_id);
-        if (expiry == surface.expiries.end())
-            return std::unexpected(std::format("The surface has no expiry {}.", m.expiry_id));
-        const double theta = expiry->atm_total_variance;
-        const double years = expiry->years;
-        const double phi = ssvi_phi(theta, surface.eta, surface.gamma);
-        const auto smile = [&](double k) {
-            return std::sqrt(ssvi_total_variance(k, theta, surface.rho, phi) / years);
-        };
-        const auto atm = math::read_smile(
-            smile, std::sqrt(theta / years), years, m.market, m.convention, deltas, wings);
-        if (!atm)
-            return std::unexpected(std::format("Expiry {}: {}", m.expiry_id, atm.error()));
-        fx_vol_slice_quotes q;
-        q.expiry_id = m.expiry_id;
-        q.atm = atm->volatility;
-        for (const auto& w : wings) {
-            q.risk_reversals.push_back(w.risk_reversal);
-            q.butterflies.push_back(w.butterfly);
-        }
-        out.push_back(std::move(q));
-    }
-    return out;
-}
-
-std::optional<std::string> fx_vol_noise_profile_error(const fx_vol_noise_profile& p) {
+std::optional<std::string> contributor_noise_profile_error(const contributor_noise_profile& p) {
     for (const auto& [name, value] : {std::pair{"missing", p.missing_probability},
                                       std::pair{"stale", p.stale_probability},
                                       std::pair{"outlier", p.outlier_probability}})
@@ -264,12 +232,12 @@ std::optional<std::string> fx_vol_noise_profile_error(const fx_vol_noise_profile
     return std::nullopt;
 }
 
-fx_vol_observation observe_fx_vol_point(double clean,
-                                        double delta,
-                                        double years,
-                                        std::optional<double> previous,
-                                        const fx_vol_noise_profile& profile,
-                                        math::rng_stream& stream) {
+contributor_observation observe_contributor_point(double clean,
+                                                  double wing,
+                                                  double years,
+                                                  std::optional<double> previous,
+                                                  const contributor_noise_profile& profile,
+                                                  math::rng_stream& stream) {
     std::uniform_real_distribution<double> uniform(0.0, 1.0);
     // Every draw is taken before any outcome is read, and the shock is the inverse of one uniform
     // rather than a rejection sampler's, so each call reads the stream the same number of times.
@@ -285,7 +253,7 @@ fx_vol_observation observe_fx_vol_point(double clean,
     if (previous && stale < profile.stale_probability)
         return {.value = previous, .stale = true};
 
-    const double scale = profile.noise * (1.0 + profile.wing_widening * (0.5 - delta)) *
+    const double scale = profile.noise * (1.0 + profile.wing_widening * wing) *
                          (1.0 + profile.expiry_widening * std::max(0.0, years - 1.0));
     double value = clean + profile.bias + scale * shock;
     if (outlier < profile.outlier_probability)

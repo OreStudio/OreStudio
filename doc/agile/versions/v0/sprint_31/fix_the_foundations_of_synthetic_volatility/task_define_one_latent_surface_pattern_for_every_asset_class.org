@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/define-one-latent-surface-pattern-for-every-asset-class
+#+pr: 5606
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -26,11 +26,11 @@ One contract describes a latent volatility surface whatever its asset class, and
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +41,22 @@ One contract describes a latent volatility surface whatever its asset class, and
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The generic machinery already existed, under FX names: the state processes, the SSVI smile,
+the contributor noise and the correlation block were the FX surface's, and the service
+anchored a surface's block on FX spot feeds only. The task lifts them and states the contract.
+
+- Rename the asset-class-free parts in ores.analytics.quant: latent_surface_generator and
+  latent_surface_dynamics, contributor_noise_profile and observe_contributor_point,
+  latent_surface_block and latent_surface_correlation. A script does the renames
+  (evidence/lift_latent_surface.py and evidence/lift_wording.py), so the diff is mechanical.
+- Split the FX quote layer (fx_vol_slice_market, fx_vol_surface_quotes) into its own header.
+- The observer reads a point's wing, its distance from ATM, rather than an FX delta.
+- latent_surface_spec in ores.synthetic.api names the six parts. check_latent_surface refuses
+  a contract that cannot describe a surface.
+- The FX feed fills the contract with fx_vol_latent_surface, and the emitter takes the
+  contract plus the FX quoting.
+- The service's block names its anchor feed, so the run anchors a surface on any feed rather
+  than on an FX spot.
 
 * Measurements
 
@@ -76,12 +89,34 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5606][#5606]] | [synthetic] Define one latent surface pattern for every asset class |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | The round-trip fixture names no spot, so the contract refuses it | feeds_fx_vol_surface_round_trip_tests.cpp | Accepted | The fixture names its spot; a surface with no underlying is not a surface |
+| L2 | The class diagram put the generator in ores.synthetic.api | the_components_of_the_market_data_generator_classes.puml | Accepted | It is in ores.analytics.quant |
+| L3 | feed_config_handler_tests.cpp:787 fails on a database provisioned with Acme | feed_config_handler_tests.cpp | Captured | Outside this diff; capture calendar_test_fails_once_a_tenant_materialises_finland |
+| 1 | A surface could anchor on itself | application.cpp | Accepted | A surface whose anchor is itself is left out with the warning. Another surface stays a valid anchor, as the contract allows any feed |
+| 2 | The empty-expiry check is stated twice | fx_vol_surface_feed.cpp | No change | The early check guards the ordering built before the contract exists |
+| 3 | The error order changed for a feed with no contributors and a mismatched profile list | fx_vol_surface_feed.cpp | No change | Both are refusals; the first found is reported |
+| 4 | Formatting-only edits in application.cpp | application.cpp | No change | clang-format on the changed file |
+| 5 | Run the full ctest gate before merging | | Declined | The standing direction is targeted checks; every suite this diff touches ran |
 
 * Result
+
+One contract describes a latent volatility surface whatever its asset class, and the FX
+surface implements it with its quotes unchanged.
+
+- latent_surface_spec names the underlying, the physical law, the state processes, the smile
+  parameterisation, the correlation and the contributors. None of its types names an asset
+  class.
+- The FX feed fills it from its row (fx_vol_latent_surface) and adds only its quoting. Two
+  new tests show the row fills every part and the check refuses a contract that cannot
+  describe a surface.
+- The quotes are unchanged: the existing FX emitter, feed and tick tests pass with the same
+  expected values, and the observer's wing is 0.5 minus the delta it read before.
+- The run anchors a surface's block on the feed its contract names, with no FX kind check.
+- The architecture page, its class, component and surface diagrams, and the dynamic gamma
+  backlog item use the new names; the page describes the contract.

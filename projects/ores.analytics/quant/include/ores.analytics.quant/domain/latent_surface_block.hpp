@@ -16,8 +16,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef ORES_ANALYTICS_QUANT_DOMAIN_FX_VOL_SURFACE_BLOCK_HPP
-#define ORES_ANALYTICS_QUANT_DOMAIN_FX_VOL_SURFACE_BLOCK_HPP
+#ifndef ORES_ANALYTICS_QUANT_DOMAIN_LATENT_SURFACE_BLOCK_HPP
+#define ORES_ANALYTICS_QUANT_DOMAIN_LATENT_SURFACE_BLOCK_HPP
 
 #include "ores.analytics.quant/domain/latent_market_config.hpp"
 #include "ores.analytics.quant/export.hpp"
@@ -30,10 +30,10 @@
 namespace ores::analytics::quant::domain {
 
 /**
- * @brief The block a synthetic volatility surface declares with the spot it quotes.
+ * @brief The block a latent volatility surface declares with the underlying it is struck against.
  *
- * The surface's drivers are the block's members and the spot is its anchor, so the latent
- * market hands each driver a standard normal whose correlation with the spot's is the one the
+ * The surface's drivers are the block's members and the underlying is its anchor, so the latent
+ * market hands each driver a standard normal whose correlation with the underlying's is the one the
  * feed states. The members come in the order the surface generator reads its normals: one
  * forward variance for each segment in expiry order, then the skew driver, then the curvature
  * driver.
@@ -44,19 +44,19 @@ namespace ores::analytics::quant::domain {
  * fastest gap, because only the run knows its arrival laws.
  *
  * @param name The feed's source name, which names the block and its drivers.
- * @param spot The anchor spot's series id.
+ * @param underlying The anchor underlying's series id.
  * @param segments How many forward variances the surface has.
- * @param spot_variance The correlation of spot with every forward variance.
- * @param spot_skew The correlation of spot with the skew driver.
+ * @param underlying_variance The correlation of the underlying with every forward variance.
+ * @param underlying_skew The correlation of the underlying with the skew driver.
  * @param neighbour The correlation of neighbouring forward variances.
  * @return The block, or why the three numbers do not describe a correlation.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<block_spec, std::string>
-fx_vol_surface_block(const std::string& name,
-                     std::uint64_t spot,
+latent_surface_block(const std::string& name,
+                     std::uint64_t underlying,
                      std::size_t segments,
-                     double spot_variance,
-                     double spot_skew,
+                     double underlying_variance,
+                     double underlying_skew,
                      double neighbour);
 
 /**
@@ -67,7 +67,7 @@ fx_vol_surface_block(const std::string& name,
  *        driver, then the curvature driver.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::uint64_t
-fx_vol_surface_driver_id(std::string_view name, std::size_t index);
+latent_surface_driver_id(std::string_view name, std::size_t index);
 
 /**
  * @brief How many drivers a surface with @p segments forward variances has.
@@ -75,7 +75,7 @@ fx_vol_surface_driver_id(std::string_view name, std::size_t index);
  * One for each segment, plus the skew and the curvature.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT constexpr std::size_t
-fx_vol_surface_driver_count(std::size_t segments) noexcept {
+latent_surface_driver_count(std::size_t segments) noexcept {
     return segments + 2;
 }
 

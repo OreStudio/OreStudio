@@ -26,8 +26,8 @@
 #include "../generator_fleet.hpp"
 #include "../generator_runner.hpp"
 #include "../inputs_awaited.hpp"
-#include "../latent_series_writer.hpp"
 #include "../latent_market_handler.hpp"
+#include "../latent_series_writer.hpp"
 #include "../registrar.hpp"
 #include "../simulated_source_handler.hpp"
 #include "../simulator_adapter.hpp"
@@ -1111,10 +1111,15 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // The run's one market: its loop decides when every feed ticks, its noise is the
     // correlation between them, and its values are what they publish for each other. The
     // aggregate owns all three, so the driver hook it installs points at what it outlives.
-    // The board holds a curve for each currency, a spot for each pair and the rate of each
-    // index a curve fixes, so it is sized past the default.
+    // The board holds a curve for each currency, a spot for each pair, the rate of each index
+    // a curve fixes and the volatility state of each process that states one. A feed takes at
+    // most three of those, so the board is sized from the feeds the run knows when it starts,
+    // with room for those started after.
+    const auto feed_rows = registry.rows(db_ctx);
+    constexpr std::size_t members_per_feed = 3;
+    constexpr std::size_t board_headroom = 512;
     ores::analytics::quant::service::run_market run_market_of_the_run(
-        run_clock, market, cfg.run_seed, 512);
+        run_clock, market, cfg.run_seed, board_headroom + members_per_feed * feed_rows.size());
     auto& scheduler = run_market_of_the_run.loop();
     scheduler.set_hooks([](std::uint64_t, const std::string&) {},
                         [](const std::exception& ex) {
@@ -1126,38 +1131,37 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
      * loop reads its driver source without a lock, so the source must be in place before the
      * loop runs.
      *
-     * A surface hangs off the spot feed its config names: the block's anchor is that feed's
-     * series, so the surface's forward variances, skew and curvature load on the very series
-     * the spot publishes, the same feed whose level the surface reads. A surface that names no
-     * spot feed has no anchor, and it is left out with a warning rather than started to move on
-     * its own.
+     * A surface hangs off the feed it is struck against, the anchor of its latent surface
+     * contract: the block's anchor is that feed's series, so the surface's forward variances,
+     * skew and curvature load on the very series its underlying publishes, the same feed whose
+     * level the surface reads. A surface whose anchor is no feed of the run, or is the surface
+     * itself, is left out with a warning rather than started to move on its own.
      */
     {
-        const auto rows = registry.rows(db_ctx);
-        std::map<std::string, std::uint64_t> spot_series;
-        for (const auto& row : rows)
-            if (row.kind->kind == feed::fx_spot_feed_kind)
-                spot_series[row.candidate.source_name] =
-                    ores::analytics::quant::math::series_key(row.candidate.source_name);
+        std::map<std::string, std::uint64_t> feed_series;
+        for (const auto& row : feed_rows)
+            feed_series[row.candidate.source_name] =
+                ores::analytics::quant::math::series_key(row.candidate.source_name);
 
-        for (const auto& row : rows) {
+        for (const auto& row : feed_rows) {
             if (!row.candidate.block)
                 continue;
-            const auto anchor = spot_series.find(row.candidate.inputs.spot);
-            if (anchor == spot_series.end()) {
+            const auto& block = *row.candidate.block;
+            const auto anchor = feed_series.find(block.anchor);
+            if (block.anchor.empty() || block.anchor == row.candidate.source_name ||
+                anchor == feed_series.end()) {
                 ORES_LOG_SEV(lg(), warn)
                     << "Synthetic surface '" << row.candidate.source_name
-                    << "' names no spot feed by its URI and provider, so it is not in the run's "
-                    << "market";
+                    << "' is struck against no feed of the run, so it is not in the run's market";
                 continue;
             }
             try {
                 run_market_of_the_run.add_block(anchor->second,
                                                 row.candidate.source_name,
-                                                row.candidate.block->segments,
-                                                row.candidate.block->spot_variance,
-                                                row.candidate.block->spot_skew,
-                                                row.candidate.block->neighbour);
+                                                block.segments,
+                                                block.correlation.underlying_variance,
+                                                block.correlation.underlying_skew,
+                                                block.correlation.neighbour);
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), warn) << "Synthetic surface '" << row.candidate.source_name
                                          << "' has no block: " << e.what();
@@ -1299,8 +1303,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 std::string(service_name), std::string(service_version), nats);
             boost::asio::co_spawn(ioc, [hb]() { return hb->run(); }, boost::asio::detached);
             auto series = std::make_shared<latent_series_writer>(db_ctx, generators);
-            boost::asio::co_spawn(
-                ioc, [series]() { return series->run(); }, boost::asio::detached);
+            boost::asio::co_spawn(ioc, [series]() { return series->run(); }, boost::asio::detached);
         });
     co_await std::move(service_run);
 

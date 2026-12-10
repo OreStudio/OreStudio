@@ -106,10 +106,16 @@ ir_curve_feed::ir_curve_feed(
     // pillars off. A curve given no code projects and leaves the board alone. The member is taken
     // once, here, so a tick writes by index.
     if (board_curve_code) {
-        board_member_ = market_.values().member_of(
+        board_.curve = market_.values().member_of(
             ores::analytics::quant::domain::market_member_kind::curve, *board_curve_code);
-        board_spot_date_ = curve_spot_date;
+        board_.spot_date = curve_spot_date;
     }
+
+    // A surface struck against this feed starts from and follows the volatility state of its
+    // process, so the board holds it under the feed's own name.
+    if (process_->physical_volatility())
+        board_.volatility = market_.values().member_of(
+            ores::analytics::quant::domain::market_member_kind::volatility_state, source_name_);
 
     // One curve quotes every pillar, so the targets are matched to the entries here and an entry
     // with no id fails the build: a pillar the adapter cannot name has nowhere to publish.
@@ -185,13 +191,16 @@ std::string ir_curve_feed::tick(const ores::analytics::quant::service::tick_cont
 
     // One publish of the whole curve, from the same state the pillars were priced off: the
     // board's reader interpolates it rather than rebuilding it from the quotes.
-    if (board_member_) {
-        append_curve_points(board_spot_date_, entries_, *process_, board_points_);
-        market_.values().publish_curve(*board_member_, board_spot_date_, board_points_, now);
+    if (board_.curve) {
+        append_curve_points(board_.spot_date, entries_, *process_, board_.points);
+        market_.values().publish_curve(*board_.curve, board_.spot_date, board_.points, now);
     }
-    if (index_rate_member_)
+    if (board_.index_rate)
         if (const auto rate = index_rate())
-            market_.values().publish_rate(*index_rate_member_, *rate, now);
+            market_.values().publish_rate(*board_.index_rate, *rate, now);
+    if (board_.volatility)
+        if (const auto state = process_->physical_volatility())
+            market_.values().publish_volatility_state(*board_.volatility, *state, now);
 
     // A rate is between minus five percent and fifty percent.
     const bool sampled = watch_ && watch_->due(source_name_, now);
@@ -267,7 +276,7 @@ std::optional<double> ir_curve_feed::index_rate() const {
 }
 
 void ir_curve_feed::state_index_rate(const std::string& index_uri) {
-    index_rate_member_ = market_.values().member_of(
+    board_.index_rate = market_.values().member_of(
         ores::analytics::quant::domain::market_member_kind::index_rate, index_uri);
 }
 

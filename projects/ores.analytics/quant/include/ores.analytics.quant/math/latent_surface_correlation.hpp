@@ -16,8 +16,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef ORES_ANALYTICS_QUANT_MATH_FX_VOL_SURFACE_CORRELATION_HPP
-#define ORES_ANALYTICS_QUANT_MATH_FX_VOL_SURFACE_CORRELATION_HPP
+#ifndef ORES_ANALYTICS_QUANT_MATH_LATENT_SURFACE_CORRELATION_HPP
+#define ORES_ANALYTICS_QUANT_MATH_LATENT_SURFACE_CORRELATION_HPP
 
 #include "ores.analytics.quant/export.hpp"
 #include <Eigen/Core>
@@ -50,7 +50,7 @@ namespace ores::analytics::quant::math {
  * @return The matrix, or why the three numbers do not describe a correlation.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<Eigen::MatrixXd, std::string>
-fx_vol_surface_correlation(std::size_t segments,
+latent_surface_correlation(std::size_t segments,
                            double spot_variance,
                            double spot_skew,
                            double neighbour);

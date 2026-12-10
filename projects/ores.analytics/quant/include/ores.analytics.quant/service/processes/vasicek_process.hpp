@@ -66,6 +66,8 @@ public:
     double next_with_normal(double standard_normal) override;
     bool supports_external_normal() const override;
     double current() const override;
+    /// The constant variance of the Hull-White process it composes.
+    std::optional<domain::volatility_state> physical_volatility() const override;
     double discount_factor(std::size_t ticks_ahead) const override;
 
 private:

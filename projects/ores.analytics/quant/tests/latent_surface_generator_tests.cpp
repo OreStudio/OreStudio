@@ -17,8 +17,9 @@
  *
  */
 #include "ores.analytics.quant/math/fx_smile_quotes.hpp"
-#include "ores.analytics.quant/math/fx_vol_surface_correlation.hpp"
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/math/latent_surface_correlation.hpp"
+#include "ores.analytics.quant/service/fx_vol_surface_quotes.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -59,8 +60,8 @@ ssvi_parameters start_surface() {
 }
 
 /// Spot moves the ATM level by 0.3 and the skew by -0.4; neighbouring segments move together.
-fx_vol_surface_dynamics dynamics_for(std::size_t segments) {
-    fx_vol_surface_dynamics d;
+latent_surface_dynamics dynamics_for(std::size_t segments) {
+    latent_surface_dynamics d;
     d.variance_reversion.assign(segments, 2.0);
     d.variance_volatility.assign(segments, 0.08);
     d.skew_reversion = 3.0;
@@ -78,9 +79,9 @@ fx_vol_surface_dynamics dynamics_for(std::size_t segments) {
     return d;
 }
 
-fx_vol_surface_generator make_generator() {
+latent_surface_generator make_generator() {
     const auto start = start_surface();
-    auto g = fx_vol_surface_generator::make(start, dynamics_for(start.expiries.size()), one_day);
+    auto g = latent_surface_generator::make(start, dynamics_for(start.expiries.size()), one_day);
     REQUIRE(g);
     return std::move(*g);
 }
@@ -109,7 +110,7 @@ double correlation_of(const std::vector<double>& x, const std::vector<double>& y
 }
 
 TEST_CASE("the generator starts at the surface it is given, with gamma one half",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     const auto start = start_surface();
     const auto g = make_generator();
     const auto& s = g.surface();
@@ -123,7 +124,7 @@ TEST_CASE("the generator starts at the surface it is given, with gamma one half"
 }
 
 TEST_CASE("every surface the generator emits is free of static arbitrage",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     auto g = make_generator();
     auto spot = stream_of(1);
     auto factors = stream_of(2);
@@ -141,7 +142,7 @@ TEST_CASE("every surface the generator emits is free of static arbitrage",
 }
 
 TEST_CASE("the surface moves with spot by the configured correlation",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     auto g = make_generator();
     auto spot = stream_of(3);
     auto factors = stream_of(4);
@@ -163,31 +164,31 @@ TEST_CASE("the surface moves with spot by the configured correlation",
 }
 
 TEST_CASE("the generator refuses a start or dynamics it cannot hold",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     const auto start = start_surface();
     const auto d = dynamics_for(start.expiries.size());
 
     auto flat = start;
     flat.expiries[2].atm_total_variance = flat.expiries[1].atm_total_variance;
-    CHECK(!fx_vol_surface_generator::make(flat, d, one_day));
+    CHECK(!latent_surface_generator::make(flat, d, one_day));
 
     auto steep = start;
     steep.eta = 1.5;
-    CHECK(!fx_vol_surface_generator::make(steep, d, one_day));
+    CHECK(!latent_surface_generator::make(steep, d, one_day));
 
     auto short_dynamics = d;
     short_dynamics.variance_reversion.pop_back();
-    CHECK(!fx_vol_surface_generator::make(start, short_dynamics, one_day));
+    CHECK(!latent_surface_generator::make(start, short_dynamics, one_day));
 
     auto not_definite = d;
     not_definite.correlation(0, 1) = not_definite.correlation(1, 0) = 0.99;
     not_definite.correlation(0, 2) = not_definite.correlation(2, 0) = -0.99;
-    CHECK(!fx_vol_surface_generator::make(start, not_definite, one_day));
+    CHECK(!latent_surface_generator::make(start, not_definite, one_day));
 
-    CHECK(!fx_vol_surface_generator::make(start, d, 0.0));
+    CHECK(!latent_surface_generator::make(start, d, 0.0));
 }
 
-TEST_CASE("the clean quotes of a surface calibrate back to it", "[fx_vol_surface_generator]") {
+TEST_CASE("the clean quotes of a surface calibrate back to it", "[latent_surface_generator]") {
     const auto surface = make_generator().surface();
     const std::vector<double> deltas{0.25, 0.10};
     std::vector<fx_vol_slice_market> markets;
@@ -231,11 +232,11 @@ TEST_CASE("the clean quotes of a surface calibrate back to it", "[fx_vol_surface
         CHECK(std::abs(p.error) < 1e-4);
 }
 
-TEST_CASE("the clean contributor publishes the truth", "[fx_vol_surface_generator]") {
+TEST_CASE("the clean contributor publishes the truth", "[latent_surface_generator]") {
     auto stream = stream_of(5);
-    const fx_vol_noise_profile none{};
+    const contributor_noise_profile none{};
     for (const double clean : {0.071, -0.004, 0.0021}) {
-        const auto seen = observe_fx_vol_point(clean, 0.25, 0.5, 0.07, none, stream);
+        const auto seen = observe_contributor_point(clean, 0.25, 0.5, 0.07, none, stream);
         REQUIRE(seen.value);
         CHECK(*seen.value == clean);
         CHECK(!seen.stale);
@@ -243,23 +244,23 @@ TEST_CASE("the clean contributor publishes the truth", "[fx_vol_surface_generato
 }
 
 TEST_CASE("a noisy contributor differs from the truth by its profile",
-          "[fx_vol_surface_generator]") {
-    const fx_vol_noise_profile profile{.noise = 0.002,
-                                       .wing_widening = 0.0,
-                                       .expiry_widening = 0.0,
-                                       .quote_step = 0.0,
-                                       .missing_probability = 0.1,
-                                       .stale_probability = 0.0,
-                                       .outlier_probability = 0.0,
-                                       .outlier_size = 0.0,
-                                       .bias = 0.001};
+          "[latent_surface_generator]") {
+    const contributor_noise_profile profile{.noise = 0.002,
+                                            .wing_widening = 0.0,
+                                            .expiry_widening = 0.0,
+                                            .quote_step = 0.0,
+                                            .missing_probability = 0.1,
+                                            .stale_probability = 0.0,
+                                            .outlier_probability = 0.0,
+                                            .outlier_size = 0.0,
+                                            .bias = 0.001};
     auto stream = stream_of(6);
     constexpr int draws = 20000;
     int missing = 0;
     double sum = 0.0, sum_squares = 0.0;
     int seen = 0;
     for (int i = 0; i < draws; ++i) {
-        const auto o = observe_fx_vol_point(0.07, 0.5, 1.0, std::nullopt, profile, stream);
+        const auto o = observe_contributor_point(0.07, 0.0, 1.0, std::nullopt, profile, stream);
         if (!o.value) {
             ++missing;
             continue;
@@ -277,77 +278,78 @@ TEST_CASE("a noisy contributor differs from the truth by its profile",
 }
 
 TEST_CASE("a stale point repeats the contributor's last value, and a quote is rounded to its step",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     auto stream = stream_of(7);
-    const fx_vol_noise_profile stale{.stale_probability = 1.0};
-    const auto repeated = observe_fx_vol_point(0.07, 0.5, 1.0, 0.068, stale, stream);
+    const contributor_noise_profile stale{.stale_probability = 1.0};
+    const auto repeated = observe_contributor_point(0.07, 0.0, 1.0, 0.068, stale, stream);
     REQUIRE(repeated.value);
     CHECK(*repeated.value == 0.068);
     CHECK(repeated.stale);
 
-    const fx_vol_noise_profile stepped{.noise = 0.003, .quote_step = 0.0005};
+    const contributor_noise_profile stepped{.noise = 0.003, .quote_step = 0.0005};
     for (int i = 0; i < 100; ++i) {
-        const auto o = observe_fx_vol_point(0.07, 0.25, 1.0, std::nullopt, stepped, stream);
+        const auto o = observe_contributor_point(0.07, 0.25, 1.0, std::nullopt, stepped, stream);
         REQUIRE(o.value);
         const double steps = *o.value / 0.0005;
         CHECK(steps == Catch::Approx(std::round(steps)).margin(1e-9));
     }
 }
 
-TEST_CASE("one seed gives one contributor path", "[fx_vol_surface_generator]") {
-    const fx_vol_noise_profile profile{.noise = 0.002, .missing_probability = 0.2};
+TEST_CASE("one seed gives one contributor path", "[latent_surface_generator]") {
+    const contributor_noise_profile profile{.noise = 0.002, .missing_probability = 0.2};
     auto a = stream_of(8);
     auto b = stream_of(8);
     for (int i = 0; i < 50; ++i)
-        CHECK(observe_fx_vol_point(0.07, 0.1, 2.0, 0.07, profile, a).value ==
-              observe_fx_vol_point(0.07, 0.1, 2.0, 0.07, profile, b).value);
+        CHECK(observe_contributor_point(0.07, 0.4, 2.0, 0.07, profile, a).value ==
+              observe_contributor_point(0.07, 0.4, 2.0, 0.07, profile, b).value);
 }
 
-TEST_CASE("the generator refuses dynamics that are not numbers", "[fx_vol_surface_generator]") {
+TEST_CASE("the generator refuses dynamics that are not numbers", "[latent_surface_generator]") {
     const auto start = start_surface();
     const auto nan = std::numeric_limits<double>::quiet_NaN();
 
     auto reversion = dynamics_for(start.expiries.size());
     reversion.variance_reversion[1] = nan;
-    CHECK(!fx_vol_surface_generator::make(start, reversion, one_day));
+    CHECK(!latent_surface_generator::make(start, reversion, one_day));
 
     auto skew = dynamics_for(start.expiries.size());
     skew.skew_volatility = nan;
-    CHECK(!fx_vol_surface_generator::make(start, skew, one_day));
+    CHECK(!latent_surface_generator::make(start, skew, one_day));
 
     auto correlation = dynamics_for(start.expiries.size());
     correlation.correlation(1, 2) = correlation.correlation(2, 1) = nan;
-    CHECK(!fx_vol_surface_generator::make(start, correlation, one_day));
+    CHECK(!latent_surface_generator::make(start, correlation, one_day));
 }
 
-TEST_CASE("a noise profile outside its bounds is refused", "[fx_vol_surface_generator]") {
-    CHECK(!fx_vol_noise_profile_error(fx_vol_noise_profile{}));
-    CHECK(!fx_vol_noise_profile_error(fx_vol_noise_profile{.noise = 0.002, .bias = -0.001}));
-    CHECK(fx_vol_noise_profile_error(fx_vol_noise_profile{.missing_probability = 1.5}));
-    CHECK(fx_vol_noise_profile_error(fx_vol_noise_profile{.stale_probability = -0.1}));
-    CHECK(fx_vol_noise_profile_error(fx_vol_noise_profile{.noise = -0.001}));
-    CHECK(fx_vol_noise_profile_error(
-        fx_vol_noise_profile{.quote_step = std::numeric_limits<double>::quiet_NaN()}));
+TEST_CASE("a noise profile outside its bounds is refused", "[latent_surface_generator]") {
+    CHECK(!contributor_noise_profile_error(contributor_noise_profile{}));
+    CHECK(!contributor_noise_profile_error(
+        contributor_noise_profile{.noise = 0.002, .bias = -0.001}));
+    CHECK(contributor_noise_profile_error(contributor_noise_profile{.missing_probability = 1.5}));
+    CHECK(contributor_noise_profile_error(contributor_noise_profile{.stale_probability = -0.1}));
+    CHECK(contributor_noise_profile_error(contributor_noise_profile{.noise = -0.001}));
+    CHECK(contributor_noise_profile_error(
+        contributor_noise_profile{.quote_step = std::numeric_limits<double>::quiet_NaN()}));
 }
 
 TEST_CASE("a change to one field of a profile does not move a later point's draws",
-          "[fx_vol_surface_generator]") {
-    const fx_vol_noise_profile often_missing{.noise = 0.002, .missing_probability = 0.9};
-    const fx_vol_noise_profile never_missing{.noise = 0.002};
+          "[latent_surface_generator]") {
+    const contributor_noise_profile often_missing{.noise = 0.002, .missing_probability = 0.9};
+    const contributor_noise_profile never_missing{.noise = 0.002};
     auto a = stream_of(9);
     auto b = stream_of(9);
     for (int i = 0; i < 50; ++i) {
-        (void)observe_fx_vol_point(0.07, 0.25, 0.5, 0.07, often_missing, a);
-        (void)observe_fx_vol_point(0.07, 0.25, 0.5, 0.07, never_missing, b);
+        (void)observe_contributor_point(0.07, 0.25, 0.5, 0.07, often_missing, a);
+        (void)observe_contributor_point(0.07, 0.25, 0.5, 0.07, never_missing, b);
     }
     CHECK(a() == b());
 }
 
 TEST_CASE("the three numbers a feed states give the correlation the generator uses",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     // Five segments and the numbers the EUR/USD feed states: spot moves the level by
     // 0.3 and the skew by -0.4, and neighbouring segments move together at 0.9.
-    const auto built = fx_vol_surface_correlation(5, 0.3, -0.4, 0.9);
+    const auto built = latent_surface_correlation(5, 0.3, -0.4, 0.9);
     REQUIRE(built);
     const Eigen::MatrixXd expected = dynamics_for(5).correlation;
     REQUIRE(built->rows() == expected.rows());
@@ -368,28 +370,28 @@ TEST_CASE("the three numbers a feed states give the correlation the generator us
 }
 
 TEST_CASE("a correlation outside (-1, 1) is refused, and so is a surface with no segment",
-          "[fx_vol_surface_generator]") {
-    CHECK(fx_vol_surface_correlation(3, 1.0, 0.0, 0.5).has_value() == false);
-    CHECK(fx_vol_surface_correlation(3, 0.0, -1.0, 0.5).has_value() == false);
-    CHECK(fx_vol_surface_correlation(3, 0.0, 0.0, 1.0).has_value() == false);
-    CHECK(fx_vol_surface_correlation(3, 0.0, 0.0, std::nan("")).has_value() == false);
-    CHECK(fx_vol_surface_correlation(0, 0.0, 0.0, 0.5).has_value() == false);
+          "[latent_surface_generator]") {
+    CHECK(latent_surface_correlation(3, 1.0, 0.0, 0.5).has_value() == false);
+    CHECK(latent_surface_correlation(3, 0.0, -1.0, 0.5).has_value() == false);
+    CHECK(latent_surface_correlation(3, 0.0, 0.0, 1.0).has_value() == false);
+    CHECK(latent_surface_correlation(3, 0.0, 0.0, std::nan("")).has_value() == false);
+    CHECK(latent_surface_correlation(0, 0.0, 0.0, 0.5).has_value() == false);
 }
 
 TEST_CASE("three numbers that do not describe a correlation are refused, never projected",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     // Spot would have to move with every segment at 0.99 while the segments themselves
     // move at 0.99, which no set of standard normals can do.
-    const auto refused = fx_vol_surface_correlation(30, 0.99, 0.0, 0.99);
+    const auto refused = latent_surface_correlation(30, 0.99, 0.0, 0.99);
     REQUIRE_FALSE(refused);
     CHECK(refused.error().find("not positive definite") != std::string::npos);
     // The same correlation with fewer segments is a correlation, so the refusal is not
     // a blanket ban on a large number.
-    CHECK(fx_vol_surface_correlation(2, 0.6, 0.0, 0.6).has_value());
+    CHECK(latent_surface_correlation(2, 0.6, 0.0, 0.6).has_value());
 }
 
 TEST_CASE("a generator given the identity takes its normals already correlated",
-          "[fx_vol_surface_generator]") {
+          "[latent_surface_generator]") {
     // The latent market correlates the shocks, so the generator must not do it again: with
     // the identity for its matrix the driver walks by exactly the normal it is handed.
     const auto start = start_surface();
@@ -400,7 +402,7 @@ TEST_CASE("a generator given the identity takes its normals already correlated",
     d.skew_reversion = 0.0;
     d.curvature_reversion = 0.0;
 
-    auto g = fx_vol_surface_generator::make(start, d, one_day);
+    auto g = latent_surface_generator::make(start, d, one_day);
     REQUIRE(g);
     std::vector<double> normals(segments + 2, 0.0);
     normals[segments] = 1.5;
@@ -418,7 +420,7 @@ TEST_CASE("a generator given the identity takes its normals already correlated",
     CHECK(stepped.eta == Catch::Approx(eta).margin(1e-14));
 
     // Nothing is left for spot's shock to move, so it no longer reaches the surface.
-    auto other = fx_vol_surface_generator::make(start, d, one_day);
+    auto other = latent_surface_generator::make(start, d, one_day);
     REQUIRE(other);
     CHECK(other->step(9.0, normals).rho == Catch::Approx(stepped.rho).margin(1e-14));
 }

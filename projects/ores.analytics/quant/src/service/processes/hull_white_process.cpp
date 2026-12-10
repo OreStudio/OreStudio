@@ -89,6 +89,11 @@ double hull_white_process::current() const {
     return rate_;
 }
 
+std::optional<domain::volatility_state> hull_white_process::physical_volatility() const {
+    const double variance = sigma_ * sigma_;
+    return domain::volatility_state{.variance = variance, .long_run_variance = variance};
+}
+
 double hull_white_process::discount_factor(std::size_t ticks_ahead) const {
     // Backward recursion from the bond's own maturity (tick tick_ +
     // ticks_ahead, where B = A = 0) down to now (tick_), one simulation

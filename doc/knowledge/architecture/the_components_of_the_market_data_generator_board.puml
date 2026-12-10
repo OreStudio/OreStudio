@@ -21,10 +21,12 @@ object "board : market_board" as board
 object "curve:USD" as usd
 object "curve:EUR" as eur
 object "spot:EUR/USD" as spot
+object "volatility_state:synthetic.spot.eurusd" as vol
 
 board *-- usd : member 0
 board *-- eur : member 1
 board *-- spot : member 2
+board *-- vol : member 3
 
 usd : kind = curve
 usd : spot_date = 2026-11-16
@@ -39,6 +41,10 @@ eur : points[3] = {{2026-11-16, 1.0}, {2027-02-16, 0.9931}, {2027-11-16, 0.9821}
 spot : kind = spot
 spot : published_at = 10:31:09
 spot : spot = 1.0842
+
+vol : kind = volatility_state
+vol : published_at = 10:31:09
+vol : volatility = {variance 0.0121, long_run 0.0100, reversion 56.2}
 
 object "surface : fx_vol_surface_feed" as surface
 surface : holds three member ids, resolved when it was built

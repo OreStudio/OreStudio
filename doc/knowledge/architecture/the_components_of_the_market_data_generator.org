@@ -35,7 +35,7 @@ of shape.
 | The values | =market_board= | a curve per currency, a spot per pair, an index's rate and an underlying's volatility state, each with the time it was last published |
 | A generator | =i_feed= | one config row's quotes: its process, its tick body and the subjects it publishes on |
 | The factory and the registry | =feed_factory=, =feed_kind_registry= | the kind variation point: one string selects the build input and the builder |
-| The engines | =fx_vol_surface_generator=, =fx_vol_surface_emitter=, the process library | the mathematics a generator holds: SSVI state, mixture and GARCH variance, short rates |
+| The engines | =latent_surface_generator=, =fx_vol_surface_emitter=, the process library | the mathematics a generator holds: SSVI state, mixture and GARCH variance, short rates |
 
 The pieces are the domain pages': the loop and its arrivals are
 [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][One scheduler draws every feed's gaps]], the noise is
@@ -208,8 +208,24 @@ The board holds what a vendor would not publish: its own curves and spots, which
 feeds must agree on. A curve member is a spot date at one and a discount factor per
 pillar date, so a reader interpolates from a spot date outwards; a spot member is one
 number. A volatility state member is the physical volatility state of an underlying,
-published by the process that has one: the daily variance of a spot's GJR-GARCH, or the
-short-rate volatility of a curve. It is what a surface reads to follow its underlying.
+published under the feed's source name by a process that has one. It holds three annual
+numbers, the variance now, the variance it reverts to and the speed it reverts at, so a
+reader forecasts the variance to any horizon from the member alone. The variance is of a
+log return for a price and of an absolute change for a rate.
+
+| Process | Variance now | Long-run variance | Reversion |
+|---------+--------------+-------------------+-----------|
+| GJR-GARCH spot | the day's variance times 252 | $\omega/(1-\phi)$ times 252 | $-252\ln\phi$, for persistence $\phi$ |
+| Hull-White, Vasicek | $\sigma^2$ | $\sigma^2$ | none |
+| Two-factor Gaussian | $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | the same | none |
+| Cox-Ingersoll-Ross | $\sigma^2 r$, $r$ shifted | $\sigma^2\theta$, $\theta$ shifted | $\kappa$ |
+| Black-Karasinski | $\sigma^2 r^2$ | $\sigma^2 e^{2\theta}$, at the median long-run rate | $\kappa$, first order in $\sigma$ |
+
+A GJR-GARCH variance forecast reverts geometrically at the persistence per day
+(Bollerslev 1986; Glosten, Jagannathan and Runkle 1993; [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH volatility models]]), which is the continuous reversion in
+the table. A Cox-Ingersoll-Ross variance is linear in the rate and so reverts with it
+(Cox, Ingersoll and Ross 1985). A process that states no volatility publishes no member, and a
+reader finds the name unpublished. It is what a surface reads to follow its underlying.
 The board holds no prices, no history and no lineage, and it holds nothing that is fixed
 for a run, such as a configuration: only the values one feed needs from another to stay
 consistent. Each member carries the time it was published, which is what tells a quiet market
@@ -278,6 +294,18 @@ own, and a class that needs what the pattern lacks extends the pattern for every
 | Smile parameterisation | the shape the states describe, held inside its no-arbitrage bounds | SSVI | the normal skew smile, SABR later | the normal skew smile, SABR later |
 | Correlation | the shocks the surface shares with its underlying, through the latent market | spot with the level and with the skew | the curve with the level | the curve with the level |
 | Contributors | the vendors that observe the surface, each with noise of its own | one view per vendor | one view per vendor | one view per vendor |
+
+The six parts are one type in the code, =latent_surface_spec= in =ores.synthetic.api=, and
+nothing in it names an asset class. The underlying is a list of feeds by source name, the
+first of which anchors the shocks. The law is an SSVI surface, so it states the smile
+parameterisation too. The state processes are =latent_surface_dynamics=, which
+=latent_surface_generator= in =ores.analytics.quant= steps. The correlation is the
+surface's loadings on its anchor, which the run turns into a block of the latent market
+anchored on that feed's series. The contributors are each a name, a noise profile and a
+stream. An asset class fills the contract and adds only its quoting: the FX surface fills it
+from its feed row with =fx_vol_latent_surface=, and its emitter adds the convention of each
+expiry and the deltas it quotes. =check_latent_surface= refuses a contract that cannot
+describe a surface, whatever its class.
 
 #+caption: A latent surface reads its underlying's state from the board, crosses to the risk-neutral measure once, and is observed by contributors.
 [[proj:doc/knowledge/architecture/the_components_of_the_market_data_generator_latent_surface.png]]
@@ -438,10 +466,12 @@ board is not the loop's, and no feed reaches values through it.
 A surface resolves its markets from the board on every tick, so a curve's move reaches
 its strikes without a restart.
 
-The latent surface pattern is implemented for FX alone, and in part. An FX surface
+The latent surface pattern is implemented for FX alone, and in part: the FX surface fills
+the contract, but its parts are not yet the ones the rules ask for. An FX surface
 starts at one volatility for every expiry, the volatility of the main component of its
 spot's mixture, with the skew and the curvature at their defaults, and its processes
-revert to that start. The board carries no volatility state, and nothing crosses to the
+revert to that start. The spot and curve feeds publish their volatility state to the
+board, but no surface reads it yet, and nothing crosses to the
 risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. Swaption and cap and floor surfaces are not
 generated: their quotes come from the derived source alone.

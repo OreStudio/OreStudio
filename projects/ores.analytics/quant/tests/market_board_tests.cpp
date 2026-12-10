@@ -216,3 +216,30 @@ TEST_CASE("an index rate publishes its rate and reads it back", "[market_board]"
     CHECK_THROWS_AS(board.publish_rate(spot, 0.04, at), std::invalid_argument);
     CHECK_THROWS_AS(board.publish_spot(id, 0.04, at), std::invalid_argument);
 }
+
+TEST_CASE("a volatility state publishes its three values and reads them back", "[market_board]") {
+    market_board board;
+    const auto id = board.member_of(market_member_kind::volatility_state, "synthetic.spot.eurusd");
+    const auto at = board_clock::time_point(std::chrono::seconds(1'000));
+    const volatility_state state{.variance = 0.04, .long_run_variance = 0.01, .reversion = 2.0};
+
+    CHECK_FALSE(board.view(id).published);
+    board.publish_volatility_state(id, state, at);
+    const auto view = board.view(id);
+
+    CHECK(view.kind == market_member_kind::volatility_state);
+    CHECK(view.published);
+    CHECK(view.published_at == at);
+    CHECK(view.volatility == state);
+}
+
+TEST_CASE("a volatility state is not a spot of the same name", "[market_board]") {
+    market_board board;
+    const auto spot = board.member_of(market_member_kind::spot, "EURUSD");
+    const auto state = board.member_of(market_member_kind::volatility_state, "EURUSD");
+    const auto at = board_clock::time_point(std::chrono::seconds(1'000));
+
+    CHECK(spot != state);
+    CHECK_THROWS_AS(board.publish_volatility_state(spot, {}, at), std::invalid_argument);
+    CHECK_THROWS_AS(board.publish_spot(state, 1.0, at), std::invalid_argument);
+}

@@ -91,6 +91,8 @@ public:
 
     double next() override;
     double current() const override;
+    /// The constant variance of the sum of the two factors.
+    std::optional<domain::volatility_state> physical_volatility() const override;
     double discount_factor(std::size_t ticks_ahead) const override;
 
 private:

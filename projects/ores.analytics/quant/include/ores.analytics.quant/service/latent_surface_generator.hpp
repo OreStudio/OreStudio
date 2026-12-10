@@ -17,12 +17,10 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#ifndef ORES_ANALYTICS_QUANT_SERVICE_FX_VOL_SURFACE_GENERATOR_HPP
-#define ORES_ANALYTICS_QUANT_SERVICE_FX_VOL_SURFACE_GENERATOR_HPP
+#ifndef ORES_ANALYTICS_QUANT_SERVICE_LATENT_SURFACE_GENERATOR_HPP
+#define ORES_ANALYTICS_QUANT_SERVICE_LATENT_SURFACE_GENERATOR_HPP
 
 #include "ores.analytics.quant/export.hpp"
-#include "ores.analytics.quant/math/fx_delta.hpp"
-#include "ores.analytics.quant/math/fx_smile_quotes.hpp"
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include <Eigen/Cholesky>
@@ -37,7 +35,7 @@
 namespace ores::analytics::quant::service {
 
 /**
- * @brief How the state of a synthetic FX volatility surface moves.
+ * @brief How the state of a latent volatility surface moves.
  *
  * The state is the forward variance of each segment between quoted expiries, each a
  * Cox-Ingersoll-Ross process, and two Ornstein-Uhlenbeck drivers: the skew is the hyperbolic
@@ -45,7 +43,7 @@ namespace ores::analytics::quant::service {
  * where the surface started. See the option vol surfaces section of the synthetic market data
  * generation approach.
  */
-struct fx_vol_surface_dynamics final {
+struct latent_surface_dynamics final {
     /// One for each segment, in expiry order: the reversion speed of its forward variance.
     std::vector<double> variance_reversion;
     /// One for each segment: the volatility of its forward variance.
@@ -55,14 +53,14 @@ struct fx_vol_surface_dynamics final {
     double curvature_reversion = 0.0;
     double curvature_volatility = 0.0;
     /**
-     * @brief The correlation of the shocks: spot first, then each segment's forward variance in
-     * expiry order, then the skew driver, then the curvature driver.
+     * @brief The correlation of the shocks: the underlying's first, then each segment's forward
+     * variance in expiry order, then the skew driver, then the curvature driver.
      */
     Eigen::MatrixXd correlation;
 };
 
 /**
- * @brief A synthetic FX volatility surface: an SSVI surface whose parameters evolve.
+ * @brief A latent volatility surface: an SSVI surface whose parameters evolve.
  *
  * The exponent gamma is fixed at 1/2, so the curvature is phi(theta) = eta / sqrt(theta) and
  * every surface it emits is free of static arbitrage while each ATM total variance theta stays
@@ -72,10 +70,10 @@ struct fx_vol_surface_dynamics final {
  * give only while theta < 2.
  *
  * The forward variances step by Euler with a floor, because their shocks must be correlated with
- * spot's and the exact transition draws its own. The Feller condition is not enforced, and a long
- * step biases the variance paths toward the floor.
+ * the underlying's and the exact transition draws its own. The Feller condition is not enforced,
+ * and a long step biases the variance paths toward the floor.
  */
-class ORES_ANALYTICS_QUANT_EXPORT fx_vol_surface_generator final {
+class ORES_ANALYTICS_QUANT_EXPORT latent_surface_generator final {
 public:
     /**
      * @brief Starts at a fitted surface, which is also the level every process reverts to.
@@ -89,10 +87,10 @@ public:
      *
      * @param dt The year fraction one step represents.
      */
-    [[nodiscard]] static std::expected<fx_vol_surface_generator, std::string>
-    make(const ssvi_parameters& start, fx_vol_surface_dynamics dynamics, double dt);
+    [[nodiscard]] static std::expected<latent_surface_generator, std::string>
+    make(const ssvi_parameters& start, latent_surface_dynamics dynamics, double dt);
 
-    /// The number of independent standard normals each step reads besides spot's.
+    /// The number of independent standard normals each step reads besides the underlying's.
     [[nodiscard]] std::size_t factor_count() const noexcept;
 
     /**
@@ -103,24 +101,24 @@ public:
      * standard normal, passes the identity for that matrix: the normals then arrive correlated
      * and the root leaves them as they came.
      *
-     * @param spot_shock The standard normal spot's own step drew, so the surface moves with
-     * spot by the correlation.
+     * @param underlying_shock The standard normal the underlying's own step drew, so the surface
+     * moves with its underlying by the correlation.
      * @param independent One independent standard normal for each factor; see factor_count.
      * @throws std::invalid_argument when independent does not hold factor_count normals.
      */
-    const ssvi_parameters& step(double spot_shock, std::span<const double> independent);
+    const ssvi_parameters& step(double underlying_shock, std::span<const double> independent);
 
     /// Advances the state one step, drawing its independent normals from the stream.
-    const ssvi_parameters& step(double spot_shock, math::rng_stream& stream);
+    const ssvi_parameters& step(double underlying_shock, math::rng_stream& stream);
 
     /// The surface the state gives now.
     [[nodiscard]] const ssvi_parameters& surface() const noexcept;
 
 private:
-    fx_vol_surface_generator() = default;
+    latent_surface_generator() = default;
     void publish();
 
-    fx_vol_surface_dynamics dynamics_;
+    latent_surface_dynamics dynamics_;
     Eigen::MatrixXd root_;
     double dt_ = 0.0;
     std::vector<double> segment_years_;
@@ -133,43 +131,16 @@ private:
     ssvi_parameters surface_;
 };
 
-/// Where one expiry of a surface is quoted: its market and the pair's convention.
-struct fx_vol_slice_market final {
-    std::string expiry_id;
-    math::fx_market market{};
-    math::fx_quote_convention convention{};
-};
-
-/// The quotes of one expiry, as a broker quotes the pair: ATM, then a risk reversal and a
-/// butterfly at each delta.
-struct fx_vol_slice_quotes final {
-    std::string expiry_id;
-    double atm = 0.0;
-    std::vector<double> risk_reversals;
-    std::vector<double> butterflies;
-};
-
-/**
- * @brief The clean quotes of a surface, at the deltas given, in each expiry's convention.
- *
- * Refuses a market that names an expiry the surface does not hold, and a slice the convention
- * cannot read.
- */
-[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT
-    std::expected<std::vector<fx_vol_slice_quotes>, std::string>
-    fx_vol_surface_quotes(const ssvi_parameters& surface,
-                          std::span<const fx_vol_slice_market> markets,
-                          std::span<const double> deltas);
-
 /**
  * @brief How a synthetic contributor's quotes differ from the clean ones.
  *
  * A profile with every field zero is the clean contributor, whose quotes are the truth.
  */
-struct fx_vol_noise_profile final {
+struct contributor_noise_profile final {
     /// The standard deviation of the measurement noise at an ATM point of one year, in volatility.
     double noise = 0.0;
-    /// How much larger the noise is on a wing: a factor of (1 + wing_widening * (0.5 - delta)).
+    /// How much larger the noise is on a wing: a factor of (1 + wing_widening * wing), where a
+    /// point's wing is its distance from ATM in [0, 0.5].
     double wing_widening = 0.0;
     /// How much larger the noise is for each year past one.
     double expiry_widening = 0.0;
@@ -192,10 +163,10 @@ struct fx_vol_noise_profile final {
  * Refuses a probability outside [0, 1] and a negative noise, widening, quote step or outlier size.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::optional<std::string>
-fx_vol_noise_profile_error(const fx_vol_noise_profile& profile);
+contributor_noise_profile_error(const contributor_noise_profile& profile);
 
 /// What a contributor publishes for one point.
-struct fx_vol_observation final {
+struct contributor_observation final {
     /// Empty when the contributor publishes nothing for the point this step.
     std::optional<double> value;
     bool stale = false;
@@ -208,19 +179,20 @@ struct fx_vol_observation final {
  * outcome, so a change to one field of a profile does not move a later point's draws. A noisy
  * value is not clamped: a contributor can publish a volatility a desk would discard.
  *
- * @param delta The point's delta, in (0, 0.5]; 0.5 for ATM.
+ * @param wing How far the point sits from ATM, in [0, 0.5]: zero at ATM, and 0.5 minus the
+ * delta of a point quoted by delta.
  * @param years The point's expiry.
  * @param previous The value the contributor last published for the point, which a stale point
  * repeats unchanged.
- * @param profile A profile fx_vol_noise_profile_error accepts.
+ * @param profile A profile contributor_noise_profile_error accepts.
  */
-[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT fx_vol_observation
-observe_fx_vol_point(double clean,
-                     double delta,
-                     double years,
-                     std::optional<double> previous,
-                     const fx_vol_noise_profile& profile,
-                     math::rng_stream& stream);
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT contributor_observation
+observe_contributor_point(double clean,
+                          double wing,
+                          double years,
+                          std::optional<double> previous,
+                          const contributor_noise_profile& profile,
+                          math::rng_stream& stream);
 
 }
 

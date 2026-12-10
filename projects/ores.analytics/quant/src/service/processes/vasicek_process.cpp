@@ -41,6 +41,10 @@ double vasicek_process::current() const {
     return inner_.current();
 }
 
+std::optional<domain::volatility_state> vasicek_process::physical_volatility() const {
+    return inner_.physical_volatility();
+}
+
 double vasicek_process::discount_factor(std::size_t ticks_ahead) const {
     return inner_.discount_factor(ticks_ahead);
 }

@@ -274,7 +274,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.reporting/core/include/ores.reporting.core/repository/report_cashflow_entity.hpp | report_cashflow_entity | 22 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/risk_report_config_entity.hpp | risk_report_config_entity | 22 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/trade_generation_config.hpp | trade_generation_config | 22 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/feeds/ir_curve_feed.hpp | ir_curve_feed | 21 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/feeds/ir_curve_feed.hpp | ir_curve_feed | 19 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_issue_leg.hpp | bond_issue_leg | 22 |
 | projects/ores.trading/api/include/ores.trading.api/domain/credit_default_swap_instrument.hpp | credit_default_swap_instrument | 22 |
 | projects/ores.trading/api/include/ores.trading.api/domain/fx_barrier_option_instrument.hpp | fx_barrier_option_instrument | 22 |

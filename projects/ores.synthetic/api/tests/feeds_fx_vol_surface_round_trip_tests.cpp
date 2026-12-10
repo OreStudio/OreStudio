@@ -132,6 +132,7 @@ ores::synthetic::domain::fx_vol_surface_feed_expiry round_trip_expiry(std::strin
 fx_vol_surface_feed_build_input round_trip_input() {
     fx_vol_surface_feed_build_input in;
     in.config = round_trip_row();
+    in.spot_source_name = "synthetic.test.spot.eurusd";
     in.expiries = {round_trip_expiry("1M", 0.070),
                    round_trip_expiry("3M", 0.0725),
                    round_trip_expiry("6M", 0.075)};

@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/batch-the-smile-law-across-surfaces-and-expiries
-#+pr:
+#+pr: 5624
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -123,7 +123,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5624][#5624]] | [quant,synthetic] Read a surface's smile law on one grid its expiries share |
 
 * Review
 

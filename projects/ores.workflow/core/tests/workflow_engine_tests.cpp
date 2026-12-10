@@ -809,6 +809,12 @@ TEST_CASE("a retry re-dispatches the failed step under its own identity", "[engi
     CHECK(after.back().headers.at(std::string(ores::workflow::messaging::step_id_header)) ==
           failed_step_id);
 
+    // The stream deduplicates on the message id, so the retry goes out as a new
+    // attempt under a key of its own; under the failed attempt's key the stream
+    // would drop it inside its duplicate window and nothing would claim it.
+    const std::string msg_id(ores::nats::headers::nats_msg_id);
+    CHECK(after.back().headers.at(msg_id) != after[1].headers.at(msg_id));
+
     // The run is running again with no error of its own, and the failure that
     // stood against the step is gone: the retry re-runs it.
     instance = instances.read_latest(f.h.context(), instance_id);

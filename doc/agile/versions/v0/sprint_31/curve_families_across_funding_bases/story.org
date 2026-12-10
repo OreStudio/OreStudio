@@ -73,6 +73,7 @@ in when history is genuinely needed.
 | [[id:1FDECD04-44A9-4816-8703-520465DFA8F8][Build a projection curve that discounts off the funding curve]] | ABANDONED | | 2026-12-09 | Superseded by Discount a projection off its funding curve, which delivered its acceptance. Moved here from the folded discount curve story. |
 | [[id:B2A56EEA-040B-4DED-9E04-E53D4D22415B][State identity, use and entitlement across the market data chain]] | DONE | 2026-12-09 | 2026-12-09 | One page states which facts a market data name may hold, where a fact of use and a fact of entitlement live, and why an internal value never crosses the port, and a check refuses an identity field that states no reason to be in a name. |
 | [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Build the USD-collateral and onshore families]] | BACKLOG | | | A currency's USD-collateral family and a restricted currency's onshore family are seeded and built, which needs the cross-currency basis swap and the onshore swap point among the instruments the bootstrap engine prices, and the two-level relation from a USD family's anchor to the USD OIS family recorded on the blueprint. |
+| [[id:D19F1167-B4A2-4314-921B-495D435E6400][Give a retried step a fresh attempt key]] | DONE | 2026-12-10 | 2026-12-10 | A retry of a failed step re-publishes its command under the message id of the failed attempt. Inside the duplicate window of the stream, the stream drops it, and the step waits unclaimed past its deadline. The retry takes a new idempotency key, as a re-run of a completed step already does. |
 
 * Decisions
 

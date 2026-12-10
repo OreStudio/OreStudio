@@ -22,7 +22,7 @@ participant "fx_vol_surface_feed" as surface
 participant "market_board" as values
 participant "pair_market_at" as resolve
 participant "fx_vol_surface_emitter" as emitter
-participant "fx_vol_surface_generator" as engine
+participant "latent_surface_generator" as engine
 participant "NATS" as nats
 
 surface -> values : view(curve:EUR), view(curve:USD), view(spot:EUR/USD)
@@ -33,7 +33,7 @@ loop each expiry the feed quotes
     resolve --> surface : the market: spot, P_dom, P_for
 end
 surface -> emitter : step(drivers, markets)
-emitter -> engine : step(spot shock = 0, drivers)
+emitter -> engine : step(underlying shock = 0, drivers)
 engine --> emitter : the SSVI surface after the step
 emitter -> emitter : read the smile at the strike of each delta
 emitter --> surface : one observed point per contributor per point

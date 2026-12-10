@@ -21,7 +21,7 @@
 #include "client_message.hpp"
 #include "feed_adapter_targets.hpp"
 #include "ir_curve_preview_process.hpp"
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/service/process_factory.hpp"
 #include "ores.database/service/tenant_context.hpp"
 #include "ores.logging/logger.hpp"
@@ -950,10 +950,12 @@ feed_kind make_fx_vol_surface_kind() {
             const auto own = shared->expiries.find(cfg.id);
             const std::size_t segments = own == shared->expiries.end() ? 0 : own->second.size();
             if (segments > 0)
-                c.block = feed_latent_block{.segments = segments,
-                                            .spot_variance = cfg.spot_variance_correlation,
-                                            .spot_skew = cfg.spot_skew_correlation,
-                                            .neighbour = cfg.segment_correlation};
+                c.block = feed_latent_block{
+                    .anchor = c.inputs.spot,
+                    .segments = segments,
+                    .correlation = {.underlying_variance = cfg.spot_variance_correlation,
+                                    .underlying_skew = cfg.spot_skew_correlation,
+                                    .neighbour = cfg.segment_correlation}};
             // The points the surface quotes, and who quotes them: each expiry at the labels the
             // feed quotes, and each contributor's provider, whose adapter is offered its points.
             if (own != shared->expiries.end())
@@ -995,7 +997,7 @@ feed_kind make_fx_vol_surface_kind() {
                  */
                 const auto& contributor_rows = shared->contributors;
                 std::vector<std::string> contributors;
-                std::vector<ores::analytics::quant::service::fx_vol_noise_profile> profiles;
+                std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles;
                 // Each contributor's noise stream is seeded by its place in the list, so the
                 // list is in contributor id order and a restart keeps each vendor's stream.
                 for (const auto& link : shared->views) {

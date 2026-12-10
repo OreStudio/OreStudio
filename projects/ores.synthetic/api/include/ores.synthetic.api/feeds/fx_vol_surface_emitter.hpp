@@ -20,9 +20,11 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_FX_VOL_SURFACE_EMITTER_HPP
 #define ORES_SYNTHETIC_API_FEEDS_FX_VOL_SURFACE_EMITTER_HPP
 
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/service/fx_vol_surface_quotes.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
+#include "ores.synthetic.api/feeds/latent_surface.hpp"
 #include <cstddef>
 #include <expected>
 #include <optional>
@@ -80,14 +82,6 @@ struct fx_vol_point_tick final {
     bool stale = false;
 };
 
-/// One contributor of a surface: who it is, how noisy it is, and where its noise comes from.
-struct fx_vol_contributor_spec final {
-    /// What a reader attributes the quotes to, such as the party's short name.
-    std::string source_name;
-    ores::analytics::quant::service::fx_vol_noise_profile profile;
-    ores::analytics::quant::math::rng_stream stream;
-};
-
 /**
  * @brief A synthetic volatility surface and the contributors that observe it.
  *
@@ -109,25 +103,22 @@ public:
     /**
      * @brief A surface at its start, ready to step.
      *
-     * Refuses what the generator refuses, a generator whose matrix is not the identity,
-     * a contributor whose noise profile cannot be applied, and a delta outside (0, 0.5].
+     * The surface is the contract's: an FX surface adds only its quoting, the convention of
+     * each expiry and the deltas it quotes. Refuses what check_latent_surface refuses, what the
+     * generator refuses, a state whose matrix is not the identity, and a delta outside (0, 0.5].
      *
-     * @param start The surface to start at, which every process reverts to.
-     * @param dynamics The laws of the drivers, with the identity for their matrix.
+     * @param spec The surface, in the parts every asset class states.
      * @param dt The year fraction one step represents.
-     * @param conventions The quoting convention of each expiry, in @p start's order. A pair's
+     * @param conventions The quoting convention of each expiry, in the law's order. A pair's
      *        convention may switch type at a tenor, so each expiry carries its own. The market
      *        itself arrives with each step, because it moves when the run's curves do.
      * @param deltas The deltas, besides ATM, to quote a risk reversal and a butterfly at.
-     * @param contributors The contributors that observe the surface.
      */
     [[nodiscard]] static std::expected<fx_vol_surface_emitter, std::string>
-    make(ores::analytics::quant::service::ssvi_parameters start,
-         ores::analytics::quant::service::fx_vol_surface_dynamics dynamics,
+    make(latent_surface_spec spec,
          double dt,
          std::vector<ores::analytics::quant::math::fx_quote_convention> conventions,
-         std::vector<double> deltas,
-         std::vector<fx_vol_contributor_spec> contributors);
+         std::vector<double> deltas);
 
     /**
      * @brief Advances the surface one step and refreshes every point.
@@ -160,7 +151,7 @@ public:
     }
 
     /// The noise profile contributor @p c observes the surface with.
-    [[nodiscard]] const ores::analytics::quant::service::fx_vol_noise_profile&
+    [[nodiscard]] const ores::analytics::quant::service::contributor_noise_profile&
     profile(std::size_t c) const {
         return profiles_[c];
     }
@@ -181,15 +172,15 @@ public:
 private:
     /// A surface at its start, which the maker alone builds.
     explicit fx_vol_surface_emitter(
-        ores::analytics::quant::service::fx_vol_surface_generator generator);
+        ores::analytics::quant::service::latent_surface_generator generator);
 
-    ores::analytics::quant::service::fx_vol_surface_generator generator_;
+    ores::analytics::quant::service::latent_surface_generator generator_;
     /// The expiry names, in the surface's own order, so a step need not rebuild them.
     std::vector<std::string> expiry_ids_;
     /// One market per expiry, as the caller hands them in; reused so a tick does not allocate.
     std::vector<ores::analytics::quant::service::fx_vol_slice_market> slices_;
     std::vector<double> deltas_;
-    std::vector<ores::analytics::quant::service::fx_vol_noise_profile> profiles_;
+    std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles_;
     std::vector<ores::analytics::quant::math::rng_stream> streams_;
     std::vector<std::string> names_;
     std::vector<fx_vol_point_tick> points_;

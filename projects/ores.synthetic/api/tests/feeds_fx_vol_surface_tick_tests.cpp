@@ -21,7 +21,7 @@
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include "ores.analytics.quant/service/calendar_arithmetic.hpp"
 #include "ores.analytics.quant/service/fx_expiry_dates.hpp"
-#include "ores.analytics.quant/service/fx_vol_surface_generator.hpp"
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.refdata.core/mapping/fx_option_convention_mapping.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_emitter.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
@@ -142,8 +142,8 @@ ssvi_parameters tick_start() {
     return p;
 }
 
-fx_vol_surface_dynamics tick_dynamics(std::size_t segments) {
-    fx_vol_surface_dynamics d;
+latent_surface_dynamics tick_dynamics(std::size_t segments) {
+    latent_surface_dynamics d;
     d.variance_reversion.assign(segments, 2.0);
     d.variance_volatility.assign(segments, 0.08);
     d.skew_reversion = 3.0;
@@ -157,19 +157,22 @@ fx_vol_surface_dynamics tick_dynamics(std::size_t segments) {
 }
 
 fx_vol_surface_emitter tick_emitter(std::size_t expiries) {
-    std::vector<fx_vol_contributor_spec> contributors{
+    std::vector<latent_contributor_spec> contributors{
         {.source_name = "reference",
          .profile = {},
          .stream = rng_stream(stream_key{.run_seed = 5,
                                          .series = series_key("synthetic.fx_vol.tick"),
                                          .purpose = draw_purpose::market})}};
     const auto start = tick_start();
-    auto built = fx_vol_surface_emitter::make(start,
-                                              tick_dynamics(expiries),
-                                              tick_day,
-                                              std::vector(start.expiries.size(), tick_convention),
-                                              {0.25, 0.10},
-                                              std::move(contributors));
+    auto built =
+        fx_vol_surface_emitter::make(latent_surface_spec{.underlying = {"test.spot"},
+                                                         .law = start,
+                                                         .state = tick_dynamics(expiries),
+                                                         .correlation = {},
+                                                         .contributors = std::move(contributors)},
+                                     tick_day,
+                                     std::vector(start.expiries.size(), tick_convention),
+                                     {0.25, 0.10});
     REQUIRE(built);
     return std::move(*built);
 }

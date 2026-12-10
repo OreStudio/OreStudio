@@ -32,6 +32,7 @@
 #include "ores.synthetic.api/domain/market_data_generation_config.hpp"
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/feeds/index_fixing_feed.hpp"
+#include "ores.synthetic.api/feeds/latent_surface.hpp"
 #include "ores.synthetic.service/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <cstdint>
@@ -80,11 +81,12 @@ struct feed_build_outcome final {
  * run can build one market from every surface before any feed starts.
  */
 struct feed_latent_block final {
+    /// The source name of the feed the surface is struck against, whose series anchors the block.
+    std::string anchor;
     /// The surface's forward variances, one for each expiry row.
     std::size_t segments = 0;
-    double spot_variance = 0.0;
-    double spot_skew = 0.0;
-    double neighbour = 0.0;
+    /// The surface's loadings on its anchor, as the latent surface contract states them.
+    ores::synthetic::feed::latent_surface_correlation correlation;
 };
 
 /**

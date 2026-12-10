@@ -49,7 +49,7 @@ using ores::analytics::quant::math::series_key;
 using ores::analytics::quant::math::stream_key;
 using ores::analytics::quant::service::fx_vol_slice_market;
 using ores::analytics::quant::service::fx_vol_tenor_years;
-using ores::analytics::quant::service::fx_vol_surface_dynamics;
+using ores::analytics::quant::service::latent_surface_dynamics;
 using ores::analytics::quant::service::ssvi_expiry_fit;
 using ores::analytics::quant::service::ssvi_parameters;
 using ores::analytics::quant::service::tick_context;
@@ -76,14 +76,10 @@ fx_vol_surface_emitter surface_or_throw(const fx_vol_surface_feed_build_input& i
 
 }
 
-std::expected<fx_vol_surface_emitter, std::string>
-make_fx_vol_surface_emitter(const fx_vol_surface_feed_build_input& input, std::uint64_t run_seed) {
+std::expected<latent_surface_spec, std::string>
+fx_vol_latent_surface(const fx_vol_surface_feed_build_input& input, std::uint64_t run_seed) {
     if (input.expiries.empty())
         return std::unexpected(std::string("A surface has no expiry."));
-    if (input.contributors.empty())
-        return std::unexpected(std::string("A surface needs at least one contributor."));
-    if (input.deltas.empty())
-        return std::unexpected(std::string("A surface quotes no delta besides ATM."));
     if (!input.contributor_profiles.empty() &&
         input.contributor_profiles.size() != input.contributors.size())
         return std::unexpected(
@@ -105,11 +101,16 @@ make_fx_vol_surface_emitter(const fx_vol_surface_feed_build_input& input, std::u
     std::ranges::sort(ordered, [](const auto& a, const auto& b) { return a.first < b.first; });
 
     const auto& config = input.config;
-    ssvi_parameters start;
+    latent_surface_spec spec;
+    spec.underlying = {input.spot_source_name, config.base_curve_name, config.quote_curve_name};
+    spec.correlation = {.underlying_variance = config.spot_variance_correlation,
+                        .underlying_skew = config.spot_skew_correlation,
+                        .neighbour = config.segment_correlation};
+    auto& start = spec.law;
     start.rho = config.start_skew;
     start.eta = config.start_curvature;
     start.gamma = 0.5;
-    fx_vol_surface_dynamics dynamics;
+    auto& dynamics = spec.state;
     dynamics.skew_reversion = config.skew_reversion;
     dynamics.skew_volatility = config.skew_volatility;
     dynamics.curvature_reversion = config.curvature_reversion;
@@ -117,10 +118,7 @@ make_fx_vol_surface_emitter(const fx_vol_surface_feed_build_input& input, std::u
 
     double previous_years = 0.0;
     double previous_theta = 0.0;
-    std::vector<fx_quote_convention> conventions;
-    conventions.reserve(ordered.size());
-    for (std::size_t i = 0; i < ordered.size(); ++i) {
-        const auto& [years, expiry] = ordered[i];
+    for (const auto& [years, expiry] : ordered) {
         if (!(years > previous_years))
             return std::unexpected(
                 std::format("Two expiries share the tenor '{}'.", expiry->tenor));
@@ -130,15 +128,6 @@ make_fx_vol_surface_emitter(const fx_vol_surface_feed_build_input& input, std::u
                 "The ATM total variance of {} does not rise from the expiry before it, so its "
                 "forward variance would not be positive.",
                 expiry->tenor));
-        const auto convention =
-            ores::refdata::mapping::parse_tenor_text(expiry->tenor)
-                .and_then([&](ores::analytics::quant::domain::date_period period) {
-                    return ores::refdata::mapping::to_quote_convention(input.convention, period);
-                });
-        if (!convention)
-            return std::unexpected(
-                std::format("The convention at {}: {}", expiry->tenor, convention.error()));
-        conventions.push_back(*convention);
         start.expiries.push_back(
             {.expiry_id = expiry->tenor, .years = years, .atm_total_variance = theta});
         dynamics.variance_reversion.push_back(expiry->variance_reversion);
@@ -151,31 +140,46 @@ make_fx_vol_surface_emitter(const fx_vol_surface_feed_build_input& input, std::u
     const auto size = static_cast<Eigen::Index>(ordered.size() + 3);
     dynamics.correlation = Eigen::MatrixXd::Identity(size, size);
 
-    std::vector<fx_vol_contributor_spec> contributors;
-    contributors.reserve(input.contributors.size());
-    for (const auto& name : input.contributors) {
-        const auto known =
-            std::ranges::find(contributors, name, &fx_vol_contributor_spec::source_name);
-        if (known != contributors.end())
-            return std::unexpected(
-                std::format("The contributor '{}' observes the surface twice.", name));
-        contributors.push_back(
+    spec.contributors.reserve(input.contributors.size());
+    for (const auto& name : input.contributors)
+        spec.contributors.push_back(
             {.source_name = name,
              .profile = input.contributor_profiles.empty() ?
-                            ores::analytics::quant::service::fx_vol_noise_profile{} :
-                            input.contributor_profiles[contributors.size()],
+                            ores::analytics::quant::service::contributor_noise_profile{} :
+                            input.contributor_profiles[spec.contributors.size()],
              .stream = rng_stream(
                  stream_key{.run_seed = run_seed,
                             .series = series_key(std::format("{}/{}", config.source_name, name)),
                             .purpose = ores::analytics::quant::math::draw_purpose::price})});
-    }
+    if (const auto fits = check_latent_surface(spec); !fits)
+        return std::unexpected(fits.error());
+    return spec;
+}
 
-    return fx_vol_surface_emitter::make(start,
-                                        std::move(dynamics),
-                                        1.0 / days_in_a_year,
-                                        std::move(conventions),
-                                        input.deltas,
-                                        std::move(contributors));
+std::expected<fx_vol_surface_emitter, std::string>
+make_fx_vol_surface_emitter(const fx_vol_surface_feed_build_input& input, std::uint64_t run_seed) {
+    if (input.deltas.empty())
+        return std::unexpected(std::string("A surface quotes no delta besides ATM."));
+    auto spec = fx_vol_latent_surface(input, run_seed);
+    if (!spec)
+        return std::unexpected(spec.error());
+
+    // The quoting is the pair's: each expiry in the convention its tenor states.
+    std::vector<fx_quote_convention> conventions;
+    conventions.reserve(spec->law.expiries.size());
+    for (const auto& expiry : spec->law.expiries) {
+        const auto convention =
+            ores::refdata::mapping::parse_tenor_text(expiry.expiry_id)
+                .and_then([&](ores::analytics::quant::domain::date_period period) {
+                    return ores::refdata::mapping::to_quote_convention(input.convention, period);
+                });
+        if (!convention)
+            return std::unexpected(
+                std::format("The convention at {}: {}", expiry.expiry_id, convention.error()));
+        conventions.push_back(*convention);
+    }
+    return fx_vol_surface_emitter::make(
+        std::move(*spec), 1.0 / days_in_a_year, std::move(conventions), input.deltas);
 }
 
 std::string spot_member_code(std::string_view spot_source_name) {

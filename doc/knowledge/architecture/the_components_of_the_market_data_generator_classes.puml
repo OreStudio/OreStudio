@@ -22,11 +22,12 @@ skinparam packageStyle rectangle
 hide empty members
 
 package "ores.analytics.quant" {
+    class latent_surface_generator
     class run_market {
         + loop() : tick_scheduler&
         + values() : market_board&
         + noise() : const latent_market&
-        + add_block(anchor, name, segments, spot_var, spot_skew, neighbour)
+        + add_block(anchor, name, segments, underlying_var, underlying_skew, neighbour)
         + build(cell_width, start, fastest_gap)
         + driver_count_of(series) : size_t
         - drivers_ : map<series, vector<factor>>
@@ -91,7 +92,7 @@ package "ores.synthetic.api" {
     class ir_curve_feed
     class fx_vol_surface_feed
     class fx_vol_surface_emitter
-    class fx_vol_surface_generator
+    class latent_surface_spec
     class feed_factory
     class feed_build_context
 }
@@ -118,7 +119,9 @@ fx_vol_surface_feed ..|> i_feed
 fx_spot_feed --> i_stochastic_process
 ir_curve_feed --> i_yield_curve_process
 fx_vol_surface_feed *-- fx_vol_surface_emitter
-fx_vol_surface_emitter *-- fx_vol_surface_generator
+fx_vol_surface_feed ..> latent_surface_spec : fills
+fx_vol_surface_emitter ..> latent_surface_spec : built from
+fx_vol_surface_emitter *-- latent_surface_generator
 fx_spot_feed ..> run_market : values(), loop()
 ir_curve_feed ..> run_market : values(), loop()
 fx_vol_surface_feed ..> run_market : values(), loop()

@@ -26,11 +26,10 @@
 
 namespace ores::synthetic::feed {
 
-using ores::analytics::quant::service::fx_vol_noise_profile_error;
 using ores::analytics::quant::service::fx_vol_slice_market;
-using ores::analytics::quant::service::fx_vol_surface_generator;
 using ores::analytics::quant::service::fx_vol_surface_quotes;
-using ores::analytics::quant::service::observe_fx_vol_point;
+using ores::analytics::quant::service::latent_surface_generator;
+using ores::analytics::quant::service::observe_contributor_point;
 using ores::analytics::quant::service::ssvi_parameters;
 
 namespace {
@@ -53,7 +52,8 @@ std::vector<latent_value> fx_vol_smile_values(std::span<const std::string> expir
     std::vector<std::size_t> by_delta(deltas.size());
     for (std::size_t k = 0; k < by_delta.size(); ++k)
         by_delta[k] = k;
-    std::ranges::sort(by_delta, [&](std::size_t a, std::size_t b) { return deltas[a] < deltas[b]; });
+    std::ranges::sort(by_delta,
+                      [&](std::size_t a, std::size_t b) { return deltas[a] < deltas[b]; });
 
     std::vector<latent_value> out;
     out.reserve(expiry_ids.size() * per_expiry);
@@ -80,27 +80,23 @@ std::vector<latent_value> fx_vol_smile_values(std::span<const std::string> expir
 }
 
 std::expected<fx_vol_surface_emitter, std::string> fx_vol_surface_emitter::make(
-    ssvi_parameters start,
-    ores::analytics::quant::service::fx_vol_surface_dynamics dynamics,
+    latent_surface_spec spec,
     double dt,
     std::vector<ores::analytics::quant::math::fx_quote_convention> conventions,
-    std::vector<double> deltas,
-    std::vector<fx_vol_contributor_spec> contributors) {
+    std::vector<double> deltas) {
     for (const double delta : deltas)
         if (!(delta > 0.0 && delta <= atm_delta))
             return std::unexpected(std::format("The delta {} is not inside (0, 0.5].", delta));
-    if (contributors.empty())
-        return std::unexpected(std::string("A surface needs at least one contributor."));
+    if (const auto fits = check_latent_surface(spec); !fits)
+        return std::unexpected(fits.error());
+    const auto& start = spec.law;
+    auto& dynamics = spec.state;
+    auto& contributors = spec.contributors;
     if (conventions.size() != start.expiries.size())
         return std::unexpected(
             std::format("A surface of {} expiries needs one convention for each, not {}.",
                         start.expiries.size(),
                         conventions.size()));
-    for (const auto& c : contributors)
-        if (const auto why = fx_vol_noise_profile_error(c.profile); why)
-            return std::unexpected(
-                std::format("Contributor '{}' cannot be applied: {}.", c.source_name, *why));
-
     const auto& correlation = dynamics.correlation;
     if (correlation.rows() != correlation.cols() || correlation.rows() == 0 ||
         !correlation.isIdentity(identity_tolerance))
@@ -108,7 +104,7 @@ std::expected<fx_vol_surface_emitter, std::string> fx_vol_surface_emitter::make(
             "A surface's shocks arrive correlated from the latent market, so its own matrix must "
             "be the identity. Correlating them here as well would apply the correlation twice."));
 
-    auto generator = fx_vol_surface_generator::make(start, std::move(dynamics), dt);
+    auto generator = latent_surface_generator::make(start, std::move(dynamics), dt);
     if (!generator)
         return std::unexpected(generator.error());
 
@@ -193,8 +189,12 @@ fx_vol_surface_emitter::step(std::span<const double> drivers,
             const std::size_t index = base + local;
             auto& point = points_[index];
             const double years = surface.expiries[local / per_expiry].years;
-            const auto observed = observe_fx_vol_point(
-                clean_[local], point.delta, years, published_[index], profiles_[c], streams_[c]);
+            const auto observed = observe_contributor_point(clean_[local],
+                                                            0.5 - point.delta,
+                                                            years,
+                                                            published_[index],
+                                                            profiles_[c],
+                                                            streams_[c]);
             point.value = observed.value;
             point.stale = observed.stale;
             if (observed.value)
@@ -204,7 +204,7 @@ fx_vol_surface_emitter::step(std::span<const double> drivers,
     return points_;
 }
 
-fx_vol_surface_emitter::fx_vol_surface_emitter(fx_vol_surface_generator generator)
+fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generator)
     : generator_(std::move(generator)) {}
 
 const ssvi_parameters& fx_vol_surface_emitter::surface() const noexcept {

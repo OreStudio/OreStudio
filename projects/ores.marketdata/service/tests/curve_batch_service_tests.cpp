@@ -27,6 +27,7 @@
 #include "ores.marketdata.service/app/build_health.hpp"
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
 #include "ores.marketdata.service/app/curve_candidate_service.hpp"
+#include "ores.marketdata.service/app/curve_republish_service.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
@@ -569,4 +570,32 @@ TEST_CASE("a_curves_evolution_shows_its_published_sets_and_no_candidate", curve_
     const auto named = ores::marketdata::service::series_evolution_reader::read(ctx, range);
     REQUIRE(named.success);
     CHECK(named.instants.empty());
+}
+
+TEST_CASE(
+    "one_curve_built_on_its_own_places_a_usd_collateral_curve_against_the_published_usd_curve",
+    curve_batch_tags) {
+    curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
+    const auto ctx = acting_for(f, maker.account.username);
+    const auto eur_id = f.seed_usd_collateral_curve(1.10);
+
+    REQUIRE(app::curve_candidate_service::compute(ctx, f.config_id, as_of).state ==
+            prepared_state::solved);
+    REQUIRE(publish_the_fixture(ctx, f).outcome == app::publication_outcome::published);
+
+    // Built on its own, the curve reads the USD curve it is placed against as it was
+    // published, and comes to the factors the batch solves both curves to.
+    const auto alone = app::curve_republish_service::prepare(ctx, eur_id, as_of);
+    INFO(alone.reason);
+    REQUIRE(alone.state == prepared_state::solved);
+    const auto together =
+        curve_batch_service::build(*f.party, configs_of(*f.party, {eur_id, f.config_id}), as_of);
+    const auto& eur = outcome_of(together, eur_id);
+    REQUIRE(eur.state == prepared_state::solved);
+    REQUIRE(alone.points.size() == eur.points.size());
+    for (std::size_t i = 0; i < eur.points.size(); ++i)
+        CHECK(alone.points[i].discount_factor ==
+              Catch::Approx(eur.points[i].discount_factor).epsilon(1e-12));
 }

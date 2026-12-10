@@ -93,6 +93,24 @@ rows where the store had none; after the ingest fix every new row carries a real
 receipt time; and a telemetry instance running with the switch on wrote no rows
 about itself.
 
+The full fleet then ran from a clean build and a cold start. All 26 units came
+up with none failed, and twenty sources wrote to the store: every compiled
+service, with the telemetry service and ores.web the only two that do not, for
+the reasons the plan gives. No row carried the epoch a second time.
+
+That run also found the one defect the design missed. The level filter belongs
+to each sink, so a sink that states none receives every level, and the store
+took 5,775,285 rows in eleven minutes -- 95% trace and 4% debug, lines the file
+sink had been dropping and the operator had asked never to be logged. With the
+sink reading the configured level, the same window holds 7,274 rows, all info
+and above.
+
+Housekeeping was proven on the real store rather than argued from the
+configuration: a record planted forty days back, inside a chunk the sweep could
+drop, was gone after one sweep, its chunk with it, with 9.9 million rows inside
+the horizon untouched. The sweep declines to run again before its cadence, which
+is what the ledger is for.
+
 The switch reaches a deployed run from =.env=: the generator that writes the
 units is in this repository, and compass-ng owns codegen rather than the services
 or systemd pillar, so no other environment had to change. An inbox unit

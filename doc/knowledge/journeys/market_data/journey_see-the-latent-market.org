@@ -80,31 +80,41 @@ forwards, that the platform makes from other data and does not receive.
    of the fit, a cell built from a short history or a pillar with no quote. The
    cell states its reason, and a line under the table counts the marked cells
    by reason.
-7. *Read what went wrong.* The /Building it/ tab lists every error and warning
+7. *Read the law.* A volatility surface that follows its underlying has a
+   /Law/ tab. The tab shows the state of the underlying that the law read, with
+   the half-life of each factor; the ATM volatility, the skew and the curvature
+   of each expiry, each split into the part of the forward variance expansion
+   and the independent part; the slice that matches the smile, the target after
+   the bounds, the quoted ATM volatility and its gap from the target; the bounds
+   that held each expiry and the curvature that they took; and every setting
+   that the law reads, where the code sets it, and whether its bound acted. The
+   /Last hour/ tab draws the ATM volatility, the skew, the curvature and the gap
+   of each expiry over the hour, so the person sees how the law moves.
+8. *Read what went wrong.* The /Building it/ tab lists every error and warning
    of the last build, newest first: the severity, the instant, the step of the
    build, the message, and the code that classes it. A message that a setting
    can repair says which setting. A message that no setting can repair says so.
-8. *Follow the object to what made it.* The /Made from/ tab draws the object
+9. *Follow the object to what made it.* The /Made from/ tab draws the object
    between its inputs and its readers: the publishers, the inputs, the object,
    and what reads it. Each node states its own state. An input that is itself a
    produced object is a link to that object's page, so a starved object leads to
    the object that starved it.
-9. *Repair a fault with a setting.* For a built object of a derived source,
-   the /Shape/ tab shows the settings of the derivation under the plot, each
-   with its range, its default and the value in force. The person moves a
-   setting. The system draws the object's shape with the change over the shape
-   in force, and counts the objects that have a warning the settings name,
-   before and after. Nothing is written.
-10. *Save the setting.* The person saves with a reason. The system stores the
+10. *Repair a fault with a setting.* For a built object of a derived source,
+    the /Shape/ tab shows the settings of the derivation under the plot, each
+    with its range, its default and the value in force. The person moves a
+    setting. The system draws the object's shape with the change over the shape
+    in force, and counts the objects that have a warning the settings name,
+    before and after. Nothing is written.
+11. *Save the setting.* The person saves with a reason. The system stores the
     value, and the source derives its objects again at its next refresh. This
     is the one step that needs the server to finish later: the page says that
     the new value is in force and that the objects are not yet built with it.
-11. *Open the stored data.* At any step, a reference to data the platform
+12. *Open the stored data.* At any step, a reference to data the platform
     stores is a link: a value of the table to its observation, a publisher to
     its page, a history to its fixing series, a reader to its published
     surface or curve, a message to the data it is about. The person opens the
     series and reads the numbers the object was built from.
-12. *Leave.* The address holds the object and its tab, so a link reopens the
+13. *Leave.* The address holds the object and its tab, so a link reopens the
     page there.
 
 * Screens and wireframes
@@ -132,6 +142,7 @@ Delete.
 | Open an object | The Dashboard tab, one tile for each measure | A view no rule draws yet |
 | Read the shape | The Shape tab | A view no rule draws yet; each kind has its own drawing |
 | Read the values | A table of the raw values beside the plot, with marked cells | A view no rule draws yet |
+| Read the law | The Law tab, a table of the state, a table of the expiries and a table of the settings | A view no rule draws yet |
 | Open the stored data | A link on every value, node and message that names stored data | The related-records links of the standard |
 | Read what went wrong | The Building it tab, a table of messages | A related-records panel of the standard |
 | Follow the object | The Made from tab, four columns of nodes | A view no rule draws yet |

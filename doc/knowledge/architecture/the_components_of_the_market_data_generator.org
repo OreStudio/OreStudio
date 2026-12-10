@@ -373,6 +373,19 @@ eSSVI slice is matched to the three at the money, as
 its butterfly bounds. The approaches to the smile this law is chosen from are reviewed in
 [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]].
 
+Each reading of the law states its parts, so a person can see why a surface quotes what it
+quotes. A reading of an expiry keeps the skew and the curvature of the forward variance
+expansion apart from the whole, so the independent part is their difference; it keeps the
+slice matched to the three numbers and the slice held after the bounds; and it names each bound
+that changed the slice: the Gram-Charlier region of the independent part's moments, the floor
+on the curvature, the bound on $\rho$, the floor on $\psi$, the butterfly bounds of Gatheral and
+Jacquier (2014), and the calendar hold of Hendriks and Martini (2019). Every setting the law reads
+is listed with its value and the file that fixes it, and none can be set at run time yet. The
+surface states its law on each latent sample with the slice it quotes, and keeps four numbers
+per expiry with its values over time: the ATM volatility, the skew and the curvature of the
+law, and the gap of the quoted ATM volatility from the law's. The object's page shows them, as
+[[id:09349DF6-74D5-4D90-8B48-17271C928878][User Journey: See the latent market]] describes.
+
 A surface waits for its start. The spot publishes its state on the board with its level, so
 the surface's first tick that reads the spot also reads the state, and the surface restarts
 its emitter from the law before it publishes. A spot whose process states no volatility, a

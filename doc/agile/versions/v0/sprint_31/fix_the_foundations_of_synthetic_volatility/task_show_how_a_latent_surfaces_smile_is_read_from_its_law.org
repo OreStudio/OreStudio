@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/show-how-a-latent-surfaces-smile-is-read-from-its-law
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A person can follow, for any latent surface and expiry, the state the law read, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -53,9 +53,24 @@ A person can follow, for any latent surface and expiry, the state the law read, 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *Quant.* =surface_law= keeps a =law_reading= per expiry in place of its smile: the
+   smile, the expansion's skew and curvature, the independent part's moments, the matched
+   and held slices, and a bit set of the bounds that changed the slice
+   (=law_bound=). =smile_law_settings= lists the ten settings the law reads, each with its
+   value, the file that fixes it and the bound it drives.
+2. *Wire.* The latent market model gains =latent_law= (factors, expiries, settings), an
+   optional member of =latent_object=. The surface emitter keeps the state it last
+   followed; =latent_law_of= builds the wire law from it, a setting's =acted= being the OR
+   of the readings' bits for its bound.
+3. *Telemetry.* =latent_law_values= gives four numbers per expiry under the prefix
+   ="law "=: the law's ATM volatility, skew and curvature, and the quoted ATM's gap from
+   the law's. The round stores them with the values, so the trace charts them with no
+   change; the latent market read leaves them out of the object's values and states the
+   law from the watch.
+4. *Web.* A /Law/ tab on the object page, shown only for an object that states a law: the
+   state with half-lives, the readings per expiry, the settings with =Fixed in code= and
+   whether each acted, and the equations with their sources one step away. Labels in every
+   locale.
 
 * Measurements
 
@@ -118,3 +133,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A surface's law is visible. The latent market read states, per surface that follows its
+underlying, the state the law read, each expiry's reading with the expansion's and the
+independent part's shares, the matched, held and quoted slices, the bounds that held the
+slice, and the ten settings the law reads with where each is fixed and whether its bound
+acted. The object page shows it on a /Law/ tab, with half-lives in trading days, the
+curvature each bound took, the quoted ATM's gap from the target and the equations with their
+sources. Four numbers per expiry are kept with the values, so the /Last hour/ tab charts the
+law over time. Every acceptance item is met; no setting is yet settable at run time, and the
+page says each is fixed in code.

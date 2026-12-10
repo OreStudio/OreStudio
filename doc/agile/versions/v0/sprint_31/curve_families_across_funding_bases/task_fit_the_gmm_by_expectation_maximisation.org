@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/close-curve-families-story
-#+pr:
+#+pr: 5617
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -131,7 +131,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5617][#5617]] | [agile] Abandon the GMM fit task and close the curve families story |
 
 * Review
 

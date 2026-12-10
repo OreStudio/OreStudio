@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-usd-collateral-and-onshore-families
-#+pr:
+#+pr: 5612
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -106,7 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5612][#5612]] | [refdata,marketdata] Place a USD or onshore anchor against its curves |
 
 * Review
 

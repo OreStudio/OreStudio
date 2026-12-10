@@ -118,7 +118,8 @@
  *       join ores_dq_swaption_vol_views_artefact_tbl l
  *         on l.dataset_id = f.dataset_id and l.feed_id = f.id
  *       join ores_dq_fx_vol_contributors_artefact_tbl c
- *         on c.dataset_id = l.dataset_id and c.id = l.contributor_id"
+ *         on c.dataset_id = l.dataset_id and c.id = l.contributor_id
+ *       where f.enabled"
  *   build/publish/bin/ores.marketdata.vendor-catalogue --write tmp/vendor-catalogue.tsv
  *
  * The volatility points go to marketdata_vendor_volatility_instruments_populate.sql, which runs

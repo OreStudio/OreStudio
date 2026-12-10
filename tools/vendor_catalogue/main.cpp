@@ -130,6 +130,7 @@
  *       on l.dataset_id = f.dataset_id and l.feed_id = f.id
  *     join ores_dq_fx_vol_contributors_artefact_tbl c
  *       on c.dataset_id = l.dataset_id and c.id = l.contributor_id
+ *     where f.enabled
  *
  * With no --write the statements go to stdout. With no input file the quotes are read from stdin.
  */

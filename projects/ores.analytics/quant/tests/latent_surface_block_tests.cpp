@@ -149,8 +149,7 @@ TEST_CASE("a surface's skew driver moves with its spot as the feed states, and n
     constexpr double spot_skew = -0.4;
     constexpr int runs = 400;
     constexpr int ticks = 25;
-    const auto block =
-        latent_surface_block(surface_name, surface_spot, 5, spot_skew, 0.9);
+    const auto block = latent_surface_block(surface_name, surface_spot, 5, spot_skew, 0.9);
     REQUIRE(block);
 
     std::vector<double> spot;

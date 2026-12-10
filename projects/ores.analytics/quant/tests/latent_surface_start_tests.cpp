@@ -22,9 +22,9 @@
 #include "ores.analytics.quant/service/process_factory.hpp"
 #include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include "price_stream.hpp"
+#include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
-#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <format>

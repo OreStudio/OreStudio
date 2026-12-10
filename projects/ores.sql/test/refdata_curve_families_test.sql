@@ -48,7 +48,7 @@
 
 begin;
 
-select plan(15);
+select plan(16);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -196,6 +196,13 @@ select throws_ok(
     '23503',
     null,
     'a referenced anchor cannot move to another basis');
+
+select throws_ok(
+    $$select pg_temp.blueprint('00000000-0000-0000-0000-00000000a00b', 'USD-OIS-TST', 'USD',
+        'UNSECURED', 'FUNDING', null, '00000000-0000-0000-0000-00000000b00b')$$,
+    '23503',
+    null,
+    'an anchor another anchor is placed against cannot move to another basis');
 
 select is(
     (select funding_basis_code from ores_refdata_ir_curve_bootstrap_configs_tbl

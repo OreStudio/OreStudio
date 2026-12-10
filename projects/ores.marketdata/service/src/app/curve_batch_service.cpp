@@ -178,6 +178,8 @@ read_cross_currency_inputs(const ir_curve_bootstrap_config& config,
         return "curve '" + config.name + "' has no pip factor for " + pair.base + "/" + pair.quote;
 
     out.curves.fx_spot = spot->value;
+    // A pip is the price move one forward point stands for, so a quote of points is
+    // divided by the number of pips in one unit of the price.
     out.curves.fx_points_scale = 1.0 / conventions.front().pip_factor;
     out.sources.push_back(spot->series_id);
     return out;

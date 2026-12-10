@@ -240,6 +240,22 @@ begin
         raise exception 'Invalid index_curve_config_id: %. Must reference an active FUNDING config of the OIS basis in the same currency.', NEW.index_curve_config_id
             using errcode = '23503';
     end if;
+
+    if exists (
+        select 1 from "ores_refdata_ir_curve_bootstrap_configs_tbl"
+        where tenant_id = NEW.tenant_id
+          and (foreign_anchor_config_id = NEW.id or index_curve_config_id = NEW.id)
+          and valid_to = ores_utility_infinity_timestamp_fn()
+          and (NEW.curve_family_role <> 'FUNDING'
+               or NEW.funding_basis_code <> 'OIS'
+               or (index_curve_config_id = NEW.id and currency_code <> NEW.currency_code)
+               or (foreign_anchor_config_id = NEW.id
+                   and (currency_code = NEW.currency_code
+                        or (funding_basis_code = 'USD' and NEW.currency_code <> 'USD'))))
+    ) then
+        raise exception 'Cannot change the role, basis or currency of %: one or more active anchors are placed against it or project their basis leg off it.', NEW.id
+            using errcode = '23503';
+    end if;
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);
 

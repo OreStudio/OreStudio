@@ -79,6 +79,11 @@ task and name that file in the Command column.
 
 * Notes
 
+The blueprint editor screen does not show =foreign_anchor_config_id= or
+=index_curve_config_id= after the first unit. A USD or onshore anchor is
+written by the seed and by the party copy; the editor gains the two links with
+the seed unit, where an operator first meets such an anchor.
+
 Split from
 [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Price FX forwards and cross-currency basis swaps in the bootstrap engine]]
 on 2026-12-10. On that date the system tenant held no series with a cross-currency
@@ -112,6 +117,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5612: a referenced OIS anchor could later leave the role, basis or currency its readers rely on | ores.refdata.ir_curve_bootstrap_config.org | Accept | The trigger refuses it; a pgTAP case moves a referenced USD anchor to another basis and is refused. |
+| 2 | PR #5612: the spot and pip factor are read once per curve | curve_batch_service.cpp | No change | One read per USD or onshore anchor; a per-pair cache waits for a batch where it shows. |
+| 3 | PR #5612: the coverage error does not name the input | curve_batch_service.cpp | No change | The engine's message names the foreign discount or domestic projection curve it lacks. |
+| 4 | PR #5612: explain the inverse pip factor | curve_batch_service.cpp | Accept | Commented. |
+| 5 | PR #5612: can the level-by-level publish loop spin | provisioning_step_handler.hpp | No change | The loop breaks when a pass moves nothing, so a cycle or a missing input ends it. |
+| 6 | PR #5612: track the editor gap | task notes | Accept | Recorded in the notes; the editor gains the links with the seed unit. |
 
 * Result

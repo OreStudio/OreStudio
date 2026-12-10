@@ -97,6 +97,8 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | 1 | Local review: a new key could let a service do the step twice | workflow_engine.cpp | No change | The service deduplicates on the step id, which is unchanged, and answers from its record only while the step is settled; a retried step is in progress. The re-run path relies on the same rule. |
 | 2 | Local review: the old test comment says a new identity would ask for the work twice | workflow_engine_tests.cpp | No change | That comment is about the step id header, which the test still checks and the fix keeps. |
+| 3 | PR review: the closing log line reads =target=, the re-run reads =attempt= | workflow_engine.cpp | Accept | It now reads =attempt=. |
+| 4 | PR review: the key write and the state write are two writes | workflow_engine.cpp | No change | A crash between them leaves the step failed with a new key, the instance still failed, and no command out; the person retries again and the next retry mints another key. The re-run path has the same shape. |
 
 * Result
 

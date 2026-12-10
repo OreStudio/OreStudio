@@ -1746,7 +1746,7 @@ workflow_engine::retry_instance(const boost::uuids::uuid& instance_id,
     note_awaiting(attempt, instance.id, instance.tenant_id.to_uuid());
     stamp_command_published(attempt.id);
 
-    ORES_LOG_SEV(lg(), info) << "Retried step " << target->step_index << " (" << target->name
+    ORES_LOG_SEV(lg(), info) << "Retried step " << attempt.step_index << " (" << attempt.name
                              << ") for instance " << instance_id_str;
 
     return {.resumed = true, .step_index = target->step_index, .step_name = target->name};

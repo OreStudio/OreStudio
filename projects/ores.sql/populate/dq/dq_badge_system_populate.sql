@@ -635,6 +635,12 @@ BEGIN
         'bootstrap_curve_role_swap', 'Swap', 'Bootstraps as a swap from spot to its end tenor.',
         '#14b8a6', '#ffffff', 'info', 'badge bg-info', 128);
     PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'bootstrap_curve_role_fx_forward', 'FX forward', 'Bootstraps as an FX forward: forward points place it against the foreign discount curve.',
+        '#14b8a6', '#ffffff', 'info', 'badge bg-info', 140);
+    PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'bootstrap_curve_role_xccy_basis', 'Cross-currency basis', 'Bootstraps as a cross-currency basis swap against the foreign overnight rate flat.',
+        '#14b8a6', '#ffffff', 'info', 'badge bg-info', 141);
+    PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
         'curve_publish_state_published', 'Published', 'The set a desk prices from.',
         '#22c55e', '#ffffff', 'success', 'badge bg-success', 129);
     PERFORM ores_dq_badge_definitions_upsert_fn(ores_utility_system_tenant_id_fn(),
@@ -1250,6 +1256,10 @@ BEGIN
         'bootstrap_curve_role', 'FRA', 'bootstrap_curve_role_fra');
     PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
         'bootstrap_curve_role', 'SWAP', 'bootstrap_curve_role_swap');
+    PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'bootstrap_curve_role', 'FX_FORWARD', 'bootstrap_curve_role_fx_forward');
+    PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'bootstrap_curve_role', 'XCCY_BASIS', 'bootstrap_curve_role_xccy_basis');
 
     PERFORM ores_dq_badge_mappings_upsert_fn(ores_utility_system_tenant_id_fn(),
         'curve_publish_state', 'published', 'curve_publish_state_published');

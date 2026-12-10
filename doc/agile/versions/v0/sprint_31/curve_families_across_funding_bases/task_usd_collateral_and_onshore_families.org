@@ -1,14 +1,14 @@
 :PROPERTIES:
 :ID: 9990AC11-69F1-40AB-B150-D3C7DEB42C97
 :END:
-#+title: Task: Build the USD-collateral and onshore families
-#+description: A currency's USD-collateral family and a restricted currency's onshore family are seeded and built, which needs the cross-currency basis swap and the onshore swap point among the instruments the bootstrap engine prices, and the two-level relation from a USD family's anchor to the USD OIS family recorded on the blueprint.
+#+title: Task: Price FX forwards and cross-currency basis swaps in the bootstrap engine
+#+description: The bootstrap engine prices an FX forward and a cross-currency basis swap against a foreign discount curve, and reference data names both roles, so a blueprint can hold them.
 #+type: task
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/usd-collateral-and-onshore-families
+#+pr: 5610
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -20,33 +20,59 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A curve placed against another currency is solved from two instruments the
+engine could not price: an FX forward, whose points place the curve against the
+foreign discount curve by covered interest parity, and a cross-currency basis
+swap, whose currency leg with both notional exchanges is worth zero. The task
+adds both to the engine and names them in reference data. Seeding and building
+the families that use them is the next task.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
 
-- The bootstrap engine prices a cross-currency basis swap and an onshore swap point, each tested against a hand computation.
-- A currency's =USD= family is seeded where the market quotes a cross-currency basis against USD, and its anchor names the USD =OIS= family's anchor it is placed against.
-- A restricted currency's =ONSHORE-<JUR>= family is seeded where the jurisdiction quotes onshore swap points.
-- The build of both families runs in the batch, after the families they read.
+- The bootstrap engine prices a cross-currency basis swap and an FX forward, each tested against a hand computation.
+- A pillar of either kind without the curves it reads is refused with the error that names the missing curve.
+- Reference data holds both curve roles, maps them to the engine's, and gives a basis swap the payment dates of the curve's grid.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *Inputs as one optional struct.* =cross_currency_curves= holds the foreign
+   discount curve, the domestic projection curve, the spot and the points
+   scale. A pillar that needs a curve the struct does not hold or cover is
+   refused with =discount_curve_required_error=, the error the funding
+   curve already raises, so the batch treats both alike.
+2. *FX forward by covered interest parity.* P(T) = P(start) S / F Pf(T) /
+   Pf(start), with F = S + points / scale.
+3. *Basis swap from the currency's leg alone.* With constant notional and both
+   exchanges, the foreign leg at the flat overnight rate is worth par on its own
+   discount curve, so the currency's leg is worth zero. That solves the
+   maturity factor in closed form, the same way the self-discounted swap does,
+   and reads no foreign curve.
+4. *Payment dates from the grid.* The resolver gives a basis swap the end dates
+   of the pillars before it, as it does a swap, so a payment never falls
+   between solved points.
 
 * Measurements
+
+| Measure | Result | Source | Commit |
+|---------+--------+--------+--------|
+| Quant suite | 931 cases pass | =ores.analytics.quant.tests= | this PR |
+| FX forward against hand computation | 0.9735507897698464 at 1e-12 | =curve_bootstrap_engine_cross_currency_tests.cpp= | this PR |
+| Basis swap, 6M and 1Y, against hand computation | 0.9837524653219696 and 0.9673306321696444 at 1e-12 | same | this PR |
+| Marketdata service suite | 573 cases pass | =ores.marketdata.service.tests ~[feed_ingest_loop]= | this PR |
+| Refdata core suite | 654 cases pass | =ores.refdata.core.tests= | this PR |
+| New roles pass the table trigger | INSERT 0 2 into the live curve roles | scratch insert of the seed rows | this PR |
+| Whole tree | builds | =ninja= | this PR |
 
 Every number this task claims about a tree, with the command that produced it
 and the commit it was measured at. A number without both is not a measurement,
@@ -61,6 +87,12 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+On 2026-12-10 the seeding, the quotes, the foreign anchor on the blueprint and
+the batch order moved to
+[[id:630041C8-46E3-4CE7-820C-B665D1688461][Seed and build the USD-collateral and onshore families]]:
+the market holds no cross-currency basis and no forward point series today, so
+those need a feed first.
 
 Split from [[id:DC86C9A6-0913-4AD1-A063-7EABAB48FF5E][Seed an idiomatic family for every covered currency]]
 on 2026-12-09. The engine prices deposits, FRAs and swaps only
@@ -87,12 +119,29 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5610][#5610]] | [analytics,refdata,marketdata] Price FX forwards and cross-currency basis swaps |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the basis swap required a foreign curve its formula never reads | curve_bootstrap_engine.cpp | Accept | Removed; the header says why the foreign leg reads no curve. |
+| 2 | Local review: a new test file shifted a unity batch and exposed a missing =catch_approx= include | service_fx_expiry_dates_tests.cpp | Accept | Included where it is used. |
+| 3 | Local review: the new test's anonymous names collided with the FOMC test's in one unity batch | curve_bootstrap_engine_cross_currency_tests.cpp | Accept | Prefixed. |
+| 4 | PR review: the struct split the error's docblock from its class | curve_bootstrap_engine.hpp | Accept | The struct and its docblock sit above the error's. |
+| 5 | PR review: a basis swap whose last period accrues nothing solved silently | curve_bootstrap_engine.cpp | Accept | Refused with invalid_argument. |
+| 6 | PR review: state the constant notional in the role description | refdata_curve_roles_populate.sql | Accept | The description names no mark-to-market resets. |
+| 7 | PR review: the new roles order after NONE | refdata_curve_roles_populate.sql | No change | Moving NONE changes a seeded row's order for a cosmetic gain. |
+| 8 | PR review: confirm badge orders 140 and 141 are free | dq_badge_definitions_artefact_populate.sql | No change | The highest order before was 139. |
+| 9 | PR review: test a basis swap whose schedule does not end at its maturity | curve_bootstrap_engine_cross_currency_tests.cpp | Accept | Added. |
+| 10 | PR review: the header comment of the roles seed ran past the width | refdata_curve_roles_populate.sql | Accept | Re-wrapped. |
 
 * Result
+
+The bootstrap engine prices an FX forward and a cross-currency basis swap.
+Both are checked against hand computations to 1e-12, and a pillar of either
+kind without the curve it reads is refused. Reference data seeds the roles
+FX_FORWARD and XCCY_BASIS with their badges, maps them to the engine, and the
+resolver gives a basis swap the payment dates of the curve's grid. No blueprint
+uses them yet: the quotes, the foreign anchor and the batch wiring are the next
+task.

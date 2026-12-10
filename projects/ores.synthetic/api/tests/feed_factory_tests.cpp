@@ -761,3 +761,32 @@ TEST_CASE("a discounting curve writes the board under its own name only", "[feed
     CHECK(market.values().view(demo_usd).published);
     CHECK_FALSE(market.values().view(vendor_usd).published);
 }
+
+TEST_CASE("a curve publishes the volatility state of its process under its own name",
+          "[feed_factory]") {
+    // A surface struck against the curve follows its process's volatility, so the board holds
+    // it under the name the surface's contract gives its underlying.
+    ores::nats::service::client nats(ores::testing::make_nats_options());
+    nats.connect();
+    REQUIRE(nats.is_connected());
+    ores::analytics::quant::service::manual_run_clock clock(std::chrono::system_clock::now());
+    ores::analytics::quant::service::run_market market(clock, {}, 42);
+    using ores::analytics::quant::domain::market_member_kind;
+
+    const auto f = make_ir_fixture();
+    const auto curve = ores::synthetic::feed::make_ir_curve_feed(
+        nats, f.config, f.entries, f.values, f.definitions, f.refctx, market);
+    const auto member =
+        market.values().find(market_member_kind::volatility_state, f.config.source_name);
+    REQUIRE(member.has_value());
+    CHECK_FALSE(market.values().view(*member).published);
+
+    curve->tick({.elapsed_seconds = 1.0, .observed_at = std::chrono::system_clock::now()});
+
+    const auto view = market.values().view(*member);
+    REQUIRE(view.published);
+    // The fixture's Vasicek sigma is 0.01, a constant variance.
+    CHECK(view.volatility.variance == Catch::Approx(1e-4));
+    CHECK(view.volatility.long_run_variance == Catch::Approx(1e-4));
+    CHECK(view.volatility.reversion == 0.0);
+}

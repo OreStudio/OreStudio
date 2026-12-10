@@ -473,8 +473,14 @@ fx_spot_feed::fx_spot_feed(
     // The run's board holds this pair's spot, so a surface on the pair can quote against the
     // same spot this feed moves. The member is taken once, here, so a tick writes by index.
     if (!pair_code.empty())
-        board_member_ = market_.values().member_of(
+        board_.spot = market_.values().member_of(
             ores::analytics::quant::domain::market_member_kind::spot, std::move(pair_code));
+
+    // A surface struck against this feed starts from and follows the volatility state of its
+    // process, so the board holds it under the feed's own name.
+    if (process_->physical_volatility())
+        board_.volatility = market_.values().member_of(
+            ores::analytics::quant::domain::market_member_kind::volatility_state, source_name_);
     // The scheduler builds the law when the feed starts, so a spec it would refuse is refused
     // here, when the feed is built.
     const auto arrival_check = ores::analytics::quant::domain::validate_arrival_process_parameters(
@@ -546,8 +552,11 @@ std::string fx_spot_feed::tick(const ores::analytics::quant::service::tick_conte
             << quote_uri_ << "' count=" << n << " value=" << value;
     }
     const auto now = context.observed_at;
-    if (board_member_)
-        market_.values().publish_spot(*board_member_, price, now);
+    if (board_.spot)
+        market_.values().publish_spot(*board_.spot, price, now);
+    if (board_.volatility)
+        if (const auto state = process_->physical_volatility())
+            market_.values().publish_volatility_state(*board_.volatility, *state, now);
     // A spot is a positive number, and no pair trades above ten million.
     if (watch_ && watch_->due(source_name(), now))
         watch_->observe(

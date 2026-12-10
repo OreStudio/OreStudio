@@ -100,6 +100,9 @@ public:
 
     double next() override;
     double current() const override;
+    /// sigma squared times the shifted rate, reverting with the rate to sigma squared
+    /// times the shifted theta.
+    std::optional<domain::volatility_state> physical_volatility() const override;
     double discount_factor(std::size_t ticks_ahead) const override;
 
 private:

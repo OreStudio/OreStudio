@@ -306,3 +306,16 @@ TEST_CASE("hull_white_process struct constructor matches flat constructor",
     }
     CHECK(from_struct.discount_factor(10) == from_flat.discount_factor(10));
 }
+
+TEST_CASE("the volatility state of a Hull-White rate is sigma squared and does not move",
+          "[hull_white_process]") {
+    hull_white_process p(0.1, {0.03}, 0.01, 0.03, price_stream(42));
+
+    const auto before = p.physical_volatility();
+    p.next();
+    const auto after = p.physical_volatility();
+    REQUIRE(before.has_value());
+    CHECK(before->variance == Catch::Approx(1e-4));
+    CHECK(before->long_run_variance == Catch::Approx(1e-4));
+    CHECK(before == after);
+}

@@ -208,8 +208,24 @@ The board holds what a vendor would not publish: its own curves and spots, which
 feeds must agree on. A curve member is a spot date at one and a discount factor per
 pillar date, so a reader interpolates from a spot date outwards; a spot member is one
 number. A volatility state member is the physical volatility state of an underlying,
-published by the process that has one: the daily variance of a spot's GJR-GARCH, or the
-short-rate volatility of a curve. It is what a surface reads to follow its underlying.
+published under the feed's source name by a process that has one. It holds three annual
+numbers, the variance now, the variance it reverts to and the speed it reverts at, so a
+reader forecasts the variance to any horizon from the member alone. The variance is of a
+log return for a price and of an absolute change for a rate.
+
+| Process | Variance now | Long-run variance | Reversion |
+|---------+--------------+-------------------+-----------|
+| GJR-GARCH spot | the day's variance times 252 | $\omega/(1-\phi)$ times 252 | $-252\ln\phi$, for persistence $\phi$ |
+| Hull-White, Vasicek | $\sigma^2$ | $\sigma^2$ | none |
+| Two-factor Gaussian | $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | the same | none |
+| Cox-Ingersoll-Ross | $\sigma^2 r$, $r$ shifted | $\sigma^2\theta$, $\theta$ shifted | $\kappa$ |
+| Black-Karasinski | $\sigma^2 r^2$ | $\sigma^2 e^{2\theta}$, at the median long-run rate | $\kappa$, first order in $\sigma$ |
+
+A GJR-GARCH variance forecast reverts geometrically at the persistence per day
+(Bollerslev 1986; Glosten, Jagannathan and Runkle 1993; [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH volatility models]]), which is the continuous reversion in
+the table. A Cox-Ingersoll-Ross variance is linear in the rate and so reverts with it
+(Cox, Ingersoll and Ross 1985). A process that states no volatility publishes no member, and a
+reader finds the name unpublished. It is what a surface reads to follow its underlying.
 The board holds no prices, no history and no lineage, and it holds nothing that is fixed
 for a run, such as a configuration: only the values one feed needs from another to stay
 consistent. Each member carries the time it was published, which is what tells a quiet market
@@ -454,7 +470,8 @@ The latent surface pattern is implemented for FX alone, and in part: the FX surf
 the contract, but its parts are not yet the ones the rules ask for. An FX surface
 starts at one volatility for every expiry, the volatility of the main component of its
 spot's mixture, with the skew and the curvature at their defaults, and its processes
-revert to that start. The board carries no volatility state, and nothing crosses to the
+revert to that start. The spot and curve feeds publish their volatility state to the
+board, but no surface reads it yet, and nothing crosses to the
 risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. Swaption and cap and floor surfaces are not
 generated: their quotes come from the derived source alone.

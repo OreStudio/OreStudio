@@ -1111,10 +1111,15 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // The run's one market: its loop decides when every feed ticks, its noise is the
     // correlation between them, and its values are what they publish for each other. The
     // aggregate owns all three, so the driver hook it installs points at what it outlives.
-    // The board holds a curve for each currency, a spot for each pair and the rate of each
-    // index a curve fixes, so it is sized past the default.
+    // The board holds a curve for each currency, a spot for each pair, the rate of each index
+    // a curve fixes and the volatility state of each process that states one. A feed takes at
+    // most three of those, so the board is sized from the feeds the run knows when it starts,
+    // with room for those started after.
+    const auto feed_rows = registry.rows(db_ctx);
+    constexpr std::size_t members_per_feed = 3;
+    constexpr std::size_t board_headroom = 512;
     ores::analytics::quant::service::run_market run_market_of_the_run(
-        run_clock, market, cfg.run_seed, 512);
+        run_clock, market, cfg.run_seed, board_headroom + members_per_feed * feed_rows.size());
     auto& scheduler = run_market_of_the_run.loop();
     scheduler.set_hooks([](std::uint64_t, const std::string&) {},
                         [](const std::exception& ex) {
@@ -1133,13 +1138,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
      * itself, is left out with a warning rather than started to move on its own.
      */
     {
-        const auto rows = registry.rows(db_ctx);
         std::map<std::string, std::uint64_t> feed_series;
-        for (const auto& row : rows)
+        for (const auto& row : feed_rows)
             feed_series[row.candidate.source_name] =
                 ores::analytics::quant::math::series_key(row.candidate.source_name);
 
-        for (const auto& row : rows) {
+        for (const auto& row : feed_rows) {
             if (!row.candidate.block)
                 continue;
             const auto& block = *row.candidate.block;

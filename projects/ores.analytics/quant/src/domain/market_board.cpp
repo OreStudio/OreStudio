@@ -112,6 +112,21 @@ void market_board::publish_rate(member_id id,
     m.published = true;
 }
 
+void market_board::publish_volatility_state(member_id id,
+                                            const volatility_state& state,
+                                            std::chrono::system_clock::time_point at) {
+    require_member(id);
+
+    auto& m = members_[id];
+    if (m.kind != market_member_kind::volatility_state)
+        throw std::invalid_argument(
+            std::format("Market board member {} does not hold a volatility state", id));
+
+    m.volatility = state;
+    m.published_at = at;
+    m.published = true;
+}
+
 market_member_view market_board::view(member_id id) const {
     require_member(id);
 
@@ -122,7 +137,8 @@ market_member_view market_board::view(member_id id) const {
             .published_at = m.published_at,
             .spot_date = m.spot_date,
             .points = std::span<const curve_point>(m.points),
-            .spot = m.spot};
+            .spot = m.spot,
+            .volatility = m.volatility};
 }
 
 std::size_t market_board::size() const {

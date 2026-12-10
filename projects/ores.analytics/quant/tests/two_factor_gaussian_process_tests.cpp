@@ -20,6 +20,7 @@
 #include "ores.analytics.quant/service/processes/two_factor_gaussian_process.hpp"
 #include "ores.analytics.quant/service/processes/vasicek_process.hpp"
 #include "price_stream.hpp"
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
@@ -613,4 +614,17 @@ TEST_CASE("two_factor_gaussian_process struct constructor matches flat construct
         CHECK(from_struct.current() == from_flat.current());
     }
     CHECK(from_struct.discount_factor(10) == from_flat.discount_factor(10));
+}
+
+TEST_CASE("the volatility state of two Gaussian factors is the variance of their sum",
+          "[two_factor_gaussian_process]") {
+    ores::analytics::quant::service::two_factor_gaussian_process p(
+        0.1, 0.5, 0.01, 0.02, -0.5, 0.03, price_stream(42));
+
+    const auto state = p.physical_volatility();
+    REQUIRE(state.has_value());
+    const double variance = 0.01 * 0.01 + 0.02 * 0.02 + 2.0 * -0.5 * 0.01 * 0.02;
+    CHECK(state->variance == Catch::Approx(variance));
+    CHECK(state->long_run_variance == Catch::Approx(variance));
+    CHECK(state->reversion == 0.0);
 }

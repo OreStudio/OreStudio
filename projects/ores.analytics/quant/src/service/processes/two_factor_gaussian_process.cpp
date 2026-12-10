@@ -122,6 +122,12 @@ double two_factor_gaussian_process::current() const {
     return factor_x_ + factor_y_;
 }
 
+std::optional<domain::volatility_state> two_factor_gaussian_process::physical_volatility() const {
+    const double variance =
+        sigma_x_ * sigma_x_ + sigma_y_ * sigma_y_ + 2.0 * rho_ * sigma_x_ * sigma_y_;
+    return domain::volatility_state{.variance = variance, .long_run_variance = variance};
+}
+
 double two_factor_gaussian_process::discount_factor(std::size_t ticks_ahead) const {
     // Backward recursion for the two-factor affine bond price:
     //   P = exp(A - B_x * x - B_y * y)

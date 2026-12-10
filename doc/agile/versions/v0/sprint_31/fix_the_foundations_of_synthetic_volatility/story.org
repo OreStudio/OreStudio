@@ -43,7 +43,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:F4D24296-3644-4A63-B012-299AE82969BD][Correct the documented foundations of synthetic volatility]] | DONE | 2026-12-09 | 2026-12-10 | Bring the pages that own synthetic volatility into line with the investigation: how a latent surface starts, what the board carries, what the derived sources are for, and the one pattern every asset class follows. |
 | [[id:7829B608-3D7D-47E4-B7CD-321A45A7FB42][State the measure of the derived volatility series]] | DONE | 2026-12-10 | 2026-12-10 | Stamp the derived FX and IR volatility series physical, as their kinds state, rather than the risk_neutral the seeds and rules give every volatility series. |
 | [[id:D23950E5-48BC-4239-9972-E6C78DA86196][Define one latent surface pattern for every asset class]] | DONE | 2026-12-10 | 2026-12-10 | Lift the asset-class-neutral contract out of the FX surface feed: the underlying it is struck against, its physical law, its state processes, its smile parameterisation, its correlation with the underlying and its contributors. |
-| [[id:967E277B-C37D-4A09-B5B9-367F0E306573][Publish the physical volatility state on the market board]] | BACKLOG | | | Give the board one member kind for an underlying's volatility state, published by every process that has one: a spot's GJR-GARCH variance and a curve's short-rate volatility. |
+| [[id:967E277B-C37D-4A09-B5B9-367F0E306573][Publish the physical volatility state on the market board]] | DONE | 2026-12-10 | 2026-12-10 | Give the board one member kind for an underlying's volatility state, published by every process that has one: a spot's GJR-GARCH variance and a curve's short-rate volatility. |
 | [[id:33DB2523-5B69-45FA-8816-FC4292721225][Start each latent surface from its underlying's physical law]] | BACKLOG | | | Seed a latent surface's level, term structure and shape from the generated underlying's whole law, its mixture and its variance forecast to each expiry, rather than from one mixture component and default shapes. |
 | [[id:A8523FE8-1BB7-4700-B890-79A3E62540CA][Make each latent surface follow its underlying's volatility state]] | BACKLOG | | | Let a latent surface's level revert toward the volatility its underlying's state forecasts, read from the board, so a calm underlying quotes a calm surface and a stressed one a stressed surface. |
 | [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]] | BACKLOG | | | Generate each currency's swaption surface by the latent surface pattern, struck against the generated curves and observed by contributors, so swaption quotes move with rates and reach tenants as vendor views. |
@@ -58,6 +58,8 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
 - One latent surface pattern serves every asset class. A class that needs something the pattern lacks extends the pattern, never takes a path of its own.
 - Quotes may move. What matters is that the surfaces evolve as real surfaces do.
 - A series states the measure of its values. A derivation states physical, and a fit states risk-neutral only when every series it read is. A tenant's copy of a produced item takes the producer's stamp and measure.
+- A volatility state is the variance now, its long-run level and its reversion, annual, on
+  the board under the feed's source name. A process states it; a feed does not know its law.
 
 * Out of scope
 

@@ -75,6 +75,9 @@ public:
     void set_tail_tilt(double tilt) override;
     double max_step() const override;
     double current() const override;
+    /// The day's variance, its long-run level and its reversion, annualised over the
+    /// trading year.
+    std::optional<domain::volatility_state> physical_volatility() const override;
 
     /// The variance of the market day in progress.
     double daily_variance() const noexcept {

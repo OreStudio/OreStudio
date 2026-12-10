@@ -487,3 +487,21 @@ TEST_CASE("a driven GJR-GARCH day closes on the tick that completes it", "[gjr_g
     gjr.next_with_normal(3.0);
     CHECK(gjr.daily_variance() > open);
 }
+
+TEST_CASE("the volatility state is the day's variance and its law, over the trading year",
+          "[gjr_garch_variance]") {
+    // Persistence is alpha + p_minus * gamma + beta, 0.1 + 0.5 * 0.2 + 0.6 = 0.8.
+    const auto model = decorated_model_of({.alpha = 0.1, .gamma = 0.2, .beta = 0.6}, 1e-4);
+    const daily_variance_frame frame{.ticks_per_day = 4.0,
+                                     .inner_daily_variance = 1e-4,
+                                     .inner_daily_drift = 0.0,
+                                     .measure = return_measure::log_return};
+    gjr_garch_variance_process p(
+        std::make_unique<scripted_process>(std::vector<double>{0.001}), model, frame, 2e-4);
+
+    const auto state = p.physical_volatility();
+    REQUIRE(state.has_value());
+    CHECK(state->variance == Catch::Approx(2e-4 * 252.0));
+    CHECK(state->long_run_variance == Catch::Approx(1e-4 * 252.0));
+    CHECK(state->reversion == Catch::Approx(-std::log(0.8) * 252.0));
+}

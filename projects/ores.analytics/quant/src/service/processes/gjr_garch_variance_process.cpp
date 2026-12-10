@@ -135,4 +135,16 @@ double gjr_garch_variance_process::current() const {
     return inner_->current();
 }
 
+
+std::optional<domain::volatility_state> gjr_garch_variance_process::physical_volatility() const {
+    constexpr double days = domain::volatility_days_per_year;
+    const double persistence = model_.persistence();
+    // A persistence of zero forgets the day's variance at the next close, so the state is the
+    // long-run level from then on.
+    const double reversion = persistence > 0.0 ? -std::log(persistence) * days : 0.0;
+    return domain::volatility_state{.variance = variance_ * days,
+                                    .long_run_variance = model_.long_run_variance() * days,
+                                    .reversion = reversion};
+}
+
 }

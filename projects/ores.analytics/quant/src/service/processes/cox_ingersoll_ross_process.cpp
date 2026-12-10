@@ -100,6 +100,13 @@ double cox_ingersoll_ross_process::current() const {
     return rate_ - shift_;
 }
 
+
+std::optional<domain::volatility_state> cox_ingersoll_ross_process::physical_volatility() const {
+    const double s2 = sigma_ * sigma_;
+    return domain::volatility_state{
+        .variance = s2 * rate_, .long_run_variance = s2 * theta_, .reversion = kappa_};
+}
+
 double cox_ingersoll_ross_process::discount_factor(std::size_t ticks_ahead) const {
     // tau is real elapsed years, not a raw tick count -- see the class
     // docstring for why omitting the *dt_ scaling here silently

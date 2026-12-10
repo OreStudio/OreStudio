@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-the-physical-volatility-state-on-the-market-board
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A latent surface can read the volatility state of the underlying it is struck ag
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -42,9 +42,17 @@ A latent surface can read the volatility state of the underlying it is struck ag
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- A volatility state is three annual numbers: the variance now, the variance it reverts to
+  and the speed of reversion. A reader forecasts the variance to any horizon from those three,
+  which the next two tasks need, so one plain struct serves both and names no asset class.
+- Every process answers =physical_volatility()=, empty by default, so the feed does not need
+  to know which law it runs. GJR-GARCH annualises its day over 252 trading days and turns its
+  persistence into a continuous reversion; the short-rate engines state their local variance.
+- The board gains a =volatility_state= member kind keyed by the feed's source name, the name
+  the latent surface contract gives its underlying. A feed registers it only when its process
+  states one, so a reader finds a process with no state as an unpublished name.
+- The run's board is sized from its feed rows, since every spot and curve feed may now take
+  one more member.
 
 * Measurements
 
@@ -83,6 +91,24 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | A run of the system tenant's 242 spot and curve feeds could take more members than the fixed 512 | application.cpp | Accepted | The board is sized at 512 plus three members per feed row |
+| L2 | The fixing walk's switch over member kinds would miss the new kind | index_fixing_feed.cpp | Accepted | A volatility state is never fixed; it shares the rate walk's arm so the switch stays total |
+| L3 | Black-Karasinski's reversion is exact only to first order in sigma | black_karasinski_process.cpp | No change | Documented on the override and in the architecture table |
 
 * Result
+
+The market board carries each underlying's physical volatility state, so a latent surface can
+read where its underlying's variance is and where it goes, as it reads the underlying's level.
+
+- =market_member_kind::volatility_state= holds a =volatility_state=: the variance now, its
+  long-run level and its reversion, annual. Nothing in it names an asset class.
+- A GJR-GARCH spot publishes its day's variance on every tick, with its long-run level and the
+  reversion its persistence implies. Hull-White, Vasicek, two-factor Gaussian,
+  Cox-Ingersoll-Ross and Black-Karasinski curves publish their short-rate variance.
+- A feed whose process states no volatility takes no member, and a reader finds the name
+  unpublished.
+- Tests: the board publishes and reads back a state and refuses it on another kind; the
+  GARCH, CIR and Hull-White states match their formulas; a curve feed publishes its Vasicek
+  state under its source name after one tick.
+- The architecture page states the member, the table of states per process and their sources,
+  and the board diagram shows the member.

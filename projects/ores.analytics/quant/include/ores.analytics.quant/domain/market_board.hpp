@@ -19,6 +19,7 @@
 #ifndef ORES_ANALYTICS_QUANT_DOMAIN_MARKET_BOARD_HPP
 #define ORES_ANALYTICS_QUANT_DOMAIN_MARKET_BOARD_HPP
 
+#include "ores.analytics.quant/domain/volatility_state.hpp"
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/fx_pair_market.hpp"
 #include <atomic>
@@ -44,8 +45,9 @@ namespace ores::analytics::quant::domain {
  */
 using curve_point = math::fx_curve_point;
 
-/// What a member of the board holds: a currency's curve, a pair's spot, or an index's rate.
-enum class market_member_kind : std::uint8_t { curve, spot, index_rate };
+/// What a member of the board holds: a currency's curve, a pair's spot, an index's rate, or
+/// the physical volatility state of a feed's process.
+enum class market_member_kind : std::uint8_t { curve, spot, index_rate, volatility_state };
 
 /**
  * @brief A member as a reader sees it.
@@ -66,6 +68,8 @@ struct market_member_view final {
     std::span<const curve_point> points{};
     /// A spot's level, or an index's rate for an index rate member; zero for a curve.
     double spot = 0.0;
+    /// A volatility state member's state; zero for every other kind.
+    volatility_state volatility{};
 };
 
 /**
@@ -157,6 +161,19 @@ public:
     void publish_rate(member_id id, double rate, std::chrono::system_clock::time_point at);
 
     /**
+     * @brief Publishes the physical volatility state of a feed's process.
+     *
+     * The member is named for the feed, as a spot or a curve is, so a surface struck against
+     * the feed finds its state by the same name. A feed whose process states none publishes
+     * nothing, and a reader finds the member unpublished.
+     *
+     * @throws std::invalid_argument if @p id is not a member, or is not a volatility state member.
+     */
+    void publish_volatility_state(member_id id,
+                                  const volatility_state& state,
+                                  std::chrono::system_clock::time_point at);
+
+    /**
      * @brief The member's values now.
      *
      * @throws std::invalid_argument if @p id is not a member.
@@ -180,6 +197,7 @@ private:
         std::chrono::year_month_day spot_date{};
         std::vector<curve_point> points;
         double spot = 0.0;
+        volatility_state volatility{};
     };
 
     void require_member(member_id id) const;

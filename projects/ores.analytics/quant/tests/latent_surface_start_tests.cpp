@@ -25,6 +25,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <limits>
 #include <vector>
 
 using namespace ores::analytics::quant;
@@ -164,16 +165,17 @@ TEST_CASE("the most skewed and fattest-tailed law starts without butterfly arbit
 
 TEST_CASE("a swaption pillar starts at its short rate's volatility carried by the projection",
           "[latent_surface_start]") {
+    constexpr double sigma = 0.01;
+    constexpr double a = 0.05;
     const domain::volatility_state hull_white{
-        .variance = 1e-4, .long_run_variance = 1e-4, .level_reversion = 0.05};
-    const double a = 0.05;
+        .variance = sigma * sigma, .long_run_variance = sigma * sigma, .level_reversion = a};
     for (const auto [expiry, term] :
          {std::pair{1.0, 10.0}, std::pair{5.0, 5.0}, std::pair{0.25, 2.0}}) {
         const auto vol = service::swaption_atm_normal_volatility(
             hull_white, {.expiry_years = expiry, .term_years = term});
         REQUIRE(vol);
         const double expected =
-            0.01 * std::sqrt((1.0 - std::exp(-2.0 * a * expiry)) / (2.0 * a * expiry)) *
+            sigma * std::sqrt((1.0 - std::exp(-2.0 * a * expiry)) / (2.0 * a * expiry)) *
             (1.0 - std::exp(-a * term)) / (a * term);
         CHECK(*vol == Catch::Approx(expected));
     }
@@ -211,9 +213,28 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
         service::latent_surface_generator::make(*start, still_dynamics(ladder.size()), 1.0 / 252.0);
     CHECK(generator.has_value());
 
-    const domain::volatility_state no_variance{};
-    CHECK_FALSE(service::start_swaption_tenor(no_variance, ladder, 10.0));
-    CHECK_FALSE(service::start_swaption_tenor(hull_white, {}, 10.0));
+    const auto refusal = [&](const domain::volatility_state& state,
+                             std::span<const service::latent_surface_expiry> expiries,
+                             double term) {
+        const auto refused = service::start_swaption_tenor(state, expiries, term);
+        REQUIRE_FALSE(refused);
+        return refused.error();
+    };
+    CHECK(refusal({}, ladder, 10.0) ==
+          "The volatility state's variances must be positive and finite.");
+    auto receding = hull_white;
+    receding.level_reversion = -0.1;
+    CHECK(refusal(receding, ladder, 10.0) ==
+          "The volatility state's level reversion must be finite and not negative.");
+    auto unbounded = hull_white;
+    unbounded.level_reversion = std::numeric_limits<double>::infinity();
+    CHECK(refusal(unbounded, ladder, 10.0) ==
+          "The volatility state's level reversion must be finite and not negative.");
+    CHECK(refusal(hull_white, {}, 10.0) == "A surface needs at least one expiry.");
+    const std::vector<service::latent_surface_expiry> endless{
+        {.expiry_id = "1Y", .years = 1.0},
+        {.expiry_id = "never", .years = std::numeric_limits<double>::infinity()}};
+    CHECK(refusal(hull_white, endless, 10.0) == "The expiry 'never' is not a finite length.");
     CHECK_FALSE(service::start_swaption_tenor(hull_white, ladder, 0.0));
 }
 

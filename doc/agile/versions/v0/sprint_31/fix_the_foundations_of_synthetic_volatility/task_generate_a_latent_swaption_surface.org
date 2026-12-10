@@ -111,6 +111,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| R1 | An infinite reversion passes the swaption law's check | latent_surface_start.cpp | Accepted | One check_state for both entry points, finite and not negative for both reversions |
+| R2 | One message for two reversions | latent_surface_start.cpp | Accepted | Each reversion has its own message |
+| R3 | The state checks repeat start_from_law's | latent_surface_start.cpp | Accepted | check_state and check_expiry are shared |
+| R4 | A non-finite expiry reads as out of order | latent_surface_start.cpp | Accepted | It is refused as not a finite length first |
+| R5 | Document the two-factor reversion's error | architecture page | Accepted | The page states the weighted reversion and when it misleads |
+| R6 | Black-Karasinski's kappa reverts the log of the rate | black_karasinski_process.cpp | Accepted | A comment at the field |
+| R7 | No test of a negative or infinite reversion, or of which error | latent_surface_start_tests.cpp | Accepted | Each refusal checks its message |
+| R8 | Name the volatility in the closed-form test | latent_surface_start_tests.cpp | Accepted | sigma and a are named constants |
 
 * Result

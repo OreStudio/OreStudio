@@ -131,6 +131,8 @@ std::optional<domain::volatility_state> black_karasinski_process::physical_volat
     return domain::volatility_state{.variance = s2 * std::exp(2.0 * log_rate_),
                                     .long_run_variance = s2 * std::exp(2.0 * theta_),
                                     .reversion = kappa_,
+                                    // Kappa reverts the log of the rate; a Gaussian projection
+                                    // reads it as the rate's own, an approximation.
                                     .level_reversion = kappa_};
 }
 

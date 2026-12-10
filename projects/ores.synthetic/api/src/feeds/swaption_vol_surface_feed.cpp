@@ -213,12 +213,19 @@ swaption_vol_surface_feed::swaption_vol_surface_feed(
         throw std::invalid_argument("Feed " + source_name_ + " did not start: " + grid.error());
     grid_ = std::move(*grid);
     driver_count_ = swaption_vol_driver_count(grid_);
+    if (!input_.contributor_profiles.empty() &&
+        input_.contributor_profiles.size() != input_.contributors.size())
+        throw std::invalid_argument(std::format("Feed {} names {} contributor(s) and {} noise "
+                                                "profile(s)",
+                                                source_name_,
+                                                input_.contributors.size(),
+                                                input_.contributor_profiles.size()));
     scaled_profiles_.reserve(input_.contributors.size());
     for (std::size_t c = 0; c < input_.contributors.size(); ++c)
         scaled_profiles_.push_back(
-            input_.contributor_profiles.size() == input_.contributors.size() ?
-                scale_noise_profile(input_.contributor_profiles[c], input_.config.noise_scale) :
-                contributor_noise_profile{});
+            input_.contributor_profiles.empty() ?
+                contributor_noise_profile{} :
+                scale_noise_profile(input_.contributor_profiles[c], input_.config.noise_scale));
 
     // The curve and its volatility state are the members the curve's feed publishes under its
     // own source name, so the surface reads the curve its row names and no other.
@@ -273,6 +280,8 @@ std::expected<void, std::string> swaption_vol_surface_feed::follow_curve() {
         forwards = forwards_;
     } else if (state.volatility.backbone != 0.0) {
         return std::unexpected(read.error());
+    } else {
+        forwards_.clear();
     }
 
     if (!emitter_) {

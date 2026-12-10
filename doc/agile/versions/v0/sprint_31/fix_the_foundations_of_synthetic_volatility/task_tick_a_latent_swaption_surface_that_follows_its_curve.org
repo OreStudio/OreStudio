@@ -107,6 +107,15 @@ via its "Verifies task" field.
   - A backbone that appears on a short curve. Fixed: a test publishes on a five-year curve with
     a normal rate and refuses, naming the forward, once the backbone is not zero.
 
+- PR #5631, which replaces #5630, round 1, Claude review: no blocking issues.
+  - A profile list of the wrong length surfaced only as a refusal each tick. Fixed: the
+    feed refuses to build, and a test checks it.
+  - Forwards kept from an earlier tick on a path that reads none. Fixed: cleared.
+  - The point order the watch relies on. Not changed: the emitter's own test pins the order
+    term, expiry, strike level.
+  - The message sequence assumes one thread. Not changed: each feed ticks on one thread.
+  - Named bounds for the watch. Not changed: the comment above them states their units.
+
 * Result
 
 The feed waits for its curve and the curve's state, naming each, then starts where the

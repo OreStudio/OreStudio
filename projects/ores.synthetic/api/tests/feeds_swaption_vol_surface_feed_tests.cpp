@@ -32,6 +32,7 @@
 #include <cmath>
 #include <format>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -161,6 +162,26 @@ TEST_CASE("a row's emitter scales each contributor's noise and refuses a short p
 TEST_CASE("a vendor view of a swaption surface is named in the vendor's namespace",
           "[swaption_vol_surface_feed]") {
     CHECK(swaption_view_name("Bloomberg", "USD") == "synthetic.bloomberg.ir.swaption.usd");
+}
+
+TEST_CASE("a swaption feed whose profiles do not match its contributors does not build",
+          "[swaption_vol_surface_feed]") {
+    using namespace std::chrono;
+    manual_run_clock clock(system_clock::now());
+    run_market market(clock, {}, 7);
+    ores::nats::service::client nats(ores::testing::make_nats_options());
+    CHECK_THROWS_AS(swaption_vol_surface_feed(
+                        nats,
+                        "synthetic.latent.ir.swaption_vol_surface.usd",
+                        "test.synthetic.swaption.mismatch",
+                        {.config = swaption_feed_row(),
+                         .contributors = {"vendor", "clean"},
+                         .contributor_profiles = {contributor_noise_profile{}}},
+                        7,
+                        market,
+                        1.0,
+                        qdomain::arrival_spec{.mode = "periodic", .ticks_per_hour = 12.0}),
+                    std::invalid_argument);
 }
 
 TEST_CASE("a swaption surface waits for its curve and its curve's state, then quotes its vendors",

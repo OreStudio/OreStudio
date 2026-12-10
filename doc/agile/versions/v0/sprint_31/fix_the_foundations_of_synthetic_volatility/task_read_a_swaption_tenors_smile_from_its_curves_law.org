@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-a-swaption-tenors-smile-from-its-curves-law
-#+pr:
+#+pr: 5626
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5626][#5626]] | [quant] Read a swaption tenor's smile from its curve's law |
 
 * Review
 

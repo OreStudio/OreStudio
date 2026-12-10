@@ -1,0 +1,101 @@
+:PROPERTIES:
+:ID: 630041C8-46E3-4CE7-820C-B665D1688461
+:END:
+#+title: Task: Seed and build the USD-collateral and onshore families
+#+description: A currency's USD-collateral family and a restricted currency's onshore family are seeded and built: the market quotes cross-currency basis and onshore forward points, the blueprint records the foreign anchor it is placed against, and the batch builds both families after the families they read.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A currency's USD-collateral family and a restricted currency's onshore family
+are seeded and built from the instruments the engine now prices.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- The market quotes cross-currency basis spreads against USD and onshore forward points where the seed holds such families.
+- A currency's =USD= family is seeded, and its anchor names the USD =OIS= family's anchor it is placed against.
+- A restricted currency's =ONSHORE-<JUR>= family is seeded where the jurisdiction quotes onshore forward points.
+- The build of both families runs in the batch, after the families they read.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+Split from
+[[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Price FX forwards and cross-currency basis swaps in the bootstrap engine]]
+on 2026-12-10. On that date the system tenant held no series with a cross-currency
+basis or forward point instrument. The blueprint holds no column for an anchor
+that reads another currency's family: the insert trigger requires a projection's
+anchor to be of its own currency and basis. The engine reads the foreign curve
+and the spot through =cross_currency_curves=, which the batch does not fill yet.
+
+The synthetic coverage route (=ir_curve_coverage.cpp=, =is_funding=) names a
+currency by its =OIS= anchor only. A currency whose only anchor is of another
+basis shows no curve there; decide whether coverage extends to it.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

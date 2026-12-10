@@ -186,10 +186,11 @@ driver span, never a zero, so a feed cannot mistake "not driven" for "drawn zero
   ([[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]).
 - *Volatility surfaces.* Every surface follows the
   [[#latent-surface-pattern][latent volatility surface pattern]] below. The FX surface is an
-  SSVI surface whose state is a forward variance per expiry segment, the level its spot's
-  state forecasts times a square-root deviation of the surface's own, a hyperbolic tangent
-  of an Ornstein-Uhlenbeck skew and a logistic of a second OU for curvature, each process held inside the bounds that keep every emitted surface free of
-  static arbitrage ([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]).
+  eSSVI surface whose state is a forward variance per expiry segment, the level its spot's
+  state forecasts times a square-root deviation of the surface's own, and a skew and a
+  curvature per expiry, each the target its spot's law gives moved by one Ornstein-Uhlenbeck
+  driver shared by every expiry. Each process is held inside the bounds that keep every
+  emitted surface free of static arbitrage ([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]).
 
 The measures are deliberately split, as the approach note sets out: the states are
 real-world, the surfaces are a risk-neutral parameterisation, and the guarantee is

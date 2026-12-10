@@ -4,9 +4,11 @@ curvature at second order with no spot-variance correlation.
 
 Forward variances follow d xi_t^u = omega e^{-k(u-t)} xi_t^u dW_t, flat at xi, and the
 log spot has correlation rho with W. omega and k come from the Nelson (1990) diffusion
-limit of the system GJR-GARCH law (alpha 0.05, persistence 0.95 a day, normal shocks),
-and from a slow factor for comparison. The curvature omits the terms in the correlation,
-so where the correlation is not zero it is the leading order only.
+limit of the system GJR-GARCH law (alpha 0.05, asymmetry gamma 0, persistence 0.95 a
+day, normal shocks), so the figures are for the symmetric law the system calibrations
+hold; and from a slow factor for comparison. The curvature omits the terms in the
+correlation, so where the correlation is not zero the curvature and butterfly columns
+are the zero-correlation curvature and only the skew and risk reversal are read.
 """
 import math
 from statistics import NormalDist

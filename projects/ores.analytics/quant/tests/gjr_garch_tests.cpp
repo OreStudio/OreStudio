@@ -333,3 +333,55 @@ TEST_CASE("a series too short or with no variance is refused", "[gjr_garch]") {
         fit_gjr_garch(std::vector<double>{0.01, -0.01, 0.02}, 0.5, std::vector<gjr_garch_shape>{})
             .has_value());
 }
+
+TEST_CASE("the shape of a mixture matches its sample estimate", "[gjr_garch]") {
+    const mixture skewed{
+        .means = {0.0004, -0.0016}, .stdevs = {0.001, 0.003}, .weights = {0.8, 0.2}};
+    const auto shape = shape_of(skewed);
+    CHECK(shape.skewness < 0.0);
+    CHECK(shape.excess_kurtosis > 0.0);
+
+    auto rng = price_stream(13);
+    std::discrete_distribution<int> pick(skewed.weights.begin(), skewed.weights.end());
+    constexpr int n = 1'000'000;
+    std::vector<double> xs(n);
+    double mean = 0.0;
+    for (auto& x : xs) {
+        const int k = pick(rng);
+        x = std::normal_distribution<double>(skewed.means[k], skewed.stdevs[k])(rng);
+        mean += x;
+    }
+    mean /= n;
+    double m2 = 0.0, m3 = 0.0, m4 = 0.0;
+    for (const double x : xs) {
+        const double d = x - mean;
+        m2 += d * d;
+        m3 += d * d * d;
+        m4 += d * d * d * d;
+    }
+    m2 /= n;
+    m3 /= n;
+    m4 /= n;
+    CHECK(shape.skewness == Catch::Approx(m3 / std::pow(m2, 1.5)).margin(0.03));
+    CHECK(shape.excess_kurtosis == Catch::Approx(m4 / (m2 * m2) - 3.0).margin(0.1));
+
+    const mixture normal{.means = {0.0}, .stdevs = {0.01}, .weights = {1.0}};
+    CHECK(shape_of(normal).skewness == Catch::Approx(0.0).margin(1e-12));
+    CHECK(shape_of(normal).excess_kurtosis == Catch::Approx(0.0).margin(1e-12));
+}
+
+TEST_CASE("a moving variance adds kurtosis to a day's return", "[gjr_garch]") {
+    const auto model = gjr_garch_model::make({.alpha = 0.1, .gamma = 0.0, .beta = 0.8}, 1e-4, 0.5);
+    REQUIRE(model.has_value());
+    // m = 0.8^2 + 2 * 0.8 * 0.1 + 3 * 0.1^2 = 0.83, so 3 (1 - 0.9^2) / (1 - 0.83) - 3.
+    CHECK(unconditional_excess_kurtosis(*model, 3.0) ==
+          Catch::Approx(3.0 * (1.0 - 0.81) / 0.17 - 3.0));
+
+    const auto still = gjr_garch_model::make({.alpha = 0.0, .gamma = 0.0, .beta = 0.0}, 1e-4, 0.5);
+    REQUIRE(still.has_value());
+    CHECK(unconditional_excess_kurtosis(*still, 3.0) == Catch::Approx(0.0).margin(1e-12));
+
+    const auto wild = gjr_garch_model::make({.alpha = 0.35, .gamma = 0.0, .beta = 0.55}, 1e-4, 0.5);
+    REQUIRE(wild.has_value());
+    CHECK(std::isinf(unconditional_excess_kurtosis(*wild, 3.0)));
+}

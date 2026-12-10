@@ -19,6 +19,7 @@
  */
 #include "ores.analytics.quant/domain/market_board.hpp"
 #include "ores.analytics.quant/service/fx_expiry_dates.hpp"
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.analytics.quant/service/run_clock.hpp"
 #include "ores.analytics.quant/service/run_market.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
@@ -190,6 +191,35 @@ TEST_CASE("a feed row fills every part of the latent surface contract", "[fx_vol
     CHECK(spec->correlation.neighbour == Catch::Approx(0.9));
     REQUIRE(spec->contributors.size() == 1);
     CHECK(spec->contributors[0].source_name == "reference");
+}
+
+TEST_CASE("a surface given its spot's volatility state starts where the spot's law puts it",
+          "[fx_vol_surface_feed]") {
+    const auto in = feed_input();
+    const ores::analytics::quant::domain::volatility_state spot{.variance = 0.0144,
+                                                                .long_run_variance = 0.0064,
+                                                                .reversion = 4.0,
+                                                                .skewness = -0.25,
+                                                                .excess_kurtosis = 3.0};
+    const auto spec = fx_vol_latent_surface(in, 99, spot);
+    REQUIRE(spec);
+
+    // The row's ATM volatilities and shape give way to the spot's law; the rest of the
+    // contract is the row's.
+    REQUIRE(spec->law.expiries.size() == 3);
+    for (const auto& expiry : spec->law.expiries)
+        CHECK(expiry.atm_total_variance ==
+              Catch::Approx(ores::analytics::quant::service::forecast_variance(spot, expiry.years) *
+                            expiry.years));
+    CHECK(spec->law.rho < 0.0);
+    CHECK(spec->law.rho != Catch::Approx(-0.1));
+    CHECK(spec->state.skew_reversion == Catch::Approx(3.0));
+    CHECK(spec->correlation.underlying_variance == Catch::Approx(0.3));
+
+    // The emitter takes the same start.
+    const auto emitter = make_fx_vol_surface_emitter(in, 99, spot);
+    REQUIRE(emitter);
+    CHECK(emitter->surface().rho == Catch::Approx(spec->law.rho));
 }
 
 TEST_CASE("a latent surface contract that cannot describe a surface is refused",

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/start-each-latent-surface-from-its-underlyings-physical-law
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A latent surface starts where its generated underlying's law puts it: a level, a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -42,9 +42,19 @@ A latent surface starts where its generated underlying's law puts it: a level, a
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The volatility state also carries a day's shape, its skewness and excess kurtosis, so the
+  board holds all a surface needs from the law. A GJR-GARCH spot states its mixture's
+  skewness over a day's ticks, and the unconditional kurtosis of a day, which its moving
+  variance raises (He and Teräsvirta 1999; Ling and McAleer 2002).
+- =start_from_law= in =ores.analytics.quant= is closed form: the ATM total variance of each
+  expiry from the GARCH variance term structure, and rho and eta that match the ATM slope and
+  curvature of the law's Gram-Charlier smile with an SSVI slice at gamma one half.
+- The law is the contract's: =fx_vol_latent_surface= takes the underlying's state and puts the
+  law's start in the =law= part, so a swaption or cap surface takes the same path.
+- The surface waits for the state. Its first tick that reads the spot reads the state too,
+  and it restarts its emitter from the law before it publishes. A spot that states none keeps
+  the row's start.
+- The gap is measured on a live run against the derived ATM quotes of the same pairs.
 
 * Measurements
 
@@ -58,7 +68,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Mean gap, start ATM less derived ATM, 14 pairs, 182 expiries | -1.53 vol points | evidence/surface_start_gap.py over evidence/derived_fx_atm_latest.sql; output in evidence/surface_start_gap_2026_12_10.txt | 596b6e1134 plus this branch |
+| Mean absolute gap | 1.80 vol points | as above | as above |
+| Largest gap | USDJPY 5Y, -5.56 vol points | as above | as above |
+| Start shape of every surface | rho 0, eta 0.0441 | as above | as above |
 
 * Notes
 
@@ -83,6 +96,26 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | The surface logged a dangling spot name: the reference outlived the pending start it pointed into | fx_vol_surface_feed.cpp | Accepted | The name is copied before the start is cleared; seen on the live run |
+| L2 | The first live start had eta at its floor: the day's kurtosis ignored the moving variance | gjr_garch_variance_process.cpp | Accepted | The state carries the unconditional kurtosis of a day |
+| L3 | A new test file shifted the unity batches and exposed a missing catch_approx include | service_fx_expiry_dates_tests.cpp | Accepted | Included where it is used |
+| L4 | A constant-variance spot states no volatility, so its surface keeps the row's start | fx_spot_feed.cpp | No change | Every system spot runs GJR-GARCH; recorded as a limit on the architecture page |
+| L5 | The surface feed was over its field ceiling and the pending start added one | fx_vol_surface_feed.hpp | Accepted | The unread ticks_per_second_ is deleted; the expiry markets, the pace and the publication status are each one type; the row is 18 |
 
 * Result
+
+A latent FX surface over a GJR-GARCH spot starts where the spot's law puts it, through the
+pattern's contract, rather than at one volatility for every expiry with default shapes.
+
+- Each expiry's ATM variance is the spot's variance forecast to it: =forecast_variance= in
+  =ores.analytics.quant=, tested against the closed form and its two limits.
+- The skew and the curvature come from the law: =start_from_law= matches the ATM slope and
+  curvature of the law's Gram-Charlier smile, so a left-skewed law starts with a negative rho
+  and a fatter tail with a larger eta, as the tests show.
+- =fx_vol_latent_surface= takes the spot's volatility state and puts the law's start in the
+  contract's law; the surface feed reads the state from the board at its first publishing
+  tick. On a live run every GJR-GARCH surface logged its start from its spot's law.
+- The gap to the derived quotes is measured and recorded: the start is 1.5 vol points below
+  them on average, widening with the expiry. Every start was nearly flat, because the
+  generated spots' law is close to normal over an expiry. Both are findings about the spots,
+  recorded on the architecture page.

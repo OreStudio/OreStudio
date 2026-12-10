@@ -20,6 +20,7 @@
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.analytics.quant/math/fx_pair_market.hpp"
 #include "ores.analytics.quant/math/rng_stream.hpp"
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
@@ -76,8 +77,10 @@ fx_vol_surface_emitter surface_or_throw(const fx_vol_surface_feed_build_input& i
 
 }
 
-std::expected<latent_surface_spec, std::string>
-fx_vol_latent_surface(const fx_vol_surface_feed_build_input& input, std::uint64_t run_seed) {
+std::expected<latent_surface_spec, std::string> fx_vol_latent_surface(
+    const fx_vol_surface_feed_build_input& input,
+    std::uint64_t run_seed,
+    const std::optional<ores::analytics::quant::domain::volatility_state>& underlying_state) {
     if (input.expiries.empty())
         return std::unexpected(std::string("A surface has no expiry."));
     if (!input.contributor_profiles.empty() &&
@@ -135,6 +138,16 @@ fx_vol_latent_surface(const fx_vol_surface_feed_build_input& input, std::uint64_
         previous_years = years;
         previous_theta = theta;
     }
+    if (underlying_state) {
+        std::vector<ores::analytics::quant::service::latent_surface_expiry> expiries;
+        expiries.reserve(start.expiries.size());
+        for (const auto& expiry : start.expiries)
+            expiries.push_back({.expiry_id = expiry.expiry_id, .years = expiry.years});
+        auto law = ores::analytics::quant::service::start_from_law(*underlying_state, expiries);
+        if (!law)
+            return std::unexpected("The underlying's law gives no start: " + law.error());
+        start = std::move(*law);
+    }
 
     // The latent market correlates the shocks, so the surface's own matrix is the identity.
     const auto size = static_cast<Eigen::Index>(ordered.size() + 3);
@@ -156,11 +169,13 @@ fx_vol_latent_surface(const fx_vol_surface_feed_build_input& input, std::uint64_
     return spec;
 }
 
-std::expected<fx_vol_surface_emitter, std::string>
-make_fx_vol_surface_emitter(const fx_vol_surface_feed_build_input& input, std::uint64_t run_seed) {
+std::expected<fx_vol_surface_emitter, std::string> make_fx_vol_surface_emitter(
+    const fx_vol_surface_feed_build_input& input,
+    std::uint64_t run_seed,
+    const std::optional<ores::analytics::quant::domain::volatility_state>& underlying_state) {
     if (input.deltas.empty())
         return std::unexpected(std::string("A surface quotes no delta besides ATM."));
-    auto spec = fx_vol_latent_surface(input, run_seed);
+    auto spec = fx_vol_latent_surface(input, run_seed, underlying_state);
     if (!spec)
         return std::unexpected(spec.error());
 
@@ -256,15 +271,14 @@ fx_vol_surface_feed::fx_vol_surface_feed(
     run_market& market,
     double sensitivity,
     const ores::analytics::quant::domain::arrival_spec& arrival)
-    : expiry_rule_(input.expiry_rule)
+    : expiry_{.periods = {}, .rule = input.expiry_rule, .markets = {}}
+    , pending_start_(fx_vol_surface_pending_start{.input = input, .run_seed = run_seed})
     , nats_(nats)
     , source_name_(std::move(source_name))
     , nats_subject_(std::move(nats_subject))
     , emitter_(surface_or_throw(input, run_seed, source_name_))
-    , arrival_(arrival)
-    , market_(market)
-    , sensitivity_(sensitivity) {
-    ticks_per_second_ = static_cast<double>(input.config.ticks_per_hour) / 3600.0;
+    , pace_{.arrival = arrival, .sensitivity = sensitivity}
+    , market_(market) {
 
     const auto& base = input.config.base_currency_code;
     const auto& quote = input.config.quote_currency_code;
@@ -297,9 +311,9 @@ fx_vol_surface_feed::fx_vol_surface_feed(
             if (found == periods.end())
                 throw std::invalid_argument("fx_vol_surface_feed: the emitter quotes an expiry '" +
                                             expiry.expiry_id + "' the row does not carry");
-            expiry_periods_.push_back(found->second);
+            expiry_.periods.push_back(found->second);
         }
-        markets_.reserve(expiry_periods_.size());
+        expiry_.markets.reserve(expiry_.periods.size());
     }
     // The points repeat for every contributor, so one contributor's block names them all.
     for (std::size_t i = 0; i < emitter_.points_per_contributor(); ++i) {
@@ -313,12 +327,49 @@ void fx_vol_surface_feed::start() {
         return;
     handle_ = market_.loop().add(
         {.series = series_key(source_name_),
-         .arrival = arrival_,
-         .sensitivity = sensitivity_,
+         .arrival = pace_.arrival,
+         .sensitivity = pace_.sensitivity,
          .name = source_name_,
          .group = "fx",
          .driver_count = static_cast<std::size_t>(emitter_.surface().expiries.size() + 2)},
         [this](const tick_context& context) { return tick(context); });
+}
+
+std::optional<std::string> fx_vol_surface_feed::start_from_underlying() {
+    using ores::analytics::quant::domain::market_member_kind;
+    const auto spot = pending_start_->input.spot_source_name;
+    const auto& values = market_.values();
+    const auto member = values.find(market_member_kind::volatility_state, spot);
+    if (!member) {
+        ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
+            << "Synthetic surface '" << source_name_ << "' keeps its row's start: its spot '"
+            << spot << "' states no volatility";
+        pending_start_.reset();
+        return std::nullopt;
+    }
+    const auto state = values.view(*member);
+    if (!state.published)
+        return std::format("the volatility state of '{}' is not published yet", spot);
+
+    auto restarted = make_fx_vol_surface_emitter(
+        pending_start_->input, pending_start_->run_seed, state.volatility);
+    pending_start_.reset();
+    if (!restarted) {
+        ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
+            << "Synthetic surface '" << source_name_
+            << "' keeps its row's start: " << restarted.error();
+        return std::nullopt;
+    }
+    emitter_ = std::move(*restarted);
+    const auto& law = emitter_.surface();
+    std::string atm;
+    for (const auto& expiry : law.expiries)
+        atm += std::format(
+            " {}={:.4f}", expiry.expiry_id, std::sqrt(expiry.atm_total_variance / expiry.years));
+    ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
+        << "SYNTHETIC SURFACE START: '" << source_name_ << "' from the law of '" << spot
+        << "': rho=" << law.rho << " eta=" << law.eta << " atm" << atm;
+    return std::nullopt;
 }
 
 std::string fx_vol_surface_feed::refuse(std::string reason,
@@ -329,12 +380,12 @@ std::string fx_vol_surface_feed::refuse(std::string reason,
              .kind = std::string(latent_surface_kind),
              .at = at,
              .refusal = reason,
-             .stale_after_seconds = latent_stale_after_seconds(arrival_.ticks_per_hour)});
-    if (reason != refusal_) {
+             .stale_after_seconds = latent_stale_after_seconds(pace_.arrival.ticks_per_hour)});
+    if (reason != status_.refusal) {
         ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
             << "Synthetic surface '" << source_name_ << "' publishes nothing: " << reason;
-        refusal_ = reason;
-        cleared_after_refusal_ = true;
+        status_.refusal = reason;
+        status_.cleared_after_refusal = true;
         if (journal_)
             journal_->raise(source_name_, "no market: " + reason);
     }
@@ -356,7 +407,7 @@ void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at)
                          .low = 0.001,
                          .high = 5.0,
                          .stale_after_seconds =
-                             latent_stale_after_seconds(arrival_.ticks_per_hour)};
+                             latent_stale_after_seconds(pace_.arrival.ticks_per_hour)};
     const auto& surface = emitter_.surface();
     std::vector<std::string> expiry_ids;
     expiry_ids.reserve(surface.expiries.size());
@@ -432,22 +483,26 @@ std::string fx_vol_surface_feed::tick(const tick_context& context) {
         fx_vol_board_inputs(market_.values(), board_.base_curve, board_.quote_curve, board_.spot);
     if (!inputs)
         return refuse(inputs.error(), context.observed_at);
-    if (const auto built = fx_vol_expiry_markets(*inputs, expiry_periods_, expiry_rule_, markets_);
+    if (const auto built =
+            fx_vol_expiry_markets(*inputs, expiry_.periods, expiry_.rule, expiry_.markets);
         !built)
         return refuse(built.error(), context.observed_at);
-    if (!refusal_.empty()) {
+    if (pending_start_)
+        if (auto waiting = start_from_underlying())
+            return refuse(std::move(*waiting), context.observed_at);
+    if (!status_.refusal.empty()) {
         ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
             << "Synthetic surface '" << source_name_ << "' publishes again";
-        refusal_.clear();
+        status_.refusal.clear();
     }
     // The first tick that publishes clears too: a surface built again after a halt starts with no
     // refusal of its own, and the diagnostic an earlier build raised would otherwise stay.
-    if (journal_ && (!published_once_ || cleared_after_refusal_)) {
+    if (journal_ && (!status_.published_once || status_.cleared_after_refusal)) {
         journal_->clear(source_name_);
-        published_once_ = true;
-        cleared_after_refusal_ = false;
+        status_.published_once = true;
+        status_.cleared_after_refusal = false;
     }
-    const auto points = emitter_.step(context.drivers, markets_);
+    const auto points = emitter_.step(context.drivers, expiry_.markets);
     const auto& codec = ores::nats::default_wire_codec();
     const auto now = context.observed_at;
     std::size_t sent = 0;

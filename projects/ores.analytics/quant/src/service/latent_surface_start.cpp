@@ -1,0 +1,91 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
+#include "ores.analytics.quant/math/return_moments.hpp"
+#include <algorithm>
+#include <cmath>
+#include <format>
+
+namespace ores::analytics::quant::service {
+
+namespace {
+
+constexpr double eta_floor = 0.01;
+constexpr double eta_ceiling = 1.4;
+constexpr double rho_bound = 0.99;
+
+bool positive_finite_variance(double x) noexcept {
+    return x > 0.0 && std::isfinite(x);
+}
+
+}
+
+double forecast_variance(const domain::volatility_state& state, double years) noexcept {
+    const double kt = state.reversion * years;
+    if (!(kt > 0.0))
+        return state.variance;
+    return state.long_run_variance +
+           (state.variance - state.long_run_variance) * -std::expm1(-kt) / kt;
+}
+
+std::expected<ssvi_parameters, std::string>
+start_from_law(const domain::volatility_state& state,
+               std::span<const latent_surface_expiry> expiries,
+               const latent_surface_start_settings& settings) {
+    if (!positive_finite_variance(state.variance) ||
+        !positive_finite_variance(state.long_run_variance))
+        return std::unexpected("The volatility state's variances must be positive and finite.");
+    if (!(state.reversion >= 0.0) || !std::isfinite(state.reversion))
+        return std::unexpected("The volatility state's reversion must be finite and not negative.");
+    if (expiries.empty())
+        return std::unexpected("A surface needs at least one expiry.");
+
+    ssvi_parameters start;
+    start.gamma = 0.5;
+    double slope = 0.0;
+    double curvature = 0.0;
+    double previous = 0.0;
+    for (const auto& expiry : expiries) {
+        if (!(expiry.years > previous) || !std::isfinite(expiry.years))
+            return std::unexpected(std::format(
+                "The expiry '{}' does not come after the one before it.", expiry.expiry_id));
+        previous = expiry.years;
+        start.expiries.push_back(
+            {.expiry_id = expiry.expiry_id,
+             .years = expiry.years,
+             .atm_total_variance = forecast_variance(state, expiry.years) * expiry.years});
+        const auto shape = math::hold_in_gram_charlier_region(
+            math::over_days({.skewness = state.skewness, .excess_kurtosis = state.excess_kurtosis},
+                            expiry.years * settings.days_per_year,
+                            settings.shape_decay));
+        slope += shape.skewness / 3.0;
+        curvature += shape.excess_kurtosis / 3.0;
+    }
+    const auto count = static_cast<double>(expiries.size());
+    slope /= count;
+    curvature /= count;
+    const double eta = std::clamp(
+        std::sqrt(std::max(0.0, curvature + 2.0 * slope * slope)), eta_floor, eta_ceiling);
+    start.eta = eta;
+    start.rho = std::clamp(slope / eta, -rho_bound, rho_bound);
+    return start;
+}
+
+}

@@ -38,6 +38,8 @@ struct daily_variance_frame final {
     /// The mean of the inner law over one day, which the multiplier does not move.
     double inner_daily_drift;
     return_measure measure;
+    /// The skewness and excess kurtosis of the inner law over one day.
+    math::return_shape inner_daily_shape{.skewness = 0.0, .excess_kurtosis = 0.0};
 };
 
 /**
@@ -76,7 +78,9 @@ public:
     double max_step() const override;
     double current() const override;
     /// The day's variance, its long-run level and its reversion, annualised over the
-    /// trading year.
+    /// trading year, with the shape of a day's return over all days: the inner law's skewness,
+    /// and the excess kurtosis its moving variance adds to the inner law's. A variance with no
+    /// fourth moment states the most excess kurtosis a Gram-Charlier smile takes, four.
     std::optional<domain::volatility_state> physical_volatility() const override;
 
     /// The variance of the market day in progress.

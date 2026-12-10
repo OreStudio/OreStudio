@@ -1035,7 +1035,7 @@ begin
                 ticks_per_hour, enabled, auto_start, asset_class_code,
                 arrival_mode, branching_ratio, decay, sensitivity,
                 skew_reversion, skew_volatility, curvature_reversion, curvature_volatility,
-                spot_variance_correlation, spot_skew_correlation, segment_correlation,
+                spot_skew_correlation, segment_correlation,
                 start_skew, start_curvature, spot_oresmd_uri, spot_provider_code,
                 base_curve_name, quote_curve_name,
                 modified_by, performed_by, change_reason_code, change_commentary
@@ -1050,7 +1050,7 @@ begin
                 r.ticks_per_hour, r.enabled, r.auto_start, 'fx',
                 r.arrival_mode, r.branching_ratio, r.decay, r.sensitivity,
                 r.skew_reversion, r.skew_volatility, r.curvature_reversion, r.curvature_volatility,
-                r.spot_variance_correlation, r.spot_skew_correlation, r.segment_correlation,
+                r.spot_skew_correlation, r.segment_correlation,
                 r.start_skew, r.start_curvature,
                 -- The surface's edges: the spot it reads, by URI and provider, and its two
                 -- discounting curves, by name. The dataset states them, because a latent

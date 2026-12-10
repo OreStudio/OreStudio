@@ -168,16 +168,17 @@ public:
     }
 
     /// The surface the state gives now.
-    [[nodiscard]] const ores::analytics::quant::service::ssvi_parameters& surface() const noexcept;
+    [[nodiscard]] const ores::analytics::quant::service::essvi_surface& surface() const noexcept;
 
     /**
-     * @brief Moves the surface's levels: each expiry's ATM total variance, before the surface's
-     * own deviations, becomes what the underlying's state forecasts to it.
+     * @brief Moves the surface's levels and shape targets to the surface the underlying's state
+     * gives now (start_from_law): each expiry's ATM total variance, skew and curvature before the
+     * surface's own noise.
      *
-     * Refuses a state whose forecast does not rise with the expiry.
+     * Refuses what start_from_law refuses for the state.
      */
     [[nodiscard]] std::expected<void, std::string>
-    move_levels(const ores::analytics::quant::domain::volatility_state& state);
+    follow(const ores::analytics::quant::domain::volatility_state& state);
 
 private:
     /// A surface at its start, which the maker alone builds.

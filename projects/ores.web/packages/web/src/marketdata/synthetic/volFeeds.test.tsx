@@ -103,7 +103,6 @@ const feed: RecordRow = {
     skew_volatility: 0.6,
     curvature_reversion: 3,
     curvature_volatility: 0.4,
-    spot_variance_correlation: 0.3,
     spot_skew_correlation: -0.4,
     segment_correlation: 0.9,
     start_skew: -0.1,
@@ -289,7 +288,6 @@ describe('the vol surface feed screens', () => {
             'skew_volatility',
             'curvature_reversion',
             'curvature_volatility',
-            'spot_variance_correlation',
             'spot_skew_correlation',
             'segment_correlation',
             'start_skew',
@@ -568,7 +566,7 @@ describe('a vol surface feed among the other feeds', () => {
         expect(refused('start_curvature', '1.5')).toEqual(['start_curvature']);
         expect(refused('start_curvature', '0')).toEqual(['start_curvature']);
         expect(refused('start_skew', '-1')).toEqual(['start_skew']);
-        expect(refused('spot_variance_correlation', '1')).toEqual(['spot_variance_correlation']);
+        expect(refused('spot_skew_correlation', '1')).toEqual(['spot_skew_correlation']);
         expect(refused('segment_correlation', '-0.1')).toEqual(['segment_correlation']);
         expect(refused('segment_correlation', '0')).toEqual([]);
         expect(refused('skew_volatility', '-0.1')).toEqual(['skew_volatility']);

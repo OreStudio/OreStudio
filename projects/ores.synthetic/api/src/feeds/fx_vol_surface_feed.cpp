@@ -51,8 +51,6 @@ using ores::analytics::quant::math::stream_key;
 using ores::analytics::quant::service::fx_vol_slice_market;
 using ores::analytics::quant::service::fx_vol_tenor_years;
 using ores::analytics::quant::service::latent_surface_dynamics;
-using ores::analytics::quant::service::ssvi_expiry_fit;
-using ores::analytics::quant::service::ssvi_parameters;
 using ores::analytics::quant::service::tick_context;
 using ores::analytics::quant::service::run_market;
 
@@ -106,13 +104,9 @@ std::expected<latent_surface_spec, std::string> fx_vol_latent_surface(
     const auto& config = input.config;
     latent_surface_spec spec;
     spec.underlying = {input.spot_source_name, config.base_curve_name, config.quote_curve_name};
-    spec.correlation = {.underlying_variance = config.spot_variance_correlation,
-                        .underlying_skew = config.spot_skew_correlation,
+    spec.correlation = {.underlying_skew = config.spot_skew_correlation,
                         .neighbour = config.segment_correlation};
     auto& start = spec.law;
-    start.rho = config.start_skew;
-    start.eta = config.start_curvature;
-    start.gamma = 0.5;
     auto& dynamics = spec.state;
     dynamics.skew_reversion = config.skew_reversion;
     dynamics.skew_volatility = config.skew_volatility;
@@ -131,8 +125,13 @@ std::expected<latent_surface_spec, std::string> fx_vol_latent_surface(
                 "The ATM total variance of {} does not rise from the expiry before it, so its "
                 "forward variance would not be positive.",
                 expiry->tenor));
-        start.expiries.push_back(
-            {.expiry_id = expiry->tenor, .years = years, .atm_total_variance = theta});
+        // The row states SSVI's skew and curvature at an exponent of one half, so each slice's psi
+        // is eta sqrt(theta).
+        start.expiries.push_back({.expiry_id = expiry->tenor,
+                                  .years = years,
+                                  .slice = {.theta = theta,
+                                            .rho = config.start_skew,
+                                            .psi = config.start_curvature * std::sqrt(theta)}});
         dynamics.variance_reversion.push_back(expiry->variance_reversion);
         dynamics.variance_volatility.push_back(expiry->variance_volatility);
         previous_years = years;
@@ -364,13 +363,16 @@ std::expected<void, std::string> fx_vol_surface_feed::start_from_underlying() {
     emitter_ = std::move(*restarted);
     board_.volatility = *member;
     const auto& law = emitter_.surface();
-    std::string atm;
+    std::string slices;
     for (const auto& expiry : law.expiries)
-        atm += std::format(
-            " {}={:.4f}", expiry.expiry_id, std::sqrt(expiry.atm_total_variance / expiry.years));
+        slices += std::format(" {}=(atm {:.4f} rho {:.3f} psi {:.4f})",
+                              expiry.expiry_id,
+                              std::sqrt(expiry.slice.theta / expiry.years),
+                              expiry.slice.rho,
+                              expiry.slice.psi);
     ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
         << "SYNTHETIC SURFACE START: '" << source_name_ << "' from the law of '" << spot
-        << "': rho=" << law.rho << " eta=" << law.eta << " atm" << atm;
+        << "':" << slices;
     return {};
 }
 
@@ -380,7 +382,7 @@ void fx_vol_surface_feed::follow_underlying() {
     const auto state = market_.values().view(*board_.volatility);
     if (!state.published)
         return;
-    if (auto followed = emitter_.move_levels(state.volatility); !followed) {
+    if (auto followed = emitter_.follow(state.volatility); !followed) {
         if (followed.error() != status_.follow_refusal)
             ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
                 << "Synthetic surface '" << source_name_
@@ -397,7 +399,7 @@ void fx_vol_surface_feed::follow_underlying() {
         << "SYNTHETIC SURFACE FOLLOW: '" << source_name_ << "' spot variance "
         << state.volatility.variance() << " forecast " << shortest.expiry_id << " "
         << std::sqrt(forecast) << " atm " << shortest.expiry_id << " "
-        << std::sqrt(shortest.atm_total_variance / shortest.years);
+        << std::sqrt(shortest.slice.theta / shortest.years) << " rho " << shortest.slice.rho;
 }
 
 std::string fx_vol_surface_feed::refuse(std::string reason,
@@ -442,9 +444,9 @@ void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at)
     for (const auto& expiry : surface.expiries)
         expiry_ids.push_back(expiry.expiry_id);
     sample.values = fx_vol_smile_values(expiry_ids, emitter_.deltas(), emitter_.clean());
-    for (const auto& violation : ores::analytics::quant::service::ssvi_violations(surface)) {
+    for (const auto& violation : ores::analytics::quant::service::essvi_violations(surface)) {
         const bool calendar =
-            violation.kind == ores::analytics::quant::service::ssvi_arbitrage_kind::calendar;
+            violation.kind == ores::analytics::quant::service::essvi_arbitrage_kind::calendar;
         sample.shape_faults.push_back(
             {.kind = calendar ? "calendar" : "butterfly", .where = violation.expiry_id});
     }

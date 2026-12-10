@@ -5668,7 +5668,6 @@ const pt: SourceCatalogue = {
             skew_volatility: 'Volatilidade da assimetria',
             curvature_reversion: 'Reversão da curvatura',
             curvature_volatility: 'Volatilidade da curvatura',
-            spot_variance_correlation: 'Correlação entre spot e variância',
             spot_skew_correlation: 'Correlação entre spot e assimetria',
             segment_correlation: 'Correlação entre segmentos',
             atm_vol: 'Volatilidade ATM',
@@ -8965,8 +8964,6 @@ const pt: SourceCatalogue = {
                 skew_volatility: 'Quanto a assimetria se move, por raiz quadrada de um ano.',
                 curvature_reversion: 'A rapidez com que a curvatura volta ao início, por ano.',
                 curvature_volatility: 'Quanto a curvatura se move, por raiz quadrada de um ano.',
-                spot_variance_correlation:
-                    'Como as variâncias a prazo se movem com o spot, entre -1 e 1.',
                 spot_skew_correlation: 'Como a assimetria se move com o spot, entre -1 e 1.',
                 segment_correlation:
                     'Quão juntas se movem variâncias a prazo vizinhas, de 0 até pouco abaixo de 1.',

@@ -21,8 +21,8 @@
 #define ORES_SYNTHETIC_API_FEEDS_LATENT_SURFACE_HPP
 
 #include "ores.analytics.quant/math/rng_stream.hpp"
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
-#include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include <expected>
 #include <string>
@@ -42,11 +42,12 @@ struct latent_contributor_spec final {
  * @brief How a surface's shocks load on its underlying's, which the latent market applies.
  *
  * The latent market hands each driver a standard normal correlated with the underlying's, so
- * the surface's own matrix stays the identity and the correlation is applied once.
+ * the surface's own matrix stays the identity and the correlation is applied once. The underlying's
+ * correlation with the forward variances is not stated: the levels follow the underlying's
+ * volatility state, which carries it, and each forward variance's deviation around its level is
+ * independent of the underlying.
  */
 struct latent_surface_correlation final {
-    /// The correlation of the underlying with every forward variance.
-    double underlying_variance = 0.0;
     /// The correlation of the underlying with the skew driver.
     double underlying_skew = 0.0;
     /// The correlation of neighbouring forward variances.
@@ -58,7 +59,7 @@ struct latent_surface_correlation final {
  *
  * The pattern is the one the market data generator's architecture states: a surface is
  * struck against an underlying, starts from and reverts to the surface that underlying's
- * physical law gives, moves by its state processes, is parameterised as an SSVI smile,
+ * physical law gives, moves by its state processes, is parameterised as an eSSVI slice per expiry,
  * correlates its shocks with its underlying's, and is observed by contributors. An asset
  * class fills the parts and keeps only its quoting: which points it quotes and in which
  * convention. A class that needs a part the contract lacks extends the contract.
@@ -75,10 +76,11 @@ struct latent_surface_spec final {
     /**
      * @brief The physical law: the surface the underlying's law gives.
      *
-     * Where the state starts and the level every state process reverts to. It is stated in
-     * the smile parameterisation, SSVI with an exponent of one half, so it is also that part.
+     * Where the state starts, and its levels and shape targets until the surface follows its
+     * underlying's state. It is stated in the smile parameterisation, an eSSVI slice per expiry,
+     * so it is also that part.
      */
-    ores::analytics::quant::service::ssvi_parameters law;
+    ores::analytics::quant::service::essvi_surface law;
     /// The state processes: how the forward variances, the skew and the curvature move.
     ores::analytics::quant::service::latent_surface_dynamics state;
     /// The correlation of the surface's shocks with its anchor's.

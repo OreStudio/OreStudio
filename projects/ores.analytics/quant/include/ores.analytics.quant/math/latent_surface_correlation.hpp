@@ -28,32 +28,30 @@
 namespace ores::analytics::quant::math {
 
 /**
- * @brief The correlation of a volatility surface's shocks, built from the three numbers a feed
+ * @brief The correlation of a volatility surface's shocks, built from the two numbers a feed
  * states.
  *
- * A feed states three numbers, because the rest are independent: the correlation of spot with
- * every forward variance, the correlation of spot with the skew driver, and the correlation of
- * neighbouring forward variances, which falls by that factor once for each segment between them.
- * The curvature driver is independent of every other shock.
+ * A feed states two numbers, because the rest are independent: the correlation of spot with the
+ * skew driver, and the correlation of neighbouring forward variances, which falls by that factor
+ * once for each segment between them. Spot's correlation with the forward variances is not
+ * stated: the surface's levels follow its underlying's volatility state on every tick, so the
+ * covariance the law gives reaches them there, and each forward variance's own deviation around
+ * its level is independent of spot. The curvature driver is independent of every other shock.
  *
  * The order is the one the generator and the latent market both use: spot first, then each
  * segment's forward variance in expiry order, then the skew driver, then the curvature driver.
  *
  * The matrix is refused when it is not positive definite, never projected onto the nearest one:
- * three numbers a person stated that no set of standard normals can realise are a configuration
+ * numbers a person stated that no set of standard normals can realise are a configuration
  * fault, not something to approximate.
  *
  * @param segments How many forward variances the surface has.
- * @param spot_variance The correlation of spot with every forward variance.
  * @param spot_skew The correlation of spot with the skew driver.
  * @param neighbour The correlation of neighbouring forward variances.
- * @return The matrix, or why the three numbers do not describe a correlation.
+ * @return The matrix, or why the two numbers do not describe a correlation.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<Eigen::MatrixXd, std::string>
-latent_surface_correlation(std::size_t segments,
-                           double spot_variance,
-                           double spot_skew,
-                           double neighbour);
+latent_surface_correlation(std::size_t segments, double spot_skew, double neighbour);
 
 }
 

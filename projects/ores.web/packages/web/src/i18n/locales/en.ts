@@ -5641,7 +5641,6 @@ export const en: SourceCatalogue = {
             skew_volatility: 'Skew volatility',
             curvature_reversion: 'Curvature reversion',
             curvature_volatility: 'Curvature volatility',
-            spot_variance_correlation: 'Spot and variance correlation',
             spot_skew_correlation: 'Spot and skew correlation',
             segment_correlation: 'Segment correlation',
             atm_vol: 'ATM volatility',
@@ -8913,8 +8912,6 @@ export const en: SourceCatalogue = {
                 skew_volatility: 'How far the skew moves, per square root of a year.',
                 curvature_reversion: 'How fast the curvature returns to its start, per year.',
                 curvature_volatility: 'How far the curvature moves, per square root of a year.',
-                spot_variance_correlation:
-                    'How the forward variances move with spot, between -1 and 1.',
                 spot_skew_correlation: 'How the skew moves with spot, between -1 and 1.',
                 segment_correlation:
                     'How closely neighbouring forward variances move together, from 0 to just below 1.',

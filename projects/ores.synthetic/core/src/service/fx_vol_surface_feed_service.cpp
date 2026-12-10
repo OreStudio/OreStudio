@@ -162,7 +162,6 @@ fx_vol_surface_feed_to_domain(const messaging::fx_vol_surface_feed_write& write)
     v.skew_volatility = write.skew_volatility;
     v.curvature_reversion = write.curvature_reversion;
     v.curvature_volatility = write.curvature_volatility;
-    v.spot_variance_correlation = write.spot_variance_correlation;
     v.spot_skew_correlation = write.spot_skew_correlation;
     v.segment_correlation = write.segment_correlation;
     v.start_skew = write.start_skew;

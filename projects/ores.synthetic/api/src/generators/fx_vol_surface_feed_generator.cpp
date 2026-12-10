@@ -67,7 +67,6 @@ generate_synthetic_fx_vol_surface_feed(utility::generation::generation_context& 
     r.skew_volatility = 0.6;
     r.curvature_reversion = 3.0;
     r.curvature_volatility = 0.4;
-    r.spot_variance_correlation = 0.3;
     r.spot_skew_correlation = -0.4;
     r.segment_correlation = 0.9;
     r.start_skew = -0.1;

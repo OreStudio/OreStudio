@@ -183,14 +183,14 @@ begin
         dataset_id, tenant_id, id, version, base_currency_code, quote_currency_code,
         provider_code, ticks_per_hour, enabled, auto_start, arrival_mode, branching_ratio,
         decay, sensitivity, skew_reversion, skew_volatility, curvature_reversion,
-        curvature_volatility, spot_variance_correlation, spot_skew_correlation,
+        curvature_volatility, spot_skew_correlation,
         segment_correlation, start_skew, start_curvature,
         spot_oresmd_uri, spot_provider_code, base_curve_name, quote_curve_name
     )
     select v_dataset_id, v_tenant_id, p.feed_id, 0, p.base, p.quote,
            'latent', 12, true, true, 'periodic', 0.0,
            1.0, 1.0, 3.0, 0.6, 3.0,
-           0.4, 0.3, -0.4,
+           0.4, -0.4,
            0.9, -0.1, 0.8,
            'oresmd://fx/' || p.base || '?type=quote&instrument=fx_spot&quote=rate&ccy=' || p.quote,
            'bloomberg', p.base_curve_name, p.quote_curve_name

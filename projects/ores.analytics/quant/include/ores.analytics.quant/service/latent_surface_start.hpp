@@ -23,7 +23,7 @@
 #include "ores.analytics.quant/domain/volatility_state.hpp"
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/ir_vol_derivation.hpp"
-#include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include <expected>
 #include <span>
 #include <string>
@@ -51,16 +51,6 @@ struct law_smile final {
     double atm_variance = 0.0;
     double skew = 0.0;
     double curvature = 0.0;
-};
-
-/**
- * @brief One slice of an eSSVI surface (Hendriks and Martini 2019): its ATM total variance
- * theta, its skew rho and its curvature psi = theta phi(theta).
- */
-struct essvi_slice final {
-    double theta = 0.0;
-    double rho = 0.0;
-    double psi = 0.0;
 };
 
 /**
@@ -118,28 +108,21 @@ smile_from_law(const domain::volatility_state& state,
  *
  * At the money a slice has the slope rho psi / (2 sqrt(theta T)) and the half second derivative
  * psi^2 (1 - 2 rho^2) / (8 theta sqrt(theta T)) in implied volatility, so
- * rho psi = 2 S sqrt(theta T) and psi^2 = 8 C theta sqrt(theta T) + 2 (rho psi)^2. Rho is held
- * in [-0.99, 0.99], psi at least 0.01 sqrt(theta), and psi below the butterfly conditions of
- * Gatheral and Jacquier (2014) written in psi, psi (1 + |rho|) < 4 and
- * psi^2 (1 + |rho|) <= 4 theta, with a margin of one percent: a slice gives up curvature, and
- * with it skew, rather than admit arbitrage.
+ * rho psi = 2 S sqrt(theta T) and psi^2 = 8 C theta sqrt(theta T) + 2 (rho psi)^2, with psi
+ * at least |rho psi| / essvi_rho_bound. The slice is then held alone by hold_essvi_slice: it gives
+ * up curvature, and with it skew, rather than admit butterfly arbitrage.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT essvi_slice match_essvi_slice(const law_smile& smile,
                                                                         double years) noexcept;
 
 /**
- * @brief The SSVI surface a latent surface starts at: where its underlying's law puts it.
+ * @brief The eSSVI surface an underlying's law gives: where a latent surface starts, and what it
+ * follows on every tick after.
  *
  * Each expiry's ATM total variance is the variance the state forecasts to it, times its years,
- * and its smile is the law's, matched to an eSSVI slice by match_essvi_slice. SSVI holds one
- * rho and one eta for every expiry, so the surface takes the mean over the expiries of each
- * slice's rho eta and eta^2, with eta = psi / sqrt(theta) at gamma one half, until the
- * generator holds a slice per expiry. Eta is held in [0.01, 1.4] and rho in [-0.99, 0.99],
- * inside the bounds the generator keeps them in. With gamma one half the butterfly condition
- * theta phi^2 (1 + |rho|) <= 4 of Gatheral and Jacquier (2014) reads eta^2 (1 + |rho|) <= 4,
- * which those bounds keep at 3.9 at most. Their other condition, theta phi (1 + |rho|) < 4, reads
- * eta sqrt(theta) (1 + |rho|) < 4 and binds at a long, volatile expiry, so eta is also held below
- * 4 / (1.99 sqrt(theta)) at the longest expiry.
+ * and its smile is the law's, matched to a slice by match_essvi_slice. The slices are then held
+ * in expiry order by hold_essvi_surface, so the surface is free of butterfly and calendar
+ * arbitrage.
  *
  * Refuses a state with no factor or more than it can carry, a factor whose variance is not
  * finite, whose long-run variance, reversion or volatility of variance is negative or not
@@ -150,7 +133,7 @@ smile_from_law(const domain::volatility_state& state,
  * factors reverting at different speeds can give, and a forward variance that is not positive
  * before an expiry.
  */
-[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<ssvi_parameters, std::string>
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_surface, std::string>
 start_from_law(const domain::volatility_state& state,
                std::span<const latent_surface_expiry> expiries,
                const latent_surface_start_settings& settings = {});
@@ -175,12 +158,12 @@ swaption_atm_normal_volatility(const domain::volatility_state& state, math::swap
  *
  * Each expiry's ATM total variance is the pillar's ATM normal volatility squared times its years,
  * a normal total variance on the generator's scale. A Gaussian short rate has no skew, so the
- * smile starts flat: rho zero and eta at its floor.
+ * smile starts flat: rho zero and psi at its floor.
  *
  * Refuses what swaption_atm_normal_volatility refuses, no expiry, and expiries that do not rise
  * strictly in years.
  */
-[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<ssvi_parameters, std::string>
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_surface, std::string>
 start_swaption_tenor(const domain::volatility_state& state,
                      std::span<const latent_surface_expiry> expiries,
                      double term_years);

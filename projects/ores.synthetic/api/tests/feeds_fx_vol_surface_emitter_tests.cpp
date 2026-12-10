@@ -45,23 +45,23 @@ const fx_quote_convention emitter_convention{.atm = fx_atm_type::delta_neutral,
                                              .butterfly = fx_butterfly_style::smile};
 
 /// A EUR/USD surface from 1M to 6M, ATM near 7%, which is also where it starts.
-ssvi_parameters emitter_start() {
-    ssvi_parameters p;
-    p.rho = -0.1;
-    p.eta = 0.8;
-    p.gamma = 0.5;
+essvi_surface emitter_start() {
+    essvi_surface p;
     const std::vector<std::pair<const char*, double>> expiries{
         {"1M", 1.0 / 12.0}, {"3M", 0.25}, {"6M", 0.5}};
     double vol = 0.070;
     for (const auto& [id, years] : expiries) {
+        const double theta = vol * vol * years;
         p.expiries.push_back(
-            {.expiry_id = id, .years = years, .atm_total_variance = vol * vol * years});
+            {.expiry_id = id,
+             .years = years,
+             .slice = {.theta = theta, .rho = -0.1, .psi = 0.8 * std::sqrt(theta)}});
         vol += 0.0025;
     }
     return p;
 }
 
-std::vector<fx_vol_slice_market> emitter_markets_with(const ssvi_parameters& start,
+std::vector<fx_vol_slice_market> emitter_markets_with(const essvi_surface& start,
                                                       const fx_market& market) {
     std::vector<fx_vol_slice_market> out;
     for (const auto& e : start.expiries)
@@ -70,7 +70,7 @@ std::vector<fx_vol_slice_market> emitter_markets_with(const ssvi_parameters& sta
     return out;
 }
 
-std::vector<fx_vol_slice_market> emitter_markets(const ssvi_parameters& start) {
+std::vector<fx_vol_slice_market> emitter_markets(const essvi_surface& start) {
     return emitter_markets_with(start, emitter_eur_usd);
 }
 
@@ -310,9 +310,8 @@ TEST_CASE("the emitter refuses what it cannot step", "[fx_vol_surface_emitter]")
     few.pop_back();
     CHECK_THROWS_AS(full->step(drivers, few), std::invalid_argument);
     // And the state did not move: the refusal comes before the step it would have taken.
-    const auto before = full->surface().expiries.front().atm_total_variance;
-    CHECK(full->surface().expiries.front().atm_total_variance ==
-          Catch::Approx(before).epsilon(1e-15));
+    const auto before = full->surface().expiries.front().slice.theta;
+    CHECK(full->surface().expiries.front().slice.theta == Catch::Approx(before).epsilon(1e-15));
 }
 
 TEST_CASE("a surface's quotes do not depend on the level of its spot", "[fx_vol_surface_emitter]") {

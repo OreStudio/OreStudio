@@ -954,8 +954,7 @@ feed_kind make_fx_vol_surface_kind() {
                 c.block = feed_latent_block{
                     .anchor = c.inputs.spot,
                     .segments = segments,
-                    .correlation = {.underlying_variance = cfg.spot_variance_correlation,
-                                    .underlying_skew = cfg.spot_skew_correlation,
+                    .correlation = {.underlying_skew = cfg.spot_skew_correlation,
                                     .neighbour = cfg.segment_correlation}};
             // The points the surface quotes, and who quotes them: each expiry at the labels the
             // feed quotes, and each contributor's provider, whose adapter is offered its points.

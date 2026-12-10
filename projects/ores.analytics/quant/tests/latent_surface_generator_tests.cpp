@@ -20,13 +20,14 @@
 #include "ores.analytics.quant/math/latent_surface_correlation.hpp"
 #include "ores.analytics.quant/service/fx_vol_surface_quotes.hpp"
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
+#include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <cstddef>
 #include <limits>
-#include <numbers>
 #include <random>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -42,25 +43,37 @@ const fx_quote_convention eur_usd_convention{.atm = fx_atm_type::delta_neutral,
                                              .butterfly = fx_butterfly_style::smile};
 constexpr double one_day = 1.0 / 252.0;
 
-/// A EUR/USD surface from 1W to 1Y, ATM near 7% and rising to 8%, with a light put skew.
-ssvi_parameters start_surface() {
-    ssvi_parameters p;
-    p.rho = -0.1;
-    p.eta = 0.8;
-    p.gamma = 0.5;
+constexpr double start_rho = -0.1;
+constexpr double start_eta = 0.8;
+
+/// A EUR/USD surface from 1W to 1Y, ATM near 7% and rising to 8%, with a light put skew: an SSVI
+/// surface, one rho and psi = eta sqrt(theta) at every expiry.
+essvi_surface start_surface() {
+    essvi_surface p;
     const std::vector<std::pair<const char*, double>> expiries{
         {"1W", 7.0 / 365.0}, {"1M", 1.0 / 12.0}, {"3M", 0.25}, {"6M", 0.5}, {"1Y", 1.0}};
     double vol = 0.070;
     for (const auto& [id, years] : expiries) {
+        const double theta = vol * vol * years;
         p.expiries.push_back(
-            {.expiry_id = id, .years = years, .atm_total_variance = vol * vol * years});
+            {.expiry_id = id,
+             .years = years,
+             .slice = {.theta = theta, .rho = start_rho, .psi = start_eta * std::sqrt(theta)}});
         vol += 0.0025;
     }
     return p;
 }
 
-/// Spot moves the ATM level by 0.3 and the skew by -0.4; neighbouring segments move together.
-latent_surface_dynamics dynamics_for(std::size_t segments) {
+std::vector<essvi_slice> slices_of(const essvi_surface& s) {
+    std::vector<essvi_slice> out;
+    for (const auto& e : s.expiries)
+        out.push_back(e.slice);
+    return out;
+}
+
+/// Spot moves the ATM level by @p spot_variance and the skew by -0.4; neighbouring segments move
+/// together.
+latent_surface_dynamics dynamics_for(std::size_t segments, double spot_variance = 0.3) {
     latent_surface_dynamics d;
     d.variance_reversion.assign(segments, 2.0);
     d.variance_volatility.assign(segments, 0.08);
@@ -71,7 +84,7 @@ latent_surface_dynamics dynamics_for(std::size_t segments) {
     const auto n = static_cast<Eigen::Index>(segments + 3);
     d.correlation = Eigen::MatrixXd::Identity(n, n);
     for (Eigen::Index i = 1; i <= static_cast<Eigen::Index>(segments); ++i) {
-        d.correlation(0, i) = d.correlation(i, 0) = 0.3;
+        d.correlation(0, i) = d.correlation(i, 0) = spot_variance;
         for (Eigen::Index j = 1; j < i; ++j)
             d.correlation(i, j) = d.correlation(j, i) = std::pow(0.9, static_cast<double>(i - j));
     }
@@ -109,18 +122,16 @@ double correlation_of(const std::vector<double>& x, const std::vector<double>& y
 
 }
 
-TEST_CASE("the generator starts at the surface it is given, with gamma one half",
-          "[latent_surface_generator]") {
+TEST_CASE("the generator starts at the surface it is given", "[latent_surface_generator]") {
     const auto start = start_surface();
     const auto g = make_generator();
     const auto& s = g.surface();
-    CHECK(s.rho == Catch::Approx(start.rho));
-    CHECK(s.eta == Catch::Approx(start.eta));
-    CHECK(s.gamma == 0.5);
     REQUIRE(s.expiries.size() == start.expiries.size());
-    for (std::size_t i = 0; i < s.expiries.size(); ++i)
-        CHECK(s.expiries[i].atm_total_variance ==
-              Catch::Approx(start.expiries[i].atm_total_variance));
+    for (std::size_t i = 0; i < s.expiries.size(); ++i) {
+        CHECK(s.expiries[i].slice.theta == Catch::Approx(start.expiries[i].slice.theta));
+        CHECK(s.expiries[i].slice.rho == Catch::Approx(start_rho));
+        CHECK(s.expiries[i].slice.psi == Catch::Approx(start.expiries[i].slice.psi));
+    }
 }
 
 TEST_CASE("every surface the generator emits is free of static arbitrage",
@@ -131,13 +142,13 @@ TEST_CASE("every surface the generator emits is free of static arbitrage",
     std::normal_distribution<double> normal;
     for (int step = 0; step < 5000; ++step) {
         const auto& s = g.step(normal(spot), factors);
-        REQUIRE(ssvi_violations(s).empty());
-        REQUIRE(std::abs(s.rho) < 1.0);
-        REQUIRE(s.eta > 0.0);
-        REQUIRE(s.eta < std::sqrt(2.0));
-        REQUIRE(s.expiries.back().atm_total_variance < 2.0);
-        for (std::size_t i = 1; i < s.expiries.size(); ++i)
-            REQUIRE(s.expiries[i].atm_total_variance > s.expiries[i - 1].atm_total_variance);
+        REQUIRE(essvi_violations(s).empty());
+        for (std::size_t i = 0; i < s.expiries.size(); ++i) {
+            REQUIRE(std::abs(s.expiries[i].slice.rho) < 1.0);
+            REQUIRE(s.expiries[i].slice.psi > 0.0);
+            if (i > 0)
+                REQUIRE(s.expiries[i].slice.theta > s.expiries[i - 1].slice.theta);
+        }
     }
 }
 
@@ -148,16 +159,16 @@ TEST_CASE("the surface moves with spot by the configured correlation",
     auto factors = stream_of(4);
     std::normal_distribution<double> normal;
     std::vector<double> shocks, level_moves, skew_moves;
-    double theta = g.surface().expiries.front().atm_total_variance;
-    double rho = g.surface().rho;
+    double theta = g.surface().expiries.front().slice.theta;
+    double rho = g.surface().expiries.front().slice.rho;
     for (int step = 0; step < 20000; ++step) {
         const double z = normal(spot);
         const auto& s = g.step(z, factors);
         shocks.push_back(z);
-        level_moves.push_back(s.expiries.front().atm_total_variance - theta);
-        skew_moves.push_back(s.rho - rho);
-        theta = s.expiries.front().atm_total_variance;
-        rho = s.rho;
+        level_moves.push_back(s.expiries.front().slice.theta - theta);
+        skew_moves.push_back(s.expiries.front().slice.rho - rho);
+        theta = s.expiries.front().slice.theta;
+        rho = s.expiries.front().slice.rho;
     }
     CHECK(correlation_of(shocks, level_moves) == Catch::Approx(0.3).margin(0.03));
     CHECK(correlation_of(shocks, skew_moves) == Catch::Approx(-0.4).margin(0.03));
@@ -169,12 +180,16 @@ TEST_CASE("the generator refuses a start or dynamics it cannot hold",
     const auto d = dynamics_for(start.expiries.size());
 
     auto flat = start;
-    flat.expiries[2].atm_total_variance = flat.expiries[1].atm_total_variance;
+    flat.expiries[2].slice.theta = flat.expiries[1].slice.theta;
     CHECK(!latent_surface_generator::make(flat, d, one_day));
 
-    auto steep = start;
-    steep.eta = 1.5;
-    CHECK(!latent_surface_generator::make(steep, d, one_day));
+    auto cornered = start;
+    cornered.expiries[1].slice.rho = 1.0;
+    CHECK(!latent_surface_generator::make(cornered, d, one_day));
+
+    auto flat_smile = start;
+    flat_smile.expiries[3].slice.psi = 0.0;
+    CHECK(!latent_surface_generator::make(flat_smile, d, one_day));
 
     auto short_dynamics = d;
     short_dynamics.variance_reversion.pop_back();
@@ -224,10 +239,11 @@ TEST_CASE("the clean quotes of a surface calibrate back to it", "[latent_surface
     request.pillar_tolerance = 1e-4;
     const auto fit = calibrate_ssvi(request);
     REQUIRE(fit);
-    CHECK(fit->parameters.rho == Catch::Approx(surface.rho).margin(1e-3));
+    CHECK(fit->parameters.rho == Catch::Approx(start_rho).margin(1e-3));
+    CHECK(fit->parameters.eta == Catch::Approx(start_eta).epsilon(1e-3));
     for (std::size_t i = 0; i < surface.expiries.size(); ++i)
         CHECK(fit->parameters.expiries[i].atm_total_variance ==
-              Catch::Approx(surface.expiries[i].atm_total_variance).epsilon(1e-3));
+              Catch::Approx(surface.expiries[i].slice.theta).epsilon(1e-3));
     for (const auto& p : fit->pillars)
         CHECK(std::abs(p.error) < 1e-4);
 }
@@ -345,13 +361,13 @@ TEST_CASE("a change to one field of a profile does not move a later point's draw
     CHECK(a() == b());
 }
 
-TEST_CASE("the three numbers a feed states give the correlation the generator uses",
+TEST_CASE("the two numbers a feed states give the correlation the generator uses",
           "[latent_surface_generator]") {
-    // Five segments and the numbers the EUR/USD feed states: spot moves the level by
-    // 0.3 and the skew by -0.4, and neighbouring segments move together at 0.9.
-    const auto built = latent_surface_correlation(5, 0.3, -0.4, 0.9);
+    // Five segments and the numbers the EUR/USD feed states: spot moves the skew by -0.4, and
+    // neighbouring segments move together at 0.9. Spot reaches the levels through its law.
+    const auto built = latent_surface_correlation(5, -0.4, 0.9);
     REQUIRE(built);
-    const Eigen::MatrixXd expected = dynamics_for(5).correlation;
+    const Eigen::MatrixXd expected = dynamics_for(5, 0.0).correlation;
     REQUIRE(built->rows() == expected.rows());
     for (Eigen::Index i = 0; i < expected.rows(); ++i)
         for (Eigen::Index j = 0; j < expected.cols(); ++j)
@@ -359,8 +375,8 @@ TEST_CASE("the three numbers a feed states give the correlation the generator us
 
     // The order is spot, the segments in expiry order, the skew, then the curvature.
     CHECK((*built)(0, 0) == 1.0);
-    CHECK((*built)(0, 1) == 0.3);
-    CHECK((*built)(0, 5) == 0.3);
+    CHECK((*built)(0, 1) == 0.0);
+    CHECK((*built)(0, 5) == 0.0);
     CHECK((*built)(0, 6) == -0.4);
     CHECK((*built)(0, 7) == 0.0);
     CHECK((*built)(1, 2) == 0.9);
@@ -371,23 +387,10 @@ TEST_CASE("the three numbers a feed states give the correlation the generator us
 
 TEST_CASE("a correlation outside (-1, 1) is refused, and so is a surface with no segment",
           "[latent_surface_generator]") {
-    CHECK(latent_surface_correlation(3, 1.0, 0.0, 0.5).has_value() == false);
-    CHECK(latent_surface_correlation(3, 0.0, -1.0, 0.5).has_value() == false);
-    CHECK(latent_surface_correlation(3, 0.0, 0.0, 1.0).has_value() == false);
-    CHECK(latent_surface_correlation(3, 0.0, 0.0, std::nan("")).has_value() == false);
-    CHECK(latent_surface_correlation(0, 0.0, 0.0, 0.5).has_value() == false);
-}
-
-TEST_CASE("three numbers that do not describe a correlation are refused, never projected",
-          "[latent_surface_generator]") {
-    // Spot would have to move with every segment at 0.99 while the segments themselves
-    // move at 0.99, which no set of standard normals can do.
-    const auto refused = latent_surface_correlation(30, 0.99, 0.0, 0.99);
-    REQUIRE_FALSE(refused);
-    CHECK(refused.error().find("not positive definite") != std::string::npos);
-    // The same correlation with fewer segments is a correlation, so the refusal is not
-    // a blanket ban on a large number.
-    CHECK(latent_surface_correlation(2, 0.6, 0.0, 0.6).has_value());
+    CHECK(latent_surface_correlation(3, -1.0, 0.5).has_value() == false);
+    CHECK(latent_surface_correlation(3, 0.0, 1.0).has_value() == false);
+    CHECK(latent_surface_correlation(3, 0.0, std::nan("")).has_value() == false);
+    CHECK(latent_surface_correlation(0, 0.0, 0.5).has_value() == false);
 }
 
 TEST_CASE("a generator given the identity takes its normals already correlated",
@@ -409,81 +412,123 @@ TEST_CASE("a generator given the identity takes its normals already correlated",
     normals[segments + 1] = -0.5;
     const auto& stepped = g->step(0.0, normals);
 
-    const double skew =
-        std::tanh(std::atanh(start.rho) + d.skew_volatility * std::sqrt(one_day) * 1.5);
-    CHECK(stepped.rho == Catch::Approx(skew).margin(1e-14));
-
-    const double curvature_start = -std::log(std::numbers::sqrt2 / start.eta - 1.0);
-    const double curvature_driver =
-        curvature_start + d.curvature_volatility * std::sqrt(one_day) * -0.5;
-    const double eta = std::numbers::sqrt2 / (1.0 + std::exp(-curvature_driver));
-    CHECK(stepped.eta == Catch::Approx(eta).margin(1e-14));
+    // Each expiry's skew is its target moved by the shared driver, and its curvature its target
+    // scaled by the exponential of the other.
+    const double skew_move = d.skew_volatility * std::sqrt(one_day) * 1.5;
+    const double curvature_move = std::exp(d.curvature_volatility * std::sqrt(one_day) * -0.5);
+    for (std::size_t i = 0; i < segments; ++i) {
+        CHECK(stepped.expiries[i].slice.rho ==
+              Catch::Approx(std::tanh(std::atanh(start_rho) + skew_move)).margin(1e-14));
+        CHECK(stepped.expiries[i].slice.psi ==
+              Catch::Approx(start.expiries[i].slice.psi * curvature_move).margin(1e-14));
+    }
 
     // Nothing is left for spot's shock to move, so it no longer reaches the surface.
     auto other = latent_surface_generator::make(start, d, one_day);
     REQUIRE(other);
-    CHECK(other->step(9.0, normals).rho == Catch::Approx(stepped.rho).margin(1e-14));
+    CHECK(other->step(9.0, normals).expiries.front().slice.rho ==
+          Catch::Approx(stepped.expiries.front().slice.rho).margin(1e-14));
 }
 
-TEST_CASE("a surface moves with its levels and keeps its own deviation from them",
+TEST_CASE("a surface follows its law's levels and keeps its own deviation from them",
           "[latent_surface_generator]") {
     auto g = make_generator();
     const auto start = start_surface();
     const std::vector<double> still(g.factor_count(), 0.0);
 
-    std::vector<double> stressed;
-    for (const auto& e : start.expiries)
-        stressed.push_back(4.0 * e.atm_total_variance);
-    REQUIRE(g.move_levels(stressed));
+    auto stressed = slices_of(start);
+    for (auto& s : stressed) {
+        s.theta *= 4.0;
+        s.psi *= 2.0;
+    }
+    REQUIRE(g.follow(stressed));
     g.step(0.0, still);
     for (std::size_t i = 0; i < stressed.size(); ++i)
-        CHECK(g.surface().expiries[i].atm_total_variance == Catch::Approx(stressed[i]));
+        CHECK(g.surface().expiries[i].slice.theta == Catch::Approx(stressed[i].theta));
 
-    std::vector<double> calm;
-    for (const auto& e : start.expiries)
-        calm.push_back(e.atm_total_variance);
-    REQUIRE(g.move_levels(calm));
+    const auto calm = slices_of(start);
+    REQUIRE(g.follow(calm));
     g.step(0.0, still);
     for (std::size_t i = 0; i < calm.size(); ++i)
-        CHECK(g.surface().expiries[i].atm_total_variance == Catch::Approx(calm[i]));
+        CHECK(g.surface().expiries[i].slice.theta == Catch::Approx(calm[i].theta));
 
     auto spot = stream_of(5);
     auto factors = stream_of(6);
     std::normal_distribution<double> normal;
     for (int step = 0; step < 60; ++step)
         g.step(normal(spot), factors);
-    const double before = g.surface().expiries.back().atm_total_variance;
-    REQUIRE(before != Catch::Approx(calm.back()).epsilon(1e-3));
-    std::vector<double> doubled;
-    for (const double c : calm)
-        doubled.push_back(2.0 * c);
-    REQUIRE(g.move_levels(doubled));
+    const double before = g.surface().expiries.back().slice.theta;
+    REQUIRE(before != Catch::Approx(calm.back().theta).epsilon(1e-3));
+    auto doubled = calm;
+    for (auto& s : doubled)
+        s.theta *= 2.0;
+    REQUIRE(g.follow(doubled));
     g.step(0.0, still);
-    CHECK(g.surface().expiries.back().atm_total_variance ==
-          Catch::Approx(2.0 * before).epsilon(0.01));
+    CHECK(g.surface().expiries.back().slice.theta == Catch::Approx(2.0 * before).epsilon(0.01));
 }
 
-TEST_CASE("a surface moved to levels it cannot hold is refused", "[latent_surface_generator]") {
+TEST_CASE("a surface follows its law's shape at every expiry, on the tick it is given",
+          "[latent_surface_generator]") {
     auto g = make_generator();
-    const std::vector<double> short_list{0.01};
-    CHECK_FALSE(g.move_levels(short_list));
-    const std::vector<double> falling{0.05, 0.04, 0.06, 0.07, 0.08};
-    CHECK_FALSE(g.move_levels(falling));
+    auto law = slices_of(start_surface());
+    // A stressed law: a deeper put skew at the short end than the long, and more curvature.
+    const std::vector<double> rhos{-0.45, -0.4, -0.35, -0.3, -0.25};
+    for (std::size_t i = 0; i < law.size(); ++i) {
+        law[i].rho = rhos[i];
+        law[i].psi *= 1.5;
+    }
+    REQUIRE(g.follow(law));
+    const auto& s = g.surface();
+    for (std::size_t i = 0; i < law.size(); ++i) {
+        CHECK(s.expiries[i].slice.rho == Catch::Approx(rhos[i]));
+        CHECK(s.expiries[i].slice.psi == Catch::Approx(law[i].psi));
+    }
+    CHECK(essvi_violations(s).empty());
+}
+
+TEST_CASE("a law whose slices would cross is held free of calendar arbitrage",
+          "[latent_surface_generator]") {
+    auto g = make_generator();
+    auto law = slices_of(start_surface());
+    // A long expiry whose skew is the other way from the short one's crosses it in the wings.
+    law[3].rho = 0.6;
+    law[4].rho = -0.6;
+    law[4].psi = law[3].psi * 1.01;
+    REQUIRE(g.follow(law));
+    CHECK(essvi_violations(g.surface()).empty());
+}
+
+TEST_CASE("a surface given a law it cannot hold is refused", "[latent_surface_generator]") {
+    auto g = make_generator();
+    const auto law = slices_of(start_surface());
+    CHECK_FALSE(g.follow(std::span(law).first(1)));
+    auto falling = law;
+    falling[2].theta = falling[1].theta * 0.5;
+    CHECK_FALSE(g.follow(falling));
+    auto cornered = law;
+    cornered[0].rho = -1.0;
+    CHECK_FALSE(g.follow(cornered));
+    auto flat = law;
+    flat[4].psi = std::numeric_limits<double>::infinity();
+    CHECK_FALSE(g.follow(flat));
 }
 
 TEST_CASE("a surface stressed far above its start stays free of static arbitrage",
           "[latent_surface_generator]") {
     auto g = make_generator();
-    std::vector<double> extreme;
-    for (const auto& e : start_surface().expiries)
-        extreme.push_back(16.0 * e.years);
-    REQUIRE(g.move_levels(extreme));
+    auto extreme = slices_of(start_surface());
+    for (std::size_t i = 0; i < extreme.size(); ++i) {
+        extreme[i].theta = 16.0 * start_surface().expiries[i].years;
+        extreme[i].rho = -0.9;
+        extreme[i].psi = 3.0;
+    }
+    REQUIRE(g.follow(extreme));
     auto spot = stream_of(3);
     auto factors = stream_of(4);
     std::normal_distribution<double> normal;
     for (int step = 0; step < 5000; ++step) {
         const auto& s = g.step(normal(spot), factors);
-        REQUIRE(ssvi_violations(s).empty());
+        REQUIRE(essvi_violations(s).empty());
     }
-    CHECK(g.surface().expiries.back().atm_total_variance > 8.0);
+    CHECK(g.surface().expiries.back().slice.theta > 8.0);
 }

@@ -5712,7 +5712,6 @@ const fr: SourceCatalogue = {
             skew_volatility: "Volatilité de l'asymétrie",
             curvature_reversion: 'Retour de la courbure',
             curvature_volatility: 'Volatilité de la courbure',
-            spot_variance_correlation: 'Corrélation du spot et de la variance',
             spot_skew_correlation: "Corrélation du spot et de l'asymétrie",
             segment_correlation: 'Corrélation des segments',
             atm_vol: 'Volatilité ATM',
@@ -9041,8 +9040,6 @@ const fr: SourceCatalogue = {
                     'La vitesse à laquelle la courbure revient à son départ, par an.',
                 curvature_volatility:
                     "L'ampleur des mouvements de la courbure, par racine carrée d'année.",
-                spot_variance_correlation:
-                    'Comment les variances à terme bougent avec le spot, entre -1 et 1.',
                 spot_skew_correlation: "Comment l'asymétrie bouge avec le spot, entre -1 et 1.",
                 segment_correlation:
                     'À quel point des variances à terme voisines bougent ensemble, de 0 à juste en dessous de 1.',

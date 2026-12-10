@@ -555,7 +555,6 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
             skew_volatility: z.number().min(0),
             curvature_reversion: z.number().min(0),
             curvature_volatility: z.number().min(0),
-            spot_variance_correlation: z.number().gt(-1).lt(1),
             spot_skew_correlation: z.number().gt(-1).lt(1),
             segment_correlation: z.number().min(0).lt(1),
             start_skew: z.number().gt(-1).lt(1),

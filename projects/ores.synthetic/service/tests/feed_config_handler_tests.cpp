@@ -416,7 +416,6 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
         surface.skew_volatility = 0.6;
         surface.curvature_reversion = 3.0;
         surface.curvature_volatility = 0.4;
-        surface.spot_variance_correlation = 0.3;
         surface.spot_skew_correlation = -0.4;
         surface.segment_correlation = 0.9;
         surface.start_skew = -0.1;

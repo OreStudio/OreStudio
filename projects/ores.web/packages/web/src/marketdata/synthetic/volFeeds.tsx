@@ -103,7 +103,6 @@ const DYNAMICS_FIELDS: readonly FieldSpec[] = [
 
 /** How the surface's moves correlate with spot and with themselves. */
 const CORRELATION_FIELDS: readonly FieldSpec[] = [
-    decimal('spot_variance_correlation', 'Spot Variance Correlation', { above: -1, below: 1 }),
     decimal('spot_skew_correlation', 'Spot Skew Correlation', { above: -1, below: 1 }),
     decimal('segment_correlation', 'Segment Correlation', { min: 0, below: 1 }),
 ];
@@ -207,7 +206,6 @@ const NEW_FEED: FieldValues = {
     skew_volatility: '0.6',
     curvature_reversion: '3',
     curvature_volatility: '0.4',
-    spot_variance_correlation: '0.3',
     spot_skew_correlation: '-0.4',
     segment_correlation: '0.9',
     enabled: 'false',

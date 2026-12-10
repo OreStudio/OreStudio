@@ -126,17 +126,17 @@ void tick_publish(tick_board& board,
 }
 
 /// A surface whose ATM rises with its expiry, as the emitter insists, and its laws.
-ssvi_parameters tick_start() {
-    ssvi_parameters p;
-    p.rho = -0.1;
-    p.eta = 0.8;
-    p.gamma = 0.5;
+essvi_surface tick_start() {
+    essvi_surface p;
     const std::vector<std::pair<const char*, double>> expiries{
         {"1M", 1.0 / 12.0}, {"3M", 0.25}, {"6M", 0.5}};
     double vol = 0.070;
     for (const auto& [id, years] : expiries) {
+        const double theta = vol * vol * years;
         p.expiries.push_back(
-            {.expiry_id = id, .years = years, .atm_total_variance = vol * vol * years});
+            {.expiry_id = id,
+             .years = years,
+             .slice = {.theta = theta, .rho = -0.1, .psi = 0.8 * std::sqrt(theta)}});
         vol += 0.0025;
     }
     return p;

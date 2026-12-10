@@ -28,10 +28,6 @@ namespace ores::analytics::quant::service {
 
 namespace {
 
-constexpr double eta_floor = 0.01;
-constexpr double eta_ceiling = 1.4;
-constexpr double rho_bound = 0.99;
-constexpr double butterfly_margin = 0.99;
 constexpr int expansion_steps = 512;
 
 bool positive_finite_variance(double x) noexcept {
@@ -198,17 +194,14 @@ essvi_slice match_essvi_slice(const law_smile& smile, double years) noexcept {
     const double theta = smile.atm_variance * years;
     const double root = std::sqrt(theta * years);
     const double rho_psi = 2.0 * smile.skew * root;
-    double psi =
-        std::sqrt(std::max(0.0, 8.0 * smile.curvature * theta * root + 2.0 * rho_psi * rho_psi));
-    psi = std::max({psi, std::abs(rho_psi) / rho_bound, eta_floor * std::sqrt(theta)});
-    const double rho = psi > 0.0 ? std::clamp(rho_psi / psi, -rho_bound, rho_bound) : 0.0;
-    const double wing = 1.0 + std::abs(rho);
-    psi = std::min(
-        {psi, butterfly_margin * 4.0 / wing, butterfly_margin * std::sqrt(4.0 * theta / wing)});
-    return {.theta = theta, .rho = rho, .psi = psi};
+    const double psi = std::max(
+        std::sqrt(std::max(0.0, 8.0 * smile.curvature * theta * root + 2.0 * rho_psi * rho_psi)),
+        std::abs(rho_psi) / essvi_rho_bound);
+    return hold_essvi_slice({.theta = theta, .rho = psi > 0.0 ? rho_psi / psi : 0.0, .psi = psi},
+                            std::nullopt);
 }
 
-std::expected<ssvi_parameters, std::string>
+std::expected<essvi_surface, std::string>
 start_from_law(const domain::volatility_state& state,
                std::span<const latent_surface_expiry> expiries,
                const latent_surface_start_settings& settings) {
@@ -217,10 +210,8 @@ start_from_law(const domain::volatility_state& state,
     if (expiries.empty())
         return std::unexpected("A surface needs at least one expiry.");
 
-    ssvi_parameters start;
-    start.gamma = 0.5;
-    double slope = 0.0;
-    double curvature = 0.0;
+    essvi_surface surface;
+    surface.expiries.reserve(expiries.size());
     double previous = 0.0;
     for (const auto& expiry : expiries) {
         if (auto checked = check_expiry(expiry, previous); !checked)
@@ -230,31 +221,16 @@ start_from_law(const domain::volatility_state& state,
         if (!positive_finite_variance(forecast))
             return std::unexpected(std::format(
                 "The volatility state forecasts no positive variance to '{}'.", expiry.expiry_id));
-        start.expiries.push_back({.expiry_id = expiry.expiry_id,
-                                  .years = expiry.years,
-                                  .atm_total_variance = forecast * expiry.years});
         const auto smile = smile_from_law(state, expiry.years, settings);
         if (!smile)
             return std::unexpected(smile.error());
-        const auto slice = match_essvi_slice(*smile, expiry.years);
-        const double root = std::sqrt(slice.theta);
-        slope += slice.rho * slice.psi / root;
-        curvature += slice.psi * slice.psi / slice.theta;
+        surface.expiries.push_back({.expiry_id = expiry.expiry_id,
+                                    .years = expiry.years,
+                                    .slice = match_essvi_slice(*smile, expiry.years)});
     }
-    const auto count = static_cast<double>(expiries.size());
-    slope /= count;
-    curvature /= count;
-    // Gatheral and Jacquier's theta phi (1 + |rho|) < 4 is tightest at the longest expiry; taking
-    // |rho| at its bound keeps it whatever rho the slope then gives.
-    const double longest = start.expiries.back().atm_total_variance;
-    const double butterfly = butterfly_margin * 4.0 / ((1.0 + rho_bound) * std::sqrt(longest));
-    const double eta =
-        std::min(std::clamp(std::sqrt(curvature), eta_floor, eta_ceiling), butterfly);
-    start.eta = eta;
-    start.rho = std::clamp(slope / eta, -rho_bound, rho_bound);
-    return start;
+    hold_essvi_surface(surface.expiries);
+    return surface;
 }
-
 
 std::expected<double, std::string>
 swaption_atm_normal_volatility(const domain::volatility_state& state,
@@ -273,16 +249,14 @@ swaption_atm_normal_volatility(const domain::volatility_state& state,
     return std::sqrt(forecast) * *factor;
 }
 
-std::expected<ssvi_parameters, std::string>
+std::expected<essvi_surface, std::string>
 start_swaption_tenor(const domain::volatility_state& state,
                      std::span<const latent_surface_expiry> expiries,
                      double term_years) {
     if (expiries.empty())
         return std::unexpected(std::string("A surface needs at least one expiry."));
-    ssvi_parameters start;
-    start.gamma = 0.5;
-    start.rho = 0.0;
-    start.eta = eta_floor;
+    essvi_surface surface;
+    surface.expiries.reserve(expiries.size());
     double previous = 0.0;
     for (const auto& expiry : expiries) {
         if (auto checked = check_expiry(expiry, previous); !checked)
@@ -292,11 +266,13 @@ start_swaption_tenor(const domain::volatility_state& state,
             state, {.expiry_years = expiry.years, .term_years = term_years});
         if (!vol)
             return std::unexpected(vol.error());
-        start.expiries.push_back({.expiry_id = expiry.expiry_id,
-                                  .years = expiry.years,
-                                  .atm_total_variance = *vol * *vol * expiry.years});
+        surface.expiries.push_back(
+            {.expiry_id = expiry.expiry_id,
+             .years = expiry.years,
+             .slice = {.theta = *vol * *vol * expiry.years, .rho = 0.0, .psi = 0.0}});
     }
-    return start;
+    hold_essvi_surface(surface.expiries);
+    return surface;
 }
 
 }

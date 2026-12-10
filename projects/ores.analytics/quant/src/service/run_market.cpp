@@ -40,7 +40,6 @@ run_market::run_market(i_run_clock& clock,
 void run_market::add_block(std::uint64_t anchor_series,
                            const std::string& name,
                            std::size_t segments,
-                           double anchor_variance,
                            double anchor_skew,
                            double neighbour) {
     if (built_)
@@ -49,8 +48,7 @@ void run_market::add_block(std::uint64_t anchor_series,
             "loadings are written in one pass while the market is made");
     if (has_block(name))
         throw std::invalid_argument("run_market: the block '" + name + "' already exists");
-    auto block = latent_surface_block(
-        name, anchor_series, segments, anchor_variance, anchor_skew, neighbour);
+    auto block = latent_surface_block(name, anchor_series, segments, anchor_skew, neighbour);
     if (!block)
         throw std::invalid_argument("run_market: the block '" + name +
                                     "' cannot be made: " + block.error());

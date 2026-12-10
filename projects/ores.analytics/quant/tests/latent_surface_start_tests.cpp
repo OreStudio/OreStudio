@@ -24,7 +24,11 @@
 #include "price_stream.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <format>
+#include <iostream>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -154,12 +158,11 @@ TEST_CASE("each expiry starts at the variance its underlying's state forecasts t
     for (std::size_t i = 0; i < ladder.size(); ++i) {
         const auto& e = start->expiries[i];
         CHECK(e.expiry_id == ladder[i].expiry_id);
-        CHECK(e.atm_total_variance ==
-              Catch::Approx(forecast_variance(stressed, e.years) * e.years));
+        CHECK(e.slice.theta == Catch::Approx(forecast_variance(stressed, e.years) * e.years));
     }
     // A stressed state's term structure falls: the short expiry's volatility is above the long.
     const auto vol = [&](std::size_t i) {
-        return std::sqrt(start->expiries[i].atm_total_variance / start->expiries[i].years);
+        return std::sqrt(start->expiries[i].slice.theta / start->expiries[i].years);
     };
     CHECK(vol(0) > vol(3));
 }
@@ -168,29 +171,39 @@ TEST_CASE("the skew and curvature follow the shape of the underlying's returns",
           "[latent_surface_start]") {
     const auto start = start_from_law(stressed, ladder);
     REQUIRE(start.has_value());
-    CHECK(start->rho < 0.0);
-    CHECK(start->eta > 0.01);
-
     auto right = stressed;
     right.skewness = 0.3;
     const auto mirrored = start_from_law(right, ladder);
     REQUIRE(mirrored.has_value());
-    CHECK(mirrored->rho == Catch::Approx(-start->rho));
-    CHECK(mirrored->eta == Catch::Approx(start->eta));
-
     auto fatter = stressed;
     fatter.excess_kurtosis = 8.0;
     const auto curved = start_from_law(fatter, ladder);
     REQUIRE(curved.has_value());
-    CHECK(curved->eta > start->eta);
+    for (std::size_t i = 0; i < ladder.size(); ++i) {
+        const auto& slice = start->expiries[i].slice;
+        CHECK(slice.rho < 0.0);
+        CHECK(slice.psi > 0.01 * std::sqrt(slice.theta));
+        CHECK(mirrored->expiries[i].slice.rho == Catch::Approx(-slice.rho));
+        CHECK(mirrored->expiries[i].slice.psi == Catch::Approx(slice.psi));
+        CHECK(curved->expiries[i].slice.psi > slice.psi);
+    }
 
-    // At one expiry the slope rho eta matches a third of the expiry's skewness.
+    // Each expiry has a slice of its own: the Gram-Charlier skew falls with the root of the
+    // expiry, so the short slice is more skewed than the long one.
+    const auto slope = [&](std::size_t i) {
+        const auto& s = start->expiries[i].slice;
+        return s.rho * s.psi / std::sqrt(s.theta);
+    };
+    CHECK(std::abs(slope(0)) > std::abs(slope(ladder.size() - 1)));
+
+    // At one expiry the slope rho psi / sqrt(theta) matches a third of the expiry's skewness.
     const std::vector<latent_surface_expiry> one{{.expiry_id = "1Y", .years = 1.0}};
     const auto single = start_from_law(stressed, one);
     REQUIRE(single.has_value());
     const auto shape = math::hold_in_gram_charlier_region(
         math::over_days({.skewness = -0.3, .excess_kurtosis = 4.0}, 252.0));
-    CHECK(single->rho * single->eta == Catch::Approx(shape.skewness / 3.0));
+    const auto& s = single->expiries.front().slice;
+    CHECK(s.rho * s.psi / std::sqrt(s.theta) == Catch::Approx(shape.skewness / 3.0));
 }
 
 TEST_CASE("a normal underlying starts with no skew and the least curvature",
@@ -200,8 +213,10 @@ TEST_CASE("a normal underlying starts with no skew and the least curvature",
     normal.excess_kurtosis = 0.0;
     const auto start = start_from_law(normal, ladder);
     REQUIRE(start.has_value());
-    CHECK(start->rho == 0.0);
-    CHECK(start->eta == Catch::Approx(0.01));
+    for (const auto& e : start->expiries) {
+        CHECK(e.slice.rho == 0.0);
+        CHECK(e.slice.psi == Catch::Approx(service::essvi_psi_floor * std::sqrt(e.slice.theta)));
+    }
 }
 
 TEST_CASE("the generator starts at the law's surface", "[latent_surface_start]") {
@@ -210,10 +225,15 @@ TEST_CASE("the generator starts at the law's surface", "[latent_surface_start]")
     const auto generator =
         service::latent_surface_generator::make(*start, still_dynamics(ladder.size()), 1.0 / 252.0);
     REQUIRE(generator.has_value());
-    CHECK(generator->surface().rho == Catch::Approx(start->rho));
+    for (std::size_t i = 0; i < ladder.size(); ++i) {
+        CHECK(generator->surface().expiries[i].slice.rho ==
+              Catch::Approx(start->expiries[i].slice.rho));
+        CHECK(generator->surface().expiries[i].slice.psi ==
+              Catch::Approx(start->expiries[i].slice.psi));
+    }
 }
 
-TEST_CASE("the most skewed and fattest-tailed law starts without butterfly arbitrage",
+TEST_CASE("the most skewed and fattest-tailed law starts without static arbitrage",
           "[latent_surface_start]") {
     const domain::volatility_state wild{.factors = {{{.variance = 1.0, .long_run_variance = 1.0}}},
                                         .factor_count = 1,
@@ -224,12 +244,7 @@ TEST_CASE("the most skewed and fattest-tailed law starts without butterfly arbit
                                                           {.expiry_id = "30Y", .years = 30.0}};
     const auto start = start_from_law(wild, short_ladder);
     REQUIRE(start.has_value());
-    const double wing = 1.0 + std::abs(start->rho);
-    CHECK(start->eta * start->eta * wing <= 4.0);
-    for (const auto& e : start->expiries) {
-        const double phi = start->eta / std::sqrt(e.atm_total_variance);
-        CHECK(e.atm_total_variance * phi * wing < 4.0);
-    }
+    CHECK(service::essvi_violations(*start).empty());
 }
 
 TEST_CASE("a swaption pillar starts at its short rate's volatility carried by the projection",
@@ -276,13 +291,14 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
     const auto start = service::start_swaption_tenor(hull_white, ladder, 10.0);
     REQUIRE(start);
     REQUIRE(start->expiries.size() == ladder.size());
-    CHECK(start->rho == 0.0);
     for (std::size_t i = 0; i < ladder.size(); ++i) {
         const auto vol = service::swaption_atm_normal_volatility(
             hull_white, {.expiry_years = ladder[i].years, .term_years = 10.0});
         REQUIRE(vol);
-        CHECK(start->expiries[i].atm_total_variance ==
-              Catch::Approx(*vol * *vol * ladder[i].years));
+        const auto& slice = start->expiries[i].slice;
+        CHECK(slice.theta == Catch::Approx(*vol * *vol * ladder[i].years));
+        CHECK(slice.rho == 0.0);
+        CHECK(slice.psi == Catch::Approx(service::essvi_psi_floor * std::sqrt(slice.theta)));
     }
     const auto generator =
         service::latent_surface_generator::make(*start, still_dynamics(ladder.size()), 1.0 / 252.0);
@@ -377,8 +393,8 @@ TEST_CASE("a surface over a stressed spot quotes the stress and settles as the s
     auto g =
         service::latent_surface_generator::make(*start, still_dynamics(ladder.size()), 1.0 / 252.0);
     REQUIRE(g);
-    const double calm_atm = std::sqrt(g->surface().expiries.front().atm_total_variance /
-                                      g->surface().expiries.front().years);
+    const double calm_atm =
+        std::sqrt(g->surface().expiries.front().slice.theta / g->surface().expiries.front().years);
 
     auto factors = price_stream(32);
     std::vector<double> atm;
@@ -386,15 +402,17 @@ TEST_CASE("a surface over a stressed spot quotes the stress and settles as the s
     for (int day = 0; day < 120; ++day) {
         const auto state = spot->physical_volatility();
         REQUIRE(state);
-        std::vector<double> levels;
-        for (const auto& e : ladder)
-            levels.push_back(forecast_variance(*state, e.years) * e.years);
-        REQUIRE(g->move_levels(levels));
+        const auto law = start_from_law(*state, ladder);
+        REQUIRE(law);
+        std::vector<service::essvi_slice> slices;
+        for (const auto& e : law->expiries)
+            slices.push_back(e.slice);
+        REQUIRE(g->follow(slices));
         const auto& s = g->step(0.0, factors);
-        REQUIRE(service::ssvi_violations(s).empty());
+        REQUIRE(service::essvi_violations(s).empty());
         const auto& front = s.expiries.front();
-        atm.push_back(std::sqrt(front.atm_total_variance / front.years));
-        forecast.push_back(std::sqrt(levels.front() / front.years));
+        atm.push_back(std::sqrt(front.slice.theta / front.years));
+        forecast.push_back(std::sqrt(slices.front().theta / front.years));
         spot->next(ticks_per_day);
     }
 
@@ -589,30 +607,71 @@ TEST_CASE("a surface does not start from a law the smile cannot read", "[latent_
     CHECK(refused.error().contains("backbone must be one"));
 }
 
-TEST_CASE("a law whose smile exceeds the generator's bounds starts held inside them",
+TEST_CASE("a law whose smile admits arbitrage starts held free of it, keeping its skew's sign",
           "[latent_surface_start]") {
-    // A slow factor with a large volatility of variance and a strong correlation: every slice's
-    // eta is above the generator's ceiling, so the start holds eta there and rho inside its bound,
-    // keeping the skew's sign.
+    // A slow factor with a large volatility of variance and a strong correlation: the slices the
+    // law gives cross the butterfly bound, so each gives up curvature, and with it skew.
     auto wild = flat_factor(0.04, 0.3, 4.0, -0.9);
     const auto start = start_from_law(wild, ladder);
     REQUIRE(start.has_value());
-    CHECK(start->eta <= 1.4);
-    CHECK(start->rho < 0.0);
-    CHECK(start->rho >= -0.99);
-    const double wing = 1.0 + std::abs(start->rho);
-    CHECK(start->eta * start->eta * wing <= 4.0);
-    for (const auto& e : start->expiries)
-        CHECK(start->eta * std::sqrt(e.atm_total_variance) * wing < 4.0);
-
-    // Held, the mean slope rho eta is smaller than the slices' mean, never larger.
-    double slope = 0.0;
-    for (const auto& e : ladder) {
-        const auto smile = smile_from_law(wild, e.years);
+    CHECK(service::essvi_violations(*start).empty());
+    for (std::size_t i = 0; i < ladder.size(); ++i) {
+        const auto& held = start->expiries[i].slice;
+        CHECK(held.rho < 0.0);
+        CHECK(held.rho >= -service::essvi_rho_bound);
+        const auto smile = smile_from_law(wild, ladder[i].years);
         REQUIRE(smile.has_value());
-        const auto slice = match_essvi_slice(*smile, e.years);
-        slope += slice.rho * slice.psi / std::sqrt(slice.theta);
+        const auto alone = match_essvi_slice(*smile, ladder[i].years);
+        CHECK(std::abs(held.rho * held.psi) <= std::abs(alone.rho * alone.psi) + 1e-12);
     }
-    slope /= static_cast<double>(ladder.size());
-    CHECK(std::abs(start->rho * start->eta) <= std::abs(slope) + 1e-12);
+}
+
+TEST_CASE("the law a surface follows is measured against a tick",
+          "[.benchmark][latent_surface_start]") {
+    // A two-factor spot and the thirteen expiries an FX surface quotes, from one week to five
+    // years: the work follow asks of start_from_law on every tick of one surface.
+    domain::volatility_state two{.factors = {{{.variance = 0.02,
+                                               .long_run_variance = 0.01,
+                                               .reversion = 12.0,
+                                               .volatility_of_variance = 1.2,
+                                               .correlation = -0.4},
+                                              {.variance = 0.0,
+                                               .long_run_variance = 0.0,
+                                               .reversion = 0.5,
+                                               .volatility_of_variance = 0.3,
+                                               .correlation = -0.3}}},
+                                 .factor_count = 2,
+                                 .skewness = -0.3,
+                                 .excess_kurtosis = 4.0};
+    std::vector<latent_surface_expiry> expiries;
+    for (const double years : {1.0 / 52.0,
+                               2.0 / 52.0,
+                               1.0 / 12.0,
+                               2.0 / 12.0,
+                               0.25,
+                               0.5,
+                               0.75,
+                               1.0,
+                               1.5,
+                               2.0,
+                               3.0,
+                               4.0,
+                               5.0})
+        expiries.push_back({.expiry_id = std::format("{:.3f}", years), .years = years});
+    constexpr int calls = 2000;
+    std::vector<double> samples;
+    for (int run = 0; run < 5; ++run) {
+        const auto begin = std::chrono::steady_clock::now();
+        for (int i = 0; i < calls; ++i) {
+            const auto law = start_from_law(two, expiries);
+            REQUIRE(law);
+        }
+        samples.push_back(
+            std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin)
+                .count() /
+            calls);
+    }
+    std::ranges::sort(samples);
+    std::cout << "follow: start_from_law, 13 expiries, 2 factors: median " << samples[2] << " us ("
+              << samples.front() << "-" << samples.back() << "), 5 runs\n";
 }

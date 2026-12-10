@@ -114,7 +114,6 @@ ores::synthetic::domain::fx_vol_surface_feed round_trip_row() {
     row.curvature_reversion = 3.0;
     row.curvature_volatility = 0.4;
     row.spot_skew_correlation = -0.4;
-    row.spot_variance_correlation = 0.3;
     row.segment_correlation = 0.9;
     return row;
 }
@@ -144,7 +143,7 @@ fx_vol_surface_feed_build_input round_trip_input() {
 }
 
 /// The periods of the expiries the emitter quotes, in the emitter's own order.
-std::vector<date_period> round_trip_periods(const std::vector<ssvi_expiry_fit>& expiries) {
+std::vector<date_period> round_trip_periods(const std::vector<essvi_expiry>& expiries) {
     std::vector<date_period> out;
     out.reserve(expiries.size());
     for (const auto& expiry : expiries) {

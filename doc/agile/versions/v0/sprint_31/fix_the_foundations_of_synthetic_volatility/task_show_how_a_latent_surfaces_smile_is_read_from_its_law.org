@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-how-a-latent-surfaces-smile-is-read-from-its-law
-#+pr:
+#+pr: 5625
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -125,7 +125,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5625][#5625]] | [synthetic] Show how a latent surface's smile is read from its law |
 
 * Review
 

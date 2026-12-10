@@ -134,8 +134,9 @@ function set(points: readonly [string, string][]): PublishedCurveSet {
     } as unknown as PublishedCurveSet;
 }
 
-function draw(address: string): string {
+function draw(address: string, permissionCodes: readonly string[] = []): string {
     const client = new QueryClient();
+    client.setQueryData(['my-access'], { roles: [{ permissionCodes }] });
     client.setQueryData(['curve-families', 'USD'], families);
     client.setQueryData(['curve-families', ''], {
         ...families,
@@ -239,6 +240,25 @@ describe('the curve families page', () => {
         const page = draw('/market-data/curve-families?currency=USD&family=gone');
         const grid = page.slice(page.indexOf('Pillar'));
         expect(grid).toContain('USD-LIBOR-1M');
+    });
+
+    it('offers a build that publishes nothing', () => {
+        const page = draw('/market-data/curve-families?currency=USD', [
+            'marketdata::curve_bootstrap:compute',
+        ]);
+        expect(page).toContain('Build now');
+        expect(page).toContain('Nothing is published.');
+        expect(page).not.toMatch(/<button[^>]* disabled=""[^>]*>Build now/);
+    });
+
+    it('offers a removal only to a person who may retire a blueprint', () => {
+        const without = draw('/market-data/curve-families?currency=USD');
+        expect(without).not.toContain('>Remove<');
+        expect(without).toMatch(/<button[^>]* disabled=""[^>]*>Build now/);
+        const holder = draw('/market-data/curve-families?currency=USD', [
+            'refdata::ir_curve_bootstrap_configs:delete',
+        ]);
+        expect(holder.match(/>Remove</g)).toHaveLength(3);
     });
 
     it('shows the family the address selects', () => {

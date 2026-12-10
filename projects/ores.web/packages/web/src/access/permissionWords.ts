@@ -72,6 +72,8 @@ const WORDS = {
     [PERMISSION.marketReadinessRead]: 'permissionWords.marketReadinessRead',
     [PERMISSION.curvePublishesRead]: 'permissionWords.curvePublishesRead',
     [PERMISSION.fxForwardPublishesRead]: 'permissionWords.fxForwardPublishesRead',
+    [PERMISSION.curveBootstrapCompute]: 'permissionWords.curveBootstrapCompute',
+    [PERMISSION.curveBlueprintsDelete]: 'permissionWords.curveBlueprintsDelete',
     [PERMISSION.fxVolSurfacePublishesRead]: 'permissionWords.fxVolSurfacePublishesRead',
     [PERMISSION.irVolSurfacePublishesRead]: 'permissionWords.irVolSurfacePublishesRead',
     [PERMISSION.cutsTake]: 'permissionWords.cutsTake',

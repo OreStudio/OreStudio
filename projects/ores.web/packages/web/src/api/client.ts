@@ -462,6 +462,22 @@ export type CurveFamilyMember = z.infer<typeof curveFamilyMemberSchema>;
 export type CurveFamily = z.infer<typeof curveFamilySchema>;
 export type CurrencyCurveFamilies = z.infer<typeof currencyCurveFamiliesSchema>;
 
+const curveFamilyBuildSchema = z.object({
+    outcomes: z
+        .array(
+            z.object({
+                config_id: z.string(),
+                name: z.string(),
+                state: z.enum(['solved', 'deferred', 'failed']),
+                reason: z.string(),
+            }),
+        )
+        .default([]),
+});
+
+/** How each member of a family build ended, in the plan's order. */
+export type CurveFamilyBuild = z.infer<typeof curveFamilyBuildSchema>;
+
 export type PublishedCurvePoint = z.infer<typeof publishedCurvePointSchema>;
 export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
 
@@ -4882,6 +4898,29 @@ export const api = {
      * The curve families the session party holds in one currency, or, for an
      * empty currency, only the currencies it holds blueprints in.
      */
+    /** Builds a currency's members now; each solved member is stored as a candidate. */
+    async buildCurveFamilies(currencyCode: string): Promise<CurveFamilyBuild> {
+        return curveFamilyBuildSchema.parse(
+            await request('/api/curves/families/build', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({ currency_code: currencyCode }),
+            }),
+        );
+    },
+
+    /** Retires one member's blueprint; refused while a member discounts off it. */
+    async removeCurveFamilyMember(
+        configId: string,
+        intent: { readonly reason_code: string; readonly commentary: string },
+    ): Promise<void> {
+        await request('/api/curves/families/remove-member', {
+            method: 'POST',
+            headers: JSON_HEADERS,
+            body: JSON.stringify({ config_id: configId, intent }),
+        });
+    },
+
     async curveFamilies(currencyCode: string): Promise<CurrencyCurveFamilies> {
         return currencyCurveFamiliesSchema.parse(
             await request('/api/curves/families', {

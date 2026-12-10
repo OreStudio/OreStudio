@@ -39,6 +39,11 @@ TEST_CASE("ores::marketdata::messaging::curve_family_edge", "[codec][roundtrip][
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::curve_family_edge>();
 }
 
+TEST_CASE("ores::marketdata::messaging::curve_family_build_outcome",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::curve_family_build_outcome>();
+}
+
 TEST_CASE("ores::marketdata::messaging::get_currency_curve_families_request",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<
@@ -49,4 +54,14 @@ TEST_CASE("ores::marketdata::messaging::get_currency_curve_families_response",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<
         ores::marketdata::messaging::get_currency_curve_families_response>();
+}
+
+TEST_CASE("ores::marketdata::messaging::build_curve_family_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::build_curve_family_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::build_curve_family_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::build_curve_family_response>();
 }

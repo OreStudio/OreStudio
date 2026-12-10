@@ -7189,6 +7189,23 @@ const fr: SourceCatalogue = {
             member: {
                 never: 'Jamais',
             },
+            build: {
+                title: 'Construction',
+                lead: 'Construit maintenant chaque membre de cette devise et enregistre chacun comme candidat. Rien n’est publié.',
+                start: 'Construire',
+                running: 'Construction…',
+                state: {
+                    solved: 'Construite',
+                    deferred: 'Différée',
+                    failed: 'Échec',
+                },
+            },
+            remove: {
+                action: 'Retirer',
+                title: 'Retirer {name}',
+                lead: 'Le plan est retiré et le membre n’est plus construit. La base refuse tant qu’un autre membre actualise sur lui.',
+                confirm: 'Retirer le membre',
+            },
             state: {
                 published: 'Publiée',
                 candidate: 'Construite, non publiée',
@@ -10892,6 +10909,8 @@ const fr: SourceCatalogue = {
         sensitivityTemplatesDelete: 'supprimer les modèles de sensibilité',
         curvePublishesRead: 'Lire les courbes publiées',
         fxForwardPublishesRead: 'Lire les changes à terme publiés',
+        curveBootstrapCompute: 'Construire des courbes candidates',
+        curveBlueprintsDelete: 'Retirer des plans de courbe',
         fxVolSurfacePublishesRead: 'Lire les surfaces de volatilité de change publiées',
         irVolSurfacePublishesRead: 'Lire les surfaces de volatilité de taux publiées',
         marketReadinessRead:

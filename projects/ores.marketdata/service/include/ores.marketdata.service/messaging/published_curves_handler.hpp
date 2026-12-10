@@ -24,6 +24,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/curve_family_operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
+#include "ores.marketdata.service/app/curve_family_builder.hpp"
 #include "ores.marketdata.service/app/curve_family_reader.hpp"
 #include "ores.marketdata.service/app/curve_withdrawal.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
@@ -34,6 +35,7 @@
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
+#include <chrono>
 #include <exception>
 #include <optional>
 
@@ -63,7 +65,10 @@ using namespace ores::logging;
  * subject the decision is about.
  *
  * The family read serves the builder screen: a currency's families, their
- * members, and what each member's last build and publish left.
+ * members, and what each member's last build and publish left. The family
+ * build solves those members now and stores candidates, publishing nothing, so
+ * it asks for the permission that computes a candidate:
+ * `marketdata::curve_bootstrap:compute`.
  *
  * The withdrawal is the maker's act and not the decider's: the account that may
  * publish a curve may take one out of use, as the journey states, so it asks for
@@ -152,6 +157,32 @@ public:
         get_currency_curve_families_response resp;
         try {
             resp = service::app::curve_family_reader::read(*req_ctx, *req);
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(published_curves_handler_lg(), error)
+                << msg.subject << " failed: " << e.what();
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    void build_family(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(published_curves_handler_lg(), msg);
+        const auto req_ctx = context_of(msg, "marketdata::curve_bootstrap:compute");
+        if (!req_ctx)
+            return;
+        auto req = decode<build_curve_family_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(published_curves_handler_lg(), warn)
+                << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        build_curve_family_response resp;
+        try {
+            resp = service::app::curve_family_builder::build(
+                *req_ctx, *req, std::chrono::system_clock::now());
         } catch (const std::exception& e) {
             ORES_LOG_SEV(published_curves_handler_lg(), error)
                 << msg.subject << " failed: " << e.what();

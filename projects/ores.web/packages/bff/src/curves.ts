@@ -27,9 +27,22 @@ import { subjects as publishedCurves } from '@ores/wire-protocol/generated/marke
 import { subjects as fxForwards } from '@ores/wire-protocol/generated/marketdata/protocol/fx_forward_operation_protocol';
 import { subjects as producedObjects } from '@ores/wire-protocol/generated/marketdata/protocol/produced_object_operation_protocol';
 import { subjects as curveFamilies } from '@ores/wire-protocol/generated/marketdata/protocol/curve_family_operations_protocol';
+import {
+    subjects as blueprintSubjects,
+    type ListIrCurveBootstrapConfigsResponse,
+} from '@ores/wire-protocol/generated/refdata/protocol/ir_curve_bootstrap_config_protocol';
 import { subjects as marketSeriesSubjects } from '@ores/wire-protocol/generated/marketdata/protocol/market_series_protocol';
 import { HttpFailure } from './errors.js';
-import { NO_ORDER, input, resultSchema } from './refdata-calls.js';
+import {
+    NO_ORDER,
+    input,
+    intentSchema,
+    readAll,
+    refusal,
+    resultSchema,
+    text,
+    write,
+} from './refdata-calls.js';
 import { storeUuidSchema } from '@ores/contracts';
 import type { LiveSession } from './sessions.js';
 
@@ -185,6 +198,16 @@ const publishedSetsBody = z.strictObject({
 const curveFamiliesBody = z.strictObject({
     currency_code: z.union([z.literal(''), z.string().regex(/^[A-Z]{3}$/)]).default(''),
     party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
+});
+
+const buildFamilyBody = z.strictObject({
+    currency_code: z.string().regex(/^[A-Z]{3}$/),
+    party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
+});
+
+const removeMemberBody = z.strictObject({
+    config_id: storeUuidSchema,
+    intent: intentSchema,
 });
 
 /** The most series one read of a party's catalogue asks for, which is the server's page. */
@@ -450,6 +473,56 @@ export function registerCurveRoutes(
         const session = requireSession(request);
         const body = input(curveFamiliesBody, request.body ?? {});
         return call(session, curveFamilies.get_currency_curve_families_request, body);
+    });
+
+    // Builds a currency's members now and stores each solved member as a
+    // candidate. Nothing is published; each member says how its build ended.
+    server.post('/api/curves/families/build', async (request) => {
+        const session = requireSession(request);
+        const body = input(buildFamilyBody, request.body);
+        return call(session, curveFamilies.build_curve_family_request, body);
+    });
+
+    // Retires one member's blueprint. A blueprint a member discounts off is
+    // refused here with the member's name; the store refuses it too, for the
+    // removal that races a new member.
+    server.post('/api/curves/families/remove-member', async (request) => {
+        const session = requireSession(request);
+        const body = input(removeMemberBody, request.body);
+        const blueprints = await readAll<ListIrCurveBootstrapConfigsResponse>(
+            session,
+            blueprintSubjects.list_ir_curve_bootstrap_configs_request,
+            'bootstrap_configs',
+            { filter: null, as_of: null },
+        );
+        const reader = blueprints
+            .filter((row) => text(row['discount_curve_config_id']) === body.config_id)
+            .map((row) => text(row['name']))
+            .sort()[0];
+        if (reader !== undefined) {
+            const name =
+                text(blueprints.find((row) => text(row['id']) === body.config_id)?.['name']) ||
+                body.config_id;
+            throw new HttpFailure(409, {
+                code: 'conflict',
+                message: `Cannot remove the curve blueprint ${name}: ${reader} discounts off it. Remove the members that read it first.`,
+            });
+        }
+        const result = await write(
+            session,
+            blueprintSubjects.delete_ir_curve_bootstrap_config_request,
+            {
+                removal: {
+                    key: { id: body.config_id },
+                    precondition: { kind: 'any', version: null },
+                },
+                intent: body.intent,
+            },
+        );
+        if (result.outcome !== 'ok') {
+            throw refusal(result);
+        }
+        return { removed: body.config_id };
     });
 
     // The session party's published forward set of one pair, at or before one as-of, with

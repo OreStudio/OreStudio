@@ -91,6 +91,28 @@ wire_traits<ores::marketdata::messaging::curve_family_edge>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::curve_family_edge>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::curve_family_build_outcome>::write_json(
+    const ores::marketdata::messaging::curve_family_build_outcome& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::curve_family_build_outcome
+wire_traits<ores::marketdata::messaging::curve_family_build_outcome>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::curve_family_build_outcome>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::curve_family_build_outcome>::write_msgpack(
+    const ores::marketdata::messaging::curve_family_build_outcome& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::curve_family_build_outcome
+wire_traits<ores::marketdata::messaging::curve_family_build_outcome>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::curve_family_build_outcome>(data);
+}
+
 std::string
 wire_traits<ores::marketdata::messaging::get_currency_curve_families_request>::write_json(
     const ores::marketdata::messaging::get_currency_curve_families_request& v) {
@@ -141,6 +163,50 @@ wire_traits<ores::marketdata::messaging::get_currency_curve_families_response>::
     std::span<const std::byte> data) {
     return object::read_msgpack<ores::marketdata::messaging::get_currency_curve_families_response>(
         data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::build_curve_family_request>::write_json(
+    const ores::marketdata::messaging::build_curve_family_request& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::build_curve_family_request
+wire_traits<ores::marketdata::messaging::build_curve_family_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::build_curve_family_request>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::build_curve_family_request>::write_msgpack(
+    const ores::marketdata::messaging::build_curve_family_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::build_curve_family_request
+wire_traits<ores::marketdata::messaging::build_curve_family_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::build_curve_family_request>(data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::build_curve_family_response>::write_json(
+    const ores::marketdata::messaging::build_curve_family_response& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::build_curve_family_response
+wire_traits<ores::marketdata::messaging::build_curve_family_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::build_curve_family_response>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::build_curve_family_response>::write_msgpack(
+    const ores::marketdata::messaging::build_curve_family_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::build_curve_family_response
+wire_traits<ores::marketdata::messaging::build_curve_family_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::build_curve_family_response>(data);
 }
 
 }

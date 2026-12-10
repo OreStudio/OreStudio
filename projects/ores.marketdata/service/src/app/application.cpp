@@ -600,6 +600,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                     mm::published_curves_handler h(n, c, v);
                     h.families(std::move(msg));
                 }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::build_curve_family_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::published_curves_handler h(n, c, v);
+                                      h.build_family(std::move(msg));
+                                  }));
             subs.push_back(n.queue_subscribe(std::string(mm::withdraw_curve_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {

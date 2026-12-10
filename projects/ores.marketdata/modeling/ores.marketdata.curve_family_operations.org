@@ -205,6 +205,40 @@ One relation the plan orders by: a member and the member it reads.
 :cpp_type: std::string
 :END:
 
+** curve_family_build_outcome
+
+What one member's build came to.
+
+#+begin_src cpp :name comment
+/**
+ * @brief One member of a family build: solved, deferred or failed, and why.
+ */
+#+end_src
+
+*** config_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** state
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+One of =solved=, =deferred= or =failed=.
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the member waits or broke, naming the input; empty when it solved.
+
 ** get_currency_curve_families_request
 :PROPERTIES:
 :subject:  marketdata.v1.ops.get_currency_curve_families
@@ -271,6 +305,60 @@ place, each group by name.
 *** edges
 :PROPERTIES:
 :cpp_type: std::vector<curve_family_edge>
+:END:
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** build_curve_family_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.build_curve_family
+:response: build_curve_family_response
+:END:
+
+Build one currency's members now and store each as a candidate.
+
+#+begin_src cpp :name comment
+/**
+ * @brief Builds every blueprint one party holds in one currency, now.
+ *
+ * The build solves the members in the plan's order and stores each solved
+ * member as a candidate. It publishes nothing: a candidate waits for the
+ * decision that publishes it.
+ */
+#+end_src
+
+*** currency_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The party whose blueprints are built; empty for the caller's own.
+
+** build_curve_family_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief What each member's build came to, in the plan's order.
+ */
+#+end_src
+
+*** outcomes
+:PROPERTIES:
+:cpp_type: std::vector<curve_family_build_outcome>
 :END:
 
 *** success

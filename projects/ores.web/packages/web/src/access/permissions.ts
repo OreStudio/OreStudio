@@ -92,6 +92,10 @@ export const PERMISSION = {
     /** The published sets of each produced kind, which the read of produced objects asks for. */
     curvePublishesRead: 'marketdata::curve_publishes:read',
     fxForwardPublishesRead: 'marketdata::fx_forward_publishes:read',
+    /** Building a curve's candidate now, which publishes nothing. */
+    curveBootstrapCompute: 'marketdata::curve_bootstrap:compute',
+    /** Retiring a curve blueprint, which the store refuses while a member reads it. */
+    curveBlueprintsDelete: 'refdata::ir_curve_bootstrap_configs:delete',
     fxVolSurfacePublishesRead: 'marketdata::fx_vol_surface_publishes:read',
     irVolSurfacePublishesRead: 'marketdata::ir_vol_surface_publishes:read',
     /**

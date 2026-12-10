@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch: feature/run-a-latent-swaption-surface
+#+branch: feature/tick-a-latent-swaption-surface
 #+pr:
 #+blocked_on:
 #+blocked_since:

@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/curve-family-member-add
-#+pr:
+#+pr: 5608
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -120,7 +120,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5608][#5608]] | [marketdata,refdata,web] Add a projection member to a family |
 
 * Review
 

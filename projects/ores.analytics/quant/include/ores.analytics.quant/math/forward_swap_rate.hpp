@@ -40,7 +40,8 @@ namespace ores::analytics::quant::math {
  *
  * A date past the curve's last point holds the curve flat, as a term structure is held beyond its
  * end: the continuously compounded zero rate at the last point applies to it, so a swap that
- * outlasts the curve is priced without extrapolating the curve's slope.
+ * outlasts the curve is priced without extrapolating the curve's slope. The last point is the
+ * curve's latest, as discount_factor_at requires the points in date order.
  *
  * Refuses an expiry below zero, a term not above zero, either not finite, what
  * discount_factor_at refuses of the curve at any date within it, and a curve whose last point is

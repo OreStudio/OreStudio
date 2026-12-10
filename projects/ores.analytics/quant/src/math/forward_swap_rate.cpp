@@ -46,8 +46,8 @@ std::expected<double, std::string> forward_swap_rate(std::span<const fx_curve_po
             std::format("A swap's term of {} years is not positive and finite.", term_years));
     const std::chrono::sys_days spot{spot_date};
     const auto context = std::format("the {}Y into {}Y swap", expiry_years, term_years);
-    // Holding the last point's zero rate makes a later factor the last one raised to the ratio of
-    // their days from spot.
+    // Holding the last point's zero rate makes a later factor the last factor raised to the ratio
+    // of their days from spot.
     const auto discount = [&](std::chrono::sys_days at) -> std::expected<double, std::string> {
         if (curve.empty() || at <= std::chrono::sys_days{curve.back().date})
             return discount_factor_at(curve, spot_date, std::chrono::year_month_day{at}, context);

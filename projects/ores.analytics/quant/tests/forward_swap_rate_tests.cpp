@@ -113,7 +113,23 @@ TEST_CASE("past a rising curve's end its last zero rate holds, not its slope",
     CHECK(*swap == Catch::Approx(std::exp(0.03) - 1.0).epsilon(1e-3));
 }
 
+TEST_CASE("a swap that starts on the curve's last point reads it, then holds it",
+          "[forward_swap_rate]") {
+    const auto curve = flat_curve(0.03, 10);
+    const auto years =
+        static_cast<double>(
+            (std::chrono::sys_days(curve.back().date) - std::chrono::sys_days(spot_date)).count()) /
+        365.25;
+    const auto swap = forward_swap_rate(curve, spot_date, years, 2.0);
+    REQUIRE(swap);
+    CHECK(*swap == Catch::Approx(std::exp(0.03) - 1.0).epsilon(1e-4));
+}
+
 TEST_CASE("a swap the curve cannot price is refused", "[forward_swap_rate]") {
+    const std::vector<fx_curve_point> spot_only{{.date = spot_date, .discount_factor = 1.0}};
+    const auto held = forward_swap_rate(spot_only, spot_date, 1.0, 1.0);
+    REQUIRE_FALSE(held);
+    CHECK(held.error().ends_with("so it states no rate to hold past its end"));
     const auto curve = flat_curve(0.03, 10);
     CHECK_FALSE(forward_swap_rate(curve, spot_date, -1.0, 1.0));
     CHECK_FALSE(forward_swap_rate(curve, spot_date, 1.0, 0.0));

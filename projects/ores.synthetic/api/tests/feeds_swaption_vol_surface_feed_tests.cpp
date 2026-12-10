@@ -26,6 +26,7 @@
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include "ores.testing/nats_options_helper.hpp"
+#include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
@@ -326,12 +327,19 @@ TEST_CASE("a surface whose longest swap outlasts its curve quotes on the curve h
     CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at, .drivers = drivers}) ==
           "0 point(s)");
     REQUIRE(feed.emitter());
+    const std::vector<double> gaussian(feed.emitter()->clean().begin(),
+                                       feed.emitter()->clean().end());
 
-    // A backbone reads the forwards, so the surface quotes only when every one is priced.
+    // A backbone reads every forward, the 5Yx2Y one held flat past the curve, and moves the smile
+    // it reads; a refused forward would leave the Gaussian surface in place.
     auto with_backbone = followed_curve_rate;
     with_backbone.backbone = 0.5;
     values.publish_volatility_state(state, with_backbone, at + seconds(1));
     const auto quoted =
         feed.tick({.elapsed_seconds = 1.0, .observed_at = at + seconds(1), .drivers = drivers});
     CHECK(quoted == "0 point(s)");
+    const auto clean = feed.emitter()->clean();
+    REQUIRE(clean.size() == gaussian.size());
+    CHECK(std::ranges::all_of(clean, [](double v) { return std::isfinite(v) && v > 0.0; }));
+    CHECK_FALSE(std::ranges::equal(clean, gaussian));
 }

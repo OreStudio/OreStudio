@@ -44,6 +44,16 @@ namespace ores::logging {
 [[nodiscard]] ORES_LOGGING_EXPORT bool telemetry_logs_enabled() noexcept;
 
 /**
+ * @brief The level this process asked to log at, as the options name it.
+ *
+ * The level filter is set on each sink rather than on the log core, so a sink
+ * added later carries no threshold of its own. It asks for this one instead:
+ * the store holds what the operator asked the service to log, not the trace
+ * lines the file sink was told to drop. Empty when no manager is alive.
+ */
+[[nodiscard]] ORES_LOGGING_EXPORT std::string configured_log_severity();
+
+/**
  * @brief Manages the starting and stopping of logging for an application.
  *
  * This class handles the lifecycle of console and file logging sinks.
@@ -106,6 +116,11 @@ private:
      * another leaves the process as it found it.
      */
     bool telemetry_logs_previous_ = false;
+
+    /**
+     * @brief The level that was in force before this manager was built.
+     */
+    std::string configured_severity_previous_;
 };
 
 }

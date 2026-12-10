@@ -79,9 +79,10 @@ std::optional<log_sink> install_log_sink(ores::nats::service::client& nats,
         },
         std::string(service_name)));
 
-    auto sink(make_telemetry_sink(resource, [handler = exporter.get()](domain::log_record rec) {
-        handler->append(std::move(rec));
-    }));
+    auto sink(make_telemetry_sink(
+        resource,
+        [handler = exporter.get()](domain::log_record rec) { handler->append(std::move(rec)); },
+        ores::logging::configured_log_severity()));
     boost::log::core::get()->add_sink(sink);
 
     return log_sink(std::move(exporter), std::move(sink));

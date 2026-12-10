@@ -18,11 +18,13 @@
  *
  */
 #include "ores.logging/lifecycle_manager.hpp"
+#include "ores.logging/logger.hpp"
 #include "ores.logging/logging_options.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.telemetry.core/log/log_exporter.hpp"
 #include "ores.telemetry.core/log/log_sink.hpp"
 #include "ores.telemetry.core/messaging/logs_protocol.hpp"
+#include <boost/log/core.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cstddef>
@@ -235,4 +237,33 @@ TEST_CASE("the_switch_goes_back_to_off_when_the_configuration_ends", "[log_sink]
     }
 
     REQUIRE_FALSE(log::exports_logs("ores.iam.service"));
+}
+
+TEST_CASE("a_sink_with_a_threshold_drops_the_levels_below_it", "[log_sink]") {
+    std::vector<std::string> delivered;
+    std::mutex mu;
+
+    auto resource(
+        std::make_shared<domain::resource>(domain::resource::from_environment("ores.test", "")));
+    auto sink = log::make_telemetry_sink(
+        resource,
+        [&delivered, &mu](domain::log_record rec) {
+            std::lock_guard const lk(mu);
+            delivered.push_back(rec.body);
+        },
+        "info");
+
+    boost::log::core::get()->add_sink(sink);
+
+    auto lg = ores::logging::make_logger("ores.telemetry.core.threshold");
+    ORES_LOG_SEV(lg, debug) << "a debug line";
+    ORES_LOG_SEV(lg, info) << "an info line";
+
+    boost::log::core::get()->remove_sink(sink);
+    sink->flush();
+    sink->stop();
+
+    // The level filter belongs to the sink, so a sink that states none keeps the
+    // trace and debug lines the file was told to drop.
+    REQUIRE(delivered == std::vector<std::string>{"an info line"});
 }

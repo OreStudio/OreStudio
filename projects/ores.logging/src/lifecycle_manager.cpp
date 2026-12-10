@@ -34,6 +34,7 @@
 #include <atomic>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 namespace ores::logging {
 
@@ -50,6 +51,11 @@ auto& lg() {
  * @brief The switch the running configuration set, as the sink installer reads it.
  */
 std::atomic<bool> telemetry_logs{false};
+
+/**
+ * @brief The level the running configuration set, as the sink installer reads it.
+ */
+std::string configured_severity;
 
 /**
  * @brief Builds the log filename, optionally including replica index and PID.
@@ -157,6 +163,7 @@ lifecycle_manager::lifecycle_manager(std::optional<logging_options> ocfg) {
         core.set_logging_enabled(false);
         // A configuration that disables logging still answers for the switch.
         telemetry_logs_previous_ = telemetry_logs.exchange(false);
+        configured_severity_previous_ = std::exchange(configured_severity, std::string{});
         return;
     }
 
@@ -191,6 +198,7 @@ lifecycle_manager::lifecycle_manager(std::optional<logging_options> ocfg) {
     // process answering as it did, and a constructor that throws runs no
     // destructor to put it back.
     telemetry_logs_previous_ = telemetry_logs.exchange(cfg.telemetry);
+    configured_severity_previous_ = std::exchange(configured_severity, cfg.severity);
 }
 
 lifecycle_manager::~lifecycle_manager() {
@@ -203,10 +211,15 @@ lifecycle_manager::~lifecycle_manager() {
         core->remove_sink(console_sink_);
 
     telemetry_logs.store(telemetry_logs_previous_);
+    configured_severity = std::exchange(configured_severity_previous_, std::string{});
 }
 
 bool telemetry_logs_enabled() noexcept {
     return telemetry_logs.load(std::memory_order_relaxed);
+}
+
+std::string configured_log_severity() {
+    return configured_severity;
 }
 
 }

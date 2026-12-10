@@ -29,6 +29,7 @@
 #include <boost/shared_ptr.hpp>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace ores::telemetry::log {
 
@@ -102,10 +103,17 @@ using telemetry_sink = boost::log::sinks::asynchronous_sink<telemetry_sink_backe
  * The sink drops every record that a telemetry sink must not see, so a caller
  * that installs it does not repeat the guard. The caller owns the sink, adds it
  * to the log core, and removes it before the owner of @p handler goes away.
+ *
+ * @param min_severity The lowest level it accepts, named as the logging options
+ *        name it. The level filter is set on each sink rather than on the log
+ *        core, so a sink without one receives every level the loggers emit --
+ *        including the trace lines the file sink was told to drop. Empty means
+ *        no threshold.
  */
 [[nodiscard]] ORES_TELEMETRY_CORE_EXPORT boost::shared_ptr<telemetry_sink>
 make_telemetry_sink(std::shared_ptr<domain::resource> resource,
-                    telemetry_sink_backend::log_record_handler handler);
+                    telemetry_sink_backend::log_record_handler handler,
+                    const std::string& min_severity = {});
 
 }
 

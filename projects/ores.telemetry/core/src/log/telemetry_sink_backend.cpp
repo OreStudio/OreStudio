@@ -109,15 +109,31 @@ void telemetry_sink_backend::consume(const boost::log::record_view& rec) {
 
 boost::shared_ptr<telemetry_sink>
 make_telemetry_sink(std::shared_ptr<domain::resource> resource,
-                    telemetry_sink_backend::log_record_handler handler) {
+                    telemetry_sink_backend::log_record_handler handler,
+                    const std::string& min_severity) {
     auto backend =
         boost::make_shared<telemetry_sink_backend>(std::move(resource), std::move(handler));
     auto sink = boost::make_shared<telemetry_sink>(backend);
 
+    using namespace boost::log::expressions;
+    const std::string severity_attr("Severity");
+
     // Records that telemetry code marks as its own must not be exported again,
-    // or the pipeline that writes them feeds itself.
-    sink->set_filter(!boost::log::expressions::has_attr<bool>(skip_telemetry_attribute) ||
-                     boost::log::expressions::attr<bool>(skip_telemetry_attribute) != true);
+    // or the pipeline that writes them feeds itself. The level filter belongs to
+    // the sink, so this one states it too: without it the store keeps every trace
+    // line the service emits, which is a hundred times the volume the operator
+    // asked the file to hold. Each filter is written as one expression because
+    // these are lazy templates that hold references to their operands.
+    const auto not_skipped = !has_attr<bool>(skip_telemetry_attribute) ||
+                             attr<bool>(skip_telemetry_attribute) != true;
+
+    if (min_severity.empty()) {
+        sink->set_filter(not_skipped);
+    } else {
+        const auto threshold = ores::logging::to_boost_severity(min_severity);
+        sink->set_filter(not_skipped &&
+                         attr<ores::logging::backend::boost_severity>(severity_attr) >= threshold);
+    }
 
     return sink;
 }

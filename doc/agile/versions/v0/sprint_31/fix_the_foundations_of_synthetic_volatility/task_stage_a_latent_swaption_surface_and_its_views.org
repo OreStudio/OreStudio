@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/stage-a-latent-swaption-feed
-#+pr:
+#+pr: 5629
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -88,7 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5629][#5629]] | [synthetic] Stage a latent swaption surface and its views |
 
 * Review
 

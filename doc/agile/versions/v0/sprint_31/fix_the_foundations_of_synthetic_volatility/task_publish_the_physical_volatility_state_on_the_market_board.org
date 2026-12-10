@@ -94,6 +94,13 @@ via its "Verifies task" field.
 | L1 | A run of the system tenant's 242 spot and curve feeds could take more members than the fixed 512 | application.cpp | Accepted | The board is sized at 512 plus three members per feed row |
 | L2 | The fixing walk's switch over member kinds would miss the new kind | index_fixing_feed.cpp | Accepted | A volatility state is never fixed; it shares the rate walk's arm so the switch stays total |
 | L3 | Black-Karasinski's reversion is exact only to first order in sigma | black_karasinski_process.cpp | No change | Documented on the override and in the architecture table |
+| 1 | The rows alias adds nothing; is a board overflow loud | application.cpp | Accepted | The loop reads feed_rows. member_of throws on a full board, which "a full board refuses another member" covers |
+| 2 | Black-Karasinski's long-run variance is at the median rate, not the mean | black_karasinski_process.hpp, architecture page | Accepted | Stated on the override and in the table |
+| 3 | A persistence of one or more would break the reversion | gjr_garch_variance_process.cpp | No change | gjr_garch_model::make refuses it; the day's variance is rolled inside next, before the feed publishes |
+| 4 | Two blank lines before each new override | six process sources | Accepted | |
+| 5 | physical_volatility is called at construction and on each tick | fx_spot_feed.cpp, ir_curve_feed.cpp | No change | Once at construction to register and once a tick to publish; nothing to cache |
+| 6 | Two feeds sharing a source name would share a member | fx_spot_feed.cpp, ir_curve_feed.cpp | No change | A run keys every series by its source name already, so the name is unique within a run |
+| 7 | No tests for Black-Karasinski, two-factor Gaussian or the spot publish path | tests | Accepted in part | Black-Karasinski and two-factor Gaussian tests added. The spot path shares the curve's two lines and needs a GARCH spot feed on NATS; the next task's surface tests read it |
 
 * Result
 

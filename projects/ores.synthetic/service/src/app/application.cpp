@@ -1138,13 +1138,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
      * itself, is left out with a warning rather than started to move on its own.
      */
     {
-        const auto& rows = feed_rows;
         std::map<std::string, std::uint64_t> feed_series;
-        for (const auto& row : rows)
+        for (const auto& row : feed_rows)
             feed_series[row.candidate.source_name] =
                 ores::analytics::quant::math::series_key(row.candidate.source_name);
 
-        for (const auto& row : rows) {
+        for (const auto& row : feed_rows) {
             if (!row.candidate.block)
                 continue;
             const auto& block = *row.candidate.block;

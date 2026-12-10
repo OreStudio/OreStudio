@@ -135,7 +135,6 @@ double gjr_garch_variance_process::current() const {
     return inner_->current();
 }
 
-
 std::optional<domain::volatility_state> gjr_garch_variance_process::physical_volatility() const {
     constexpr double days = domain::volatility_days_per_year;
     const double persistence = model_.persistence();

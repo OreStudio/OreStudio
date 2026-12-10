@@ -100,7 +100,6 @@ double cox_ingersoll_ross_process::current() const {
     return rate_ - shift_;
 }
 
-
 std::optional<domain::volatility_state> cox_ingersoll_ross_process::physical_volatility() const {
     const double s2 = sigma_ * sigma_;
     return domain::volatility_state{

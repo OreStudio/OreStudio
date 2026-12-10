@@ -122,7 +122,6 @@ double two_factor_gaussian_process::current() const {
     return factor_x_ + factor_y_;
 }
 
-
 std::optional<domain::volatility_state> two_factor_gaussian_process::physical_volatility() const {
     const double variance =
         sigma_x_ * sigma_x_ + sigma_y_ * sigma_y_ + 2.0 * rho_ * sigma_x_ * sigma_y_;

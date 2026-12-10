@@ -89,7 +89,6 @@ double hull_white_process::current() const {
     return rate_;
 }
 
-
 std::optional<domain::volatility_state> hull_white_process::physical_volatility() const {
     const double variance = sigma_ * sigma_;
     return domain::volatility_state{.variance = variance, .long_run_variance = variance};

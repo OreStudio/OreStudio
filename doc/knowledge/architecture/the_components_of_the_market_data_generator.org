@@ -219,7 +219,7 @@ log return for a price and of an absolute change for a rate.
 | Hull-White, Vasicek | $\sigma^2$ | $\sigma^2$ | none |
 | Two-factor Gaussian | $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | the same | none |
 | Cox-Ingersoll-Ross | $\sigma^2 r$, $r$ shifted | $\sigma^2\theta$, $\theta$ shifted | $\kappa$ |
-| Black-Karasinski | $\sigma^2 r^2$ | $\sigma^2 e^{2\theta}$ | $\kappa$, first order in $\sigma$ |
+| Black-Karasinski | $\sigma^2 r^2$ | $\sigma^2 e^{2\theta}$, at the median long-run rate | $\kappa$, first order in $\sigma$ |
 
 A GJR-GARCH variance forecast reverts geometrically at the persistence per day
 (Bollerslev 1986; Glosten, Jagannathan and Runkle 1993; [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH volatility models]]), which is the continuous reversion in

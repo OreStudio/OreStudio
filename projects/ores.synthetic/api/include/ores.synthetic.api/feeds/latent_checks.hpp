@@ -134,6 +134,12 @@ struct latent_sample final {
 /// The start of the label of a value that states the law rather than the object's output.
 inline constexpr std::string_view law_value_prefix = "law ";
 
+/// Whether a value states the law rather than the object's output: a reader of the object's
+/// output leaves it out, and the trace keeps it.
+[[nodiscard]] inline bool is_law_value(std::string_view label) noexcept {
+    return label.starts_with(law_value_prefix);
+}
+
 /**
  * @brief Whether the inputs of an object are present and fresh.
  *

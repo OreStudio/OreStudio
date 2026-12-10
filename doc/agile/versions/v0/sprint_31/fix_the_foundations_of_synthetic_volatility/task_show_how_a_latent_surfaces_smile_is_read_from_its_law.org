@@ -134,6 +134,12 @@ via its "Verifies task" field.
 | 1 | Local review: the page marked a setting acted from the server's =acted= and again from the readings' bounds | LatentLawTab.tsx | Accepted | The server's =acted= is the one source; the client-side check is removed |
 | 2 | Local review: the settings are listed from the defaults, not from the law's own | fx_vol_surface_emitter.cpp | Declined | The emitter reads its law with the default settings, so the defaults are the values in force |
 | 3 | misspell-fixer on the changed files | all | Clean | Exit 0 |
+| 4 | PR: a failed follow could pair the old state with readings of the new | fx_vol_surface_emitter.cpp | Accepted | =followed_= is set when the read succeeds and cleared when it fails; a test follows an unreadable state and finds no law |
+| 5 | PR: the bound bits rest on a repeated 1e-12, and no test has the floor on psi act alone | latent_surface_start.cpp | Accepted | =essvi_calendar_tolerance= is named once and the setting reads it; the bound comparisons share one file-local tolerance; a law with no smile is checked to be held by the floor alone |
+| 6 | PR: the law-value filter is written twice in the handler | latent_market_handler.hpp | Accepted | One =is_law_value= beside the prefix serves both |
+| 7 | PR: the wire law is rebuilt on every sample | fx_vol_surface_feed.cpp | Declined | A sample is built only when the watch says one is due, once a sample interval, not on every tick |
+| 8 | PR: double blank line; reformatting hunks; years and theta guards | several | Partly | The blank line is gone. The other hunks are clang-format's on lines the change touched. =check_expiry= holds every expiry above zero, and every slice the generator holds has positive theta |
+| 9 | PR: link the inbox item for the calendar test | — | Accepted | [[id:EBFB4EFE-EDC3-440D-B4D2-E9B9259578B3][Isolate the synthetic service test a_pair_whose_calendar_holds_no_dates]] |
 
 * Result
 

@@ -186,7 +186,10 @@ public:
         return law_;
     }
 
-    /// The state the surface last followed, or none before its first follow.
+    /**
+     * The state the law's readings describe: the one the last follow read, whether or not the
+     * generator then took it. None before the first follow, and none after a read that failed.
+     */
     [[nodiscard]] const std::optional<ores::analytics::quant::domain::volatility_state>&
     followed() const noexcept {
         return followed_;
@@ -216,7 +219,6 @@ private:
     std::vector<std::optional<double>> published_;
     std::size_t per_contributor_ = 0;
 };
-
 
 /**
  * @brief How a surface's law read the state it last followed, as the wire states it: the state's

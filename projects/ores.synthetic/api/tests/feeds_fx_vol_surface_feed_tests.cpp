@@ -280,6 +280,13 @@ TEST_CASE("a surface states how its law read its spot's state", "[fx_vol_surface
         CHECK(value.label.starts_with(law_value_prefix));
         CHECK(std::isfinite(value.value));
     }
+
+    // A state the law cannot read leaves readings of no state, so the surface states no law.
+    const ores::analytics::quant::domain::volatility_state unreadable{
+        .factors = {{{.variance = 0.0, .long_run_variance = 0.0, .reversion = 4.0}}},
+        .factor_count = 1};
+    CHECK_FALSE(emitter->follow(unreadable));
+    CHECK_FALSE(latent_law_of(*emitter, "synthetic.test.spot.eurusd"));
 }
 
 TEST_CASE("a latent surface contract that cannot describe a surface is refused",

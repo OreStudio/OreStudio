@@ -161,7 +161,7 @@ latent_objects_of(std::span<const latent_record> records,
         if (produced) {
             // The law's numbers are kept for the trace; the object states its law whole.
             for (const auto& value : record.values)
-                if (!value.label.starts_with(feed::law_value_prefix))
+                if (!feed::is_law_value(value.label))
                     object.values.push_back({.label = value.label, .value = value.value});
             for (const auto& view : record.views)
                 object.views.push_back({.name = view.name,
@@ -197,7 +197,7 @@ latent_trace_response_of(const latent_trace& trace) {
     const auto values_of = [](const std::vector<feed::latent_value>& values) {
         std::vector<wire::latent_value_point> out;
         for (const auto& value : values)
-            if (!value.label.starts_with(feed::law_value_prefix))
+            if (!feed::is_law_value(value.label))
                 out.push_back({.label = value.label, .value = value.value});
         return out;
     };

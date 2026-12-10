@@ -28,6 +28,8 @@ namespace ores::analytics::quant::service {
 
 namespace {
 
+/// The relative gap below which two numbers of a slice are read as one, on reading a bound.
+constexpr double comparison_tolerance = 1e-12;
 constexpr std::size_t expansion_steps = 512;
 constexpr std::size_t least_segment_steps = 16;
 
@@ -131,9 +133,8 @@ essvi_slice matched_slice(const law_smile& smile, double years, std::uint8_t& bi
 }
 
 bool same_slice(const essvi_slice& a, const essvi_slice& b) noexcept {
-    constexpr double tolerance = 1e-12;
     const auto near = [](double x, double y) {
-        return std::abs(x - y) <= tolerance * std::max({1.0, std::abs(x), std::abs(y)});
+        return std::abs(x - y) <= comparison_tolerance * std::max({1.0, std::abs(x), std::abs(y)});
     };
     return near(a.theta, b.theta) && near(a.rho, b.rho) && near(a.psi, b.psi);
 }
@@ -221,8 +222,8 @@ smile_law_settings(const latent_surface_start_settings& settings) noexcept {
          .set_in = essvi,
          .bound = bit(law_bound::butterfly)},
         {.name = "calendar_tolerance",
-         .value = 1e-12,
-         .set_in = "ores.analytics.quant/src/service/essvi_surface.cpp",
+         .value = essvi_calendar_tolerance,
+         .set_in = essvi,
          .bound = bit(law_bound::calendar)},
     }};
 }
@@ -403,9 +404,9 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
         reading.matched = matched_slice(reading.smile, years, reading.held_by);
         const auto alone = hold_essvi_slice(reading.matched, std::nullopt);
         const double floor = essvi_psi_floor * std::sqrt(alone.theta);
-        if (alone.psi > reading.matched.psi && alone.psi <= floor * (1.0 + 1e-12))
+        if (alone.psi > reading.matched.psi && alone.psi <= floor * (1.0 + comparison_tolerance))
             reading.held_by |= static_cast<std::uint8_t>(law_bound::psi_floor);
-        if (alone.psi < std::max(reading.matched.psi, floor) * (1.0 - 1e-12))
+        if (alone.psi < std::max(reading.matched.psi, floor) * (1.0 - comparison_tolerance))
             reading.held_by |= static_cast<std::uint8_t>(law_bound::butterfly);
         reading.held = alone;
         held_[j].slice = alone;

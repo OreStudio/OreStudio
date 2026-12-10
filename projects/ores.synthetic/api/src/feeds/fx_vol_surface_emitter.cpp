@@ -309,7 +309,6 @@ std::vector<latent_value> latent_law_values(const messaging::latent_law& law) {
     return values;
 }
 
-
 fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generator,
                                                ores::analytics::quant::service::surface_law law)
     : generator_(std::move(generator))
@@ -317,12 +316,13 @@ fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generato
 
 std::expected<void, std::string>
 fx_vol_surface_emitter::follow(const ores::analytics::quant::domain::volatility_state& state) {
-    if (auto read = law_.read(state); !read)
+    if (auto read = law_.read(state); !read) {
+        // A failed read may leave some readings of the new state, so they describe no state.
+        followed_.reset();
         return std::unexpected(read.error());
-    auto followed = generator_.follow(law_.slices());
-    if (followed)
-        followed_ = state;
-    return followed;
+    }
+    followed_ = state;
+    return generator_.follow(law_.slices());
 }
 
 const essvi_surface& fx_vol_surface_emitter::surface() const noexcept {

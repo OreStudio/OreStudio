@@ -896,6 +896,14 @@ TEST_CASE("a reading names every bound that shaped its slice", "[latent_surface_
     // A calm, flat law is held by nothing.
     REQUIRE(law->read(flat_factor(0.01, 2.0, 0.2, -0.2)).has_value());
     CHECK(law->readings().back().held_by == 0);
+
+    // A law with no smile at all is lifted to the floor on psi, and nothing else acts on it.
+    REQUIRE(law->read(flat_factor(0.01, 2.0, 0.0, 0.0)).has_value());
+    for (const auto& r : law->readings()) {
+        CHECK(held_by(r.held_by, law_bound::psi_floor));
+        CHECK_FALSE(held_by(r.held_by, law_bound::butterfly));
+        CHECK(r.held.psi == Catch::Approx(service::essvi_psi_floor * std::sqrt(r.held.theta)));
+    }
 }
 
 TEST_CASE("the law states every setting it reads, and the bound each acts through",

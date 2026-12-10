@@ -28,7 +28,8 @@ namespace ores::analytics::quant::service {
 
 namespace {
 
-constexpr int expansion_steps = 512;
+constexpr std::size_t expansion_steps = 512;
+constexpr std::size_t least_segment_steps = 16;
 
 bool positive_finite_variance(double x) noexcept {
     return x > 0.0 && std::isfinite(x);
@@ -77,13 +78,30 @@ double decayed_span(double k, double span) noexcept {
     return k > 0.0 ? -std::expm1(-k * span) / k : span;
 }
 
-/// The variance the state forecasts for the instant t years ahead.
-double forward_variance(const domain::volatility_state& state, double t) noexcept {
-    double sum = 0.0;
-    for (const auto& f : state.active())
-        sum +=
-            f.long_run_variance + (f.variance - f.long_run_variance) * std::exp(-f.reversion * t);
-    return sum;
+/**
+ * The smile from the expansion's three integrals at an expiry, with the independent part's
+ * skewness and kurtosis over the expiry's days.
+ */
+law_smile smile_from_integrals(const domain::volatility_state& state,
+                               double atm,
+                               double years,
+                               double c_x_xi,
+                               double c_xi_xi,
+                               double c_mu,
+                               const latent_surface_start_settings& settings) {
+    const double v = atm * years;
+    const double sigma = std::sqrt(atm);
+    law_smile smile{.atm_variance = atm,
+                    .skew = sigma * (c_x_xi / (2.0 * v * v) +
+                                     (4.0 * c_mu * v - 3.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v)),
+                    .curvature = sigma * (4.0 * c_mu * v + c_xi_xi * v - 6.0 * c_x_xi * c_x_xi) /
+                                 (8.0 * v * v * v * v)};
+    const auto shape = math::hold_in_gram_charlier_region(
+        math::over_days({.skewness = state.skewness, .excess_kurtosis = state.excess_kurtosis},
+                        years * settings.days_per_year));
+    smile.skew += shape.skewness / (6.0 * std::sqrt(years));
+    smile.curvature += shape.excess_kurtosis / (24.0 * sigma * years);
+    return smile;
 }
 
 /// Why an expiry cannot follow the one before it, or nothing when it can.
@@ -115,79 +133,15 @@ std::expected<law_smile, std::string>
 smile_from_law(const domain::volatility_state& state,
                double years,
                const latent_surface_start_settings& settings) {
-    if (auto checked = check_state(state); !checked)
-        return std::unexpected(checked.error());
-    if (state.backbone != 1.0)
-        return std::unexpected("The forward variance expansion reads the log of a price, so the "
-                               "volatility state's backbone must be one.");
     if (!(years > 0.0 && std::isfinite(years)))
         return std::unexpected("An expiry must be a positive, finite number of years.");
-    const double atm = forecast_variance(state, years);
-    if (!positive_finite_variance(atm))
-        return std::unexpected(
-            std::string("The volatility state forecasts no positive variance to the expiry."));
-
-    const auto factors = state.active();
-    std::array<double, domain::most_variance_factors> covariance{};
-    for (std::size_t i = 0; i < factors.size(); ++i)
-        covariance[i] = factors[i].correlation * factors[i].volatility_of_variance;
-    const auto correlation = [&](std::size_t i, std::size_t j) {
-        return i == j ? 1.0 : state.factor_correlation;
-    };
-
-    // Trapezoids over the expiry. Each B_j(u) = int_0^u xi^{3/2} e^(-k_j (u - t)) dt steps by
-    // its own decay, so C^mu costs one pass.
-    const double h = years / expansion_steps;
-    std::array<double, domain::most_variance_factors> spot_memory{};
-    double c_x_xi = 0.0;
-    double c_xi_xi = 0.0;
-    double c_mu = 0.0;
-    double previous = 0.0;
-    for (int m = 0; m <= expansion_steps; ++m) {
-        const double t = m * h;
-        const double xi = forward_variance(state, t);
-        if (!(xi > 0.0 && std::isfinite(xi)))
-            return std::unexpected(std::format(
-                "The volatility state forecasts no positive forward variance {:.6f} years ahead.",
-                t));
-        const double xi_15 = xi * std::sqrt(xi);
-        std::array<double, domain::most_variance_factors> g{};
-        double a = 0.0;
-        double memory = 0.0;
-        for (std::size_t i = 0; i < factors.size(); ++i) {
-            g[i] = decayed_span(factors[i].reversion, years - t);
-            a += covariance[i] * g[i];
-            if (m > 0) {
-                const double decay = std::exp(-factors[i].reversion * h);
-                spot_memory[i] = decay * spot_memory[i] + 0.5 * h * (decay * previous + xi_15);
-            }
-            memory += covariance[i] * spot_memory[i];
-        }
-        double q = 0.0;
-        for (std::size_t i = 0; i < factors.size(); ++i)
-            for (std::size_t j = 0; j < factors.size(); ++j)
-                q += correlation(i, j) * factors[i].volatility_of_variance *
-                     factors[j].volatility_of_variance * g[i] * g[j];
-        const double weight = (m == 0 || m == expansion_steps) ? 0.5 * h : h;
-        c_x_xi += weight * xi_15 * a;
-        c_xi_xi += weight * xi * xi * q;
-        c_mu += weight * 1.5 * std::sqrt(xi) * a * memory;
-        previous = xi_15;
-    }
-
-    const double v = atm * years;
-    const double sigma = std::sqrt(atm);
-    law_smile smile{.atm_variance = atm,
-                    .skew = sigma * (c_x_xi / (2.0 * v * v) +
-                                     (4.0 * c_mu * v - 3.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v)),
-                    .curvature = sigma * (4.0 * c_mu * v + c_xi_xi * v - 6.0 * c_x_xi * c_x_xi) /
-                                 (8.0 * v * v * v * v)};
-    const auto shape = math::hold_in_gram_charlier_region(
-        math::over_days({.skewness = state.skewness, .excess_kurtosis = state.excess_kurtosis},
-                        years * settings.days_per_year));
-    smile.skew += shape.skewness / (6.0 * std::sqrt(years));
-    smile.curvature += shape.excess_kurtosis / (24.0 * sigma * years);
-    return smile;
+    const std::array<latent_surface_expiry, 1> one{{{.expiry_id = "the expiry", .years = years}}};
+    auto law = surface_law::make(one);
+    if (!law)
+        return std::unexpected(law.error());
+    if (auto read = law->read(state, settings); !read)
+        return std::unexpected(read.error());
+    return law->smiles().front();
 }
 
 essvi_slice match_essvi_slice(const law_smile& smile, double years) noexcept {
@@ -201,34 +155,199 @@ essvi_slice match_essvi_slice(const law_smile& smile, double years) noexcept {
                             std::nullopt);
 }
 
+std::expected<surface_law, std::string>
+surface_law::make(std::span<const latent_surface_expiry> expiries) {
+    if (expiries.empty())
+        return std::unexpected("A surface needs at least one expiry.");
+    double previous = 0.0;
+    for (const auto& expiry : expiries) {
+        if (auto checked = check_expiry(expiry, previous); !checked)
+            return std::unexpected(checked.error());
+        previous = expiry.years;
+    }
+
+    surface_law law;
+    const double longest_step = expiries.back().years / static_cast<double>(expansion_steps);
+    std::size_t nodes = 1;
+    previous = 0.0;
+    for (const auto& expiry : expiries) {
+        const double span = expiry.years - previous;
+        // The tolerance keeps rounding from adding a step to a span that is an exact multiple of
+        // the longest step, so one expiry alone keeps its 512.
+        auto steps = std::max(least_segment_steps,
+                              static_cast<std::size_t>(std::ceil(span / longest_step - 1e-9)));
+        steps += steps % 2;
+        law.segment_steps_.push_back(steps);
+        nodes += steps;
+        law.ends_.push_back(nodes - 1);
+        law.years_.push_back(expiry.years);
+        law.held_.push_back({.expiry_id = expiry.expiry_id, .years = expiry.years, .slice = {}});
+        previous = expiry.years;
+    }
+    for (auto* column : {&law.own_weight_,
+                         &law.onward_weight_,
+                         &law.xi_root_,
+                         &law.xi_three_halves_,
+                         &law.xi_squared_,
+                         &law.memory_})
+        column->resize(nodes);
+    for (std::size_t i = 0; i < domain::most_variance_factors; ++i) {
+        law.step_decay_[i].resize(nodes);
+        law.step_kernel_[i].resize(nodes);
+    }
+    // Simpson's rule on each span: h/3 times 1, 4, 2, ..., 4, 1. A node that closes a span
+    // also opens the next, so it keeps the next span's first weight apart: an expiry that
+    // closes there does not read it.
+    std::size_t m = 0;
+    previous = 0.0;
+    for (std::size_t s = 0; s < law.years_.size(); ++s) {
+        const auto steps = law.segment_steps_[s];
+        const double h = (law.years_[s] - previous) / static_cast<double>(steps);
+        law.onward_weight_[m] = h / 3.0;
+        for (std::size_t l = 1; l <= steps; ++l) {
+            ++m;
+            law.own_weight_[m] = (l == steps ? 1.0 : (l % 2 == 1 ? 4.0 : 2.0)) * h / 3.0;
+        }
+        previous = law.years_[s];
+    }
+    law.smiles_.resize(expiries.size());
+    law.slices_.resize(expiries.size());
+    return law;
+}
+
+std::expected<void, std::string> surface_law::read(const domain::volatility_state& state,
+                                                   const latent_surface_start_settings& settings) {
+    if (auto checked = check_state(state); !checked)
+        return std::unexpected(checked.error());
+    if (state.backbone != 1.0)
+        return std::unexpected("The forward variance expansion reads the log of a price, so the "
+                               "volatility state's backbone must be one.");
+    for (std::size_t j = 0; j < years_.size(); ++j) {
+        smiles_[j].atm_variance = forecast_variance(state, years_[j]);
+        if (!positive_finite_variance(smiles_[j].atm_variance))
+            return std::unexpected(
+                std::format("The volatility state forecasts no positive variance to '{}'.",
+                            held_[j].expiry_id));
+    }
+    const auto factors = state.active();
+    const std::size_t count = factors.size();
+    std::array<double, domain::most_variance_factors> covariance{};
+    for (std::size_t i = 0; i < count; ++i)
+        covariance[i] = factors[i].correlation * factors[i].volatility_of_variance;
+
+    // The forward curve along the grid. Each factor's e^(-k t) and each B_j(u) =
+    // int_0^u xi^{3/2} e^(-k_j (u - t)) dt step by the decay of the step they cross. B_j steps
+    // by trapezoids: its error grows with u from zero, so it is smallest at the short expiries
+    // whose curvature cancels most, and the surface's smiles stay within 2e-4 of each expiry
+    // read alone.
+    std::array<double, domain::most_variance_factors> decayed{};
+    std::array<double, domain::most_variance_factors> spot_memory{};
+    decayed.fill(1.0);
+    const auto set_node = [&](std::size_t m, double t) -> std::expected<double, std::string> {
+        double xi = 0.0;
+        for (std::size_t i = 0; i < count; ++i)
+            xi += factors[i].long_run_variance +
+                  (factors[i].variance - factors[i].long_run_variance) * decayed[i];
+        if (!(xi > 0.0 && std::isfinite(xi)))
+            return std::unexpected(std::format(
+                "The volatility state forecasts no positive forward variance {:.6f} years ahead.",
+                t));
+        xi_root_[m] = std::sqrt(xi);
+        xi_three_halves_[m] = xi * xi_root_[m];
+        xi_squared_[m] = xi * xi;
+        return xi_three_halves_[m];
+    };
+    auto first = set_node(0, 0.0);
+    if (!first)
+        return std::unexpected(first.error());
+    double previous = *first;
+    memory_[0] = 0.0;
+    std::size_t m = 0;
+    double start = 0.0;
+    for (std::size_t s = 0; s < years_.size(); ++s) {
+        const double h = (years_[s] - start) / static_cast<double>(segment_steps_[s]);
+        std::array<double, domain::most_variance_factors> decay{};
+        std::array<double, domain::most_variance_factors> kernel{};
+        for (std::size_t i = 0; i < count; ++i) {
+            decay[i] = std::exp(-factors[i].reversion * h);
+            kernel[i] = decayed_span(factors[i].reversion, h);
+        }
+        for (std::size_t step = 1; step <= segment_steps_[s]; ++step) {
+            ++m;
+            for (std::size_t i = 0; i < count; ++i)
+                decayed[i] *= decay[i];
+            auto current = set_node(m, start + static_cast<double>(step) * h);
+            if (!current)
+                return std::unexpected(current.error());
+            double memory = 0.0;
+            for (std::size_t i = 0; i < count; ++i) {
+                spot_memory[i] =
+                    decay[i] * spot_memory[i] + 0.5 * h * (decay[i] * previous + *current);
+                memory += covariance[i] * spot_memory[i];
+                step_decay_[i][m] = decay[i];
+                step_kernel_[i][m] = kernel[i];
+            }
+            memory_[m] = memory;
+            previous = *current;
+        }
+        start = years_[s];
+    }
+
+    // Each expiry's integrals by Simpson's rule, from the expiry back to now, with G_i(T - t)
+    // stepped back by the decay and span of the step it crosses.
+    for (std::size_t j = 0; j < years_.size(); ++j) {
+        const double years = years_[j];
+        const double atm = smiles_[j].atm_variance;
+        const std::size_t end = ends_[j];
+        std::array<double, domain::most_variance_factors> g{};
+        double c_x_xi = 0.0;
+        double c_xi_xi = 0.0;
+        double c_mu = 0.0;
+        for (std::size_t n = end;; --n) {
+            const double weight = own_weight_[n] + (n < end ? onward_weight_[n] : 0.0);
+            // sum_ik rho_ik w_i w_k G_i G_k, with one correlation off the diagonal, is
+            // (1 - rho) sum_i (w_i G_i)^2 + rho (sum_i w_i G_i)^2.
+            double a = 0.0;
+            double squares = 0.0;
+            double sum = 0.0;
+            for (std::size_t i = 0; i < count; ++i) {
+                a += covariance[i] * g[i];
+                const double moved = factors[i].volatility_of_variance * g[i];
+                squares += moved * moved;
+                sum += moved;
+            }
+            const double q =
+                (1.0 - state.factor_correlation) * squares + state.factor_correlation * sum * sum;
+            c_x_xi += weight * xi_three_halves_[n] * a;
+            c_xi_xi += weight * xi_squared_[n] * q;
+            c_mu += weight * 1.5 * xi_root_[n] * a * memory_[n];
+            if (n == 0)
+                break;
+            for (std::size_t i = 0; i < count; ++i)
+                g[i] = step_decay_[i][n] * g[i] + step_kernel_[i][n];
+        }
+        smiles_[j] = smile_from_integrals(state, atm, years, c_x_xi, c_xi_xi, c_mu, settings);
+        held_[j].slice = match_essvi_slice(smiles_[j], years);
+    }
+    hold_essvi_surface(held_);
+    for (std::size_t j = 0; j < held_.size(); ++j)
+        slices_[j] = held_[j].slice;
+    return {};
+}
+
 std::expected<essvi_surface, std::string>
 start_from_law(const domain::volatility_state& state,
                std::span<const latent_surface_expiry> expiries,
                const latent_surface_start_settings& settings) {
     if (auto checked = check_state(state); !checked)
         return std::unexpected(checked.error());
-    if (expiries.empty())
-        return std::unexpected("A surface needs at least one expiry.");
-
+    auto law = surface_law::make(expiries);
+    if (!law)
+        return std::unexpected(law.error());
+    if (auto read = law->read(state, settings); !read)
+        return std::unexpected(read.error());
     essvi_surface surface;
-    surface.expiries.reserve(expiries.size());
-    double previous = 0.0;
-    for (const auto& expiry : expiries) {
-        if (auto checked = check_expiry(expiry, previous); !checked)
-            return std::unexpected(checked.error());
-        previous = expiry.years;
-        const double forecast = forecast_variance(state, expiry.years);
-        if (!positive_finite_variance(forecast))
-            return std::unexpected(std::format(
-                "The volatility state forecasts no positive variance to '{}'.", expiry.expiry_id));
-        const auto smile = smile_from_law(state, expiry.years, settings);
-        if (!smile)
-            return std::unexpected(smile.error());
-        surface.expiries.push_back({.expiry_id = expiry.expiry_id,
-                                    .years = expiry.years,
-                                    .slice = match_essvi_slice(*smile, expiry.years)});
-    }
-    hold_essvi_surface(surface.expiries);
+    surface.expiries.assign(law->expiries().begin(), law->expiries().end());
     return surface;
 }
 

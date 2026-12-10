@@ -24,9 +24,12 @@
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/ir_vol_derivation.hpp"
 #include "ores.analytics.quant/service/essvi_surface.hpp"
+#include <array>
+#include <cstddef>
 #include <expected>
 #include <span>
 #include <string>
+#include <vector>
 
 namespace ores::analytics::quant::service {
 
@@ -88,10 +91,10 @@ forecast_variance(const domain::volatility_state& state, double years) noexcept;
  *
  * With v the total variance and sigma = sqrt(v / T), the skew is
  * sigma [C^{x xi} / (2 v^2) + (4 C^mu v - 3 (C^{x xi})^2) / (8 v^3)] and the curvature
- * sigma (4 C^mu v + C^{xi xi} v - 6 (C^{x xi})^2) / (8 v^4). The integrals are taken on a grid
- * of the expiry. The independent part adds s_T / (6 sqrt T) to the skew and
- * k_T / (24 sigma T) to the curvature, for its skewness and excess kurtosis over the expiry's
- * independent days, held in the Gram-Charlier region.
+ * sigma (4 C^mu v + C^{xi xi} v - 6 (C^{x xi})^2) / (8 v^4). The integrals are taken on 512
+ * steps of the expiry by Simpson's rule (surface_law). The independent part adds s_T / (6 sqrt T)
+ * to the skew and k_T / (24 sigma T) to the curvature, for its skewness and excess kurtosis over
+ * the expiry's independent days, held in the Gram-Charlier region.
  *
  * Refuses what start_from_law refuses of a state, a backbone other than one, since the
  * expansion reads the log of a price, an expiry that is not positive and finite, and a forward
@@ -116,13 +119,94 @@ smile_from_law(const domain::volatility_state& state,
                                                                         double years) noexcept;
 
 /**
+ * @brief The law of one surface's expiries, read on every tick without allocating.
+ *
+ * The expiries share one grid from now to the longest expiry. Each span between two expiries is
+ * cut into an even number of steps, at least sixteen and none longer than the longest expiry over
+ * 512, so one expiry on its own is read on 512 steps. The forward variance curve, its powers and
+ * the spot's memory of it, sum_j rho_j w_j B_j(u), are taken once on that grid as columns, the
+ * memory by trapezoids. Each expiry then takes its three integrals by Simpson's rule on each span
+ * up to it, stepping each kernel back from the expiry by multiplication alone, since
+ * G_i(s + h) = e^(-k_i h) G_i(s) + G_i(h). The rule matters at a short expiry, whose curvature is
+ * a difference of nearly equal integrals.
+ *
+ * The buffers are sized by make, so read allocates nothing but the message of a refusal. A law
+ * belongs to the thread that reads it: read writes its buffers, and the spans smiles, expiries
+ * and slices return show the last read and change with the next.
+ */
+class ORES_ANALYTICS_QUANT_EXPORT surface_law final {
+public:
+    /**
+     * @brief The law of these expiries, its grid laid out.
+     *
+     * Refuses no expiry, and expiries that are not finite or do not rise strictly in years from
+     * zero.
+     */
+    [[nodiscard]] static std::expected<surface_law, std::string>
+    make(std::span<const latent_surface_expiry> expiries);
+
+    /**
+     * @brief Reads every expiry's smile and slice from a state: the smiles of smile_from_law,
+     * matched by match_essvi_slice and held in expiry order by hold_essvi_surface.
+     *
+     * Refuses what start_from_law refuses of a state. A refused read leaves the smiles and
+     * slices unspecified.
+     */
+    [[nodiscard]] std::expected<void, std::string>
+    read(const domain::volatility_state& state, const latent_surface_start_settings& settings = {});
+
+    /// Each expiry's smile from the last read.
+    [[nodiscard]] std::span<const law_smile> smiles() const noexcept {
+        return smiles_;
+    }
+
+    /// Each expiry with its held slice from the last read.
+    [[nodiscard]] std::span<const essvi_expiry> expiries() const noexcept {
+        return held_;
+    }
+
+    /// The held slices alone, in expiry order.
+    [[nodiscard]] std::span<const essvi_slice> slices() const noexcept {
+        return slices_;
+    }
+
+private:
+    surface_law() = default;
+
+    std::vector<double> years_;
+    /// The node each expiry ends at.
+    std::vector<std::size_t> ends_;
+    /// How many steps each span between two expiries is cut into.
+    std::vector<std::size_t> segment_steps_;
+
+    /// Each node's Simpson weight in the span it closes or lies inside, and, for a node that opens
+    /// a span, its weight in that span.
+    std::vector<double> own_weight_;
+    std::vector<double> onward_weight_;
+    /// The forward variance xi at each node to the powers the integrals read.
+    std::vector<double> xi_root_;
+    std::vector<double> xi_three_halves_;
+    std::vector<double> xi_squared_;
+    /// The spot's covariance with the forward variances, accumulated to each node.
+    std::vector<double> memory_;
+    /// Each factor's e^(-k h) and G(h) = (1 - e^(-k h)) / k over the step ending at each node.
+    std::array<std::vector<double>, domain::most_variance_factors> step_decay_;
+    std::array<std::vector<double>, domain::most_variance_factors> step_kernel_;
+
+    std::vector<law_smile> smiles_;
+    std::vector<essvi_expiry> held_;
+    std::vector<essvi_slice> slices_;
+};
+
+/**
  * @brief The eSSVI surface an underlying's law gives: where a latent surface starts, and what it
  * follows on every tick after.
  *
  * Each expiry's ATM total variance is the variance the state forecasts to it, times its years,
  * and its smile is the law's, matched to a slice by match_essvi_slice. The slices are then held
  * in expiry order by hold_essvi_surface, so the surface is free of butterfly and calendar
- * arbitrage.
+ * arbitrage. It reads a surface_law once; a surface that follows its law on every tick keeps
+ * one instead.
  *
  * Refuses a state with no factor or more than it can carry, a factor whose variance is not
  * finite, whose long-run variance, reversion or volatility of variance is negative or not

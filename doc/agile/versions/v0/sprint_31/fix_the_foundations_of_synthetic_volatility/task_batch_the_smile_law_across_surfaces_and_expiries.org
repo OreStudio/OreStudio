@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/batch-the-smile-law-across-surfaces-and-expiries
+#+pr: 5624
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -26,11 +26,11 @@ The smile law runs as a batch over every surface's expiries with a measured cost
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -42,9 +42,33 @@ The smile law runs as a batch over every surface's expiries with a measured cost
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *One law object per surface.* =surface_law= in =latent_surface_start= owns the columns of
+  one grid over the surface's expiries: the forward variance to the three powers the
+  integrals read, the spot's memory of it, each factor's decay and span over each step, and
+  each node's Simpson weights. =make= lays the grid out from the expiries alone, so =read=
+  allocates nothing. =smile_from_law= and =start_from_law= read through it, which removes the
+  per-expiry loop rather than keeping it beside the new one.
+- *A grid the expiries share.* Each span between two expiries is cut into an even number of
+  steps, at least sixteen and none longer than the longest expiry over 512, so one expiry
+  alone keeps its 512 steps. The forward curve is taken once on that grid, and each expiry sums
+  over the nodes up to it, stepping its kernels back by $G_i(s+h) = e^{-k_i h}G_i(s) + G_i(h)$:
+  no exponential per node. The separable sums of the Notes were not needed, and their
+  subtraction of nearly equal exponential sums loses precision at a slow factor.
+- *Simpson's rule on each span.* Trapezoids on the shared grid put a one-week curvature 3.5%
+  from the same expiry alone, because a short expiry's curvature is a difference of nearly
+  equal integrals. Each expiry ends on a span boundary, so the extended Simpson's rule on each
+  span costs nothing more and brings the gap to 2e-4.
+- *The emitter keeps its law.* =fx_vol_surface_emitter= builds a =surface_law= in its maker and
+  =follow= reads it and hands its slices to the generator, with no vector built on a tick.
+- *Columns over surfaces.* Surfaces tick on their own series, each when its own arrival comes,
+  so there is no tick on which a batch across surfaces could run. Each surface owns its law,
+  and the benchmark reads the system tenant's fourteen surfaces, and ten times as many, each
+  with its own state, to measure the market's load.
+- *The budget.* The loop ticks every feed on one thread, so a slow tick delays each tick behind
+  it. A millisecond is taken as the budget of one tick, and the law of one surface may take a
+  tenth of it. A test fails above that bound in an optimised build, where the bound was
+  measured; the quant tests share the allocation counter and the optimised-build flag that
+  the schedule engine's cost tests already used.
 
 * Measurements
 
@@ -58,7 +82,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| One surface's law before: 13 expiries, 2 factors, per-expiry grids of 512 steps | median 354 µs | =ores.analytics.quant.tests "the law a surface follows is measured against a tick"= | 4c6d7fe90a |
+| One surface's law after | median 25.4 µs | =ores.analytics.quant.tests "the law every surface follows is measured against a tick"= | af8abc1282 |
+| Every smile of the system tenant's 14 FX surfaces | median 379 µs, 27.0 µs a surface | same | af8abc1282 |
+| Every smile of 140 surfaces, ten times the system tenant | median 3.61 ms, 25.8 µs a surface | same | af8abc1282 |
+| Largest gap of a surface's smiles from each expiry read alone, three states | 1.9e-4 of the smile's size; 3.5% with trapezoids on the shared grid | same | af8abc1282 |
+| System tenant FX surfaces following their law live, after the change | 14 of 14, no refusal | =grep 'SURFACE FOLLOW'= over the synthetic service log | af8abc1282 |
+| Allocations over 20 reads of a laid-out law | 0 | =ores.analytics.quant.tests "reading a surface's law allocates nothing"= | af8abc1282 |
+| System tenant FX surfaces and their cadence | 14, periodic at 12 ticks an hour | =compass sql= over =ores_synthetic_fx_vol_surface_feeds_tbl= | af8abc1282 |
 
 * Notes
 
@@ -92,12 +123,41 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5624][#5624]] | [quant,synthetic] Read a surface's smile law on one grid its expiries share |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | Local: trapezoids on the shared grid put a one-week curvature 3.5% from the expiry alone | =latent_surface_start.cpp= | Accepted | Simpson's rule on each span; gap 1.9e-4 |
+| L2 | Local: a held slice was compared with an expiry read alone to 1e-12, which two grids cannot meet | =latent_surface_start_tests.cpp= | Accepted | Compared with the unheld smile of the same law |
+| L3 | Local: "span" named both the time between expiries and a step's kernel | =latent_surface_start.hpp= | Accepted | The step's kernel is =step_kernel_= |
+| L4 | Local: the step column was written and never read | =latent_surface_start.hpp= | Accepted | Removed |
+| R1 | State that a law belongs to the thread that reads it | =latent_surface_start.hpp= | Accepted | The spans show the last read and change with the next |
+| R2 | A refused read leaves its buffers partly written | =latent_surface_start.cpp= | No change | The header says so and every caller returns the refusal |
+| R3 | =smile_from_law= checks the expiry before the state | =latent_surface_start.cpp= | No change | Both refuse; only the message's order differs, and no test reads it |
+| R4 | Say why trapezoids serve the spot's memory | =latent_surface_start.cpp= | Accepted | Its error grows from zero, smallest at the short expiries |
+| R5 | Guard the law's expiries against the generator's | emitter | No change | =latent_surface_generator::follow= refuses a slice count other than its expiries' |
+| R6 | Run the cost bound on an optimised build regularly | tests | No change | The local check gate builds the release preset and runs it on every change to the compiled tree |
+| R7 | =smile_from_law= allocates a whole law | =latent_surface_start.cpp= | No change | It reads once; a surface keeps a law |
+| R8 | Give the =1e-9= a reason | =latent_surface_start.cpp= | Accepted | It keeps one expiry alone at 512 steps |
+| L5 | Local: subject-coverage and answer-shapes failed in the check gate | services | No change | One marketdata subject timed out at startup and passes on a rerun; the shape gaps are main's labels, histogram route and a marketdata coverage timeout, none touched here |
 
 * Result
+
+Every FX surface now reads its smile law on one grid its expiries share, in 25 µs a read for
+thirteen expiries over a two-factor state against 354 µs before, and allocates nothing on a
+tick. The acceptance is met:
+
+- The benchmark states the cost of every smile for one surface, the system tenant's fourteen
+  and 140, before and after, with the command and commit of each number.
+- The law reads its inputs as columns over a grid the expiries share, takes the forward curve
+  once a surface, and allocates nothing after =make=, which a test counts. Surfaces tick on
+  their own series, so each surface owns its law rather than a batch across surfaces.
+- A test holds one surface's read under a tenth of a millisecond, a tenth of a tick's stated
+  budget, in an optimised build.
+- The surface's smiles lie within 1.9e-4 of their size of each expiry read alone, which a test
+  holds under 1e-3.
+
+All fourteen system-tenant surfaces follow their law live with no refusal. The budget of a
+millisecond a tick is a stated assumption.

@@ -96,6 +96,19 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
 
+- PR #5629, round 1, Claude review: no blocking issues.
+  - The views depend on the FX contributors staged above. Fixed: the seed refuses unless the
+    four contributors are staged, and says why.
+  - The view loop skips a view whose contributor or surface is absent. Not changed: the FX
+    loop does the same, and the seed now refuses the case before the publish.
+  - A typo in a curve name is caught only when the feed runs. Fixed: pgTAP checks every
+    swaption surface names a curve a feed publishes.
+  - Is the RLS_003 entry needed? Yes: RLS_003 is compass-ng's tenant_not_first_key. A staging
+    table is keyed by row_id by design, as TENANT_002 states for all of them; the FX staging
+    tables predate the check.
+  - Row coverage. Fixed: pgTAP checks each vendor holds the USD view in its IR Volatility folder.
+  - Generated surface. Not changed: compass-ng's codegen gate already fails on any drift.
+
 * Result
 
 Both entities are generated and wired: tables, RLS, permissions for the Trading role,

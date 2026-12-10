@@ -294,6 +294,11 @@ begin
            c.expiries, c.terms, c.curve_name
     from t_swaption_currencies c;
 
+    -- A view applies its vendor's FX noise profile, which the block above stages.
+    if (select count(*) from ores_dq_fx_vol_contributors_artefact_tbl where dataset_id = v_dataset_id) <> 4 then
+        raise exception 'The four FX volatility contributors a swaption view applies are not staged in dataset %.', v_dataset_id;
+    end if;
+
     insert into ores_dq_swaption_vol_views_artefact_tbl (
         dataset_id, tenant_id, id, version, feed_id, contributor_id
     )

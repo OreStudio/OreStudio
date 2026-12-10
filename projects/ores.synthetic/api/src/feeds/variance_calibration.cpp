@@ -172,15 +172,13 @@ variance_fit fit_variance(const std::vector<variance_point>& points, double p_mi
     } else {
         const double ratio = 2.0 * (log_likelihood(two->cost) - log_likelihood(one->cost));
         const double reversions = n * (1.0 - two->model.long_run()->persistence);
-        char text[160];
-        std::snprintf(text,
-                      sizeof text,
-                      "the likelihood ratio is %.1f against %.2f and the window holds %.1f "
-                      "reversion times of the level against %.1f",
-                      ratio,
-                      component_likelihood_ratio,
-                      reversions,
-                      component_reversion_times);
+        const auto text = std::format("the likelihood ratio is {:.1f} against {:.2f} and the "
+                                      "window holds {:.1f} reversion times of the level against "
+                                      "{:.1f}",
+                                      ratio,
+                                      component_likelihood_ratio,
+                                      reversions,
+                                      component_reversion_times);
         if (ratio > component_likelihood_ratio && reversions >= component_reversion_times) {
             fit = &*two;
             out.components_reason = "two components: ";

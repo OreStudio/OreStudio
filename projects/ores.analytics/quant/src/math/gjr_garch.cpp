@@ -406,8 +406,8 @@ std::expected<gjr_garch_fit, std::string> fit_component_garch(
                                       start.long_run.persistence,
                                       start.long_run.reaction},
                                      steps);
-        // A simplex in five dimensions can collapse before the optimum; one restart from where
-        // it stopped, with a fresh simplex, is the usual remedy (Nelder and Mead, 1965).
+        // A simplex in five dimensions can collapse before the optimum, so the search restarts
+        // once, with a fresh simplex, from where it stopped.
         if (result.value < inadmissible_shape_cost) {
             const auto again = nelder_mead<5>(cost_of, result.x, steps);
             if (again.value <= result.value)

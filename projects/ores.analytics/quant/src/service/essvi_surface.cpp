@@ -101,11 +101,12 @@ essvi_slice hold_essvi_slice(const essvi_slice& wanted,
     return from_x(theta, e.psi + lo * reach, earlier_x + lo * (x - earlier_x));
 }
 
-void hold_essvi_surface(std::span<essvi_expiry> expiries) noexcept {
+void hold_essvi_surface(std::span<essvi_expiry> expiries, expiry_ladder ladder) noexcept {
     std::optional<essvi_slice> earlier;
     for (auto& e : expiries) {
         e.slice = hold_essvi_slice(e.slice, earlier);
-        earlier = e.slice;
+        if (ladder == expiry_ladder::one_underlying)
+            earlier = e.slice;
     }
 }
 
@@ -115,7 +116,8 @@ std::vector<essvi_violation> essvi_violations(const essvi_surface& surface) {
     for (const auto& e : surface.expiries) {
         if (!essvi_butterfly_free(e.slice))
             out.push_back({.kind = essvi_arbitrage_kind::butterfly, .expiry_id = e.expiry_id});
-        if (earlier && !essvi_calendar_free(earlier->slice, e.slice))
+        if (surface.ladder == expiry_ladder::one_underlying && earlier &&
+            !essvi_calendar_free(earlier->slice, e.slice))
             out.push_back({.kind = essvi_arbitrage_kind::calendar, .expiry_id = e.expiry_id});
         earlier = &e;
     }

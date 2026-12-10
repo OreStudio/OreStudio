@@ -122,3 +122,24 @@ TEST_CASE("a surface's violations name each slice and its kind", "[essvi_surface
     hold_essvi_surface(s.expiries);
     CHECK(essvi_violations(s).empty());
 }
+
+TEST_CASE("expiries on underlyings of their own are held and checked each alone",
+          "[essvi_surface]") {
+    essvi_surface s;
+    s.ladder = expiry_ladder::own_underlyings;
+    s.expiries = {{.expiry_id = "1Y", .years = 1.0, .slice = {0.04, -0.2, 0.08}},
+                  {.expiry_id = "5Y", .years = 5.0, .slice = {0.03, 0.6, 0.05}},
+                  {.expiry_id = "10Y", .years = 10.0, .slice = {0.05, 0.0, 3.9}}};
+    const auto found = essvi_violations(s);
+    REQUIRE(found.size() == 1);
+    CHECK(found[0].expiry_id == "10Y");
+    CHECK(found[0].kind == essvi_arbitrage_kind::butterfly);
+
+    const auto five = s.expiries[1].slice;
+    hold_essvi_surface(s.expiries, s.ladder);
+    CHECK(essvi_violations(s).empty());
+    // The five-year slice, free of butterfly arbitrage alone, is not moved toward the one before.
+    CHECK(s.expiries[1].slice.theta == five.theta);
+    CHECK(s.expiries[1].slice.rho == five.rho);
+    CHECK(s.expiries[1].slice.psi == five.psi);
+}

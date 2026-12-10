@@ -153,6 +153,10 @@ struct law_reading final {
     /// smile's is the independent part's.
     double expansion_skew = 0.0;
     double expansion_curvature = 0.0;
+    /// A rate's backbone's part of the skew and the curvature, read at the expiry's forward; zero
+    /// for a price and for a normal rate.
+    double backbone_skew = 0.0;
+    double backbone_curvature = 0.0;
     /// The independent part's skewness and excess kurtosis over the expiry's days, as held.
     double skewness = 0.0;
     double excess_kurtosis = 0.0;
@@ -182,6 +186,21 @@ struct smile_law_setting final {
 smile_law_settings(const latent_surface_start_settings& settings = {}) noexcept;
 
 /**
+ * @brief What a law's expiries are options on, and how it reads its underlying's state.
+ *
+ * A price is read by the log, in Black volatility over log-moneyness, its expiries on one
+ * underlying. A rate is read in Bachelier volatility over the strike's distance from the forward,
+ * each expiry's underlying moving as the rate does times its scale, as a swaption pillar's swap
+ * rate moves by its projection factor. Every rate's state is read as a normal rate's, whatever
+ * its backbone, as the projection reads it.
+ */
+struct law_underlying final {
+    expiry_ladder ladder = expiry_ladder::one_underlying;
+    /// One scale for each expiry for a rate; empty for a price.
+    std::vector<double> normal_scales;
+};
+
+/**
  * @brief The law of one surface's expiries, read on every tick without allocating.
  *
  * The expiries share one grid from now to the longest expiry. Each span between two expiries is
@@ -202,21 +221,34 @@ public:
     /**
      * @brief The law of these expiries, its grid laid out.
      *
-     * Refuses no expiry, and expiries that are not finite or do not rise strictly in years from
-     * zero.
+     * Refuses no expiry, expiries that are not finite or do not rise strictly in years from
+     * zero, and normal scales that do not name one positive, finite scale for each expiry.
      */
     [[nodiscard]] static std::expected<surface_law, std::string>
-    make(std::span<const latent_surface_expiry> expiries);
+    make(std::span<const latent_surface_expiry> expiries, law_underlying underlying = {});
 
     /**
      * @brief Reads every expiry's smile and slice from a state: the smiles of smile_from_law,
-     * matched by match_essvi_slice and held in expiry order by hold_essvi_surface.
+     * matched by match_essvi_slice and held by hold_essvi_surface on the law's ladder.
      *
-     * Refuses what start_from_law refuses of a state. A refused read leaves the smiles and
-     * slices unspecified.
+     * A rate whose backbone beta is not zero moves as its level to the power beta, which adds
+     * beta sigma / (2 F) to each expiry's skew and sigma beta (beta - 2) / (12 F^2) to its
+     * curvature, with sigma its ATM Bachelier volatility and F its forward; the terms are the
+     * expansion of normal SABR in the strike's distance (Hagan et al. 2002), whose cross terms
+     * with the volatility's own cancel at second order.
+     *
+     * Refuses what start_from_law refuses of a state, but for the backbone of a rate read in
+     * Bachelier volatility, and, for a rate whose backbone is not zero, forwards that do not name
+     * one positive, finite forward for each expiry. A refused read leaves the smiles and slices
+     * unspecified.
+     *
+     * @param forwards Each expiry's forward, for a rate whose backbone is not zero; unread
+     * otherwise.
      */
     [[nodiscard]] std::expected<void, std::string>
-    read(const domain::volatility_state& state, const latent_surface_start_settings& settings = {});
+    read(const domain::volatility_state& state,
+         const latent_surface_start_settings& settings = {},
+         std::span<const double> forwards = {});
 
     /// How the last read read each expiry.
     [[nodiscard]] std::span<const law_reading> readings() const noexcept {
@@ -255,6 +287,10 @@ private:
     /// Each factor's e^(-k h) and G(h) = (1 - e^(-k h)) / k over the step ending at each node.
     std::array<std::vector<double>, domain::most_variance_factors> step_decay_;
     std::array<std::vector<double>, domain::most_variance_factors> step_kernel_;
+
+    expiry_ladder ladder_ = expiry_ladder::one_underlying;
+    /// Each expiry's scale for a rate read in Bachelier volatility; empty for a price.
+    std::vector<double> scales_;
 
     std::vector<law_reading> readings_;
     std::vector<essvi_expiry> held_;
@@ -301,20 +337,36 @@ start_from_law(const domain::volatility_state& state,
 swaption_atm_normal_volatility(const domain::volatility_state& state, math::swaption_pillar pillar);
 
 /**
+ * @brief The law of one swap tenor of a latent swaption surface: its expiries on underlyings of
+ * their own, each read in Bachelier volatility with its pillar's projection factor at the short
+ * rate's level reversion as its scale.
+ *
+ * Refuses what surface_law::make refuses, and a pillar projection_factor refuses.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<surface_law, std::string>
+swaption_tenor_law(std::span<const latent_surface_expiry> expiries,
+                   double term_years,
+                   double level_reversion);
+
+/**
  * @brief The surface one swap tenor of a latent swaption surface starts at.
  *
  * Each expiry's ATM total variance is the pillar's ATM normal volatility squared times its years,
- * a normal total variance on the generator's scale. A Gaussian short rate has no skew, so the
- * smile starts flat: rho zero and psi at its floor.
+ * a normal total variance on the generator's scale, and its smile is the short rate's law read
+ * by swaption_tenor_law: a skew from the rate's correlation with its variance and a curvature
+ * from its variance's volatility, the normal SABR smile in the limit of a short expiry. Each
+ * slice is held alone, so the ATM total variance may fall from one expiry to the next, as a
+ * short rate whose variance falls gives at a long expiry.
  *
- * Refuses what swaption_atm_normal_volatility refuses, no expiry, expiries that do not rise
- * strictly in years, and an ATM total variance that is not finite or does not rise with the
- * expiry, which a short rate whose variance falls can give at a long expiry.
+ * Refuses what swaption_tenor_law and surface_law::read refuse.
+ *
+ * @param forwards Each expiry's forward swap rate, for a short rate whose backbone is not zero.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_surface, std::string>
 start_swaption_tenor(const domain::volatility_state& state,
                      std::span<const latent_surface_expiry> expiries,
-                     double term_years);
+                     double term_years,
+                     std::span<const double> forwards = {});
 
 }
 

@@ -83,6 +83,12 @@ double decayed_span(double k, double span) noexcept {
 /**
  * How the law reads an expiry from the expansion's three integrals, with the independent part's
  * skewness and kurtosis over the expiry's days.
+ *
+ * A price's smile is in Black volatility over log-moneyness. A rate's is in Bachelier volatility
+ * over the strike's distance from the forward: the expansion of a Bachelier price in the same
+ * integrals, by the heat equation in place of Black's, gives the same curvature and the first
+ * order of the skew alone, since the second order of a price's skew comes from the drift of its
+ * log.
  */
 law_reading reading_from_integrals(const domain::volatility_state& state,
                                    double atm,
@@ -90,12 +96,14 @@ law_reading reading_from_integrals(const domain::volatility_state& state,
                                    double c_x_xi,
                                    double c_xi_xi,
                                    double c_mu,
+                                   bool normal,
                                    const latent_surface_start_settings& settings) {
     const double v = atm * years;
     const double sigma = std::sqrt(atm);
     law_reading reading;
-    reading.expansion_skew = sigma * (c_x_xi / (2.0 * v * v) +
-                                      (4.0 * c_mu * v - 3.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v));
+    const double drift_order =
+        normal ? 0.0 : (4.0 * c_mu * v - 3.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v);
+    reading.expansion_skew = sigma * (c_x_xi / (2.0 * v * v) + drift_order);
     reading.expansion_curvature =
         sigma * (4.0 * c_mu * v + c_xi_xi * v - 6.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v * v);
     const auto over =
@@ -229,7 +237,7 @@ smile_law_settings(const latent_surface_start_settings& settings) noexcept {
 }
 
 std::expected<surface_law, std::string>
-surface_law::make(std::span<const latent_surface_expiry> expiries) {
+surface_law::make(std::span<const latent_surface_expiry> expiries, law_underlying underlying) {
     if (expiries.empty())
         return std::unexpected("A surface needs at least one expiry.");
     double previous = 0.0;
@@ -238,8 +246,19 @@ surface_law::make(std::span<const latent_surface_expiry> expiries) {
             return std::unexpected(checked.error());
         previous = expiry.years;
     }
+    if (!underlying.normal_scales.empty()) {
+        if (underlying.normal_scales.size() != expiries.size())
+            return std::unexpected(std::format("A law of {} expiries reads {} normal scale(s).",
+                                               expiries.size(),
+                                               underlying.normal_scales.size()));
+        for (const double scale : underlying.normal_scales)
+            if (!(scale > 0.0 && std::isfinite(scale)))
+                return std::unexpected("A normal scale must be positive and finite.");
+    }
 
     surface_law law;
+    law.ladder_ = underlying.ladder;
+    law.scales_ = std::move(underlying.normal_scales);
     const double longest_step = expiries.back().years / static_cast<double>(expansion_steps);
     std::size_t nodes = 1;
     previous = 0.0;
@@ -289,12 +308,28 @@ surface_law::make(std::span<const latent_surface_expiry> expiries) {
 }
 
 std::expected<void, std::string> surface_law::read(const domain::volatility_state& state,
-                                                   const latent_surface_start_settings& settings) {
+                                                   const latent_surface_start_settings& settings,
+                                                   std::span<const double> forwards) {
     if (auto checked = check_state(state); !checked)
         return std::unexpected(checked.error());
-    if (state.backbone != 1.0)
+    if (scales_.empty() && state.backbone != 1.0)
         return std::unexpected("The forward variance expansion reads the log of a price, so the "
                                "volatility state's backbone must be one.");
+    const bool backbone = !scales_.empty() && state.backbone != 0.0;
+    if (backbone) {
+        if (forwards.size() != years_.size())
+            return std::unexpected(std::format(
+                "A rate whose backbone is {} reads its smile at each expiry's forward, and {} "
+                "forward(s) are given for {} expiries.",
+                state.backbone,
+                forwards.size(),
+                years_.size()));
+        for (const double forward : forwards)
+            if (!(forward > 0.0 && std::isfinite(forward)))
+                return std::unexpected(std::format(
+                    "A rate whose backbone is {} reads its smile at a positive, finite forward.",
+                    state.backbone));
+    }
     for (std::size_t j = 0; j < years_.size(); ++j) {
         readings_[j].smile.atm_variance = forecast_variance(state, years_[j]);
         if (!positive_finite_variance(readings_[j].smile.atm_variance))
@@ -400,7 +435,33 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
                 g[i] = step_decay_[i][n] * g[i] + step_kernel_[i][n];
         }
         auto& reading = readings_[j];
-        reading = reading_from_integrals(state, atm, years, c_x_xi, c_xi_xi, c_mu, settings);
+        if (scales_.empty()) {
+            reading =
+                reading_from_integrals(state, atm, years, c_x_xi, c_xi_xi, c_mu, false, settings);
+        } else {
+            // The expiry's underlying moves as the rate does, times its scale: its variance by the
+            // square, and each integral by the power of the variance it carries.
+            const double f = scales_[j];
+            const double f2 = f * f;
+            reading = reading_from_integrals(state,
+                                             f2 * atm,
+                                             years,
+                                             f2 * f * c_x_xi,
+                                             f2 * f2 * c_xi_xi,
+                                             f2 * f2 * c_mu,
+                                             true,
+                                             settings);
+            if (backbone) {
+                const double beta = state.backbone;
+                const double sigma = std::sqrt(reading.smile.atm_variance);
+                const double forward = forwards[j];
+                reading.backbone_skew = beta * sigma / (2.0 * forward);
+                reading.backbone_curvature =
+                    sigma * beta * (beta - 2.0) / (12.0 * forward * forward);
+                reading.smile.skew += reading.backbone_skew;
+                reading.smile.curvature += reading.backbone_curvature;
+            }
+        }
         reading.matched = matched_slice(reading.smile, years, reading.held_by);
         const auto alone = hold_essvi_slice(reading.matched, std::nullopt);
         const double floor = essvi_psi_floor * std::sqrt(alone.theta);
@@ -411,7 +472,7 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
         reading.held = alone;
         held_[j].slice = alone;
     }
-    hold_essvi_surface(held_);
+    hold_essvi_surface(held_, ladder_);
     for (std::size_t j = 0; j < held_.size(); ++j) {
         if (!same_slice(readings_[j].held, held_[j].slice))
             readings_[j].held_by |= static_cast<std::uint8_t>(law_bound::calendar);
@@ -454,36 +515,41 @@ swaption_atm_normal_volatility(const domain::volatility_state& state,
     return std::sqrt(forecast) * *factor;
 }
 
-std::expected<essvi_surface, std::string>
-start_swaption_tenor(const domain::volatility_state& state,
-                     std::span<const latent_surface_expiry> expiries,
-                     double term_years) {
-    if (expiries.empty())
-        return std::unexpected(std::string("A surface needs at least one expiry."));
-    essvi_surface surface;
-    surface.expiries.reserve(expiries.size());
+std::expected<surface_law, std::string> swaption_tenor_law(
+    std::span<const latent_surface_expiry> expiries, double term_years, double level_reversion) {
     double previous = 0.0;
-    double previous_theta = 0.0;
     for (const auto& expiry : expiries) {
         if (auto checked = check_expiry(expiry, previous); !checked)
             return std::unexpected(checked.error());
         previous = expiry.years;
-        const auto vol = swaption_atm_normal_volatility(
-            state, {.expiry_years = expiry.years, .term_years = term_years});
-        if (!vol)
-            return std::unexpected(vol.error());
-        const double theta = *vol * *vol * expiry.years;
-        if (!std::isfinite(theta) || !(theta > previous_theta))
-            return std::unexpected(std::format(
-                "The ATM total variance of '{}' does not rise from the expiry before it.",
-                expiry.expiry_id));
-        previous_theta = theta;
-        // Psi zero asks for the flattest smile: hold_essvi_surface lifts it to its floor.
-        surface.expiries.push_back({.expiry_id = expiry.expiry_id,
-                                    .years = expiry.years,
-                                    .slice = {.theta = theta, .rho = 0.0, .psi = 0.0}});
     }
-    hold_essvi_surface(surface.expiries);
+    law_underlying underlying{.ladder = expiry_ladder::own_underlyings, .normal_scales = {}};
+    underlying.normal_scales.reserve(expiries.size());
+    for (const auto& expiry : expiries) {
+        const auto factor = math::projection_factor(
+            {.expiry_years = expiry.years, .term_years = term_years},
+            {.model = math::short_rate_model::hull_white, .mean_reversion = level_reversion});
+        if (!factor)
+            return std::unexpected(factor.error());
+        underlying.normal_scales.push_back(*factor);
+    }
+    return surface_law::make(expiries, std::move(underlying));
+}
+
+std::expected<essvi_surface, std::string>
+start_swaption_tenor(const domain::volatility_state& state,
+                     std::span<const latent_surface_expiry> expiries,
+                     double term_years,
+                     std::span<const double> forwards) {
+    if (auto checked = check_state(state); !checked)
+        return std::unexpected(checked.error());
+    auto law = swaption_tenor_law(expiries, term_years, state.level_reversion);
+    if (!law)
+        return std::unexpected(law.error());
+    if (auto read = law->read(state, {}, forwards); !read)
+        return std::unexpected(read.error());
+    essvi_surface surface{.expiries = {}, .ladder = expiry_ladder::own_underlyings};
+    surface.expiries.assign(law->expiries().begin(), law->expiries().end());
     return surface;
 }
 

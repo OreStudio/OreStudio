@@ -285,7 +285,7 @@ TEST_CASE("a swaption pillar starts at its short rate's volatility carried by th
     CHECK(*short_expiry > 1.5 * *long_expiry);
 }
 
-TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smile",
+TEST_CASE("a swap tenor whose variance does not move starts a flat smile the generator accepts",
           "[latent_surface_start]") {
     const domain::volatility_state hull_white{
         .factors = {{{.variance = 1e-4, .long_run_variance = 1e-4}}},
@@ -366,8 +366,124 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
     falling.level_reversion = 0.5;
     const std::vector<service::latent_surface_expiry> one_and_five{
         {.expiry_id = "1Y", .years = 1.0}, {.expiry_id = "5Y", .years = 5.0}};
-    CHECK(refusal(falling, one_and_five, 10.0) ==
-          "The ATM total variance of '5Y' does not rise from the expiry before it.");
+    const auto fell = service::start_swaption_tenor(falling, one_and_five, 10.0);
+    REQUIRE(fell);
+    CHECK(fell->ladder == service::expiry_ladder::own_underlyings);
+    CHECK(fell->expiries[1].slice.theta < fell->expiries[0].slice.theta);
+    CHECK(service::essvi_violations(*fell).empty());
+    const auto follows =
+        service::latent_surface_generator::make(*fell, still_dynamics(2), 1.0 / 252.0);
+    REQUIRE(follows);
+    CHECK(follows->surface().expiries[1].slice.theta ==
+          Catch::Approx(fell->expiries[1].slice.theta));
+
+    // The same ladder on one underlying would cross itself, and the generator refuses it.
+    auto crossing = *fell;
+    crossing.ladder = service::expiry_ladder::one_underlying;
+    CHECK_FALSE(service::latent_surface_generator::make(crossing, still_dynamics(2), 1.0 / 252.0));
+}
+
+TEST_CASE("a swaption tenor's smile is the normal SABR smile of its short rate's law",
+          "[latent_surface_start]") {
+    // A variance that barely reverts, so the law is SABR's with beta zero: alpha the rate's
+    // volatility, nu half the volatility of its variance. Hagan et al. (2002) give the Bachelier
+    // smile alpha + rho nu m / 2 + (2 - 3 rho^2) nu^2 m^2 / (12 alpha) in the strike's distance m.
+    constexpr double alpha = 0.01;
+    constexpr double w = 0.6;
+    constexpr double rho = -0.4;
+    const domain::volatility_state sabr{.factors = {{{.variance = alpha * alpha,
+                                                      .long_run_variance = alpha * alpha,
+                                                      .reversion = 1e-6,
+                                                      .volatility_of_variance = w,
+                                                      .correlation = rho}}},
+                                        .factor_count = 1,
+                                        .backbone = 0.0,
+                                        .level_reversion = 0.0};
+    const double nu = w / 2.0;
+    const std::vector<latent_surface_expiry> expiries{{.expiry_id = "3M", .years = 0.25},
+                                                      {.expiry_id = "1Y", .years = 1.0},
+                                                      {.expiry_id = "5Y", .years = 5.0}};
+    auto law = service::swaption_tenor_law(expiries, 1.0, 0.0);
+    REQUIRE(law);
+    REQUIRE(law->read(sabr));
+    for (const auto& r : law->readings()) {
+        CHECK(std::sqrt(r.smile.atm_variance) == Catch::Approx(alpha).epsilon(1e-6));
+        CHECK(r.smile.skew == Catch::Approx(rho * nu / 2.0).epsilon(1e-5));
+        CHECK(r.smile.curvature ==
+              Catch::Approx((2.0 - 3.0 * rho * rho) * nu * nu / (12.0 * alpha)).epsilon(1e-5));
+    }
+
+    // A longer swap with a reverting level moves by its projection factor: its volatility by
+    // the factor, its skew not at all, and its curvature by its inverse.
+    auto reverting = sabr;
+    reverting.level_reversion = 0.05;
+    auto projected = service::swaption_tenor_law(expiries, 10.0, 0.05);
+    REQUIRE(projected);
+    REQUIRE(projected->read(reverting));
+    for (std::size_t j = 0; j < expiries.size(); ++j) {
+        const auto vol = service::swaption_atm_normal_volatility(
+            reverting, {.expiry_years = expiries[j].years, .term_years = 10.0});
+        REQUIRE(vol);
+        const double f = *vol / alpha;
+        const auto& r = projected->readings()[j];
+        CHECK(std::sqrt(r.smile.atm_variance) == Catch::Approx(*vol).epsilon(1e-6));
+        CHECK(r.smile.skew == Catch::Approx(law->readings()[j].smile.skew).epsilon(1e-9));
+        CHECK(r.smile.curvature ==
+              Catch::Approx(law->readings()[j].smile.curvature / f).epsilon(1e-9));
+    }
+}
+
+TEST_CASE("a rate's backbone adds the smile its level gives, read at its forward",
+          "[latent_surface_start]") {
+    // A square-root rate with a still variance: its smile is the backbone's alone. Hagan et al.
+    // (2002) give it as sigma F^-beta (1 - beta)(F - K) / (F^(1 - beta) - K^(1 - beta)), whose
+    // slope and half its second derivative at the money are taken here by differences.
+    constexpr double sigma = 0.008;
+    constexpr double beta = 0.5;
+    const domain::volatility_state cir{
+        .factors = {{{.variance = sigma * sigma, .long_run_variance = sigma * sigma}}},
+        .factor_count = 1,
+        .backbone = beta,
+        .level_reversion = 0.0};
+    const std::vector<latent_surface_expiry> expiries{{.expiry_id = "1Y", .years = 1.0},
+                                                      {.expiry_id = "5Y", .years = 5.0}};
+    const std::vector<double> forwards{0.03, 0.045};
+    auto law = service::swaption_tenor_law(expiries, 1.0, 0.0);
+    REQUIRE(law);
+    REQUIRE(law->read(cir, {}, forwards));
+    const auto hagan = [&](double f, double k) {
+        return sigma * std::pow(f, -beta) * (1.0 - beta) * (f - k) /
+               (std::pow(f, 1.0 - beta) - std::pow(k, 1.0 - beta));
+    };
+    for (std::size_t j = 0; j < expiries.size(); ++j) {
+        const double f = forwards[j];
+        const double h = 1e-4;
+        const double up = hagan(f, f + h);
+        const double down = hagan(f, f - h);
+        const auto& r = law->readings()[j];
+        CHECK(r.smile.skew == Catch::Approx((up - down) / (2.0 * h)).epsilon(1e-5));
+        CHECK(r.smile.curvature ==
+              Catch::Approx((up + down - 2.0 * sigma) / (2.0 * h * h)).epsilon(1e-3));
+        CHECK(r.backbone_skew == r.smile.skew);
+        CHECK(r.expansion_skew == 0.0);
+    }
+
+    // The backbone reads a forward for every expiry, and a positive one.
+    const auto refused = [&](std::vector<double> given) {
+        const auto read = law->read(cir, {}, given);
+        REQUIRE_FALSE(read);
+        return read.error();
+    };
+    CHECK(refused({}) == "A rate whose backbone is 0.5 reads its smile at each expiry's forward, "
+                         "and 0 forward(s) are given for 2 expiries.");
+    CHECK(refused({0.03, -0.01}) ==
+          "A rate whose backbone is 0.5 reads its smile at a positive, finite forward.");
+
+    // A normal rate reads no forward.
+    auto normal = cir;
+    normal.backbone = 0.0;
+    REQUIRE(law->read(normal));
+    CHECK(law->readings().front().backbone_skew == 0.0);
 }
 
 TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent_surface_start]") {

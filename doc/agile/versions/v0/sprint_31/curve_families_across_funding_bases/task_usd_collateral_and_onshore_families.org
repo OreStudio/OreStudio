@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/usd-collateral-and-onshore-families
-#+pr:
+#+pr: 5610
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -119,7 +119,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5610][#5610]] | [analytics,refdata,marketdata] Price FX forwards and cross-currency basis swaps |
 
 * Review
 

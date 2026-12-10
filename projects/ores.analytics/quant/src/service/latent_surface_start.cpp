@@ -191,7 +191,7 @@ surface_law::make(std::span<const latent_surface_expiry> expiries) {
         column->resize(nodes);
     for (std::size_t i = 0; i < domain::most_variance_factors; ++i) {
         law.step_decay_[i].resize(nodes);
-        law.step_span_[i].resize(nodes);
+        law.step_kernel_[i].resize(nodes);
     }
     // Simpson's rule on each span: h/3 times 1, 4, 2, ..., 4, 1. A node that closes a span
     // also opens the next, so it keeps the next span's first weight apart: an expiry that
@@ -262,10 +262,10 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
     for (std::size_t s = 0; s < years_.size(); ++s) {
         const double h = (years_[s] - start) / static_cast<double>(segment_steps_[s]);
         std::array<double, domain::most_variance_factors> decay{};
-        std::array<double, domain::most_variance_factors> span{};
+        std::array<double, domain::most_variance_factors> kernel{};
         for (std::size_t i = 0; i < count; ++i) {
             decay[i] = std::exp(-factors[i].reversion * h);
-            span[i] = decayed_span(factors[i].reversion, h);
+            kernel[i] = decayed_span(factors[i].reversion, h);
         }
         for (std::size_t step = 1; step <= segment_steps_[s]; ++step) {
             ++m;
@@ -280,7 +280,7 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
                     decay[i] * spot_memory[i] + 0.5 * h * (decay[i] * previous + *current);
                 memory += covariance[i] * spot_memory[i];
                 step_decay_[i][m] = decay[i];
-                step_span_[i][m] = span[i];
+                step_kernel_[i][m] = kernel[i];
             }
             memory_[m] = memory;
             previous = *current;
@@ -319,7 +319,7 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
             if (n == 0)
                 break;
             for (std::size_t i = 0; i < count; ++i)
-                g[i] = step_decay_[i][n] * g[i] + step_span_[i][n];
+                g[i] = step_decay_[i][n] * g[i] + step_kernel_[i][n];
         }
         smiles_[j] = smile_from_integrals(state, atm, years, c_x_xi, c_xi_xi, c_mu, settings);
         held_[j].slice = match_essvi_slice(smiles_[j], years);

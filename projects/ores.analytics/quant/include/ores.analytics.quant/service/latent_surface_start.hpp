@@ -189,7 +189,7 @@ private:
     std::vector<double> memory_;
     /// Each factor's e^(-k h) and G(h) = (1 - e^(-k h)) / k over the step ending at each node.
     std::array<std::vector<double>, domain::most_variance_factors> step_decay_;
-    std::array<std::vector<double>, domain::most_variance_factors> step_span_;
+    std::array<std::vector<double>, domain::most_variance_factors> step_kernel_;
 
     std::vector<law_smile> smiles_;
     std::vector<essvi_expiry> held_;

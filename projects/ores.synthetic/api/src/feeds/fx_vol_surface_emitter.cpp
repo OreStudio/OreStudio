@@ -267,19 +267,14 @@ std::optional<messaging::latent_law> latent_law_of(const fx_vol_surface_emitter&
         expiry.expansion_curvature = r.expansion_curvature;
         expiry.skewness = r.skewness;
         expiry.excess_kurtosis = r.excess_kurtosis;
-        expiry.matched_theta = r.matched.theta;
-        expiry.matched_rho = r.matched.rho;
-        expiry.matched_psi = r.matched.psi;
-        expiry.held_theta = r.held.theta;
-        expiry.held_rho = r.held.rho;
-        expiry.held_psi = r.held.psi;
+        expiry.matched = {.theta = r.matched.theta, .rho = r.matched.rho, .psi = r.matched.psi};
+        expiry.held = {.theta = r.held.theta, .rho = r.held.rho, .psi = r.held.psi};
         for (const auto& [bound, name] : law_bound_names)
             if (held_by(r.held_by, bound))
                 expiry.held_by.emplace_back(name);
         if (j < quoted.size()) {
-            expiry.quoted_theta = quoted[j].slice.theta;
-            expiry.quoted_rho = quoted[j].slice.rho;
-            expiry.quoted_psi = quoted[j].slice.psi;
+            const auto& slice = quoted[j].slice;
+            expiry.quoted = {.theta = slice.theta, .rho = slice.rho, .psi = slice.psi};
         }
         law.expiries.push_back(std::move(expiry));
     }
@@ -309,7 +304,7 @@ std::vector<latent_value> latent_law_values(const messaging::latent_law& law) {
         values.push_back({.label = label("curvature"), .value = e.curvature});
         values.push_back(
             {.label = label("gap"),
-             .value = std::sqrt(e.quoted_theta / e.years) - std::sqrt(e.held_theta / e.years)});
+             .value = std::sqrt(e.quoted.theta / e.years) - std::sqrt(e.held.theta / e.years)});
     }
     return values;
 }

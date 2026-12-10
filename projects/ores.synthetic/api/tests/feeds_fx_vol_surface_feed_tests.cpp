@@ -257,9 +257,9 @@ TEST_CASE("a surface states how its law read its spot's state", "[fx_vol_surface
         CHECK(e.atm_volatility ==
               Catch::Approx(
                   std::sqrt(ores::analytics::quant::service::forecast_variance(spot, e.years))));
-        CHECK(e.held_theta == target.theta);
-        CHECK(e.held_psi == target.psi);
-        CHECK(e.quoted_theta == emitter->surface().expiries[j].slice.theta);
+        CHECK(e.held.theta == target.theta);
+        CHECK(e.held.psi == target.psi);
+        CHECK(e.quoted.theta == emitter->surface().expiries[j].slice.theta);
         for (const auto& bound : e.held_by)
             CHECK(std::set<std::string>{"gram_charlier",
                                         "curvature_floor",

@@ -647,6 +647,8 @@ export type LatentKind = (typeof LATENT_KINDS)[number];
 const latentGradeSchema = z.enum(['green', 'amber', 'red']);
 export type LatentGrade = z.infer<typeof latentGradeSchema>;
 
+const latentLawSliceSchema = z.object({ theta: z.number(), rho: z.number(), psi: z.number() });
+
 const latentLawSchema = z
     .object({
         underlying: z.string().default(''),
@@ -676,16 +678,10 @@ const latentLawSchema = z
                     expansion_curvature: z.number(),
                     skewness: z.number(),
                     excess_kurtosis: z.number(),
-                    matched_theta: z.number(),
-                    matched_rho: z.number(),
-                    matched_psi: z.number(),
-                    held_theta: z.number(),
-                    held_rho: z.number(),
-                    held_psi: z.number(),
+                    matched: latentLawSliceSchema,
+                    held: latentLawSliceSchema,
                     held_by: z.array(z.string()).default([]),
-                    quoted_theta: z.number(),
-                    quoted_rho: z.number(),
-                    quoted_psi: z.number(),
+                    quoted: latentLawSliceSchema,
                 }),
             )
             .default([]),
@@ -723,10 +719,10 @@ const latentLawSchema = z
             expansionCurvature: e.expansion_curvature,
             skewness: e.skewness,
             excessKurtosis: e.excess_kurtosis,
-            matched: { theta: e.matched_theta, rho: e.matched_rho, psi: e.matched_psi },
-            held: { theta: e.held_theta, rho: e.held_rho, psi: e.held_psi },
+            matched: e.matched,
+            held: e.held,
             heldBy: e.held_by,
-            quoted: { theta: e.quoted_theta, rho: e.quoted_rho, psi: e.quoted_psi },
+            quoted: e.quoted,
         })),
         settings: law.settings.map((s) => ({
             name: s.name,

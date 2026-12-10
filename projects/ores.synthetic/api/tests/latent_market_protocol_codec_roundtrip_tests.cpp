@@ -47,6 +47,10 @@ TEST_CASE("ores::synthetic::messaging::latent_law_factor", "[codec][roundtrip][p
     ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law_factor>();
 }
 
+TEST_CASE("ores::synthetic::messaging::latent_law_slice", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law_slice>();
+}
+
 TEST_CASE("ores::synthetic::messaging::latent_law_expiry", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law_expiry>();
 }

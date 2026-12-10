@@ -84,7 +84,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Surfaces whose law labels reached the record within 10 min of a restart | 6, each with 52 labels (13 expiries × 4) | =compass sql= count of =law %= labels in =ores_synthetic_latent_coords_tbl= by object | a25752a9c7 |
+| EURUSD law at 1M and 1Y, latest sample | ATM 4.460% and 4.452%; skew -0.0362 and -0.0287; curvature 0.454 and 0.274; gap -0.04 and -0.015 vol points | =compass sql= of =law %= values at the latest =ts= | a25752a9c7 |
 
 * Notes
 

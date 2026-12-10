@@ -328,8 +328,6 @@ private:
         std::optional<ores::analytics::quant::domain::market_board::member_id> volatility;
     };
     board_members board_;
-    /// The series whose volatility state the surface follows, once its start bound it.
-    std::string underlying_;
     fx_vol_expiry_market_state expiry_;
     /// The start the surface takes once its spot's volatility state is on the board; none once
     /// it has.

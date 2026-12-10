@@ -259,6 +259,40 @@ reads it, and no tick carries a latent value.
 /** @brief The correlation of the factor's moves with the underlying's. */
 #+end_src
 
+** latent_law_slice
+#+begin_src cpp :name comment
+/**
+ * @brief One eSSVI slice: its ATM total variance, its correlation and its curvature.
+ */
+#+end_src
+
+*** theta
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The ATM total variance. */
+#+end_src
+
+*** rho
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The correlation, which sets the skew. */
+#+end_src
+
+*** psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The curvature, the slice's width in total variance. */
+#+end_src
+
 ** latent_law_expiry
 #+begin_src cpp :name comment
 /**
@@ -346,60 +380,20 @@ reads it, and no tick carries a latent value.
 /** @brief The independent part's excess kurtosis over the expiry's days, as held. */
 #+end_src
 
-*** matched_theta
+*** matched
 :PROPERTIES:
-:cpp_type: double
-:default: 0.0
+:cpp_type: latent_law_slice
 :END:
 #+begin_src cpp :name comment
-/** @brief The ATM total variance of the slice matched to the smile. */
+/** @brief The eSSVI slice matched to the law's ATM variance, skew and curvature, before any bound. */
 #+end_src
-
-*** matched_rho
+*** held
 :PROPERTIES:
-:cpp_type: double
-:default: 0.0
+:cpp_type: latent_law_slice
 :END:
 #+begin_src cpp :name comment
-/** @brief The rho of the slice matched to the smile. */
+/** @brief The slice after the bounds: the target the surface follows. */
 #+end_src
-
-*** matched_psi
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-#+begin_src cpp :name comment
-/** @brief The psi of the slice matched to the smile. */
-#+end_src
-
-*** held_theta
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-#+begin_src cpp :name comment
-/** @brief The ATM total variance of the slice the bounds held: the surface's target. */
-#+end_src
-
-*** held_rho
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-#+begin_src cpp :name comment
-/** @brief The rho of the slice the bounds held. */
-#+end_src
-
-*** held_psi
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-#+begin_src cpp :name comment
-/** @brief The psi of the slice the bounds held. */
-#+end_src
-
 *** held_by
 :PROPERTIES:
 :cpp_type: std::vector<std::string>
@@ -408,31 +402,12 @@ reads it, and no tick carries a latent value.
 /** @brief The bounds that shaped the reading: gram_charlier, curvature_floor, rho_bound, psi_floor, butterfly, calendar. */
 #+end_src
 
-*** quoted_theta
+*** quoted
 :PROPERTIES:
-:cpp_type: double
-:default: 0.0
+:cpp_type: latent_law_slice
 :END:
 #+begin_src cpp :name comment
-/** @brief The ATM total variance of the slice the surface quotes now. */
-#+end_src
-
-*** quoted_rho
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-#+begin_src cpp :name comment
-/** @brief The rho of the slice the surface quotes now. */
-#+end_src
-
-*** quoted_psi
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-#+begin_src cpp :name comment
-/** @brief The psi of the slice the surface quotes now. */
+/** @brief The slice the surface quotes now. */
 #+end_src
 
 ** latent_law_setting

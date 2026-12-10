@@ -81,6 +81,102 @@ export interface LatentCheckChange {
 }
 
 /**
+ * @brief One variance factor of the state a surface's law read.
+ */
+export interface LatentLawFactor {
+    /** @brief The variance the factor contributes now, a year; below zero for a deviation under its mean. */
+    variance: number;
+    /** @brief The variance the factor reverts to, a year. */
+    long_run_variance: number;
+    /** @brief How fast the factor reverts, a year; zero for none. */
+    reversion: number;
+    /** @brief How much the factor's forward variances move, a year. */
+    volatility_of_variance: number;
+    /** @brief The correlation of the factor's moves with the underlying's. */
+    correlation: number;
+}
+
+/**
+ * @brief One eSSVI slice: its ATM total variance, its correlation and its curvature.
+ */
+export interface LatentLawSlice {
+    /** @brief The ATM total variance. */
+    theta: number;
+    /** @brief The correlation, which sets the skew. */
+    rho: number;
+    /** @brief The curvature, the slice's width in total variance. */
+    psi: number;
+}
+
+/**
+ * @brief How a surface's law reads one expiry: the smile, its parts, the slices and the bounds that held them.
+ */
+export interface LatentLawExpiry {
+    /** @brief The expiry, as the surface names it. */
+    expiry_id: string;
+    /** @brief The expiry in years. */
+    years: number;
+    /** @brief The ATM volatility the state forecasts to the expiry. */
+    atm_volatility: number;
+    /** @brief The law's skew of the implied volatility in log-moneyness at the money. */
+    skew: number;
+    /** @brief The law's curvature of the implied volatility in log-moneyness at the money. */
+    curvature: number;
+    /** @brief The forward variance expansion's part of the skew; the rest is the independent part's. */
+    expansion_skew: number;
+    /** @brief The forward variance expansion's part of the curvature; the rest is the independent part's. */
+    expansion_curvature: number;
+    /** @brief The independent part's skewness over the expiry's days, as held. */
+    skewness: number;
+    /** @brief The independent part's excess kurtosis over the expiry's days, as held. */
+    excess_kurtosis: number;
+    /** @brief The eSSVI slice matched to the law's ATM variance, skew and curvature, before any bound. */
+    matched: LatentLawSlice;
+    /** @brief The slice after the bounds: the target the surface follows. */
+    held: LatentLawSlice;
+    /** @brief The bounds that shaped the reading: gram_charlier, curvature_floor, rho_bound, psi_floor, butterfly, calendar. */
+    held_by: string[];
+    /** @brief The slice the surface quotes now. */
+    quoted: LatentLawSlice;
+}
+
+/**
+ * @brief A setting a surface's law reads, with its value, where it is set and whether it acted.
+ */
+export interface LatentLawSetting {
+    /** @brief A stable name a reader labels. */
+    name: string;
+    /** @brief The setting's value. */
+    value: number;
+    /** @brief The source file that fixes the value: every setting is fixed in code today. */
+    set_in: string;
+    /** @brief The bound the setting acts through, or empty for a setting that bounds nothing. */
+    bound: string;
+    /** @brief Whether the bound acted on some expiry at the last reading. */
+    acted: boolean;
+}
+
+/**
+ * @brief The state a surface's law read at its last sample and how the law read each expiry.
+ */
+export interface LatentLaw {
+    /** @brief The source name of the series whose state the law read. */
+    underlying: string;
+    /** @brief The state's variance factors. */
+    factors: LatentLawFactor[];
+    /** @brief The correlation of the factors' moves with one another. */
+    factor_correlation: number;
+    /** @brief The independent part's daily skewness. */
+    skewness: number;
+    /** @brief The independent part's daily excess kurtosis. */
+    excess_kurtosis: number;
+    /** @brief How the law read each expiry, in expiry order. */
+    expiries: LatentLawExpiry[];
+    /** @brief Every setting the law reads. */
+    settings: LatentLawSetting[];
+}
+
+/**
  * @brief One latent object of the generator, with its state, its values now and its checks.
  */
 export interface LatentObject {
@@ -106,6 +202,8 @@ export interface LatentObject {
     checks: LatentCheckState[];
     /** @brief The changes of the checks over the last hour, the oldest first. */
     changes: LatentCheckChange[];
+    /** @brief How a surface's law read its underlying's state at the last sample; none for an object that follows no law. */
+    law: LatentLaw | null;
 }
 
 /**

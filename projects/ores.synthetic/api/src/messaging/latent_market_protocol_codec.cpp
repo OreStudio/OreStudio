@@ -133,6 +133,27 @@ wire_traits<ores::synthetic::messaging::latent_law_factor>::read_msgpack(
     return object::read_msgpack<ores::synthetic::messaging::latent_law_factor>(data);
 }
 
+std::string wire_traits<ores::synthetic::messaging::latent_law_slice>::write_json(
+    const ores::synthetic::messaging::latent_law_slice& v) {
+    return object::write_json(v);
+}
+
+ores::synthetic::messaging::latent_law_slice
+wire_traits<ores::synthetic::messaging::latent_law_slice>::read_json(std::string_view text) {
+    return object::read_json<ores::synthetic::messaging::latent_law_slice>(text);
+}
+
+std::string wire_traits<ores::synthetic::messaging::latent_law_slice>::write_msgpack(
+    const ores::synthetic::messaging::latent_law_slice& v) {
+    return object::write_msgpack(v);
+}
+
+ores::synthetic::messaging::latent_law_slice
+wire_traits<ores::synthetic::messaging::latent_law_slice>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::synthetic::messaging::latent_law_slice>(data);
+}
+
 std::string wire_traits<ores::synthetic::messaging::latent_law_expiry>::write_json(
     const ores::synthetic::messaging::latent_law_expiry& v) {
     return object::write_json(v);

@@ -128,6 +128,20 @@ struct latent_law_factor {
 };
 
 /**
+ * @brief One eSSVI slice: its ATM total variance, its correlation and its curvature.
+ */
+struct latent_law_slice {
+    /** @brief The ATM total variance. */
+    double theta = 0.0;
+    /** @brief The correlation, which sets the skew. */
+    double rho = 0.0;
+    /** @brief The curvature, the slice's width in total variance. */
+    double psi = 0.0;
+
+    friend bool operator==(const latent_law_slice&, const latent_law_slice&) = default;
+};
+
+/**
  * @brief How a surface's law reads one expiry: the smile, its parts, the slices and the bounds that
  * held them.
  */
@@ -152,27 +166,16 @@ struct latent_law_expiry {
     double skewness = 0.0;
     /** @brief The independent part's excess kurtosis over the expiry's days, as held. */
     double excess_kurtosis = 0.0;
-    /** @brief The ATM total variance of the slice matched to the smile. */
-    double matched_theta = 0.0;
-    /** @brief The rho of the slice matched to the smile. */
-    double matched_rho = 0.0;
-    /** @brief The psi of the slice matched to the smile. */
-    double matched_psi = 0.0;
-    /** @brief The ATM total variance of the slice the bounds held: the surface's target. */
-    double held_theta = 0.0;
-    /** @brief The rho of the slice the bounds held. */
-    double held_rho = 0.0;
-    /** @brief The psi of the slice the bounds held. */
-    double held_psi = 0.0;
+    /** @brief The eSSVI slice matched to the law's ATM variance, skew and curvature, before any
+     * bound. */
+    latent_law_slice matched;
+    /** @brief The slice after the bounds: the target the surface follows. */
+    latent_law_slice held;
     /** @brief The bounds that shaped the reading: gram_charlier, curvature_floor, rho_bound,
      * psi_floor, butterfly, calendar. */
     std::vector<std::string> held_by;
-    /** @brief The ATM total variance of the slice the surface quotes now. */
-    double quoted_theta = 0.0;
-    /** @brief The rho of the slice the surface quotes now. */
-    double quoted_rho = 0.0;
-    /** @brief The psi of the slice the surface quotes now. */
-    double quoted_psi = 0.0;
+    /** @brief The slice the surface quotes now. */
+    latent_law_slice quoted;
 
     friend bool operator==(const latent_law_expiry&, const latent_law_expiry&) = default;
 };
@@ -463,6 +466,22 @@ struct get_latent_trace_response {
 }
 
 /**
+ * @brief The members of latent_law_slice, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_law_slice>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"theta", &latent_law_slice::theta},
+        ::ores::utility::codec::field{"rho", &latent_law_slice::rho},
+        ::ores::utility::codec::field{"psi", &latent_law_slice::psi},
+    };
+}
+
+/**
  * @brief The members of latent_law_expiry, named as the wire names them and in the order
  * the type declares them.
  *
@@ -482,16 +501,10 @@ struct get_latent_trace_response {
                                       &latent_law_expiry::expansion_curvature},
         ::ores::utility::codec::field{"skewness", &latent_law_expiry::skewness},
         ::ores::utility::codec::field{"excess_kurtosis", &latent_law_expiry::excess_kurtosis},
-        ::ores::utility::codec::field{"matched_theta", &latent_law_expiry::matched_theta},
-        ::ores::utility::codec::field{"matched_rho", &latent_law_expiry::matched_rho},
-        ::ores::utility::codec::field{"matched_psi", &latent_law_expiry::matched_psi},
-        ::ores::utility::codec::field{"held_theta", &latent_law_expiry::held_theta},
-        ::ores::utility::codec::field{"held_rho", &latent_law_expiry::held_rho},
-        ::ores::utility::codec::field{"held_psi", &latent_law_expiry::held_psi},
+        ::ores::utility::codec::field{"matched", &latent_law_expiry::matched},
+        ::ores::utility::codec::field{"held", &latent_law_expiry::held},
         ::ores::utility::codec::field{"held_by", &latent_law_expiry::held_by},
-        ::ores::utility::codec::field{"quoted_theta", &latent_law_expiry::quoted_theta},
-        ::ores::utility::codec::field{"quoted_rho", &latent_law_expiry::quoted_rho},
-        ::ores::utility::codec::field{"quoted_psi", &latent_law_expiry::quoted_psi},
+        ::ores::utility::codec::field{"quoted", &latent_law_expiry::quoted},
     };
 }
 
@@ -720,6 +733,16 @@ struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_
     static ores::synthetic::messaging::latent_law_factor read_json(std::string_view text);
     static std::string write_msgpack(const ores::synthetic::messaging::latent_law_factor& v);
     static ores::synthetic::messaging::latent_law_factor
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_law_slice> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_law_slice& v);
+    static ores::synthetic::messaging::latent_law_slice read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_law_slice& v);
+    static ores::synthetic::messaging::latent_law_slice
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

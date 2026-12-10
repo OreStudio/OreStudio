@@ -51,6 +51,17 @@ public:
      * mapping a calendar tenor (e.g. "3M") to a tick count is the caller's responsibility.
      */
     virtual double discount_factor(std::size_t ticks_ahead) const = 0;
+
+    /**
+     * @brief The standardised shock of the last step: the rate's move less its expected move,
+     * over the move's standard deviation, so it has mean zero and variance one.
+     *
+     * Zero before the first step and for a step with no randomness. Nothing for a process that
+     * does not state it, which a variance factor correlated with the rate cannot follow.
+     */
+    [[nodiscard]] virtual std::optional<double> last_shock() const {
+        return std::nullopt;
+    }
 };
 
 } // namespace ores::analytics::quant::domain

@@ -69,6 +69,7 @@ double hull_white_process::next() {
 
 double hull_white_process::next_with_normal(double standard_normal) {
     const double z = standard_normal;
+    last_shock_ = sigma_ > 0.0 ? z : 0.0;
     const double theta_i = theta_at(tick_);
     if (kappa_ > small_kappa_threshold) {
         const double decay = std::exp(-kappa_ * dt_);
@@ -83,6 +84,10 @@ double hull_white_process::next_with_normal(double standard_normal) {
     }
     ++tick_;
     return rate_;
+}
+
+std::optional<double> hull_white_process::last_shock() const {
+    return last_shock_;
 }
 
 double hull_white_process::current() const {

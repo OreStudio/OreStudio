@@ -538,7 +538,7 @@ leaves today's behaviour unchanged.
 :key: id
 :END:
 
-One import row stands for a whole IR curve feed: the curve, its process parameters (kappa, theta, sigma, the initial rate and, for a square root, the shift) and its provider. Publishing splits the row across the curve config and the tables it refers to.
+One import row stands for a whole IR curve feed: the curve, its process parameters (kappa, theta, sigma, the initial rate, for a square root the shift, and the three parameters of the rate's unspanned variance factor) and its provider. Publishing splits the row across the curve config and the tables it refers to.
 
 ** id
 :PROPERTIES:
@@ -620,6 +620,30 @@ One import row stands for a whole IR curve feed: the curve, its process paramete
 :END:
 
 How far below zero a square-root process lets the rate go. Publishing writes it only for a process type that defines a shift; zero is the plain process.
+
+** variance_reversion
+:PROPERTIES:
+:type: double precision
+:default: 1.0
+:END:
+
+How fast the short rate's unspanned variance factor returns to the rate's own variance, per year.
+
+** volatility_of_variance
+:PROPERTIES:
+:type: double precision
+:default: 0.6
+:END:
+
+The annualised volatility of the relative change of the unspanned variance factor. Zero holds the variance a surface reads at the rate's own.
+
+** variance_correlation
+:PROPERTIES:
+:type: double precision
+:default: 0.0
+:END:
+
+The correlation of the unspanned variance factor's shock with the rate's.
 
 ** ticks_per_hour
 :PROPERTIES:

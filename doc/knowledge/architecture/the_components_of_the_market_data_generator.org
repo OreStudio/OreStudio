@@ -233,6 +233,7 @@ a log return for a price and of an absolute change for a rate.
 | Two-factor Gaussian | one, constant at $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | none | zero | normal | each factor's, weighted by its variance |
 | Cox-Ingersoll-Ross | one, $\sigma^2 r$ with $r$ shifted, reverting at $\kappa$ to $\sigma^2\theta$ | $\sigma/\sqrt{r}$, and one: the variance moves with the rate | one half | normal | $\kappa$ |
 | Black-Karasinski | one, $\sigma^2 r^2$, reverting at $\kappa$ to $\sigma^2 e^{2\theta}$, first order in $\sigma$ | $2\sigma$, and one | one | normal | $\kappa$, on the log of the rate |
+| Any short rate above, with an unspanned variance | the rate's own $V$, and a deviation $V(m - 1)$ from it reverting at $\kappa_v$ to zero | the rate's own; and $\xi$ over the whole variance, correlated $\rho_v$ with the rate, the two factors correlated by the product of the rate factor's correlation and $\rho_v$ | the rate's | the rate's | the rate's |
 
 A GJR-GARCH variance forecast reverts geometrically at the persistence per day
 (Bollerslev 1986; Glosten, Jagannathan and Runkle 1993; [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH volatility models]]), which is the continuous reversion in
@@ -240,7 +241,20 @@ the table, and a component model holds a short-run and a long-run forecast of th
 (Engle and Lee 1999). Its diffusion limit is a stochastic volatility law (Nelson 1990), which
 is where each component's volatility of variance and its correlation with the spot come from.
 A Cox-Ingersoll-Ross variance is linear in the rate and so reverts with it, and moves with it
-(Cox, Ingersoll and Ross 1985). A process that states no volatility publishes no member, and a
+(Cox, Ingersoll and Ross 1985). A short rate's unspanned variance is the multiplier $m$ of the variance the rate states, whose
+logarithm reverts at $\kappa_v$ to $-\xi^2/(4\kappa_v)$, so that $m$ has a stationary mean of
+one, moves by $\xi$ relative to itself, and is correlated $\rho_v$ with the rate's
+standardised shock; a Cox-Ingersoll-Ross rate's exact step draws no normal, so its shock is its
+move standardised by the transition's mean and variance, which is skewed, and the correlation
+holds to the second moment only. It draws from a stream of its own and does not enter the rate's step, so a
+curve with it publishes the same rates and discount factors as the curve without it: no bond,
+forward or curve point loads on it, which is the property Collin-Dufresne and Goldstein (2002)
+name unspanned stochastic volatility. The models in which that property was found also let the
+factor move the rate's own volatility (Trolle and Schwartz 2009); here the rate keeps its own
+variance, so the variance a surface reads and the variance the rate realises differ by $m$,
+whose mean is one. Its reversion, volatility of variance and correlation are parameters of
+every short-rate type, read together or not at all, and a curve without them states the rate's
+own variance alone. A process that states no volatility publishes no member, and a
 reader finds the name unpublished. It is what a surface reads to follow its underlying.
 The board holds no prices, no history and no lineage, and it holds nothing that is fixed
 for a run, such as a configuration: only the values one feed needs from another to stay
@@ -433,9 +447,10 @@ one.
 
 A swaption pillar's smile is normal SABR (Hagan, Kumar, Lesniewski and Woodward 2002), read
 from the same state: its backbone is the curve's, its correlation and its volatility of
-volatility are the curve's variance factor's, and its level is the ATM above. A short-rate
-process whose variance has no volatility of its own, a Gaussian one, gives the backbone's smile
-alone, which is flat; a square-root or lognormal rate gives the skew its backbone implies.
+volatility are the curve's unspanned variance factor's, and its level is the ATM above. The
+factor gives a Gaussian rate's smile its curvature and its skew while the curve prices as
+before. A curve without the factor gives the backbone's smile alone: flat for a Gaussian rate,
+and the skew its backbone implies for a square-root or lognormal one.
 
 The derived sources are not a part of the pattern. They describe the same underlyings from
 their fixing histories ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]), so each is a provider of
@@ -586,8 +601,9 @@ of spot with the forward variances, which reaches the surface through the levels
 over a constant-variance spot starts at its row's one volatility for every expiry, with its
 row's skew and curvature at every expiry, and keeps them. Nothing crosses to
 the risk-neutral measure with a stated premium, so every derived quote and every surface
-calibrated from them states the physical measure. The law a swaption surface's ATM level starts
-from is implemented; no feed generates the surface yet, so swaption and cap and floor quotes
+calibrated from them states the physical measure. Every short-rate process may carry an
+unspanned variance factor, published on the board with the rest of its state. The law a
+swaption surface's ATM level starts from is implemented; no feed generates the surface yet, so swaption and cap and floor quotes
 come from the derived source alone.
 
 * See also

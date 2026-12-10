@@ -158,6 +158,21 @@ and volatility of variance the forward variance expansion reads. The forward var
 expansion above is stated for the log of a price; its counterpart in the normal convention is
 not stated in the works reviewed here.
 
+A short-rate model that prices the curve states the rate's volatility from the curve's own
+factors, so in such a model every option on the curve is spanned by bonds, and a Gaussian
+short rate gives a flat normal smile. The evidence is that bonds do not span it.
+Collin-Dufresne and Goldstein (2002) find that swap rates explain little of the returns of
+at-the-money straddles, whose exposure is to volatility, and derive the conditions under which
+an affine model's volatility factor is absent from bond prices; they name such a factor
+unspanned stochastic volatility. Li and Zhao (2006) find that the errors of hedging caps with
+bonds are systematic and move with cap implied volatility, and Andersen and Benzoni (2010) find
+that the realised volatility of yields is not explained by the yield curve. Trolle and Schwartz
+(2009) build a multifactor model whose stochastic volatility factors are absent from bond
+prices and correlated with the rate's factors, and fit with it the cap skew and the dynamics of
+implied volatility in a panel of rates, swaptions and caps. A smile read from a rate's law
+therefore needs a variance factor beyond the curve's, with a volatility of its own for the
+curvature and a correlation with the rate for the skew.
+
 ** The change of measure
 
 A quoted smile is a price, and a law fitted to a history is physical. By Girsanov's theorem, a
@@ -226,6 +241,9 @@ covariance are the parameters of SABR.
 
 - Backus, D., Foresi, S., Li, K. and Wu, L. (1997). "Accounting for biases in Black-Scholes."
   Working paper. [[https://econwpa.ub.uni-muenchen.de/econ-wp/fin/papers/0207/0207008.pdf][PDF]].
+- Andersen, T. G. and Benzoni, L. (2010). "Do bonds span volatility risk in the U.S. Treasury
+  market? A specification test for affine term structure models." /Journal of Finance/, 65(2),
+  603-653.
 - Bakshi, G., Kapadia, N. and Madan, D. (2003). "Stock return characteristics, skew laws, and the
   differential pricing of individual equity options." /Review of Financial Studies/, 16(1), 101-143.
 - Bates, D. S. (1996). "Jumps and stochastic volatility: exchange rate processes implicit in
@@ -244,6 +262,9 @@ covariance are the parameters of SABR.
   1311-1341.
 - Christoffersen, P., Jacobs, K., Ornthanalai, C. and Wang, Y. (2008). "Option valuation with
   long-run and short-run volatility components." /Journal of Financial Economics/, 90(3), 272-297.
+- Collin-Dufresne, P. and Goldstein, R. S. (2002). "Do bonds span the fixed income markets?
+  Theory and evidence for unspanned stochastic volatility." /Journal of Finance/, 57(4),
+  1685-1730. [[https://doi.org/10.1111/1540-6261.00475][doi:10.1111/1540-6261.00475]].
 - Corrado, C. J. and Su, T. (1996). "Skewness and kurtosis in S&P 500 index returns implied by
   option prices." /Journal of Financial Research/, 19(2), 175-192.
 - De Leo, L., Vargas, V., Ciliberti, S. and Bouchaud, J.-P. (2012). "We've walked a million miles
@@ -266,5 +287,10 @@ covariance are the parameters of SABR.
   Financial Studies/, 13(3), 585-625.
 - Jarrow, R. and Rudd, A. (1982). "Approximate option valuation for arbitrary stochastic
   processes." /Journal of Financial Economics/, 10(3), 347-369.
+- Li, H. and Zhao, F. (2006). "Unspanned stochastic volatility: evidence from hedging interest
+  rate derivatives." /Journal of Finance/, 61(1), 341-378.
 - Nelson, D. B. (1990). "ARCH models as diffusion approximations." /Journal of Econometrics/,
   45(1-2), 7-38.
+- Trolle, A. B. and Schwartz, E. S. (2009). "A general stochastic volatility model for the
+  pricing of interest rate derivatives." /Review of Financial Studies/, 22(5), 2007-2057.
+  [[https://doi.org/10.1093/rfs/hhn040][doi:10.1093/rfs/hhn040]].

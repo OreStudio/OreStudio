@@ -2679,6 +2679,9 @@ package "dq_staging" #F3E5F5 {
         * sigma : double
         * initial_rate : double
         * shift : double
+        * variance_reversion : double
+        * volatility_of_variance : double
+        * variance_correlation : double
         * ticks_per_hour : integer
         * fixed_leg_payment_frequency_code : text
         * price_source : text

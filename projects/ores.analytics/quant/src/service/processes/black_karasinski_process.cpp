@@ -108,6 +108,7 @@ double black_karasinski_process::next() {
 
 double black_karasinski_process::next_with_normal(double standard_normal) {
     const double z = standard_normal;
+    last_shock_ = sigma_ > 0.0 ? z : 0.0;
     if (kappa_ > small_kappa_threshold) {
         const double decay = std::exp(-kappa_ * dt_);
         const double var = (1.0 - decay * decay) / (2.0 * kappa_);
@@ -120,6 +121,10 @@ double black_karasinski_process::next_with_normal(double standard_normal) {
     }
     ++tick_;
     return std::exp(log_rate_);
+}
+
+std::optional<double> black_karasinski_process::last_shock() const {
+    return last_shock_;
 }
 
 double black_karasinski_process::current() const {

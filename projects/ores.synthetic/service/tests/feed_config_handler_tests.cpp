@@ -285,11 +285,17 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
         for (const auto& d : definition_repo.read_latest(system_ctx))
             if (d.process_type_code == "VASICEK")
                 definitions.push_back(d);
-        REQUIRE(definitions.size() == 4);
+        REQUIRE(definitions.size() == 7);
         std::set<std::string> names;
         for (const auto& d : definitions)
             names.insert(d.parameter_name);
-        REQUIRE(names == std::set<std::string>({"initial_rate", "kappa", "sigma", "theta"}));
+        REQUIRE(names == std::set<std::string>({"initial_rate",
+                                                "kappa",
+                                                "sigma",
+                                                "theta",
+                                                "variance_correlation",
+                                                "variance_reversion",
+                                                "volatility_of_variance"}));
     }
 
     ores::synthetic::service::tests::ensure_system_market_data_provider(h, "bloomberg");
@@ -524,8 +530,13 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
     entry.recorded_at = now;
     repo::ir_curve_template_entry_repository().write(party_ctx, entry);
 
-    const std::map<std::string, double> value_by_name = {
-        {"kappa", 0.05}, {"theta", 0.03}, {"sigma", 0.01}, {"initial_rate", 0.025}};
+    const std::map<std::string, double> value_by_name = {{"kappa", 0.05},
+                                                         {"theta", 0.03},
+                                                         {"sigma", 0.01},
+                                                         {"initial_rate", 0.025},
+                                                         {"variance_reversion", 1.0},
+                                                         {"volatility_of_variance", 0.6},
+                                                         {"variance_correlation", 0.0}};
     for (const auto& d : definitions) {
         dom::ir_curve_generation_config_process_parameter_value v;
         v.tenant_id = h.tenant_id();

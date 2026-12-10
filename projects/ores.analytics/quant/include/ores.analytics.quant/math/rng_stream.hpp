@@ -80,7 +80,7 @@ constexpr std::uint64_t series_key(std::string_view source_name) {
  * One series draws its arrival gaps and its price moves from two streams, so a
  * change to how many draws one of them takes does not shift the other.
  */
-enum class draw_purpose : std::uint32_t { arrival = 1, price = 2, market = 3 };
+enum class draw_purpose : std::uint32_t { arrival = 1, price = 2, market = 3, variance = 4 };
 
 /**
  * @brief Names one stream of a run: whose draws, and for what.
@@ -174,6 +174,11 @@ public:
         ++draws_;
         return static_cast<std::uint64_t>(block_[lane]) |
                static_cast<std::uint64_t>(block_[lane + 1]) << 32;
+    }
+
+    /// The stream's key, so a process can name a stream of its own beside it.
+    [[nodiscard]] constexpr const stream_key& key() const {
+        return key_;
     }
 
     /// How many values the stream has handed out, so a trace can say where it is.

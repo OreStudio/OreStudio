@@ -214,12 +214,21 @@ make_adapters(const std::vector<ores::marketdata::domain::feed>& sources,
              ctx = db_ctx,
              faults,
              surfaces = &generators.surfaces(),
+             swaption_surfaces = &generators.swaption_surfaces(),
              name = source.name,
              provider = source.publisher_code,
              node_halted,
              fixings] {
-                return system_generator_offers(
-                    registry, ctx, build, name, provider, faults, surfaces, node_halted, fixings);
+                return system_generator_offers(registry,
+                                               ctx,
+                                               build,
+                                               name,
+                                               provider,
+                                               faults,
+                                               surfaces,
+                                               node_halted,
+                                               fixings,
+                                               swaption_surfaces);
             },
             &generators.running_names());
         one.runner->set_journal(build.journal, source.name);
@@ -306,8 +315,12 @@ public:
         out.reserve(adapters_.size());
         for (const auto& one : adapters_) {
             const auto holds =
-                one.runner->running_count_of(ores::synthetic::feed::fx_vol_surface_feed_kind);
-            const auto effect = generators_.surfaces().effect_of_releasing(one.name);
+                one.runner->running_count_of(ores::synthetic::feed::fx_vol_surface_feed_kind) +
+                one.runner->running_count_of(ores::synthetic::feed::swaption_vol_surface_feed_kind);
+            auto effect = generators_.surfaces().effect_of_releasing(one.name);
+            const auto swaptions = generators_.swaption_surfaces().effect_of_releasing(one.name);
+            effect.held += swaptions.held;
+            effect.only_here += swaptions.only_here;
             out.push_back({.source_name = one.name,
                            .provider_code = one.provider_code,
                            .stopped = one.stopped,
@@ -1144,26 +1157,29 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 ores::analytics::quant::math::series_key(row.candidate.source_name);
 
         for (const auto& row : feed_rows) {
-            if (!row.candidate.block)
-                continue;
-            const auto& block = *row.candidate.block;
-            const auto anchor = feed_series.find(block.anchor);
-            if (block.anchor.empty() || block.anchor == row.candidate.source_name ||
-                anchor == feed_series.end()) {
-                ORES_LOG_SEV(lg(), warn)
-                    << "Synthetic surface '" << row.candidate.source_name
-                    << "' is struck against no feed of the run, so it is not in the run's market";
-                continue;
-            }
-            try {
-                run_market_of_the_run.add_block(anchor->second,
-                                                row.candidate.source_name,
-                                                block.segments,
-                                                block.correlation.underlying_skew,
-                                                block.correlation.neighbour);
-            } catch (const std::exception& e) {
-                ORES_LOG_SEV(lg(), warn) << "Synthetic surface '" << row.candidate.source_name
-                                         << "' has no block: " << e.what();
+            const auto& source = row.candidate.source_name;
+            for (const auto& block : row.candidate.blocks) {
+                const auto anchor = feed_series.find(block.anchor);
+                if (block.anchor.empty() || block.anchor == source || anchor == feed_series.end()) {
+                    ORES_LOG_SEV(lg(), warn)
+                        << "Synthetic surface '" << source
+                        << "' is struck against no feed of the run, so it is not in the run's "
+                           "market";
+                    break;
+                }
+                // A feed of several blocks reads all their drivers, so each names the feed.
+                const auto& name = block.name.empty() ? source : block.name;
+                try {
+                    run_market_of_the_run.add_block(anchor->second,
+                                                    name,
+                                                    block.segments,
+                                                    block.correlation.underlying_skew,
+                                                    block.correlation.neighbour,
+                                                    source);
+                } catch (const std::exception& e) {
+                    ORES_LOG_SEV(lg(), warn) << "Synthetic surface '" << source << "' has no block "
+                                             << name << ": " << e.what();
+                }
             }
         }
         // A second is the finest gap this run can produce until the arrival laws are read

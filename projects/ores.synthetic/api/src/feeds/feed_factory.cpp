@@ -127,11 +127,36 @@ build_fx_vol_surface(const feed_build_context& ctx, const feed_build_input& inpu
     return feed;
 }
 
+std::shared_ptr<ores::marketdata::domain::i_feed>
+build_swaption_vol_surface(const feed_build_context& ctx, const feed_build_input& input) {
+    const auto& in = std::get<swaption_vol_surface_feed_build_input>(input);
+    auto feed = std::make_shared<swaption_vol_surface_feed>(ctx.nats,
+                                                            in.config.source_name,
+                                                            std::string("synthetic.v1.ops.tick.") +
+                                                                in.config.source_name,
+                                                            in,
+                                                            ctx.market.loop().run_seed(),
+                                                            ctx.market,
+                                                            in.config.sensitivity,
+                                                            to_arrival_spec(in.config));
+    feed->set_journal(ctx.journal);
+    feed->set_watch(ctx.watch);
+    return feed;
+}
+
 } // namespace
 
 
 ores::analytics::quant::domain::arrival_spec
 to_arrival_spec(const ores::synthetic::domain::fx_vol_surface_feed& config) {
+    return {.mode = config.arrival_mode,
+            .ticks_per_hour = static_cast<double>(config.ticks_per_hour),
+            .branching_ratio = config.branching_ratio,
+            .decay = config.decay};
+}
+
+ores::analytics::quant::domain::arrival_spec
+to_arrival_spec(const ores::synthetic::domain::swaption_vol_surface_feed& config) {
     return {.mode = config.arrival_mode,
             .ticks_per_hour = static_cast<double>(config.ticks_per_hour),
             .branching_ratio = config.branching_ratio,
@@ -159,6 +184,7 @@ feed_factory make_default_feed_factory() {
     factory.register_kind(std::string(fx_spot_feed_kind), build_fx_spot);
     factory.register_kind(std::string(ir_curve_feed_kind), build_ir_curve);
     factory.register_kind(std::string(fx_vol_surface_feed_kind), build_fx_vol_surface);
+    factory.register_kind(std::string(swaption_vol_surface_feed_kind), build_swaption_vol_surface);
     return factory;
 }
 

@@ -22,6 +22,7 @@
 
 #include "ores.marketdata.api/domain/i_feed.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
+#include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -52,6 +53,20 @@ struct hold_effect final {
     /// How many of them no other adapter holds, so they would stop.
     std::size_t only_here = 0;
 };
+
+/// The kind a held surface runs as, which is its feed's.
+template <typename Surface>
+constexpr std::string_view surface_kind();
+
+template <>
+constexpr std::string_view surface_kind<feed::fx_vol_surface_feed>() {
+    return feed::fx_vol_surface_feed_kind;
+}
+
+template <>
+constexpr std::string_view surface_kind<feed::swaption_vol_surface_feed>() {
+    return feed::swaption_vol_surface_feed_kind;
+}
 
 template <typename Surface>
 class basic_shared_surfaces final {
@@ -139,6 +154,7 @@ private:
 };
 
 using shared_surfaces = basic_shared_surfaces<feed::fx_vol_surface_feed>;
+using shared_swaption_surfaces = basic_shared_surfaces<feed::swaption_vol_surface_feed>;
 
 /**
  * @brief An adapter's hold on a shared surface, as the generator it runs.
@@ -188,7 +204,7 @@ public:
         return empty_name_;
     }
     std::string_view kind() const override {
-        return feed::fx_vol_surface_feed_kind;
+        return surface_kind<Surface>();
     }
     void start() override {
         const std::lock_guard lock(mu_);
@@ -217,12 +233,13 @@ private:
     std::function<typename surfaces_type::surface_ptr()> make_;
     mutable std::mutex mu_;
     typename surfaces_type::surface_ptr surface_;
-    std::string role_ = "fx_vol_surface";
+    std::string role_ = std::string(surface_kind<Surface>());
     std::string empty_name_;
     std::vector<std::string> empty_;
 };
 
 using shared_surface_hold = basic_shared_surface_hold<feed::fx_vol_surface_feed>;
+using shared_swaption_surface_hold = basic_shared_surface_hold<feed::swaption_vol_surface_feed>;
 
 }
 

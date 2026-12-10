@@ -69,6 +69,11 @@ public:
         return surfaces_;
     }
 
+    /** The latent swaption surfaces the adapters share. */
+    [[nodiscard]] shared_swaption_surfaces& swaption_surfaces() {
+        return swaption_surfaces_;
+    }
+
     /**
      * @brief The source names of the feeds the service runs now.
      *
@@ -78,6 +83,8 @@ public:
     [[nodiscard]] std::vector<std::string> running_source_names() const {
         auto out = names_.names();
         for (const auto& surface : surfaces_.held())
+            out.push_back(surface->source_name());
+        for (const auto& surface : swaption_surfaces_.held())
             out.push_back(surface->source_name());
         return out;
     }
@@ -92,6 +99,10 @@ public:
     [[nodiscard]] std::vector<running_feed_start> running_feeds() const {
         auto out = manual_.running_feeds();
         for (const auto& surface : surfaces_.held())
+            out.push_back({.source_name = surface->source_name(),
+                           .start = surface->start_source(),
+                           .watch_subjects = surface->vendor_watch_subjects()});
+        for (const auto& surface : swaption_surfaces_.held())
             out.push_back({.source_name = surface->source_name(),
                            .start = surface->start_source(),
                            .watch_subjects = surface->vendor_watch_subjects()});
@@ -225,6 +236,7 @@ private:
     std::vector<generator_runner*> attached_;
     feed_node_halt halt_;
     shared_surfaces surfaces_;
+    shared_swaption_surfaces swaption_surfaces_;
     std::shared_ptr<latent_monitor> latent_ = std::make_shared<latent_monitor>();
     running_set names_;
     // The runner the operator drives. No generator is offered to it, because a manual run is

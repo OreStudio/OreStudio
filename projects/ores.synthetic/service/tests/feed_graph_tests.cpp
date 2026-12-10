@@ -40,7 +40,8 @@ using ores::synthetic::service::graph_source;
 
 const feed_kind spot_kind{.kind = std::string(ores::synthetic::feed::fx_spot_feed_kind)};
 const feed_kind curve_kind{.kind = std::string(ores::synthetic::feed::ir_curve_feed_kind)};
-const feed_kind surface_kind{.kind = std::string(ores::synthetic::feed::fx_vol_surface_feed_kind)};
+const feed_kind surface_kind{.kind = std::string(ores::synthetic::feed::fx_vol_surface_feed_kind),
+                             .held_by_adapters = true};
 
 const std::string spot = "synthetic.bloomberg.fx.fx_spot.audusd";
 const std::string aud = "synthetic.bloomberg.ir.yield_curve.aonia.aud";
@@ -106,6 +107,36 @@ TEST_CASE("the graph names every node and the input each reads", "[feed_graph]")
     CHECK(has(ice_view, latent, "surface"));
     CHECK(has(ice_view, "ice-a", "source"));
     CHECK(has(spot, "bloomberg-a", "source"));
+}
+
+TEST_CASE("a swaption surface is latent, reads its curve and names an unnamed view by the scheme",
+          "[feed_graph]") {
+    const feed_kind swaption_kind{
+        .kind = std::string(ores::synthetic::feed::swaption_vol_surface_feed_kind),
+        .held_by_adapters = true};
+    const std::string swaptions = "synthetic.latent.ir.swaption_vol_surface.usd";
+    feed_start_target t;
+    t.row.kind = &swaption_kind;
+    t.row.candidate.source_name = swaptions;
+    t.row.candidate.inputs.base_curve = usd;
+    t.row.candidate.swaption_points = {{"USD", "1Y", "10Y", "ATM"}};
+    t.row.candidate.views = {{"c-ice", {.provider_code = "ice", .view_id = "v-ice"}}};
+    t.container_provider_code = "latent";
+    t.container_is_system = true;
+
+    auto g = build_feed_graph({upstream(curve_kind, usd), t},
+                              {{.name = "ice-a", .provider_code = "ice"}});
+    const std::string view = "synthetic.ice.ir.swaption.usd";
+    CHECK(node(g, swaptions).kind == "latent");
+    CHECK(node(g, view).kind == "view");
+    CHECK(std::ranges::any_of(g.edges, [&](const auto& e) {
+        return e.node == swaptions && e.input == usd && e.role == "base_curve";
+    }));
+
+    // The surface follows its curve, so a stopped curve starves the surface and its view.
+    derive_states(g, {usd});
+    CHECK(node(g, swaptions).state == "starved");
+    CHECK(node(g, view).state == "starved");
 }
 
 TEST_CASE("every node runs when nothing is stopped", "[feed_graph]") {

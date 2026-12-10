@@ -77,15 +77,21 @@ public:
     void set_tail_tilt(double tilt) override;
     double max_step() const override;
     double current() const override;
-    /// One variance factor, annualised over the trading year: the day's variance, its long-run
-    /// level, its reversion, and the volatility of variance and correlation with the shock of
-    /// its diffusion limit. The independent part is the inner law's day, whose excess kurtosis
-    /// is held to the most a Gram-Charlier smile takes, four.
+    /// The variance's factors, annualised over the trading year, with the volatility of
+    /// variance and correlation with the shock of their diffusion limit: one, the day's
+    /// variance, for a GJR-GARCH; two for a component GARCH, the long-run level first and the
+    /// short-run deviation from it second, with the correlation of their changes. The
+    /// independent part is the inner law's day, whose excess kurtosis is held to the most a
+    /// Gram-Charlier smile takes, four.
     std::optional<domain::volatility_state> physical_volatility() const override;
 
     /// The variance of the market day in progress.
     double daily_variance() const noexcept {
-        return variance_;
+        return state_.variance;
+    }
+    /// The long-run level the variance reverts to on the market day in progress.
+    double daily_level() const noexcept {
+        return state_.level;
     }
     const math::gjr_garch_model& model() const noexcept {
         return model_;
@@ -97,7 +103,7 @@ private:
     std::unique_ptr<domain::i_stochastic_process> inner_;
     math::gjr_garch_model model_;
     daily_variance_frame frame_;
-    double variance_;
+    math::garch_variance state_;
     double ticks_into_day_ = 0.0;
     double day_open_ = 0.0;
 };

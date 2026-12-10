@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/fit-a-two-component-asymmetric-garch-to-a-pairs-fixings
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ A pair's spot law has a skew and a slow variance factor, estimated from data the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

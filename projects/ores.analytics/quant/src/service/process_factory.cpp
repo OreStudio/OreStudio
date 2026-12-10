@@ -77,7 +77,8 @@ process_factory::make_gjr_garch_process(const std::string& process_type,
                                         math::rng_stream stream,
                                         const math::gjr_garch_shape& shape,
                                         double ticks_per_day,
-                                        double initial_variance_ratio) {
+                                        double initial_variance_ratio,
+                                        std::optional<math::long_run_component> long_run) {
     if (process_type != "geometric" && process_type != "arithmetic")
         throw std::invalid_argument("process_factory::make_gjr_garch_process: the engine '" +
                                     process_type +
@@ -108,7 +109,8 @@ process_factory::make_gjr_garch_process(const std::string& process_type,
     const auto model =
         math::gjr_garch_model::make(shape,
                                     frame.inner_daily_variance,
-                                    math::daily_negative_second_moment(per_tick, ticks_per_day));
+                                    math::daily_negative_second_moment(per_tick, ticks_per_day),
+                                    long_run);
     if (!model)
         throw std::invalid_argument("process_factory::make_gjr_garch_process: " + model.error());
 

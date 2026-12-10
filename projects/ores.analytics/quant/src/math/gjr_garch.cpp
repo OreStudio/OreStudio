@@ -37,7 +37,10 @@ constexpr double inadmissible_shape_cost = 1e10;
 }
 
 std::expected<gjr_garch_model, std::string>
-gjr_garch_model::make(const gjr_garch_shape& shape, double long_run_variance, double p_minus) {
+gjr_garch_model::make(const gjr_garch_shape& shape,
+                      double long_run_variance,
+                      double p_minus,
+                      std::optional<long_run_component> long_run) {
     const auto finite = [](double v) {
         return std::isfinite(v);
     };
@@ -57,33 +60,68 @@ gjr_garch_model::make(const gjr_garch_shape& shape, double long_run_variance, do
     const double persistence = shape.alpha + shape.beta + shape.gamma * p_minus;
     if (!(persistence < 1.0))
         return std::unexpected("the persistence alpha + beta + gamma * p_minus must be below one");
-    return gjr_garch_model(shape, long_run_variance, p_minus);
+    if (long_run) {
+        if (!finite(long_run->persistence) || !finite(long_run->reaction))
+            return std::unexpected("the long-run component's parameters must be finite");
+        if (long_run->reaction < 0.0)
+            return std::unexpected("the long-run component's reaction must not be negative");
+        if (!(long_run->persistence > persistence && long_run->persistence < 1.0))
+            return std::unexpected("the long-run component's persistence must lie above the "
+                                   "short-run persistence and below one");
+    }
+    return gjr_garch_model(shape, long_run_variance, p_minus, long_run);
 }
 
-bool gjr_garch_model::admissible(const gjr_garch_shape& shape, double p_minus) noexcept {
-    return std::isfinite(shape.alpha) && std::isfinite(shape.gamma) && std::isfinite(shape.beta) &&
-           shape.alpha >= 0.0 && shape.beta >= 0.0 && shape.alpha + shape.gamma >= 0.0 &&
-           p_minus >= 0.0 && p_minus <= 1.0 &&
-           shape.alpha + shape.beta + shape.gamma * p_minus < 1.0;
+bool gjr_garch_model::admissible(const gjr_garch_shape& shape,
+                                 double p_minus,
+                                 std::optional<long_run_component> long_run) noexcept {
+    const double persistence = shape.alpha + shape.beta + shape.gamma * p_minus;
+    const bool short_run = std::isfinite(shape.alpha) && std::isfinite(shape.gamma) &&
+                           std::isfinite(shape.beta) && shape.alpha >= 0.0 && shape.beta >= 0.0 &&
+                           shape.alpha + shape.gamma >= 0.0 && p_minus >= 0.0 && p_minus <= 1.0 &&
+                           persistence < 1.0;
+    if (!short_run || !long_run)
+        return short_run;
+    return std::isfinite(long_run->reaction) && long_run->reaction >= 0.0 &&
+           long_run->persistence > persistence && long_run->persistence < 1.0;
 }
 
 gjr_garch_model::gjr_garch_model(const gjr_garch_shape& shape,
                                  double long_run_variance,
-                                 double p_minus)
+                                 double p_minus,
+                                 std::optional<long_run_component> long_run)
     : shape_(shape)
+    , long_run_(long_run)
     , long_run_variance_(long_run_variance)
     , p_minus_(p_minus)
     , omega_(long_run_variance * (1.0 - (shape.alpha + shape.beta + shape.gamma * p_minus))) {}
+
+garch_variance gjr_garch_model::next(const garch_variance& state, double shock) const noexcept {
+    const double reaction = shock < 0.0 ? shape_.alpha + shape_.gamma : shape_.alpha;
+    const double squared = shock * shock;
+    if (!long_run_)
+        return {.variance = omega_ + reaction * squared + shape_.beta * state.variance,
+                .level = long_run_variance_};
+    const double floor = 1e-4 * long_run_variance_;
+    const double k = shape_.alpha + shape_.gamma * p_minus_;
+    const double level =
+        std::max(floor,
+                 long_run_variance_ + long_run_->persistence * (state.level - long_run_variance_) +
+                     long_run_->reaction * (squared - state.variance));
+    const double deviation = (k + shape_.beta) * (state.variance - state.level) +
+                             reaction * squared - k * state.variance;
+    return {.variance = std::max(floor, level + deviation), .level = level};
+}
 
 std::vector<double>
 filter(const gjr_garch_model& model, std::span<const double> shocks, double initial_variance) {
     std::vector<double> out;
     out.reserve(shocks.size() + 1);
-    double variance = initial_variance;
-    out.push_back(variance);
+    garch_variance state{.variance = initial_variance, .level = model.long_run_variance()};
+    out.push_back(state.variance);
     for (const double shock : shocks) {
-        variance = model.next_variance(variance, shock);
-        out.push_back(variance);
+        state = model.next(state, shock);
+        out.push_back(state.variance);
     }
     return out;
 }
@@ -92,13 +130,13 @@ double
 mean_cost(const gjr_garch_model& model, std::span<const double> shocks, double initial_variance) {
     if (shocks.empty())
         return 0.0;
-    double variance = initial_variance;
+    garch_variance state{.variance = initial_variance, .level = model.long_run_variance()};
     double total = 0.0;
     for (const double shock : shocks) {
-        if (!(variance > 0.0))
+        if (!(state.variance > 0.0))
             return std::numeric_limits<double>::infinity();
-        total += std::log(variance) + shock * shock / variance;
-        variance = model.next_variance(variance, shock);
+        total += std::log(state.variance) + shock * shock / state.variance;
+        state = model.next(state, shock);
     }
     return total / (2.0 * static_cast<double>(shocks.size()));
 }
@@ -161,6 +199,28 @@ gjr_garch_variance_motion variance_motion(const gjr_garch_model& model,
     const double covariance = alpha * skew + gamma * negative_third;
     return {.volatility_of_variance = volatility,
             .correlation = std::clamp(covariance / volatility, -1.0, 1.0)};
+}
+
+component_garch_motion component_motion(const gjr_garch_model& model,
+                                        const return_shape& shock_shape) noexcept {
+    component_garch_motion out{.short_run = variance_motion(model, shock_shape)};
+    if (!model.long_run() || !(model.long_run()->reaction > 0.0))
+        return out;
+    const auto& [alpha, gamma, beta] = model.shape();
+    const double skew = shock_shape.skewness;
+    const double square_spread = std::sqrt(2.0 + shock_shape.excess_kurtosis);
+    out.long_run = {.volatility_of_variance = model.long_run()->reaction * square_spread,
+                    .correlation = std::clamp(skew / square_spread, -1.0, 1.0)};
+    if (!(out.short_run.volatility_of_variance > 0.0))
+        return out;
+    const double root = std::sqrt(2.0 / std::numbers::pi);
+    const double fourth = 3.0 + shock_shape.excess_kurtosis;
+    const double negative_fourth = 1.5 - 2.0 * skew * root + shock_shape.excess_kurtosis / 2.0;
+    const double k = alpha + gamma * model.p_minus();
+    const double covariance = alpha * fourth + gamma * negative_fourth - k;
+    out.correlation =
+        std::clamp(covariance / (out.short_run.volatility_of_variance * square_spread), -1.0, 1.0);
+    return out;
 }
 
 double negative_second_moment(const mixture& m) {
@@ -275,6 +335,93 @@ std::expected<gjr_garch_fit, std::string> fit_gjr_garch(std::span<const double> 
                                                         double p_minus) {
     const auto starts = default_fit_starts();
     return fit_gjr_garch(returns, p_minus, starts);
+}
+
+std::vector<component_fit_start> default_component_fit_starts() {
+    return {{.shape = {.alpha = 0.03, .gamma = 0.03, .beta = 0.80},
+             .long_run = {.persistence = 0.99, .reaction = 0.02}},
+            {.shape = {.alpha = 0.04, .gamma = 0.0, .beta = 0.85},
+             .long_run = {.persistence = 0.995, .reaction = 0.01}},
+            {.shape = {.alpha = 0.02, .gamma = 0.06, .beta = 0.75},
+             .long_run = {.persistence = 0.98, .reaction = 0.03}},
+            {.shape = {.alpha = 0.05, .gamma = 0.02, .beta = 0.70},
+             .long_run = {.persistence = 0.997, .reaction = 0.015}}};
+}
+
+std::expected<gjr_garch_fit, std::string> fit_component_garch(
+    std::span<const double> returns, double p_minus, std::span<const component_fit_start> starts) {
+    if (returns.size() < 3)
+        return std::unexpected("a component GARCH fit needs at least three returns");
+    if (starts.empty())
+        return std::unexpected("a component GARCH fit needs at least one start");
+
+    double mean = 0.0;
+    for (const double r : returns)
+        mean += r;
+    mean /= static_cast<double>(returns.size());
+    std::vector<double> shocks;
+    shocks.reserve(returns.size());
+    double variance = 0.0;
+    for (const double r : returns) {
+        shocks.push_back(r - mean);
+        variance += (r - mean) * (r - mean);
+    }
+    variance /= static_cast<double>(returns.size());
+    if (!std::isfinite(variance) || !(variance > 1e-24 + 1e-24 * mean * mean))
+        return std::unexpected("the returns have no variance to fit");
+
+    const auto model_at = [&](const std::array<double, 5>& x) -> std::optional<gjr_garch_model> {
+        const gjr_garch_shape shape{.alpha = x[0], .gamma = x[1], .beta = x[2]};
+        const long_run_component long_run{.persistence = x[3], .reaction = x[4]};
+        if (!gjr_garch_model::admissible(shape, p_minus, long_run))
+            return std::nullopt;
+        const auto model = gjr_garch_model::make(shape, variance, p_minus, long_run);
+        return model ? std::optional(*model) : std::nullopt;
+    };
+    const auto cost_of = [&](const std::array<double, 5>& x) {
+        const auto model = model_at(x);
+        if (!model)
+            return inadmissible_shape_cost;
+        const double c = mean_cost(*model, shocks, variance);
+        return std::isfinite(c) ? c : inadmissible_shape_cost;
+    };
+
+    std::optional<gjr_garch_fit> best;
+    int converged = 0;
+    std::vector<double> reached;
+    reached.reserve(starts.size());
+    for (const auto& start : starts) {
+        const auto result = nelder_mead<5>(cost_of,
+                                           {start.shape.alpha,
+                                            start.shape.gamma,
+                                            start.shape.beta,
+                                            start.long_run.persistence,
+                                            start.long_run.reaction},
+                                           {0.02, 0.02, 0.02, 0.002, 0.005});
+        if (result.converged)
+            ++converged;
+        if (result.value >= inadmissible_shape_cost)
+            continue;
+        const auto model = model_at(result.x);
+        if (!model)
+            continue;
+        reached.push_back(result.value);
+        if (!best || result.value < best->cost)
+            best = gjr_garch_fit{.model = *model, .cost = result.value, .starts_converged = 0};
+    }
+    if (!best)
+        return std::unexpected("no start of the component GARCH fit reached an admissible point");
+    best->starts_converged = converged;
+    best->starts_tried = static_cast<int>(starts.size());
+    best->starts_agreed = std::ranges::all_of(
+        reached, [&](double c) { return c - best->cost <= fit_starts_agreement; });
+    return *best;
+}
+
+std::expected<gjr_garch_fit, std::string> fit_component_garch(std::span<const double> returns,
+                                                              double p_minus) {
+    const auto starts = default_component_fit_starts();
+    return fit_component_garch(returns, p_minus, starts);
 }
 
 }

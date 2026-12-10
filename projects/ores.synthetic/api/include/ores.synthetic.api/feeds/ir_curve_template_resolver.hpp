@@ -79,7 +79,8 @@ struct ir_curve_resolved_entry final {
     double year_fraction = 0.0; // accrual from start to end (Deposit/FRA)
     std::vector<ir_curve_schedule_step> fixed_leg_schedule; // Swap and basis swap
     /// The currency's basis against USD, as a rate, for an XCCY_BASIS entry: its curve
-    /// sits this far below the process's.
+    /// sits this far below the process's. resolve() leaves it zero and the feed sets it from
+    /// its config, so a reader that prices without a config, as the preview does, quotes zero.
     double xccy_basis = 0.0;
     std::chrono::year_month_day start_date; // the entry's start, as the calendar has it
     std::chrono::year_month_day end_date;   // the entry's end

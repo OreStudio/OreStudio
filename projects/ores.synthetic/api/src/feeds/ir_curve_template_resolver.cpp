@@ -201,7 +201,8 @@ resolve(const std::vector<ores::synthetic::domain::ir_curve_template_entry>& ent
 
     // A basis swap pays on the ends of the basis pillars before it and its own, which is the
     // schedule the bootstrap reads off the blueprint's grid, so the quote and the curve built
-    // from it agree.
+    // from it agree. The entries are in sequence order, which the bootstrap requires to be
+    // maturity order, so an end that does not follow the last is no payment date.
     std::vector<std::chrono::year_month_day> basis_grid;
     for (auto& re : out) {
         if (re.curve_role != "XCCY_BASIS")

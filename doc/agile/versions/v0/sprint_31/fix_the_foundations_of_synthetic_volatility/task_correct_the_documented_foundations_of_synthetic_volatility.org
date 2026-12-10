@@ -95,7 +95,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Frozen pool and OD-3 still read as the main flow at three places | approach page | Accepted | Each now says the frozen pool serves only the design built on a history of ATM volatilities. |
+| 2 | Rule 2 has no fallback for an underlying that publishes no volatility state | components page | Accepted | Such a surface reverts toward the long-run level of its underlying's law. |
+| 3 | The cap/floor consistency rule is named but not stated | approach page | Accepted | Recorded as open decision OD-9 with three options, and the cap row points to it. |
+| 4 | Verify that a surface resolves its markets from the board on every tick | components page | Verified, no change | fx_vol_surface_feed.cpp:428 reads the board inputs and :431 builds the markets on each tick, before the emitter steps. |
+| 5 | Check that the λ label renders in the diagram | diagram | Verified, no change | The committed PNG shows premium λ in the crossing box. |
+| 6 | A gap between the law and the derived quotes might be a premium, not a misfit | components page | Accepted | The page states the two are compared in the physical measure, before the crossing. |
 
 * Result
 

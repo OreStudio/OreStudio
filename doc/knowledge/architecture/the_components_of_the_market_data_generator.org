@@ -294,6 +294,8 @@ Three rules hold for every class.
 - *A surface follows its underlying.* Its levels revert toward the volatility the
   underlying's current state forecasts, which it reads from the board. A surface that only
   shared its underlying's shocks could quote a stressed volatility over a calm underlying.
+  An underlying whose process holds no volatility state publishes none, and its surface
+  reverts toward the long-run level of the underlying's law, which does not move.
 - *The measure is crossed once, where the surface reads the law.* The physical law is
   carried to the risk-neutral measure by the volatility risk premium λ of
   [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]], at the start and in the reversion
@@ -302,8 +304,9 @@ Three rules hold for every class.
 The derived sources are not a part of the pattern. They describe the same underlyings from
 their fixing histories ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]), so each is a provider of
 its own and a check on the fit of the physical law: the law and the derived quotes are
-estimated from the same fixings, and a wide gap between them shows a poor fit. Neither is
-ever a surface's start.
+estimated from the same fixings, and a wide gap between them shows a poor fit. The two are
+compared in the physical measure, before the crossing, so that a volatility risk premium
+is never read as a misfit. Neither is ever a surface's start.
 
 ** Placement of a new asset class
 

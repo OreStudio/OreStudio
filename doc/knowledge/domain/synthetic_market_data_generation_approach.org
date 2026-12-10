@@ -76,7 +76,10 @@ arbitrage-free pillar prices; calendar-spread and butterfly no-arbitrage are
 enforced by construction at no additional cost.  The frozen pool operates in
 Q-measure, takes calibrated risk-neutral pillar smiles as input, and is
 downstream of any P-measure generation step.  SABR/SVI pillars require a
-conversion pre-step to mixture form before the frozen pool applies.  See
+conversion pre-step to mixture form before the frozen pool applies.  It serves
+only the swaption and cap/floor design built on a history of ATM volatilities;
+the latent surfaces the generator emits interpolate inside their own
+parameterisation.  See
 [[id:EC220F01-1844-4EED-A61D-BCF9F01EE00C][frozen-pool paper summary]] for the full paper treatment.
 
 *GJR-GARCH daily variance — P-measure.* The GMM draws each daily change
@@ -265,7 +268,7 @@ Its open questions are recorded under [[#open-design-decisions][open design deci
 
 | Vol surface | ORE quote types | Pillar generation | Expiry interpolation | Strike/smile generation | Notes |
 |-------------+-----------------+-------------------+----------------------+-------------------------+-------|
-| Cap/floor cube | =CAPFLOOR/RATE_NVOL=, =CAPFLOOR/RATE_LNVOL=, =CAPFLOOR/SHIFT= | A latent surface by the same pattern, on the same curve's physical law | As for the swaption surface | A bounded smile per expiry: the normal skew smile, SABR later | Shift must be computed from IR curve before vol generation (constraint 5); levels consistent with the currency's swaption surface by a stated rule |
+| Cap/floor cube | =CAPFLOOR/RATE_NVOL=, =CAPFLOOR/RATE_LNVOL=, =CAPFLOOR/SHIFT= | A latent surface by the same pattern, on the same curve's physical law | As for the swaption surface | A bounded smile per expiry: the normal skew smile, SABR later | Shift must be computed from IR curve before vol generation (constraint 5); levels consistent with the currency's swaption surface by the rule OD-9 settles |
 
 The =CAPFLOOR/SHIFT= for each currency must be derived from the IR curve
 generated in step 1: bootstrap the zero curve, identify the minimum forward
@@ -1194,7 +1197,7 @@ EUR/USD cross-currency basis swap (zero basis), EUR ATM swaption, USD ATM
 swaption.
 
 *Generation stack steps active:* Steps 1 (IR), 3 (FX spot), 4 (FX forward
-derivation), 11 (ATM swaption vol, no smile, no frozen pool).
+derivation), 11 (ATM swaption vol, by the latent surface pattern, no smile).
 
 *Exit criteria:* A test run through ORE's =Swaption= and =FxForward= pricers
 produces non-NaN, economically plausible NPVs for all generated dates.
@@ -1226,7 +1229,8 @@ inflation swap rates with seasonality, inflation YY rates derived from ZC.
 inflation cap/floors.
 
 *Generation stack steps active:* Phase 2 steps plus steps 9 (inflation), 11
-(full cube with smile).  Frozen pool integration requires OD-3 resolved first.
+(full cube with smile).  The frozen pool applies only to the design built on a
+history of ATM volatilities, and requires OD-3 resolved first.
 
 *Exit criteria:* ORE =InflationSwap= and =CapFloor= pricers price without NaN.
 Real rate remains above −1% across all generated dates.  Capfloor shift
@@ -1296,6 +1300,7 @@ begins.
 | OD-3 | *SABR/SVI to normal mixture density conversion recipe* | Fit Gaussian mixture to ∂²C_SABR/∂K² via EM; number of components (working assumption: 3–5); fitting objective (KL divergence vs MSE on call prices); strike grid extent | Required before frozen pool applies to swaption/capfloor surfaces; gates Phase 3 |
 | OD-6 | *Dimensionality reduction for swaption cube* | Number of PCA components to retain (working assumption: 10–15 for >99% variance explained); positivity enforcement on normal vols after back-projection from PCA space | Required before full swaption cube GMM can be implemented; gates Phase 3 smile generation |
 | OD-8 | *Skew term structure of option vol surfaces* | (a) SSVI with one ρ for all expiries; (b) extended SSVI with a ρ per expiry (Hendriks and Martini, 2019) | Whether the generated risk reversals can follow a term structure other than 1/√T; (b) adds a process per expiry and a calendar condition on the ρ curve |
+| OD-9 | *Rule tying a currency's cap/floor levels to its swaption surface* | (a) each surface anchored to the curve's law independently; (b) caplet volatilities stripped from the swaption surface's short-expiry pillars; (c) one shared ATM state with a stated mapping | Whether caps and swaptions of one currency can disagree beyond the contributors' noise; (b) and (c) tie the two surfaces' dynamics together |
 
 * References
 

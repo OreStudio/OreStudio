@@ -429,8 +429,8 @@ bound of Hendriks and Martini (2019). That the two together suffice is measured,
 second; the evidence is =essvi_calendar_conditions.py= beside the task that measured it. The
 pair is no weaker than the necessary and sufficient conditions of Hendriks and Martini, and may
 refuse slices those conditions admit. The
-generator holds every slice in expiry order on every step, each against the one before it, so a
-stressed surface gives up curvature, and with it skew, rather than admit arbitrage; where the
+generator holds every slice of a surface on one underlying in expiry order on every step, each
+against the one before it, so a stressed surface gives up curvature, and with it skew, rather than admit arbitrage; where the
 butterfly bounds then bind, the slice moves toward the one before it, which meets both.
 
 The start sits below the derived quotes of the same pairs. Over the first fourteen surfaces of
@@ -450,9 +450,9 @@ $\sqrt{\bar v(T)}\,\sqrt{(1 - e^{-2aT})/(2aT)}\,(1 - e^{-a\tau})/(a\tau)$, where
 the state's variance forecast to the expiry and the two factors are the Gaussian projection
 the derived interest rate source projects through
 ([[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]), so the
-latent surface and the derived quotes read one model. Each swap tenor is one slice along the
-expiries, on normal total variance, and a Gaussian short rate has no skew, so the smile starts
-flat. For a square-root or lognormal short rate the Gaussian factor is an approximation, worst
+latent surface and the derived quotes read one model. Each swap tenor is one eSSVI surface along
+the expiries, on normal total variance over the strike's distance from the forward. For a
+square-root or lognormal short rate the Gaussian factor is an approximation, worst
 at a long tenor with little reversion; a lognormal rate's reversion acts on the log of the rate,
 not the rate. Two Gaussian factors state one reversion, each factor's weighted by the variance it
 contributes, so a curve whose factors revert at very different speeds is projected as if it had
@@ -464,6 +464,26 @@ volatility are the curve's unspanned variance factor's, and its level is the ATM
 factor gives a Gaussian rate's smile its curvature and its skew while the curve prices as
 before. A curve without the factor gives the backbone's smile alone: flat for a Gaussian rate,
 and the skew its backbone implies for a square-root or lognormal one.
+
+The law reads that smile from the three integrals of the forward variance expansion it reads
+for a price. Expanding a Bachelier price in them, by the heat equation in place of Black's,
+gives the same curvature and only the first order of the skew, since the second order of a
+price's skew comes from the drift of its log; in the limit of a variance that does not revert
+the result is the normal SABR smile with $\beta = 0$, its skew $\rho\nu/2$ and its curvature
+$(2 - 3\rho^2)\nu^2/(12\alpha)$. The swap rate moves as the short rate times the pillar's
+projection factor, so the skew does not depend on the factor and the curvature goes as its
+inverse. A backbone $\beta$ adds $\beta\sigma/(2F)$ to the skew and $\sigma\beta(\beta-2)/(12F^2)$ to
+the curvature, with $\sigma$ the ATM normal volatility and $F$ the forward swap rate; these are
+the expansion of Hagan's formula around the money, whose cross terms with the volatility's own
+cancel at second order.
+
+A swaption tenor's expiries are options on different forward swaps, so no static arbitrage links
+two of them, and a short rate whose variance falls can quote a five-year pillar below the
+one-year one. Its surface states a ladder of own underlyings: the generator moves each expiry's
+variance to it rather than the forward variance between two expiries, and each slice is held by
+its butterfly bounds alone. The bounds are Gatheral and Jacquier's, stated for Black total
+variance over log-moneyness; on normal total variance over the strike's distance they keep a
+slice's wings in check but are not the Bachelier density condition, which no check reads yet.
 
 The derived sources are not a part of the pattern. They describe the same underlyings from
 their fixing histories ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]), so each is a provider of
@@ -631,8 +651,8 @@ row's skew and curvature at every expiry, and keeps them. Nothing crosses to
 the risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. Every short-rate process may carry an
 unspanned variance factor, published on the board with the rest of its state. The law a
-swaption surface's ATM level starts from is implemented; no feed generates the surface yet, so swaption and cap and floor quotes
-come from the derived source alone.
+swaption surface reads, its ATM level and its smile, is implemented; no feed generates the
+surface yet, so swaption and cap and floor quotes come from the derived source alone.
 
 * See also
 

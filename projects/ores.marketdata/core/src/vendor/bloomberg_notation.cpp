@@ -166,7 +166,9 @@ bloomberg_notation::read(const messaging::vendor_id& id) const {
 
     // A point of a swaption volatility surface, in a synthetic form of Bloomberg's style: the
     // currency, SN, the expiry, the term, a word for a strike off the money, and the yellow key,
-    // as USDSN1Y10Y Curncy or USDSN1Y10YM1 Curncy.
+    // as USDSN1Y10Y Curncy or USDSN1Y10YM1 Curncy. It is read before the volatility and the pair
+    // readers below, which it cannot shadow: its fourth and fifth letters are SN, and theirs are a
+    // second currency.
     {
         swaption_quote swaption;
         std::string word;

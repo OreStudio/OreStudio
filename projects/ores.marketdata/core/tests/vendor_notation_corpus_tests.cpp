@@ -545,7 +545,7 @@ TEST_CASE("a_swaption_id_names_its_currency_expiry_term_and_level_and_roundtrips
             {.id_scheme = scheme, .external_id = "USD.SWVOL.ATM.1Y.10Y=", .field = "ASK"}));
     }
 
-    // A swaption ticker is no spot, pillar or FX volatility ticker, nor they a swaption one.
+    // A spot or an FX volatility ticker still reads as before, beside the swaption form.
     const auto spot = bloomberg.read(
         {.id_scheme = "bbg_ticker", .external_id = "EURUSD Curncy", .field = "PX_LAST"});
     REQUIRE(spot);
@@ -554,6 +554,17 @@ TEST_CASE("a_swaption_id_names_its_currency_expiry_term_and_level_and_roundtrips
         {.id_scheme = "bbg_ticker", .external_id = "EURUSDV1Y Curncy", .field = "PX_LAST"});
     REQUIRE(option);
     CHECK(std::holds_alternative<vendor::fx_option_quote>(*option));
+
+    // A swaption ticker reads as a swaption only: ATM carries no word, so an explicit one is
+    // refused, and its point is no FX volatility.
+    const auto swaption = bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "USDSN1Y10Y Curncy", .field = "PX_LAST"});
+    REQUIRE(swaption);
+    CHECK(std::holds_alternative<vendor::swaption_quote>(*swaption));
+    CHECK_FALSE(bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "USDSN1Y10YATM Curncy", .field = "PX_LAST"}));
+    CHECK_FALSE(bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "USDSN1Y10Y Curncy", .field = "PX_BID"}));
 
     for (const auto& refused : {vendor::swaption_quote{"USD", "1Y", "10Y", "+3"},
                                 vendor::swaption_quote{"USD", "0Y", "10Y", "ATM"},

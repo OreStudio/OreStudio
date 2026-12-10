@@ -95,6 +95,16 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
 
+- PR #5628, round 1, Claude review: no blocking issues.
+  - The test's comment overstated what it checked. Fixed: reworded, and a swaption ticker is
+    checked to read as a swaption, with a wrong field refused.
+  - An explicit ATM word at Bloomberg. Fixed: =USDSN1Y10YATM Curncy= is tested refused.
+  - A mixed-unit pair of tenors. Not changed: =JPYSN18M5YP1 Curncy= round-trips already.
+  - Why Bloomberg reads the swaption form first. Fixed: a comment says it cannot shadow the
+    readers after it.
+  - The level words are listed twice. Not changed: the round-trip covers all five levels through
+    both grammars, so a word missing from either fails it.
+
 * Result
 
 Bloomberg, ICE and Tradeweb read and write every swaption point a latent surface quotes, in the

@@ -64,6 +64,8 @@ TENANT_002 ores_marketdata_delivery_counts_tbl
 # tenant_id is carried for data flow to target tables, not for uniqueness.
 # =============================================================================
 TENANT_002 ores_dq_*_artefact_tbl
+RLS_003 ores_dq_swaption_vol_surface_feeds_artefact_tbl
+RLS_003 ores_dq_swaption_vol_views_artefact_tbl
 
 # =============================================================================
 # Audit/publication tables - tenant_id not in PK by design

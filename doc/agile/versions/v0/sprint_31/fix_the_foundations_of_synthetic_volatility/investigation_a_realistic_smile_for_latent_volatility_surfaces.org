@@ -110,6 +110,16 @@ A correlation on the system's variance adds a skew that fades within months, and
 reach the slow factor's curvature at one year, the system's factor would need a volatility of
 variance near 8.5, $1.12\sqrt{0.4728/0.0083}$ from the curvatures in the evidence.
 
+Three readings of the evidence qualify the table. The evidence prints a small positive risk
+reversal where the correlation is zero, +0.06 at one year and +0.12 at five for the slow factor;
+it is not a skew, but the drift of the forward in the 25-delta strikes, which places the put
+and call strikes asymmetrically about the money, and the table omits it. The curvature in the
+evidence is large at a short expiry, 0.44 at one week for the system factor, and is small in
+volatility points only once read at the 25-delta width, so the butterflies, not the curvatures,
+carry the conclusion. The figures are the expansion's leading order, at volatilities of variance
+of 1.12 and 1.5 where the expansion is least accurate, so they show the order of each effect and
+not its exact size.
+
 * Conclusions
 
 Seven limits stand between the generator and a realistic smile. The first three stop every
@@ -121,8 +131,8 @@ approach in the review, not only the present one.
    variance and the volatility of variance; the state carries neither.
 2. *The system law has no covariance.* With $\gamma = 0$ and symmetric mixtures the skew is zero
    whichever family reads the law.
-3. *One fast variance factor.* A variance reverting at 12.9 a year bounds the curvature at every
-   expiry to a hundredth of a volatility point; a smile at one year and beyond needs a slow factor,
+3. *One fast variance factor.* A variance reverting at 12.9 a year bounds the 25-delta butterfly at
+   every expiry to a hundredth of a volatility point; a smile at one year and beyond needs a slow factor,
    as in Christoffersen, Jacobs, Ornthanalai and Wang (2008) and Bergomi (2005).
 4. *One $\rho$ and one $\eta$ for every expiry.* SSVI cannot hold a skew and curvature per expiry.
 5. *The shape does not follow the state.* $\rho$ and $\eta$ revert to the start's values, while

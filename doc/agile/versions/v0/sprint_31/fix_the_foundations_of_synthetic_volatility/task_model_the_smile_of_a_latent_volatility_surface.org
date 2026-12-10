@@ -104,6 +104,11 @@ via its "Verifies task" field.
 | R3 | A line in the components page runs past the wrap | the_components_of_the_market_data_generator.org | Accepted | The bullet is rewrapped, and now states the target eSSVI state. |
 | R4 | The evidence output records no invocation | evidence/smile_of_the_garch_law_2026_12_10.txt | Accepted | A header line states the command; a rerun reproduces the output exactly. |
 | R5 | Confirm the PNGs match their sources | *.puml | No change | Each of the four PNGs is byte-identical to a fresh render of its source. |
+| R6 | A positive RR at zero correlation reads as a skew | investigation | Accepted | A sentence attributes it to the forward drift in the 25-delta strikes. |
+| R7 | "A hundredth of a volatility point" contradicts the curvature column | investigation | Accepted | The conclusion says 25-delta butterfly, and the text says the butterflies carry it. |
+| R8 | Leading-order caveat belongs beside the table | investigation | Accepted | The paragraph after the table states the figures are leading order at a large volatility of variance. |
+| R9 | Many lines pass 100 columns | approach and components pages | Declined | No wrap width is enforced; the long lines are tables and org links, and the format check passes. |
+| R10 | Diagrams not viewed | *.puml | No change | Already confirmed byte-identical to fresh renders in R5. |
 
 * Result
 

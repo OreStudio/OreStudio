@@ -131,6 +131,11 @@ via its "Verifies task" field.
 | 3 | Live check: a failed step showed raw store text | curve_member_series.cpp | Accept | The start refuses a taken series address in plain words, and the step uses the same words for the race. |
 | 4 | Live check: a retry inside the stream's duplicate window was dropped | workflow_engine.cpp | Accept | Fixed out of band in PR #5605, task D19F1167. |
 | 5 | Live check: the run calls in the web client carried tenant-provisioning names | client.ts | Accept | Renamed =workflowProgress= and =retryWorkflow=, callers migrated. |
+| 6 | PR review: the name rule saw only the anchor's currency | curve_family_member_service.cpp | Accept | The rule reads every blueprint of the party; live, a USD member named EUR-EURIBOR-6M is refused. |
+| 7 | PR review: the check passes a placeholder pillar to derive | curve_family_member_service.cpp | No change | The member reads the source's pillars in the batch, so a source with none fails the check with the batch's no-pillars reason; only derive's own guard is skipped. |
+| 8 | PR review: the writer trusts the parties of the rows it reads | curve_family_member_writer.cpp | Accept | derive refuses a source and an anchor of different parties; tested. |
+| 9 | PR review: the pillar read stops at 1000 | curve_family_member_writer.cpp | Accept | The read pages until a short page. |
+| 10 | PR review: the check shows the source's name | CurveFamiliesPage.tsx | No change | The dialog shows only the outcome tag and reason, not the name. |
 
 * Result
 

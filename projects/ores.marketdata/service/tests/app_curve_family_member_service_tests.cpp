@@ -50,6 +50,7 @@ member_check_config(const std::string& id, std::string name, std::string role, s
     c.currency_code = "USD";
     c.curve_family_role = std::move(role);
     c.funding_basis_code = std::move(basis);
+    c.party_id = boost::uuids::string_generator{}("00000000-0000-4000-8000-0000000000c1");
     return c;
 }
 

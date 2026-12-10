@@ -156,4 +156,10 @@ TEST_CASE("a_member_is_refused_an_anchor_that_is_not_a_funding_curve_of_its_curr
     CHECK_THROWS_AS(
         curve_family_member_writer::derive(member_request(), member_anchor(), member_source(), {}),
         std::invalid_argument);
+
+    auto other_party = member_source();
+    other_party.party_id = member_uuid("000000000098");
+    CHECK_THROWS_AS(curve_family_member_writer::derive(
+                        member_request(), member_anchor(), other_party, member_source_pillars()),
+                    std::invalid_argument);
 }

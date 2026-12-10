@@ -47,6 +47,7 @@ const ir_curve_bootstrap_config* config_named(const std::vector<ir_curve_bootstr
 
 struct member_inputs {
     std::vector<ir_curve_bootstrap_config> configs;
+    std::vector<ir_curve_bootstrap_config> party_configs;
     curve_family_member_add_request request;
 };
 
@@ -68,9 +69,9 @@ std::variant<member_inputs, std::string> read_member_inputs(const ores::database
     if (!anchor)
         return std::string("The party holds no blueprint " + anchor_config_id + " to anchor on.");
     const auto currency = anchor->currency_code;
-    std::erase_if(configs, [&](const auto& c) { return c.currency_code != currency; });
-
     member_inputs out;
+    out.party_configs = configs;
+    std::erase_if(configs, [&](const auto& c) { return c.currency_code != currency; });
     out.configs = std::move(configs);
     out.request.party_id = boost::uuids::to_string(party);
     out.request.currency_code = currency;
@@ -201,7 +202,7 @@ curve_family_member_service::prepare_add(const ores::database::context& ctx,
     if (const auto* why = std::get_if<std::string>(&inputs))
         return *why;
     const auto& read = std::get<member_inputs>(inputs);
-    if (auto why = name_refusal(read.configs, request.name); !why.empty())
+    if (auto why = name_refusal(read.party_configs, request.name); !why.empty())
         return why;
     auto named = read.request;
     named.name = request.name;

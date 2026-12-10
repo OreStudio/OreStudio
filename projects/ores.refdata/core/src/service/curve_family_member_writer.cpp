@@ -26,6 +26,8 @@
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <cstdint>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 
@@ -59,6 +61,9 @@ curve_family_member curve_family_member_writer::derive(
     if (source.curve_family_role != "PROJECTION")
         throw std::invalid_argument("The source " + source.name +
                                     " is an anchor; a member is copied from a projection.");
+    if (source.party_id != anchor.party_id)
+        throw std::invalid_argument("The source " + source.name + " and the anchor " + anchor.name +
+                                    " belong to different parties.");
     if (source.currency_code != anchor.currency_code)
         throw std::invalid_argument("The source " + source.name + " is in " + source.currency_code +
                                     " and the anchor " + anchor.name + " in " +
@@ -108,7 +113,15 @@ void curve_family_member_writer::write(const ores::database::context& ctx,
     repository::ir_curve_bootstrap_pillar_repository pillar_repo;
     messaging::ir_curve_bootstrap_pillars_filter filter;
     filter.bootstrap_config_id = source.id;
-    const auto source_pillars = pillar_repo.read_latest(ctx, 0, 1000, {}, filter);
+    std::vector<domain::ir_curve_bootstrap_pillar> source_pillars;
+    constexpr std::uint32_t page = 500;
+    for (std::uint32_t offset = 0;; offset += page) {
+        auto rows = pillar_repo.read_latest(ctx, offset, page, {}, filter);
+        const auto count = rows.size();
+        std::ranges::move(rows, std::back_inserter(source_pillars));
+        if (count < page)
+            break;
+    }
     const auto member = derive(request, anchor, source, source_pillars);
 
     ores::database::repository::unit_of_work uow(ctx);

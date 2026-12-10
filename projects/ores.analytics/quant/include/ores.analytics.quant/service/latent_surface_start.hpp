@@ -63,7 +63,6 @@ struct essvi_slice final {
     double psi = 0.0;
 };
 
-
 /**
  * @brief The mean annual variance a state forecasts over the next @p years: the sum of its
  * factors' forecasts.
@@ -146,9 +145,10 @@ smile_from_law(const domain::volatility_state& state,
  * finite, whose long-run variance, reversion or volatility of variance is negative or not
  * finite, whose variance is below zero without reverting, or whose correlation lies outside
  * [-1, 1], a factor correlation outside [-1, 1], a total variance that is not positive, a
- * backbone outside [0, 1], no expiry, expiries that do not rise strictly in years, and an expiry
- * the state forecasts no positive variance to, which factors reverting at different speeds can
- * give; and what smile_from_law refuses.
+ * backbone other than one, since the smile law reads the log of a price, no expiry, expiries that
+ * do not rise strictly in years, an expiry the state forecasts no positive variance to, which
+ * factors reverting at different speeds can give, and a forward variance that is not positive
+ * before an expiry.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<ssvi_parameters, std::string>
 start_from_law(const domain::volatility_state& state,

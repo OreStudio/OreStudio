@@ -110,7 +110,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| R1 | A backbone other than one now refuses the start; fall back, or test it | latent_surface_start.cpp | Partly accepted | Only the GJR-GARCH spot states a volatility to an FX surface, with a backbone of one; the rate processes reach the swaption start, which does not read this law. A normal-convention state under an FX surface is a wiring error, so it stays refused rather than started flat; a test covers the refusal and the header states it. |
+| R2 | The averaged rho and eta are not consistent when eta is clamped; test it | latent_surface_start_tests.cpp | Accepted | A test starts from a law beyond the generator's bounds and checks eta, rho, both butterfly conditions and that the held slope never exceeds the slices' mean. |
+| R3 | Double blank line in the header | latent_surface_start.hpp | Accepted | Removed. |
+| R4 | The grid of 512 steps is fixed | latent_surface_start.cpp | No change | The closed-form test at kT 0.25 and at k 12.9 over a week holds within 1e-4; its cost and its visibility belong to the batching and health tasks. |
+| R5 | Format the refusal's time with more digits | latent_surface_start.cpp | Accepted | Six digits. |
+| R6 | Warn above a large volatility of variance | latent_surface_start.cpp | Declined here | The volatility of variance and the expansion's measured accuracy are among what [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]] makes visible; a log line alone would be the trace that task replaces. |
 
 * Result
 

@@ -580,3 +580,39 @@ TEST_CASE("an eSSVI slice gives up curvature rather than admit butterfly arbitra
     CHECK(flat.rho == 0.0);
     CHECK(flat.psi == Catch::Approx(0.01 * std::sqrt(0.01)));
 }
+
+TEST_CASE("a surface does not start from a law the smile cannot read", "[latent_surface_start]") {
+    auto rate = stressed;
+    rate.backbone = 0.0;
+    const auto refused = start_from_law(rate, ladder);
+    REQUIRE_FALSE(refused);
+    CHECK(refused.error().contains("backbone must be one"));
+}
+
+TEST_CASE("a law whose smile exceeds the generator's bounds starts held inside them",
+          "[latent_surface_start]") {
+    // A slow factor with a large volatility of variance and a strong correlation: every slice's
+    // eta is above the generator's ceiling, so the start holds eta there and rho inside its bound,
+    // keeping the skew's sign.
+    auto wild = flat_factor(0.04, 0.3, 4.0, -0.9);
+    const auto start = start_from_law(wild, ladder);
+    REQUIRE(start.has_value());
+    CHECK(start->eta <= 1.4);
+    CHECK(start->rho < 0.0);
+    CHECK(start->rho >= -0.99);
+    const double wing = 1.0 + std::abs(start->rho);
+    CHECK(start->eta * start->eta * wing <= 4.0);
+    for (const auto& e : start->expiries)
+        CHECK(start->eta * std::sqrt(e.atm_total_variance) * wing < 4.0);
+
+    // Held, the mean slope rho eta is smaller than the slices' mean, never larger.
+    double slope = 0.0;
+    for (const auto& e : ladder) {
+        const auto smile = smile_from_law(wild, e.years);
+        REQUIRE(smile.has_value());
+        const auto slice = match_essvi_slice(*smile, e.years);
+        slope += slice.rho * slice.psi / std::sqrt(slice.theta);
+    }
+    slope /= static_cast<double>(ladder.size());
+    CHECK(std::abs(start->rho * start->eta) <= std::abs(slope) + 1e-12);
+}

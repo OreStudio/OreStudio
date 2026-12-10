@@ -152,7 +152,7 @@ smile_from_law(const domain::volatility_state& state,
         const double xi = forward_variance(state, t);
         if (!(xi > 0.0 && std::isfinite(xi)))
             return std::unexpected(std::format(
-                "The volatility state forecasts no positive forward variance {:.4f} years ahead.",
+                "The volatility state forecasts no positive forward variance {:.6f} years ahead.",
                 t));
         const double xi_15 = xi * std::sqrt(xi);
         std::array<double, domain::most_variance_factors> g{};

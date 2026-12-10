@@ -66,7 +66,11 @@ forecast_variance(const domain::volatility_state& state, double years) noexcept;
  * eta^2 = k / 3 + 2 (s / 3)^2 match the two at an expiry. SSVI holds one rho and one eta for
  * every expiry while the shape fades with the expiry, so the surface takes the mean of each
  * expiry's s / 3 and k / 3. Eta is held in [0.01, 1.4] and rho in [-0.99, 0.99], inside the
- * bounds the generator keeps them in.
+ * bounds the generator keeps them in. With gamma one half the butterfly condition
+ * theta phi^2 (1 + |rho|) <= 4 of Gatheral and Jacquier (2014) reads eta^2 (1 + |rho|) <= 4,
+ * which those bounds keep at 3.9 at most. Their other condition, theta phi (1 + |rho|) < 4, reads
+ * eta sqrt(theta) (1 + |rho|) < 4 and binds at a long, volatile expiry, so eta is also held below
+ * 4 / (1.99 sqrt(theta)) at the longest expiry.
  *
  * Refuses a state whose variances are not positive and finite or whose reversion is negative,
  * no expiry, and expiries that do not rise strictly in years.

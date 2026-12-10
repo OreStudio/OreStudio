@@ -99,6 +99,9 @@ robust_limits(std::span<const double> sorted, double deviations);
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::array<double, 4> winsorised_power_sums(
     std::span<const double> sorted, const std::array<double, 4>& sums, const clip_limits& limits);
 
+/// The most excess kurtosis a Gram-Charlier expansion takes and stays a density.
+inline constexpr double gram_charlier_most_excess_kurtosis = 4.0;
+
 /// The skewness and excess kurtosis of a return.
 struct return_shape final {
     double skewness;

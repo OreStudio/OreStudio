@@ -335,7 +335,7 @@ void fx_vol_surface_feed::start() {
         [this](const tick_context& context) { return tick(context); });
 }
 
-std::optional<std::string> fx_vol_surface_feed::start_from_underlying() {
+std::expected<void, std::string> fx_vol_surface_feed::start_from_underlying() {
     using ores::analytics::quant::domain::market_member_kind;
     const auto spot = pending_start_->input.spot_source_name;
     const auto& values = market_.values();
@@ -345,11 +345,12 @@ std::optional<std::string> fx_vol_surface_feed::start_from_underlying() {
             << "Synthetic surface '" << source_name_ << "' keeps its row's start: its spot '"
             << spot << "' states no volatility";
         pending_start_.reset();
-        return std::nullopt;
+        return {};
     }
     const auto state = values.view(*member);
     if (!state.published)
-        return std::format("the volatility state of '{}' is not published yet", spot);
+        return std::unexpected(
+            std::format("the volatility state of '{}' is not published yet", spot));
 
     auto restarted = make_fx_vol_surface_emitter(
         pending_start_->input, pending_start_->run_seed, state.volatility);
@@ -358,7 +359,7 @@ std::optional<std::string> fx_vol_surface_feed::start_from_underlying() {
         ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
             << "Synthetic surface '" << source_name_
             << "' keeps its row's start: " << restarted.error();
-        return std::nullopt;
+        return {};
     }
     emitter_ = std::move(*restarted);
     const auto& law = emitter_.surface();
@@ -369,7 +370,7 @@ std::optional<std::string> fx_vol_surface_feed::start_from_underlying() {
     ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
         << "SYNTHETIC SURFACE START: '" << source_name_ << "' from the law of '" << spot
         << "': rho=" << law.rho << " eta=" << law.eta << " atm" << atm;
-    return std::nullopt;
+    return {};
 }
 
 std::string fx_vol_surface_feed::refuse(std::string reason,
@@ -488,8 +489,8 @@ std::string fx_vol_surface_feed::tick(const tick_context& context) {
         !built)
         return refuse(built.error(), context.observed_at);
     if (pending_start_)
-        if (auto waiting = start_from_underlying())
-            return refuse(std::move(*waiting), context.observed_at);
+        if (auto started = start_from_underlying(); !started)
+            return refuse(std::move(started.error()), context.observed_at);
     if (!status_.refusal.empty()) {
         ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
             << "Synthetic surface '" << source_name_ << "' publishes again";

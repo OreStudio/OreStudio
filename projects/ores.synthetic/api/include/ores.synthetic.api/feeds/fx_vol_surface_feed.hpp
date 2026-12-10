@@ -306,9 +306,9 @@ private:
      *
      * Answers why the surface waits, while the state is a member nobody has published yet. A
      * spot that states no volatility has no member, and a law that gives no start is logged;
-     * both keep the row's start.
+     * both keep the row's start and go on.
      */
-    std::optional<std::string> start_from_underlying();
+    std::expected<void, std::string> start_from_underlying();
 
     /// States the surface, its shape and its views to the watch, when a sample is due.
     void state_sample(std::chrono::system_clock::time_point at);

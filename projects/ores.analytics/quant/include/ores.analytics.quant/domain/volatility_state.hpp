@@ -40,7 +40,8 @@ struct volatility_state final {
     double long_run_variance = 0.0;
     /// The speed it reverts at, a year's rate; zero when the variance does not move.
     double reversion = 0.0;
-    /// The skewness of a day's return; zero for a normal one.
+    /// The skewness of a day's return; zero for a normal one. A process that leaves the shape
+    /// unset states a normal return, and a surface started from it has a flat smile.
     double skewness = 0.0;
     /// The excess kurtosis of a day's return; zero for a normal one.
     double excess_kurtosis = 0.0;

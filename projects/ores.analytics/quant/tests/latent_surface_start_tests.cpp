@@ -139,6 +139,26 @@ TEST_CASE("the generator starts at the law's surface", "[latent_surface_start]")
     CHECK(generator->surface().rho == Catch::Approx(start->rho));
 }
 
+TEST_CASE("the most skewed and fattest-tailed law starts without butterfly arbitrage",
+          "[latent_surface_start]") {
+    const domain::volatility_state wild{.variance = 1.0,
+                                        .long_run_variance = 1.0,
+                                        .reversion = 0.0,
+                                        .skewness = -3.0,
+                                        .excess_kurtosis = 40.0};
+    const std::vector<latent_surface_expiry> short_ladder{{.expiry_id = "1D", .years = 1.0 / 252.0},
+                                                          {.expiry_id = "1W", .years = 5.0 / 252.0},
+                                                          {.expiry_id = "30Y", .years = 30.0}};
+    const auto start = start_from_law(wild, short_ladder);
+    REQUIRE(start.has_value());
+    const double wing = 1.0 + std::abs(start->rho);
+    CHECK(start->eta * start->eta * wing <= 4.0);
+    for (const auto& e : start->expiries) {
+        const double phi = start->eta / std::sqrt(e.atm_total_variance);
+        CHECK(e.atm_total_variance * phi * wing < 4.0);
+    }
+}
+
 TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent_surface_start]") {
     auto empty = stressed;
     empty.variance = 0.0;

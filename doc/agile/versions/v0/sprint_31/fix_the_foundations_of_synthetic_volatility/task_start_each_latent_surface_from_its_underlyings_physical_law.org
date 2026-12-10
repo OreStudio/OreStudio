@@ -101,6 +101,13 @@ via its "Verifies task" field.
 | L3 | A new test file shifted the unity batches and exposed a missing catch_approx include | service_fx_expiry_dates_tests.cpp | Accepted | Included where it is used |
 | L4 | A constant-variance spot states no volatility, so its surface keeps the row's start | fx_spot_feed.cpp | No change | Every system spot runs GJR-GARCH; recorded as a limit on the architecture page |
 | L5 | The surface feed was over its field ceiling and the pending start added one | fx_vol_surface_feed.hpp | Accepted | The unread ticks_per_second_ is deleted; the expiry markets, the pace and the publication status are each one type; the row is 18 |
+| R1 | The start clamps eta and rho apart, which may break the SSVI butterfly bound | latent_surface_start.cpp | Accepted, in part | The bound named, eta^2 (1+abs rho) <= 4, holds at 3.9 by the clamps. The other, eta sqrt(theta) (1+abs rho) < 4, failed at a long volatile expiry; eta is now held below it at the longest expiry, tested at 100% vol over 30 years |
+| R2 | The kurtosis cap of 4 is a local constant beside the Gram-Charlier bound | gjr_garch_variance_process.cpp, return_moments | Accepted | One constant, gram_charlier_most_excess_kurtosis, used by both |
+| R3 | An unset shape gives a flat start silently | volatility_state.hpp | Accepted | The struct says an unset shape states a normal return |
+| R4 | start_from_underlying reads inverted with nullopt as success | fx_vol_surface_feed | Accepted | Returns expected<void, reason> |
+| R5 | Bind the spot name by reference | fx_vol_surface_feed.cpp | No change | The pending start is reset before the name is last read; the copy fixed a dangling reference |
+| R6 | The pending input copy outlives a spot that never publishes | fx_vol_surface_feed.hpp | No change | One row per surface, freed at the first start |
+| R7 | Track the one-sided gap to the derived quotes | architecture page | No change | Measured and recorded with its likely cause, a long-run variance set by the mixture rather than by the fixings; the story measures the gap rather than closing it |
 
 * Result
 

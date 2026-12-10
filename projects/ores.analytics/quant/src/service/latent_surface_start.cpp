@@ -30,6 +30,7 @@ namespace {
 constexpr double eta_floor = 0.01;
 constexpr double eta_ceiling = 1.4;
 constexpr double rho_bound = 0.99;
+constexpr double butterfly_margin = 0.99;
 
 bool positive_finite_variance(double x) noexcept {
     return x > 0.0 && std::isfinite(x);
@@ -81,8 +82,14 @@ start_from_law(const domain::volatility_state& state,
     const auto count = static_cast<double>(expiries.size());
     slope /= count;
     curvature /= count;
-    const double eta = std::clamp(
-        std::sqrt(std::max(0.0, curvature + 2.0 * slope * slope)), eta_floor, eta_ceiling);
+    // Gatheral and Jacquier's theta phi (1 + |rho|) < 4 is tightest at the longest expiry; taking
+    // |rho| at its bound keeps it whatever rho the slope then gives.
+    const double longest = start.expiries.back().atm_total_variance;
+    const double butterfly = butterfly_margin * 4.0 / ((1.0 + rho_bound) * std::sqrt(longest));
+    const double eta = std::min(
+        std::clamp(
+            std::sqrt(std::max(0.0, curvature + 2.0 * slope * slope)), eta_floor, eta_ceiling),
+        butterfly);
     start.eta = eta;
     start.rho = std::clamp(slope / eta, -rho_bound, rho_bound);
     return start;

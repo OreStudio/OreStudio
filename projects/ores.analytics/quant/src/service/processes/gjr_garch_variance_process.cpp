@@ -17,6 +17,7 @@
  *
  */
 #include "ores.analytics.quant/service/processes/gjr_garch_variance_process.hpp"
+#include "ores.analytics.quant/math/return_moments.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -141,10 +142,9 @@ std::optional<domain::volatility_state> gjr_garch_variance_process::physical_vol
     // A persistence of zero forgets the day's variance at the next close, so the state is the
     // long-run level from then on.
     const double reversion = persistence > 0.0 ? -std::log(persistence) * days : 0.0;
-    constexpr double most_excess_kurtosis = 4.0;
     const double excess_kurtosis = std::min(
         math::unconditional_excess_kurtosis(model_, 3.0 + frame_.inner_daily_shape.excess_kurtosis),
-        most_excess_kurtosis);
+        math::gram_charlier_most_excess_kurtosis);
     return domain::volatility_state{.variance = variance_ * days,
                                     .long_run_variance = model_.long_run_variance() * days,
                                     .reversion = reversion,

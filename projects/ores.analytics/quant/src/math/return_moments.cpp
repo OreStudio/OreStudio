@@ -162,7 +162,7 @@ std::array<double, 4> winsorised_power_sums(std::span<const double> sorted,
 bool is_gram_charlier_density(const return_shape& shape) noexcept {
     if (!std::isfinite(shape.skewness) || !std::isfinite(shape.excess_kurtosis))
         return false;
-    if (shape.excess_kurtosis < 0.0 || shape.excess_kurtosis > 4.0)
+    if (shape.excess_kurtosis < 0.0 || shape.excess_kurtosis > gram_charlier_most_excess_kurtosis)
         return false;
     const double s = shape.skewness;
     const double k = shape.excess_kurtosis;
@@ -181,7 +181,9 @@ return_shape hold_in_gram_charlier_region(const return_shape& shape) noexcept {
     if (is_gram_charlier_density(shape))
         return shape;
     const double kurtosis =
-        std::isfinite(shape.excess_kurtosis) ? std::clamp(shape.excess_kurtosis, 0.0, 4.0) : 0.0;
+        std::isfinite(shape.excess_kurtosis) ?
+            std::clamp(shape.excess_kurtosis, 0.0, gram_charlier_most_excess_kurtosis) :
+            0.0;
     const double skewness = std::isfinite(shape.skewness) ? shape.skewness : 0.0;
     double inside = 0.0;
     double outside = 1.0;

@@ -55,3 +55,23 @@ TEST_CASE("ores::synthetic::messaging::get_latent_market_response",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::synthetic::messaging::get_latent_market_response>();
 }
+
+TEST_CASE("ores::synthetic::messaging::latent_point_at", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_point_at>();
+}
+
+TEST_CASE("ores::synthetic::messaging::latent_point_path", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_point_path>();
+}
+
+TEST_CASE("ores::synthetic::messaging::latent_turn", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_turn>();
+}
+
+TEST_CASE("ores::synthetic::messaging::get_latent_trace_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::get_latent_trace_request>();
+}
+
+TEST_CASE("ores::synthetic::messaging::get_latent_trace_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::get_latent_trace_response>();
+}

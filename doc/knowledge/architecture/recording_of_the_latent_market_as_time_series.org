@@ -146,7 +146,13 @@ Every reader of the latent market reads the tables, and none reads the watch.
   36 milliseconds rather than 238.
 - *A troubleshooting comparison* finds the last instant an object was green and
   the first instant after it that it was not, from the grades, and draws the
-  values of the samples at those two instants against each other.
+  values of the samples at those two instants against each other. A grading is
+  green when every check in it is green, so the turn is the latest grading that
+  is not green whose predecessor is. It is sought over the whole day the record
+  keeps rather than the hour, because an object that turned three hours ago and
+  stayed red is the case a person troubleshoots; on the live market of
+  2026-12-09 the read took 11 milliseconds over 930 gradings, and it grows with
+  the gradings of the object's day.
 
 Because the health and the history read the same rows, they cannot disagree, and
 a restart of the service loses nothing a reader sees.

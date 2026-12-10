@@ -703,6 +703,48 @@ const latentMarketSchema = z.object({
 });
 export type LatentMarket = z.infer<typeof latentMarketSchema>;
 
+const latentValueSchema = z.object({ label: z.string(), value: z.number() });
+
+/** One latent object over its last hour, and the last grading where it turned from green. */
+const latentTraceSchema = z.object({
+    asOf: z.string().default(''),
+    paths: z
+        .array(
+            z.object({
+                label: z.string(),
+                points: z.array(z.object({ at: z.string(), value: z.number() })).default([]),
+            }),
+        )
+        .default([]),
+    turn: z
+        .object({
+            last_good_at: z.string(),
+            first_bad_at: z.string(),
+            last_good: z.array(latentValueSchema).default([]),
+            first_bad: z.array(latentValueSchema).default([]),
+            failed: z
+                .array(
+                    z.object({
+                        code: z.string(),
+                        grade: latentGradeSchema,
+                        reason: z.string(),
+                        where: z.array(z.string()).default([]),
+                    }),
+                )
+                .default([]),
+        })
+        .transform((turn) => ({
+            lastGoodAt: turn.last_good_at,
+            firstBadAt: turn.first_bad_at,
+            lastGood: turn.last_good,
+            firstBad: turn.first_bad,
+            failed: turn.failed,
+        }))
+        .nullable()
+        .default(null),
+});
+export type LatentTrace = z.infer<typeof latentTraceSchema>;
+
 /** A page of produced objects, with the counts of the whole set the filters select. */
 const producedObjectsSchema = z
     .object({
@@ -4512,6 +4554,14 @@ export const api = {
     async latentMarket(): Promise<LatentMarket> {
         return latentMarketSchema.parse(
             await request('/api/synthetic/latent-market', { method: 'GET' }),
+        );
+    },
+
+    async latentTrace(name: string): Promise<LatentTrace> {
+        return latentTraceSchema.parse(
+            await request(`/api/synthetic/latent-trace?name=${encodeURIComponent(name)}`, {
+                method: 'GET',
+            }),
         );
     },
 

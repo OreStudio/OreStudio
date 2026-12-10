@@ -6190,7 +6190,7 @@ const pt: SourceCatalogue = {
                 object: {
                     lead: 'Um objeto latente do gerador: porque tem a sua classificação, e o que o repara.',
                     back: 'Saúde do mercado latente',
-                    tab: { messages: 'Mensagens' },
+                    tab: { messages: 'Mensagens', trace: 'Última hora' },
                     unknown:
                         'O gerador não detém nenhuma amostra deste objeto, logo não há verificações a mostrar. Um objeto não declara nenhuma enquanto o seu nó está parado, e o gerador guarda uma amostra durante uma hora. O seu nó e as suas mensagens estão abaixo.',
                     health: 'Saúde',
@@ -6218,9 +6218,23 @@ const pt: SourceCatalogue = {
                     name: 'Nome',
                     observedAt: 'Última amostra',
                     watchedSince: 'Observado desde',
+                    movesTitle: 'Como cada ponto se moveu',
+                    movesLead:
+                        'Cada ponto na última hora, na sua própria escala, do seu valor mais baixo ao mais alto. Um valor mantém-se até à amostra seguinte. Um ponto em que uma verificação falha agora está a vermelho.',
+                    noMoves: 'O registo não tem nenhum valor deste objeto na última hora.',
+                    moveOf: '{point} na última hora, de {low} a {high}',
+                    turnTitle: 'A última amostra boa face à primeira má',
+                    noTurn: 'Nenhuma classificação deste objeto deixou de ser verde no registo, que guarda um dia.',
+                    turnAt: 'Todas as verificações estavam verdes às {good}. Às {bad}, estas verificações não estavam verdes:',
+                    turnLegend:
+                        'As linhas cheias são a última amostra boa. As linhas tracejadas são a primeira amostra má.',
+                    turnPlot: 'A última amostra boa face à primeira má',
                     col: {
                         point: 'Ponto',
                         value: 'Valor',
+                        lastGood: 'Última boa',
+                        firstBad: 'Primeira má',
+                        change: 'Variação',
                         view: 'Vista',
                         delivered: 'Entregues',
                         stale: 'Repetidos',

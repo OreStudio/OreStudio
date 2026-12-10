@@ -181,3 +181,77 @@ TEST_CASE("an object with no grading in the last minute is not read", record_tag
 
     CHECK(object.find(records) == nullptr);
 }
+
+TEST_CASE("the trace reads each point over the hour and the last turn from green", record_tags) {
+    recorded_object object;
+    latent_known known;
+    object.write(known, object.now - 180s, latent_grade::red, 0.10);
+    object.write(known, object.now - 120s, latent_grade::green, 0.11);
+    object.write(known, object.now - 60s, latent_grade::green, 0.115);
+    object.write(known, object.now - 10s, latent_grade::red, 0.12);
+
+    const auto trace = latent_record_reader(object.ctx).trace(object.name, object.now);
+
+    REQUIRE(trace.paths.size() == 2);
+    CHECK(trace.paths[0].label == "1M ATM");
+    CHECK(trace.paths[1].label == "1M 25P");
+    REQUIRE(trace.paths[0].points.size() == 4);
+    CHECK(trace.paths[0].points[0].at == object.now - 180s);
+    CHECK(trace.paths[0].points[0].value == 0.10);
+    CHECK(trace.paths[0].points[3].at == object.now - 10s);
+    CHECK(trace.paths[0].points[3].value == 0.12);
+
+    REQUIRE(trace.turn.has_value());
+    CHECK(trace.turn->last_good_at == object.now - 60s);
+    CHECK(trace.turn->first_bad_at == object.now - 10s);
+    REQUIRE(trace.turn->last_good.size() == 2);
+    CHECK(trace.turn->last_good[0].label == "1M ATM");
+    CHECK(trace.turn->last_good[0].value == 0.115);
+    REQUIRE(trace.turn->first_bad.size() == 2);
+    CHECK(trace.turn->first_bad[1].label == "1M 25P");
+    CHECK(trace.turn->first_bad[1].value == 0.12 + 0.01);
+    REQUIRE(trace.turn->failed.size() == 1);
+    CHECK(trace.turn->failed[0].code == "range");
+    CHECK(trace.turn->failed[0].grade == latent_grade::red);
+    CHECK(trace.turn->failed[0].where == std::vector<std::string>{"1M 25P"});
+}
+
+TEST_CASE("the trace draws only the hour, and finds a turn older than it", record_tags) {
+    recorded_object object;
+    latent_known known;
+    object.write(known, object.now - 3h, latent_grade::green, 0.10);
+    object.write(known, object.now - 2h, latent_grade::red, 0.11);
+    object.write(known, object.now - 10s, latent_grade::red, 0.12);
+
+    const auto trace = latent_record_reader(object.ctx).trace(object.name, object.now);
+
+    REQUIRE(trace.paths.size() == 2);
+    REQUIRE(trace.paths[0].points.size() == 1);
+    CHECK(trace.paths[0].points[0].value == 0.12);
+    REQUIRE(trace.turn.has_value());
+    CHECK(trace.turn->last_good_at == object.now - 3h);
+    CHECK(trace.turn->first_bad_at == object.now - 2h);
+    REQUIRE(trace.turn->first_bad.size() == 2);
+    CHECK(trace.turn->first_bad[0].value == 0.11);
+}
+
+TEST_CASE("an object that never turned from green has no turn", record_tags) {
+    recorded_object object;
+    latent_known known;
+    object.write(known, object.now - 120s, latent_grade::red, 0.10);
+    object.write(known, object.now - 10s, latent_grade::red, 0.11);
+
+    const auto trace = latent_record_reader(object.ctx).trace(object.name, object.now);
+
+    CHECK(trace.paths.size() == 2);
+    CHECK(!trace.turn.has_value());
+}
+
+TEST_CASE("the trace of an object the record lacks is empty", record_tags) {
+    recorded_object object;
+
+    const auto trace = latent_record_reader(object.ctx).trace(object.name, object.now);
+
+    CHECK(trace.paths.empty());
+    CHECK(!trace.turn.has_value());
+}

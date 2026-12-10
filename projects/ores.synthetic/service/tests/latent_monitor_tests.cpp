@@ -299,3 +299,34 @@ TEST_CASE("a node of the graph that holds no sample is an object that says why",
         latent_objects_of(records, readings, {"eurusd", "gbpusd"}, "fx_vol_surface", now, nodes);
     CHECK(surfaces.size() == 2);
 }
+
+TEST_CASE("the wire states a trace's paths and its turn, with the grades named", latent_monitor_tags) {
+    using ores::synthetic::feed::latent_grade;
+    using ores::synthetic::service::latent_trace;
+    using ores::synthetic::service::latent_trace_response_of;
+    const auto now = std::chrono::system_clock::now();
+    const latent_trace trace{
+        .paths = {{.label = "1M ATM", .points = {{.at = now - 60s, .value = 0.1}, {.at = now, .value = 0.2}}}},
+        .turn = ores::synthetic::service::latent_turn{.last_good_at = now - 60s,
+                            .first_bad_at = now,
+                            .last_good = {{.label = "1M ATM", .value = 0.1}},
+                            .first_bad = {{.label = "1M ATM", .value = 0.2}},
+                            .failed = {{.code = "range",
+                                        .grade = latent_grade::red,
+                                        .reason = "Out of range.",
+                                        .where = {"1M ATM"}}}}};
+
+    const auto resp = latent_trace_response_of(trace);
+
+    REQUIRE(resp.paths.size() == 1);
+    REQUIRE(resp.paths[0].points.size() == 2);
+    CHECK(resp.paths[0].points[1].value == 0.2);
+    REQUIRE(resp.turn.has_value());
+    CHECK(resp.turn->first_bad_at == now);
+    CHECK(resp.turn->first_bad[0].value == 0.2);
+    REQUIRE(resp.turn->failed.size() == 1);
+    CHECK(resp.turn->failed[0].grade == "red");
+    CHECK(resp.turn->failed[0].where == std::vector<std::string>{"1M ATM"});
+
+    CHECK(!latent_trace_response_of(latent_trace{}).turn.has_value());
+}

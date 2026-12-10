@@ -62,6 +62,37 @@ struct latent_record final {
     std::vector<feed::latent_view> views;
 };
 
+/// One value of a point of a latent object, at the instant of its sample.
+struct latent_point final {
+    std::chrono::system_clock::time_point at;
+    double value{};
+};
+
+/// How one point of a latent object moved, the oldest value first.
+struct latent_path final {
+    std::string label;
+    std::vector<latent_point> points;
+};
+
+/**
+ * @brief The last grading of a latent object where every check was green, against the first
+ * after it where one was not.
+ */
+struct latent_turn final {
+    std::chrono::system_clock::time_point last_good_at;
+    std::chrono::system_clock::time_point first_bad_at;
+    std::vector<feed::latent_value> last_good;
+    std::vector<feed::latent_value> first_bad;
+    /// The checks that were not green at the first bad instant, each with its failing cells.
+    std::vector<feed::latent_check> failed;
+};
+
+/// One latent object over its last hour, and the last time it turned from green.
+struct latent_trace final {
+    std::vector<latent_path> paths;
+    std::optional<latent_turn> turn;
+};
+
 /// The place of a check in the order the watch grades them, so a record reads as the watch did.
 [[nodiscard]] inline std::size_t latent_check_rank(std::string_view code) {
     static constexpr std::array<std::string_view, 7> order{
@@ -99,6 +130,21 @@ class latent_record_reader final {
             std::chrono::microseconds(std::stoll(text(row, at))));
     }
 
+    /// The cells of a fault, which the reads join with the unit separator.
+    [[nodiscard]] static std::vector<std::string> cells_of(const std::string& cells) {
+        std::vector<std::string> out;
+        for (std::size_t from = 0; !cells.empty() && from <= cells.size();) {
+            const auto to = std::min(cells.find('\x1f', from), cells.size());
+            out.push_back(cells.substr(from, to - from));
+            from = to + 1;
+        }
+        return out;
+    }
+
+    [[nodiscard]] static feed::latent_grade grade_of(const std::string& text) {
+        return static_cast<feed::latent_grade>(std::stoi(text));
+    }
+
 public:
     explicit latent_record_reader(ores::database::context ctx)
         : ctx_(std::move(ctx)) {}
@@ -130,16 +176,10 @@ public:
             record.name = text(row, 0);
             record.kind = text(row, 1);
             record.graded_at = instant(row, 2);
-            feed::latent_check check{.code = text(row, 3),
-                                     .grade = static_cast<feed::latent_grade>(std::stoi(text(row, 4))),
-                                     .reason = text(row, 5)};
-            const auto& cells = text(row, 6);
-            for (std::size_t from = 0; !cells.empty() && from <= cells.size();) {
-                const auto to = std::min(cells.find('\x1f', from), cells.size());
-                check.where.push_back(cells.substr(from, to - from));
-                from = to + 1;
-            }
-            record.checks.push_back(std::move(check));
+            record.checks.push_back({.code = text(row, 3),
+                                     .grade = grade_of(text(row, 4)),
+                                     .reason = text(row, 5),
+                                     .where = cells_of(text(row, 6))});
         }
 
         // A change has one side that is not green, so only the checks that were not green in
@@ -174,10 +214,8 @@ public:
                 continue;
             found->second.changes.push_back(
                 {.at = instant(row, 1),
-                 .check = {.code = text(row, 2),
-                           .grade = static_cast<feed::latent_grade>(std::stoi(text(row, 3))),
-                           .reason = text(row, 4)},
-                 .from = static_cast<feed::latent_grade>(std::stoi(text(row, 5)))});
+                 .check = {.code = text(row, 2), .grade = grade_of(text(row, 3)), .reason = text(row, 4)},
+                 .from = grade_of(text(row, 5))});
         }
 
         // The latest point of each coordinate, kept where it belongs to the latest sample of its
@@ -247,10 +285,120 @@ public:
         return out;
     }
 
+    /**
+     * @brief One object over the hour before an instant, and the last time it turned from green.
+     *
+     * The turn is sought over the record's whole day, so a turn older than the hour is found.
+     */
+    [[nodiscard]] latent_trace trace(const std::string& name,
+                                     std::chrono::system_clock::time_point now) {
+        const auto at = ores::platform::time::datetime::to_iso8601_utc(now);
+        latent_trace out;
+        for (const auto& row : query(
+                 R"(select c.label, (extract(epoch from v.ts) * 1000000)::bigint::text, v.value::text
+                    from ores_synthetic_latent_coords_tbl c
+                    join ores_synthetic_latent_values_tbl v
+                      on v.object_id = c.object_id and v.coord = c.coord
+                    where c.object_id = (select object_id from ores_synthetic_latent_names_tbl
+                                         where name = $2)
+                      and v.ts > $1::timestamptz - interval '1 hour' and v.ts <= $1::timestamptz
+                    order by c.coord, v.ts)",
+                 {at, name},
+                 "Reading the latent values of the hour of one object")) {
+            if (out.paths.empty() || out.paths.back().label != text(row, 0))
+                out.paths.push_back({.label = text(row, 0)});
+            out.paths.back().points.push_back({.at = instant(row, 1), .value = std::stod(text(row, 2))});
+        }
+
+        const auto turns = query(
+            R"(with gradings as (
+                   select ts, max(grade) as worst from ores_synthetic_latent_grades_tbl
+                   where object_id = (select object_id from ores_synthetic_latent_names_tbl
+                                      where name = $2)
+                     and ts > $1::timestamptz - interval '1 day' and ts <= $1::timestamptz
+                   group by ts),
+               turns as (
+                   select lag(ts) over w as good_at, ts as bad_at, worst, lag(worst) over w as before
+                   from gradings window w as (order by ts))
+               select (extract(epoch from good_at) * 1000000)::bigint::text,
+                      (extract(epoch from bad_at) * 1000000)::bigint::text
+               from turns where worst > 0 and before = 0
+               order by bad_at desc limit 1)",
+            {at, name},
+            "Reading the last turn of one latent object from green");
+        if (turns.empty())
+            return out;
+
+        latent_turn turn{.last_good_at = instant(turns[0], 0), .first_bad_at = instant(turns[0], 1)};
+        turn.last_good = values_at(name, turn.last_good_at);
+        turn.first_bad = values_at(name, turn.first_bad_at);
+        for (const auto& row : query(
+                 R"(select g.check_code, g.grade::text, g.reason,
+                           coalesce((select array_to_string(array_agg(f.cell order by f.cell),
+                                                            chr(31))
+                                     from ores_synthetic_latent_faults_tbl f
+                                     where f.object_id = g.object_id
+                                       and f.check_code = g.check_code and f.ts = g.ts), '')
+                    from ores_synthetic_latent_grades_tbl g
+                    where g.object_id = (select object_id from ores_synthetic_latent_names_tbl
+                                         where name = $2)
+                      and g.ts = $1::timestamptz and g.grade > 0)",
+                 {ores::platform::time::datetime::to_iso8601_utc(turn.first_bad_at), name},
+                 "Reading the checks one latent object failed as it turned from green")) {
+            turn.failed.push_back({.code = text(row, 0),
+                                   .grade = grade_of(text(row, 1)),
+                                   .reason = text(row, 2),
+                                   .where = cells_of(text(row, 3))});
+        }
+        std::ranges::stable_sort(turn.failed, {}, [](const feed::latent_check& c) {
+            return latent_check_rank(c.code);
+        });
+        out.turn = std::move(turn);
+        return out;
+    }
+
 private:
-    [[nodiscard]] rows query(const char* sql, const std::string& at, const char* what) {
+    [[nodiscard]] rows query(const char* sql, std::vector<std::optional<std::string>> params,
+                             const char* what) {
         return ores::database::query_builder::execute_parameterized_multi_column_query(
-            ctx_, sql, {at}, lg(), what);
+            ctx_, sql, params, lg(), what);
+    }
+
+    [[nodiscard]] rows query(const char* sql, const std::string& at, const char* what) {
+        return query(sql, std::vector<std::optional<std::string>>{at}, what);
+    }
+
+    /**
+     * @brief The values of the latest sample of an object at an instant, in the order of its points.
+     *
+     * The writer stamps every value of a sample with the sample's instant, so the values at the
+     * latest instant are that sample whole; a point the sample no longer states is left out.
+     */
+    [[nodiscard]] std::vector<feed::latent_value>
+    values_at(const std::string& name, std::chrono::system_clock::time_point instant) {
+        std::vector<feed::latent_value> out;
+        for (const auto& row : query(
+                 R"(with object as (
+                        select object_id from ores_synthetic_latent_names_tbl where name = $2),
+                    last_point as (
+                        select c.coord, c.label, v.ts, v.value
+                        from ores_synthetic_latent_coords_tbl c
+                        join object o using (object_id)
+                        cross join lateral (
+                            select ts, value from ores_synthetic_latent_values_tbl v
+                            where v.object_id = c.object_id and v.coord = c.coord
+                              and v.ts > $1::timestamptz - interval '1 day'
+                              and v.ts <= $1::timestamptz
+                            order by ts desc limit 1) v)
+                    select label, value::text from (
+                        select *, max(ts) over () as last_ts from last_point) l
+                    where ts = last_ts
+                    order by coord)",
+                 {ores::platform::time::datetime::to_iso8601_utc(instant), name},
+                 "Reading the latent values of one object at an instant")) {
+            out.push_back({.label = text(row, 0), .value = std::stod(text(row, 1))});
+        }
+        return out;
     }
 
     ores::database::context ctx_;

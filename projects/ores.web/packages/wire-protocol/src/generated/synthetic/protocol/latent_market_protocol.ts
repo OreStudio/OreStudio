@@ -130,8 +130,70 @@ export interface GetLatentMarketResponse {
     objects: LatentObject[];
 }
 
+/**
+ * @brief One value of a point of a latent object, at the instant of its sample.
+ */
+export interface LatentPointAt {
+    /** @brief The instant of the sample. */
+    at: string;
+    /** @brief The value. */
+    value: number;
+}
+
+/**
+ * @brief How one point of a latent object moved over the last hour.
+ */
+export interface LatentPointPath {
+    /** @brief What the point is of, such as the tenor of a pillar. */
+    label: string;
+    /** @brief Its values over the hour, the oldest first. */
+    points: LatentPointAt[];
+}
+
+/**
+ * @brief The last grading of a latent object where every check was green, against the first
+ * after it where one was not.
+ */
+export interface LatentTurn {
+    /** @brief The instant of the last grading where every check was green. */
+    last_good_at: string;
+    /** @brief The instant of the first grading after it where a check was not green. */
+    first_bad_at: string;
+    /** @brief The values of the sample graded at the last good instant. */
+    last_good: LatentValuePoint[];
+    /** @brief The values of the sample graded at the first bad instant. */
+    first_bad: LatentValuePoint[];
+    /** @brief The checks that were not green at the first bad instant, with where each failed. */
+    failed: LatentCheckState[];
+}
+
+/**
+ * @brief Request the trace of one latent object over its last hour.
+ */
+export interface GetLatentTraceRequest {
+    /** @brief The source name of the object. */
+    name: string;
+}
+
+/**
+ * @brief The trace of one latent object, and why there is none when the read was refused.
+ */
+export interface GetLatentTraceResponse {
+    /** @brief Whether the read was answered. */
+    success: boolean;
+    /** @brief Why the read was refused; empty otherwise. */
+    message: string;
+    /** @brief The instant the hour ends at. */
+    as_of: string;
+    /** @brief How each point of the object moved over the hour, in the order of its points; none when the record holds no value of the hour. */
+    paths: LatentPointPath[];
+    /** @brief The last good grading against the first bad one, within the record's day; absent when no grading turned from green. */
+    turn: LatentTurn | null;
+}
+
 export const subjects = {
     get_latent_market_request: 'synthetic.v1.ops.get_latent_market',
+    get_latent_trace_request: 'synthetic.v1.ops.get_latent_trace',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -140,4 +202,5 @@ export const subjects = {
  */
 export const requiresSession = {
     get_latent_market_request: true,
+    get_latent_trace_request: true,
 } as const;

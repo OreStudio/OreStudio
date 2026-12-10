@@ -33,11 +33,12 @@ import { FeedGraphTab, FeedMessagesTab, nodePage, useFeedGraph } from '../feedNo
 import { useSyntheticStep } from '../syntheticTrail.js';
 import { LATENT_MARKET_KEY, READ_EVERY_MS, useCodeName } from './LatentHealthView.js';
 import { LatentShapePlot } from './latentShape.js';
+import { TraceTab } from './LatentTraceTab.js';
 import { wireMillis } from '@ores/wire-protocol/browser';
 
 const FIELD = 'marketdata.health.latent.object';
 
-const TABS = ['dashboard', 'shape', 'messages', 'madeFrom'] as const;
+const TABS = ['dashboard', 'shape', 'trace', 'messages', 'madeFrom'] as const;
 
 /** The tabs of an object the generator states no sample of: what its node says, and its fixes. */
 const NODE_TABS = ['madeFrom', 'messages'] as const;
@@ -46,9 +47,9 @@ const NODE_TABS = ['madeFrom', 'messages'] as const;
  * The hour the tiles draw. The generator keeps the changes of a grade for one
  * hour, so a longer window would draw a first span it cannot know.
  */
-const HOUR_MS = 3_600_000;
+export const HOUR_MS = 3_600_000;
 
-type LatentCheck = LatentObject['checks'][number];
+export type LatentCheck = LatentObject['checks'][number];
 type LatentChange = LatentObject['changes'][number];
 
 /** One stretch of the last hour in which a check kept one grade, or was not watched. */
@@ -93,10 +94,12 @@ export function hourSpans(
     return spans;
 }
 
-/** The checks that name a part of the object, by the part they name. */
-export function failsByPart(object: LatentObject): ReadonlyMap<string, readonly LatentCheck[]> {
+/** The checks that name a part of an object, by the part they name. */
+export function failsByPart(
+    checks: readonly LatentCheck[],
+): ReadonlyMap<string, readonly LatentCheck[]> {
     const parts = new Map<string, LatentCheck[]>();
-    for (const check of object.checks) {
+    for (const check of checks) {
         if (check.grade === 'green') continue;
         for (const part of check.where) parts.set(part, [...(parts.get(part) ?? []), check]);
     }
@@ -184,6 +187,7 @@ export function LatentObjectPage(): ReactNode {
                         <DashboardTab object={object} asOf={market.data.asOf} />
                     )}
                     {object !== undefined && tab === 'shape' && <ShapeTab object={object} />}
+                    {object !== undefined && tab === 'trace' && <TraceTab object={object} />}
                     {tab === 'messages' && <FeedMessagesTab name={name} />}
                     {tab === 'madeFrom' && <FeedGraphTab name={name} repair />}
                 </>
@@ -360,7 +364,7 @@ function SettingsCard({ name }: { readonly name: string }): ReactNode {
 function ShapeTab({ object }: { readonly object: LatentObject }): ReactNode {
     const { t } = useTranslation();
     const checkName = useCodeName('check');
-    const parts = failsByPart(object);
+    const parts = failsByPart(object.checks);
     const note = (fails: readonly LatentCheck[]): ReactNode =>
         fails.length === 0
             ? null

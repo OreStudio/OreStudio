@@ -6158,7 +6158,7 @@ export const en: SourceCatalogue = {
                 object: {
                     lead: 'One latent object of the generator: why it has its grade, and what repairs it.',
                     back: 'Health of the latent market',
-                    tab: { messages: 'Messages' },
+                    tab: { messages: 'Messages', trace: 'Last hour' },
                     unknown:
                         'The generator holds no sample of this object, so it has no check to show. An object states none while its node is stopped, and the generator keeps a sample for one hour. Its node and its messages are below.',
                     health: 'Health',
@@ -6185,9 +6185,23 @@ export const en: SourceCatalogue = {
                     name: 'Name',
                     observedAt: 'Last sample',
                     watchedSince: 'Watched since',
+                    movesTitle: 'How each point moved',
+                    movesLead:
+                        'Each point over the last hour, on its own scale from its lowest to its highest value. A value holds until the next sample. A point that a check fails on now is red.',
+                    noMoves: 'The record holds no value of this object in the last hour.',
+                    moveOf: '{point} over the last hour, from {low} to {high}',
+                    turnTitle: 'The last good sample against the first bad one',
+                    noTurn: 'No grading of this object turned from green in the record, which keeps one day.',
+                    turnAt: 'Every check was green at {good}. At {bad}, these checks were not green:',
+                    turnLegend:
+                        'The solid lines are the last good sample. The dashed lines are the first bad sample.',
+                    turnPlot: 'The last good sample against the first bad one',
                     col: {
                         point: 'Point',
                         value: 'Value',
+                        lastGood: 'Last good',
+                        firstBad: 'First bad',
+                        change: 'Change',
                         view: 'View',
                         delivered: 'Delivered',
                         stale: 'Repeated',

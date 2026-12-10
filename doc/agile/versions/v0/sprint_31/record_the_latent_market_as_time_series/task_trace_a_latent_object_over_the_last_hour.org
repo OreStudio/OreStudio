@@ -8,7 +8,7 @@
 #+filetags: :web:synthetic:record_the_latent_market_as_time_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/trace-a-latent-object-over-the-last-hour
-#+pr:
+#+pr: 5603
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -94,7 +94,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5603][#5603]] | [synthetic] Trace a latent object over its last hour |
 
 * Review
 

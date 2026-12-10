@@ -39,6 +39,16 @@ A person can follow, for any latent surface and expiry, the state the law read, 
 - Per expiry, it shows the law's ATM volatility, skew and curvature, the parts the expansion and the independent part each gave, and the eSSVI slice matched to them.
 - A slice that a butterfly bound or a clamp held is marked, with the bound named and the curvature it gave up, so a surface that gave up shape says so.
 - The surface's quoted smile is shown beside its law's target, with the gap between them, and the telemetry carries the same numbers so they can be charted over time.
+- Every setting the law reads is shown with its value and what it does, including those fixed
+  in code today, so a knowledgeable user can tell the model from the choices made in it: the
+  trading days per year, the expansion's order and its grid over each expiry, the Gram-Charlier
+  region the independent part is held in, the bound on rho, the floor on psi and the ceiling on
+  eta, the butterfly margin, SSVI's gamma, and the rule that averages the slices into one rho and
+  eta while the generator holds one. A setting fixed in code says so, and names where it is set.
+- Each setting shows whether it acted on the current tick, so a reader sees which bound or clamp
+  shaped each slice rather than inferring it.
+- The law's equations are stated where its numbers are shown, or one step away, with the source
+  each comes from, so the numbers can be checked by hand.
 - Every new number has a label a person reads without the code, in every locale the web supports.
 
 * Plan
@@ -69,6 +79,13 @@ read, the skew and curvature per expiry, the split between the forward variance 
 independent part, and whether a butterfly bound held a slice are computed and discarded. The
 web's variance views already show the calibration's components and half-lives; this task carries
 the same legibility from the spot's law through to the surface it starts and follows.
+
+The settings fixed in code today are the constants of =latent_surface_start.cpp=: =eta_floor=
+0.01, =eta_ceiling= 1.4, =rho_bound= 0.99, =butterfly_margin= 0.99 and =expansion_steps= 512,
+with =days_per_year= 252 in =latent_surface_start_settings=, SSVI's gamma of one half, and the
+Gram-Charlier region of =hold_in_gram_charlier_region=, an excess kurtosis in [0, 4] and a
+skewness scaled toward zero inside it. Exposing them may mean moving them into a settings type the
+health view reads, rather than copying their values into the web.
 
 * Test Scenarios
 

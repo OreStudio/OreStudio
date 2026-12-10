@@ -297,9 +297,12 @@ The surface is the extended SSVI of Hendriks and Martini (2019), eSSVI: one SSVI
 quoted expiry, each with an ATM total variance $\theta_T$, a skew $\rho_T$ and a curvature
 $\psi_T = \theta_T \varphi(\theta_T)$ of its own. A slice is free of butterfly arbitrage when
 $\psi_T (1 + |\rho_T|) < 4$ and $\psi_T^2 (1 + |\rho_T|) \le 4 \theta_T$, the conditions of
-Gatheral and Jacquier (2014) written in $\psi$, and two neighbouring slices are free of calendar
-spread arbitrage under the necessary and sufficient conditions Hendriks and Martini give, of
-which $\theta_T$ rising with the expiry is one. The derivation of the slice is in
+Gatheral and Jacquier (2014) written in $\psi$. Two neighbouring slices are free of calendar
+spread arbitrage under the necessary and sufficient conditions Hendriks and Martini give. The
+generator holds a simpler set, sufficient on the evidence of random slices rather than by proof:
+$\theta_T$ rises with the expiry,
+$\varphi_T = \psi_T / \theta_T$ does not, and
+$|\rho_T \psi_T - \rho_{T'} \psi_{T'}| \le \psi_T - \psi_{T'}$ for the earlier expiry $T'$. The derivation of the slice is in
 [[id:5910304A-FA45-461E-B2A2-8F24FA798769][SVI Volatility Parameterisation]], and its source is
 [[id:3C43D0CC-3E74-45CA-BC85-A2303D0ADEDC][Paper summary: arbitrage-free SVI volatility surfaces]].
 A slice per expiry is what lets the surface carry the term structure of skew and curvature the
@@ -370,10 +373,12 @@ own noise around both.
 *** Correlation with spot
 
 The shocks of spot and of every surface parameter are joined by one correlation matrix.  The
-correlation of spot with the forward variances is the law's: the correlation of the underlying
-with its variance factors, which the volatility state states, so the surface's variance moves
-with spot as the spot's own variance does.  The feed states the rest, which are the surface's
-own: the correlation of spot with the skew driver, which moves the risk reversal toward the
+correlation of spot with the forward variances is the law's, and it reaches the surface through
+its levels: the levels follow the volatility state, which moves with spot by the correlation of
+the underlying with its variance factors, so the surface's variance moves with spot as the
+spot's own variance does.  Each forward variance's own deviation around its level is independent
+of spot, because a correlation stated there as well would count the law's twice.  The feed
+states the rest, which are the surface's own: the correlation of spot with the skew driver, which moves the risk reversal toward the
 side the market is buying protection on, and the correlation of neighbouring forward variances,
 which falls by that factor for each segment between two of them.  Its lower Cholesky factor,
 with spot first, joins them, so a step reads the spot shock the spot feed drew.  The correlation

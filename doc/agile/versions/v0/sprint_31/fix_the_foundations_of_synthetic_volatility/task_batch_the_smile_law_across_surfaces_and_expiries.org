@@ -65,12 +65,13 @@ task and name that file in the Command column.
 The law today is scalar: =smile_from_law= in =latent_surface_start= reads one expiry of one
 state at a time, on a grid of 513 points over the expiry, with an exponential per factor per point
 for the forward curve, the kernels and the memory of $C^{\mu}$. Each expiry rebuilds the forward
-curve its neighbours also read. It runs only when a surface starts, so its cost is paid once per
-surface and has not been measured. Once
+curve its neighbours also read. Since
 [[id:E40BACF8-85AB-4E9C-9AE4-286BDB20C1F6][Hold an eSSVI slice per expiry in the latent surface generator]]
-moves each expiry's shape to what the law gives for the state now, it runs on every tick, for every
-expiry of every surface, and the swaption and cap surfaces multiply the count. The cost should
-therefore be measured and bounded before the swaption surface is generated.
+it runs on every tick, for every expiry of every surface, and the swaption and cap surfaces
+multiply the count. That task measured a median of 386 µs for one surface of 13 expiries over a
+two-factor state, about 30 µs an expiry; its hidden benchmark, "the law a surface follows is
+measured against a tick" in =latent_surface_start_tests.cpp=, is the baseline. The cost should be
+bounded before the swaption surface is generated.
 
 The kernels are sums of exponentials in the expiry, so the integrals separate into sums over the
 factors of terms in $e^{\pm k t}$, which one pass over the longest expiry's grid can accumulate

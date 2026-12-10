@@ -35,7 +35,7 @@ of shape.
 | The values | =market_board= | a curve per currency, a spot per pair, an index's rate and an underlying's volatility state, each with the time it was last published |
 | A generator | =i_feed= | one config row's quotes: its process, its tick body and the subjects it publishes on |
 | The factory and the registry | =feed_factory=, =feed_kind_registry= | the kind variation point: one string selects the build input and the builder |
-| The engines | =latent_surface_generator=, =fx_vol_surface_emitter=, the process library | the mathematics a generator holds: SSVI state, mixture and GARCH variance, short rates |
+| The engines | =latent_surface_generator=, =fx_vol_surface_emitter=, the process library | the mathematics a generator holds: eSSVI state, mixture and GARCH variance, short rates |
 
 The pieces are the domain pages': the loop and its arrivals are
 [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][One scheduler draws every feed's gaps]], the noise is
@@ -269,7 +269,7 @@ Source: [[./the_components_of_the_market_data_generator_surface.puml][=the_compo
 =plantuml -tpng doc/knowledge/architecture/the_components_of_the_market_data_generator_surface.puml=.
 
 This is the whole reason the board exists. The surface is a pure generator of noise -- its
-own SSVI state -- and it needs the *forward* to turn a delta into a strike, and the
+own eSSVI state -- and it needs the *forward* to turn a delta into a strike, and the
 forward is the ratio of two curves and a spot that other feeds own. It resolves the
 market every tick, so a curve's move reaches the surface's quotes without a restart, and
 the quant block =math::pair_market_at= is the one rule both it and the party-side
@@ -392,9 +392,19 @@ evidence is =surface_follow.py= beside the task that measured it.
 Every tick stays free of static arbitrage. The forward variances stay positive, so the ATM
 total variance rises with the expiry. Each eSSVI slice is held inside the butterfly conditions
 of Gatheral and Jacquier (2014) written in its own curvature, $\psi_T (1 + |\rho_T|) < 4$ and
-$\psi_T^2 (1 + |\rho_T|) \le 4\theta_T$, and neighbouring slices inside the calendar conditions
-of Hendriks and Martini (2019). The generator holds each $\psi_T$ below its bounds on every
-step, so a stressed surface gives up curvature rather than admit arbitrage.
+$\psi_T^2 (1 + |\rho_T|) \le 4\theta_T$, and each slice against the one before it inside two
+calendar conditions: $\varphi_T = \psi_T / \theta_T$ does not rise with the expiry, the condition
+Gatheral and Jacquier (2014) give for SSVI, and
+$|\rho_T \psi_T - \rho_{T'} \psi_{T'}| \le \psi_T - \psi_{T'}$ for the earlier expiry $T'$, a
+bound of Hendriks and Martini (2019). That the two together suffice is measured, not proved: of
+26,692 random pairs of slices that met both, none crossed on a grid of log-moneyness, while
+75,514 of 81,834 pairs that met only the first crossed, and 407 of 19,305 that met only the
+second; the evidence is =essvi_calendar_conditions.py= beside the task that measured it. The
+pair is no weaker than the necessary and sufficient conditions of Hendriks and Martini, and may
+refuse slices those conditions admit. The
+generator holds every slice in expiry order on every step, each against the one before it, so a
+stressed surface gives up curvature, and with it skew, rather than admit arbitrage; where the
+butterfly bounds then bind, the slice moves toward the one before it, which meets both.
 
 The start sits below the derived quotes of the same pairs. Over the first fourteen surfaces of
 a run, 182 expiries, the start's ATM volatility was 1.5 points below the derived ATM on
@@ -564,19 +574,17 @@ board is not the loop's, and no feed reaches values through it.
 A surface resolves its markets from the board on every tick, so a curve's move reaches
 its strikes without a restart.
 
-The latent surface pattern is implemented for FX alone, and in part. An FX surface over a
-GJR-GARCH spot starts with its term structure from the spot's variance forecast, and its levels
-move on every tick to what the spot's state forecasts. The rest of the pattern above is the
-target, not yet built. The spot's variance has the two components of the table where its
-calibration keeps them, and the system's authored shapes are fitted to each pair's fixings with
-their asymmetry, so its factors state their correlations with the spot. The
-start reads each expiry's smile by the law above, the forward variance expansion over the
-factors and the independent part's Gram-Charlier smile, and matches an eSSVI slice to it, as
-=smile_from_law= and =match_essvi_slice= in =latent_surface_start= do; the generator still
-holds one SSVI $\rho$ and $\eta$ for every expiry, so the start takes the mean of the slices'
-$\rho\eta$ and $\eta^2$, and the two revert to the start's values rather than follow the
-state; and the feed states the correlation of spot with the forward variances. A surface over a
-constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to
+The latent surface pattern is implemented for FX alone. An FX surface over a GJR-GARCH spot
+starts where the spot's law puts it and follows that law on every tick: =start_from_law= in
+=latent_surface_start= reads each expiry's smile by the law above and holds the slices free of
+arbitrage, and =latent_surface_generator= moves its levels and its per-expiry shape targets to
+that surface on every tick with =follow=. The spot's variance has the two components of the
+table where its calibration keeps them, and the system's authored shapes are fitted to each
+pair's fixings with their asymmetry, so its factors state their correlations with the spot. The
+feed states the correlation of spot with the skew driver and of neighbouring segments, and not
+of spot with the forward variances, which reaches the surface through the levels. A surface
+over a constant-variance spot starts at its row's one volatility for every expiry, with its
+row's skew and curvature at every expiry, and keeps them. Nothing crosses to
 the risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. The law a swaption surface's ATM level starts
 from is implemented; no feed generates the surface yet, so swaption and cap and floor quotes

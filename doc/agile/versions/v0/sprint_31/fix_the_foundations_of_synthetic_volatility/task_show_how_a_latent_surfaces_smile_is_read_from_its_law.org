@@ -42,9 +42,9 @@ A person can follow, for any latent surface and expiry, the state the law read, 
 - Every setting the law reads is shown with its value and what it does, including those fixed
   in code today, so a knowledgeable user can tell the model from the choices made in it: the
   trading days per year, the expansion's order and its grid over each expiry, the Gram-Charlier
-  region the independent part is held in, the bound on rho, the floor on psi and the ceiling on
-  eta, the butterfly margin, SSVI's gamma, and the rule that averages the slices into one rho and
-  eta while the generator holds one. A setting fixed in code says so, and names where it is set.
+  region the independent part is held in, the bound on rho, the floor on psi, the butterfly
+  margin, and the calendar conditions each slice is held to against the one before it. A setting
+  fixed in code says so, and names where it is set.
 - Each setting shows whether it acted on the current tick, so a reader sees which bound or clamp
   shaped each slice rather than inferring it.
 - The law's equations are stated where its numbers are shown, or one step away, with the source
@@ -80,9 +80,9 @@ independent part, and whether a butterfly bound held a slice are computed and di
 web's variance views already show the calibration's components and half-lives; this task carries
 the same legibility from the spot's law through to the surface it starts and follows.
 
-The settings fixed in code today are the constants of =latent_surface_start.cpp=: =eta_floor=
-0.01, =eta_ceiling= 1.4, =rho_bound= 0.99, =butterfly_margin= 0.99 and =expansion_steps= 512,
-with =days_per_year= 252 in =latent_surface_start_settings=, SSVI's gamma of one half, and the
+The settings fixed in code today are =essvi_rho_bound= 0.99, =essvi_butterfly_margin= 0.99 and
+=essvi_psi_floor= 0.01 in =essvi_surface.hpp=, =expansion_steps= 512 in
+=latent_surface_start.cpp=, =days_per_year= 252 in =latent_surface_start_settings=, and the
 Gram-Charlier region of =hold_in_gram_charlier_region=, an excess kurtosis in [0, 4] and a
 skewness scaled toward zero inside it. Exposing them may mean moving them into a settings type the
 health view reads, rather than copying their values into the web.

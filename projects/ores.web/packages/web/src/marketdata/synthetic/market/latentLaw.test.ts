@@ -20,14 +20,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { LatentLaw } from '../../../api/client.js';
-import {
-    atmOf,
-    boundsThatActed,
-    curvatureGivenUp,
-    halfLifeDays,
-    independentPart,
-    quotedGap,
-} from './latentLaw.js';
+import { atmOf, curvatureGivenUp, halfLifeDays, independentPart, quotedGap } from './latentLaw.js';
 
 const expiry: LatentLaw['expiries'][number] = {
     expiryId: '1M',
@@ -65,18 +58,5 @@ describe('the numbers a reader of a surface law sees', () => {
     it('states the curvature a bound took, and none when it took none', () => {
         expect(curvatureGivenUp(expiry)).toBeCloseTo(0.03);
         expect(curvatureGivenUp({ ...expiry, held: expiry.matched })).toBe(0);
-    });
-
-    it('names every bound that acted on some expiry', () => {
-        const law: LatentLaw = {
-            underlying: 'spot',
-            factors: [],
-            factorCorrelation: 0,
-            skewness: 0,
-            excessKurtosis: 0,
-            expiries: [expiry, { ...expiry, heldBy: ['calendar', 'butterfly'] }],
-            settings: [],
-        };
-        expect([...boundsThatActed(law)].sort()).toEqual(['butterfly', 'calendar']);
     });
 });

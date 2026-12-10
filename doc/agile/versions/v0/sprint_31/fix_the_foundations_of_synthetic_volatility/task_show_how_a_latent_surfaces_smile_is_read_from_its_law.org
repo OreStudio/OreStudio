@@ -130,7 +130,9 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the page marked a setting acted from the server's =acted= and again from the readings' bounds | LatentLawTab.tsx | Accepted | The server's =acted= is the one source; the client-side check is removed |
+| 2 | Local review: the settings are listed from the defaults, not from the law's own | fx_vol_surface_emitter.cpp | Declined | The emitter reads its law with the default settings, so the defaults are the values in force |
+| 3 | misspell-fixer on the changed files | all | Clean | Exit 0 |
 
 * Result
 

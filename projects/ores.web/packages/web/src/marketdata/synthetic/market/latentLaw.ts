@@ -53,8 +53,3 @@ export function quotedGap(expiry: Expiry): number {
 export function curvatureGivenUp(expiry: Expiry): number {
     return Math.max(0, expiry.matched.psi - expiry.held.psi);
 }
-
-/** The bounds that shaped any expiry, so a reader sees which settings acted without a search. */
-export function boundsThatActed(law: LatentLaw): ReadonlySet<string> {
-    return new Set(law.expiries.flatMap((expiry) => expiry.heldBy));
-}

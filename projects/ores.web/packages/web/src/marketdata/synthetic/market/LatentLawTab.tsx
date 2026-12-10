@@ -23,14 +23,7 @@ import type { LatentLaw, LatentObject } from '../../../api/client.js';
 import { useTranslation } from '../../../i18n/Provider.js';
 import { Card } from '../../../ui/Card.js';
 import { Notice, Tag } from '../../../ui/Primitives.js';
-import {
-    atmOf,
-    boundsThatActed,
-    curvatureGivenUp,
-    halfLifeDays,
-    independentPart,
-    quotedGap,
-} from './latentLaw.js';
+import { atmOf, curvatureGivenUp, halfLifeDays, independentPart, quotedGap } from './latentLaw.js';
 
 const LAW = 'marketdata.health.latent.object.law';
 
@@ -208,7 +201,6 @@ function ReadingsCard({ law }: { readonly law: LatentLaw }): ReactNode {
 
 function SettingsCard({ law }: { readonly law: LatentLaw }): ReactNode {
     const { t } = useTranslation();
-    const acted = boundsThatActed(law);
     const head = (key: string): ReactNode => (
         <th className="py-1 pr-4 font-normal">{t(`${LAW}.col.${key}`)}</th>
     );
@@ -248,7 +240,7 @@ function SettingsCard({ law }: { readonly law: LatentLaw }): ReactNode {
                             <td className="py-1 pr-4">
                                 {s.bound === '' ? (
                                     <span className="text-ink-faint">{t(`${LAW}.noBound`)}</span>
-                                ) : s.acted || acted.has(s.bound) ? (
+                                ) : s.acted ? (
                                     <Tag tone="warn" small>
                                         {t(`${LAW}.acted`)}
                                     </Tag>

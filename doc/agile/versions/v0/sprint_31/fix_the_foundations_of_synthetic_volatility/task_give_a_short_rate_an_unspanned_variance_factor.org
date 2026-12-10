@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/give-a-short-rate-an-unspanned-variance-factor
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A rate surface read from its curve's law has a realistic skew and curvature, and
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -41,9 +41,27 @@ A rate surface read from its curve's law has a realistic skew and curvature, and
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *The curve does not move.* The goal forbids any move of a curve, forward or surface struck
+  against it, so the factor cannot enter the rate's step. It draws from a stream of its own
+  (=draw_purpose::variance=, keyed beside the curve's price stream) and reads the rate's
+  standardised shock, which every short-rate process now states through
+  =i_yield_curve_process::last_shock=. Hull-White, Vasicek and Black-Karasinski state the
+  normal they drew; the two-factor Gaussian states its two moves' sum over its spread; the
+  Cox-Ingersoll-Ross exact step draws no normal, so it states its move standardised by the
+  transition's own mean and variance.
+- *One wrapper for five processes.* =unspanned_variance_process= wraps any short-rate process,
+  as =gjr_garch_variance_process= wraps a spot's, and delegates the rate, the curve and the
+  discount factors. A run with the factor publishes bit for bit the curve of a run without it.
+- *A multiplier, stated as a second factor.* The factor is a multiplier $m$ of the rate's own
+  variance, its logarithm an exact Ornstein-Uhlenbeck step whose stationary mean makes $E[m] =
+  1$. Its level is therefore the rate's own variance and not a free parameter: a surface's ATM
+  reverts to the variance the rate realises. The state keeps the rate's own factor, which for a
+  square-root or lognormal rate moves with the rate, and adds the deviation $V(m-1)$ as a
+  second factor reverting to zero, the shape the two-component GARCH already uses.
+- *Three optional parameters.* =variance_reversion=, =volatility_of_variance= and
+  =variance_correlation= are optional parameters of every short-rate type, read together or not
+  at all. The DQ artefact carries them with defaults of 1.0, 0.6 and 0.0, and publishing writes
+  them for every type that defines them, so every seeded curve carries the factor.
 
 * Measurements
 
@@ -57,9 +75,26 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Rate and discount factor steps that differ with the factor, five short-rate types | 0 of 2,500 rate steps and 150 discount factor reads | =ores.analytics.quant.tests '[unspanned_variance_process]'= | 62a7bc59f1 |
+| The factor's shock against the rate's, Hull-White, 100,800 daily steps | variance 1.00, correlation -0.50 for a stated -0.5, mean multiplier 1.00 | same | 62a7bc59f1 |
+| Published curve configs carrying the three factor parameters | 88 of 88 | =compass sql= over the live parameter values, grouped by name | 4c6d7fe90a |
+| Curves publishing live with the factor | 66 distinct sources, 0 mapping refusals | =grep 'SYNTHETIC CURVE PUBLISH'= over the synthetic service log | 4c6d7fe90a |
 
 * Notes
+
+- *The defaults are assumptions.* A reversion of one a year, a volatility of variance of 0.6
+  and a correlation of zero are not estimated: the generator holds no swaption history to
+  estimate them from. A correlation of zero gives a symmetric normal smile; the sign of the
+  correlation varies by currency and by regime.
+- *The rate keeps its own variance.* The literature's unspanned factors also move the rate's
+  realised volatility (Trolle and Schwartz 2009). Here the rate's step keeps its own variance,
+  so the curve does not move, and the variance a surface reads differs from the variance the
+  rate realises by $m$, whose mean is one.
+- *No surface reads the factor yet.* Only the FX surface reads a volatility state, and it reads
+  the spot's. The swaption and cap tasks read the curve's.
+- *Visible today as parameters.* The three parameters appear in the curve's process summary,
+  which reads every parameter definition. The board's state, with both factors, is shown by
+  [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]].
 
 * Test Scenarios
 
@@ -82,6 +117,24 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | Local: the full quant suite hung on a test that built a 2,520-step Black-Karasinski tree twice per step | =unspanned_variance_process_tests.cpp= | Accepted | Discount factors compared every 50 steps out to one year |
+| L2 | Local: the definitions held unescaped apostrophes, which stopped the schema load | definitions populate | Accepted | Escaped in 83067892c0 |
+| L3 | Local: two service tests counted four Vasicek parameters | service tests | Accepted | Seven, each seeded, in 83067892c0 |
 
 * Result
+
+Every short-rate process may now carry an unspanned variance factor, and every published curve
+does: its reversion, volatility of variance and correlation are parameters of all five types,
+and 88 of 88 live curve configs carry them. The acceptance is met:
+
+- Each short-rate process steps the factor beside the rate, correlated with the rate's
+  standardised shock, and states it on the board as a second factor with its level, reversion,
+  volatility of variance and correlation.
+- A curve's rates and discount factors are bit for bit those of the same process without the
+  factor, for all five types, and 66 curves publish live with it.
+- The literature review states the evidence for unspanned stochastic volatility with four
+  verified sources, and the generator page states the factor as the source of a rate smile's
+  curvature and skew.
+
+No surface reads a curve's state yet, so no published quote moves until the swaption surface
+does. The defaults of 1.0, 0.6 and 0.0 are stated assumptions.

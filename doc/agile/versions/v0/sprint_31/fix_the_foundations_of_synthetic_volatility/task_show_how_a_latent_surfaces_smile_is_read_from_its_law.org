@@ -87,6 +87,13 @@ Gram-Charlier region of =hold_in_gram_charlier_region=, an excess kurtosis in [0
 skewness scaled toward zero inside it. Exposing them may mean moving them into a settings type the
 health view reads, rather than copying their values into the web.
 
+A curve's state has two factors once its short rate carries an unspanned variance: the rate's
+own variance, and the deviation the unspanned factor makes from it, with the factor's
+reversion, volatility of variance and correlation. The view shows a curve's state as it shows a
+spot's, and says that the second factor moves no bond, so a reader does not look for it in the
+curve
+([[id:FED1AFBD-A6D7-47E3-8508-94DD4938E28B][Give a short rate an unspanned variance factor]]).
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

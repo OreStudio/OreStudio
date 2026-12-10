@@ -368,7 +368,12 @@ private:
         return query(sql, std::vector<std::optional<std::string>>{at}, what);
     }
 
-    /// The values of the latest sample of an object at an instant, in the order of its points.
+    /**
+     * @brief The values of the latest sample of an object at an instant, in the order of its points.
+     *
+     * The writer stamps every value of a sample with the sample's instant, so the values at the
+     * latest instant are that sample whole; a point the sample no longer states is left out.
+     */
     [[nodiscard]] std::vector<feed::latent_value>
     values_at(const std::string& name, std::chrono::system_clock::time_point instant) {
         std::vector<feed::latent_value> out;

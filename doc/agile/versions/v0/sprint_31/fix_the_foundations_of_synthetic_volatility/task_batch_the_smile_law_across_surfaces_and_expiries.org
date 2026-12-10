@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: 0D34D79F-22FE-4E15-9A66-3F9B9D0FCC63
+:END:
+#+title: Task: Batch the smile law across surfaces and expiries
+#+description: Read the smile of every expiry of every latent surface in one data-oriented pass, measured against a budget, so a market of many surfaces reads its smiles on every tick without slowing its loop.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The smile law runs as a batch over every surface's expiries with a measured cost per tick that stays inside the loop's budget as surfaces and asset classes are added.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- A benchmark states the cost of reading every smile of a large market, the system tenant's surfaces and a stated multiple of them, before and after, with the command and commit that produced each number.
+- The law reads its inputs as columns over surfaces and expiries rather than one expiry at a time, shares the forward curve and its grid between the expiries of a surface, and allocates nothing on the ticking thread.
+- Reading every smile on every tick stays within a stated share of a tick's budget, checked by a test or check that fails when it is exceeded.
+- The batched law gives the same smile as the scalar law to a stated tolerance.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The law today is scalar: =smile_from_law= in =latent_surface_start= reads one expiry of one
+state at a time, on a grid of 513 points over the expiry, with an exponential per factor per point
+for the forward curve, the kernels and the memory of $C^{\mu}$. Each expiry rebuilds the forward
+curve its neighbours also read. It runs only when a surface starts, so its cost is paid once per
+surface and has not been measured. Once
+[[id:E40BACF8-85AB-4E9C-9AE4-286BDB20C1F6][Hold an eSSVI slice per expiry in the latent surface generator]]
+moves each expiry's shape to what the law gives for the state now, it runs on every tick, for every
+expiry of every surface, and the swaption and cap surfaces multiply the count. The cost should
+therefore be measured and bounded before the swaption surface is generated.
+
+The kernels are sums of exponentials in the expiry, so the integrals separate into sums over the
+factors of terms in $e^{\pm k t}$, which one pass over the longest expiry's grid can accumulate
+for every shorter expiry. That is a candidate, not a measured design.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

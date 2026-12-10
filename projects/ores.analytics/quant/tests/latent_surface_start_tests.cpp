@@ -26,11 +26,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <limits>
+#include <utility>
 #include <vector>
 
 using namespace ores::analytics::quant;
 using service::forecast_variance;
 using service::latent_surface_expiry;
+using service::match_essvi_slice;
+using service::smile_from_law;
 using service::start_from_law;
 
 namespace {
@@ -46,6 +49,43 @@ const std::vector<latent_surface_expiry> ladder{{.expiry_id = "1M", .years = 1.0
                                                 {.expiry_id = "3M", .years = 0.25},
                                                 {.expiry_id = "1Y", .years = 1.0},
                                                 {.expiry_id = "5Y", .years = 5.0}};
+
+/// One lognormal factor at its long-run variance, so the forward curve is flat.
+domain::volatility_state flat_factor(double xi, double k, double w, double rho) {
+    return {.factors = {{{.variance = xi,
+                          .long_run_variance = xi,
+                          .reversion = k,
+                          .volatility_of_variance = w,
+                          .correlation = rho}}},
+            .factor_count = 1};
+}
+
+/// The expansion's skew and curvature in closed form for one lognormal factor on a flat
+/// curve, with x = kT (Bergomi and Guyon 2012).
+std::pair<double, double> closed_form(double xi, double k, double w, double rho, double T) {
+    const double x = k * T;
+    const double e = std::exp(-x);
+    const double c_x_xi = rho * w * std::pow(xi, 1.5) * T * T * (x - 1.0 + e) / (x * x);
+    const double c_xi_xi =
+        w * w * xi * xi * T * T * T * (2.0 * x - 3.0 + 4.0 * e - e * e) / (2.0 * x * x * x);
+    const double c_mu = 1.5 * rho * rho * w * w * xi * xi * T * T * T *
+                        (x * (1.0 + e) - 2.0 * (1.0 - e)) / (x * x * x);
+    const double v = xi * T;
+    const double sigma = std::sqrt(xi);
+    return {
+        sigma *
+            (c_x_xi / (2.0 * v * v) + (4.0 * c_mu * v - 3.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v)),
+        sigma * (4.0 * c_mu * v + c_xi_xi * v - 6.0 * c_x_xi * c_x_xi) / (8.0 * std::pow(v, 4))};
+}
+
+/// The implied volatility of an eSSVI slice at the log-moneyness k.
+double slice_volatility(const service::essvi_slice& s, double years, double k) {
+    const double phi = s.psi / s.theta;
+    const double w = 0.5 * s.theta *
+                     (1.0 + s.rho * phi * k +
+                      std::sqrt((phi * k + s.rho) * (phi * k + s.rho) + 1.0 - s.rho * s.rho));
+    return std::sqrt(w / years);
+}
 
 service::latent_surface_dynamics still_dynamics(std::size_t segments) {
     service::latent_surface_dynamics d;
@@ -149,7 +189,7 @@ TEST_CASE("the skew and curvature follow the shape of the underlying's returns",
     const auto single = start_from_law(stressed, one);
     REQUIRE(single.has_value());
     const auto shape = math::hold_in_gram_charlier_region(
-        math::over_days({.skewness = -0.3, .excess_kurtosis = 4.0}, 252.0, 0.85));
+        math::over_days({.skewness = -0.3, .excess_kurtosis = 4.0}, 252.0));
     CHECK(single->rho * single->eta == Catch::Approx(shape.skewness / 3.0));
 }
 
@@ -403,4 +443,176 @@ TEST_CASE("a surface starts from a component spot whose short run sits below its
     CHECK(quarter > now);
     CHECK(decade < quarter);
     CHECK(decade > state->factors[0].long_run_variance);
+}
+
+TEST_CASE("the law's smile is the Bergomi-Guyon expansion for one lognormal factor",
+          "[latent_surface_start]") {
+    struct law {
+        double xi, k, w, rho, years;
+    };
+    for (const auto& l : {law{0.01, 1.0, 1.5, -0.5, 1.0},
+                          law{0.01, 4.0, 1.0, -0.7, 0.5},
+                          law{0.04, 0.5, 1.0, -0.6, 2.0},
+                          law{0.0081, 12.9, 1.12, -0.3, 1.0 / 52.0},
+                          law{0.01, 1.0, 1.5, 0.3, 5.0}}) {
+        const auto smile = smile_from_law(flat_factor(l.xi, l.k, l.w, l.rho), l.years);
+        REQUIRE(smile.has_value());
+        const auto [skew, curvature] = closed_form(l.xi, l.k, l.w, l.rho, l.years);
+        CHECK(smile->atm_variance == Catch::Approx(l.xi));
+        CHECK(smile->skew == Catch::Approx(skew).epsilon(1e-4));
+        CHECK(smile->curvature == Catch::Approx(curvature).epsilon(1e-4));
+    }
+
+    // With no correlation there is no skew, and the volatility of variance alone curves the
+    // smile. A correlation of the other sign turns the skew over and keeps the curvature; the
+    // skew's second-order term is even in the correlation, so the two differ by twice it.
+    const auto uncorrelated = smile_from_law(flat_factor(0.01, 1.0, 1.5, 0.0), 1.0);
+    REQUIRE(uncorrelated.has_value());
+    CHECK(uncorrelated->skew == 0.0);
+    CHECK(uncorrelated->curvature > 0.0);
+    const auto down = smile_from_law(flat_factor(0.01, 1.0, 1.5, -0.5), 1.0);
+    const auto up = smile_from_law(flat_factor(0.01, 1.0, 1.5, 0.5), 1.0);
+    REQUIRE(down.has_value());
+    REQUIRE(up.has_value());
+    CHECK(down->skew < 0.0);
+    CHECK(up->skew > 0.0);
+    CHECK(up->skew + down->skew == Catch::Approx(closed_form(0.01, 1.0, 1.5, 0.5, 1.0).first +
+                                                 closed_form(0.01, 1.0, 1.5, -0.5, 1.0).first));
+    CHECK(std::abs(up->skew + down->skew) < 0.05 * up->skew);
+    CHECK(up->curvature == Catch::Approx(down->curvature));
+
+    // A factor that reverts fast curves the long expiries least.
+    const auto slow = smile_from_law(flat_factor(0.01, 0.5, 1.0, 0.0), 1.0);
+    const auto fast = smile_from_law(flat_factor(0.01, 12.9, 1.0, 0.0), 1.0);
+    REQUIRE(slow.has_value());
+    REQUIRE(fast.has_value());
+    CHECK(fast->curvature < slow->curvature / 10.0);
+}
+
+TEST_CASE("two factors that move as one give the smile of one", "[latent_surface_start]") {
+    const auto one = flat_factor(0.01, 2.0, 1.2, -0.4);
+    domain::volatility_state two{.factors = {{{.variance = 0.004,
+                                               .long_run_variance = 0.004,
+                                               .reversion = 2.0,
+                                               .volatility_of_variance = 0.5,
+                                               .correlation = -0.4},
+                                              {.variance = 0.006,
+                                               .long_run_variance = 0.006,
+                                               .reversion = 2.0,
+                                               .volatility_of_variance = 0.7,
+                                               .correlation = -0.4}}},
+                                 .factor_count = 2,
+                                 .factor_correlation = 1.0};
+    const auto a = smile_from_law(one, 0.5);
+    const auto b = smile_from_law(two, 0.5);
+    REQUIRE(a.has_value());
+    REQUIRE(b.has_value());
+    CHECK(b->atm_variance == Catch::Approx(a->atm_variance));
+    CHECK(b->skew == Catch::Approx(a->skew).epsilon(1e-9));
+    CHECK(b->curvature == Catch::Approx(a->curvature).epsilon(1e-9));
+
+    // Independent shocks curve the smile less than shocks that move together.
+    two.factor_correlation = 0.0;
+    const auto apart = smile_from_law(two, 0.5);
+    REQUIRE(apart.has_value());
+    CHECK(apart->curvature < a->curvature);
+}
+
+TEST_CASE("the independent part adds its Gram-Charlier smile", "[latent_surface_start]") {
+    auto state = flat_factor(0.01, 1.0, 0.0, 0.0);
+    state.skewness = -0.3;
+    state.excess_kurtosis = 4.0;
+    const auto smile = smile_from_law(state, 0.25);
+    REQUIRE(smile.has_value());
+    const auto shape = math::hold_in_gram_charlier_region(
+        math::over_days({.skewness = -0.3, .excess_kurtosis = 4.0}, 0.25 * 252.0));
+    CHECK(smile->skew == Catch::Approx(shape.skewness / (6.0 * std::sqrt(0.25))));
+    CHECK(smile->curvature == Catch::Approx(shape.excess_kurtosis / (24.0 * 0.1 * 0.25)));
+}
+
+TEST_CASE("the law refuses what it cannot read", "[latent_surface_start]") {
+    auto rate = flat_factor(0.01, 1.0, 1.0, 0.0);
+    rate.backbone = 0.0;
+    const auto refused = smile_from_law(rate, 1.0);
+    REQUIRE_FALSE(refused);
+    CHECK(refused.error().contains("backbone"));
+    CHECK_FALSE(smile_from_law(flat_factor(0.01, 1.0, 1.0, 0.0), 0.0));
+    CHECK_FALSE(
+        smile_from_law(flat_factor(0.01, 1.0, 1.0, 0.0), std::numeric_limits<double>::infinity()));
+}
+
+TEST_CASE("an eSSVI slice takes the smile's level, skew and curvature at the money",
+          "[latent_surface_start]") {
+    const double years = 0.5;
+    const service::law_smile smile{.atm_variance = 0.01, .skew = -0.15, .curvature = 0.3};
+    const auto slice = match_essvi_slice(smile, years);
+    CHECK(slice.theta == Catch::Approx(0.005));
+    const double h = 1e-4;
+    const double up = slice_volatility(slice, years, h);
+    const double at = slice_volatility(slice, years, 0.0);
+    const double down = slice_volatility(slice, years, -h);
+    CHECK(at == Catch::Approx(0.1));
+    CHECK((up - down) / (2.0 * h) == Catch::Approx(smile.skew).epsilon(1e-6));
+    CHECK((up - 2.0 * at + down) / (2.0 * h * h) == Catch::Approx(smile.curvature).epsilon(1e-4));
+    const double wing = 1.0 + std::abs(slice.rho);
+    CHECK(slice.psi * wing < 4.0);
+    CHECK(slice.psi * slice.psi * wing <= 4.0 * slice.theta);
+}
+
+TEST_CASE("an eSSVI slice gives up curvature rather than admit butterfly arbitrage",
+          "[latent_surface_start]") {
+    const double years = 2.0;
+    const service::law_smile wild{.atm_variance = 0.04, .skew = -2.0, .curvature = 40.0};
+    const auto slice = match_essvi_slice(wild, years);
+    const double wing = 1.0 + std::abs(slice.rho);
+    CHECK(std::abs(slice.rho) <= 0.99);
+    CHECK(slice.psi * wing < 4.0);
+    CHECK(slice.psi * slice.psi * wing <= 4.0 * slice.theta);
+
+    // A smile that curves down holds rho at its bound and psi at what the skew needs.
+    const service::law_smile frown{.atm_variance = 0.01, .skew = -0.1, .curvature = -5.0};
+    const auto held = match_essvi_slice(frown, 1.0);
+    CHECK(held.rho == Catch::Approx(-0.99));
+    CHECK(held.psi > 0.0);
+
+    // A flat smile holds psi at its floor.
+    const auto flat = match_essvi_slice({.atm_variance = 0.01}, 1.0);
+    CHECK(flat.rho == 0.0);
+    CHECK(flat.psi == Catch::Approx(0.01 * std::sqrt(0.01)));
+}
+
+TEST_CASE("a surface does not start from a law the smile cannot read", "[latent_surface_start]") {
+    auto rate = stressed;
+    rate.backbone = 0.0;
+    const auto refused = start_from_law(rate, ladder);
+    REQUIRE_FALSE(refused);
+    CHECK(refused.error().contains("backbone must be one"));
+}
+
+TEST_CASE("a law whose smile exceeds the generator's bounds starts held inside them",
+          "[latent_surface_start]") {
+    // A slow factor with a large volatility of variance and a strong correlation: every slice's
+    // eta is above the generator's ceiling, so the start holds eta there and rho inside its bound,
+    // keeping the skew's sign.
+    auto wild = flat_factor(0.04, 0.3, 4.0, -0.9);
+    const auto start = start_from_law(wild, ladder);
+    REQUIRE(start.has_value());
+    CHECK(start->eta <= 1.4);
+    CHECK(start->rho < 0.0);
+    CHECK(start->rho >= -0.99);
+    const double wing = 1.0 + std::abs(start->rho);
+    CHECK(start->eta * start->eta * wing <= 4.0);
+    for (const auto& e : start->expiries)
+        CHECK(start->eta * std::sqrt(e.atm_total_variance) * wing < 4.0);
+
+    // Held, the mean slope rho eta is smaller than the slices' mean, never larger.
+    double slope = 0.0;
+    for (const auto& e : ladder) {
+        const auto smile = smile_from_law(wild, e.years);
+        REQUIRE(smile.has_value());
+        const auto slice = match_essvi_slice(*smile, e.years);
+        slope += slice.rho * slice.psi / std::sqrt(slice.theta);
+    }
+    slope /= static_cast<double>(ladder.size());
+    CHECK(std::abs(start->rho * start->eta) <= std::abs(slope) + 1e-12);
 }

@@ -1,0 +1,16 @@
+active
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdchf' from the law of 'synthetic.bloomberg.fx.fx_spot.usdchf': rho=0.330672 eta=0.25745 atm 1W=0.0937 1M=0.0937 2M=0.0936 3M=0.0936 6M=0.0936 9M=0.0936 1Y=0.0935 18M=0.0935 2Y=0.0935 3Y=0.0935
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdmxn' from the law of 'synthetic.bloomberg.fx.fx_spot.usdmxn': rho=0.153527 eta=0.399125 atm 1W=0.1423 1M=0.1465 2M=0.1480 3M=0.1486 6M=0.1494 9M=0.1499 1Y=0.1503 18M=0.1509 2Y=0.1514 3Y=0.152
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdkrw' from the law of 'synthetic.bloomberg.fx.fx_spot.usdkrw': rho=0 eta=0.0871847 atm 1W=0.0969 1M=0.0976 2M=0.0980 3M=0.0983 6M=0.0987 9M=0.0988 1Y=0.0988 18M=0.0989 2Y=0.0989 3Y=0.0990 5Y=0
+ACE START: 'synthetic.latent.fx.fx_vol_surface.eurusd' from the law of 'synthetic.bloomberg.fx.fx_spot.eurusd': rho=-0.169454 eta=0.277182 atm 1W=0.0738 1M=0.0738 2M=0.0738 3M=0.0738 6M=0.0737 9M=0.0737 1Y=0.0736 18M=0.0736 2Y=0.0735 3Y=0.07
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdcad' from the law of 'synthetic.bloomberg.fx.fx_spot.usdcad': rho=0.175394 eta=0.306071 atm 1W=0.0351 1M=0.0352 2M=0.0353 3M=0.0354 6M=0.0355 9M=0.0356 1Y=0.0356 18M=0.0356 2Y=0.0356 3Y=0.035
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdjpy' from the law of 'synthetic.bloomberg.fx.fx_spot.usdjpy': rho=-0.119963 eta=0.227074 atm 1W=0.1362 1M=0.1328 2M=0.1312 3M=0.1304 6M=0.1296 9M=0.1291 1Y=0.1288 18M=0.1284 2Y=0.1280 3Y=0.12
+ACE START: 'synthetic.latent.fx.fx_vol_surface.gbpusd' from the law of 'synthetic.bloomberg.fx.fx_spot.gbpusd': rho=-0.0737766 eta=0.238295 atm 1W=0.1045 1M=0.1045 2M=0.1046 3M=0.1046 6M=0.1046 9M=0.1045 1Y=0.1045 18M=0.1045 2Y=0.1045 3Y=0.1
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdsgd' from the law of 'synthetic.bloomberg.fx.fx_spot.usdsgd': rho=0 eta=0.0870547 atm 1W=0.0534 1M=0.0539 2M=0.0542 3M=0.0545 6M=0.0547 9M=0.0548 1Y=0.0549 18M=0.0549 2Y=0.0549 3Y=0.0549 5Y=0
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdczk' from the law of 'synthetic.bloomberg.fx.fx_spot.usdczk': rho=0 eta=0.0867559 atm 1W=0.0993 1M=0.1009 2M=0.1020 3M=0.1027 6M=0.1035 9M=0.1038 1Y=0.1039 18M=0.1041 2Y=0.1042 3Y=0.1042 5Y=0
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdinr' from the law of 'synthetic.bloomberg.fx.fx_spot.usdinr': rho=0.160689 eta=0.501535 atm 1W=0.0714 1M=0.0714 2M=0.0714 3M=0.0714 6M=0.0715 9M=0.0715 1Y=0.0715 18M=0.0715 2Y=0.0715 3Y=0.071
+ACE START: 'synthetic.latent.fx.fx_vol_surface.usdhkd' from the law of 'synthetic.bloomberg.fx.fx_spot.usdhkd': rho=0 eta=0.0874411 atm 1W=0.0109 1M=0.0109 2M=0.0109 3M=0.0109 6M=0.0110 9M=0.0110 1Y=0.0110 18M=0.0110 2Y=0.0110 3Y=0.0110 5Y=0
+ACE START: 'synthetic.latent.fx.fx_vol_surface.nzdusd' from the law of 'synthetic.bloomberg.fx.fx_spot.nzdusd': rho=-0.175324 eta=0.203625 atm 1W=0.1223 1M=0.1229 2M=0.1234 3M=0.1238 6M=0.1244 9M=0.1247 1Y=0.1249 18M=0.1252 2Y=0.1254 3Y=0.12
+ACE START: 'synthetic.latent.fx.fx_vol_surface.audusd' from the law of 'synthetic.bloomberg.fx.fx_spot.audusd': rho=-0.143172 eta=0.269307 atm 1W=0.1306 1M=0.1293 2M=0.1280 3M=0.1272 6M=0.1256 9M=0.1248 1Y=0.1242 18M=0.1234 2Y=0.1229 3Y=0.12
+
+[exited with code 0]

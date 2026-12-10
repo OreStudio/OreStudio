@@ -52,9 +52,11 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:DF14B69B-31CE-4CB8-ABC5-16FC8F15407E][Model the smile of a latent volatility surface]] | DONE | 2026-12-10 | 2026-12-10 | Review the literature on where a smile's skew and curvature come from, measure the generator against it, and set out a design every asset class can share. |
 | [[id:FF32C13C-32C0-4FFB-A906-4399C4EF1FD8][State a variance factor's dynamics on the market board]] | DONE | 2026-12-10 | 2026-12-10 | The volatility state carries variance factors with their volatility of variance and correlation with the underlying, the backbone and the independent part's shape. |
 | [[id:4946DA3D-44CC-4427-84CD-85EFD8F2F8B2][Fit a two-component asymmetric GARCH to a pair's fixings]] | DONE | 2026-12-10 | 2026-12-10 | The spot's variance gains a long-run component and an estimated asymmetry, fitted from the pair's fixings and stated on the board. |
-| [[id:9923176C-5294-4D7E-965D-0EB030E00D0F][Read a latent surface's smile from its underlying's law]] | BACKLOG | | | One smile law gives each expiry's ATM level, skew and curvature from the volatility state, by the forward variance expansion and the independent part's moment smile, and matches an eSSVI slice to them. |
+| [[id:9923176C-5294-4D7E-965D-0EB030E00D0F][Read a latent surface's smile from its underlying's law]] | DONE | 2026-12-10 | 2026-12-10 | One smile law gives each expiry's ATM level, skew and curvature from the volatility state, by the forward variance expansion and the independent part's moment smile, and matches an eSSVI slice to them. |
 | [[id:E40BACF8-85AB-4E9C-9AE4-286BDB20C1F6][Hold an eSSVI slice per expiry in the latent surface generator]] | BACKLOG | | | The generator holds a skew and a curvature per expiry around the law's targets, follows them each tick, reads the spot-variance correlation from the law, and stays inside eSSVI's bounds. |
 | [[id:FED1AFBD-A6D7-47E3-8508-94DD4938E28B][Give a short rate an unspanned variance factor]] | BACKLOG | | | Each short-rate process gains a mean-reverting variance correlated with the rate and left out of bond prices, so a swaption or cap smile has curvature while the curve prices as before. |
+| [[id:0D34D79F-22FE-4E15-9A66-3F9B9D0FCC63][Batch the smile law across surfaces and expiries]] | BACKLOG | | | Read the smile of every expiry of every latent surface in one data-oriented pass, measured against a budget, so a market of many surfaces reads its smiles on every tick without slowing its loop. |
+| [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]] | BACKLOG | | | Make every step from an underlying's volatility state to a surface's smile visible in the health of the latent market, so a person sees at a glance what the law gave and why a surface quotes the smile it does. |
 
 * Decisions
 
@@ -92,6 +94,10 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
   alone, as one model type whose long-run component is optional. A calibration keeps the
   second component when twice the gain in log likelihood exceeds 5.99 and the window holds
   two reversion times of the level; otherwise it keeps one and says why.
+- The forward variance expansion is taken along the forecast forward curve on a grid, not on a
+  flat curve, so a stressed state and a state of two factors read their own smile. Its $C^{\mu}$
+  is the sensitivity of the spot's covariance to the forward variance it is read at, checked
+  against a Monte Carlo of the GARCH diffusion limit.
 
 * Out of scope
 

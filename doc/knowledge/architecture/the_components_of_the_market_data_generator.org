@@ -570,10 +570,12 @@ move on every tick to what the spot's state forecasts. The rest of the pattern a
 target, not yet built. The spot's variance has the two components of the table where its
 calibration keeps them, and the system's authored shapes are fitted to each pair's fixings with
 their asymmetry, so its factors state their correlations with the spot. The
-start reads its skew and curvature from the independent part's two moments by a Gram-Charlier
-smile, ignoring the factors' volatility of variance and correlation, and holds them as one SSVI $\rho$ and
-$\eta$ for every expiry, which revert to the start's values rather than follow the state; and
-the feed states the correlation of spot with the forward variances. A surface over a
+start reads each expiry's smile by the law above, the forward variance expansion over the
+factors and the independent part's Gram-Charlier smile, and matches an eSSVI slice to it, as
+=smile_from_law= and =match_essvi_slice= in =latent_surface_start= do; the generator still
+holds one SSVI $\rho$ and $\eta$ for every expiry, so the start takes the mean of the slices'
+$\rho\eta$ and $\eta^2$, and the two revert to the start's values rather than follow the
+state; and the feed states the correlation of spot with the forward variances. A surface over a
 constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to
 the risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. The law a swaption surface's ATM level starts

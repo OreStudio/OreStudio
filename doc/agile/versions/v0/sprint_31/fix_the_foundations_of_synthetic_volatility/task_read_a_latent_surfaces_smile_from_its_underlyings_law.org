@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/read-a-latent-surfaces-smile-from-its-underlyings-law
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A surface's targets per expiry come from the underlying's dynamics, for every as
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -40,9 +40,17 @@ A surface's targets per expiry come from the underlying's dynamics, for every as
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Settle the one term the review leaves undefined, $C^{\mu}$, by a Monte Carlo of the GARCH
+   diffusion limit before writing it: the curvature is of the wrong sign without it.
+2. =smile_from_law=: the ATM variance is the factors' forecast; the skew and curvature are the
+   second-order expansion over the factors, integrated along the forecast forward curve on a
+   grid, so a state away from its long-run level and a state of two factors are read as they
+   are; the independent part adds its Gram-Charlier smile over independent days.
+3. =match_essvi_slice=: $\rho\psi$ and $\psi$ from the slope and curvature at the money, held
+   inside the butterfly bounds by giving up curvature.
+4. The start reads the law at every expiry; until the generator holds a slice per expiry
+   ([[id:E40BACF8-85AB-4E9C-9AE4-286BDB20C1F6][Hold an eSSVI slice per expiry in the latent surface generator]]),
+   it takes the mean of the slices' $\rho\eta$ and $\eta^2$ as the one SSVI $\rho$ and $\eta$.
 
 * Measurements
 
@@ -56,9 +64,30 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Expansion against Monte Carlo, curvature at a volatility of variance of 0.5 | 0.0377 against 0.0368; −0.0109 without $C^{\mu}$ | =evidence/bergomi_guyon_expansion_check.py=, output in =evidence/bergomi_guyon_expansion_check_2026_12_10.txt= | e84a3c795c + working tree |
+| Expansion against Monte Carlo, curvature at a volatility of variance of 1.5 | 0.339 against 0.292; −0.098 without $C^{\mu}$ | same | e84a3c795c + working tree |
+| Law against the closed form, five one-factor laws | within 1e-4 relative | =ores.analytics.quant.tests '[latent_surface_start]'= | e84a3c795c + working tree |
+| Quant suite | passed | =./compass.sh test run -- -R ores.analytics.quant.tests= | e84a3c795c + working tree |
+| Synthetic API suite | passed | =./compass.sh test run -- -R ores.synthetic.api.tests= | e84a3c795c + working tree |
+| Live FX surface starts, rho by pair | AUDUSD −0.14, NZDUSD −0.18, EURUSD −0.17, GBPUSD −0.07, USDJPY −0.12, USDMXN +0.15, USDCAD +0.18, USDINR +0.16, USDCHF +0.33; pairs with no asymmetry 0 with eta 0.087; before the change AUDUSD and USDMXN started at rho 0, eta 0.01 | =grep 'SYNTHETIC SURFACE START'= on the synthetic service log, in =evidence/live_surface_starts_2026_12_10.txt= | e84a3c795c + working tree |
+| Ratchet | 0 new diagnostics | =compass-ng check --ratchet origin/main= | e84a3c795c + working tree |
 
 * Notes
+
+The review states the skew and curvature in $C^{x\xi}$, $C^{\xi\xi}$ and $C^{\mu}$ but defines only
+the first two. $C^{\mu}$ is read as the sensitivity of the spot's covariance
+$\mu(u) = \xi(u)^{3/2} A(u)$ to the forward variance it is read at, against the spot's covariance
+with that variance. For a GARCH factor, whose shock scales with the spot's variance rather than
+with each forward variance, the sensitivity falls at $u$ alone. A Monte Carlo settled the reading:
+with it the expansion's curvature is within 3% of the simulated smile at a volatility of variance
+of 0.5, and without it of the wrong sign.
+
+The skew's second-order term is even in the correlation, so a law and its mirror differ in
+skew by twice that term; the test states this rather than expecting an exact mirror.
+
+The signs on the live start agree with how each pair is quoted: a pair whose falls raise its
+variance, the asymmetry the fit estimated, starts with a negative rho, and a USD-base pair whose
+rises raise it, such as USDMXN, with a positive one.
 
 * Test Scenarios
 
@@ -84,3 +113,14 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A latent surface's smile is read from its underlying's law. =smile_from_law= gives each
+expiry's ATM variance as the factors' forecast, and its skew and curvature as the forward variance
+expansion of Bergomi and Guyon (2012) at second order over the factors, along the forecast
+forward curve, plus the independent part's Gram-Charlier smile over independent days.
+=match_essvi_slice= matches an eSSVI slice to the three at the money and holds it inside its
+butterfly bounds. The FX start reads the law at every expiry and, until the generator holds a
+slice per expiry, takes the mean of the slices as its one SSVI rho and eta; the Gram-Charlier
+start and its shape decay are gone. Both acceptance criteria are met: the law matches the closed
+form for one lognormal factor within 1e-4, and each slice reproduces the smile's level, slope and
+curvature, checked by finite differences, inside its bounds.

@@ -445,7 +445,10 @@ Route 2 has these limits.
    estimated from a window several times longer than its reversion time, and a short window
    leaves it to the prior.
 4. *Model risk.*  The smile is a second-order expansion in the volatility of variance, accurate
-   while that volatility is moderate, and the mixture's Gram-Charlier smile is accurate within
+   while that volatility is moderate. Against a Monte Carlo of a GARCH variance's diffusion
+   limit, the expansion's skew and curvature are within 3% of the simulated smile at a
+   volatility of variance of 0.5 and overstate it by about 16% at 1.5; the evidence is
+   =bergomi_guyon_expansion_check.py= beside the task that measured it. The mixture's Gram-Charlier smile is accurate within
    about $|d| < 1.5$ with its moments held inside the region where the expansion is a density
    (Jondeau and Rockinger, 2001).
 5. *Estimation noise.*  The asymmetry and the slow component are estimated with wide errors

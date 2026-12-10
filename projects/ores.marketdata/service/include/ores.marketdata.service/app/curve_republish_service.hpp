@@ -78,8 +78,8 @@ public:
      * @param as_of The raw grid's as-of snapshot to bootstrap from.
      * @return One bootstrapped_point per pillar, or the deferral that says which
      * input is not there yet.
-     * @throws std::invalid_argument if the config, its pillars, or the raw grid's observed rates
-     * are missing or malformed.
+     * @throws std::invalid_argument if the config does not exist.
+     * @throws std::runtime_error if the build fails, with the reason prepare() states.
      */
     static std::expected<std::vector<ores::analytics::quant::service::bootstrapped_point>,
                          curve_deferral>
@@ -94,6 +94,10 @@ public:
      * is graded from; deferred names the input that has not arrived; failed says
      * why the bootstrap broke. A configuration that does not exist is not a
      * build that broke, so it throws as compute() does.
+     *
+     * One curve is a batch of one, so it reads every curve the config names, its
+     * funding curve and the curves a cross-currency anchor is placed against, as
+     * they were published.
      */
     static prepared_curve prepare(const context& ctx,
                                   const boost::uuids::uuid& bootstrap_config_id,

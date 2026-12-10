@@ -7357,6 +7357,10 @@ const fr: SourceCatalogue = {
                 },
                 discountMeans:
                     "La courbe de financement sur laquelle cette projection s'actualise pendant la construction.",
+                foreignAnchorMeans:
+                    "L'ancre d'une autre devise contre laquelle cette courbe est placee : l'ancre OIS en USD pour une courbe collateralisee en USD.",
+                indexCurveMeans:
+                    "L'ancre OIS de la devise, qui projette la jambe variable de ses swaps de base.",
                 fundingBasisMeans: {
                     OIS: "L'indice au jour le jour de la devise : la trésorerie que cette courbe actualise rémunère le taux au jour le jour domestique.",
                     USD: 'Une garantie au jour le jour en USD, qui situe la courbe par rapport à la famille OIS USD par la base de change.',
@@ -7386,6 +7390,10 @@ const fr: SourceCatalogue = {
                     DEPOSIT: 'Se construit comme un dépôt : du spot à son tenor de fin.',
                     FRA: 'Se construit comme un accord de taux futur sur sa propre période.',
                     SWAP: 'Se construit comme un swap du spot à son tenor de fin.',
+                    FX_FORWARD:
+                        "Se construit sur les points de terme de change contre l'ancre etrangere et le spot de la paire.",
+                    XCCY_BASIS:
+                        'Se construit comme un swap de base inter-devises contre le taux au jour le jour USD, du spot a son tenor de fin.',
                     other: 'Un rôle que cet écran ne connaît pas.',
                 },
                 nameMeans:

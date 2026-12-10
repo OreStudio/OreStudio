@@ -7261,6 +7261,10 @@ export const en: SourceCatalogue = {
                     other: 'A role this screen does not know.',
                 },
                 discountMeans: 'The funding curve this projection discounts off during the build.',
+                foreignAnchorMeans:
+                    'The anchor of another currency this curve is placed against: the USD OIS anchor for a USD-collateral curve.',
+                indexCurveMeans:
+                    "The currency's own OIS anchor, which projects the floating leg of the currency's basis swaps.",
                 fundingBasisMeans: {
                     OIS: "The currency's own overnight index: the cash this curve discounts earns the domestic overnight rate.",
                     USD: 'USD overnight collateral, which places the curve against the USD OIS family by the cross-currency basis.',
@@ -7290,6 +7294,10 @@ export const en: SourceCatalogue = {
                     DEPOSIT: 'Bootstraps as a deposit: spot to its end tenor.',
                     FRA: 'Bootstraps as a forward rate agreement over its own period.',
                     SWAP: 'Bootstraps as a swap from spot to its end tenor.',
+                    FX_FORWARD:
+                        'Bootstraps from FX forward points against the foreign anchor and the pair spot.',
+                    XCCY_BASIS:
+                        'Bootstraps as a cross-currency basis swap against USD overnight, from spot to its end tenor.',
                     other: 'A role this screen does not know.',
                 },
                 nameMeans:

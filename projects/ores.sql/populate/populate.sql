@@ -431,6 +431,12 @@ select ores_utility_allow_version_replace_fn();
 \echo '--- Unsecured Curve Output Series ---'
 \ir marketdata/marketdata_market_series_unsecured_curves_populate.sql
 
+-- The USD-collateral families name their output series and their basis ladders by id, so
+-- both are written once the reference data that derives the blueprints has run.
+\echo ''
+\echo '--- USD-Collateral Curve Series ---'
+\ir marketdata/marketdata_market_series_usd_collateral_curves_populate.sql
+
 -- The administrators publish the term indices the platform computes, so their
 -- fixing addresses are installed once the dataset publish above has written the
 -- collections that name them, and each series is seeded with the derivation that

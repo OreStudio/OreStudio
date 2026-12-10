@@ -243,7 +243,7 @@ scenario to be economically coherent; post-generation checks flag violations.
 
 | Vol surface | ORE quote types | Pillar generation | Expiry interpolation | Strike/smile generation | Notes |
 |-------------+-----------------+-------------------+----------------------+-------------------------+-------|
-| Swaption cube | =SWAPTION/RATE_NVOL=, =SWAPTION/RATE_LNVOL= | A latent surface: one ATM normal volatility state per pillar, started from and reverting toward the generated curve's physical law | Inside the bounds that keep the surface free of calendar arbitrage | A bounded smile per pillar: the normal skew smile, SABR later | Normal vols for currencies with negative rates; one model choice across the swaption and cap/floor surfaces of a currency |
+| Swaption cube | =SWAPTION/RATE_NVOL=, =SWAPTION/RATE_LNVOL= | A latent surface: one ATM normal volatility state per pillar, started from and reverting toward the generated curve's physical law | Inside the bounds that keep the surface free of calendar arbitrage | A normal SABR smile per pillar (Hagan et al., 2002): its backbone from the curve's short-rate process, its correlation and volatility of volatility from the curve's variance factors; a rate law with no variance factor gives the backbone's smile alone | Normal vols for currencies with negative rates; one model choice across the swaption and cap/floor surfaces of a currency |
 | Bond option vol | =BOND_OPTION/RATE_LNVOL= | Derived from swaption vol via duration mapping | Inherited from swaption cube | Duration-based approximation | Derive, do not generate independently |
 
 A swaption surface is generated as an FX surface is, by the latent volatility surface
@@ -268,7 +268,7 @@ Its open questions are recorded under [[#open-design-decisions][open design deci
 
 | Vol surface | ORE quote types | Pillar generation | Expiry interpolation | Strike/smile generation | Notes |
 |-------------+-----------------+-------------------+----------------------+-------------------------+-------|
-| Cap/floor cube | =CAPFLOOR/RATE_NVOL=, =CAPFLOOR/RATE_LNVOL=, =CAPFLOOR/SHIFT= | A latent surface by the same pattern, on the same curve's physical law | As for the swaption surface | A bounded smile per expiry: the normal skew smile, SABR later | Shift must be computed from IR curve before vol generation (constraint 5); levels consistent with the currency's swaption surface by the rule OD-9 settles |
+| Cap/floor cube | =CAPFLOOR/RATE_NVOL=, =CAPFLOOR/RATE_LNVOL=, =CAPFLOOR/SHIFT= | A latent surface by the same pattern, on the same curve's physical law | As for the swaption surface | A normal SABR smile per expiry, read from the curve's law as the swaption smile is | Shift must be computed from IR curve before vol generation (constraint 5); levels consistent with the currency's swaption surface by the rule OD-9 settles |
 
 The =CAPFLOOR/SHIFT= for each currency must be derived from the IR curve
 generated in step 1: bootstrap the zero curve, identify the minimum forward
@@ -283,106 +283,124 @@ the environment forward, not just at initial generation.
 
 | Vol surface | ORE quote types | Pillar generation | Expiry interpolation | Strike/smile generation | Notes |
 |-------------+-----------------+-------------------+----------------------+-------------------------+-------|
-| Equity option | =EQUITY_OPTION/RATE_LNVOL=, =EQUITY_OPTION/PRICE= | SSVI ATM total variance per expiry, struck against the equity forward (step 7) | Automatic: SSVI is a surface | SSVI skew and curvature; quotes by strike or moneyness | Free of static arbitrage by construction |
-| FX option | =FX_OPTION/RATE_LNVOL= | SSVI ATM total variance per expiry, struck against the FX forward (step 4) | Automatic: SSVI is a surface | SSVI skew and curvature; ATM, RR and BF quoted in the pair's convention | Strikes solved from delta under the pair's delta and ATM conventions |
-| Commodity option | =COMMODITY_OPTION/RATE_LNVOL=, =COMMODITY_OPTION/RATE_NVOL= | SSVI ATM total variance per expiry, struck against the commodity forward strip | Automatic: SSVI is a surface | SSVI skew and curvature | Seasonal/structural complexity is upstream in the commodity forward curve |
+| Equity option | =EQUITY_OPTION/RATE_LNVOL=, =EQUITY_OPTION/PRICE= | eSSVI ATM total variance per expiry, struck against the equity forward (step 7) | Automatic: eSSVI is a surface | eSSVI skew and curvature per expiry, read from the underlying's law; quotes by strike or moneyness | Free of static arbitrage by construction |
+| FX option | =FX_OPTION/RATE_LNVOL= | eSSVI ATM total variance per expiry, struck against the FX forward (step 4) | Automatic: eSSVI is a surface | eSSVI skew and curvature per expiry, read from the spot's law; ATM, RR and BF quoted in the pair's convention | Strikes solved from delta under the pair's delta and ATM conventions |
+| Commodity option | =COMMODITY_OPTION/RATE_LNVOL=, =COMMODITY_OPTION/RATE_NVOL= | eSSVI ATM total variance per expiry, struck against the commodity forward strip | Automatic: eSSVI is a surface | eSSVI skew and curvature per expiry, read from the underlying's law | Seasonal/structural complexity is upstream in the commodity forward curve |
 
-The three surface types share one method: an SSVI surface whose parameters
-evolve as state processes.  It is set out here for FX, the first asset class to
+The three surface types share one method: an eSSVI surface read from its
+underlying's law, whose parameters evolve as state processes around that law.  It is set out here for FX, the first asset class to
 use it; equity and commodity surfaces differ only in how they quote.
 
 *** The surface
 
-The surface is SSVI with the power-law curvature
-$\varphi(\theta) = \eta/\sqrt{\theta}$, so its state is the ATM total
-variance $\theta_T$ of each quoted expiry, one skew $\rho$ and one curvature
-$\eta$.  With that curvature the conditions for the absence of static
-arbitrage reduce to four bounds: $\theta_T$ rises with $T$, $|\rho| < 1$,
-$0 < \eta \le \sqrt{2}$, and $\theta_T < 2$.  The last bound is total ATM
-variance, and an FX surface at 10% volatility reaches $\theta = 0.1$ only at
-ten years.  The derivation is in
-[[id:5910304A-FA45-461E-B2A2-8F24FA798769][SVI Volatility Parameterisation]],
-and its source is
+The surface is the extended SSVI of Hendriks and Martini (2019), eSSVI: one SSVI slice per
+quoted expiry, each with an ATM total variance $\theta_T$, a skew $\rho_T$ and a curvature
+$\psi_T = \theta_T \varphi(\theta_T)$ of its own. A slice is free of butterfly arbitrage when
+$\psi_T (1 + |\rho_T|) < 4$ and $\psi_T^2 (1 + |\rho_T|) \le 4 \theta_T$, the conditions of
+Gatheral and Jacquier (2014) written in $\psi$, and two neighbouring slices are free of calendar
+spread arbitrage under the necessary and sufficient conditions Hendriks and Martini give, of
+which $\theta_T$ rising with the expiry is one. The derivation of the slice is in
+[[id:5910304A-FA45-461E-B2A2-8F24FA798769][SVI Volatility Parameterisation]], and its source is
 [[id:3C43D0CC-3E74-45CA-BC85-A2303D0ADEDC][Paper summary: arbitrage-free SVI volatility surfaces]].
-The exponent $\gamma = 1/2$ is fixed for three reasons: it gives the
-V-shaped short-expiry smile that FX surfaces show, it makes the ATM skew fall as
-$1/\sqrt{T}$, and it reduces the butterfly conditions to the bound on $\eta$.
+A slice per expiry is what lets the surface carry the term structure of skew and curvature the
+underlying's law implies, which one $\rho$ and one power-law curvature for every expiry cannot.
+
+*** The law the surface is read from
+
+The surface is read from the physical law of the underlying it is struck against, through the
+volatility state that law publishes on the market board. For a price the law is the spot's
+mixture, which is the part of the return independent from day to day, scaled by a variance with
+a short-run and a long-run component (Engle and Lee 1999) that responds more to a fall than to a
+rise (Glosten, Jagannathan and Runkle 1993). Each component is a variance factor, and the state
+states for each its level now, its long-run level, its reversion, its volatility of variance and
+its correlation with the underlying, the last two from the component's diffusion limit (Nelson
+1990); and it states the skewness and excess kurtosis of the mixture. The approaches that read
+such a law, and why its dynamics rather than the moments of its return set the smile, are
+reviewed in [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]].
+
+For each quoted expiry the smile law gives three numbers. The ATM variance is the factors'
+variance forecast to the expiry. The skew $\mathcal{S}_T$ and the curvature $\mathcal{C}_T$, the
+coefficients of the log-moneyness and of its square in the implied volatility, are the forward
+variance expansion of Bergomi and Guyon (2012) over the factors, to which the mixture adds its
+Gram-Charlier smile (Backus, Foresi, Li and Wu 1997), its moments scaled as independent days.
+The slice is matched to the three at the money. Differentiating the slice there gives its slope
+$\rho_T \psi_T / (2\sqrt{\theta_T T})$ and its half second derivative
+$\psi_T^2 (1 - 2\rho_T^2) / (8 \theta_T \sqrt{\theta_T T})$, so
+
+\[
+\rho_T \psi_T = 2 \mathcal{S}_T \sqrt{\theta_T T},
+\qquad
+\psi_T^2 = 8 \mathcal{C}_T \theta_T \sqrt{\theta_T T} + 2 \left( \rho_T \psi_T \right)^2,
+\]
+
+and $\psi_T$ and $\rho_T$ follow, held inside the butterfly bounds. For a lognormal variance
+factor the short-expiry skew does not depend on the level of the variance (Bergomi and Guyon
+2012), which agrees with the finding of Andrès, Boumezoued and Jourdain (2023) that the skew of
+an SSVI surface does not follow past returns while its ATM level does.
 
 *** The state processes
 
 Each parameter follows a mean-reverting process from
-[[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]], chosen so
-that its bound holds on every path.
+[[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]] around the target the law gives
+for the state now, chosen so that its bound holds on every path.
 
 - *ATM variance.*  Two processes per expiry would cross, so the state is the
   forward variance $v_j$ of each segment between quoted expiries, and
   $\theta_{T_i} = \sum_{j \le i} v_j (T_j - T_{j-1})$.  Each $v_j = \bar{v}_j d_j$
-  is a level $\bar{v}_j$ times a deviation $d_j$ of the surface's own, a
+  is the level $\bar{v}_j$ the law forecasts for the segment times a deviation $d_j$ of
+  the surface's own, a
   [[id:2350DE1D-00F7-4909-8308-D91831F4C0EA][Cox-Ingersoll-Ross process]] reverting to one,
   $dd_j = \kappa_j(1 - d_j)\,dt + \xi_j\sqrt{d_j/\bar{v}_j}\,dW^{v_j}$, so that at a
   fixed level $v_j$ is the square-root process
   $dv_j = \kappa_j(\bar{v}_j - v_j)\,dt + \xi_j\sqrt{v_j}\,dW^{v_j}$; the deviation is
-  floored above zero, and every $v_j > 0$ makes $\theta_T$ rise strictly.  The shocks of
-  neighbouring segments are strongly but not perfectly correlated, so the curve
-  mostly moves as one and a single expiry can still spike.
-- *Skew.*  $\rho = \tanh(y)$, with $y$ an
-  [[id:4F7C0348-3C53-44E2-8C95-B3B26852FB94][Ornstein-Uhlenbeck process]].
-  The hyperbolic tangent maps the real line onto $(-1, 1)$, and near zero
-  $\rho \approx y$.
-- *Curvature.*  $\eta = \sqrt{2}/(1 + e^{-u})$, with $u$ a second
-  Ornstein-Uhlenbeck process, which keeps $\eta$ in $(0, \sqrt{2})$.
+  floored above zero, and every $v_j > 0$ makes $\theta_T$ rise strictly.
+- *Skew.*  $\rho_T = \tanh(\operatorname{artanh} \bar\rho_T + y)$, with $\bar\rho_T$ the law's
+  target and $y$ one [[id:4F7C0348-3C53-44E2-8C95-B3B26852FB94][Ornstein-Uhlenbeck process]]
+  shared by every expiry and reverting to zero.  The hyperbolic tangent keeps each
+  $\rho_T$ in $(-1, 1)$, and the shared driver moves the risk reversals together, as the
+  stochastic skew of Carr and Wu (2007) moves.
+- *Curvature.*  $\psi_T = \bar\psi_T e^{u}$, with $\bar\psi_T$ the law's target and $u$ a second
+  shared Ornstein-Uhlenbeck process reverting to zero, held below the butterfly bounds of
+  its slice, so a stressed surface gives up curvature rather than admit arbitrage.
 
-The level of each forward variance is the variance its spot's current state forecasts for
-that segment, read from the market board on every tick, so the surface moves with its spot's
-volatility on the tick the spot's state moves and keeps its own noise around it. The skew and
-the curvature revert to the levels the spot's law set at the start. The approaches to setting
-those levels, and what each needs of the spot's law, are reviewed in
-[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]].
+The levels and the targets are read from the market board on every tick, so the surface moves
+with its underlying's state on the tick the state moves, in level and in shape, and keeps its
+own noise around both.
 
 *** Correlation with spot
 
-The shocks of spot and of every surface parameter are joined by one
-correlation matrix, built from three numbers the feed states: the correlation of
-spot with every forward variance, of spot with the skew, and of neighbouring
-forward variances, which falls by that factor for each segment between two of
-them.  Its lower Cholesky factor, with spot first, joins them, so a step reads
-the spot shock the spot feed drew.  Two of its entries carry the economics.  The correlation of spot with the ATM level
-has no universal sign in FX, because a crisis lifts the volatility of a pair in
-whichever direction its safe-haven currency moves; it is a parameter per pair.
-The correlation of spot with the skew moves the risk reversal toward the side
-the market is buying protection on.  Every other shock is independent of spot,
-which is what lets the surface move while spot is flat.  How the smile moves
-with spot under this correlation is the question
+The shocks of spot and of every surface parameter are joined by one correlation matrix.  The
+correlation of spot with the forward variances is the law's: the correlation of the underlying
+with its variance factors, which the volatility state states, so the surface's variance moves
+with spot as the spot's own variance does.  The feed states the rest, which are the surface's
+own: the correlation of spot with the skew driver, which moves the risk reversal toward the
+side the market is buying protection on, and the correlation of neighbouring forward variances,
+which falls by that factor for each segment between two of them.  Its lower Cholesky factor,
+with spot first, joins them, so a step reads the spot shock the spot feed drew.  The correlation
+of spot with the ATM level has no universal sign in FX, because a crisis lifts the volatility of
+a pair in whichever direction its safe-haven currency moves, and the law's asymmetry carries
+that sign per pair.  How the smile moves with spot under this correlation is the question
 [[id:96108D1A-6808-4D68-B226-FD03192C8009][Skew Stickiness Ratio]] measures.
 
 *** The starting state
 
-The processes start from the physical law of the spot the surface is struck against.
-Each expiry's ATM variance is the spot's variance forecast to that expiry. Under the
-spot's GJR-GARCH recursion that forecast moves from the current variance toward the
-long-run one, so the start has a term structure of its own. The skew and the curvature
-are read from the shape of the spot's mixture, scaled to each expiry. The surface is
-struck against the generated spot, so it must price the volatility the generated spot
-has; a start read from any other source would quote a volatility its spot does not
-realise.
+The surface starts where its law puts it: each forward variance at its level with a deviation
+of one, and each slice at its targets, with both shape drivers at zero.  The surface is struck
+against the generated spot, so it must price the volatility the generated spot has; a start read
+from any other source would quote a volatility its spot does not realise.
 
 No free public source publishes FX implied volatilities. The derived source infers ATM,
 RR and BF quotes from the pair's spot fixings, as [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]]
 sets out, and so describes the same pair from its history. It is a provider of its own,
-and a check on the spot's fit: the mixture and the GARCH are estimated from the same
+and a check on the spot's fit: the law and the derived quotes are estimated from the same
 fixings, so a wide gap between the two shows a poor fit.
 
-*** Origin of the skew and curvature parameters
+*** Origin of the law's parameters
 
-The skew and curvature processes need a level to revert to, a speed of
-reversion and a volatility.  Their form is settled: Andrès, Boumezoued and
-Jourdain (2023) find that the ATM parameters of SSVI follow past returns and
-squared returns while $\rho$ and $\eta$ do not, and model those two as bounded
-mean-reverting (Jacobi) processes, as the maps above do.  The same finding says
-that the path of spot cannot set their parameters: curvature, quoted as the
-butterfly, is the option market's price of large moves, a $Q$ quantity.  The
-project holds no private market data and FX option quotes are not public, so the
-parameters cannot be fitted to option prices.  Three public routes exist.
+The law needs, for each pair, its mixture, its two variance components with their asymmetry,
+and the premium that carries it to the risk-neutral measure.  The project holds no private
+market data and FX option quotes are not public, so none of them can be fitted to option
+prices.  Three public routes exist.
 
 - *Route 1: published estimates as stated priors.*  Take the parameters from
   studies of smile dynamics, such as Carr and Wu (2007) on the stochastic skew
@@ -390,17 +408,14 @@ parameters cannot be fitted to option prices.  Three public routes exist.
   use proprietary data, mostly equity index options, and report pooled or
   illustrative values, not one per pair.  A value taken from them cannot be
   checked against data the project holds.
-- *Route 2: the spot model's own distribution plus the volatility risk premium
-  λ.*  Read each expiry's smile from the distribution of the spot return over
-  that expiry, through the Gram-Charlier smile of
-  [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Backus, Foresi, Li and Wu]]:
-  skewness tilts it and excess kurtosis bends it.  λ per pair scales the result,
-  as the same λ already scales the ATM level; it is the change of measure the
-  method states once for every class
+- *Route 2: the spot's own law plus the volatility risk premium λ.*  Fit the mixture and the
+  two asymmetric variance components to the pair's fixings, read the smile from their
+  dynamics as above, and carry the law to the risk-neutral measure by λ, the change of
+  measure the method states once for every class
   ([[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from
-  realised volatility]]).  The derived source does this today for each day of a
-  pair's history
-  ([[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]]).
+  realised volatility]]).  A change of measure that keeps the underlying and its variance
+  diffusions moves the factors' drifts, their levels and reversions, and leaves their
+  correlation and their volatility of variance as they are.
 - *Route 3: prices regulators publish.*  US swap data repositories disseminate
   swap trades under CFTC Part 43, and FX options are reportable swaps.  Whether
   the records carry strike, expiry and premium has not been checked against the
@@ -409,60 +424,38 @@ parameters cannot be fitted to option prices.  Three public routes exist.
   capped, and under the repositories' terms of use.  At best they give occasional
   observations to check another route against.
 
-Route 2 is the chosen route, and the literature contests its method: as
-[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]]
-sets out, a moment expansion reproduces skew and curvature poorly, and the smile
-is set by the covariance of the spot with its variance and by the volatility of
-that variance (Bergomi and Guyon 2012), which the moments of a return do not
-state.  Its premise stands: every input is data the project holds or an
-assumption with a name; the curvature is consistent with the spot the same run
-publishes, because both come from one model; and a real source of option
+Route 2 is the chosen route.  Every input is data the project holds or an
+assumption with a name; the smile is consistent with the spot the same run
+publishes, because both come from one law; and a real source of option
 quotes, should the project hold one, ranks above it with no change to any
 consumer.  Route 1 supplies the priors route 2 shrinks toward, and route 3, if
 its fields exist, a spot check.
 
-Route 2 reaches the dynamics in two steps.  First, the distribution at each
-expiry comes from the spot model, not from independent days.  Today the excess
-kurtosis is scaled to an $n$-day expiry as $\gamma_2/n^{0.85}$, a decay between
-that of independent days and the one the history shows
-([[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]);
-under GARCH the kurtosis
-of an aggregated return decays much more slowly (Drost and Nijman, 1993), so the
-expiry's law is read from the spot model's mixture and GJR-GARCH variance, by
-simulation or by a density surrogate of the kind
-[[id:3F849D36-022B-49CC-AD71-791481F36581][van den Berg (2026)]] trains.  Second,
-that law depends on the current variance relative to its long-run level, so it
-changes from day to day: calibrating SSVI to each day's derived quotes gives a
-daily series of $\rho$ and $\eta$, to which the reversion and volatility of
-their processes are fitted.
-
 Route 2 has these limits.
 
-1. *Real-world, not risk-neutral.*  Risk-neutral kurtosis exceeds physical
-   kurtosis (Bakshi, Kapadia and Madan, 2003), and currencies carry a volatility
-   risk premium (Della Corte, Ramadorai and Sarno, 2016).  Without λ the
-   butterflies are biased low, and no public data calibrates it: λ is an
-   assumption, not a measurement.
+1. *Real-world, not risk-neutral.*  Risk-neutral skew and kurtosis exceed physical ones
+   (Bakshi, Kapadia and Madan, 2003), and currencies carry a volatility risk premium (Della
+   Corte, Ramadorai and Sarno, 2016).  λ is an assumption, not a measurement, and the part of
+   a risk-neutral skew that a change of drift does not carry is a premium on the shape, stated
+   per class as a named assumption.
 2. *No anticipation.*  An option market prices an election or a central bank
    meeting before it happens; a model of past returns and a constant λ
    cannot.  Event bumps in the term structure of curvature are absent.
-3. *The term structure until the first step is built.*  The butterfly falls as
-   $1/t$, so smiles beyond a few weeks are nearly flat, which is what the
-   surfaces published from the derived source show.
-4. *Model risk.*  The curvature is a function of the spot model's tails, and
-   inherits any misfit in them.  The Gram-Charlier smile is first order in the
-   moments and accurate within about $|d| < 1.5$, and the moments are held
-   inside the region where the expansion is a density (Jondeau and Rockinger,
-   2001), which caps the curvature it can express.
-5. *Estimation noise.*  Sample kurtosis has a standard error near
-   $\sqrt{24/n}$ for normal data and more for fat tails, and a few days dominate
-   it.  The shrinkage toward an authored prior answers the noise; on a short
-   history the prior, a route 1 value, dominates.
-6. *The dynamics are the model's.*  A curvature driven by the variance state
-   moves with spot's volatility by construction; its correlation with spot and
-   with the ATM level is the model's, not the market's.
+3. *A slow component needs a long history.*  A long-run component that reverts over years is
+   estimated from a window several times longer than its reversion time, and a short window
+   leaves it to the prior.
+4. *Model risk.*  The smile is a second-order expansion in the volatility of variance, accurate
+   while that volatility is moderate, and the mixture's Gram-Charlier smile is accurate within
+   about $|d| < 1.5$ with its moments held inside the region where the expansion is a density
+   (Jondeau and Rockinger, 2001).
+5. *Estimation noise.*  The asymmetry and the slow component are estimated with wide errors
+   from a few years of daily fixings.  The shrinkage toward an authored prior answers the noise;
+   on a short history the prior, a route 1 value, dominates.
+6. *The dynamics are the model's.*  The smile moves with the spot's variance by
+   construction; its correlation with spot and with the ATM level is the model's, not the
+   market's.
 7. *No external check.*  Without option data, tests can show that the
-   curvature is consistent, bounded and free of static arbitrage, not that it
+   smile is consistent, bounded and free of static arbitrage, not that it
    is realistic.
 
 So the synthetic surfaces suit valuation, risk and screens that need a
@@ -538,10 +531,10 @@ The surfaces are free of static arbitrage, each on its own.  The sequence of
 surfaces is not made consistent with the spot dynamics under one risk-neutral
 measure, so dynamic arbitrage between a day's surface and the next is not
 excluded; ORE prices from one surface at a time, which needs the static
-property only.  One $\rho$ for all expiries limits the term structures of skew
-the surface can carry; the extended SSVI, with a $\rho$ per expiry, is the
-extension (open decision OD-8).  The Cox-Ingersoll-Ross process takes one
-fixed step in =ores.analytics.quant=, so a surface feed ticks periodically.
+property only.  The skew and the curvature of every expiry share one driver each, so the
+surface's own noise moves its risk reversals and butterflies together, and only the law
+moves them apart.  The Cox-Ingersoll-Ross process takes one fixed step in
+=ores.analytics.quant=, so a surface feed ticks periodically.
 
 ** Correlation
 
@@ -1308,18 +1301,21 @@ begins.
 | OD-2 | *Clock function for frozen pool* | Linear clock =s = (t − t₀)/(t₁ − t₀)= vs variance clock =s = (Var(t) − Var₀)/(Var₁ − Var₀)= | Affects smoothness of ATM total variance interpolation between swaption and capfloor pillars; must be validated on ORE example datasets |
 | OD-3 | *SABR/SVI to normal mixture density conversion recipe* | Fit Gaussian mixture to ∂²C_SABR/∂K² via EM; number of components (working assumption: 3–5); fitting objective (KL divergence vs MSE on call prices); strike grid extent | Required before frozen pool applies to swaption/capfloor surfaces; gates Phase 3 |
 | OD-6 | *Dimensionality reduction for swaption cube* | Number of PCA components to retain (working assumption: 10–15 for >99% variance explained); positivity enforcement on normal vols after back-projection from PCA space | Required before full swaption cube GMM can be implemented; gates Phase 3 smile generation |
-| OD-8 | *Skew term structure of option vol surfaces* | (a) SSVI with one ρ for all expiries; (b) extended SSVI with a ρ per expiry (Hendriks and Martini, 2019) | Whether the generated risk reversals can follow a term structure other than 1/√T; (b) adds a process per expiry and a calendar condition on the ρ curve |
+| OD-8 | *Skew term structure of option vol surfaces* | Resolved: (b), extended SSVI with a slice per expiry (Hendriks and Martini, 2019), its targets read from the underlying's law; (a) was SSVI with one ρ for all expiries | Whether the generated risk reversals can follow a term structure other than 1/√T; (b) adds a process per expiry and a calendar condition on the ρ curve |
 | OD-9 | *Rule tying a currency's cap/floor levels to its swaption surface* | (a) each surface anchored to the curve's law independently; (b) caplet volatilities stripped from the swaption surface's short-expiry pillars; (c) one shared ATM state with a stated mapping | Whether caps and swaptions of one currency can disagree beyond the contributors' noise; (b) and (c) tie the two surfaces' dynamics together |
 
 * References
 
-Cited in the option vol surfaces section on where the skew and curvature
-parameters come from, and in the interest rate curves section on the fitted
+Cited in the option vol surfaces section on the surface, its law and where the
+law's parameters come from, and in the interest rate curves section on the fitted
 process.
 
 - Andrès, H., Boumezoued, A., and Jourdain, B. (2023). The implied volatility
   surface (also) is path-dependent. arXiv preprint.
   [[https://arxiv.org/abs/2312.15950][arXiv:2312.15950]].
+- Backus, D., Foresi, S., Li, K., and Wu, L. (1997). Accounting for biases in
+  Black-Scholes. Working paper.
+  [[https://econwpa.ub.uni-muenchen.de/econ-wp/fin/papers/0207/0207008.pdf][PDF]].
 - Bakshi, G., Kapadia, N., and Madan, D. (2003). Stock return characteristics,
   skew laws, and the differential pricing of individual equity options.
   /Review of Financial Studies/, 16(1), 101-143.
@@ -1341,12 +1337,25 @@ process.
 - Della Corte, P., Ramadorai, T., and Sarno, L. (2016). Volatility risk premia
   and exchange rate predictability. /Journal of Financial Economics/, 120(1),
   21-40. [[https://doi.org/10.1016/j.jfineco.2016.02.015][doi:10.1016/j.jfineco.2016.02.015]].
-- Drost, F. C., and Nijman, T. E. (1993). Temporal aggregation of GARCH
-  processes. /Econometrica/, 61(4), 909-927.
-  [[https://doi.org/10.2307/2951767][doi:10.2307/2951767]].
+- Engle, R. F., and Lee, G. G. J. (1999). A long-run and short-run component model
+  of stock return volatility. In Engle, R. F., and White, H. (eds.),
+  /Cointegration, Causality, and Forecasting/, Oxford University Press, 475-497.
+- Gatheral, J., and Jacquier, A. (2014). Arbitrage-free SVI volatility surfaces.
+  /Quantitative Finance/, 14(1), 59-71.
+  [[https://doi.org/10.1080/14697688.2013.819986][doi:10.1080/14697688.2013.819986]].
+- Glosten, L. R., Jagannathan, R., and Runkle, D. E. (1993). On the relation
+  between the expected value and the volatility of the nominal excess return on
+  stocks. /Journal of Finance/, 48(5), 1779-1801.
+- Hagan, P. S., Kumar, D., Lesniewski, A. S., and Woodward, D. E. (2002). Managing
+  smile risk. /Wilmott Magazine/, September 2002, 84-108.
+- Hendriks, S., and Martini, C. (2019). The extended SSVI volatility surface.
+  /Journal of Computational Finance/, 22(5), 25-39.
+  [[https://doi.org/10.21314/JCF.2019.365][doi:10.21314/JCF.2019.365]].
 - Jondeau, E., and Rockinger, M. (2001). Gram-Charlier densities. /Journal of
   Economic Dynamics and Control/, 25(10), 1457-1483.
   [[https://doi.org/10.1016/S0165-1889(99)00082-2][doi:10.1016/S0165-1889(99)00082-2]].
+- Nelson, D. B. (1990). ARCH models as diffusion approximations. /Journal of
+  Econometrics/, 45(1-2), 7-38.
 
 * See also
 

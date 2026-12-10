@@ -66,6 +66,15 @@ one, with the evidence a reviewer judges it by: the shape, its persistence under
 the feed's mixture, the long-run and starting variance, the likelihood, and
 whether every start of the simplex reached the same optimum.
 
+The shape the fit estimates has two components, a short-run and a long-run variance
+each with its reaction and its asymmetry (Engle and Lee 1999; Glosten, Jagannathan
+and Runkle 1993), because a surface read from the spot's law takes its skew from the
+asymmetry and the term structure of its smile from the slow component, as
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]]
+sets out. The asymmetry is estimated, never held at zero, and the slow component is
+estimated from a window several times longer than its reversion time; on a shorter
+window it is held at the policy's prior and the evidence says so.
+
 An applied run stores the input, its points and the calibration once each, under
 an id named by what identifies it: the input by its party, item and window, the
 calibration by its input, the method's version and the feed's mixture. A run made
@@ -184,3 +193,14 @@ of its own pair.
 - [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]] -- the model, the fit and the stored stages.
 - [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]] -- where the fixings come from.
 - [[id:97E3E3C7-98D2-4DDC-B062-8F04CA2850E5][Variance Calibration Input]], [[id:BEEFE7C7-3B6A-4204-A110-A0DE54345194][Variance Calibration Input Point]] and [[id:84902B7E-58F4-4127-86CB-129EBEDABE95][Variance Calibration]] -- the records.
+- [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]] -- the
+  approaches that read a smile from the law this run fits.
+
+* Sources
+
+- Engle, R. F. and Lee, G. G. J. (1999). "A long-run and short-run component model of stock
+  return volatility." In Engle, R. F. and White, H. (eds.), /Cointegration, Causality, and
+  Forecasting/, Oxford University Press, 475-497.
+- Glosten, L. R., Jagannathan, R. and Runkle, D. E. (1993). "On the relation between the
+  expected value and the volatility of the nominal excess return on stocks." /Journal of
+  Finance/, 48(5), 1779-1801.

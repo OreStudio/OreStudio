@@ -159,9 +159,11 @@ swaptions for caps and floors. Three items stay open: the normal-convention coun
 expansion for the rate classes, the accuracy of a second-order expansion at a large volatility of
 variance, and the estimation of a slow factor from a history of fixings.
 
-Once the approach is settled, it is written as the target state of the latent surface pattern in
-[[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]], citing the review, and
-the story's remaining tasks are planned from it.
+The recommendations were adopted on 2026-12-10, with normal SABR read from the same state as the
+smile law of the normal-convention classes, which answers the first open item. They are written as
+the target state of the latent surface pattern in
+[[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]] and the approach page,
+citing the review, and the story's remaining tasks are planned from it.
 
 * See also
 

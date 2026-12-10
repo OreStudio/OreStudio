@@ -114,3 +114,11 @@ page sets out a law every asset class shares: variance factors with their volati
 correlation to the underlying, one smile law by the forward variance expansion, eSSVI slices per
 expiry, a surface that follows its shape as it follows its levels, and only the quoting left to
 the class. The generator's pages now match the merged code.
+
+The approach is settled as the investigation recommends, and the target state is written into
+the generator page, the approach page, the contributor page, the calibration page and the
+volatility structure note, each citing the review and none the investigation. The approach
+page's OD-8 is resolved as eSSVI. The house style now keeps the /contradicts/ relation for
+pages of intemporal knowledge. Four backlog tasks implement the target: state a variance
+factor's dynamics on the board, fit a two-component asymmetric GARCH, read the smile from the
+law, and hold an eSSVI slice per expiry in the generator.

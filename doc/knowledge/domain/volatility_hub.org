@@ -82,9 +82,9 @@ driver and derived pattern applied to surfaces, for the case where one
 surface is generated deterministically from another rather than quoted in
 its own right.
 
-The synthetic generator gives a driver surface dynamics of its own: an SSVI
-surface whose parameters follow bounded mean-reverting processes, correlated
-with spot. That method is in the option vol surface section of
+The synthetic generator gives a driver surface dynamics of its own: an eSSVI
+surface whose levels and shape follow its underlying's law, with bounded
+mean-reverting noise of its own correlated with spot. That method is in the option vol surface section of
 [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]],
 which belongs to the synthetic generation cluster rather than this one; read it
 here only when the question is how a surface is made to move.

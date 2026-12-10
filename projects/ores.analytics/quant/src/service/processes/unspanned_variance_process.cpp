@@ -23,6 +23,9 @@
 
 namespace ores::analytics::quant::service {
 
+static_assert(domain::most_variance_factors >= 2,
+              "the unspanned factor is stated beside the rate's own variance factor");
+
 unspanned_variance_process::unspanned_variance_process(
     std::unique_ptr<domain::i_yield_curve_process> inner,
     const unspanned_variance_params& params,
@@ -113,6 +116,9 @@ std::optional<domain::volatility_state> unspanned_variance_process::physical_vol
                          .volatility_of_variance = params_.volatility_of_variance,
                          .correlation = params_.correlation};
     state->factor_count = 2;
+    // The rate factor's shock is the rate's own when its correlation is one, as a square-root or
+    // lognormal rate's is, and the unspanned shock is rho with the rate's, so the two correlate
+    // by the product. A Gaussian rate's factor does not move, which makes the product unread.
     state->factor_correlation = rate.correlation * params_.correlation;
     return state;
 }

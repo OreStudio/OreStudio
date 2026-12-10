@@ -39,7 +39,8 @@ inline constexpr double volatility_days_per_year = 252.0;
  * is of the underlying's shock with the factor's, which is what gives a smile its skew.
  */
 struct variance_factor final {
-    /// The variance the factor contributes now; below zero for a deviation under its mean.
+    /// The variance the factor contributes now; below zero for a deviation under its mean, so it
+    /// is not a variance on its own: only the state's sum of its factors is.
     double variance = 0.0;
     /// The variance the factor reverts to, not negative.
     double long_run_variance = 0.0;

@@ -244,7 +244,9 @@ A Cox-Ingersoll-Ross variance is linear in the rate and so reverts with it, and 
 (Cox, Ingersoll and Ross 1985). A short rate's unspanned variance is the multiplier $m$ of the variance the rate states, whose
 logarithm reverts at $\kappa_v$ to $-\xi^2/(4\kappa_v)$, so that $m$ has a stationary mean of
 one, moves by $\xi$ relative to itself, and is correlated $\rho_v$ with the rate's
-standardised shock. It draws from a stream of its own and does not enter the rate's step, so a
+standardised shock; a Cox-Ingersoll-Ross rate's exact step draws no normal, so its shock is its
+move standardised by the transition's mean and variance, which is skewed, and the correlation
+holds to the second moment only. It draws from a stream of its own and does not enter the rate's step, so a
 curve with it publishes the same rates and discount factors as the curve without it: no bond,
 forward or curve point loads on it, which is the property Collin-Dufresne and Goldstein (2002)
 name unspanned stochastic volatility. The models in which that property was found also let the

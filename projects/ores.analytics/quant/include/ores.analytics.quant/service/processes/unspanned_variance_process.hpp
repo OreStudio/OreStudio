@@ -54,6 +54,12 @@ struct unspanned_variance_params final {
  * reads reverts to the rate's own. Collin-Dufresne and Goldstein (2002) name such a factor
  * unspanned: it moves option prices and no bond price.
  *
+ * The factor steps from its own stream whether the rate draws its normal or is handed one, so a
+ * normal shared across series to correlate their rates leaves their unspanned factors
+ * uncorrelated with each other. A Cox-Ingersoll-Ross rate's shock is its exact move
+ * standardised, which is skewed, so the factor's correlation with it holds to the second moment
+ * only.
+ *
  * The state is the inner process's, with one factor more: the deviation V (m - 1) from the
  * rate's variance V, reverting to zero at k, moving by xi over the whole variance, correlated
  * rho with the rate. The inner state's own factor is kept, and the two factors' shocks

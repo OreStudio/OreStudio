@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: EBFB4EFE-EDC3-440D-B4D2-E9B9259578B3
+:END:
+#+title: Isolate the synthetic service test a_pair_whose_calendar_hol…
+#+description: Isolate the synthetic service test a_pair_whose_calendar_holds_no_dates_is_refused_as_waiting_for_them from shared reference data. It seeds AUD/NZD with a Finland calendar and assumes no tenant holds that calendar's dates or a shared AUD/NZD convention, but read_pair_expiry_date_rule reads own-or-shared rows, so once the Acme provisioning has run on the same database the rule is found and the test fails. Seen on 2026-12-10 during PR #5623; it passes on a freshly recreated database. Give the test a pair and calendar code no seed or provisioning writes, or read only the test tenant's rows.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

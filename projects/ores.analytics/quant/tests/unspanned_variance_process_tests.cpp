@@ -186,6 +186,8 @@ TEST_CASE("an unspanned variance is stated as a second factor beside the rate's 
         CHECK(state.factors[1].correlation == lively.correlation);
         CHECK(state.factor_correlation ==
               Catch::Approx(rate.factors[0].correlation * lively.correlation));
+        if (rate.factors[0].correlation == 1.0)
+            CHECK(state.factor_correlation == lively.correlation);
         CHECK(state.backbone == rate.backbone);
         CHECK(state.level_reversion == rate.level_reversion);
     }

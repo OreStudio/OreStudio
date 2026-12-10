@@ -120,6 +120,13 @@ via its "Verifies task" field.
 | L1 | Local: the full quant suite hung on a test that built a 2,520-step Black-Karasinski tree twice per step | =unspanned_variance_process_tests.cpp= | Accepted | Discount factors compared every 50 steps out to one year |
 | L2 | Local: the definitions held unescaped apostrophes, which stopped the schema load | definitions populate | Accepted | Escaped in 83067892c0 |
 | L3 | Local: two service tests counted four Vasicek parameters | service tests | Accepted | Seven, each seeded, in 83067892c0 |
+| R1 | Say why the factors correlate by a product, and pin it | =unspanned_variance_process.cpp= | Accepted | Comment added; the state test pins the product for all five types and the exact rho for a square-root or lognormal rate |
+| R2 | Make the second factor slot explicit | =unspanned_variance_process.cpp= | Accepted | =static_assert= on =most_variance_factors= |
+| R3 | A deviation factor's variance may be negative; say so on the field | =volatility_state.hpp= | Accepted | The field says only the state's sum is a variance |
+| R4 | A Cox-Ingersoll-Ross shock is skewed, so the correlation is approximate | header, generator page | Accepted | Stated: the correlation holds to the second moment only |
+| R5 | =next_with_normal= leaves the factor uncorrelated across series | header | Accepted | Stated in the class comment |
+| R6 | Track the calendar test's dependence on shared data | service test | Accepted | Filed as a capture in the product backlog inbox |
+| R7 | Check the regenerated staging diagram | =ores_schema.dq_staging.svg= | No change | The source diff is the three new columns; the SVG is PlantUML's own relayout |
 
 * Result
 

@@ -199,7 +199,6 @@ private:
     std::vector<std::optional<double>> published_;
 };
 
-
 /**
  * @brief How each tenor's law read the state the surface last followed, as the wire states it:
  * the expiries of every tenor, each named by its tenor and its expiry, such as "10Y 1M". None

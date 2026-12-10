@@ -75,6 +75,8 @@ describe('the shape of a latent object', () => {
             'swaption_vol_surface',
         );
 
+        // The grid's first axis holds a label's first part and its second the rest, so for a
+        // swaption surface the cube's expiries axis holds the swap tenors.
         expect(cube?.expiries).toEqual(['2Y', '10Y']);
         expect(cube?.terms).toEqual(['1M ATM', '1Y ATM']);
         expect(cube?.at(1, 1, 0)).toBe(0.0076);

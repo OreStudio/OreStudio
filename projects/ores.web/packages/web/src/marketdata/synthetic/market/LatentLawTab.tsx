@@ -44,7 +44,7 @@ export function LawTab({ object }: { readonly object: LatentObject }): ReactNode
             <StateCard law={law} />
             <ReadingsCard law={law} />
             <SettingsCard law={law} />
-            <EquationsCard />
+            <EquationsCard kind={object.kind} />
         </div>
     );
 }
@@ -258,10 +258,17 @@ function SettingsCard({ law }: { readonly law: LatentLaw }): ReactNode {
     );
 }
 
-const EQUATIONS = ['forecast', 'expansion', 'independent', 'slice', 'bounds'] as const;
+/**
+ * The equations of each law: an FX surface's law reads a spot's variance, a swaption
+ * surface's projects a short rate's through each pillar and holds its slices by the
+ * butterfly bounds alone, since a tenor's expiries are options on different swaps.
+ */
+const FX_EQUATIONS = ['forecast', 'expansion', 'independent', 'slice', 'bounds'] as const;
+const SWAPTION_EQUATIONS = ['projection', 'normalSmile', 'slice', 'butterfly'] as const;
 
-function EquationsCard(): ReactNode {
+function EquationsCard({ kind }: { readonly kind: string }): ReactNode {
     const { t } = useTranslation();
+    const equations = kind === 'swaption_vol_surface' ? SWAPTION_EQUATIONS : FX_EQUATIONS;
     return (
         <Card title={t(`${LAW}.equationsTitle`)}>
             <details>
@@ -269,7 +276,7 @@ function EquationsCard(): ReactNode {
                     {t(`${LAW}.equationsLead`)}
                 </summary>
                 <dl className="mt-3 space-y-3 text-sm">
-                    {EQUATIONS.map((key) => (
+                    {equations.map((key) => (
                         <div key={key} data-law-equation={key}>
                             <dt className="font-medium">{t(`${LAW}.equation.${key}.title`)}</dt>
                             <dd className="font-mono text-xs">

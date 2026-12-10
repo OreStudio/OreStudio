@@ -6412,6 +6412,23 @@ const fr: SourceCatalogue = {
                                     'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ;  ψ/θ ≤ ψ′/θ′;  |ρψ − ρ′ψ′| ≤ ψ − ψ′',
                                 source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance; Hendriks and Martini (2019).',
                             },
+                            projection: {
+                                title: "Volatilité normale ATM d'un pilier",
+                                formula:
+                                    'σ(T, τ) = √v̄(T) · √[(1 − e^(−2aT)) / (2aT)] · (1 − e^(−aτ)) / (aτ)',
+                                source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the Hull-White model.',
+                            },
+                            normalSmile: {
+                                title: "Pente et courbure d'un smile normal",
+                                formula:
+                                    'skew = ρν/2 + βσ/(2F);  curvature = (2 − 3ρ²)ν²/(12α) + σβ(β − 2)/(12F²)',
+                                source: 'Hagan, Kumar, Lesniewski and Woodward (2002), Managing smile risk, Wilmott.',
+                            },
+                            butterfly: {
+                                title: "Bornes qui retiennent une tranche d'une maturité",
+                                formula: 'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ',
+                                source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance.',
+                            },
                         },
                     },
                     col: {

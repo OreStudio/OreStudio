@@ -280,6 +280,8 @@ TEST_CASE("a swaption surface waits for its curve and its curve's state, then qu
     CHECK(sample.law->expiries.front().expiry_id == "2Y 1Y");
     CHECK(sample.law->expiries.back().expiry_id == "10Y 5Y");
     CHECK(sample.law_values.size() == 4 * sample.law->expiries.size());
+    CHECK(sample.law_values.front().label == "law atm 2Y 1Y");
+    CHECK(sample.law_values.back().label == "law gap 10Y 5Y");
     CHECK(std::ranges::none_of(sample.shape_faults,
                                [](const auto& fault) { return fault.kind == "calendar"; }));
 

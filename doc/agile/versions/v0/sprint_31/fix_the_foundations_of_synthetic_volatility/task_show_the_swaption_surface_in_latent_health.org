@@ -97,7 +97,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The graph finds a swaption node by a segment of its name | feedNode.tsx | Decline | The graph node states no kind of feed, and the same file reads curve nodes by their name. A kind on the node belongs with the swaption feed page, which will link the node. |
+| 2 | The shape test's axis names confuse a reader | latentShape.test.tsx | Accept | A comment says the cube's first axis holds the swap tenors. |
+| 3 | Double blank lines in the swaption emitter | swaption_vol_surface_emitter.hpp, .cpp | Accept | Removed. |
+| 4 | The law tab shows the FX law's equations for a swaption surface | LatentLawTab.tsx, locales | Accept | A swaption surface shows its own: the pillar's projection, the normal smile, the slice and the butterfly bounds, with the sources the components page cites. A test checks each kind's list. |
+| 5 | No test of the law labels across tenors | feeds_swaption_vol_surface_feed_tests.cpp | Accept | The test already checks the expiry names; it now also checks the first and last stored law labels. |
+| 6 | latent_law_values divides by the expiry's years | latent_law.cpp | No change | Every expiry is positive; the behaviour is the FX code's, moved. |
 
 * Result
 
@@ -105,5 +110,5 @@ The service keeps the swaption surface's samples and grades it with the butterfl
 distance checks and no calendar check. The surface states its law, each expiry under its swap
 tenor, built by the law builder the FX surface now shares. The latent market screens list it
 under interest rates, draw its shape as tenor by expiry in basis points, and the law tab's words
-name an underlying. On the live services all six of its checks were green and it stored 180
+name an underlying; its equations are the swaption law's own. On the live services all six of its checks were green and it stored 180
 series.

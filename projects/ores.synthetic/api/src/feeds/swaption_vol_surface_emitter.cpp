@@ -218,7 +218,6 @@ swaption_vol_surface_emitter::follow(const ores::analytics::quant::domain::volat
     return {};
 }
 
-
 std::optional<messaging::latent_law> latent_law_of(const swaption_vol_surface_emitter& emitter,
                                                    const std::string& underlying) {
     if (!emitter.followed())

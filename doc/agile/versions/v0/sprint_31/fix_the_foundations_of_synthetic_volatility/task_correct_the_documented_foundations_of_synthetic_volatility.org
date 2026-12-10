@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/correct-the-documented-foundations-of-synthetic-volatility
-#+pr:
+#+pr: 5602
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -89,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5602][#5602]] | [doc] Correct the documented foundations of synthetic volatility |
 
 * Review
 

@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/start-each-latent-surface-from-its-underlyings-physical-law
-#+pr:
+#+pr: 5609
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -90,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5609][#5609]] | [synthetic] Start each latent surface from its underlying's physical law |
 
 * Review
 

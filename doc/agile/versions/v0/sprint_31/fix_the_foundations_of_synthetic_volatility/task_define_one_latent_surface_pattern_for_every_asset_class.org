@@ -98,6 +98,11 @@ via its "Verifies task" field.
 | L1 | The round-trip fixture names no spot, so the contract refuses it | feeds_fx_vol_surface_round_trip_tests.cpp | Accepted | The fixture names its spot; a surface with no underlying is not a surface |
 | L2 | The class diagram put the generator in ores.synthetic.api | the_components_of_the_market_data_generator_classes.puml | Accepted | It is in ores.analytics.quant |
 | L3 | feed_config_handler_tests.cpp:787 fails on a database provisioned with Acme | feed_config_handler_tests.cpp | Captured | Outside this diff; capture calendar_test_fails_once_a_tenant_materialises_finland |
+| 1 | A surface could anchor on itself | application.cpp | Accepted | A surface whose anchor is itself is left out with the warning. Another surface stays a valid anchor, as the contract allows any feed |
+| 2 | The empty-expiry check is stated twice | fx_vol_surface_feed.cpp | No change | The early check guards the ordering built before the contract exists |
+| 3 | The error order changed for a feed with no contributors and a mismatched profile list | fx_vol_surface_feed.cpp | No change | Both are refusals; the first found is reported |
+| 4 | Formatting-only edits in application.cpp | application.cpp | No change | clang-format on the changed file |
+| 5 | Run the full ctest gate before merging | | Declined | The standing direction is targeted checks; every suite this diff touches ran |
 
 * Result
 

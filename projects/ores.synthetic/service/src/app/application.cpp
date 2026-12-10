@@ -1129,8 +1129,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
      * A surface hangs off the feed it is struck against, the anchor of its latent surface
      * contract: the block's anchor is that feed's series, so the surface's forward variances,
      * skew and curvature load on the very series its underlying publishes, the same feed whose
-     * level the surface reads. A surface whose anchor is no feed of the run is left out with a
-     * warning rather than started to move on its own.
+     * level the surface reads. A surface whose anchor is no feed of the run, or is the surface
+     * itself, is left out with a warning rather than started to move on its own.
      */
     {
         const auto rows = registry.rows(db_ctx);
@@ -1144,7 +1144,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 continue;
             const auto& block = *row.candidate.block;
             const auto anchor = feed_series.find(block.anchor);
-            if (block.anchor.empty() || anchor == feed_series.end()) {
+            if (block.anchor.empty() || block.anchor == row.candidate.source_name ||
+                anchor == feed_series.end()) {
                 ORES_LOG_SEV(lg(), warn)
                     << "Synthetic surface '" << row.candidate.source_name
                     << "' is struck against no feed of the run, so it is not in the run's market";

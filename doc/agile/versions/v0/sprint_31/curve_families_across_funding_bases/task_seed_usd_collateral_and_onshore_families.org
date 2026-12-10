@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch: feature/seed-usd-collateral-and-onshore-families
+#+branch: feature/xccy-basis-quotes
 #+pr: 5612
 #+blocked_on:
 #+blocked_since:

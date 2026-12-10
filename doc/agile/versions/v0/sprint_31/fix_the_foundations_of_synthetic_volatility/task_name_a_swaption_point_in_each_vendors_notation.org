@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/run-a-latent-swaption-feed
-#+pr:
+#+pr: 5628
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -87,7 +87,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5628][#5628]] | [marketdata] Name a swaption point in each vendor's notation |
 
 * Review
 

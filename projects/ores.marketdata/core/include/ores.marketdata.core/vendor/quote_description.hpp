@@ -91,6 +91,23 @@ struct fx_option_quote final {
 };
 
 /**
+ * @brief One point of a swaption volatility surface, as a provider's id describes it.
+ *
+ * The currency is the swap's. The expiry is the option's and the term the swap's, each a tenor
+ * such as 1Y or 10Y. The strike level is ATM, or the strike's distance from the forward swap
+ * rate in ATM deviations: -2, -1, +1 or +2. The quote is a normal volatility, as the vendor
+ * states it.
+ */
+struct swaption_quote final {
+    std::string currency;
+    std::string expiry;
+    std::string term;
+    std::string strike_level;
+
+    bool operator==(const swaption_quote&) const = default;
+};
+
+/**
  * @brief One fixing of an index, as a provider's id describes it.
  *
  * The item is the fixing's oresmd address, such as
@@ -107,11 +124,12 @@ struct index_fixing final {
  * @brief What a vendor id says about the quote it names, in no provider's words.
  *
  * The spot quote of a currency pair, one pillar of an interest rate curve, one point of an
- * FX volatility surface and one fixing of an index are described today. Another instrument is a
- * further alternative, and each notation then reads and writes it or refuses it.
+ * FX volatility surface, one point of a swaption volatility surface and one fixing of an index
+ * are described today. Another instrument is a further alternative, and each notation then reads
+ * and writes it or refuses it.
  */
 using quote_description =
-    std::variant<fx_spot_quote, ir_curve_pillar, fx_option_quote, index_fixing>;
+    std::variant<fx_spot_quote, ir_curve_pillar, fx_option_quote, swaption_quote, index_fixing>;
 
 }
 

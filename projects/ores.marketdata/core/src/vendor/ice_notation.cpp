@@ -112,6 +112,14 @@ ice_notation::read(const messaging::vendor_id& id) const {
         return quote_description{option};
     }
 
+    swaption_quote swaption;
+    if (detail::parse_dot_swaption(id.external_id, swaption)) {
+        if (id.field != ice_notation_field)
+            return fail(notation_error::kind::wrong_field,
+                        "An ICE volatility carries the bid: '" + id.field + "'.");
+        return quote_description{swaption};
+    }
+
     ir_curve_pillar pillar;
     if (!detail::parse_dot_pillar_with_tenor(id.external_id, pillar))
         return fail(notation_error::kind::malformed,
@@ -151,6 +159,13 @@ ice_notation::write(const quote_description& description) const {
             return std::unexpected(ok.error());
         return messaging::vendor_id{.id_scheme = std::string(ice_notation_scheme),
                                     .external_id = detail::write_dot_option(*option),
+                                    .field = std::string(ice_notation_field)};
+    }
+    if (const auto* swaption = std::get_if<swaption_quote>(&description)) {
+        if (const auto ok = detail::check_swaption(*swaption); !ok)
+            return std::unexpected(ok.error());
+        return messaging::vendor_id{.id_scheme = std::string(ice_notation_scheme),
+                                    .external_id = detail::write_dot_swaption(*swaption),
                                     .field = std::string(ice_notation_field)};
     }
     const auto pillar = detail::ir_pillar_of(description);

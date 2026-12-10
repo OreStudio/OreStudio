@@ -498,3 +498,83 @@ TEST_CASE("an_ice_or_tradeweb_volatility_id_names_its_pair_expiry_and_label_and_
         }
     }
 }
+
+TEST_CASE("a_swaption_id_names_its_currency_expiry_term_and_level_and_roundtrips",
+          "[vendor_notation]") {
+    // The ids are synthetic, in each provider's style: ATM carries no word at Bloomberg, and a
+    // strike off the money is P or M and its ATM deviations.
+    struct expected_ids final {
+        vendor::swaption_quote quote;
+        std::string bloomberg;
+        std::string dot;
+    };
+    const std::vector<expected_ids> cases{
+        {{"USD", "1Y", "10Y", "ATM"}, "USDSN1Y10Y Curncy", "USD.SWVOL.ATM.1Y.10Y="},
+        {{"EUR", "3M", "2Y", "-2"}, "EURSN3M2YM2 Curncy", "EUR.SWVOL.M2.3M.2Y="},
+        {{"GBP", "10Y", "30Y", "-1"}, "GBPSN10Y30YM1 Curncy", "GBP.SWVOL.M1.10Y.30Y="},
+        {{"JPY", "18M", "5Y", "+1"}, "JPYSN18M5YP1 Curncy", "JPY.SWVOL.P1.18M.5Y="},
+        {{"USD", "5Y", "5Y", "+2"}, "USDSN5Y5YP2 Curncy", "USD.SWVOL.P2.5Y.5Y="}};
+    const auto& bloomberg = *vendor::notation_of("bloomberg");
+    for (const auto& c : cases) {
+        INFO(c.bloomberg);
+        const auto written = bloomberg.write(vendor::quote_description{c.quote});
+        REQUIRE(written);
+        CHECK(written->external_id == c.bloomberg);
+        CHECK(written->field == "PX_LAST");
+        const auto read = bloomberg.read(*written);
+        REQUIRE(read);
+        CHECK(*read == vendor::quote_description{c.quote});
+    }
+    for (const auto& [provider, scheme] :
+         {std::pair<std::string, std::string>{"ice", "ice_ticker"},
+          std::pair<std::string, std::string>{"tradeweb", "tradeweb_ticker"}}) {
+        INFO(provider);
+        const auto& sut = *vendor::notation_of(provider);
+        for (const auto& c : cases) {
+            INFO(c.dot);
+            const auto written = sut.write(vendor::quote_description{c.quote});
+            REQUIRE(written);
+            CHECK(written->id_scheme == scheme);
+            CHECK(written->external_id == c.dot);
+            CHECK(written->field == "BID");
+            const auto read = sut.read(*written);
+            REQUIRE(read);
+            CHECK(*read == vendor::quote_description{c.quote});
+        }
+        CHECK_FALSE(sut.read(
+            {.id_scheme = scheme, .external_id = "USD.SWVOL.ATM.1Y.10Y=", .field = "ASK"}));
+    }
+
+    // A spot or an FX volatility ticker still reads as before, beside the swaption form.
+    const auto spot = bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "EURUSD Curncy", .field = "PX_LAST"});
+    REQUIRE(spot);
+    CHECK(std::holds_alternative<vendor::fx_spot_quote>(*spot));
+    const auto option = bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "EURUSDV1Y Curncy", .field = "PX_LAST"});
+    REQUIRE(option);
+    CHECK(std::holds_alternative<vendor::fx_option_quote>(*option));
+
+    // A swaption ticker reads as a swaption only: ATM carries no word, so an explicit one is
+    // refused, and its point is no FX volatility.
+    const auto swaption = bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "USDSN1Y10Y Curncy", .field = "PX_LAST"});
+    REQUIRE(swaption);
+    CHECK(std::holds_alternative<vendor::swaption_quote>(*swaption));
+    CHECK_FALSE(bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "USDSN1Y10YATM Curncy", .field = "PX_LAST"}));
+    CHECK_FALSE(bloomberg.read(
+        {.id_scheme = "bbg_ticker", .external_id = "USDSN1Y10Y Curncy", .field = "PX_BID"}));
+
+    for (const auto& refused : {vendor::swaption_quote{"USD", "1Y", "10Y", "+3"},
+                                vendor::swaption_quote{"USD", "0Y", "10Y", "ATM"},
+                                vendor::swaption_quote{"USD", "1Y", "ON", "ATM"},
+                                vendor::swaption_quote{"usd", "1Y", "10Y", "ATM"}})
+        for (const auto* provider : {"bloomberg", "ice", "tradeweb"}) {
+            INFO(provider);
+            const auto written =
+                vendor::notation_of(provider)->write(vendor::quote_description{refused});
+            REQUIRE_FALSE(written);
+            CHECK(written.error().reason == vendor::notation_error::kind::not_representable);
+        }
+}

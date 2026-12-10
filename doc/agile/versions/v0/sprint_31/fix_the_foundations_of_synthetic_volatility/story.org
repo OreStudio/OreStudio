@@ -59,6 +59,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]] | DONE | 2026-12-10 | 2026-12-10 | Make every step from an underlying's volatility state to a surface's smile visible in the health of the latent market, so a person sees at a glance what the law gave and why a surface quotes the smile it does. |
 | [[id:7A01A752-1CC0-4C77-B2A7-0198E0D13A26][Read a swaption tenor's smile from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | Read each swaption pillar's smile in Bachelier volatility from the curve's law, normal SABR with the curve's backbone, and hold each expiry of a tenor alone. |
 | [[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | An emitter that holds one latent surface per swap tenor of a currency, started from and following the curve's law, and quotes the derived source's swaption items. |
+| [[id:39E0EF4E-948B-451E-9ACB-1D9EB0307650][Name a swaption point in each vendor's notation]] | DONE | 2026-12-10 | 2026-12-10 | Each vendor notation reads and writes a point of a swaption volatility surface: ATM and the strikes one and two ATM deviations from the money, in the vendor's style. |
 
 * Decisions
 
@@ -128,8 +129,13 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
   place of Black's, gives the same curvature and the first order of the skew alone. A swaption
   pillar's swap rate moves as the short rate times its projection factor, so its skew does not
   depend on the factor and its curvature goes as its inverse. In the limit of a variance that does
-  not revert it is the normal SABR smile of Hagan et al. (2002). Every rate's state is read as a
-  normal rate's, whatever its backbone, as the projection reads it.
+  not revert it is the normal SABR smile of Hagan et al. (2002). A backbone that is not zero adds
+  the smile Hagan's formula gives its level at each pillar's forward swap rate; the ATM level is
+  the projection's, which reads every rate as normal.
+- A vendor view of a swaption surface publishes every point under the vendor's own id: ATM and
+  the strikes one and two ATM deviations from the money, in each vendor's style. No vendor
+  catalogue was checked, and none names a strike off the money, so the ids are synthetic and say
+  so (decided with the product owner, 2026-12-10).
 
 * Out of scope
 

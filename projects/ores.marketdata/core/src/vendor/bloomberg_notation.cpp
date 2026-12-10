@@ -164,6 +164,31 @@ bloomberg_notation::read(const messaging::vendor_id& id) const {
         }
     }
 
+    // A point of a swaption volatility surface, in a synthetic form of Bloomberg's style: the
+    // currency, SN, the expiry, the term, a word for a strike off the money, and the yellow key,
+    // as USDSN1Y10Y Curncy or USDSN1Y10YM1 Curncy. It is read before the volatility and the pair
+    // readers below, which it cannot shadow: its fourth and fifth letters are SN, and theirs are a
+    // second currency.
+    {
+        swaption_quote swaption;
+        std::string word;
+        const auto swaption_ticker =
+            detail::currency_code[detail::assign_to(swaption.currency)] >> x3::lit("SN") >>
+            detail::period_tenor[detail::assign_to(swaption.expiry)] >>
+            detail::period_tenor[detail::assign_to(swaption.term)] >>
+            -(x3::raw[x3::string("M2") | x3::string("M1") | x3::string("P1") | x3::string("P2")]
+                     [detail::assign_to(word)]) >>
+            x3::lit(' ') >> x3::lit(std::string(yellow_key));
+        if (detail::parse_all(id.external_id, swaption_ticker)) {
+            if (id.field != field_of(price_side::last))
+                return fail(notation_error::kind::wrong_field,
+                            "A Bloomberg volatility carries the last price: '" + id.field + "'.");
+            swaption.strike_level =
+                std::string(*detail::swaption_level_of(word.empty() ? "ATM" : word));
+            return quote_description{swaption};
+        }
+    }
+
     // A point of an FX volatility surface: the pair, the quote's word and the expiry, read before
     // the pair ticker, which would take it for another form of a currency id.
     if (const auto option = option_of(id.external_id)) {
@@ -222,6 +247,17 @@ bloomberg_notation::write(const quote_description& description) const {
             .external_id = pillar->currency + " " + detail::upper_case(pillar->index_family) + " " +
                            pillar->instrument_code + " " + pillar->start_tenor + " " +
                            pillar->end_tenor + " " + std::string(yellow_key),
+            .field = std::string(field_of(price_side::last))};
+    }
+    if (const auto* swaption = std::get_if<swaption_quote>(&description)) {
+        if (const auto ok = detail::check_swaption(*swaption); !ok)
+            return std::unexpected(ok.error());
+        const auto word = *detail::swaption_word_of(swaption->strike_level);
+        return messaging::vendor_id{
+            .id_scheme = std::string(scheme),
+            .external_id = swaption->currency + "SN" + swaption->expiry + swaption->term +
+                           (word == "ATM" ? std::string() : std::string(word)) + " " +
+                           std::string(yellow_key),
             .field = std::string(field_of(price_side::last))};
     }
     if (const auto* option = std::get_if<fx_option_quote>(&description)) {

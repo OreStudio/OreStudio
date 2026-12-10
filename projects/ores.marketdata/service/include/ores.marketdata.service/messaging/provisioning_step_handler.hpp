@@ -385,10 +385,11 @@ private:
         // A party named as a fixing subscriber takes every fixing publisher,
         // with no route: it reads the fixings the system party acquires through
         // its subscription.
-        const auto publishers = arguments.fixing_subscribers.empty() ?
-                                    std::set<std::string>{} :
-                                    fixing_publishers(
-                                        ores::database::service::tenant_context::with_system_tenant(ctx_));
+        const auto publishers =
+            arguments.fixing_subscribers.empty() ?
+                std::set<std::string>{} :
+                fixing_publishers(
+                    ores::database::service::tenant_context::with_system_tenant(ctx_));
 
         std::vector<std::string> subscribed;
         std::set<std::string> matched;
@@ -677,6 +678,8 @@ private:
                                          .curve_family_role = c.curve_family_role,
                                          .funding_basis_code = c.funding_basis_code,
                                          .discount_curve_config_id = c.discount_curve_config_id,
+                                         .foreign_anchor_config_id = c.foreign_anchor_config_id,
+                                         .index_curve_config_id = c.index_curve_config_id,
                                          .interpolation_method = c.interpolation_method,
                                          .day_count_convention = c.day_count_convention,
                                          .tenor_convention_code = c.tenor_convention_code,
@@ -1025,37 +1028,38 @@ private:
 
             const auto already_published = plan.ready.size() - curves.size();
 
-            // A projection curve reads the funding curve it discounts off, and
-            // the curve's published points are what it reads. This step publishes
-            // both, so the party's set goes out in dependency order: the curves no
-            // other curve discounts off first, then the curves that do. One pass
-            // would hold the projection back as deferred, and the party would then
-            // hold a curve it cannot bootstrap and a market it cannot price. A
-            // projection discounts off a funding curve and never off another
-            // projection, so two passes hold the catalogue.
-            std::map<std::string, std::string> discount_of;
-            for (const auto& config : catalogue.configs)
-                if (config.discount_curve_config_id)
-                    discount_of.emplace(
+            // A curve reads the published points of the curves it names: the
+            // funding curve a projection discounts off, and the curves a USD or
+            // onshore anchor is placed against. This step publishes them all, so
+            // the party's set goes out in dependency order, one pass per level,
+            // until a pass moves nothing. One pass would hold a reader back as
+            // deferred, and the party would then hold a curve it cannot bootstrap
+            // and a market it cannot price.
+            std::map<std::string, std::vector<std::string>> inputs_of;
+            for (const auto& config : catalogue.configs) {
+                auto& inputs =
+                    inputs_of[boost::uuids::to_string(ores::marketdata::messaging::party_copy_id(
+                        party->id, "ir_curve_bootstrap_config", config.id))];
+                for (const auto& input : ores::marketdata::messaging::curve_inputs_of(config))
+                    inputs.push_back(
                         boost::uuids::to_string(ores::marketdata::messaging::party_copy_id(
-                            party->id, "ir_curve_bootstrap_config", config.id)),
-                        boost::uuids::to_string(ores::marketdata::messaging::party_copy_id(
-                            party->id,
-                            "ir_curve_bootstrap_config",
-                            *config.discount_curve_config_id)));
+                            party->id, "ir_curve_bootstrap_config", input)));
+            }
 
             auto held = published;
             std::vector<ores::marketdata::messaging::party_curve> pending = curves;
             std::vector<curve_outcome> outcomes;
             std::size_t published_now = 0;
-            for (int pass = 0; pass < 2 && !pending.empty(); ++pass) {
+            while (!pending.empty()) {
                 std::vector<ores::marketdata::messaging::party_curve> batch;
                 std::vector<ores::marketdata::messaging::party_curve> rest;
                 for (const auto& curve : pending) {
-                    const auto discount =
-                        discount_of.find(boost::uuids::to_string(curve.config_id));
+                    const auto inputs = inputs_of.find(boost::uuids::to_string(curve.config_id));
                     const bool reads_an_unpublished_curve =
-                        discount != discount_of.end() && !held.contains(discount->second);
+                        inputs != inputs_of.end() &&
+                        std::ranges::any_of(inputs->second, [&](const auto& input) {
+                            return !held.contains(input);
+                        });
                     (reads_an_unpublished_curve ? rest : batch).push_back(curve);
                 }
                 // Nothing in the pass can move, which only happens when a curve

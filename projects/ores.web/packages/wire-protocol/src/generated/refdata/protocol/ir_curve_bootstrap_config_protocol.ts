@@ -41,6 +41,8 @@ export interface IrCurveBootstrapConfigWrite {
     curve_family_role: string;
     funding_basis_code: string;
     discount_curve_config_id: string | null;
+    foreign_anchor_config_id: string | null;
+    index_curve_config_id: string | null;
     interpolation_method: string;
     day_count_convention: string;
     tenor_convention_code: string;
@@ -67,11 +69,15 @@ export interface IrCurveBootstrapConfigsFilter {
     curve_family_role: string | null;
     funding_basis_code: string | null;
     discount_curve_config_id: string | null | null;
+    foreign_anchor_config_id: string | null | null;
+    index_curve_config_id: string | null | null;
     id_one_of: string[] | null;
     currency_code_one_of: string[] | null;
     curve_family_role_one_of: string[] | null;
     funding_basis_code_one_of: string[] | null;
     discount_curve_config_id_one_of: string[] | null;
+    foreign_anchor_config_id_one_of: string[] | null;
+    index_curve_config_id_one_of: string[] | null;
     search: string | null;
 }
 

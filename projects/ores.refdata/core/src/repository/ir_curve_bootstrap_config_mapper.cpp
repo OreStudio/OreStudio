@@ -54,6 +54,8 @@ ir_curve_bootstrap_config_mapper::map(const ir_curve_bootstrap_config_entity& v)
     r.curve_family_role = v.curve_family_role;
     r.funding_basis_code = v.funding_basis_code;
     r.discount_curve_config_id = v.discount_curve_config_id;
+    r.foreign_anchor_config_id = v.foreign_anchor_config_id;
+    r.index_curve_config_id = v.index_curve_config_id;
     r.interpolation_method = v.interpolation_method;
     r.day_count_convention = v.day_count_convention;
     r.tenor_convention_code = v.tenor_convention_code;
@@ -84,6 +86,8 @@ ir_curve_bootstrap_config_mapper::map(const domain::ir_curve_bootstrap_config& v
     r.curve_family_role = v.curve_family_role;
     r.funding_basis_code = v.funding_basis_code;
     r.discount_curve_config_id = v.discount_curve_config_id;
+    r.foreign_anchor_config_id = v.foreign_anchor_config_id;
+    r.index_curve_config_id = v.index_curve_config_id;
     r.interpolation_method = v.interpolation_method;
     r.day_count_convention = v.day_count_convention;
     r.tenor_convention_code = v.tenor_convention_code;

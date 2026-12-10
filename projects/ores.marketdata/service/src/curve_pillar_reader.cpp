@@ -189,9 +189,14 @@ read_pillar_rates(const curve_market_snapshot& snapshot,
         if (observations != snapshot.observations_by_series.end()) {
             for (const auto& obs : observations->second) {
                 const auto named = datum::oresmd_uri_codec::read(obs.oresmd_uri);
-                if (!named || named->is_series() || !named->holds(datum::field::term))
+                if (!named || named->is_series())
                     continue;
-                if (datum::text_of(named->at(datum::field::term)) != term)
+                // A cross-currency basis key holds the index term in its term
+                // slot and the rung in its maturity slot; every other curve
+                // instrument names the rung by its term.
+                const auto rung = named->holds(datum::field::maturity) ? datum::field::maturity :
+                                                                         datum::field::term;
+                if (!named->holds(rung) || datum::text_of(named->at(rung)) != term)
                     continue;
                 out.rates_by_point_id.insert_or_assign(p.end_tenor_code, observation_value(obs));
                 out.observed_at_by_point_id.insert_or_assign(p.end_tenor_code,

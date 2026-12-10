@@ -33,6 +33,7 @@
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
@@ -105,6 +106,52 @@ TEST_CASE("a_batch_solves_a_funding_curve_and_the_projection_that_reads_it_in_on
 
     // A build states what it would publish; it does not publish.
     CHECK(f.output_point_count() == 0);
+}
+
+TEST_CASE("a_batch_places_a_usd_collateral_curve_against_the_usd_curve_by_forward_points",
+          curve_batch_tags) {
+    curve_fixture f;
+    const auto eur_id = f.seed_usd_collateral_curve(1.10);
+
+    const auto built =
+        curve_batch_service::build(*f.party, configs_of(*f.party, {eur_id, f.config_id}), as_of);
+
+    REQUIRE_FALSE(built.refusal.has_value());
+    const auto& usd = outcome_of(built, f.config_id);
+    const auto& eur = outcome_of(built, eur_id);
+    REQUIRE(usd.state == prepared_state::solved);
+    REQUIRE(eur.state == prepared_state::solved);
+    REQUIRE(eur.points.size() == 2);
+    REQUIRE(usd.points.size() == 2);
+
+    // The market quotes EUR/USD, with EUR the base, so by covered interest parity a
+    // EUR factor is the USD one times the forward over the spot at each date.
+    const double spot = 1.10;
+    for (std::size_t i = 0; i < 2; ++i) {
+        const double points =
+            i == 0 ? curve_fixture::forward_points_12m : curve_fixture::forward_points_2y;
+        const double forward = spot + points / 10000.0;
+        CHECK(eur.points[i].date == usd.points[i].date);
+        CHECK(eur.points[i].discount_factor ==
+              Catch::Approx(usd.points[i].discount_factor * forward / spot).epsilon(1e-12));
+    }
+
+    // The curve states the USD curve it was placed against among what it read.
+    CHECK(std::ranges::find(eur.source_series_ids, boost::uuids::to_string(f.output_series_id)) !=
+          eur.source_series_ids.end());
+}
+
+TEST_CASE("a_batch_defers_a_usd_collateral_curve_whose_pair_has_no_spot", curve_batch_tags) {
+    curve_fixture f;
+    const auto eur_id = f.seed_usd_collateral_curve(std::nullopt);
+
+    const auto built =
+        curve_batch_service::build(*f.party, configs_of(*f.party, {f.config_id, eur_id}), as_of);
+
+    REQUIRE_FALSE(built.refusal.has_value());
+    const auto& eur = outcome_of(built, eur_id);
+    CHECK(eur.state == prepared_state::deferred);
+    CHECK_THAT(eur.reason, Catch::Matchers::ContainsSubstring("has no spot of EUR against USD"));
 }
 
 TEST_CASE("a_batch_anchors_the_funding_curve_it_solved_at_its_reference_date", curve_batch_tags) {

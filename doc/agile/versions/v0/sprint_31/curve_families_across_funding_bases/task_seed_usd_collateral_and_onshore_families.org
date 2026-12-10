@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/seed-usd-collateral-and-onshore-families
+#+pr: 5612
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -27,7 +27,7 @@ are seeded and built from the instruments the engine now prices.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -43,9 +43,25 @@ are seeded and built from the instruments the engine now prices.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Three units, each its own pull request and each ending in a check.
+
+1. *The blueprint names the curves it is placed against.* A party can hold
+   several USD =OIS= anchors, so no rule picks the one a USD anchor reads: the
+   blueprint names it. =foreign_anchor_config_id= is set exactly on a =FUNDING=
+   config of the =USD= or =ONSHORE-<JUR>= basis and names an =OIS= anchor of
+   another currency, of USD for a =USD= anchor. =index_curve_config_id= names the
+   currency's own =OIS= anchor that projects a basis swap's currency leg. The
+   batch reads both curves and the pair's spot and pip factor, defers when one is
+   missing, and solves the named curves first. The party copy remaps both links
+   and writes them first; provisioning publishes level by level until a pass
+   moves nothing.
+2. *The market quotes the two instruments.* A synthetic feed publishes
+   cross-currency basis spreads against USD and FX forward points, consistent
+   with the curves it already generates, under the =cc_basis_swap= and =fx_fwd=
+   keys.
+3. *The seed holds the families.* Each currency of the coverage table gets its
+   =USD= family and each jurisdiction its =ONSHORE-<JUR>= family, built live on
+   Acme.
 
 * Measurements
 
@@ -62,6 +78,11 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+The blueprint editor screen does not show =foreign_anchor_config_id= or
+=index_curve_config_id= after the first unit. A USD or onshore anchor is
+written by the seed and by the party copy; the editor gains the two links with
+the seed unit, where an operator first meets such an anchor.
 
 Split from
 [[id:9990AC11-69F1-40AB-B150-D3C7DEB42C97][Price FX forwards and cross-currency basis swaps in the bootstrap engine]]
@@ -90,12 +111,17 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5612][#5612]] | [refdata,marketdata] Place a USD or onshore anchor against its curves |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | PR #5612: a referenced OIS anchor could later leave the role, basis or currency its readers rely on | ores.refdata.ir_curve_bootstrap_config.org | Accept | The trigger refuses it; a pgTAP case moves a referenced USD anchor to another basis and is refused. |
+| 2 | PR #5612: the spot and pip factor are read once per curve | curve_batch_service.cpp | No change | One read per USD or onshore anchor; a per-pair cache waits for a batch where it shows. |
+| 3 | PR #5612: the coverage error does not name the input | curve_batch_service.cpp | No change | The engine's message names the foreign discount or domestic projection curve it lacks. |
+| 4 | PR #5612: explain the inverse pip factor | curve_batch_service.cpp | Accept | Commented. |
+| 5 | PR #5612: can the level-by-level publish loop spin | provisioning_step_handler.hpp | No change | The loop breaks when a pass moves nothing, so a cycle or a missing input ends it. |
+| 6 | PR #5612: track the editor gap | task notes | Accept | Recorded in the notes; the editor gains the links with the seed unit. |
 
 * Result

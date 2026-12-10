@@ -27,13 +27,29 @@
 #include <boost/uuid/name_generator_sha1.hpp>
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace ores::marketdata::messaging {
+
+/// The blueprints a blueprint reads: the curve it discounts off, the curve it is placed
+/// against and the curve that projects its basis leg. A blueprint is written, and built, only
+/// after every one of them.
+inline std::vector<boost::uuids::uuid>
+curve_inputs_of(const ores::refdata::domain::ir_curve_bootstrap_config& config) {
+    std::vector<boost::uuids::uuid> out;
+    for (const auto& input : {config.discount_curve_config_id,
+                              config.foreign_anchor_config_id,
+                              config.index_curve_config_id})
+        if (input)
+            out.push_back(*input);
+    return out;
+}
 
 /// The system's curve blueprints, as the party step reads them from the system tenant.
 struct curve_blueprints {
@@ -184,9 +200,14 @@ struct party_curve_plan {
         copy.party_id = party.party_id;
         copy.output_series_id =
             party_copy_id(party.party_id, "market_series", config.output_series_id);
-        if (config.discount_curve_config_id)
-            copy.discount_curve_config_id = party_copy_id(
-                party.party_id, "ir_curve_bootstrap_config", *config.discount_curve_config_id);
+        const auto party_copy_of = [&](const std::optional<boost::uuids::uuid>& id) {
+            return id ? std::optional(
+                            party_copy_id(party.party_id, "ir_curve_bootstrap_config", *id)) :
+                        std::nullopt;
+        };
+        copy.discount_curve_config_id = party_copy_of(config.discount_curve_config_id);
+        copy.foreign_anchor_config_id = party_copy_of(config.foreign_anchor_config_id);
+        copy.index_curve_config_id = party_copy_of(config.index_curve_config_id);
         plan.configs_to_write.push_back(std::move(copy));
         for (auto& p : pillars)
             plan.pillars_to_write.push_back(std::move(p));
@@ -201,8 +222,8 @@ struct party_curve_plan {
         for (const auto& c : plan.configs_to_write)
             available.insert(c.id);
         for (auto it = plan.configs_to_write.begin(); it != plan.configs_to_write.end();) {
-            if (!it->discount_curve_config_id ||
-                available.contains(*it->discount_curve_config_id)) {
+            if (std::ranges::all_of(curve_inputs_of(*it),
+                                    [&](const auto& id) { return available.contains(id); })) {
                 ++it;
                 continue;
             }
@@ -212,7 +233,7 @@ struct party_curve_plan {
                           [&](const auto& p) { return p.bootstrap_config_id == id; });
             std::erase_if(plan.series_to_write, [&](const auto& s) { return s.id == output; });
             std::erase_if(plan.ready, [&](const auto& r) { return r.config_id == id; });
-            plan.waiting.push_back(it->name + ": its discount curve is not written yet");
+            plan.waiting.push_back(it->name + ": a curve it reads is not written yet");
             it = plan.configs_to_write.erase(it);
             dropped = true;
         }
@@ -228,7 +249,8 @@ struct party_curve_plan {
     for (bool moved = true; moved && !plan.configs_to_write.empty();) {
         moved = false;
         for (auto it = plan.configs_to_write.begin(); it != plan.configs_to_write.end();) {
-            if (it->discount_curve_config_id && !placed.contains(*it->discount_curve_config_id)) {
+            if (!std::ranges::all_of(curve_inputs_of(*it),
+                                     [&](const auto& id) { return placed.contains(id); })) {
                 ++it;
                 continue;
             }

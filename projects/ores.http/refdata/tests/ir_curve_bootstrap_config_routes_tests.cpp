@@ -258,11 +258,15 @@ TEST_CASE("ir_curve_bootstrap_config_routes_list_accepts_every_filter_it_declare
         "f.curve_family_role",
         "f.funding_basis_code",
         "f.discount_curve_config_id",
+        "f.foreign_anchor_config_id",
+        "f.index_curve_config_id",
         "f.id_one_of",
         "f.currency_code_one_of",
         "f.curve_family_role_one_of",
         "f.funding_basis_code_one_of",
         "f.discount_curve_config_id_one_of",
+        "f.foreign_anchor_config_id_one_of",
+        "f.index_curve_config_id_one_of",
     };
     for (const auto& name : names) {
         const auto response =
@@ -358,5 +362,36 @@ TEST_CASE("ir_curve_bootstrap_config_routes_list_refuses_an_empty_item_in_f_disc
 
     CHECK(response.status == http_status::bad_request);
     CHECK(response.body.find("f.discount_curve_config_id_one_of") != std::string::npos);
+    ORES_LOG_SEV(lg, debug) << "Response: " << response.body;
+}
+
+TEST_CASE("ir_curve_bootstrap_config_routes_list_refuses_an_empty_item_in_f_foreign_anchor_config_"
+          "id_one_of",
+          "[routes]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    const auto response =
+        ir_curve_bootstrap_config_run(ir_curve_bootstrap_config_routes::handle_list(
+            ir_curve_bootstrap_config_query({{"f.foreign_anchor_config_id_one_of", ","}}),
+            session));
+
+    CHECK(response.status == http_status::bad_request);
+    CHECK(response.body.find("f.foreign_anchor_config_id_one_of") != std::string::npos);
+    ORES_LOG_SEV(lg, debug) << "Response: " << response.body;
+}
+
+TEST_CASE(
+    "ir_curve_bootstrap_config_routes_list_refuses_an_empty_item_in_f_index_curve_config_id_one_of",
+    "[routes]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    const auto response =
+        ir_curve_bootstrap_config_run(ir_curve_bootstrap_config_routes::handle_list(
+            ir_curve_bootstrap_config_query({{"f.index_curve_config_id_one_of", ","}}), session));
+
+    CHECK(response.status == http_status::bad_request);
+    CHECK(response.body.find("f.index_curve_config_id_one_of") != std::string::npos);
     ORES_LOG_SEV(lg, debug) << "Response: " << response.body;
 }

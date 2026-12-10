@@ -359,6 +359,10 @@ const WRITES: Readonly<Record<string, z.ZodType<Record<string, unknown>>>> = {
         // A funding blueprint discounts off nothing, so it names no discount
         // curve; the column is nullable and null is what a funding write sends.
         discount_curve_config_id: anyUuid.nullable(),
+        // Only a USD or onshore anchor is placed against another currency's
+        // curve, so every other blueprint sends null for both.
+        foreign_anchor_config_id: anyUuid.nullable().default(null),
+        index_curve_config_id: anyUuid.nullable().default(null),
         interpolation_method: z.enum([
             'LOG_LINEAR_DISCOUNT',
             'FLAT_FORWARD_THEN_LOG_LINEAR',

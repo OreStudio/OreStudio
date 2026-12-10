@@ -27,7 +27,9 @@ group is left unextracted. =market_series_identity= and its entity hold
 sixty, one column per identity field of the codec's schema.
 =ir_curve_bootstrap_config= and its entity rose to twenty and twenty-one on
 2026-12-02, by the funding basis, the second half of the family key the record
-is read by.
+is read by, and to twenty-two and twenty-three on 2026-12-10, by the two curves
+a USD or onshore anchor is placed against: each is a link the store checks as
+the row is written, so each is a column of the record.
 
 Two more rose on 2026-12-07, by =awaiting_authorisation=. =jwt_claims= rose to
 nineteen: the claim is in the token's payload, so a service that verifies the
@@ -340,7 +342,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/counterparty_identifier_change_entity.hpp | counterparty_identifier_change_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/cross_currency_basis_spread_leg_entity.hpp | cross_currency_basis_spread_leg_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_quote_entity.hpp | curve_quote_entity | 20 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/ir_curve_bootstrap_config_entity.hpp | ir_curve_bootstrap_config_entity | 21 |
+| projects/ores.refdata/core/include/ores.refdata.core/repository/ir_curve_bootstrap_config_entity.hpp | ir_curve_bootstrap_config_entity | 23 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/party_entity.hpp | party_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/tenor_basis_swap_pay_receive_entity.hpp | tenor_basis_swap_pay_receive_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/yield_volatility_config_entity.hpp | yield_volatility_config_entity | 20 |
@@ -393,7 +395,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/api/include/ores.refdata.api/domain/counterparty_identifier_change.hpp | counterparty_identifier_change | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/cross_currency_basis_spread_leg.hpp | cross_currency_basis_spread_leg | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/curve_quote.hpp | curve_quote | 19 |
-| projects/ores.refdata/api/include/ores.refdata.api/domain/ir_curve_bootstrap_config.hpp | ir_curve_bootstrap_config | 20 |
+| projects/ores.refdata/api/include/ores.refdata.api/domain/ir_curve_bootstrap_config.hpp | ir_curve_bootstrap_config | 22 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/party.hpp | party | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/yield_volatility_config.hpp | yield_volatility_config | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/zero_convention.hpp | zero_convention | 19 |

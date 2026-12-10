@@ -402,7 +402,11 @@ make_fx_spot_feed(ores::nats::service::client& nats,
                                  << " carries a GJR-GARCH variance from calibration "
                                  << choice.record.calibration_id << " version "
                                  << choice.record.calibration_version << ", persistence "
-                                 << choice.record.persistence;
+                                 << choice.record.persistence
+                                 << (choice.long_run ?
+                                         ", around a long-run level of persistence " +
+                                             std::to_string(choice.long_run->persistence) :
+                                         std::string(", one component"));
         process = ores::analytics::quant::service::process_factory::make_gjr_garch_process(
             cfg.process_type,
             std::move(means),

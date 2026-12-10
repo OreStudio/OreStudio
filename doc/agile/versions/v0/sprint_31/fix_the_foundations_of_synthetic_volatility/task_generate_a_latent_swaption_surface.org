@@ -7,8 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch: feature/generate-a-latent-swaption-feed
-#+pr: 5627
+#+branch:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -82,6 +81,9 @@ variance factor: its correlation with the rate gives the skew, its volatility of
 curvature. Checked against Hagan's normal SABR smile in the limit of a variance that does not
 revert. The feed then follows this law as the FX surface follows its spot's.
 
+The emitter is delivered by
+[[id:746DF7E9-E803-4546-A2AA-D48ED268D1AB][Quote a swaption surface from its curve's law]].
+
 The feed's shape, decided while building it:
 
 - *One feed per currency, one surface per swap tenor.* A currency's feed holds a latent surface for
@@ -148,23 +150,11 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| [[https://github.com/OreStudio/OreStudio/pull/5627][#5627]] | [synthetic] Quote a swaption surface from its curve's law |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
-
-- PR #5627, round 1, Claude review: no blocking problems.
-  - =follow= could leave tenors half-moved. Fixed: every tenor's law reads the state before any
-    surface moves; a test checks a refused follow moves no tenor.
-  - A short forwards span was read as none. Fixed: forwards are none or one for each pillar, and
-    =make= and =follow= refuse any other count, tested.
-  - =step= rebuilt each point's expiry from its index. Fixed: the expiry of each point is laid out
-    once in =make=.
-  - The dynamics' correlation is overwritten. Not changed: the =make= brief states it is not read.
-  - =forward_swap_rate= divided by an annuity it did not check, and no test pinned a broken
-    term. Fixed: an annuity not above zero is refused, and a 2.5-year swap is tested.
 
 * Result

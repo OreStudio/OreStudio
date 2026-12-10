@@ -6126,6 +6126,7 @@ export const en: SourceCatalogue = {
                     fx_spot: 'Spot feeds',
                     ir_curve: 'Curve feeds',
                     fx_vol_surface: 'Latent FX surfaces',
+                    swaption_vol_surface: 'Latent swaption surfaces',
                     derived_fx_vol: 'Derived FX volatility',
                     derived_ir_vol: 'Derived rates volatility',
                 },
@@ -6133,6 +6134,7 @@ export const en: SourceCatalogue = {
                     fx_spot: 'Spot feed',
                     ir_curve: 'Curve feed',
                     fx_vol_surface: 'Latent FX surface',
+                    swaption_vol_surface: 'Latent swaption surface',
                     derived_fx_vol: 'Derived FX volatility source',
                     derived_ir_vol: 'Derived rates volatility source',
                 },
@@ -6196,8 +6198,8 @@ export const en: SourceCatalogue = {
                         'The solid lines are the last good sample. The dashed lines are the first bad sample.',
                     turnPlot: 'The last good sample against the first bad one',
                     law: {
-                        none: 'This object follows no law yet. A surface states its law after it first follows the state of its spot.',
-                        lead: 'The surface takes its target smile from the law of its spot. The tables show the state that the law read at the last sample, the smile that the law gives at each expiry, the slice that matches the smile, and the bounds that changed that slice. The Last hour tab keeps each number of the law over the last hour.',
+                        none: 'This object follows no law yet. A surface states its law after it first follows the state of its underlying.',
+                        lead: 'The surface takes its target smile from the law of its underlying: the spot of an FX surface, or the short rate of the curve that a swaption surface follows. A swaption surface states each expiry under its swap tenor, such as 10Y 1M, and its volatilities are normal. The tables show the state that the law read at the last sample, the smile that the law gives at each expiry, the slice that matches the smile, and the bounds that changed that slice. The Last hour tab keeps each number of the law over the last hour.',
                         stateTitle: 'State that the law read',
                         stateLead:
                             'The variance factors of {underlying} at the last sample. A half-life is the number of trading days in which the deviation of a factor from its long-run variance decreases by half.',
@@ -6228,7 +6230,7 @@ export const en: SourceCatalogue = {
                             reversion: 'Reversion a year',
                             halfLife: 'Half-life',
                             volOfVar: 'Volatility of variance',
-                            correlation: 'Correlation with the spot',
+                            correlation: 'Correlation with the underlying',
                             expiry: 'Expiry',
                             atm: 'ATM volatility',
                             skew: 'Skew',
@@ -6325,6 +6327,23 @@ export const en: SourceCatalogue = {
                                 formula:
                                     'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ;  ψ/θ ≤ ψ′/θ′;  |ρψ − ρ′ψ′| ≤ ψ − ψ′',
                                 source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance; Hendriks and Martini (2019).',
+                            },
+                            projection: {
+                                title: 'ATM normal volatility of a pillar',
+                                formula:
+                                    'σ(T, τ) = √v̄(T) · √[(1 − e^(−2aT)) / (2aT)] · (1 − e^(−aτ)) / (aτ)',
+                                source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the Hull-White model.',
+                            },
+                            normalSmile: {
+                                title: 'Skew and curvature of a normal smile',
+                                formula:
+                                    'skew = ρν/2 + βσ/(2F);  curvature = (2 − 3ρ²)ν²/(12α) + σβ(β − 2)/(12F²)',
+                                source: 'Hagan, Kumar, Lesniewski and Woodward (2002), Managing smile risk, Wilmott.',
+                            },
+                            butterfly: {
+                                title: 'Bounds that hold a slice of one tenor',
+                                formula: 'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ',
+                                source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance.',
                             },
                         },
                     },

@@ -51,7 +51,7 @@
 namespace ores::synthetic::feed {
 
 /// The kind string the swaption_vol_surface producer registers under.
-inline constexpr std::string_view swaption_vol_surface_feed_kind = "swaption_vol_surface";
+inline constexpr std::string_view swaption_vol_surface_feed_kind = latent_swaption_surface_kind;
 
 /**
  * @brief Everything a swaption surface feed reads, gathered by the caller.

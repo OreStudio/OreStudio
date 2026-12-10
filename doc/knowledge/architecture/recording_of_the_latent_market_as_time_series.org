@@ -35,13 +35,17 @@ instead (=latent_checks.hpp=, =latent_sample=). The label of a value places it o
 the object. A spot states one value. A curve labels each value by its pillar. A
 surface labels each value by its expiry and its strike, such as =1M 25P= or
 =3M ATM=, and runs from the deepest put to the deepest call
-(=fx_vol_smile_values= in =fx_vol_surface_emitter.cpp=). A derived source states
+(=fx_vol_smile_values= in =fx_vol_surface_emitter.cpp=). A swaption surface labels
+each ATM value by its swap tenor and its expiry, such as =10Y 1M ATM=. A derived source states
 its refusals and what it left out, and no values.
 
 The latent watch (=latent_monitor= in the synthetic service) grades the checks of
 an object: whether its inputs are present and fresh, whether its values lie in
 their range, whether it moves, whether a surface is free of calendar and
 butterfly arbitrage, whether its views deliver, and how far its views stray. A
+swaption surface is checked for butterfly arbitrage alone: the expiries of one
+tenor are options on different forward swaps, so no calendar bound links them
+([[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]]). A
 grade is green, amber or red, with a reason, and a check that is not green names
 the cells where it fails. Some checks are graded from the sample alone; the motion
 check reads the recent levels of the object, and the freshness of the inputs

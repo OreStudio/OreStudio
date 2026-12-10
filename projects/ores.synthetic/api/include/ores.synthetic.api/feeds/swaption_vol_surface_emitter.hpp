@@ -23,6 +23,7 @@
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/latent_law.hpp"
 #include "ores.synthetic.api/feeds/latent_surface.hpp"
 #include <cstddef>
 #include <expected>
@@ -197,6 +198,14 @@ private:
     std::vector<double> years_;
     std::vector<std::optional<double>> published_;
 };
+
+/**
+ * @brief How each tenor's law read the state the surface last followed, as the wire states it:
+ * the expiries of every tenor, each named by its tenor and its expiry, such as "10Y 1M". None
+ * before the surface's first follow, or after a follow that failed.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::optional<messaging::latent_law>
+latent_law_of(const swaption_vol_surface_emitter& emitter, const std::string& underlying);
 
 }
 

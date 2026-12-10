@@ -208,7 +208,13 @@ TEST_CASE("each kind states the checks that apply to it", latent_checks_tags) {
     const latent_sample spot{.object = "s", .kind = "fx_spot", .low = 0.0, .high = 10.0};
     const latent_sample surface{.object = "v", .kind = "fx_vol_surface", .low = 0.0, .high = 5.0};
     const latent_sample derived{.object = "d", .kind = "derived_fx_vol"};
+    const latent_sample swaption{
+        .object = "w", .kind = "swaption_vol_surface", .low = 0.0, .high = 0.1};
 
+    // A swaption tenor's expiries are options on different swaps, so no calendar check applies.
+    CHECK(codes_of(latent_checks_of(swaption, levels, 0.0)) ==
+          std::vector<std::string>{
+              "inputs", "range", "motion", "butterfly", "views", "view_distance"});
     CHECK(codes_of(latent_checks_of(spot, levels, 0.0)) ==
           std::vector<std::string>{"inputs", "range", "motion"});
     CHECK(codes_of(latent_checks_of(surface, levels, 0.0)) ==

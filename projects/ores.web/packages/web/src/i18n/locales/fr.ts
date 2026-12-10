@@ -6208,6 +6208,7 @@ const fr: SourceCatalogue = {
                     fx_spot: 'Flux de spot',
                     ir_curve: 'Flux de courbe',
                     fx_vol_surface: 'Surfaces FX latentes',
+                    swaption_vol_surface: 'Surfaces de swaptions latentes',
                     derived_fx_vol: 'Volatilité FX dérivée',
                     derived_ir_vol: 'Volatilité de taux dérivée',
                 },
@@ -6215,6 +6216,7 @@ const fr: SourceCatalogue = {
                     fx_spot: 'Flux de spot',
                     ir_curve: 'Flux de courbe',
                     fx_vol_surface: 'Surface FX latente',
+                    swaption_vol_surface: 'Surface de swaptions latente',
                     derived_fx_vol: 'Source de volatilité FX dérivée',
                     derived_ir_vol: 'Source de volatilité de taux dérivée',
                 },
@@ -6280,8 +6282,8 @@ const fr: SourceCatalogue = {
                         'Les lignes pleines sont le dernier bon échantillon. Les lignes pointillées sont le premier mauvais échantillon.',
                     turnPlot: 'Le dernier bon échantillon face au premier mauvais',
                     law: {
-                        none: "Cet objet ne suit encore aucune loi. Une surface indique sa loi après avoir suivi l'état de son spot une première fois.",
-                        lead: "La surface prend son smile cible de la loi de son spot. Les tableaux montrent l'état que la loi a lu au dernier échantillon, le smile que la loi donne à chaque échéance, la tranche qui correspond au smile et les bornes qui ont modifié cette tranche. L'onglet Dernière heure garde chaque nombre de la loi sur la dernière heure.",
+                        none: "Cet objet ne suit encore aucune loi. Une surface indique sa loi après avoir suivi l'état de son sous-jacent une première fois.",
+                        lead: "La surface prend son smile cible de la loi de son sous-jacent : le spot d'une surface FX, ou le taux court de la courbe que suit une surface de swaptions. Une surface de swaptions indique chaque échéance sous la maturité de son swap, par exemple 10Y 1M, et ses volatilités sont normales. Les tableaux montrent l'état que la loi a lu au dernier échantillon, le smile que la loi donne à chaque échéance, la tranche qui correspond au smile et les bornes qui ont modifié cette tranche. L'onglet Dernière heure garde chaque nombre de la loi sur la dernière heure.",
                         stateTitle: 'État que la loi a lu',
                         stateLead:
                             "Les facteurs de variance de {underlying} au dernier échantillon. Une demi-vie est le nombre de jours de bourse pendant lesquels l'écart d'un facteur à sa variance de long terme diminue de moitié.",
@@ -6312,7 +6314,7 @@ const fr: SourceCatalogue = {
                             reversion: 'Retour par an',
                             halfLife: 'Demi-vie',
                             volOfVar: 'Volatilité de la variance',
-                            correlation: 'Corrélation avec le spot',
+                            correlation: 'Corrélation avec le sous-jacent',
                             expiry: 'Échéance',
                             atm: 'Volatilité ATM',
                             skew: 'Pente',
@@ -6409,6 +6411,23 @@ const fr: SourceCatalogue = {
                                 formula:
                                     'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ;  ψ/θ ≤ ψ′/θ′;  |ρψ − ρ′ψ′| ≤ ψ − ψ′',
                                 source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance; Hendriks and Martini (2019).',
+                            },
+                            projection: {
+                                title: "Volatilité normale ATM d'un pilier",
+                                formula:
+                                    'σ(T, τ) = √v̄(T) · √[(1 − e^(−2aT)) / (2aT)] · (1 − e^(−aτ)) / (aτ)',
+                                source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the Hull-White model.',
+                            },
+                            normalSmile: {
+                                title: "Pente et courbure d'un smile normal",
+                                formula:
+                                    'skew = ρν/2 + βσ/(2F);  curvature = (2 − 3ρ²)ν²/(12α) + σβ(β − 2)/(12F²)',
+                                source: 'Hagan, Kumar, Lesniewski and Woodward (2002), Managing smile risk, Wilmott.',
+                            },
+                            butterfly: {
+                                title: "Bornes qui retiennent une tranche d'une maturité",
+                                formula: 'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ',
+                                source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance.',
                             },
                         },
                     },

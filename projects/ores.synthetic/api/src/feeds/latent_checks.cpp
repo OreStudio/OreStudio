@@ -205,8 +205,11 @@ latent_checks_of(const latent_sample& sample, std::span<const double> levels, do
         sample.kind == latent_derived_fx_kind || sample.kind == latent_derived_ir_kind;
     if (!derived)
         checks.push_back(motion_check(levels));
-    if (sample.kind == latent_surface_kind) {
+    // A swaption tenor's expiries are options on different forward swaps, so no calendar bound
+    // links them.
+    if (sample.kind == latent_surface_kind)
         checks.push_back(shape_check("calendar", sample.shape_faults));
+    if (sample.kind == latent_surface_kind || sample.kind == latent_swaption_surface_kind) {
         checks.push_back(shape_check("butterfly", sample.shape_faults));
         checks.push_back(views_check(sample.views));
         checks.push_back(distance_check(sample.views));

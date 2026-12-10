@@ -95,10 +95,10 @@ const LAW: LatentLaw = {
     ],
 };
 
-function render(law: LatentLaw | undefined): string {
+function render(law: LatentLaw | undefined, kind = 'fx_vol_surface'): string {
     const object: LatentObject = {
         name: 'synthetic.latent.fx.fx_vol_surface.audusd',
-        kind: 'fx_vol_surface',
+        kind,
         state: 'running',
         health: 'green',
         reason: '',
@@ -146,6 +146,19 @@ describe('the law tab of a latent surface', () => {
 
     it('states the half-life of a factor in trading days', () => {
         expect(render(LAW)).toContain('43.7 days');
+    });
+
+    it('states the equations of the law the surface follows', () => {
+        const fx = render(LAW);
+        expect(fx).toContain('data-law-equation="forecast"');
+        expect(fx).not.toContain('data-law-equation="projection"');
+
+        const swaption = render(LAW, 'swaption_vol_surface');
+        expect(swaption).toContain('data-law-equation="projection"');
+        expect(swaption).toContain('data-law-equation="normalSmile"');
+        expect(swaption).toContain('data-law-equation="butterfly"');
+        expect(swaption).not.toContain('data-law-equation="forecast"');
+        expect(swaption).not.toContain('data-law-equation="bounds"');
     });
 
     it('says a surface that follows no law yet has none to show', () => {

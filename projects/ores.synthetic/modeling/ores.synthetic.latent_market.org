@@ -545,7 +545,8 @@ reads it, and no tick carries a latent value.
 :cpp_type: std::string
 :END:
 #+begin_src cpp :name comment
-/** @brief `fx_spot`, `ir_curve`, `fx_vol_surface`, `derived_fx_vol` or `derived_ir_vol`. */
+/** @brief `fx_spot`, `ir_curve`, `fx_vol_surface`, `swaption_vol_surface`, `derived_fx_vol` or
+ * `derived_ir_vol`. */
 #+end_src
 
 *** state

@@ -6158,6 +6158,7 @@ const pt: SourceCatalogue = {
                     fx_spot: 'Fluxos de spot',
                     ir_curve: 'Fluxos de curva',
                     fx_vol_surface: 'Superfícies FX latentes',
+                    swaption_vol_surface: 'Superfícies de swaptions latentes',
                     derived_fx_vol: 'Volatilidade FX derivada',
                     derived_ir_vol: 'Volatilidade de taxas derivada',
                 },
@@ -6165,6 +6166,7 @@ const pt: SourceCatalogue = {
                     fx_spot: 'Fluxo de spot',
                     ir_curve: 'Fluxo de curva',
                     fx_vol_surface: 'Superfície FX latente',
+                    swaption_vol_surface: 'Superfície de swaptions latente',
                     derived_fx_vol: 'Fonte de volatilidade FX derivada',
                     derived_ir_vol: 'Fonte de volatilidade de taxas derivada',
                 },
@@ -6229,8 +6231,8 @@ const pt: SourceCatalogue = {
                         'As linhas cheias são a última amostra boa. As linhas tracejadas são a primeira amostra má.',
                     turnPlot: 'A última amostra boa face à primeira má',
                     law: {
-                        none: 'Este objeto ainda não segue nenhuma lei. Uma superfície indica a sua lei depois de seguir o estado do seu spot pela primeira vez.',
-                        lead: 'A superfície tira o seu smile alvo da lei do seu spot. As tabelas mostram o estado que a lei leu na última amostra, o smile que a lei dá em cada vencimento, a fatia que corresponde ao smile e os limites que alteraram essa fatia. O separador Última hora guarda cada número da lei na última hora.',
+                        none: 'Este objeto ainda não segue nenhuma lei. Uma superfície indica a sua lei depois de seguir o estado do seu subjacente pela primeira vez.',
+                        lead: 'A superfície tira o seu smile alvo da lei do seu subjacente: o spot de uma superfície FX, ou a taxa curta da curva que uma superfície de swaptions segue. Uma superfície de swaptions indica cada vencimento sob o prazo do seu swap, por exemplo 10Y 1M, e as suas volatilidades são normais. As tabelas mostram o estado que a lei leu na última amostra, o smile que a lei dá em cada vencimento, a fatia que corresponde ao smile e os limites que alteraram essa fatia. O separador Última hora guarda cada número da lei na última hora.',
                         stateTitle: 'Estado que a lei leu',
                         stateLead:
                             'Os fatores de variância de {underlying} na última amostra. Uma meia-vida é o número de dias úteis em que o desvio de um fator da sua variância de longo prazo diminui para metade.',
@@ -6261,7 +6263,7 @@ const pt: SourceCatalogue = {
                             reversion: 'Reversão por ano',
                             halfLife: 'Meia-vida',
                             volOfVar: 'Volatilidade da variância',
-                            correlation: 'Correlação com o spot',
+                            correlation: 'Correlação com o subjacente',
                             expiry: 'Vencimento',
                             atm: 'Volatilidade ATM',
                             skew: 'Inclinação',
@@ -6358,6 +6360,23 @@ const pt: SourceCatalogue = {
                                 formula:
                                     'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ;  ψ/θ ≤ ψ′/θ′;  |ρψ − ρ′ψ′| ≤ ψ − ψ′',
                                 source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance; Hendriks and Martini (2019).',
+                            },
+                            projection: {
+                                title: 'Volatilidade normal ATM de um pilar',
+                                formula:
+                                    'σ(T, τ) = √v̄(T) · √[(1 − e^(−2aT)) / (2aT)] · (1 − e^(−aτ)) / (aτ)',
+                                source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the Hull-White model.',
+                            },
+                            normalSmile: {
+                                title: 'Inclinação e curvatura de um smile normal',
+                                formula:
+                                    'skew = ρν/2 + βσ/(2F);  curvature = (2 − 3ρ²)ν²/(12α) + σβ(β − 2)/(12F²)',
+                                source: 'Hagan, Kumar, Lesniewski and Woodward (2002), Managing smile risk, Wilmott.',
+                            },
+                            butterfly: {
+                                title: 'Limites que retêm uma fatia de um prazo',
+                                formula: 'ψ(1 + |ρ|) < 4;  ψ²(1 + |ρ|) ≤ 4θ',
+                                source: 'Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance.',
                             },
                         },
                     },

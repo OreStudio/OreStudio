@@ -65,6 +65,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:1D3B582F-803D-4A2A-904B-9B892C5A1819][Register the swaption surface feed kind]] | DONE | 2026-12-10 | 2026-12-10 | The service lists a swaption surface as a feed kind: one block per swap tenor anchored on its curve, offered to each vendor that views it, built and held as the FX surface is. |
 | [[id:9F0F2931-39B6-482E-AC9E-80E4302EA2FB][Seed each vendor's swaption ids]] | DONE | 2026-12-10 | 2026-12-10 | The vendor catalogue tool writes the id each vendor quotes for each point of a staged swaption surface, and a seed installs them as vendor instruments mapped to the point's item, so the market data service asks for them. |
 | [[id:C026C138-7255-4C2E-B05B-FC0A07656E3E][Quote a swaption whose swap outlasts its curve]] | DONE | 2026-12-10 | 2026-12-10 | The seeded swaption grid reaches 40Y while the generated SOFR curve ends at 30Y, so the surface refuses every point whose swap ends past the curve and publishes nothing. |
+| [[id:E6AD457E-6FFD-486F-9E8D-08F361D29290][Show the swaption surface in the latent market's health]] | DONE | 2026-12-10 | 2026-12-10 | The latent market's health grades the swaption surface and shows its shape and its law, as it does an FX surface. |
 
 * Decisions
 

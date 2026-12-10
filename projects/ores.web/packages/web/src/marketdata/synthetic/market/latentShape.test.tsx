@@ -64,6 +64,25 @@ describe('the shape of a latent object', () => {
         expect(cube?.at(1, 2, 0)).toBeUndefined();
     });
 
+    it('reads a swaption surface as one row for each swap tenor and one column for each expiry', () => {
+        const cube = latentCubeOf(
+            [
+                { label: '2Y 1M ATM', value: 0.0081 },
+                { label: '2Y 1Y ATM', value: 0.0085 },
+                { label: '10Y 1M ATM', value: 0.0072 },
+                { label: '10Y 1Y ATM', value: 0.0076 },
+            ],
+            'swaption_vol_surface',
+        );
+
+        // The grid's first axis holds a label's first part and its second the rest, so for a
+        // swaption surface the cube's expiries axis holds the swap tenors.
+        expect(cube?.expiries).toEqual(['2Y', '10Y']);
+        expect(cube?.terms).toEqual(['1M ATM', '1Y ATM']);
+        expect(cube?.at(1, 1, 0)).toBe(0.0076);
+        expect(latentFormat('swaption_vol_surface')(0.0085)).toBe('85.0 bp');
+    });
+
     it('reads a curve as one line of its pillars, in the order it states them', () => {
         const cube = latentCubeOf(
             [

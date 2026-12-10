@@ -465,6 +465,34 @@ void feed_operation_routes::register_routes(
                 });
             }));
 
+    add(router->get("/api/synthetic/latent-trace")
+            .catalogue("web_get_synthetic_latent_trace", "simulation", "latent_trace", false)
+            .summary("One latent object over its last hour, and its last turn from green")
+            .description("A composed view owned by the synthetic service: how each point of one "
+                         "latent object moved over the last hour, and the last grading where every "
+                         "check was green against the first after it where one was not, with the "
+                         "values at both and the checks that failed. The turn is sought over the "
+                         "day the record keeps. Only the system tenant reads it.")
+            .response<latent_trace_view>()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<synthetic_messaging::get_latent_trace_request>([&] {
+                    rr::refuse_unknown_params(req, {"name"});
+                    synthetic_messaging::get_latent_trace_request msg;
+                    msg.name = req.get_query_param("name");
+                    if (msg.name.empty() || msg.name.size() > 256)
+                        rr::invalid("A latent trace names one latent object.");
+                    auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(http_status::bad_gateway,
+                                   "upstream-unavailable",
+                                   reply.message.empty() ?
+                                       "The synthetic service refused the latent trace read." :
+                                       reply.message);
+                    return http_response::json(json::write(latent_trace_view{
+                        reply.as_of, std::move(reply.paths), std::move(reply.turn)}));
+                });
+            }));
+
     add(router->get("/api/synthetic/folder-feeds")
             .catalogue("web_get_synthetic_folder_feeds", "simulation", "folder_feeds", false)
             .summary("Read a page of the feeds a filter matches, with whether each runs")

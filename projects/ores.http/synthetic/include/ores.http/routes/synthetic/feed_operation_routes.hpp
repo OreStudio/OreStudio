@@ -28,6 +28,7 @@
 #include "ores.utility/codec/shaped_wire_traits.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <chrono>
+#include <optional>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -64,10 +65,28 @@ struct latent_market_view final {
 }
 
 /**
+ * @brief The trace of one latent object: how each of its points moved over the
+ * last hour, and the last grading where it was green against the first after it
+ * that was not.
+ */
+struct latent_trace_view final {
+    std::chrono::system_clock::time_point asOf;
+    std::vector<ores::synthetic::messaging::latent_point_path> paths;
+    std::optional<ores::synthetic::messaging::latent_turn> turn;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_trace_view>) {
+    using ores::utility::codec::field;
+    return ::ores::utility::codec::field_list{field{"asOf", &latent_trace_view::asOf},
+                                              field{"paths", &latent_trace_view::paths},
+                                              field{"turn", &latent_trace_view::turn}};
+}
+
+/**
  * @brief The feed screen's operations: one feed or one folder's feeds started
  * and stopped, a page of the feeds a filter matches with whether each runs, and
- * the start and stop of a selection, the folder tree view, and the read of
- * the latent market.
+ * the start and stop of a selection, the folder tree view, and the reads of
+ * the latent market and of one latent object's trace.
  *
  * A start or stop the service refuses conflicts with the feed's state, so it
  * answers 409 with the service's words. A refused page or selection is a bad
@@ -89,5 +108,9 @@ struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::feed_fol
 template <>
 struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::latent_market_view>
     : shaped_wire_traits<ores::http::routes::synthetic::latent_market_view> {};
+
+template <>
+struct ores::utility::codec::wire_traits<ores::http::routes::synthetic::latent_trace_view>
+    : shaped_wire_traits<ores::http::routes::synthetic::latent_trace_view> {};
 
 #endif

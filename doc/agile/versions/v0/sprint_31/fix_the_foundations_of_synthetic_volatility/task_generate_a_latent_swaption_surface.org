@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/generate-a-latent-swaption-surface
-#+pr:
+#+pr: 5613
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -105,7 +105,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5613][#5613]] | [analytics] Start a latent swaption surface from its curve's law |
 
 * Review
 

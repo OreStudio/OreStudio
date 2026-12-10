@@ -1721,14 +1721,19 @@ workflow_engine::retry_instance(const boost::uuids::uuid& instance_id,
         return {.reason = "The step '" + target->name +
                           "' has completed, so there is nothing to resume."};
 
-    // The target goes back to running with its error and its failed
-    // attempt's log cleared, the instance loses its error, and the command
-    // goes out again under the step id the store already holds: that id is
-    // the step's idempotency key, so a service that answers twice is the
-    // engine's to catch rather than the retry's to prevent.
-    set_step_state(*target, in_progress_id, "", "", "[]");
+    // The target goes back to running as a new attempt, with its error and
+    // its failed attempt's log cleared, and the instance loses its error. The
+    // attempt takes a new idempotency key: the stream deduplicates on it, and
+    // a retry under the failed attempt's key inside the duplicate window is
+    // dropped as a repeat, so the step would wait unclaimed past its deadline.
+    // The step id stays, because it is how the run names the step.
+    auto attempt = *target;
+    attempt.idempotency_key = boost::uuids::to_string(boost::uuids::random_generator()());
+    attempt.started_at = std::chrono::system_clock::now();
+    step_repo_.write(ctx_, attempt);
+    set_step_state(attempt, in_progress_id, "", "", "[]");
     set_instance_state(instance.id, instance_states_.require("in_progress"), "", "");
-    publish_command(*target, instance.id, instance.tenant_id.to_uuid());
+    publish_command(attempt, instance.id, instance.tenant_id.to_uuid());
     publish_status_event(instance.id, instance.tenant_id.to_uuid());
 
     /*
@@ -1738,8 +1743,8 @@ workflow_engine::retry_instance(const boost::uuids::uuid& instance_id,
      * recovery restamps it -- the budget belongs to this attempt, not to the
      * failed one it replaces.
      */
-    note_awaiting(*target, instance.id, instance.tenant_id.to_uuid());
-    stamp_command_published(target->id);
+    note_awaiting(attempt, instance.id, instance.tenant_id.to_uuid());
+    stamp_command_published(attempt.id);
 
     ORES_LOG_SEV(lg(), info) << "Retried step " << target->step_index << " (" << target->name
                              << ") for instance " << instance_id_str;

@@ -6240,7 +6240,7 @@ const fr: SourceCatalogue = {
                 object: {
                     lead: 'Un objet latent du générateur : pourquoi il a sa note, et ce qui le répare.',
                     back: 'Santé du marché latent',
-                    tab: { messages: 'Messages' },
+                    tab: { messages: 'Messages', trace: 'Dernière heure' },
                     unknown:
                         'Le générateur ne détient aucun échantillon de cet objet, donc aucun contrôle à montrer. Un objet n’en déclare aucun tant que son nœud est arrêté, et le générateur garde un échantillon pendant une heure. Son nœud et ses messages sont ci-dessous.',
                     health: 'Santé',
@@ -6268,9 +6268,23 @@ const fr: SourceCatalogue = {
                     name: 'Nom',
                     observedAt: 'Dernier échantillon',
                     watchedSince: 'Observé depuis',
+                    movesTitle: 'Comment chaque point a bougé',
+                    movesLead:
+                        'Chaque point sur la dernière heure, sur sa propre échelle, de sa plus basse à sa plus haute valeur. Une valeur tient jusqu’à l’échantillon suivant. Un point sur lequel un contrôle échoue maintenant est rouge.',
+                    noMoves: 'L’enregistrement ne contient aucune valeur de cet objet sur la dernière heure.',
+                    moveOf: '{point} sur la dernière heure, de {low} à {high}',
+                    turnTitle: 'Le dernier bon échantillon face au premier mauvais',
+                    noTurn: 'Aucune notation de cet objet n’est passée du vert à une autre note dans l’enregistrement, qui garde un jour.',
+                    turnAt: 'Tous les contrôles étaient verts à {good}. À {bad}, ces contrôles n’étaient pas verts :',
+                    turnLegend:
+                        'Les lignes pleines sont le dernier bon échantillon. Les lignes pointillées sont le premier mauvais échantillon.',
+                    turnPlot: 'Le dernier bon échantillon face au premier mauvais',
                     col: {
                         point: 'Point',
                         value: 'Valeur',
+                        lastGood: 'Dernier bon',
+                        firstBad: 'Premier mauvais',
+                        change: 'Variation',
                         view: 'Vue',
                         delivered: 'Livrés',
                         stale: 'Répétés',

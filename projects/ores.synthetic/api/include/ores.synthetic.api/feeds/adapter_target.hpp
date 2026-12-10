@@ -47,11 +47,13 @@ struct adapter_target final {
  *
  * A curve publishes every pillar it holds, and each pillar is its own vendor id on its own
  * subject, so a curve that serves an adapter carries one of these for each of its pillars. The
- * pillar is named as the curve template names it: the tenor it starts at and the tenor it ends at.
+ * pillar is named as the curve template names it: the tenor it starts at, the tenor it ends at and
+ * its instrument, since a basis swap and a swap may share both tenors.
  */
 struct ir_pillar_quote_target final {
     std::string start_tenor_code;
     std::string end_tenor_code;
+    std::string instrument_code;
     adapter_target target;
 };
 

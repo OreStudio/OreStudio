@@ -88,6 +88,30 @@ std::string pillar_term_text(const std::string& start_tenor_code,
 }
 
 std::expected<datum::market_datum, std::string> pillar_quote_datum(const pillar_quote& quote) {
+    if (quote.instrument_code == "XCCY") {
+        if (quote.start_tenor_code != "SPOT")
+            return std::unexpected("pillar quote: a cross-currency basis pillar starts at spot, "
+                                   "not at " +
+                                   quote.start_tenor_code);
+        auto flat_term = d::parse_value(d::field::flat_term, std::string("1D"));
+        auto term = d::parse_value(d::field::term, quote.index_tenor);
+        auto maturity = d::parse_value(
+            d::field::maturity,
+            pillar_term_text(
+                quote.start_tenor_code, quote.end_tenor_code, quote.start_date, quote.end_date));
+        if (!flat_term || !term || !maturity)
+            return std::unexpected("pillar quote: the cross-currency basis pillar " +
+                                   quote.end_tenor_code + " names no term or maturity");
+        std::vector<d::field_value> fields;
+        fields.push_back({d::field::flat_ccy, std::string("USD")});
+        fields.push_back({d::field::flat_term, std::move(*flat_term)});
+        fields.push_back({d::field::ccy, quote.currency_code});
+        fields.push_back({d::field::term, std::move(*term)});
+        fields.push_back({d::field::maturity, std::move(*maturity)});
+        return d::market_datum::make(
+            d::instrument_type::cc_basis_swap, d::quote_type::basis_spread, std::move(fields));
+    }
+
     auto start = d::parse_value(d::field::fwd_start, start_slot_text(quote));
     if (!start)
         return std::unexpected("pillar quote: the start slot: " + start.error());

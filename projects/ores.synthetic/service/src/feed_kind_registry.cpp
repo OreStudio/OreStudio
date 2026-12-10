@@ -644,6 +644,7 @@ feed_kind make_ir_curve_kind() {
                         targets.push_back(
                             feed::ir_pillar_quote_target{.start_tenor_code = e.start_tenor_code,
                                                          .end_tenor_code = e.end_tenor_code,
+                                                         .instrument_code = e.instrument_code,
                                                          .target = std::move(*target)});
                     }
                 }

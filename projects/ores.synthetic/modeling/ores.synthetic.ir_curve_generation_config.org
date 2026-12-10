@@ -335,6 +335,41 @@ source is a number nobody can check.
 std::string("")
 #+end_src
 
+** xccy_basis_basis_points
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 0.0
+:END:
+
+The cross-currency basis of the curve's currency against USD, in basis points: the
+spread over the curve's own index that a swap against USD overnight flat pays, and
+negative where that leg receives less than its index, as EUR's does. The feed sets
+the zero rate of the currency's USD-collateral curve this far above its own and
+prices the =XCCY= pillars of its template off that curve, so each quote is close to
+this basis and the quotes and the curve the batch reads come from one process. Zero
+on a curve with no =XCCY= pillar.
+
+#+begin_src cpp :name generator
+0.0
+#+end_src
+
+** xccy_basis_source
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      true
+:END:
+
+Who states the basis: the publication or decision it was read from. Empty when
+=xccy_basis_basis_points= is zero, because a basis without its source is a number
+nobody can check.
+
+#+begin_src cpp :name generator
+std::string("")
+#+end_src
+
 ** description
 :PROPERTIES:
 :type:     text
@@ -615,6 +650,18 @@ How far below zero a square-root process lets the rate go. Publishing writes it 
 :END:
 
 ** derived_spread_source
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+** xccy_basis_basis_points
+:PROPERTIES:
+:type: double precision
+:default: 0.0
+:END:
+
+** xccy_basis_source
 :PROPERTIES:
 :type: text
 :nullable: true

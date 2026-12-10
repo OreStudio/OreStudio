@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch: feature/seed-usd-collateral-and-onshore-families
-#+pr: 5612
+#+branch: feature/xccy-basis-quotes
+#+pr: 5614
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-10
@@ -92,6 +92,14 @@ that reads another currency's family: the insert trigger requires a projection's
 anchor to be of its own currency and basis. The engine reads the foreign curve
 and the spot through =cross_currency_curves=, which the batch does not fill yet.
 
+The second unit quotes the cross-currency basis and not the FX forward points.
+An IR curve feed prices a basis swap from its own process and the currency's
+basis against USD, which its config now holds. A forward also needs the pair's
+spot, which another feed publishes, so no one feed holds every input. The
+forward points are the capture
+[[id:E059AD2B-B567-45CD-BD08-033EE317E1EA][Quote FX forward points from the spot and the curves]].
+Until a feed quotes them, a USD family starts at its twelve-month basis pillar.
+
 The synthetic coverage route (=ir_curve_coverage.cpp=, =is_funding=) names a
 currency by its =OIS= anchor only. A currency whose only anchor is of another
 basis shows no curve there; decide whether coverage extends to it.
@@ -111,6 +119,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5614][#5614]] | [synthetic,marketdata] Quote the cross-currency basis against USD |
 | [[https://github.com/OreStudio/OreStudio/pull/5612][#5612]] | [refdata,marketdata] Place a USD or onshore anchor against its curves |
 
 * Review
@@ -123,5 +132,13 @@ via its "Verifies task" field.
 | 4 | PR #5612: explain the inverse pip factor | curve_batch_service.cpp | Accept | Commented. |
 | 5 | PR #5612: can the level-by-level publish loop spin | provisioning_step_handler.hpp | No change | The loop breaks when a pass moves nothing, so a cycle or a missing input ends it. |
 | 6 | PR #5612: track the editor gap | task notes | Accept | Recorded in the notes; the editor gains the links with the seed unit. |
+| 7 | PR #5614: the basis grid depends on sequence order | ir_curve_template_resolver.cpp | Accept | Commented: the bootstrap requires sequence order to be maturity order, so an end that does not follow the last is no payment date. |
+| 8 | PR #5614: rename fixed_leg_schedule for the basis leg | ir_curve_template_resolver.hpp | No change | The field's comment names both legs it serves; a rename touches every swap reader for no change in behaviour. |
+| 9 | PR #5614: the basis is set in one place | ir_curve_template_resolver.hpp | Accept | The field states that resolve() leaves it zero and the feed sets it, so the preview quotes zero. |
+| 10 | PR #5614: a basis on a curve with no basis pillar is ignored | ores.synthetic.ir_curve_generation_config.org | No change | The model states it is zero on a curve with no XCCY pillar. |
+| 11 | PR #5614: say what reads the basis source | ores.synthetic.ir_curve_generation_config.org | No change | The model states it names who states the basis, so a reader can check it; no code reads it, as no code reads the derived spread's source. |
+| 12 | PR #5614: test the non-spot refusal | oresmd_pillar_quote_tests.cpp | No change | The XCCY test already moves the start to 1Y and checks the refusal. |
+| 13 | PR #5614: name the USD overnight leg | pillar_quote.hpp | No change | The datum's doc states the leg is USD overnight flat; a non-USD collateral is a change to that doc and that code together. |
+| 14 | PR #5614: two service tests fail with the fleet up | simulator_adapter_tests.cpp, feed_config_handler_tests.cpp | No change | Pre-existing and outside this change; the class is the calendar capture filed with PR #5608. |
 
 * Result

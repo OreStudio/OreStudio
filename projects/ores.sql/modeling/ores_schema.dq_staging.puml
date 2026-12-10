@@ -2684,6 +2684,8 @@ package "dq_staging" #F3E5F5 {
         * rate_source : text
         * derived_spread_basis_points : double
           derived_spread_source : text
+        * xccy_basis_basis_points : double
+          xccy_basis_source : text
           provider_code : text
         * arrival_mode : text
         * branching_ratio : double

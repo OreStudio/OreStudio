@@ -452,9 +452,11 @@ system_generator_offers(const feed_kind_registry& registry,
             if (!written)
                 continue;
             ids.push_back(written->id);
-            pillar_targets.push_back(ir_pillar_quote_target{.start_tenor_code = pillar.start_tenor,
-                                                            .end_tenor_code = pillar.end_tenor,
-                                                            .target = *written});
+            pillar_targets.push_back(
+                ir_pillar_quote_target{.start_tenor_code = pillar.start_tenor,
+                                       .end_tenor_code = pillar.end_tenor,
+                                       .instrument_code = pillar.instrument_code,
+                                       .target = *written});
         }
         if (pillar_targets.empty())
             continue;

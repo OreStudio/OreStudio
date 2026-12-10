@@ -28,6 +28,7 @@
 #include "ores.refdata.core/repository/tenor_repository.hpp"
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <stdexcept>
 
 namespace ores::synthetic::feed {
@@ -177,6 +178,7 @@ resolve(const std::vector<ores::synthetic::domain::ir_curve_template_entry>& ent
         re.start_date = start_date;
         re.end_date = end_date;
         re.curve_role = ic_it->second.curve_role;
+        re.instrument_code = e.instrument_code;
         re.ticks_ahead_start = days_between(ctx.horizon, start_date);
         re.ticks_ahead_end = days_between(ctx.horizon, end_date);
         re.year_fraction = years_between(start_date, end_date);
@@ -196,6 +198,25 @@ resolve(const std::vector<ores::synthetic::domain::ir_curve_template_entry>& ent
     std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) {
         return a.sequence_index < b.sequence_index;
     });
+
+    // A basis swap pays on the ends of the basis pillars before it and its own, which is the
+    // schedule the bootstrap reads off the blueprint's grid, so the quote and the curve built
+    // from it agree. The entries are in sequence order, which the bootstrap requires to be
+    // maturity order, so an end that does not follow the last is no payment date.
+    std::vector<std::chrono::year_month_day> basis_grid;
+    for (auto& re : out) {
+        if (re.curve_role != "XCCY_BASIS")
+            continue;
+        basis_grid.push_back(re.end_date);
+        auto previous = re.start_date;
+        for (const auto& d : basis_grid) {
+            if (!(previous < d))
+                continue;
+            re.fixed_leg_schedule.push_back(
+                {days_between(ctx.horizon, d), years_between(previous, d)});
+            previous = d;
+        }
+    }
     return out;
 }
 
@@ -270,6 +291,28 @@ double price_ir_curve_entry(const ores::analytics::quant::domain::i_yield_curve_
             accruals.push_back(step.accrual_fraction);
         }
         return curve_instrument_pricer::swap_par_rate(df_start, df_end, dfs, accruals);
+    }
+
+    if (e.curve_role == "XCCY_BASIS") {
+        const auto collateral = [&](std::size_t ticks) {
+            return process.discount_factor(ticks) *
+                   std::exp(-e.xccy_basis * static_cast<double>(ticks) / 365.0);
+        };
+        double annuity = 0.0;
+        double floating = 0.0;
+        auto previous = e.ticks_ahead_start;
+        for (const auto& step : e.fixed_leg_schedule) {
+            const double forward_growth =
+                process.discount_factor(previous) / process.discount_factor(step.ticks_ahead) - 1.0;
+            annuity += step.accrual_fraction * collateral(step.ticks_ahead);
+            floating += forward_growth * collateral(step.ticks_ahead);
+            previous = step.ticks_ahead;
+        }
+        if (annuity <= 0.0)
+            throw std::invalid_argument("price_ir_curve_entry: XCCY_BASIS entry '" + e.point_id +
+                                        "' has no payment after its start");
+        return (collateral(e.ticks_ahead_start) - collateral(e.ticks_ahead_end) - floating) /
+               annuity;
     }
 
     throw std::invalid_argument("price_ir_curve_entry: unsupported curve_role '" + e.curve_role +

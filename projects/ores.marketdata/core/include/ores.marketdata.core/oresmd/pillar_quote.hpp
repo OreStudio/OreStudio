@@ -56,6 +56,10 @@ struct pillar_quote final {
 
     /// @p end_tenor_code resolved the same way.
     std::chrono::year_month_day end_date{};
+
+    /// The template's instrument code: XCCY for a cross-currency basis swap against USD,
+    /// any other for an interest-rate swap rate.
+    std::string instrument_code;
 };
 
 /**
@@ -97,7 +101,9 @@ ORES_MARKETDATA_CORE_EXPORT bool pillar_quote_needs_dates(const std::string& sta
  *
  * An interest-rate swap rate quoted in @p quote 's currency, starting at the
  * pillar's start slot, on the tenor of the curve's index, and maturing at the
- * pillar's term. The start slot holds 0D for a spot-starting pillar, the
+ * pillar's term. An XCCY pillar is instead the basis spread of a cross-currency
+ * swap that pays the curve's index against USD overnight flat, maturing at the
+ * pillar's term; it starts at spot. The start slot holds 0D for a spot-starting pillar, the
  * pillar's own period for one that starts later, and the resolved start date for
  * a meeting-dated one.
  *

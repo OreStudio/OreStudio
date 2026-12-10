@@ -362,6 +362,7 @@ std::expected<void, std::string> fx_vol_surface_feed::start_from_underlying() {
         return {};
     }
     emitter_ = std::move(*restarted);
+    board_.volatility = *member;
     const auto& law = emitter_.surface();
     std::string atm;
     for (const auto& expiry : law.expiries)
@@ -371,6 +372,32 @@ std::expected<void, std::string> fx_vol_surface_feed::start_from_underlying() {
         << "SYNTHETIC SURFACE START: '" << source_name_ << "' from the law of '" << spot
         << "': rho=" << law.rho << " eta=" << law.eta << " atm" << atm;
     return {};
+}
+
+void fx_vol_surface_feed::follow_underlying() {
+    if (!board_.volatility)
+        return;
+    const auto state = market_.values().view(*board_.volatility);
+    if (!state.published)
+        return;
+    if (auto followed = emitter_.move_levels(state.volatility); !followed) {
+        if (followed.error() != status_.follow_refusal)
+            ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::warn)
+                << "Synthetic surface '" << source_name_
+                << "' keeps its levels: " << followed.error();
+        status_.follow_refusal = std::move(followed.error());
+        return;
+    }
+    status_.follow_refusal.clear();
+    // The surface logged is the one the last tick published: this tick's step comes after.
+    const auto& shortest = emitter_.surface().expiries.front();
+    const double forecast =
+        ores::analytics::quant::service::forecast_variance(state.volatility, shortest.years);
+    ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
+        << "SYNTHETIC SURFACE FOLLOW: '" << source_name_ << "' spot variance "
+        << state.volatility.variance << " forecast " << shortest.expiry_id << " "
+        << std::sqrt(forecast) << " atm " << shortest.expiry_id << " "
+        << std::sqrt(shortest.atm_total_variance / shortest.years);
 }
 
 std::string fx_vol_surface_feed::refuse(std::string reason,
@@ -491,6 +518,7 @@ std::string fx_vol_surface_feed::tick(const tick_context& context) {
     if (pending_start_)
         if (auto started = start_from_underlying(); !started)
             return refuse(std::move(started.error()), context.observed_at);
+    follow_underlying();
     if (!status_.refusal.empty()) {
         ORES_LOG_SEV(fx_vol_surface_feed_lg(), ores::logging::info)
             << "Synthetic surface '" << source_name_ << "' publishes again";

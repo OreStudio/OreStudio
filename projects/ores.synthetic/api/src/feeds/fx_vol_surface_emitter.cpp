@@ -18,6 +18,7 @@
  *
  */
 #include "ores.synthetic.api/feeds/fx_vol_surface_emitter.hpp"
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -206,6 +207,17 @@ fx_vol_surface_emitter::step(std::span<const double> drivers,
 
 fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generator)
     : generator_(std::move(generator)) {}
+
+std::expected<void, std::string>
+fx_vol_surface_emitter::move_levels(const ores::analytics::quant::domain::volatility_state& state) {
+    const auto& expiries = generator_.surface().expiries;
+    std::vector<double> levels;
+    levels.reserve(expiries.size());
+    for (const auto& e : expiries)
+        levels.push_back(ores::analytics::quant::service::forecast_variance(state, e.years) *
+                         e.years);
+    return generator_.move_levels(levels);
+}
 
 const ssvi_parameters& fx_vol_surface_emitter::surface() const noexcept {
     return generator_.surface();

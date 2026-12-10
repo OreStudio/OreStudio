@@ -19,6 +19,9 @@
 #include "ores.analytics.quant/math/return_moments.hpp"
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/service/latent_surface_start.hpp"
+#include "ores.analytics.quant/service/process_factory.hpp"
+#include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
+#include "price_stream.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -173,4 +176,62 @@ TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent
     const std::vector<latent_surface_expiry> unordered{{.expiry_id = "1Y", .years = 1.0},
                                                        {.expiry_id = "3M", .years = 0.25}};
     CHECK_FALSE(start_from_law(stressed, unordered).has_value());
+}
+
+TEST_CASE("a surface over a stressed spot quotes the stress and settles as the spot calms",
+          "[latent_surface_start]") {
+    constexpr double ticks_per_day = 24.0;
+    auto spot = service::process_factory::make_gjr_garch_process(
+        "geometric",
+        {0.0},
+        {0.0006},
+        {1.0},
+        100.0,
+        price_stream(31),
+        {.alpha = 0.03, .gamma = 0.04, .beta = 0.90},
+        ticks_per_day,
+        4.0);
+    const auto stressed_now = spot->physical_volatility();
+    REQUIRE(stressed_now);
+    auto calm = *stressed_now;
+    calm.variance = calm.long_run_variance;
+
+    const auto start = start_from_law(calm, ladder);
+    REQUIRE(start);
+    auto g =
+        service::latent_surface_generator::make(*start, still_dynamics(ladder.size()), 1.0 / 252.0);
+    REQUIRE(g);
+    const double calm_atm = std::sqrt(g->surface().expiries.front().atm_total_variance /
+                                      g->surface().expiries.front().years);
+
+    auto factors = price_stream(32);
+    std::vector<double> atm;
+    std::vector<double> forecast;
+    for (int day = 0; day < 120; ++day) {
+        const auto state = spot->physical_volatility();
+        REQUIRE(state);
+        std::vector<double> levels;
+        for (const auto& e : ladder)
+            levels.push_back(forecast_variance(*state, e.years) * e.years);
+        REQUIRE(g->move_levels(levels));
+        const auto& s = g->step(0.0, factors);
+        REQUIRE(service::ssvi_violations(s).empty());
+        const auto& front = s.expiries.front();
+        atm.push_back(std::sqrt(front.atm_total_variance / front.years));
+        forecast.push_back(std::sqrt(levels.front() / front.years));
+        spot->next(ticks_per_day);
+    }
+
+    const auto mean = [](const std::vector<double>& v, std::size_t from, std::size_t to) {
+        double sum = 0.0;
+        for (std::size_t k = from; k < to; ++k)
+            sum += v[k];
+        return sum / static_cast<double>(to - from);
+    };
+    const double stressed_atm = mean(atm, 0, 10);
+    const double settled_atm = mean(atm, atm.size() - 10, atm.size());
+    CHECK(mean(forecast, 0, 10) > 1.5 * calm_atm);
+    CHECK(stressed_atm > 1.4 * calm_atm);
+    CHECK(settled_atm < 0.8 * stressed_atm);
+    CHECK(settled_atm < 1.3 * calm_atm);
 }

@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/make-each-latent-surface-follow-its-underlyings-volatility-state
+#+pr: 5611
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -26,11 +26,11 @@ A user watching the market sees a surface rise when its underlying turns volatil
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +41,20 @@ A user watching the market sees a surface rise when its underlying turns volatil
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Each forward variance of a latent surface becomes a level times the surface's own
+  deviation, which reverts to one at the row's speed with the row's square-root noise, scaled
+  so that at a fixed level the dynamics are unchanged. The level is what the underlying's
+  state forecasts now. Reverting toward a moving forecast was rejected: the rows revert at two
+  a year and a GJR-GARCH stress decays at about thirteen, so the surface would cover about a
+  tenth of a stress before it had gone.
+- =latent_surface_generator::move_levels= takes each expiry's ATM total variance; the
+  emitter computes them from a volatility state with =forecast_variance=; the FX surface feed
+  keeps its spot's state member once it has started from it and moves the levels each tick.
+- The generator holds eta below the second SSVI butterfly bound at the longest expiry on
+  every step, since a stressed level raises theta there.
+- The rise and the settling are measured on a simulated run of a stressed GJR-GARCH spot in
+  the quant tests, and the follow is logged live, since a surface ticks twelve times an hour
+  and a market day is longer than a session.
 
 * Measurements
 
@@ -57,7 +68,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| 1M ATM vol of the calm start | 4.67% | quant tests, "a surface over a stressed spot quotes the stress and settles as the spot calms", -s | this branch |
+| 1M ATM vol, mean of the first 10 days over a spot at 4x its variance | 7.24% (forecast 7.35%) | as above | this branch |
+| 1M ATM vol, mean of the last 10 of 120 days | 4.99% | as above | this branch |
+| Steps of a 16x stressed surface with no arbitrage, cap on | 5000 of 5000 | quant tests, "a surface stressed far above its start stays free of static arbitrage" | this branch |
+| Same, with the eta cap disabled | fails at assertion 166 | as above, with the cap's bound raised by 100 | this branch |
+| Live, 14 pairs, 3 ticks each: USDJPY at 4x its variance, 1W forecast then ATM | forecast 8.58% to 7.17%, ATM 8.58% to 7.86%; median of the other 13 ATM 5.47% to 5.82%; mean absolute last ATM less forecast 0.46 vol points | evidence/surface_follow.py over the synthetic service log; output in evidence/surface_follow_2026_12_10.txt | this branch |
 
 * Notes
 
@@ -76,12 +92,35 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5611][#5611]] | [synthetic] Make each latent surface follow its underlying's volatility state |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | Reverting toward the forecast lags a GARCH stress: rows revert at 2 a year, the stress decays at 13 | latent_surface_generator.cpp | Accepted | Levels times deviation; the surface moves with the forecast on the same tick |
+| L2 | A stressed theta at the longest expiry breaks eta sqrt(theta)(1 + abs rho) under 4 | latent_surface_generator.cpp | Accepted | Eta held below it on every step; the stress test fails without the cap |
+| L3 | A unity build merged two butterfly_margin constants | latent_surface_generator.cpp | Accepted | The generator's is published_butterfly_margin |
+| L4 | The follow log reads the surface before the tick's step, so it lags one tick | fx_vol_surface_feed.cpp | No change | A diagnostic line; the measured stress is unaffected, and the lag is named on the task |
+| L5 | The live run is three ticks: a surface ticks 12 times an hour | evidence | No change | The rise and settle are measured on a simulated run of 120 days in the quant tests |
+| R1 | Confirm forecast_variance is the average variance to the horizon | latent_surface_start.cpp | No change | It is: L + (v0 - L)(1 - e^-kT)/(kT), so times T is the ATM total variance |
+| R2 | The margin constant reads as if the floor's comment covers it | latent_surface_generator.cpp | Accepted | A comment of its own and a blank line |
+| R3 | A failing level move warns on every tick | fx_vol_surface_feed.cpp | Accepted | Each distinct reason is logged once; cleared when the levels move |
+| R4 | The follow log lags one tick | fx_vol_surface_feed.cpp | Accepted | A comment above the log says so |
+| R5 | A level move moves every expiry in one tick | latent_surface_generator.cpp | No change | The level is the GARCH forecast, which moves little per tick; the surface stays arbitrage-free |
+| R6 | Run the wider gate | tests | Accepted, in part | quant and synthetic api pass; synthetic service 168 of 169, the one failure the captured calendar test outside this diff |
 
 * Result
+
+A latent FX surface over a GJR-GARCH spot now quotes its spot's volatility as it moves: a
+stressed spot gives a stressed surface on the same tick, and the surface settles as the spot
+calms.
+
+- Each forward variance is a level times the surface's own deviation; the level is the spot's
+  variance forecast to that segment, read from the board every tick. On a simulated run of a
+  spot at four times its long-run variance, the 1M ATM quoted 7.2% against a calm start of
+  4.7%, and settled to 5.0% as the spot's variance decayed.
+- Every tick stays free of calendar and butterfly arbitrage: forward variances stay positive,
+  and eta is held below both Gatheral-Jacquier bounds. A test of 5000 steps at sixteen times
+  the variance passes with the cap and fails without it.
+- The follow is logged live as SYNTHETIC SURFACE FOLLOW and recorded on the architecture page.

@@ -109,7 +109,15 @@ std::expected<fx_vol_surface_emitter, std::string> fx_vol_surface_emitter::make(
     if (!generator)
         return std::unexpected(generator.error());
 
-    fx_vol_surface_emitter emitter(std::move(*generator));
+    std::vector<ores::analytics::quant::service::latent_surface_expiry> law_expiries;
+    law_expiries.reserve(start.expiries.size());
+    for (const auto& e : start.expiries)
+        law_expiries.push_back({.expiry_id = e.expiry_id, .years = e.years});
+    auto law = ores::analytics::quant::service::surface_law::make(law_expiries);
+    if (!law)
+        return std::unexpected(law.error());
+
+    fx_vol_surface_emitter emitter(std::move(*generator), std::move(*law));
     // The slices are laid out once: the expiry and the convention are fixed, and a step only
     // writes the market into them, so a tick copies no string.
     emitter.slices_.reserve(start.expiries.size());
@@ -205,24 +213,16 @@ fx_vol_surface_emitter::step(std::span<const double> drivers,
     return points_;
 }
 
-fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generator)
-    : generator_(std::move(generator)) {}
+fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generator,
+                                               ores::analytics::quant::service::surface_law law)
+    : generator_(std::move(generator))
+    , law_(std::move(law)) {}
 
 std::expected<void, std::string>
 fx_vol_surface_emitter::follow(const ores::analytics::quant::domain::volatility_state& state) {
-    const auto& expiries = generator_.surface().expiries;
-    std::vector<ores::analytics::quant::service::latent_surface_expiry> wanted;
-    wanted.reserve(expiries.size());
-    for (const auto& e : expiries)
-        wanted.push_back({.expiry_id = e.expiry_id, .years = e.years});
-    const auto law = ores::analytics::quant::service::start_from_law(state, wanted);
-    if (!law)
-        return std::unexpected(law.error());
-    std::vector<ores::analytics::quant::service::essvi_slice> slices;
-    slices.reserve(law->expiries.size());
-    for (const auto& e : law->expiries)
-        slices.push_back(e.slice);
-    return generator_.follow(slices);
+    if (auto read = law_.read(state); !read)
+        return std::unexpected(read.error());
+    return generator_.follow(law_.slices());
 }
 
 const essvi_surface& fx_vol_surface_emitter::surface() const noexcept {

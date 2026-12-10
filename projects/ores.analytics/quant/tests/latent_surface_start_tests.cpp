@@ -16,6 +16,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "cost_measurement.hpp"
 #include "ores.analytics.quant/math/return_moments.hpp"
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/service/latent_surface_start.hpp"
@@ -30,6 +31,7 @@
 #include <format>
 #include <iostream>
 #include <limits>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -627,34 +629,40 @@ TEST_CASE("a law whose smile admits arbitrage starts held free of it, keeping it
     const auto start = start_from_law(wild, ladder);
     REQUIRE(start.has_value());
     CHECK(service::essvi_violations(*start).empty());
+    auto law = service::surface_law::make(ladder);
+    REQUIRE(law.has_value());
+    REQUIRE(law->read(wild).has_value());
     for (std::size_t i = 0; i < ladder.size(); ++i) {
         const auto& held = start->expiries[i].slice;
         CHECK(held.rho < 0.0);
         CHECK(held.rho >= -service::essvi_rho_bound);
-        const auto smile = smile_from_law(wild, ladder[i].years);
-        REQUIRE(smile.has_value());
-        const auto alone = match_essvi_slice(*smile, ladder[i].years);
+        const auto alone = match_essvi_slice(law->smiles()[i], ladder[i].years);
         CHECK(std::abs(held.rho * held.psi) <= std::abs(alone.rho * alone.psi) + 1e-12);
     }
 }
 
-TEST_CASE("the law a surface follows is measured against a tick",
-          "[.benchmark][latent_surface_start]") {
-    // A two-factor spot and the thirteen expiries an FX surface quotes, from one week to five
-    // years: the work follow asks of start_from_law on every tick of one surface.
-    domain::volatility_state two{.factors = {{{.variance = 0.02,
-                                               .long_run_variance = 0.01,
-                                               .reversion = 12.0,
-                                               .volatility_of_variance = 1.2,
-                                               .correlation = -0.4},
-                                              {.variance = 0.0,
-                                               .long_run_variance = 0.0,
-                                               .reversion = 0.5,
-                                               .volatility_of_variance = 0.3,
-                                               .correlation = -0.3}}},
-                                 .factor_count = 2,
-                                 .skewness = -0.3,
-                                 .excess_kurtosis = 4.0};
+namespace {
+
+/// A two-factor spot: a fast factor above its long run and a slow one, both skewed down. The
+/// scale moves the fast factor's variance, so the surfaces of a market each read their own.
+domain::volatility_state two_factor_spot(double scale = 1.0) {
+    return {.factors = {{{.variance = 0.02 * scale,
+                          .long_run_variance = 0.01,
+                          .reversion = 12.0,
+                          .volatility_of_variance = 1.2,
+                          .correlation = -0.4},
+                         {.variance = 0.0,
+                          .long_run_variance = 0.0,
+                          .reversion = 0.5,
+                          .volatility_of_variance = 0.3,
+                          .correlation = -0.3}}},
+            .factor_count = 2,
+            .skewness = -0.3,
+            .excess_kurtosis = 4.0};
+}
+
+/// The thirteen expiries an FX surface quotes, from one week to five years.
+std::vector<latent_surface_expiry> fx_expiries() {
     std::vector<latent_surface_expiry> expiries;
     for (const double years : {1.0 / 52.0,
                                2.0 / 52.0,
@@ -670,20 +678,164 @@ TEST_CASE("the law a surface follows is measured against a tick",
                                4.0,
                                5.0})
         expiries.push_back({.expiry_id = std::format("{:.3f}", years), .years = years});
-    constexpr int calls = 2000;
-    std::vector<double> samples;
+    return expiries;
+}
+
+/// The largest gap, relative to the smile's size, between a surface's smiles and the smiles
+/// each of its expiries is given alone.
+double largest_gap_from_alone(const domain::volatility_state& state,
+                              const service::surface_law& law,
+                              std::span<const latent_surface_expiry> expiries) {
+    double gap = 0.0;
+    for (std::size_t j = 0; j < expiries.size(); ++j) {
+        const auto alone = smile_from_law(state, expiries[j].years);
+        REQUIRE(alone.has_value());
+        const auto& read = law.smiles()[j];
+        const double sigma = std::sqrt(alone->atm_variance);
+        gap =
+            std::max(gap, std::abs(read.atm_variance - alone->atm_variance) / alone->atm_variance);
+        gap = std::max(gap,
+                       std::abs(read.skew - alone->skew) / std::max(std::abs(alone->skew), 0.01));
+        gap = std::max(gap,
+                       std::abs(read.curvature - alone->curvature) /
+                           std::max(std::abs(alone->curvature), 0.01 / sigma));
+    }
+    return gap;
+}
+
+/// The mean time of one read of a surface's law, in microseconds: the fastest of five runs.
+double fastest_read(service::surface_law& law, const domain::volatility_state& state, int reads) {
+    double best = std::numeric_limits<double>::infinity();
     for (int run = 0; run < 5; ++run) {
         const auto begin = std::chrono::steady_clock::now();
-        for (int i = 0; i < calls; ++i) {
-            const auto law = start_from_law(two, expiries);
-            REQUIRE(law);
-        }
-        samples.push_back(
+        for (int i = 0; i < reads; ++i)
+            if (!law.read(state))
+                return std::numeric_limits<double>::infinity();
+        best = std::min(
+            best,
             std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin)
-                .count() /
-            calls);
+                    .count() /
+                reads);
     }
-    std::ranges::sort(samples);
-    std::cout << "follow: start_from_law, 13 expiries, 2 factors: median " << samples[2] << " us ("
-              << samples.front() << "-" << samples.back() << "), 5 runs\n";
+    return best;
+}
+
+}
+
+TEST_CASE("a surface's law gives each expiry the smile the law gives it alone",
+          "[latent_surface_start]") {
+    // The expiries share one grid, so a short expiry is read on fewer, finer steps than alone.
+    // The gap is the trapezoids' and stays well inside a basis point of a 10% smile.
+    const auto expiries = fx_expiries();
+    for (const auto& state : {stressed, two_factor_spot(), flat_factor(0.04, 0.3, 4.0, -0.9)}) {
+        auto law = service::surface_law::make(expiries);
+        REQUIRE(law.has_value());
+        REQUIRE(law->read(state).has_value());
+        CHECK(largest_gap_from_alone(state, *law, expiries) < 1e-3);
+        for (std::size_t j = 0; j < expiries.size(); ++j)
+            CHECK(law->smiles()[j].atm_variance ==
+                  Catch::Approx(forecast_variance(state, expiries[j].years)).epsilon(1e-14));
+    }
+}
+
+TEST_CASE("a surface's law starts the surface start_from_law gives", "[latent_surface_start]") {
+    const auto expiries = fx_expiries();
+    auto law = service::surface_law::make(expiries);
+    REQUIRE(law.has_value());
+    REQUIRE(law->read(two_factor_spot()).has_value());
+    const auto start = start_from_law(two_factor_spot(), expiries);
+    REQUIRE(start.has_value());
+    REQUIRE(start->expiries.size() == expiries.size());
+    for (std::size_t j = 0; j < expiries.size(); ++j) {
+        CHECK(start->expiries[j].expiry_id == expiries[j].expiry_id);
+        CHECK(start->expiries[j].slice.theta == law->slices()[j].theta);
+        CHECK(start->expiries[j].slice.rho == law->slices()[j].rho);
+        CHECK(start->expiries[j].slice.psi == law->slices()[j].psi);
+    }
+    CHECK(service::essvi_violations(*start).empty());
+}
+
+TEST_CASE("a surface's law refuses expiries it cannot lay out", "[latent_surface_start]") {
+    CHECK_FALSE(service::surface_law::make({}).has_value());
+    const std::vector<latent_surface_expiry> backwards{{.expiry_id = "1Y", .years = 1.0},
+                                                       {.expiry_id = "1M", .years = 1.0 / 12.0}};
+    CHECK_FALSE(service::surface_law::make(backwards).has_value());
+    const std::vector<latent_surface_expiry> now{{.expiry_id = "0D", .years = 0.0}};
+    CHECK_FALSE(service::surface_law::make(now).has_value());
+    auto law = service::surface_law::make(ladder);
+    REQUIRE(law.has_value());
+    auto rate = stressed;
+    rate.backbone = 0.0;
+    const auto refused = law->read(rate);
+    REQUIRE_FALSE(refused);
+    CHECK(refused.error().contains("backbone must be one"));
+}
+
+TEST_CASE("reading a surface's law allocates nothing", "[latent_surface_start]") {
+    auto law = service::surface_law::make(fx_expiries());
+    REQUIRE(law.has_value());
+    bool read = true;
+    const auto before = counted_allocations;
+    for (int i = 0; i < 20; ++i)
+        read = law->read(two_factor_spot(0.5 + 0.1 * i)).has_value() && read;
+    const auto allocations = counted_allocations - before;
+    CHECK(read);
+    CHECK(allocations == 0);
+}
+
+/*
+ * The loop ticks every feed on one thread, so a tick that takes a millisecond delays each tick
+ * due behind it by a millisecond. A millisecond is taken as the budget of one tick, and the law
+ * of one surface may take a tenth of it. The bound is a tenth of the 354 microseconds the law
+ * took before it shared a grid between its expiries, so the per-expiry law fails it. A build
+ * that is not optimised, or that runs under a sanitizer, has another cost, which was not
+ * measured, so the case is skipped there.
+ */
+TEST_CASE("one surface's law stays inside its share of a tick", "[latent_surface_start][cost]") {
+    if (!build_is_optimised)
+        SKIP("the bound holds for an optimised build with no sanitizer");
+    constexpr double tick_budget_microseconds = 1000.0;
+    constexpr double law_share = 0.1;
+    auto law = service::surface_law::make(fx_expiries());
+    REQUIRE(law.has_value());
+    CHECK(fastest_read(*law, two_factor_spot(), 200) < tick_budget_microseconds * law_share);
+}
+
+TEST_CASE("the law every surface follows is measured against a tick",
+          "[.benchmark][latent_surface_start]") {
+    // The system tenant quotes fourteen FX surfaces of thirteen expiries; a market ten times its
+    // size quotes 140. Each surface reads its own state.
+    const auto expiries = fx_expiries();
+    for (const std::size_t surfaces : {std::size_t{1}, std::size_t{14}, std::size_t{140}}) {
+        std::vector<service::surface_law> laws;
+        std::vector<domain::volatility_state> states;
+        for (std::size_t s = 0; s < surfaces; ++s) {
+            laws.push_back(*service::surface_law::make(expiries));
+            states.push_back(two_factor_spot(0.5 + static_cast<double>(s) / surfaces));
+        }
+        std::vector<double> samples;
+        for (int run = 0; run < 5; ++run) {
+            constexpr int rounds = 200;
+            const auto begin = std::chrono::steady_clock::now();
+            for (int r = 0; r < rounds; ++r)
+                for (std::size_t s = 0; s < surfaces; ++s)
+                    REQUIRE(laws[s].read(states[s]));
+            samples.push_back(
+                std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - begin)
+                    .count() /
+                rounds);
+        }
+        std::ranges::sort(samples);
+        std::cout << "follow: surface_law, " << surfaces
+                  << " surface(s) of 13 expiries, 2 factors: "
+                  << "every smile median " << samples[2] << " us, " << samples[2] / surfaces
+                  << " us a surface (" << samples.front() << "-" << samples.back() << "), 5 runs\n";
+    }
+    double gap = 0.0;
+    for (const auto& state : {stressed, two_factor_spot(), flat_factor(0.04, 0.3, 4.0, -0.9)}) {
+        auto law = service::surface_law::make(expiries);
+        REQUIRE(law->read(state));
+        gap = std::max(gap, largest_gap_from_alone(state, *law, expiries));
+    }
+    std::cout << "follow: largest gap from the law alone, relative: " << gap << "\n";
 }

@@ -23,6 +23,7 @@
 #include "ores.analytics.quant/domain/volatility_state.hpp"
 #include "ores.analytics.quant/service/fx_vol_surface_quotes.hpp"
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
+#include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/feeds/latent_surface.hpp"
@@ -182,10 +183,12 @@ public:
 
 private:
     /// A surface at its start, which the maker alone builds.
-    explicit fx_vol_surface_emitter(
-        ores::analytics::quant::service::latent_surface_generator generator);
+    fx_vol_surface_emitter(ores::analytics::quant::service::latent_surface_generator generator,
+                           ores::analytics::quant::service::surface_law law);
 
     ores::analytics::quant::service::latent_surface_generator generator_;
+    /// The law of the surface's expiries, laid out once so that follow allocates nothing.
+    ores::analytics::quant::service::surface_law law_;
     /// The expiry names, in the surface's own order, so a step need not rebuild them.
     std::vector<std::string> expiry_ids_;
     /// One market per expiry, as the caller hands them in; reused so a tick does not allocate.

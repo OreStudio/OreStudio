@@ -513,6 +513,21 @@ a kind rather than a case. Write the five edits in
   from the body, against a wire encode and a publish that are orders of magnitude larger.
   At ten thousand ticks a second the dispatch is well under a millisecond a second, so
   the rule worth enforcing is the fourth above rather than micro-optimising the loop.
+- A surface reads its law on every tick, so the law's cost is bounded. The expiries of a
+  surface share one grid of time from now to the longest expiry, so the forward variance
+  curve is taken once for all of them, and each expiry sums its three integrals over the
+  nodes up to it by the extended Simpson's rule on each span between two expiries (Press,
+  Teukolsky, Vetterling and Flannery 2007, /Numerical Recipes/, 3rd ed., Cambridge University
+  Press, §4.1). Each kernel steps back from its expiry by
+  $G_i(s + h) = e^{-k_i h} G_i(s) + G_i(h)$, so a node costs no exponential. The rule matters
+  at a short expiry, whose curvature is a difference of nearly equal integrals: trapezoids on
+  sixteen steps put a one-week curvature 3.5% from the same expiry read alone on 512. A
+  surface lays out its grid when its feed is built and reads into it without allocating,
+  which a test pins by counting allocations. Thirteen expiries over a two-factor state cost
+  25 µs a read in an optimised build, against 354 µs when each expiry took its own grid, and
+  the smiles lie within 2e-4 of their size of each expiry read alone. A test holds the read
+  under a tenth of a millisecond: a millisecond is taken as the budget of one tick, since the
+  loop ticks every feed on one thread and a slow tick delays each tick behind it.
 
 ** Two-way prices and depth, when they come
 

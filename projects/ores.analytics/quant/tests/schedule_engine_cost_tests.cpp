@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "cost_measurement.hpp"
 #include "ores.analytics.quant/domain/business_day_calendar_set.hpp"
 #include "ores.analytics.quant/domain/business_day_mask.hpp"
 #include "ores.analytics.quant/domain/calendar_ruleset.hpp"
@@ -47,13 +48,7 @@
  * brings back work or an allocation for each leg fails the suite.
  */
 
-namespace {
-
-/// The allocations of this thread, counted by the replaced operator new. A
-/// stage that worked on another thread would not be counted here.
-thread_local std::size_t schedule_cost_allocations = 0;
-
-}
+thread_local std::size_t counted_allocations = 0;
 
 /*
  * Every allocation of the test binary passes here. A count is the one proof
@@ -63,7 +58,7 @@ thread_local std::size_t schedule_cost_allocations = 0;
  * is freed by the wrong form of delete.
  */
 void* operator new(std::size_t size) {
-    ++schedule_cost_allocations;
+    ++counted_allocations;
     if (void* const memory = std::malloc(size != 0 ? size : 1))
         return memory;
     throw std::bad_alloc{};
@@ -185,7 +180,7 @@ public:
         const std::span<bool> regular{regular_.get(), dates_.size()};
         schedule_cost_run result;
 
-        const auto allocations_before = schedule_cost_allocations;
+        const auto allocations_before = counted_allocations;
         auto stage_start = steady_clock::now();
         const auto lap = [&stage_start] {
             const auto now = steady_clock::now();
@@ -221,7 +216,7 @@ public:
                                 fixing_ends_.data());
         result.fixings = lap();
         result.fixing_dates = fixings.date_count;
-        result.allocations = schedule_cost_allocations - allocations_before;
+        result.allocations = counted_allocations - allocations_before;
         return result;
     }
 
@@ -269,18 +264,6 @@ schedule_cost_run schedule_cost_best_of(schedule_cost_batch& batch, int runs) {
 
 constexpr std::size_t schedule_cost_legs = 10'000;
 
-#if !defined(NDEBUG) || defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
-constexpr bool schedule_cost_is_optimised = false;
-#elif defined(__has_feature)
-#    if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || \
-        __has_feature(memory_sanitizer)
-constexpr bool schedule_cost_is_optimised = false;
-#    else
-constexpr bool schedule_cost_is_optimised = true;
-#    endif
-#else
-constexpr bool schedule_cost_is_optimised = true;
-#endif
 
 }
 
@@ -310,9 +293,9 @@ TEST_CASE("the stages of the schedule engine are measured over a batch of legs",
 
 TEST_CASE("the schedule engine allocates nothing for a batch of legs", "[schedule][cost]") {
     // The count is live: the columns of a batch are allocated.
-    const auto before = schedule_cost_allocations;
+    const auto before = counted_allocations;
     schedule_cost_batch small(1'000);
-    REQUIRE(schedule_cost_allocations > before);
+    REQUIRE(counted_allocations > before);
     schedule_cost_batch large(schedule_cost_legs);
     // The calendars are built by the first call.
     (void)schedule_cost_calendars();
@@ -332,7 +315,7 @@ TEST_CASE("the schedule engine allocates nothing for a batch of legs", "[schedul
  * skipped there.
  */
 TEST_CASE("each stage of the schedule engine stays within its cost for a leg", "[schedule][cost]") {
-    if (!schedule_cost_is_optimised)
+    if (!build_is_optimised)
         SKIP("the bounds were measured on an optimised build with no sanitizer");
 
     schedule_cost_batch batch(2'000);

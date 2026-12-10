@@ -19,7 +19,7 @@ on Acme, ORE's today's market names =Yield/EUR/EUR1D= as the discounting curve.
 The zero series at that id holds no points, while the party's =EUR-ESTR=
 funding anchor holds its published points at its own address.
 
-Two designs answer it, and they differ in what the ORE run builds from:
+Two designs close this gap, and they differ in what the ORE run builds from:
 
 - /The run keeps building from quotes./ The publish or the export writes the
   anchor's points under the ORE id as well. ORE reads them only where a curve

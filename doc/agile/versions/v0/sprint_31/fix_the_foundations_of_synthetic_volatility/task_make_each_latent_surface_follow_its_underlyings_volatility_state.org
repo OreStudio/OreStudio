@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/make-each-latent-surface-follow-its-underlyings-volatility-state
-#+pr:
+#+pr: 5611
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5611][#5611]] | [synthetic] Make each latent surface follow its underlying's volatility state |
 
 * Review
 

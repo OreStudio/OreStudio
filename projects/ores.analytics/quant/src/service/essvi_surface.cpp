@@ -73,7 +73,7 @@ bool essvi_calendar_free(const essvi_slice& earlier, const essvi_slice& later) n
 essvi_slice hold_essvi_slice(const essvi_slice& wanted,
                              const std::optional<essvi_slice>& earlier) noexcept {
     const auto alone = hold_alone(wanted);
-    if (!earlier)
+    if (!earlier || !(wanted.theta > earlier->theta))
         return alone;
 
     const auto& e = *earlier;
@@ -91,7 +91,7 @@ essvi_slice hold_essvi_slice(const essvi_slice& wanted,
     // the move the butterfly bounds allow is found by bisection.
     double lo = 0.0;
     double hi = 1.0;
-    for (int i = 0; i < 60; ++i) {
+    for (int i = 0; i < 40; ++i) {
         const double mid = 0.5 * (lo + hi);
         if (inside_butterfly(theta, e.psi + mid * reach, earlier_x + mid * (x - earlier_x)))
             lo = mid;

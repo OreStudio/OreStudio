@@ -352,6 +352,18 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
         {.expiry_id = "never", .years = std::numeric_limits<double>::infinity()}};
     CHECK(refusal(hull_white, endless, 10.0) == "The expiry 'never' is not a finite length.");
     CHECK_FALSE(service::start_swaption_tenor(hull_white, ladder, 0.0));
+
+    // A short rate stressed far above a tiny long-run variance, reverting fast, with a strong
+    // level reversion: the five-year pillar's normal total variance is below the one-year's.
+    auto falling = hull_white;
+    falling.factors[0].variance = 4e-4;
+    falling.factors[0].long_run_variance = 1e-6;
+    falling.factors[0].reversion = 2.0;
+    falling.level_reversion = 0.5;
+    const std::vector<service::latent_surface_expiry> one_and_five{
+        {.expiry_id = "1Y", .years = 1.0}, {.expiry_id = "5Y", .years = 5.0}};
+    CHECK(refusal(falling, one_and_five, 10.0) ==
+          "The ATM total variance of '5Y' does not rise from the expiry before it.");
 }
 
 TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent_surface_start]") {

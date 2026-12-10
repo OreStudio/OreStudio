@@ -160,8 +160,9 @@ swaption_atm_normal_volatility(const domain::volatility_state& state, math::swap
  * a normal total variance on the generator's scale. A Gaussian short rate has no skew, so the
  * smile starts flat: rho zero and psi at its floor.
  *
- * Refuses what swaption_atm_normal_volatility refuses, no expiry, and expiries that do not rise
- * strictly in years.
+ * Refuses what swaption_atm_normal_volatility refuses, no expiry, expiries that do not rise
+ * strictly in years, and an ATM total variance that is not finite or does not rise with the
+ * expiry, which a short rate whose variance falls can give at a long expiry.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_surface, std::string>
 start_swaption_tenor(const domain::volatility_state& state,

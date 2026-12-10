@@ -258,6 +258,7 @@ start_swaption_tenor(const domain::volatility_state& state,
     essvi_surface surface;
     surface.expiries.reserve(expiries.size());
     double previous = 0.0;
+    double previous_theta = 0.0;
     for (const auto& expiry : expiries) {
         if (auto checked = check_expiry(expiry, previous); !checked)
             return std::unexpected(checked.error());
@@ -266,10 +267,16 @@ start_swaption_tenor(const domain::volatility_state& state,
             state, {.expiry_years = expiry.years, .term_years = term_years});
         if (!vol)
             return std::unexpected(vol.error());
-        surface.expiries.push_back(
-            {.expiry_id = expiry.expiry_id,
-             .years = expiry.years,
-             .slice = {.theta = *vol * *vol * expiry.years, .rho = 0.0, .psi = 0.0}});
+        const double theta = *vol * *vol * expiry.years;
+        if (!std::isfinite(theta) || !(theta > previous_theta))
+            return std::unexpected(std::format(
+                "The ATM total variance of '{}' does not rise from the expiry before it.",
+                expiry.expiry_id));
+        previous_theta = theta;
+        // Psi zero asks for the flattest smile: hold_essvi_surface lifts it to its floor.
+        surface.expiries.push_back({.expiry_id = expiry.expiry_id,
+                                    .years = expiry.years,
+                                    .slice = {.theta = theta, .rho = 0.0, .psi = 0.0}});
     }
     hold_essvi_surface(surface.expiries);
     return surface;

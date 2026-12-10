@@ -124,6 +124,13 @@ via its "Verifies task" field.
 | L2 | Local review: =follow= reads the whole law on every tick, a cost =move_levels= did not have | =fx_vol_surface_emitter.cpp= | Accepted, deferred | Measured at 386 µs a surface; the batch task owns the fix and has the baseline |
 | L3 | Local review: the follow refusal said the surface keeps its levels | =fx_vol_surface_feed.cpp= | Accepted | Fixed in 40fe9e9312 |
 | L4 | Ratchet: three wide-type records sat above the types' new field counts | =compass/checks/wide_types.org= | Accepted | Lowered in 316773deba |
+| R1 | =std::clamp= in =hold_essvi_slice= has its bounds reversed when theta does not rise; =start_swaption_tenor= does not keep theta rising | =essvi_surface.cpp=, =latent_surface_start.cpp= | Accepted | A non-rising theta is held alone and reported; the swaption start refuses it, with a test. The swaption task decides what a swaption surface holds |
+| R2 | =hold_essvi_surface= passes a NaN or non-positive theta through; validate in =start_swaption_tenor= | =latent_surface_start.cpp= | Accepted | The swaption start refuses a theta that is not finite or does not rise |
+| R3 | Sixty bisection steps where forty suffice | =essvi_surface.cpp= | Accepted | Forty, 2^-40 of the move |
+| R4 | =psi = 0.0= in the swaption start reads like a bug | =latent_surface_start.cpp= | Accepted | Comment added |
+| R5 | Schema change without a migration | SQL | Declined | Recreating the database is the project's only migration; there is no incremental runner |
+| R6 | Evidence limits | evidence | No change | Already stated in the PR and the pages |
+| R7 | =check_slices= runs twice in =make= | =latent_surface_generator.cpp= | Declined | =make= calls it once and then =set_law=; it does not go through =follow= |
 
 * Result
 

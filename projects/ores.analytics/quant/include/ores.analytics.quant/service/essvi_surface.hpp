@@ -94,7 +94,10 @@ essvi_calendar_free(const essvi_slice& earlier, const essvi_slice& later) noexce
  * than admit arbitrage. Against an earlier slice, psi is held between the earlier psi and the
  * earlier phi times theta, and rho psi within psi less the earlier psi of the earlier rho psi;
  * where the butterfly bounds then bind, the slice moves toward the earlier slice's psi and
- * rho psi, which is always free of both. Theta is kept; a caller gives a theta above the earlier.
+ * rho psi, which is always free of both. Theta is kept. A theta that does not rise above the
+ * earlier one admits no calendar-free slice, so the slice is held alone, and essvi_violations
+ * reports the calendar arbitrage; a caller that needs a calendar-free surface refuses such a theta
+ * first.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT essvi_slice
 hold_essvi_slice(const essvi_slice& wanted, const std::optional<essvi_slice>& earlier) noexcept;

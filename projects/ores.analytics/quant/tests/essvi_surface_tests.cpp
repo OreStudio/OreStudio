@@ -95,6 +95,16 @@ TEST_CASE("every held slice has a positive density and never crosses the slice b
     }
 }
 
+TEST_CASE("a slice whose theta does not rise is held alone and reported", "[essvi_surface]") {
+    const essvi_slice earlier{.theta = 0.02, .rho = -0.2, .psi = 0.08};
+    for (const double theta : {0.02, 0.01, std::nan("")}) {
+        const auto held = hold_essvi_slice({.theta = theta, .rho = 0.5, .psi = 0.1}, earlier);
+        const auto alone = hold_essvi_slice({.theta = theta, .rho = 0.5, .psi = 0.1}, std::nullopt);
+        CHECK(held.rho == alone.rho);
+        CHECK_FALSE(essvi_calendar_free(earlier, held));
+    }
+}
+
 TEST_CASE("a surface's violations name each slice and its kind", "[essvi_surface]") {
     essvi_surface s;
     s.expiries = {{.expiry_id = "1M", .years = 1.0 / 12.0, .slice = {0.004, -0.2, 0.02}},

@@ -17,11 +17,11 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.analytics.quant/service/processes/unspanned_variance_process.hpp"
 #include "ores.analytics.quant/service/processes/black_karasinski_process.hpp"
 #include "ores.analytics.quant/service/processes/cox_ingersoll_ross_process.hpp"
 #include "ores.analytics.quant/service/processes/hull_white_process.hpp"
 #include "ores.analytics.quant/service/processes/two_factor_gaussian_process.hpp"
+#include "ores.analytics.quant/service/processes/unspanned_variance_process.hpp"
 #include "ores.analytics.quant/service/processes/vasicek_process.hpp"
 #include "price_stream.hpp"
 #include <catch2/catch_approx.hpp>
@@ -81,9 +81,8 @@ math::rng_stream variance_stream(std::uint64_t seed) {
         {.run_seed = key.run_seed, .series = key.series, .purpose = math::draw_purpose::variance});
 }
 
-unspanned_variance_process wrapped(const rate_kind& kind,
-                                   std::uint64_t seed,
-                                   const unspanned_variance_params& params) {
+unspanned_variance_process
+wrapped(const rate_kind& kind, std::uint64_t seed, const unspanned_variance_params& params) {
     return unspanned_variance_process(
         kind.make(price_stream(seed)), params, variance_stream(seed), daily);
 }
@@ -206,7 +205,9 @@ TEST_CASE("an unspanned variance refuses a parameter outside its range",
           "[unspanned_variance_process]") {
     const auto kind = rate_kinds().front();
     const auto refused = [&](const unspanned_variance_params& params) {
-        return [&] { wrapped(kind, 1, params); };
+        return [&] {
+            wrapped(kind, 1, params);
+        };
     };
     CHECK_THROWS_AS(refused({.reversion = 0.0, .volatility_of_variance = 0.6})(),
                     std::invalid_argument);

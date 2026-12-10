@@ -103,6 +103,7 @@ public:
     /// sigma squared times the shifted rate, reverting with the rate to sigma squared
     /// times the shifted theta.
     std::optional<domain::volatility_state> physical_volatility() const override;
+    std::optional<double> last_shock() const override;
     double discount_factor(std::size_t ticks_ahead) const override;
 
 private:
@@ -112,6 +113,7 @@ private:
     double sigma_;
     /// r + shift: the state the CIR dynamics evolve.
     double rate_;
+    double last_shock_ = 0.0;
     double dt_;
     double shift_;
     math::rng_stream rng_;

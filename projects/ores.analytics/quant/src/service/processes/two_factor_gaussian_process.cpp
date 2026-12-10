@@ -111,11 +111,20 @@ double two_factor_gaussian_process::next() {
     const double var_x = ou_variance(kappa_x_, dt_);
     const double var_y = ou_variance(kappa_y_, dt_);
 
-    factor_x_ = factor_x_ * decay_x + sigma_x_ * std::sqrt(var_x) * z_x;
-    factor_y_ = factor_y_ * decay_y + sigma_y_ * std::sqrt(var_y) * z_y;
+    const double move_x = sigma_x_ * std::sqrt(var_x);
+    const double move_y = sigma_y_ * std::sqrt(var_y);
+    factor_x_ = factor_x_ * decay_x + move_x * z_x;
+    factor_y_ = factor_y_ * decay_y + move_y * z_y;
+    const double spread =
+        std::sqrt(move_x * move_x + move_y * move_y + 2.0 * rho_ * move_x * move_y);
+    last_shock_ = spread > 0.0 ? (move_x * z_x + move_y * z_y) / spread : 0.0;
 
     ++tick_;
     return current();
+}
+
+std::optional<double> two_factor_gaussian_process::last_shock() const {
+    return last_shock_;
 }
 
 double two_factor_gaussian_process::current() const {

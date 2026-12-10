@@ -53,6 +53,10 @@ double vasicek_process::next_with_normal(double standard_normal) {
     return inner_.next_with_normal(standard_normal);
 }
 
+std::optional<double> vasicek_process::last_shock() const {
+    return inner_.last_shock();
+}
+
 bool vasicek_process::supports_external_normal() const {
     return inner_.supports_external_normal();
 }

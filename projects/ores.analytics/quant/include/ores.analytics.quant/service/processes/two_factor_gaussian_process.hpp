@@ -93,6 +93,7 @@ public:
     double current() const override;
     /// The constant variance of the sum of the two factors.
     std::optional<domain::volatility_state> physical_volatility() const override;
+    std::optional<double> last_shock() const override;
     double discount_factor(std::size_t ticks_ahead) const override;
 
 private:
@@ -105,6 +106,7 @@ private:
     double factor_y_;
     double dt_;
     std::size_t tick_ = 0;
+    double last_shock_ = 0.0;
     math::rng_stream rng_;
     std::normal_distribution<double> normal_;
 };

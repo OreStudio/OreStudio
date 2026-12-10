@@ -20,6 +20,7 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_FX_VOL_SURFACE_EMITTER_HPP
 #define ORES_SYNTHETIC_API_FEEDS_FX_VOL_SURFACE_EMITTER_HPP
 
+#include "ores.analytics.quant/domain/volatility_state.hpp"
 #include "ores.analytics.quant/service/fx_vol_surface_quotes.hpp"
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.synthetic.api/export.hpp"
@@ -168,6 +169,15 @@ public:
 
     /// The surface the state gives now.
     [[nodiscard]] const ores::analytics::quant::service::ssvi_parameters& surface() const noexcept;
+
+    /**
+     * @brief Moves the surface's levels: each expiry's ATM total variance, before the surface's
+     * own deviations, becomes what the underlying's state forecasts to it.
+     *
+     * Refuses a state whose forecast does not rise with the expiry.
+     */
+    [[nodiscard]] std::expected<void, std::string>
+    move_levels(const ores::analytics::quant::domain::volatility_state& state);
 
 private:
     /// A surface at its start, which the maker alone builds.

@@ -310,6 +310,9 @@ private:
      */
     std::expected<void, std::string> start_from_underlying();
 
+    /// Moves the surface's levels to what its spot's volatility state forecasts now.
+    void follow_underlying();
+
     /// States the surface, its shape and its views to the watch, when a sample is due.
     void state_sample(std::chrono::system_clock::time_point at);
 
@@ -318,6 +321,9 @@ private:
         ores::analytics::quant::domain::market_board::member_id base_curve = 0;
         ores::analytics::quant::domain::market_board::member_id quote_curve = 0;
         ores::analytics::quant::domain::market_board::member_id spot = 0;
+        /// The spot's volatility state, once the surface has started from it; none for a spot
+        /// that states none.
+        std::optional<ores::analytics::quant::domain::market_board::member_id> volatility;
     };
     board_members board_;
     fx_vol_expiry_market_state expiry_;

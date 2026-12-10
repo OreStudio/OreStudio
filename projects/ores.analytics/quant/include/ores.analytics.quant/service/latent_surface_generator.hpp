@@ -111,6 +111,21 @@ public:
     /// Advances the state one step, drawing its independent normals from the stream.
     const ssvi_parameters& step(double underlying_shock, math::rng_stream& stream);
 
+    /**
+     * @brief Moves each segment's level: the forward variances of a surface whose ATM total
+     * variance at each expiry is the one given.
+     *
+     * Each forward variance is its level times the surface's own deviation, which reverts to one
+     * at the segment's reversion speed. A surface that follows its underlying moves its levels to
+     * what the underlying's state forecasts now, so it moves with the underlying on the same
+     * step and keeps its own noise around that. The skew and the curvature keep their levels.
+     *
+     * Refuses a list that does not hold one value for each expiry, or values that do not rise
+     * strictly from zero, which would give a segment no positive forward variance.
+     */
+    [[nodiscard]] std::expected<void, std::string>
+    move_levels(std::span<const double> atm_total_variances);
+
     /// The surface the state gives now.
     [[nodiscard]] const ssvi_parameters& surface() const noexcept;
 
@@ -122,8 +137,9 @@ private:
     Eigen::MatrixXd root_;
     double dt_ = 0.0;
     std::vector<double> segment_years_;
-    std::vector<double> variances_;
+    /// Each segment's forward variance is its level times its deviation, which reverts to one.
     std::vector<double> variance_levels_;
+    std::vector<double> deviations_;
     double skew_driver_ = 0.0;
     double skew_level_ = 0.0;
     double curvature_driver_ = 0.0;

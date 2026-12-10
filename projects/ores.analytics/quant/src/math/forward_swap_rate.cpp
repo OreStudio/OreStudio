@@ -67,6 +67,8 @@ std::expected<double, std::string> forward_swap_rate(std::span<const fx_curve_po
         last = *factor;
         previous = paid;
     }
+    if (!(annuity > 0.0))
+        return std::unexpected(context + ": the fixed leg's annuity is not above zero");
     return (*first - last) / annuity;
 }
 

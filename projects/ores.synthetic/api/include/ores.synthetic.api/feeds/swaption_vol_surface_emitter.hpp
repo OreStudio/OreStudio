@@ -95,7 +95,8 @@ public:
      * @param expiries The expiries every tenor quotes, rising.
      * @param state The curve's short rate's volatility state.
      * @param forwards The forward swap rate of each tenor at each expiry, tenor by tenor, for a
-     *        short rate whose backbone is not zero; unread for a normal one.
+     *        short rate whose backbone is not zero; unread for a normal one. None, or one for each
+     *        pillar.
      */
     [[nodiscard]] static std::expected<swaption_vol_surface_emitter, std::string>
     make(std::vector<ores::analytics::quant::service::latent_surface_expiry> expiries,
@@ -116,8 +117,9 @@ public:
     /**
      * @brief Moves every tenor's levels and shape targets to what the curve's law gives now.
      *
-     * Refuses what surface_law::read refuses, leaving the tenors read before it moved and those
-     * after it where they were.
+     * Every tenor's law reads the state before any surface moves, so a state the law refuses,
+     * or forwards that are neither none nor one for each pillar, leave every surface where it
+     * was. A refused read leaves the laws' readings unspecified and followed empty.
      */
     [[nodiscard]] std::expected<void, std::string>
     follow(const ores::analytics::quant::domain::volatility_state& state,
@@ -177,6 +179,9 @@ private:
     /// Each tenor's forwards, or none for a normal rate that reads none.
     std::span<const double> forwards_of(std::span<const double> forwards, std::size_t t) const;
 
+    /// Refuses forwards that are neither none nor one for each pillar.
+    std::expected<void, std::string> check_forwards(std::span<const double> forwards) const;
+
     std::vector<swaption_term> terms_;
     std::vector<ores::analytics::quant::service::latent_surface_generator> generators_;
     std::vector<ores::analytics::quant::service::surface_law> laws_;
@@ -188,6 +193,8 @@ private:
     std::vector<std::string> names_;
     std::vector<swaption_point_tick> points_;
     std::vector<double> clean_;
+    /// The expiry of each point one contributor quotes, in the order of its points.
+    std::vector<double> years_;
     std::vector<std::optional<double>> published_;
 };
 

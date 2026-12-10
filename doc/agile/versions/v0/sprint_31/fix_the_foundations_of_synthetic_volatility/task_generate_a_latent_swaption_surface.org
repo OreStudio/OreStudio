@@ -156,4 +156,15 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
 
+- PR #5627, round 1, Claude review: no blocking problems.
+  - =follow= could leave tenors half-moved. Fixed: every tenor's law reads the state before any
+    surface moves; a test checks a refused follow moves no tenor.
+  - A short forwards span was read as none. Fixed: forwards are none or one for each pillar, and
+    =make= and =follow= refuse any other count, tested.
+  - =step= rebuilt each point's expiry from its index. Fixed: the expiry of each point is laid out
+    once in =make=.
+  - The dynamics' correlation is overwritten. Not changed: the =make= brief states it is not read.
+  - =forward_swap_rate= divided by an annuity it did not check, and no test pinned a broken
+    term. Fixed: an annuity not above zero is refused, and a 2.5-year swap is tested.
+
 * Result

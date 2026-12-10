@@ -151,6 +151,34 @@ TEST_CASE("a swaption surface follows its curve's law", "[swaption_vol_surface_e
     CHECK_FALSE(emitter->followed());
 }
 
+TEST_CASE("a follow the law refuses moves no tenor's surface", "[swaption_vol_surface_emitter]") {
+    auto emitter = make_swaption_emitter();
+    REQUIRE(emitter);
+    std::vector<double> before;
+    for (std::size_t t = 0; t < swaption_terms.size(); ++t)
+        for (const auto& e : emitter->surface(t).expiries)
+            before.push_back(e.slice.theta);
+
+    auto doubled = swaption_rate;
+    doubled.factors[0].variance *= 2.0;
+    doubled.factors[0].long_run_variance *= 2.0;
+    // Forwards for the first tenor alone, which is neither none nor one for each pillar.
+    const std::vector<double> some{0.03, 0.035};
+    const auto short_forwards = emitter->follow(doubled, some);
+    REQUIRE_FALSE(short_forwards);
+    CHECK(short_forwards.error() ==
+          "A swaption surface of 4 pillar(s) reads one forward for each or none, not 2.");
+
+    // A backbone the second tenor's law refuses as much as the first's.
+    doubled.backbone = 1.0;
+    REQUIRE_FALSE(emitter->follow(doubled));
+
+    std::size_t i = 0;
+    for (std::size_t t = 0; t < swaption_terms.size(); ++t)
+        for (const auto& e : emitter->surface(t).expiries)
+            CHECK(e.slice.theta == before[i++]);
+}
+
 TEST_CASE("a noisy contributor moves its own quotes and not the clean ones",
           "[swaption_vol_surface_emitter]") {
     std::vector<latent_contributor_spec> contributors;

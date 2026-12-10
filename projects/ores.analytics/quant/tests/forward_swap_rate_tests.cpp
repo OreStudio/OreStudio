@@ -71,6 +71,18 @@ TEST_CASE("a rising curve's forward swap rate rises with the swap's start", "[fo
     CHECK(*far > *near);
 }
 
+TEST_CASE("a swap of a broken term pays a short last period", "[forward_swap_rate]") {
+    // On a flat curve every period's rate is the same, so a stub changes the par rate only by
+    // its own compounding: the annual rate of a 2.5 year swap is that of a 2 or a 3 year one.
+    constexpr double rate = 0.04;
+    const auto curve = flat_curve(rate, 30);
+    const auto broken = forward_swap_rate(curve, spot_date, 1.0, 2.5);
+    REQUIRE(broken);
+    CHECK(*broken == Catch::Approx(std::exp(rate) - 1.0).epsilon(1e-2));
+    // A half-year stub accrues at the half-year rate, (e^(r/2) - 1) / (1/2), below the annual.
+    CHECK(*broken < *forward_swap_rate(curve, spot_date, 1.0, 2.0));
+}
+
 TEST_CASE("a swap the curve cannot price is refused", "[forward_swap_rate]") {
     const auto curve = flat_curve(0.03, 10);
     const auto past = forward_swap_rate(curve, spot_date, 5.0, 10.0);

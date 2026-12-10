@@ -80,6 +80,8 @@ std::expected<swaption_vol_surface_emitter, std::string> swaption_vol_surface_em
     swaption_vol_surface_emitter emitter;
     emitter.terms_ = std::move(terms);
     emitter.expiry_count_ = expiries.size();
+    if (auto checked = emitter.check_forwards(forwards); !checked)
+        return std::unexpected(checked.error());
     // Each tenor's own matrix is the identity: its underlying's, its forward variances', then its
     // skew's and its curvature's, because the latent market correlates the shocks.
     const auto size = static_cast<Eigen::Index>(expiries.size() + 3);
@@ -125,15 +127,31 @@ std::expected<swaption_vol_surface_emitter, std::string> swaption_vol_surface_em
                                                .strike = std::string(level),
                                                .distance = *derived_ir_strike_distance(level)});
     emitter.clean_.assign(per_contributor, 0.0);
+    emitter.years_.reserve(per_contributor);
+    for (std::size_t t = 0; t < emitter.terms_.size(); ++t)
+        for (const auto& expiry : expiries)
+            emitter.years_.insert(
+                emitter.years_.end(), derived_ir_strike_levels.size(), expiry.years);
     emitter.published_.assign(emitter.points_.size(), std::nullopt);
     return emitter;
 }
 
 std::span<const double> swaption_vol_surface_emitter::forwards_of(std::span<const double> forwards,
                                                                   std::size_t t) const {
-    if (forwards.size() < (t + 1) * expiry_count_)
+    if (forwards.empty())
         return {};
     return forwards.subspan(t * expiry_count_, expiry_count_);
+}
+
+std::expected<void, std::string>
+swaption_vol_surface_emitter::check_forwards(std::span<const double> forwards) const {
+    const std::size_t pillars = terms_.size() * expiry_count_;
+    if (!forwards.empty() && forwards.size() != pillars)
+        return std::unexpected(std::format(
+            "A swaption surface of {} pillar(s) reads one forward for each or none, not {}.",
+            pillars,
+            forwards.size()));
+    return {};
 }
 
 std::span<const swaption_point_tick>
@@ -157,19 +175,14 @@ swaption_vol_surface_emitter::step(std::span<const double> drivers) {
             }
         }
     }
-    const std::size_t per_expiry = derived_ir_strike_levels.size();
     for (std::size_t c = 0; c < names_.size(); ++c) {
         const std::size_t base = c * clean_.size();
         for (std::size_t local = 0; local < clean_.size(); ++local) {
             const std::size_t index = base + local;
             auto& point = points_[index];
-            const double years = generators_[local / (per_expiry * expiry_count_)]
-                                     .surface()
-                                     .expiries[(local / per_expiry) % expiry_count_]
-                                     .years;
             const auto observed = observe_contributor_point(clean_[local],
                                                             wing_of(point.distance),
-                                                            years,
+                                                            years_[local],
                                                             published_[index],
                                                             profiles_[c],
                                                             streams_[c]);
@@ -185,18 +198,22 @@ swaption_vol_surface_emitter::step(std::span<const double> drivers) {
 std::expected<void, std::string>
 swaption_vol_surface_emitter::follow(const ores::analytics::quant::domain::volatility_state& state,
                                      std::span<const double> forwards) {
-    for (std::size_t t = 0; t < terms_.size(); ++t) {
+    if (auto checked = check_forwards(forwards); !checked)
+        return std::unexpected(checked.error());
+    // Every tenor's law reads the state before any surface moves, so a state one tenor refuses
+    // leaves every surface where it was.
+    for (std::size_t t = 0; t < terms_.size(); ++t)
         if (auto read = laws_[t].read(state, {}, forwards_of(forwards, t)); !read) {
             followed_.reset();
             return std::unexpected(
                 std::format("The {} tenor: {}", terms_[t].term_id, read.error()));
         }
+    for (std::size_t t = 0; t < terms_.size(); ++t)
         if (auto moved = generators_[t].follow(laws_[t].slices()); !moved) {
             followed_.reset();
             return std::unexpected(
                 std::format("The {} tenor: {}", terms_[t].term_id, moved.error()));
         }
-    }
     followed_ = state;
     return {};
 }

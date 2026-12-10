@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/correct-the-documented-foundations-of-synthetic-volatility
+#+pr: 5602
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
 #+updated: 2026-12-09
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The pages that own synthetic volatility state the foundations the investigation 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -44,9 +44,19 @@ The pages that own synthetic volatility state the foundations the investigation 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Find every passage that states the old foundations, then correct each one on the page
+that owns it, and add the pattern where the generator's general rule for a new asset class
+already lives, rather than on a new page.
+
+- The components page owns the pattern: it already states that a new asset class adds a
+  kind rather than a case, so the six parts and the three rules go beside that rule, with a
+  component diagram.
+- The approach page owns the method per asset class and the measure bridge, so its swaption,
+  cap and floor, starting state, state process and measure bridge passages change.
+- Three pages repeat the old start in one sentence each: the contributor page, the free
+  sources page and the derived sources page.
+- Where a page states a target the code does not yet meet, the implementation status on the
+  components page states the gap.
 
 * Measurements
 
@@ -79,12 +89,39 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5602][#5602]] | [doc] Correct the documented foundations of synthetic volatility |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Frozen pool and OD-3 still read as the main flow at three places | approach page | Accepted | Each now says the frozen pool serves only the design built on a history of ATM volatilities. |
+| 2 | Rule 2 has no fallback for an underlying that publishes no volatility state | components page | Accepted | Such a surface reverts toward the long-run level of its underlying's law. |
+| 3 | The cap/floor consistency rule is named but not stated | approach page | Accepted | Recorded as open decision OD-9 with three options, and the cap row points to it. |
+| 4 | Verify that a surface resolves its markets from the board on every tick | components page | Verified, no change | fx_vol_surface_feed.cpp:428 reads the board inputs and :431 builds the markets on each tick, before the emitter steps. |
+| 5 | Check that the λ label renders in the diagram | diagram | Verified, no change | The committed PNG shows premium λ in the crossing box. |
+| 6 | A gap between the law and the derived quotes might be a premium, not a misfit | components page | Accepted | The page states the two are compared in the physical measure, before the crossing. |
 
 * Result
+
+The pages state the foundations the investigation concluded.
+
+- [[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]]
+  states the latent volatility surface pattern: six parts a class supplies (underlying,
+  physical law, state processes, smile parameterisation, correlation, contributors), a table
+  of how FX, swaptions and caps fill them, a component diagram, and three rules (start from
+  the underlying's law, follow its state, cross the measure once where the law is read). Its
+  board section names the volatility state member and the board's rule. Its implementation
+  status was stale: it said a curve's move did not reach a surface's quotes, and the feed
+  re-reads the board every tick (=fx_vol_surface_feed.cpp:428=). It now states that, and the
+  pattern's gaps.
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
+  no longer presents the GMM and SABR cube as the system: swaptions and caps follow the
+  pattern, and the cube is a design for when a history of ATM volatilities is held. The FX
+  surface starts from its spot's law, its forward variances revert toward what the spot's
+  state forecasts, and the measure is crossed where the law is read.
+- The contributor page, the free sources page and the derived sources page describe the
+  derived source as a provider of its own and a check on the law's fit, never the start.
+
+No new paper is cited, so no citation needed checking. The doc checks passed: site page,
+audience and compass-ng.

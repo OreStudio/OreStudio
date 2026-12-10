@@ -143,7 +143,7 @@ better source wherever a party can take one.
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: a derived source differs from both only inside its adapter as well.
 - [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]] — completes: the producer whose fixings a derived source reads.
 - [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: a provenance that says its values were computed, not observed.
-- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] — one improbable neighbour: the simulator's surface generator reads the derived quotes too, as the level it calibrates its latent surface to, so a value derived past the port returns to generation as an input.
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] — one improbable neighbour: the simulator's latent surface describes the same underlyings from the generated spot's own law, so the derived quotes are the check on that law's fit and never the surface's start ([[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]]).
 
 * Sources
 

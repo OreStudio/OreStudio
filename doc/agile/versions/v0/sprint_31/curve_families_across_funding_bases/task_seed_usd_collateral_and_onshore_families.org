@@ -141,6 +141,12 @@ via its "Verifies task" field.
 | 12 | PR #5614: test the non-spot refusal | oresmd_pillar_quote_tests.cpp | No change | The XCCY test already moves the start to 1Y and checks the refusal. |
 | 13 | PR #5614: name the USD overnight leg | pillar_quote.hpp | No change | The datum's doc states the leg is USD overnight flat; a non-USD collateral is a change to that doc and that code together. |
 | 14 | PR #5614: two service tests fail with the fleet up | simulator_adapter_tests.cpp, feed_config_handler_tests.cpp | No change | Pre-existing and outside this change; the class is the calendar capture filed with PR #5608. |
+| 15 | PR #5615: the refusal text always says the curve reads itself | curve_republish_service.cpp | Accept | The text names a cycle only when the refusal is a cycle. |
+| 16 | PR #5615: compute() callers that catch invalid_argument | curve_republish_service.hpp | No change | The one caller, curve_analytics_reader, catches std::exception. |
+| 17 | PR #5615: does the batch turn a curve's exception into a failed outcome | curve_batch_service.cpp | No change | It does: each curve's build catches std::exception and returns failed. |
+| 18 | PR #5615: note that FX_FORWARD pillars come later | refdata_ir_curve_usd_collateral_families_populate.sql | No change | The task notes and the FX forward capture record it. |
+| 19 | PR #5615: the ladder address must match the quotes | marketdata_market_series_usd_collateral_curves_populate.sql | No change | Verified live: every family reads its ladder and publishes. |
+| 20 | PR #5615: test the deferral when the USD curve is not published | curve_batch_service_tests.cpp | Accept | A test builds the EUR curve alone with nothing published and expects a deferral. |
 
 * Result
 

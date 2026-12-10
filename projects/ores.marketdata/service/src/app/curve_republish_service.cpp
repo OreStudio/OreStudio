@@ -154,7 +154,11 @@ prepared_curve curve_republish_service::prepare(const context& ctx,
         out.config = config;
         out.as_of = as_of;
         out.state = prepared_state::failed;
-        out.reason = "curve '" + config.name + "' cannot be planned: it reads itself";
+        const bool cycle =
+            batch.refusal &&
+            batch.refusal->kind == ores::marketdata::service::curve_build_refusal_kind::cycle;
+        out.reason = "curve '" + config.name + "' cannot be planned: " +
+                     (cycle ? "it reads itself" : "the batch attempted no curve");
         return out;
     }
     return std::move(batch.outcomes.front());

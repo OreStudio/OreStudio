@@ -599,3 +599,15 @@ TEST_CASE(
         CHECK(alone.points[i].discount_factor ==
               Catch::Approx(eur.points[i].discount_factor).epsilon(1e-12));
 }
+
+TEST_CASE("one_curve_built_on_its_own_waits_for_the_usd_curve_it_is_placed_against",
+          curve_batch_tags) {
+    curve_fixture f;
+    const auto eur_id = f.seed_usd_collateral_curve(1.10);
+
+    // Nothing is published, so the USD curve the EUR curve reads is not there yet:
+    // the build waits for it rather than failing.
+    const auto alone = app::curve_republish_service::prepare(*f.party, eur_id, as_of);
+    CHECK(alone.state == prepared_state::deferred);
+    CHECK_THAT(alone.reason, Catch::Matchers::ContainsSubstring("has published nothing yet"));
+}

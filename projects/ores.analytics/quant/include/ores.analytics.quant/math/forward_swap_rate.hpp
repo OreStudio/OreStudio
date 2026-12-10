@@ -38,9 +38,13 @@ namespace ores::analytics::quant::math {
  * the forward a swaption on the swap is struck against. A single-curve rate: the curve both
  * projects and discounts.
  *
- * Refuses an expiry below zero, a term not above zero, either not finite, and what
- * discount_factor_at refuses of the curve at any date the swap reads, among them a swap that ends
- * after the curve's last point.
+ * A date past the curve's last point holds the curve flat, as a term structure is held beyond its
+ * end: the continuously compounded zero rate at the last point applies to it, so a swap that
+ * outlasts the curve is priced without extrapolating the curve's slope.
+ *
+ * Refuses an expiry below zero, a term not above zero, either not finite, what
+ * discount_factor_at refuses of the curve at any date within it, and a curve whose last point is
+ * the spot date, which states no rate to hold.
  *
  * @param curve The currency's curve, as the run's board holds it.
  */

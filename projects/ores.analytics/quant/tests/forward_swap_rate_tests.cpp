@@ -83,11 +83,38 @@ TEST_CASE("a swap of a broken term pays a short last period", "[forward_swap_rat
     CHECK(*broken < *forward_swap_rate(curve, spot_date, 1.0, 2.0));
 }
 
+TEST_CASE("a swap that outlasts a flat curve is priced as if the curve went on",
+          "[forward_swap_rate]") {
+    // Holding a flat curve flat past its end is the same curve, so a swap that ends after ten
+    // years of curve is priced as on thirty.
+    const auto short_curve = flat_curve(0.03, 10);
+    const auto long_curve = flat_curve(0.03, 30);
+    for (const auto& [expiry, term] : {std::pair{5.0, 10.0}, {10.0, 30.0}, {12.0, 3.0}}) {
+        const auto outlasting = forward_swap_rate(short_curve, spot_date, expiry, term);
+        const auto covered = forward_swap_rate(long_curve, spot_date, expiry, term);
+        REQUIRE(outlasting);
+        REQUIRE(covered);
+        CHECK(*outlasting == Catch::Approx(*covered).epsilon(1e-6));
+    }
+}
+
+TEST_CASE("past a rising curve's end its last zero rate holds, not its slope",
+          "[forward_swap_rate]") {
+    // The zero rate rises from 1% by 0.2% a year to 3% at ten years, where the curve ends. Held
+    // flat, a swap wholly past the end pays that 3% compounded once a year; carrying the slope on
+    // would give the last forward rate, near 5%.
+    std::vector<fx_curve_point> curve = flat_curve(0.0, 10);
+    for (std::size_t i = 0; i < curve.size(); ++i) {
+        const double years = static_cast<double>(i + 1) / 4.0;
+        curve[i].discount_factor = std::exp(-(0.01 + 0.002 * years) * years);
+    }
+    const auto swap = forward_swap_rate(curve, spot_date, 12.0, 3.0);
+    REQUIRE(swap);
+    CHECK(*swap == Catch::Approx(std::exp(0.03) - 1.0).epsilon(1e-3));
+}
+
 TEST_CASE("a swap the curve cannot price is refused", "[forward_swap_rate]") {
     const auto curve = flat_curve(0.03, 10);
-    const auto past = forward_swap_rate(curve, spot_date, 5.0, 10.0);
-    REQUIRE_FALSE(past);
-    CHECK(past.error().starts_with("the 5Y into 10Y swap: the discount curve ends at"));
     CHECK_FALSE(forward_swap_rate(curve, spot_date, -1.0, 1.0));
     CHECK_FALSE(forward_swap_rate(curve, spot_date, 1.0, 0.0));
     CHECK_FALSE(forward_swap_rate({}, spot_date, 1.0, 1.0));

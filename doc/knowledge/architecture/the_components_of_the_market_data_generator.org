@@ -451,7 +451,11 @@ the state's variance forecast to the expiry and the two factors are the Gaussian
 the derived interest rate source projects through
 ([[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]), so the
 latent surface and the derived quotes read one model. Each swap tenor is one eSSVI surface along
-the expiries, on normal total variance over the strike's distance from the forward. For a
+the expiries, on normal total variance over the strike's distance from the forward. The forward
+is the par rate of the forward swap on the followed curve, and a swap that ends after the curve's
+last pillar reads the curve held flat beyond it, by the beyond-the-end policy of
+[[id:F85AB5BD-CCBF-4031-AD73-ADD9797DE5C2][Extrapolation]]; a thirty-year curve therefore quotes
+a ten-year expiry into a thirty-year swap. For a
 square-root or lognormal short rate the Gaussian factor is an approximation, worst
 at a long tenor with little reversion; a lognormal rate's reversion acts on the log of the rate,
 not the rate. Two Gaussian factors state one reversion, each factor's weighted by the variance it
@@ -651,8 +655,9 @@ row's skew and curvature at every expiry, and keeps them. Nothing crosses to
 the risk-neutral measure with a stated premium, so every derived quote and every surface
 calibrated from them states the physical measure. Every short-rate process may carry an
 unspanned variance factor, published on the board with the rest of its state. The law a
-swaption surface reads, its ATM level and its smile, is implemented; no feed generates the
-surface yet, so swaption and cap and floor quotes come from the derived source alone.
+swaption surface reads, its ATM level and its smile, is implemented, and a latent feed
+generates the surface its vendors quote; no feed generates a cap and floor surface yet, so those
+quotes come from the derived source alone.
 
 * See also
 

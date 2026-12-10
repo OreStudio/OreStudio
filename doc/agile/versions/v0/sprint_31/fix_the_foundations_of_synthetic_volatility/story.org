@@ -64,7 +64,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:A93486A6-1C6E-485C-AFE4-3CE44A16D34A][Tick a latent swaption surface that follows its curve]] | DONE | 2026-12-10 | 2026-12-10 | A feed class steps a swaption surface on the run's loop: it starts when its curve's volatility state is on the board, follows the curve's law each tick, and sends each contributor's points to the adapters that serve it. |
 | [[id:1D3B582F-803D-4A2A-904B-9B892C5A1819][Register the swaption surface feed kind]] | DONE | 2026-12-10 | 2026-12-10 | The service lists a swaption surface as a feed kind: one block per swap tenor anchored on its curve, offered to each vendor that views it, built and held as the FX surface is. |
 | [[id:9F0F2931-39B6-482E-AC9E-80E4302EA2FB][Seed each vendor's swaption ids]] | DONE | 2026-12-10 | 2026-12-10 | The vendor catalogue tool writes the id each vendor quotes for each point of a staged swaption surface, and a seed installs them as vendor instruments mapped to the point's item, so the market data service asks for them. |
-| [[id:C026C138-7255-4C2E-B05B-FC0A07656E3E][Quote a swaption whose swap outlasts its curve]] | BACKLOG | | | The seeded swaption grid reaches 40Y while the generated SOFR curve ends at 30Y, so the surface refuses every point whose swap ends past the curve and publishes nothing. |
+| [[id:C026C138-7255-4C2E-B05B-FC0A07656E3E][Quote a swaption whose swap outlasts its curve]] | DONE | 2026-12-10 | 2026-12-10 | The seeded swaption grid reaches 40Y while the generated SOFR curve ends at 30Y, so the surface refuses every point whose swap ends past the curve and publishes nothing. |
 
 * Decisions
 
@@ -141,6 +141,10 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
   the strikes one and two ATM deviations from the money, in each vendor's style. No vendor
   catalogue was checked, and none names a strike off the money, so the ids are synthetic and say
   so (decided with the product owner, 2026-12-10).
+- A swap that ends after its curve's last pillar reads the curve held flat beyond it: the zero
+  rate at the last pillar holds, as the Extrapolation and Term Structure Extent pages state for a
+  term structure past its end. Interest rate curves keep their 30Y ceiling (decided with the
+  product owner, 2026-12-10).
 
 * Out of scope
 

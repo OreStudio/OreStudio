@@ -5,7 +5,7 @@
 #+description: Once the derivation carries a change of measure, the only way to keep it honest is to assert the properties that make it auditable: a neutral premium changes nothing, a non-neutral one moves the level monotonically, and no emitted value names a market or implied volatility.
 #+type: task
 #+level: s1
-#+filetags: :marketdata:volatility:tests:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
+#+filetags: :marketdata:volatility:tests:risk_premium:bridge_physical_volatility_to_risk_neutral_prices:inbox:product_backlog:
 #+owner: marco
 #+branch:
 #+pr:
@@ -16,7 +16,7 @@
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
-This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
@@ -34,7 +34,7 @@ alone: neutrality first, then monotonicity, then a check that reads the words th
 | Field        | Value |
 |--------------+-------|
 | State        | BACKLOG |
-| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Parent story | [[id:6138245B-30D1-4A28-9ED2-1D6D75490835][Bridge physical volatility to risk-neutral prices]] |
 | Now          | Not yet started. |
 | Waiting on   | The code task that carries the premium: nothing is neutral, and nothing moves, until it exists. |
 | Next         | Land the neutral case, then the monotonic property, then the textual check. |

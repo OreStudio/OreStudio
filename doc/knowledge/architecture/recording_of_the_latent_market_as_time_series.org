@@ -128,15 +128,22 @@ Every reader of the latent market reads the tables, and none reads the watch.
   older grading than the others, so a stale green cannot hide a later fault.
 - *A gap in the record is told apart from a silent feed.* A feed that falls
   silent is still graded each round, and its inputs check records it as stale;
-  its rows keep arriving. An object with no grade within the last rounds is
-  therefore not silent but unrecorded, and the reader states it as such, so a
-  fault of the store is not read as every feed going quiet.
+  its rows keep arriving. An object with no grade within the last minute, six
+  rounds, is therefore not silent but unrecorded, and the reader states it as such, so a
+  fault of the store is not read as every feed going quiet. While the writer
+  fails, the record holds no grade, so the changes of that interval are lost
+  rather than inferred; a grade after such a gap has no recorded predecessor and
+  is read against green.
 - *The values now* are the values of the object's latest sample, drawn as its
   shape: one line for each expiry of a surface, one line for a curve, and one
   value for a spot.
 - *The last hour* is the grades of the hour, from which the changes of a grade
   are found as consecutive rows that differ, and the values of the hour, from
-  which the movement of each point is drawn.
+  which the movement of each point is drawn. A change has one side that is not
+  green, so a partial index of the grades that are not green names the checks
+  that can have changed, and only their series are read; on the live market of
+  2026-12-09, two checks of 453 were not green in an hour, and the read took
+  36 milliseconds rather than 238.
 - *A troubleshooting comparison* finds the last instant an object was green and
   the first instant after it that it was not, from the grades, and draws the
   values of the samples at those two instants against each other.

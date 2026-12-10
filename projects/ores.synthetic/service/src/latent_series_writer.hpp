@@ -87,6 +87,78 @@ template <typename Row, typename Field>
 }
 
 /**
+ * @brief Writes the rows of a round, each table with one statement, all in one transaction.
+ *
+ * The coordinates are inserted with no conflict clause, so a number a second writer gave first
+ * refuses the round under the unique keys, and the writer loads what the store holds again.
+ */
+inline void write_latent_round(const ores::database::context& ctx, const latent_round& round) {
+    using ores::database::pq::text_param;
+    ores::database::transact(ctx, [&](ores::database::pq::transaction& tx) {
+        const auto run = [&](std::string_view sql, std::vector<ores::database::pq::param> params) {
+            const ores::database::pq::fixed_statement statement({}, sql);
+            tx.run(statement, params);
+        };
+        if (!round.names.empty())
+            run("insert into ores_synthetic_latent_names_tbl (object_id, name, kind)"
+                " select * from unnest($1::uuid[], $2::text[], $3::text[])"
+                " on conflict do nothing",
+                {text_param(latent_column(round.names, [](auto& r) { return r.object_id; })),
+                 text_param(latent_column(round.names, [](auto& r) { return r.name; })),
+                 text_param(latent_column(round.names, [](auto& r) { return r.kind; }))});
+        if (!round.coords.empty())
+            run("insert into ores_synthetic_latent_coords_tbl (object_id, coord, label)"
+                " select * from unnest($1::uuid[], $2::smallint[], $3::text[])",
+                {text_param(latent_column(round.coords, [](auto& r) { return r.object_id; })),
+                 text_param(latent_column(round.coords, [](auto& r) { return r.coord; })),
+                 text_param(latent_column(round.coords, [](auto& r) { return r.label; }))});
+        if (!round.values.empty())
+            run("insert into ores_synthetic_latent_values_tbl (object_id, coord, ts, value)"
+                " select * from unnest($1::uuid[], $2::smallint[], $3::timestamptz[],"
+                " $4::double precision[])"
+                " on conflict do nothing",
+                {text_param(latent_column(round.values, [](auto& r) { return r.object_id; })),
+                 text_param(latent_column(round.values, [](auto& r) { return r.coord; })),
+                 text_param(latent_column(round.values, [](auto& r) { return r.ts; })),
+                 text_param(latent_column(round.values, [](auto& r) { return r.value; }))});
+        if (!round.grades.empty())
+            run("insert into ores_synthetic_latent_grades_tbl"
+                " (object_id, check_code, ts, grade, reason)"
+                " select * from unnest($1::uuid[], $2::text[], $3::timestamptz[],"
+                " $4::smallint[], $5::text[])"
+                " on conflict do nothing",
+                {text_param(latent_column(round.grades, [](auto& r) { return r.object_id; })),
+                 text_param(latent_column(round.grades, [](auto& r) { return r.check_code; })),
+                 text_param(latent_column(round.grades, [](auto& r) { return r.ts; })),
+                 text_param(latent_column(round.grades, [](auto& r) { return r.grade; })),
+                 text_param(latent_column(round.grades, [](auto& r) { return r.reason; }))});
+        if (!round.faults.empty())
+            run("insert into ores_synthetic_latent_faults_tbl (object_id, check_code, ts, cell)"
+                " select * from unnest($1::uuid[], $2::text[], $3::timestamptz[], $4::text[])"
+                " on conflict do nothing",
+                {text_param(latent_column(round.faults, [](auto& r) { return r.object_id; })),
+                 text_param(latent_column(round.faults, [](auto& r) { return r.check_code; })),
+                 text_param(latent_column(round.faults, [](auto& r) { return r.ts; })),
+                 text_param(latent_column(round.faults, [](auto& r) { return r.cell; }))});
+        if (!round.views.empty())
+            run("insert into ores_synthetic_latent_views_tbl"
+                " (object_id, view_name, ts, expected, delivered, repeated, distance, allowed)"
+                " select * from unnest($1::uuid[], $2::text[], $3::timestamptz[],"
+                " $4::integer[], $5::integer[], $6::integer[], $7::double precision[],"
+                " $8::double precision[])"
+                " on conflict do nothing",
+                {text_param(latent_column(round.views, [](auto& r) { return r.object_id; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.view_name; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.ts; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.expected; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.delivered; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.repeated; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.distance; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.allowed; }))});
+    });
+}
+
+/**
  * @brief Writes a round of the latent market to its time series, once an interval.
  *
  * The writer reads what the latent watch already holds, so recording adds no work to a feed. The
@@ -119,7 +191,7 @@ public:
             known_ = load();
         auto round = latent_round_of(readings, now, *known_);
         try {
-            write(round);
+            write_latent_round(ctx_, round);
         } catch (...) {
             known_.reset();
             throw;
@@ -173,72 +245,6 @@ private:
                                                  static_cast<std::int16_t>(std::stoi(*row[1])));
         }
         return known;
-    }
-
-    void write(const latent_round& round) {
-        using ores::database::pq::text_param;
-        ores::database::transact(ctx_, [&](ores::database::pq::transaction& tx) {
-            const auto run = [&](std::string_view sql, std::vector<ores::database::pq::param> params) {
-                const ores::database::pq::fixed_statement statement({}, sql);
-                tx.run(statement, params);
-            };
-            if (!round.names.empty())
-                run("insert into ores_synthetic_latent_names_tbl (object_id, name, kind)"
-                    " select * from unnest($1::uuid[], $2::text[], $3::text[])"
-                    " on conflict do nothing",
-                    {text_param(latent_column(round.names, [](auto& r) { return r.object_id; })),
-                     text_param(latent_column(round.names, [](auto& r) { return r.name; })),
-                     text_param(latent_column(round.names, [](auto& r) { return r.kind; }))});
-            if (!round.coords.empty())
-                run("insert into ores_synthetic_latent_coords_tbl (object_id, coord, label)"
-                    " select * from unnest($1::uuid[], $2::smallint[], $3::text[])",
-                    {text_param(latent_column(round.coords, [](auto& r) { return r.object_id; })),
-                     text_param(latent_column(round.coords, [](auto& r) { return r.coord; })),
-                     text_param(latent_column(round.coords, [](auto& r) { return r.label; }))});
-            if (!round.values.empty())
-                run("insert into ores_synthetic_latent_values_tbl (object_id, coord, ts, value)"
-                    " select * from unnest($1::uuid[], $2::smallint[], $3::timestamptz[],"
-                    " $4::double precision[])"
-                    " on conflict do nothing",
-                    {text_param(latent_column(round.values, [](auto& r) { return r.object_id; })),
-                     text_param(latent_column(round.values, [](auto& r) { return r.coord; })),
-                     text_param(latent_column(round.values, [](auto& r) { return r.ts; })),
-                     text_param(latent_column(round.values, [](auto& r) { return r.value; }))});
-            if (!round.grades.empty())
-                run("insert into ores_synthetic_latent_grades_tbl"
-                    " (object_id, check_code, ts, grade, reason)"
-                    " select * from unnest($1::uuid[], $2::text[], $3::timestamptz[],"
-                    " $4::smallint[], $5::text[])"
-                    " on conflict do nothing",
-                    {text_param(latent_column(round.grades, [](auto& r) { return r.object_id; })),
-                     text_param(latent_column(round.grades, [](auto& r) { return r.check_code; })),
-                     text_param(latent_column(round.grades, [](auto& r) { return r.ts; })),
-                     text_param(latent_column(round.grades, [](auto& r) { return r.grade; })),
-                     text_param(latent_column(round.grades, [](auto& r) { return r.reason; }))});
-            if (!round.faults.empty())
-                run("insert into ores_synthetic_latent_faults_tbl (object_id, check_code, ts, cell)"
-                    " select * from unnest($1::uuid[], $2::text[], $3::timestamptz[], $4::text[])"
-                    " on conflict do nothing",
-                    {text_param(latent_column(round.faults, [](auto& r) { return r.object_id; })),
-                     text_param(latent_column(round.faults, [](auto& r) { return r.check_code; })),
-                     text_param(latent_column(round.faults, [](auto& r) { return r.ts; })),
-                     text_param(latent_column(round.faults, [](auto& r) { return r.cell; }))});
-            if (!round.views.empty())
-                run("insert into ores_synthetic_latent_views_tbl"
-                    " (object_id, view_name, ts, expected, delivered, repeated, distance, allowed)"
-                    " select * from unnest($1::uuid[], $2::text[], $3::timestamptz[],"
-                    " $4::integer[], $5::integer[], $6::integer[], $7::double precision[],"
-                    " $8::double precision[])"
-                    " on conflict do nothing",
-                    {text_param(latent_column(round.views, [](auto& r) { return r.object_id; })),
-                     text_param(latent_column(round.views, [](auto& r) { return r.view_name; })),
-                     text_param(latent_column(round.views, [](auto& r) { return r.ts; })),
-                     text_param(latent_column(round.views, [](auto& r) { return r.expected; })),
-                     text_param(latent_column(round.views, [](auto& r) { return r.delivered; })),
-                     text_param(latent_column(round.views, [](auto& r) { return r.repeated; })),
-                     text_param(latent_column(round.views, [](auto& r) { return r.distance; })),
-                     text_param(latent_column(round.views, [](auto& r) { return r.allowed; }))});
-        });
     }
 
     ores::database::context ctx_;

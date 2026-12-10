@@ -34,30 +34,22 @@
 
 namespace ores::synthetic::service {
 
-/// One change of the grade of a check of a latent object, with the grade it had before.
-struct latent_change final {
-    std::chrono::system_clock::time_point at;
-    feed::latent_check check;
-    feed::latent_grade from{feed::latent_grade::green};
-};
-
-/// One latent object as the monitor holds it: its last sample, its checks and their changes.
+/// One latent object as the monitor holds it: its last sample and its checks.
 struct latent_reading final {
     /// The instant of the first sample the monitor holds of the object.
     std::chrono::system_clock::time_point since;
     feed::latent_sample sample;
     std::vector<feed::latent_check> checks;
-    std::vector<latent_change> changes;
 };
 
 /**
- * @brief The last sample of every latent object, with the checks of the last hour.
+ * @brief The last sample of every latent object, graded.
  *
  * The feeds state their samples here as they tick, and a read takes a copy. A
  * sample is taken at most once an interval for each object, so the cost of the
- * watch does not grow with the rate of the feeds. The checks are graded when a
- * sample arrives, and a change of a grade is kept for an hour. Nothing is
- * stored: a restart of the service starts the hour again.
+ * watch does not grow with the rate of the feeds. The watch holds only what
+ * grading needs: the last sample and the levels the motion is read over. What
+ * the gradings found is the record's, which the latent series writer keeps.
  *
  * An object that states no sample for an hour is forgotten, unless it still
  * runs. A feed that stopped is one, so the read answers it for an hour after
@@ -72,7 +64,7 @@ public:
 
     /**
      * @param interval The shortest time between two samples of one object.
-     * @param kept How long a change of a check, and a silent object, is kept.
+     * @param kept How long a silent object is kept.
      */
     explicit latent_monitor(std::chrono::seconds interval = std::chrono::seconds{10},
                             std::chrono::seconds kept = std::chrono::hours{1})
@@ -101,10 +93,8 @@ public:
                 held.levels.pop_front();
         }
         const std::vector<double> levels(held.levels.begin(), held.levels.end());
-        auto checks = feed::latent_checks_of(sample, levels, 0.0);
-        note_changes(held, checks, at);
+        held.checks = feed::latent_checks_of(sample, levels, 0.0);
         held.sample = std::move(sample);
-        held.checks = std::move(checks);
     }
 
     /**
@@ -112,8 +102,6 @@ public:
      *
      * The inputs of an object are graded again at the instant given, so an
      * object that stopped stating samples reads as stale and not as it was.
-     * That change is found by the read, so it carries the instant of the read
-     * and not the instant the object became stale.
      *
      * @param running The objects that still run. None of them is forgotten,
      *        so a feed that runs and states nothing stays in the answer.
@@ -134,15 +122,8 @@ public:
         for (auto& [name, held] : objects_) {
             const std::chrono::duration<double> age = now - held.sample.at;
             const std::vector<double> levels(held.levels.begin(), held.levels.end());
-            auto checks = feed::latent_checks_of(held.sample, levels, age.count());
-            note_changes(held, checks, now);
-            held.checks = std::move(checks);
-            while (!held.changes.empty() && now - held.changes.front().at > kept_)
-                held.changes.pop_front();
-            out.push_back({.since = held.since,
-                           .sample = held.sample,
-                           .checks = held.checks,
-                           .changes = {held.changes.begin(), held.changes.end()}});
+            held.checks = feed::latent_checks_of(held.sample, levels, age.count());
+            out.push_back({.since = held.since, .sample = held.sample, .checks = held.checks});
         }
         return out;
     }
@@ -156,23 +137,7 @@ private:
         feed::latent_sample sample;
         std::vector<feed::latent_check> checks;
         std::deque<double> levels;
-        std::deque<latent_change> changes;
     };
-
-    /// Keeps each check whose grade differs from the grade the object held for it. A check
-    /// the object did not hold yet counts as green before, so a first grade is a change only
-    /// when it is not green.
-    static void
-    note_changes(held_object& held, const std::vector<feed::latent_check>& checks, time_point at) {
-        for (const auto& check : checks) {
-            const auto before =
-                std::ranges::find(held.checks, check.code, &feed::latent_check::code);
-            const auto from =
-                before == held.checks.end() ? feed::latent_grade::green : before->grade;
-            if (from != check.grade)
-                held.changes.push_back({.at = at, .check = check, .from = from});
-        }
-    }
 
     std::chrono::seconds interval_;
     std::chrono::seconds kept_;

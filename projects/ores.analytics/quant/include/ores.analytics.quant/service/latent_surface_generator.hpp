@@ -37,11 +37,11 @@ namespace ores::analytics::quant::service {
 /**
  * @brief How the state of a latent volatility surface moves.
  *
- * The state is the forward variance of each segment between quoted expiries, each a
- * Cox-Ingersoll-Ross process, and two Ornstein-Uhlenbeck drivers: the skew is the hyperbolic
- * tangent of the first, the curvature a bounded logistic of the second. Every process reverts to
- * where the surface started. See the option vol surfaces section of the synthetic market data
- * generation approach.
+ * The state is the forward variance of each segment between quoted expiries, each a level
+ * times a square-root deviation that reverts to one, and two Ornstein-Uhlenbeck drivers: the skew
+ * is the hyperbolic tangent of the first, the curvature a bounded logistic of the second. The
+ * levels move with move_levels; the drivers revert to where the surface started. See the option vol
+ * surfaces section of the synthetic market data generation approach.
  */
 struct latent_surface_dynamics final {
     /// One for each segment, in expiry order: the reversion speed of its forward variance.

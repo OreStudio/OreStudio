@@ -34,7 +34,7 @@ loop each expiry the feed quotes
 end
 surface -> emitter : step(drivers, markets)
 emitter -> engine : step(underlying shock = 0, drivers)
-engine --> emitter : the SSVI surface after the step
+engine --> emitter : the eSSVI surface after the step
 emitter -> emitter : read the smile at the strike of each delta
 emitter --> surface : one observed point per contributor per point
 surface -> nats : a tick per point per contributor

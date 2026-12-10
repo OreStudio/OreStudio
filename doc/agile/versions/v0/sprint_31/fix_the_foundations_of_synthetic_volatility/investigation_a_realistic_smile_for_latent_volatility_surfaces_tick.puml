@@ -1,0 +1,42 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+' details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51
+' Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml the_components_of_the_market_data_generator_latent_surface
+@startuml investigation_a_realistic_smile_for_latent_volatility_surfaces_tick
+hide footbox
+participant "Underlying feed" as spot
+participant "Latent market" as latent
+database "Market board" as board
+participant "Surface feed" as feed
+participant "Smile law" as law
+participant "Latent surface\ngenerator" as gen
+participant "Contributors" as contributors
+
+spot -> latent : drivers for its step
+spot -> board : publish level and volatility state
+feed -> board : read forward inputs and volatility state
+feed -> law : state (now the levels each tick\nand the shape at the start only)
+law --> feed : ATM total variance, skew and\ncurvature per expiry
+feed -> gen : move_levels(ATM total variances)
+feed -> gen : «target» move the shape targets
+feed -> latent : drivers, correlated with the underlying
+feed -> gen : step(shocks)
+gen -> gen : hold eta and rho inside\nthe butterfly and calendar bounds
+gen --> feed : surface
+feed -> contributors : clean quotes at the class's points
+@enduml

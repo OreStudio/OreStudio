@@ -76,6 +76,11 @@ that synthetic contributors observe, each with its own noise, so a party meets a
 broker-like feed and the clean contributor stays the truth the tests compare
 against.
 
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]]
+follows, because a contributor observes a shape the surface must first have: it
+sets out the approaches the literature offers for a realistic skew and curvature,
+and what each needs of the law of the underlying a surface is struck against.
+
 ** Fixings, and the level of a feed
 
 [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]]

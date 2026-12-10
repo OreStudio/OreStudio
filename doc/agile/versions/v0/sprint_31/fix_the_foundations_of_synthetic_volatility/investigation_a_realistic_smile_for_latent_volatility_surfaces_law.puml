@@ -1,0 +1,45 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+' details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51
+' Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml the_components_of_the_market_data_generator_latent_surface
+@startuml investigation_a_realistic_smile_for_latent_volatility_surfaces_law
+skinparam componentStyle rectangle
+skinparam defaultTextAlignment center
+
+component "Underlying process\n(spot, short rate)" as process
+database "Market board" as board {
+  component "volatility state\nnow: variance level, reversion,\nday's skewness and kurtosis\n«target»: variance factors,\nvol of variance, correlation\nwith the underlying, backbone,\nshape of the jumps" as state
+}
+component "Smile law" as law {
+  component "now: Gram-Charlier\nof a day's moments,\naveraged over expiries" as gc
+  component "«target»: Bergomi-Guyon\nfrom the factors, plus\nGram-Charlier of the jumps" as bg
+}
+component "Change of measure\n(factor drifts only)" as measure
+component "Slice parameterisation\nnow: SSVI, one rho and eta\n«target»: eSSVI, rho and\npsi per expiry" as slices
+component "Latent surface generator\nlevels times deviations,\nshape drivers around\ntheir targets" as generator
+component "Class quoting\n(FX deltas, normal\nvolatility for rates)" as quoting
+component "Contributors" as contributors
+
+process --> state : publishes each tick
+state --> law : reads
+law --> measure : ATM, skew and\ncurvature per expiry
+measure --> slices : targets
+slices --> generator : start and\nlevels to follow
+generator --> quoting : surface
+quoting --> contributors : clean quotes
+@enduml

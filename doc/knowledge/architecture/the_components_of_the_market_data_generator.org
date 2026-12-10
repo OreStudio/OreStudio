@@ -186,10 +186,11 @@ driver span, never a zero, so a feed cannot mistake "not driven" for "drawn zero
   ([[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]).
 - *Volatility surfaces.* Every surface follows the
   [[#latent-surface-pattern][latent volatility surface pattern]] below. The FX surface is an
-  SSVI surface whose state is a Cox-Ingersoll-Ross forward variance per expiry segment, a
-  hyperbolic tangent of an Ornstein-Uhlenbeck skew and a logistic of a second OU for
-  curvature, each process held inside the bounds that keep every emitted surface free of
-  static arbitrage ([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]).
+  eSSVI surface whose state is a forward variance per expiry segment, the level its spot's
+  state forecasts times a square-root deviation of the surface's own, and a skew and a
+  curvature per expiry, each the target its spot's law gives moved by one Ornstein-Uhlenbeck
+  driver shared by every expiry. Each process is held inside the bounds that keep every
+  emitted surface free of static arbitrage ([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]).
 
 The measures are deliberately split, as the approach note sets out: the states are
 real-world, the surfaces are a risk-neutral parameterisation, and the guarantee is
@@ -208,22 +209,32 @@ The board holds what a vendor would not publish: its own curves and spots, which
 feeds must agree on. A curve member is a spot date at one and a discount factor per
 pillar date, so a reader interpolates from a spot date outwards; a spot member is one
 number. A volatility state member is the physical volatility state of an underlying,
-published under the feed's source name by a process that has one. It holds three annual
-numbers, the variance now, the variance it reverts to and the speed it reverts at, so a
-reader forecasts the variance to any horizon from the member alone. The variance is of a
-log return for a price and of an absolute change for a rate.
+published under the feed's source name by a process that has one. It states the
+underlying's variance as one or more factors and, beside them, what the factors do not
+carry. For each factor it states four annual numbers and a correlation: the variance the
+factor contributes now, the variance it reverts to, the speed it reverts at, its volatility of
+variance, and the correlation of the underlying's shock with the factor's. Beside the factors
+it states the backbone, the power of the underlying's level its volatility scales with; the
+skewness and excess kurtosis of the part of a day's return that is independent from day to
+day; and the speed the underlying's own level reverts at, which a short rate has and a spot
+does not. A reader forecasts the variance to any horizon from the factors alone, and reads the
+smile from the whole member, as the latent surface pattern below sets out. The variance is of
+a log return for a price and of an absolute change for a rate.
 
-| Process | Variance now | Long-run variance | Reversion |
-|---------+--------------+-------------------+-----------|
-| GJR-GARCH spot | the day's variance times 252 | $\omega/(1-\phi)$ times 252 | $-252\ln\phi$, for persistence $\phi$ |
-| Hull-White, Vasicek | $\sigma^2$ | $\sigma^2$ | none |
-| Two-factor Gaussian | $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | the same | none |
-| Cox-Ingersoll-Ross | $\sigma^2 r$, $r$ shifted | $\sigma^2\theta$, $\theta$ shifted | $\kappa$ |
-| Black-Karasinski | $\sigma^2 r^2$ | $\sigma^2 e^{2\theta}$, at the median long-run rate | $\kappa$, first order in $\sigma$ |
+| Process | Variance factors | Volatility of variance, and correlation with the underlying | Backbone | Independent part | Level reversion |
+|---------+------------------+--------------------------------------------------------------+----------+------------------+-----------------|
+| Two-component GJR-GARCH spot | a short-run and a long-run component, each reverting at $-252\ln\phi$ for its persistence $\phi$ | from each component's diffusion limit: its reaction and asymmetry, and the mixture's moments | one | the mixture's skewness and excess kurtosis | none |
+| Hull-White, Vasicek | one, constant at $\sigma^2$ | none | zero | normal | $a$ |
+| Two-factor Gaussian | one, constant at $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | none | zero | normal | each factor's, weighted by its variance |
+| Cox-Ingersoll-Ross | one, $\sigma^2 r$ with $r$ shifted, reverting at $\kappa$ to $\sigma^2\theta$ | $\sigma/\sqrt{r}$, and one: the variance moves with the rate | one half | normal | $\kappa$ |
+| Black-Karasinski | one, $\sigma^2 r^2$, reverting at $\kappa$ to $\sigma^2 e^{2\theta}$, first order in $\sigma$ | $2\sigma$, and one | one | normal | $\kappa$, on the log of the rate |
 
 A GJR-GARCH variance forecast reverts geometrically at the persistence per day
 (Bollerslev 1986; Glosten, Jagannathan and Runkle 1993; [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH volatility models]]), which is the continuous reversion in
-the table. A Cox-Ingersoll-Ross variance is linear in the rate and so reverts with it
+the table, and a component model holds a short-run and a long-run forecast of that kind
+(Engle and Lee 1999). Its diffusion limit is a stochastic volatility law (Nelson 1990), which
+is where each component's volatility of variance and its correlation with the spot come from.
+A Cox-Ingersoll-Ross variance is linear in the rate and so reverts with it, and moves with it
 (Cox, Ingersoll and Ross 1985). A process that states no volatility publishes no member, and a
 reader finds the name unpublished. It is what a surface reads to follow its underlying.
 The board holds no prices, no history and no lineage, and it holds nothing that is fixed
@@ -289,15 +300,15 @@ own, and a class that needs what the pattern lacks extends the pattern for every
 | Part | What it is | FX option | Swaption | Cap and floor |
 |------+------------+-----------+----------+---------------|
 | Underlying | what the surface is struck against, read from the board | the pair's spot and its two curves | the currency's curve | the currency's curve |
-| Physical law | the underlying's distribution over each expiry, and the state it is forecast from | the spot's mixture and its GJR-GARCH variance | the curve's short-rate process | the curve's short-rate process |
-| State processes | bounded mean-reverting processes on the surface's parameters | a forward variance per segment, the skew and the curvature | an ATM normal volatility per pillar, and the smile | an ATM normal volatility per expiry, and the smile |
-| Smile parameterisation | the shape the states describe, held inside its no-arbitrage bounds | SSVI | the normal skew smile, SABR later | the normal skew smile, SABR later |
-| Correlation | the shocks the surface shares with its underlying, through the latent market | spot with the level and with the skew | the curve with the level | the curve with the level |
+| Physical law | the underlying's dynamics, and the state they are forecast from | the spot's mixture and its two-component GJR-GARCH variance | the curve's short-rate process | the curve's short-rate process |
+| State processes | bounded mean-reverting processes on the surface's parameters, around the law's targets | a forward variance per segment, a skew and a curvature per expiry | an ATM normal volatility per pillar, and the smile | an ATM normal volatility per expiry, and the smile |
+| Smile parameterisation | the shape the states describe, held inside its no-arbitrage bounds | eSSVI | normal SABR per pillar | normal SABR per expiry |
+| Correlation | the shocks the surface shares with its underlying, through the latent market | the law's correlation of spot with its variance, and the surface's own of spot with the skew | the curve with the level, by the law | the curve with the level, by the law | the curve with the level |
 | Contributors | the vendors that observe the surface, each with noise of its own | one view per vendor | one view per vendor | one view per vendor |
 
 The six parts are one type in the code, =latent_surface_spec= in =ores.synthetic.api=, and
 nothing in it names an asset class. The underlying is a list of feeds by source name, the
-first of which anchors the shocks. The law is an SSVI surface, so it states the smile
+first of which anchors the shocks. The law is an eSSVI surface, so it states the smile
 parameterisation too. The state processes are =latent_surface_dynamics=, which
 =latent_surface_generator= in =ores.analytics.quant= steps. The correlation is the
 surface's loadings on its anchor, which the run turns into a block of the latent market
@@ -319,32 +330,29 @@ Three rules hold for every class.
   underlying's volatility forecast to that expiry, so the start has the term structure the
   underlying's state implies, and the shape is read from the law. The surface is struck
   against the generated underlying, so it must price the volatility that underlying has.
-- *A surface follows its underlying.* Its levels are the volatility the underlying's
-  current state forecasts, read from the board, and its own noise moves around them. A
-  surface that only shared its underlying's shocks could quote a stressed volatility over a
-  calm underlying. An underlying whose process holds no volatility state publishes none, and
-  its surface stays at the levels it started from.
+- *A surface follows its underlying.* Its levels and its shape are what the underlying's
+  current state gives, read from the board on every tick, and its own noise moves around
+  them. A surface that only shared its underlying's shocks could quote a stressed volatility
+  over a calm underlying. An underlying whose process holds no volatility state publishes
+  none, and its surface stays at the levels and the shape it started from.
 - *The measure is crossed once, where the surface reads the law.* The physical law is
-  carried to the risk-neutral measure by the volatility risk premium λ of
-  [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]], at the start and in the reversion
-  level. The state processes read no distribution, so they cross nothing again.
+  to be carried to the risk-neutral measure by the volatility risk premium λ of
+  [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]], at the start and in the levels
+  the surface follows. The state processes read no distribution, so they cross nothing
+  again. No premium is applied yet, as the status below states.
 
-The start is =start_from_law= in =ores.analytics.quant=, and it reads only the
-underlying's volatility state. A state reverting at speed $k$ from $v_0$ to $L$ forecasts the
-mean variance $L + (v_0 - L)(1 - e^{-kT})/(kT)$ to an expiry $T$, the GARCH(1,1) term
-structure of Hull (/Options, Futures, and Other Derivatives/, the chapter on volatility), so
-each expiry's ATM total variance is that times $T$. The state also carries the skewness $s$
-and the excess kurtosis $\kappa$ of a day's return. A GJR-GARCH spot states the skewness of
-its mixture over a day's ticks, and the kurtosis of a day over all days, which its moving
-variance raises above the mixture's (He and Teräsvirta 1999; Ling and McAleer 2002), held at
-the four a Gram-Charlier smile takes. =over_days= carries them to each expiry
-with the clustering decay the derived quotes use, and the Gram-Charlier smile of Backus,
-Foresi, Li and Wu (1997) turns them into an ATM slope $s/(6\sqrt{T})$ and curvature
-$\kappa/(12\sigma T)$ in log-moneyness. An SSVI slice with $\gamma = 1/2$ has the slope
-$\rho\eta/(2\sqrt{T})$ and the curvature $\eta^2(1-2\rho^2)/(4\sigma T)$, by differentiating the slice twice at the money
-(the surface of Gatheral and Jacquier 2014), so $\rho\eta = s/3$ and $\eta^2 = \kappa/3 + 2(s/3)^2$ match the
-two. SSVI holds one $\rho$ and one $\eta$ while the shape fades with the expiry, so the start
-takes the mean over the expiries, and the short expiries' smiles are flatter than the law's.
+The smile law reads only the underlying's volatility state, and gives three numbers per
+expiry. The ATM variance is the factors' forecast: a factor reverting at speed $k$ from $v_0$ to
+$L$ forecasts the mean variance $L + (v_0 - L)(1 - e^{-kT})/(kT)$ to an expiry $T$, the GARCH
+term structure of Hull (/Options, Futures, and Other Derivatives/, the chapter on volatility),
+and the factors' forecasts add. The skew and the curvature are the forward variance expansion
+of Bergomi and Guyon (2012) over the factors, read from their volatilities of variance and
+their correlations with the underlying, to which the independent part adds its Gram-Charlier
+smile (Backus, Foresi, Li and Wu 1997), its moments scaled as independent days. Each expiry's
+eSSVI slice is matched to the three at the money, as
+[[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] derives, and held inside
+its butterfly bounds. The approaches to the smile this law is chosen from are reviewed in
+[[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]].
 
 A surface waits for its start. The spot publishes its state on the board with its level, so
 the surface's first tick that reads the spot also reads the state, and the surface restarts
@@ -361,8 +369,9 @@ while a GJR-GARCH persistence of 0.95 a day decays at about thirteen a year
 ($-252 \ln 0.95$), and a level reverting at $a$ toward a target decaying at $b$ covers at
 most $(a/b)^{b/(b-a)}$ of the gap, about a tenth here, so a stress would be gone before the
 surface had quoted it. Moving the level instead moves the surface with its spot on the same tick and leaves the
-surface's own noise around it. The skew and the curvature keep the levels of the start, since
-the state carries the shape of the law and the law does not move.
+surface's own noise around it. The shape is followed the same way: each expiry's skew and
+curvature targets are what the law gives for the state now, and one skew driver and one
+curvature driver of the surface's own move every expiry around its targets.
 
 On a simulated run of a GJR-GARCH spot started at four times its long-run variance, under a
 surface started at the calm law, the one-month ATM volatility averaged 7.2% over the first
@@ -376,12 +385,11 @@ surface quoted 8.6% at the start and 7.9% three ticks later as the spot's foreca
 evidence is =surface_follow.py= beside the task that measured it.
 
 Every tick stays free of static arbitrage. The forward variances stay positive, so the ATM
-total variance rises with the expiry and the slices do not cross. Gatheral and Jacquier
-(2014) give two butterfly conditions for SSVI: with $\gamma = 1/2$, $\eta^2 (1 + |\rho|) \le
-4$, which an $\eta$ held below $\sqrt{2}$ keeps, and $\eta \sqrt{\theta} (1 + |\rho|) < 4$,
-which binds at the longest expiry once its variance rises. The generator holds $\eta$ below
-that second bound on every step, so a stressed surface gives up curvature rather than admit
-arbitrage.
+total variance rises with the expiry. Each eSSVI slice is held inside the butterfly conditions
+of Gatheral and Jacquier (2014) written in its own curvature, $\psi_T (1 + |\rho_T|) < 4$ and
+$\psi_T^2 (1 + |\rho_T|) \le 4\theta_T$, and neighbouring slices inside the calendar conditions
+of Hendriks and Martini (2019). The generator holds each $\psi_T$ below its bounds on every
+step, so a stressed surface gives up curvature rather than admit arbitrage.
 
 The start sits below the derived quotes of the same pairs. Over the first fourteen surfaces of
 a run, 182 expiries, the start's ATM volatility was 1.5 points below the derived ATM on
@@ -389,10 +397,7 @@ average and 1.8 points from it in absolute terms, widening with the expiry to 5.
 USDJPY five years; the evidence is =surface_start_gap.py= beside the task that measured it.
 The derived quotes read windows of fixings as long as each expiry, while a spot's long-run
 variance is its mixture's, which would explain a gap that grows with the expiry; that reading
-is inferred and not measured. Every start had $\rho = 0$ and $\eta \approx 0.044$: the
-generated spots' mixtures carry no skew and one GARCH shape, so their law is close to normal
-over an expiry and the start's smile is nearly flat. Both are findings about the spots' law,
-not about the surface, which starts where that law puts it.
+is inferred and not measured.
 
 A swaption surface starts from its curve's law by the same rule. Its underlying is a
 currency's generated curve, whose short-rate process states its variance, the reversion of
@@ -410,6 +415,12 @@ at a long tenor with little reversion; a lognormal rate's reversion acts on the 
 not the rate. Two Gaussian factors state one reversion, each factor's weighted by the variance it
 contributes, so a curve whose factors revert at very different speeds is projected as if it had
 one.
+
+A swaption pillar's smile is normal SABR (Hagan, Kumar, Lesniewski and Woodward 2002), read
+from the same state: its backbone is the curve's, its correlation and its volatility of
+volatility are the curve's variance factor's, and its level is the ATM above. A short-rate
+process whose variance has no volatility of its own, a Gaussian one, gives the backbone's smile
+alone, which is flat; a square-root or lognormal rate gives the skew its backbone implies.
 
 The derived sources are not a part of the pattern. They describe the same underlyings from
 their fixing histories ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]), so each is a provider of
@@ -549,14 +560,19 @@ A surface resolves its markets from the board on every tick, so a curve's move r
 its strikes without a restart.
 
 The latent surface pattern is implemented for FX alone, and in part. An FX surface over a
-GJR-GARCH spot starts where the spot's law puts it: its term structure from the spot's
-variance forecast, and its skew and curvature from the spot's mixture. Its levels then move
-on every tick to what the spot's state forecasts. A surface over a
-constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to the
-risk-neutral measure with a stated premium, so every derived quote and every surface
-calibrated from them states the physical measure. The law a swaption surface starts from is
-implemented; no feed generates the surface yet, so swaption and cap and floor quotes come from
-the derived source alone.
+GJR-GARCH spot starts with its term structure from the spot's variance forecast, and its levels
+move on every tick to what the spot's state forecasts. The rest of the pattern above is the
+target, not yet built: the spot's variance is one GJR-GARCH component and the system's
+calibrations hold its asymmetry at zero; the board states a day's skewness and excess kurtosis
+in place of the factors' volatility of variance and correlation; the start reads its skew and
+curvature from those two moments by a Gram-Charlier smile and holds them as one SSVI $\rho$ and
+$\eta$ for every expiry, which revert to the start's values rather than follow the state; and
+the feed states the correlation of spot with the forward variances. A surface over a
+constant-variance spot starts at its row's one volatility for every expiry. Nothing crosses to
+the risk-neutral measure with a stated premium, so every derived quote and every surface
+calibrated from them states the physical measure. The law a swaption surface's ATM level starts
+from is implemented; no feed generates the surface yet, so swaption and cap and floor quotes
+come from the derived source alone.
 
 * See also
 
@@ -570,6 +586,8 @@ the derived source alone.
   noise, and the correlation it buys.
 - [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] -- the
   vendor and contributor split on top of this shape.
+- [[id:C3016805-3916-47D1-B9AB-1FD32CEE900C][Generated volatility smiles: a review of the literature]] -- the
+  approaches to a realistic skew and curvature, and what each needs of the underlying's law.
 - [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][One scheduler draws every feed's gaps]] -- the arrivals this loop implements.
 - [[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]] and
   [[id:9D778F72-8FF6-4F01-AF4B-696DC7BA855A][The market's volatility channel]] -- the regime and its reach into prices.

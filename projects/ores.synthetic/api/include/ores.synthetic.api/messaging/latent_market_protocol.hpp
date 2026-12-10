@@ -31,6 +31,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -178,6 +179,90 @@ struct get_latent_market_response {
 };
 
 /**
+ * @brief One value of a point of a latent object, at the instant of its sample.
+ */
+struct latent_point_at {
+    /** @brief The instant of the sample. */
+    std::chrono::system_clock::time_point at;
+    /** @brief The value. */
+    double value = 0.0;
+
+    friend bool operator==(const latent_point_at&, const latent_point_at&) = default;
+};
+
+/**
+ * @brief How one point of a latent object moved over the last hour.
+ */
+struct latent_point_path {
+    /** @brief What the point is of, such as the tenor of a pillar. */
+    std::string label;
+    /** @brief Its values over the hour, the oldest first. */
+    std::vector<latent_point_at> points;
+
+    friend bool operator==(const latent_point_path&, const latent_point_path&) = default;
+};
+
+/**
+ * @brief The last grading of a latent object where every check was green, against the first
+ * after it where one was not.
+ */
+struct latent_turn {
+    /** @brief The instant of the last grading where every check was green. */
+    std::chrono::system_clock::time_point last_good_at;
+    /** @brief The instant of the first grading after it where a check was not green. */
+    std::chrono::system_clock::time_point first_bad_at;
+    /** @brief The values of the sample graded at the last good instant. */
+    std::vector<latent_value_point> last_good;
+    /** @brief The values of the sample graded at the first bad instant. */
+    std::vector<latent_value_point> first_bad;
+    /** @brief The checks that were not green at the first bad instant, with where each failed. */
+    std::vector<latent_check_state> failed;
+
+    friend bool operator==(const latent_turn&, const latent_turn&) = default;
+};
+
+/**
+ * @brief Request the trace of one latent object over its last hour.
+ */
+struct get_latent_trace_request {
+    using response_type = struct get_latent_trace_response;
+    static constexpr std::string_view nats_subject = "synthetic.v1.ops.get_latent_trace";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /** @brief The source name of the object. */
+    std::string name;
+
+    friend bool operator==(const get_latent_trace_request&,
+                           const get_latent_trace_request&) = default;
+};
+
+/**
+ * @brief The trace of one latent object, and why there is none when the read was refused.
+ */
+struct get_latent_trace_response {
+    /** @brief Whether the read was answered. */
+    bool success = false;
+    /** @brief Why the read was refused; empty otherwise. */
+    std::string message;
+    /** @brief The instant the hour ends at. */
+    std::chrono::system_clock::time_point as_of;
+    /** @brief How each point of the object moved over the hour, in the order of its points; none
+     * when the record holds no value of the hour. */
+    std::vector<latent_point_path> paths;
+    /** @brief The last good grading against the first bad one, within the record's day; absent when
+     * no grading turned from green. */
+    std::optional<latent_turn> turn;
+
+    friend bool operator==(const get_latent_trace_response&,
+                           const get_latent_trace_response&) = default;
+};
+
+/**
  * @brief The members of latent_check_state, named as the wire names them and in the order
  * the type declares them.
  *
@@ -301,6 +386,86 @@ struct get_latent_market_response {
     };
 }
 
+/**
+ * @brief The members of latent_point_at, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_point_at>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"at", &latent_point_at::at},
+        ::ores::utility::codec::field{"value", &latent_point_at::value},
+    };
+}
+
+/**
+ * @brief The members of latent_point_path, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_point_path>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"label", &latent_point_path::label},
+        ::ores::utility::codec::field{"points", &latent_point_path::points},
+    };
+}
+
+/**
+ * @brief The members of latent_turn, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_turn>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"last_good_at", &latent_turn::last_good_at},
+        ::ores::utility::codec::field{"first_bad_at", &latent_turn::first_bad_at},
+        ::ores::utility::codec::field{"last_good", &latent_turn::last_good},
+        ::ores::utility::codec::field{"first_bad", &latent_turn::first_bad},
+        ::ores::utility::codec::field{"failed", &latent_turn::failed},
+    };
+}
+
+/**
+ * @brief The members of get_latent_trace_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_latent_trace_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"name", &get_latent_trace_request::name},
+    };
+}
+
+/**
+ * @brief The members of get_latent_trace_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_latent_trace_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_latent_trace_response::success},
+        ::ores::utility::codec::field{"message", &get_latent_trace_response::message},
+        ::ores::utility::codec::field{"as_of", &get_latent_trace_response::as_of},
+        ::ores::utility::codec::field{"paths", &get_latent_trace_response::paths},
+        ::ores::utility::codec::field{"turn", &get_latent_trace_response::turn},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -375,6 +540,57 @@ struct ORES_SYNTHETIC_API_EXPORT
     static std::string
     write_msgpack(const ores::synthetic::messaging::get_latent_market_response& v);
     static ores::synthetic::messaging::get_latent_market_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_point_at> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_point_at& v);
+    static ores::synthetic::messaging::latent_point_at read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_point_at& v);
+    static ores::synthetic::messaging::latent_point_at
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_point_path> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_point_path& v);
+    static ores::synthetic::messaging::latent_point_path read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_point_path& v);
+    static ores::synthetic::messaging::latent_point_path
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_turn> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_turn& v);
+    static ores::synthetic::messaging::latent_turn read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_turn& v);
+    static ores::synthetic::messaging::latent_turn read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::get_latent_trace_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::get_latent_trace_request& v);
+    static ores::synthetic::messaging::get_latent_trace_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::get_latent_trace_request& v);
+    static ores::synthetic::messaging::get_latent_trace_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT
+    wire_traits<ores::synthetic::messaging::get_latent_trace_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::get_latent_trace_response& v);
+    static ores::synthetic::messaging::get_latent_trace_response read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::synthetic::messaging::get_latent_trace_response& v);
+    static ores::synthetic::messaging::get_latent_trace_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

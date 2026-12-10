@@ -177,4 +177,111 @@ wire_traits<ores::synthetic::messaging::get_latent_market_response>::read_msgpac
     return object::read_msgpack<ores::synthetic::messaging::get_latent_market_response>(data);
 }
 
+std::string wire_traits<ores::synthetic::messaging::latent_point_at>::write_json(
+    const ores::synthetic::messaging::latent_point_at& v) {
+    return object::write_json(v);
+}
+
+ores::synthetic::messaging::latent_point_at
+wire_traits<ores::synthetic::messaging::latent_point_at>::read_json(std::string_view text) {
+    return object::read_json<ores::synthetic::messaging::latent_point_at>(text);
+}
+
+std::string wire_traits<ores::synthetic::messaging::latent_point_at>::write_msgpack(
+    const ores::synthetic::messaging::latent_point_at& v) {
+    return object::write_msgpack(v);
+}
+
+ores::synthetic::messaging::latent_point_at
+wire_traits<ores::synthetic::messaging::latent_point_at>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::synthetic::messaging::latent_point_at>(data);
+}
+
+std::string wire_traits<ores::synthetic::messaging::latent_point_path>::write_json(
+    const ores::synthetic::messaging::latent_point_path& v) {
+    return object::write_json(v);
+}
+
+ores::synthetic::messaging::latent_point_path
+wire_traits<ores::synthetic::messaging::latent_point_path>::read_json(std::string_view text) {
+    return object::read_json<ores::synthetic::messaging::latent_point_path>(text);
+}
+
+std::string wire_traits<ores::synthetic::messaging::latent_point_path>::write_msgpack(
+    const ores::synthetic::messaging::latent_point_path& v) {
+    return object::write_msgpack(v);
+}
+
+ores::synthetic::messaging::latent_point_path
+wire_traits<ores::synthetic::messaging::latent_point_path>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::synthetic::messaging::latent_point_path>(data);
+}
+
+std::string wire_traits<ores::synthetic::messaging::latent_turn>::write_json(
+    const ores::synthetic::messaging::latent_turn& v) {
+    return object::write_json(v);
+}
+
+ores::synthetic::messaging::latent_turn
+wire_traits<ores::synthetic::messaging::latent_turn>::read_json(std::string_view text) {
+    return object::read_json<ores::synthetic::messaging::latent_turn>(text);
+}
+
+std::string wire_traits<ores::synthetic::messaging::latent_turn>::write_msgpack(
+    const ores::synthetic::messaging::latent_turn& v) {
+    return object::write_msgpack(v);
+}
+
+ores::synthetic::messaging::latent_turn
+wire_traits<ores::synthetic::messaging::latent_turn>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::synthetic::messaging::latent_turn>(data);
+}
+
+std::string wire_traits<ores::synthetic::messaging::get_latent_trace_request>::write_json(
+    const ores::synthetic::messaging::get_latent_trace_request& v) {
+    return object::write_json(v);
+}
+
+ores::synthetic::messaging::get_latent_trace_request
+wire_traits<ores::synthetic::messaging::get_latent_trace_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::synthetic::messaging::get_latent_trace_request>(text);
+}
+
+std::string wire_traits<ores::synthetic::messaging::get_latent_trace_request>::write_msgpack(
+    const ores::synthetic::messaging::get_latent_trace_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::synthetic::messaging::get_latent_trace_request
+wire_traits<ores::synthetic::messaging::get_latent_trace_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::synthetic::messaging::get_latent_trace_request>(data);
+}
+
+std::string wire_traits<ores::synthetic::messaging::get_latent_trace_response>::write_json(
+    const ores::synthetic::messaging::get_latent_trace_response& v) {
+    return object::write_json(v);
+}
+
+ores::synthetic::messaging::get_latent_trace_response
+wire_traits<ores::synthetic::messaging::get_latent_trace_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::synthetic::messaging::get_latent_trace_response>(text);
+}
+
+std::string wire_traits<ores::synthetic::messaging::get_latent_trace_response>::write_msgpack(
+    const ores::synthetic::messaging::get_latent_trace_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::synthetic::messaging::get_latent_trace_response
+wire_traits<ores::synthetic::messaging::get_latent_trace_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::synthetic::messaging::get_latent_trace_response>(data);
+}
+
 }

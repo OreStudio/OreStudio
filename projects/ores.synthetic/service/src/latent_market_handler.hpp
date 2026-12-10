@@ -184,6 +184,38 @@ latent_objects_of(std::span<const latent_record> records,
     return objects;
 }
 
+/// The trace of one latent object as the wire states it.
+[[nodiscard]] inline ores::synthetic::messaging::get_latent_trace_response
+latent_trace_response_of(const latent_trace& trace) {
+    namespace wire = ores::synthetic::messaging;
+    const auto values_of = [](const std::vector<feed::latent_value>& values) {
+        std::vector<wire::latent_value_point> out;
+        for (const auto& value : values)
+            out.push_back({.label = value.label, .value = value.value});
+        return out;
+    };
+    wire::get_latent_trace_response resp;
+    for (const auto& path : trace.paths) {
+        wire::latent_point_path out{.label = path.label};
+        for (const auto& point : path.points)
+            out.points.push_back({.at = point.at, .value = point.value});
+        resp.paths.push_back(std::move(out));
+    }
+    if (trace.turn) {
+        wire::latent_turn turn{.last_good_at = trace.turn->last_good_at,
+                               .first_bad_at = trace.turn->first_bad_at,
+                               .last_good = values_of(trace.turn->last_good),
+                               .first_bad = values_of(trace.turn->first_bad)};
+        for (const auto& check : trace.turn->failed)
+            turn.failed.push_back({.code = check.code,
+                                   .grade = std::string(feed::to_string(check.grade)),
+                                   .reason = check.reason,
+                                   .where = check.where});
+        resp.turn = std::move(turn);
+    }
+    return resp;
+}
+
 /**
  * @brief Answers how every latent object of the generator is doing.
  *
@@ -211,21 +243,10 @@ public:
         using namespace ores::synthetic::messaging;
         using ores::service::messaging::decode;
         using ores::service::messaging::error_reply;
-        using ores::service::messaging::has_permission;
         using ores::service::messaging::reply;
 
-        auto ctx = ores::service::service::make_request_context(ctx_, msg, verifier_);
-        if (!ctx) {
-            error_reply(nats_, msg, ctx.error());
+        if (!admitted(msg))
             return;
-        }
-        const auto& kinds = registry_.all();
-        const bool may = std::ranges::any_of(
-            kinds, [&](const auto* k) { return has_permission(*ctx, k->config_permission); });
-        if (!may || !feed_kind_registry::is_system_caller(*ctx)) {
-            error_reply(nats_, msg, ores::service::error_code::forbidden);
-            return;
-        }
         const auto req = decode<get_latent_market_request>(msg);
         if (!req) {
             error_reply(nats_, msg, ores::service::error_code::bad_request);
@@ -256,7 +277,54 @@ public:
         reply(nats_, msg, resp);
     }
 
+    void trace(ores::nats::message msg) {
+        using namespace ores::synthetic::messaging;
+        using ores::service::messaging::decode;
+        using ores::service::messaging::error_reply;
+        using ores::service::messaging::reply;
+
+        if (!admitted(msg))
+            return;
+        const auto req = decode<get_latent_trace_request>(msg);
+        if (!req || req->name.empty()) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        const auto now = std::chrono::system_clock::now();
+        get_latent_trace_response resp;
+        try {
+            resp = latent_trace_response_of(latent_record_reader(ctx_).trace(req->name, now));
+            resp.success = true;
+        } catch (const std::exception& e) {
+            resp.message = "The request failed. The service log says why.";
+            using namespace ores::logging;
+            ORES_LOG_SEV(latent_market_handler_lg(), error)
+                << "get_latent_trace failed: " << e.what();
+        }
+        resp.as_of = now;
+        reply(nats_, msg, resp);
+    }
+
 private:
+    /// Whether the caller may read the latent market; a refusal is answered here.
+    [[nodiscard]] bool admitted(const ores::nats::message& msg) {
+        using ores::service::messaging::error_reply;
+        using ores::service::messaging::has_permission;
+        auto ctx = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!ctx) {
+            error_reply(nats_, msg, ctx.error());
+            return false;
+        }
+        const bool may = std::ranges::any_of(registry_.all(), [&](const auto* k) {
+            return has_permission(*ctx, k->config_permission);
+        });
+        if (!may || !feed_kind_registry::is_system_caller(*ctx)) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return false;
+        }
+        return true;
+    }
+
     ores::nats::service::client& nats_;
     generator_fleet& generators_;
     ores::database::context ctx_;

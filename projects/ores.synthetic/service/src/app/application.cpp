@@ -1267,6 +1267,14 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                     h.get(std::move(msg));
                 }));
             subs.push_back(n.queue_subscribe(
+                std::string(msgs::get_latent_trace_request::nats_subject),
+                queue,
+                [&n, &generators, c, v, &registry, &fleet](ores::nats::message msg) {
+                    ores::synthetic::service::latent_market_handler h(
+                        n, generators, c, v, registry, fleet);
+                    h.trace(std::move(msg));
+                }));
+            subs.push_back(n.queue_subscribe(
                 std::string(msgs::get_feed_graph_request::nats_subject),
                 queue,
                 [&n, c, v, &fleet](ores::nats::message msg) {

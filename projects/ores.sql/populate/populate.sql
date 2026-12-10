@@ -343,6 +343,7 @@ select ores_utility_allow_version_replace_fn();
 \echo '--- Synthetic Feeds: Latent Volatility Surfaces (read from the refdata blueprints) ---'
 \ir synthetic/synthetic_feeds_latent_populate.sql
 \ir marketdata/marketdata_vendor_volatility_instruments_populate.sql
+\ir marketdata/marketdata_vendor_swaption_instruments_populate.sql
 
 \echo ''
 \echo '--- Market Data: Fixing Publishers (read from the staged configs and currency pairs) ---'

@@ -108,11 +108,24 @@
  *        and e.currency_code = c.currency_code
  *        and e.index_family = c.index_family
  *        and e.tenor = c.tenor
- *       where c.provider_code is not null and c.tenor = '' and e.instrument_code = 'IRS'"
+ *       where c.provider_code is not null and c.tenor = '' and e.instrument_code = 'IRS'
+ *       union all
+ *       select distinct 'swpt', c.provider_code, f.currency_code, trim(x.expiry),
+ *              trim(y.term), '', '', ''
+ *       from ores_dq_swaption_vol_surface_feeds_artefact_tbl f
+ *       cross join lateral regexp_split_to_table(f.expiries, ',') as x (expiry)
+ *       cross join lateral regexp_split_to_table(f.terms, ',') as y (term)
+ *       join ores_dq_swaption_vol_views_artefact_tbl l
+ *         on l.dataset_id = f.dataset_id and l.feed_id = f.id
+ *       join ores_dq_fx_vol_contributors_artefact_tbl c
+ *         on c.dataset_id = l.dataset_id and c.id = l.contributor_id"
  *   build/publish/bin/ores.marketdata.vendor-catalogue --write tmp/vendor-catalogue.tsv
  *
  * The volatility points go to marketdata_vendor_volatility_instruments_populate.sql, which runs
  * after the surfaces are staged.
+ *
+ * The swaption points go to marketdata_vendor_swaption_instruments_populate.sql, which runs after
+ * the swaption surfaces are staged.
  *
  * The fixings go to marketdata_fixing_publishers_instruments_populate.sql, each under the
  * administrator that publishes it, which runs after the currency pairs are staged.

@@ -51,6 +51,10 @@
 \ir ./synthetic_fx_vol_surface_feed_expiries_notify_trigger_create.sql
 \ir ./synthetic_fx_vol_views_create.sql
 \ir ./synthetic_fx_vol_views_notify_trigger_create.sql
+\ir ./synthetic_swaption_vol_surface_feeds_create.sql
+\ir ./synthetic_swaption_vol_surface_feeds_notify_trigger_create.sql
+\ir ./synthetic_swaption_vol_views_create.sql
+\ir ./synthetic_swaption_vol_views_notify_trigger_create.sql
 \ir ./synthetic_stopped_feed_nodes_create.sql
 \ir ./synthetic_stopped_feed_nodes_notify_trigger_create.sql
 

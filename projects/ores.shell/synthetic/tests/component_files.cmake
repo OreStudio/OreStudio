@@ -37,6 +37,8 @@ set(files
     "market_data_generation_config_commands_tests.cpp"
     "market_data_provider_commands_tests.cpp"
     "stopped_feed_node_commands_tests.cpp"
+    "swaption_vol_surface_feed_commands_tests.cpp"
+    "swaption_vol_view_commands_tests.cpp"
     "trade_generation_book_commands_tests.cpp"
     "trade_generation_config_commands_tests.cpp"
     "trade_generation_counterparty_commands_tests.cpp"

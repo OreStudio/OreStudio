@@ -54,6 +54,8 @@ set(files
     "messaging_yield_curve_process_type_system_owned_tests.cpp"
     "repository_system_visibility_tests.cpp"
     "stopped_feed_node_eventing_integration_tests.cpp"
+    "swaption_vol_surface_feed_eventing_integration_tests.cpp"
+    "swaption_vol_view_eventing_integration_tests.cpp"
     "trade_generation_book_eventing_integration_tests.cpp"
     "trade_generation_config_eventing_integration_tests.cpp"
     "trade_generation_counterparty_eventing_integration_tests.cpp"

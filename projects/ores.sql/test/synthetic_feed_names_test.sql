@@ -27,7 +27,7 @@
 
 begin;
 
-select plan(10);
+select plan(14);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -84,6 +84,18 @@ select is(
 );
 
 select is(
+    ores_synthetic_swaption_vol_surface_name_fn('latent', 'USD'),
+    'synthetic.latent.ir.swaption_vol_surface.usd',
+    'a latent swaption surface is named by its currency'
+);
+
+select is(
+    ores_synthetic_swaption_view_name_fn('bloomberg', 'USD'),
+    'synthetic.bloomberg.ir.swaption.usd',
+    'a vendor view of a swaption surface is named in its vendor namespace'
+);
+
+select is(
     (select count(*)::int from ores_synthetic_fx_vol_surface_feeds_tbl s
      where s.valid_to = ores_utility_infinity_timestamp_fn()
        and not exists (select 1 from ores_synthetic_ir_curve_generation_configs_tbl c
@@ -112,6 +124,30 @@ select is(
        and v.source_name like 'synthetic.bloomberg.fx.fx_option.%'),
     14,
     'Bloomberg''s collection holds a view of each of the 14 latent surfaces, each in its folder'
+);
+
+select is(
+    (select count(*)::int from ores_synthetic_swaption_vol_surface_feeds_tbl s
+     where s.valid_to = ores_utility_infinity_timestamp_fn()
+       and not exists (select 1 from ores_synthetic_ir_curve_generation_configs_tbl c
+                       where c.source_name = s.curve_name
+                         and c.valid_to = ores_utility_infinity_timestamp_fn())),
+    0,
+    'every swaption surface names a curve that a feed publishes'
+);
+
+select is(
+    (select count(*)::int from ores_synthetic_swaption_vol_views_tbl v
+     join ores_synthetic_market_data_generation_configs_tbl c
+       on c.id = v.config_id and c.valid_to = ores_utility_infinity_timestamp_fn()
+     join ores_synthetic_folders_tbl f
+       on f.id = v.folder_id and f.valid_to = ores_utility_infinity_timestamp_fn()
+     where v.valid_to = ores_utility_infinity_timestamp_fn()
+       and c.provider_code in ('bloomberg', 'ice', 'tradeweb', 'demo')
+       and f.name = 'IR Volatility'
+       and v.source_name = 'synthetic.' || c.provider_code || '.ir.swaption.usd'),
+    4,
+    'each vendor holds a view of the USD swaption surface in its IR Volatility folder'
 );
 
 select * from finish();

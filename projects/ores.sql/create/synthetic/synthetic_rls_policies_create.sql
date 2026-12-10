@@ -352,6 +352,42 @@ with check (
 );
 
 -- -----------------------------------------------------------------------------
+-- swaption_vol_surface_feeds
+-- -----------------------------------------------------------------------------
+alter table ores_synthetic_swaption_vol_surface_feeds_tbl enable row level security;
+
+drop policy if exists swaption_vol_surface_feeds_tenant_isolation_policy
+    on ores_synthetic_swaption_vol_surface_feeds_tbl;
+
+create policy swaption_vol_surface_feeds_tenant_isolation_policy
+on ores_synthetic_swaption_vol_surface_feeds_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+    or tenant_id = ores_utility_system_tenant_id_fn()
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()
+);
+
+-- -----------------------------------------------------------------------------
+-- swaption_vol_views
+-- -----------------------------------------------------------------------------
+alter table ores_synthetic_swaption_vol_views_tbl enable row level security;
+
+drop policy if exists swaption_vol_views_tenant_isolation_policy
+    on ores_synthetic_swaption_vol_views_tbl;
+
+create policy swaption_vol_views_tenant_isolation_policy
+on ores_synthetic_swaption_vol_views_tbl
+for all using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+    or tenant_id = ores_utility_system_tenant_id_fn()
+)
+with check (
+    tenant_id = ores_iam_current_tenant_id_fn()
+);
+
+-- -----------------------------------------------------------------------------
 -- variance_calibrations
 -- -----------------------------------------------------------------------------
 alter table ores_synthetic_variance_calibrations_tbl enable row level security;

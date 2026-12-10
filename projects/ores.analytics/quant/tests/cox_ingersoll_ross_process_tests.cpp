@@ -343,4 +343,5 @@ TEST_CASE("the volatility state of a CIR rate scales with the shifted rate",
     CHECK(state->variance == Catch::Approx(0.05 * 0.05 * 0.02));
     CHECK(state->long_run_variance == Catch::Approx(0.05 * 0.05 * 0.04));
     CHECK(state->reversion == Catch::Approx(0.3));
+    CHECK(state->level_reversion == Catch::Approx(0.3));
 }

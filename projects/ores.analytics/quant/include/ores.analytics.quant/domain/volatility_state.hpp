@@ -45,6 +45,10 @@ struct volatility_state final {
     double skewness = 0.0;
     /// The excess kurtosis of a day's return; zero for a normal one.
     double excess_kurtosis = 0.0;
+    /// The speed the underlying's own level reverts at, a year's rate: the mean reversion of a
+    /// short rate, which carries its volatility to a swaption's; zero for a spot, whose level
+    /// does not revert.
+    double level_reversion = 0.0;
 
     bool operator==(const volatility_state&) const = default;
 };

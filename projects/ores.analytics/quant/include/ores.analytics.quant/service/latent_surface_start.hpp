@@ -22,6 +22,7 @@
 
 #include "ores.analytics.quant/domain/volatility_state.hpp"
 #include "ores.analytics.quant/export.hpp"
+#include "ores.analytics.quant/math/ir_vol_derivation.hpp"
 #include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include <expected>
 #include <span>
@@ -79,6 +80,36 @@ forecast_variance(const domain::volatility_state& state, double years) noexcept;
 start_from_law(const domain::volatility_state& state,
                std::span<const latent_surface_expiry> expiries,
                const latent_surface_start_settings& settings = {});
+
+/**
+ * @brief The ATM normal volatility of a swaption pillar, where its short rate's law puts it.
+ *
+ * The root of the short rate's variance forecast to the expiry, times the Gaussian projection
+ * factor of =projection_factor= at the state's level reversion: the same model the derived
+ * interest rate source projects through, so the latent surface and the derived quotes read one
+ * law. The Gaussian factor stands for every short rate; for a square-root rate it is the
+ * approximation =projection_factor= states, off most at a long tenor with little reversion.
+ *
+ * Refuses what =forecast_variance= and =projection_factor= refuse: a variance that is not positive
+ * and finite, a negative reversion, and a pillar that is not positive.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<double, std::string>
+swaption_atm_normal_volatility(const domain::volatility_state& state, math::swaption_pillar pillar);
+
+/**
+ * @brief The surface one swap tenor of a latent swaption surface starts at.
+ *
+ * Each expiry's ATM total variance is the pillar's ATM normal volatility squared times its years,
+ * a normal total variance on the generator's scale. A Gaussian short rate has no skew, so the
+ * smile starts flat: rho zero and eta at its floor.
+ *
+ * Refuses what swaption_atm_normal_volatility refuses, no expiry, and expiries that do not rise
+ * strictly in years.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<ssvi_parameters, std::string>
+start_swaption_tenor(const domain::volatility_state& state,
+                     std::span<const latent_surface_expiry> expiries,
+                     double term_years);
 
 }
 

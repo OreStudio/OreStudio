@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/generate-a-latent-swaption-feed
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ Swaption quotes move with the generated rates and reach tenants as vendor views,
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -46,9 +46,34 @@ Swaption quotes move with the generated rates and reach tenants as vendor views,
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The swaption surface takes the pattern's six parts from what exists. Its underlying is a
+currency's generated curve, whose process already states its volatility on the board. Its law
+is the short rate's volatility carried to each pillar by the projection factor the derived IR
+source uses (=projection_factor= in =ir_vol_derivation=), so the latent surface and the derived
+source read one model. Its state processes are the latent surface generator's, one generator
+per swap tenor along the expiries, on normal total variance. Its correlation joins each
+generator to its curve's shock. Its contributors are the FX surface's.
+
+The work is phased so that each phase is a PR that ends in something checkable.
+
+1. *The law, in =ores.analytics.quant=.* Delivered by
+   [[id:9C0029F2-3118-4436-A36A-34E738AEAA15][Project a short rate's volatility to a swaption's]]. The volatility state gains the rate at which the
+   underlying's level reverts, which the projection needs and which the variance's own
+   reversion is not: zero for a spot, the mean reversion of a short rate. Each short-rate
+   process states it. A swaption pillar's ATM normal volatility is the root of the state's
+   variance forecast to the expiry times the Gaussian projection factor at that reversion, and
+   a tenor's start is that across the expiry ladder, as normal total variance. Checked against
+   the closed form, and against the derived source's projection on the same model.
+2. *The feed, in =ores.synthetic=.* The swaption feed rows, by codegen as the FX surface's
+   are; the feed on the common tick pipeline, struck against the curve on the board, starting
+   from the curve's law and following its state; the latent series under the latent provider;
+   contributors and their ids mapped to the oresmd swaption items. Checked on a live run.
+3. *The consumers.* The Simulated market screens and the latent market's health show the
+   surface; a party calibrates a swaption surface from vendor quotes, and the Headline Position
+   prices its swaptions from it. Checked on a live run with the Acme tenant.
+
+The smile is flat in phase 1: a Gaussian short rate has no skew, and the law gives none. A
+skewed rate law is the bridge's concern, not this story's.
 
 * Measurements
 

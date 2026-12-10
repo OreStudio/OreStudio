@@ -493,4 +493,5 @@ TEST_CASE("the volatility state of a Black-Karasinski rate scales with the rate 
     CHECK(state->variance == Catch::Approx(0.25 * 0.25 * 0.02 * 0.02));
     CHECK(state->long_run_variance == Catch::Approx(0.25 * 0.25 * 0.03 * 0.03));
     CHECK(state->reversion == Catch::Approx(0.2));
+    CHECK(state->level_reversion == Catch::Approx(0.2));
 }

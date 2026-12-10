@@ -647,6 +647,93 @@ export type LatentKind = (typeof LATENT_KINDS)[number];
 const latentGradeSchema = z.enum(['green', 'amber', 'red']);
 export type LatentGrade = z.infer<typeof latentGradeSchema>;
 
+const latentLawSliceSchema = z.object({ theta: z.number(), rho: z.number(), psi: z.number() });
+
+const latentLawSchema = z
+    .object({
+        underlying: z.string().default(''),
+        factors: z
+            .array(
+                z.object({
+                    variance: z.number(),
+                    long_run_variance: z.number(),
+                    reversion: z.number(),
+                    volatility_of_variance: z.number(),
+                    correlation: z.number(),
+                }),
+            )
+            .default([]),
+        factor_correlation: z.number().default(0),
+        skewness: z.number().default(0),
+        excess_kurtosis: z.number().default(0),
+        expiries: z
+            .array(
+                z.object({
+                    expiry_id: z.string(),
+                    years: z.number(),
+                    atm_volatility: z.number(),
+                    skew: z.number(),
+                    curvature: z.number(),
+                    expansion_skew: z.number(),
+                    expansion_curvature: z.number(),
+                    skewness: z.number(),
+                    excess_kurtosis: z.number(),
+                    matched: latentLawSliceSchema,
+                    held: latentLawSliceSchema,
+                    held_by: z.array(z.string()).default([]),
+                    quoted: latentLawSliceSchema,
+                }),
+            )
+            .default([]),
+        settings: z
+            .array(
+                z.object({
+                    name: z.string(),
+                    value: z.number(),
+                    set_in: z.string(),
+                    bound: z.string().default(''),
+                    acted: z.boolean().default(false),
+                }),
+            )
+            .default([]),
+    })
+    .transform((law) => ({
+        underlying: law.underlying,
+        factors: law.factors.map((f) => ({
+            variance: f.variance,
+            longRunVariance: f.long_run_variance,
+            reversion: f.reversion,
+            volatilityOfVariance: f.volatility_of_variance,
+            correlation: f.correlation,
+        })),
+        factorCorrelation: law.factor_correlation,
+        skewness: law.skewness,
+        excessKurtosis: law.excess_kurtosis,
+        expiries: law.expiries.map((e) => ({
+            expiryId: e.expiry_id,
+            years: e.years,
+            atmVolatility: e.atm_volatility,
+            skew: e.skew,
+            curvature: e.curvature,
+            expansionSkew: e.expansion_skew,
+            expansionCurvature: e.expansion_curvature,
+            skewness: e.skewness,
+            excessKurtosis: e.excess_kurtosis,
+            matched: e.matched,
+            held: e.held,
+            heldBy: e.held_by,
+            quoted: e.quoted,
+        })),
+        settings: law.settings.map((s) => ({
+            name: s.name,
+            value: s.value,
+            setIn: s.set_in,
+            bound: s.bound,
+            acted: s.acted,
+        })),
+    }));
+export type LatentLaw = z.infer<typeof latentLawSchema>;
+
 const latentObjectSchema = z
     .object({
         name: z.string(),
@@ -693,6 +780,7 @@ const latentObjectSchema = z
                 }),
             )
             .default([]),
+        law: latentLawSchema.nullish(),
     })
     .transform((o) => ({
         name: o.name,
@@ -706,6 +794,7 @@ const latentObjectSchema = z
         views: o.views,
         checks: o.checks,
         changes: o.changes,
+        law: o.law ?? undefined,
     }));
 export type LatentObject = z.infer<typeof latentObjectSchema>;
 

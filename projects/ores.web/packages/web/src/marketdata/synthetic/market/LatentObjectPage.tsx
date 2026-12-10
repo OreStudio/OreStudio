@@ -33,12 +33,16 @@ import { FeedGraphTab, FeedMessagesTab, nodePage, useFeedGraph } from '../feedNo
 import { useSyntheticStep } from '../syntheticTrail.js';
 import { LATENT_MARKET_KEY, READ_EVERY_MS, useCodeName } from './LatentHealthView.js';
 import { LatentShapePlot } from './latentShape.js';
+import { LawTab } from './LatentLawTab.js';
 import { TraceTab } from './LatentTraceTab.js';
 import { wireMillis } from '@ores/wire-protocol/browser';
 
 const FIELD = 'marketdata.health.latent.object';
 
 const TABS = ['dashboard', 'shape', 'trace', 'messages', 'madeFrom'] as const;
+
+/** The tabs of an object that follows a law: the law sits beside the shape it gives. */
+const LAW_TABS = ['dashboard', 'shape', 'law', 'trace', 'messages', 'madeFrom'] as const;
 
 /** The tabs of an object the generator states no sample of: what its node says, and its fixes. */
 const NODE_TABS = ['madeFrom', 'messages'] as const;
@@ -150,7 +154,12 @@ export function LatentObjectPage(): ReactNode {
     const object = listed?.health === 'none' ? undefined : listed;
     const { tab, bar } = useTabs({
         label: name,
-        tabs: object === undefined && market.data !== undefined ? NODE_TABS : TABS,
+        tabs:
+            object === undefined && market.data !== undefined
+                ? NODE_TABS
+                : object?.law !== undefined
+                  ? LAW_TABS
+                  : TABS,
         titleOf: (one) =>
             has(`${FIELD}.tab.${one}`)
                 ? t(`${FIELD}.tab.${one}`)
@@ -187,6 +196,7 @@ export function LatentObjectPage(): ReactNode {
                         <DashboardTab object={object} asOf={market.data.asOf} />
                     )}
                     {object !== undefined && tab === 'shape' && <ShapeTab object={object} />}
+                    {object !== undefined && tab === 'law' && <LawTab object={object} />}
                     {object !== undefined && tab === 'trace' && <TraceTab object={object} />}
                     {tab === 'messages' && <FeedMessagesTab name={name} />}
                     {tab === 'madeFrom' && <FeedGraphTab name={name} repair />}

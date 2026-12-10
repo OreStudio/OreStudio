@@ -181,6 +181,20 @@ public:
     [[nodiscard]] std::expected<void, std::string>
     follow(const ores::analytics::quant::domain::volatility_state& state);
 
+    /// The law the surface follows, as its last follow read it.
+    [[nodiscard]] const ores::analytics::quant::service::surface_law& law() const noexcept {
+        return law_;
+    }
+
+    /**
+     * The state the law's readings describe: the one the last follow read, whether or not the
+     * generator then took it. None before the first follow, and none after a read that failed.
+     */
+    [[nodiscard]] const std::optional<ores::analytics::quant::domain::volatility_state>&
+    followed() const noexcept {
+        return followed_;
+    }
+
 private:
     /// A surface at its start, which the maker alone builds.
     fx_vol_surface_emitter(ores::analytics::quant::service::latent_surface_generator generator,
@@ -189,6 +203,7 @@ private:
     ores::analytics::quant::service::latent_surface_generator generator_;
     /// The law of the surface's expiries, laid out once so that follow allocates nothing.
     ores::analytics::quant::service::surface_law law_;
+    std::optional<ores::analytics::quant::domain::volatility_state> followed_;
     /// The expiry names, in the surface's own order, so a step need not rebuild them.
     std::vector<std::string> expiry_ids_;
     /// One market per expiry, as the caller hands them in; reused so a tick does not allocate.
@@ -204,6 +219,21 @@ private:
     std::vector<std::optional<double>> published_;
     std::size_t per_contributor_ = 0;
 };
+
+/**
+ * @brief How a surface's law read the state it last followed, as the wire states it: the state's
+ * factors, each expiry's reading with the slice the surface quotes now, and every setting the
+ * law reads with whether its bound acted. None before the surface's first follow.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::optional<messaging::latent_law>
+latent_law_of(const fx_vol_surface_emitter& emitter, const std::string& underlying);
+
+/**
+ * @brief The law's numbers to keep over time, per expiry: its ATM volatility, skew and curvature,
+ * and the gap of the quoted ATM volatility from the law's, each under law_value_prefix.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::vector<latent_value>
+latent_law_values(const messaging::latent_law& law);
 
 }
 

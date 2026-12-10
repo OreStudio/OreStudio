@@ -20,9 +20,11 @@
 #include "ores.synthetic.api/feeds/fx_vol_surface_emitter.hpp"
 #include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 namespace ores::synthetic::feed {
@@ -213,6 +215,100 @@ fx_vol_surface_emitter::step(std::span<const double> drivers,
     return points_;
 }
 
+namespace {
+
+/// The bounds a reading of the law may meet, by the name the wire states.
+constexpr std::array<std::pair<ores::analytics::quant::service::law_bound, std::string_view>, 6>
+    law_bound_names{{
+        {ores::analytics::quant::service::law_bound::gram_charlier, "gram_charlier"},
+        {ores::analytics::quant::service::law_bound::curvature_floor, "curvature_floor"},
+        {ores::analytics::quant::service::law_bound::rho_bound, "rho_bound"},
+        {ores::analytics::quant::service::law_bound::psi_floor, "psi_floor"},
+        {ores::analytics::quant::service::law_bound::butterfly, "butterfly"},
+        {ores::analytics::quant::service::law_bound::calendar, "calendar"},
+    }};
+
+}
+
+std::optional<messaging::latent_law> latent_law_of(const fx_vol_surface_emitter& emitter,
+                                                   const std::string& underlying) {
+    using ores::analytics::quant::service::held_by;
+    if (!emitter.followed())
+        return std::nullopt;
+    const auto& state = *emitter.followed();
+    messaging::latent_law law;
+    law.underlying = underlying;
+    law.factor_correlation = state.factor_correlation;
+    law.skewness = state.skewness;
+    law.excess_kurtosis = state.excess_kurtosis;
+    for (const auto& f : state.active()) {
+        messaging::latent_law_factor factor;
+        factor.variance = f.variance;
+        factor.long_run_variance = f.long_run_variance;
+        factor.reversion = f.reversion;
+        factor.volatility_of_variance = f.volatility_of_variance;
+        factor.correlation = f.correlation;
+        law.factors.push_back(factor);
+    }
+    const auto readings = emitter.law().readings();
+    const auto expiries = emitter.law().expiries();
+    const auto& quoted = emitter.surface().expiries;
+    std::uint8_t acted = 0;
+    for (std::size_t j = 0; j < readings.size(); ++j) {
+        const auto& r = readings[j];
+        acted |= r.held_by;
+        messaging::latent_law_expiry expiry;
+        expiry.expiry_id = expiries[j].expiry_id;
+        expiry.years = expiries[j].years;
+        expiry.atm_volatility = std::sqrt(r.smile.atm_variance);
+        expiry.skew = r.smile.skew;
+        expiry.curvature = r.smile.curvature;
+        expiry.expansion_skew = r.expansion_skew;
+        expiry.expansion_curvature = r.expansion_curvature;
+        expiry.skewness = r.skewness;
+        expiry.excess_kurtosis = r.excess_kurtosis;
+        expiry.matched = {.theta = r.matched.theta, .rho = r.matched.rho, .psi = r.matched.psi};
+        expiry.held = {.theta = r.held.theta, .rho = r.held.rho, .psi = r.held.psi};
+        for (const auto& [bound, name] : law_bound_names)
+            if (held_by(r.held_by, bound))
+                expiry.held_by.emplace_back(name);
+        if (j < quoted.size()) {
+            const auto& slice = quoted[j].slice;
+            expiry.quoted = {.theta = slice.theta, .rho = slice.rho, .psi = slice.psi};
+        }
+        law.expiries.push_back(std::move(expiry));
+    }
+    for (const auto& s : ores::analytics::quant::service::smile_law_settings()) {
+        messaging::latent_law_setting setting;
+        setting.name = s.name;
+        setting.value = s.value;
+        setting.set_in = s.set_in;
+        for (const auto& [bound, name] : law_bound_names)
+            if (s.bound == static_cast<std::uint8_t>(bound))
+                setting.bound = name;
+        setting.acted = (s.bound & acted) != 0;
+        law.settings.push_back(std::move(setting));
+    }
+    return law;
+}
+
+std::vector<latent_value> latent_law_values(const messaging::latent_law& law) {
+    std::vector<latent_value> values;
+    values.reserve(law.expiries.size() * 4);
+    for (const auto& e : law.expiries) {
+        const auto label = [&](std::string_view what) {
+            return std::format("{}{} {}", law_value_prefix, what, e.expiry_id);
+        };
+        values.push_back({.label = label("atm"), .value = e.atm_volatility});
+        values.push_back({.label = label("skew"), .value = e.skew});
+        values.push_back({.label = label("curvature"), .value = e.curvature});
+        values.push_back(
+            {.label = label("gap"),
+             .value = std::sqrt(e.quoted.theta / e.years) - std::sqrt(e.held.theta / e.years)});
+    }
+    return values;
+}
+
 fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generator,
                                                ores::analytics::quant::service::surface_law law)
     : generator_(std::move(generator))
@@ -220,8 +316,12 @@ fx_vol_surface_emitter::fx_vol_surface_emitter(latent_surface_generator generato
 
 std::expected<void, std::string>
 fx_vol_surface_emitter::follow(const ores::analytics::quant::domain::volatility_state& state) {
-    if (auto read = law_.read(state); !read)
+    if (auto read = law_.read(state); !read) {
+        // A failed read may leave some readings of the new state, so they describe no state.
+        followed_.reset();
         return std::unexpected(read.error());
+    }
+    followed_ = state;
     return generator_.follow(law_.slices());
 }
 

@@ -444,6 +444,13 @@ void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at)
     for (const auto& expiry : surface.expiries)
         expiry_ids.push_back(expiry.expiry_id);
     sample.values = fx_vol_smile_values(expiry_ids, emitter_.deltas(), emitter_.clean());
+    const auto underlying = board_.volatility ?
+                                std::string(market_.values().view(*board_.volatility).code) :
+                                std::string();
+    if (auto law = latent_law_of(emitter_, underlying)) {
+        sample.law_values = latent_law_values(*law);
+        sample.law = std::move(law);
+    }
     for (const auto& violation : ores::analytics::quant::service::essvi_violations(surface)) {
         const bool calendar =
             violation.kind == ores::analytics::quant::service::essvi_arbitrage_kind::calendar;

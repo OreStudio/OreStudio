@@ -26,9 +26,11 @@
 #include "ores.analytics.quant/service/essvi_surface.hpp"
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ores::analytics::quant::service {
@@ -119,6 +121,67 @@ smile_from_law(const domain::volatility_state& state,
                                                                         double years) noexcept;
 
 /**
+ * @brief A bound or clamp that shaped a reading of the law, as a bit of law_reading::held_by.
+ */
+enum class law_bound : std::uint8_t {
+    /// The independent part's skewness and kurtosis were held in the Gram-Charlier region.
+    gram_charlier = 1,
+    /// The smile curved down past what a slice can show, so psi is what the skew alone needs.
+    curvature_floor = 2,
+    /// |rho| was held at essvi_rho_bound.
+    rho_bound = 4,
+    /// Psi was raised to essvi_psi_floor sqrt(theta).
+    psi_floor = 8,
+    /// Psi was lowered to the butterfly bounds, giving up curvature.
+    butterfly = 16,
+    /// The slice was moved to stay free of calendar arbitrage against the expiry before it.
+    calendar = 32,
+};
+
+/// Whether the bits of a reading hold @p bound.
+[[nodiscard]] constexpr bool held_by(std::uint8_t bits, law_bound bound) noexcept {
+    return (bits & static_cast<std::uint8_t>(bound)) != 0;
+}
+
+/**
+ * @brief How the law reads one expiry: the smile, its parts, the slice matched to it and the
+ * slice the bounds held.
+ */
+struct law_reading final {
+    law_smile smile;
+    /// The forward variance expansion's part of the skew and the curvature. The rest of the
+    /// smile's is the independent part's.
+    double expansion_skew = 0.0;
+    double expansion_curvature = 0.0;
+    /// The independent part's skewness and excess kurtosis over the expiry's days, as held.
+    double skewness = 0.0;
+    double excess_kurtosis = 0.0;
+    /// The slice with the smile's level, skew and curvature, before any bound but rho's.
+    essvi_slice matched;
+    /// The slice the surface takes as its target.
+    essvi_slice held;
+    /// The law_bound bits that shaped the reading.
+    std::uint8_t held_by = 0;
+};
+
+/**
+ * @brief A setting the law reads: its value, where it is set, and the bound it acts through.
+ */
+struct smile_law_setting final {
+    /// A stable name a reader labels.
+    std::string_view name;
+    double value = 0.0;
+    /// The source file that fixes the value.
+    std::string_view set_in;
+    /// The law_bound the setting acts through, or zero for a setting that bounds nothing.
+    std::uint8_t bound = 0;
+};
+
+/// Every setting the law reads, in the order the law reads them.
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::array<smile_law_setting, 10>
+smile_law_settings(const latent_surface_start_settings& settings = {}) noexcept;
+
+/**
  * @brief The law of one surface's expiries, read on every tick without allocating.
  *
  * The expiries share one grid from now to the longest expiry. Each span between two expiries is
@@ -131,7 +194,7 @@ smile_from_law(const domain::volatility_state& state,
  * a difference of nearly equal integrals.
  *
  * The buffers are sized by make, so read allocates nothing but the message of a refusal. A law
- * belongs to the thread that reads it: read writes its buffers, and the spans smiles, expiries
+ * belongs to the thread that reads it: read writes its buffers, and the spans readings, expiries
  * and slices return show the last read and change with the next.
  */
 class ORES_ANALYTICS_QUANT_EXPORT surface_law final {
@@ -155,9 +218,9 @@ public:
     [[nodiscard]] std::expected<void, std::string>
     read(const domain::volatility_state& state, const latent_surface_start_settings& settings = {});
 
-    /// Each expiry's smile from the last read.
-    [[nodiscard]] std::span<const law_smile> smiles() const noexcept {
-        return smiles_;
+    /// How the last read read each expiry.
+    [[nodiscard]] std::span<const law_reading> readings() const noexcept {
+        return readings_;
     }
 
     /// Each expiry with its held slice from the last read.
@@ -193,7 +256,7 @@ private:
     std::array<std::vector<double>, domain::most_variance_factors> step_decay_;
     std::array<std::vector<double>, domain::most_variance_factors> step_kernel_;
 
-    std::vector<law_smile> smiles_;
+    std::vector<law_reading> readings_;
     std::vector<essvi_expiry> held_;
     std::vector<essvi_slice> slices_;
 };

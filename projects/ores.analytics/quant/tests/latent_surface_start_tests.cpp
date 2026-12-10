@@ -31,7 +31,9 @@
 #include <format>
 #include <iostream>
 #include <limits>
+#include <set>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -636,7 +638,7 @@ TEST_CASE("a law whose smile admits arbitrage starts held free of it, keeping it
         const auto& held = start->expiries[i].slice;
         CHECK(held.rho < 0.0);
         CHECK(held.rho >= -service::essvi_rho_bound);
-        const auto alone = match_essvi_slice(law->smiles()[i], ladder[i].years);
+        const auto alone = match_essvi_slice(law->readings()[i].smile, ladder[i].years);
         CHECK(std::abs(held.rho * held.psi) <= std::abs(alone.rho * alone.psi) + 1e-12);
     }
 }
@@ -690,7 +692,7 @@ double largest_gap_from_alone(const domain::volatility_state& state,
     for (std::size_t j = 0; j < expiries.size(); ++j) {
         const auto alone = smile_from_law(state, expiries[j].years);
         REQUIRE(alone.has_value());
-        const auto& read = law.smiles()[j];
+        const auto& read = law.readings()[j].smile;
         const double sigma = std::sqrt(alone->atm_variance);
         gap =
             std::max(gap, std::abs(read.atm_variance - alone->atm_variance) / alone->atm_variance);
@@ -733,7 +735,7 @@ TEST_CASE("a surface's law gives each expiry the smile the law gives it alone",
         REQUIRE(law->read(state).has_value());
         CHECK(largest_gap_from_alone(state, *law, expiries) < 1e-3);
         for (std::size_t j = 0; j < expiries.size(); ++j)
-            CHECK(law->smiles()[j].atm_variance ==
+            CHECK(law->readings()[j].smile.atm_variance ==
                   Catch::Approx(forecast_variance(state, expiries[j].years)).epsilon(1e-14));
     }
 }
@@ -838,4 +840,99 @@ TEST_CASE("the law every surface follows is measured against a tick",
         gap = std::max(gap, largest_gap_from_alone(state, *law, expiries));
     }
     std::cout << "follow: largest gap from the law alone, relative: " << gap << "\n";
+}
+
+TEST_CASE("a reading of the law states the parts its smile adds up from",
+          "[latent_surface_start]") {
+    const auto expiries = fx_expiries();
+    auto law = service::surface_law::make(expiries);
+    REQUIRE(law.has_value());
+    REQUIRE(law->read(two_factor_spot()).has_value());
+    for (std::size_t j = 0; j < expiries.size(); ++j) {
+        const auto& r = law->readings()[j];
+        const double years = expiries[j].years;
+        const double sigma = std::sqrt(r.smile.atm_variance);
+        CHECK(r.smile.skew ==
+              Catch::Approx(r.expansion_skew + r.skewness / (6.0 * std::sqrt(years))));
+        CHECK(r.smile.curvature ==
+              Catch::Approx(r.expansion_curvature + r.excess_kurtosis / (24.0 * sigma * years)));
+        CHECK(r.held.theta == law->slices()[j].theta);
+        CHECK(r.held.rho == law->slices()[j].rho);
+        CHECK(r.held.psi == law->slices()[j].psi);
+    }
+}
+
+TEST_CASE("a reading names every bound that shaped its slice", "[latent_surface_start]") {
+    using service::held_by;
+    using service::law_bound;
+    const auto expiries = fx_expiries();
+
+    // A slow factor with a large volatility of variance: the slices cross the butterfly bound,
+    // and a reading that kept less curvature than it matched says which bound took it.
+    auto law = service::surface_law::make(expiries);
+    REQUIRE(law.has_value());
+    REQUIRE(law->read(flat_factor(0.04, 0.3, 4.0, -0.9)).has_value());
+    bool any_butterfly = false;
+    for (const auto& r : law->readings()) {
+        const bool gave_up = r.held.psi < r.matched.psi * (1.0 - 1e-9);
+        CHECK(gave_up == (held_by(r.held_by, law_bound::butterfly) ||
+                          held_by(r.held_by, law_bound::calendar)));
+        any_butterfly = any_butterfly || held_by(r.held_by, law_bound::butterfly);
+        if (r.held_by == 0) {
+            CHECK(r.held.psi == Catch::Approx(r.matched.psi));
+            CHECK(r.held.rho == Catch::Approx(r.matched.rho));
+        }
+    }
+    CHECK(any_butterfly);
+
+    // An excess kurtosis far outside the Gram-Charlier region is held inside it at a short
+    // expiry, whose days carry most of it.
+    auto fat = two_factor_spot();
+    fat.excess_kurtosis = 400.0;
+    REQUIRE(law->read(fat).has_value());
+    CHECK(held_by(law->readings().front().held_by, law_bound::gram_charlier));
+    CHECK(law->readings().front().excess_kurtosis <= math::gram_charlier_most_excess_kurtosis);
+
+    // A calm, flat law is held by nothing.
+    REQUIRE(law->read(flat_factor(0.01, 2.0, 0.2, -0.2)).has_value());
+    CHECK(law->readings().back().held_by == 0);
+
+    // A law with no smile at all is lifted to the floor on psi, and nothing else acts on it.
+    REQUIRE(law->read(flat_factor(0.01, 2.0, 0.0, 0.0)).has_value());
+    for (const auto& r : law->readings()) {
+        CHECK(held_by(r.held_by, law_bound::psi_floor));
+        CHECK_FALSE(held_by(r.held_by, law_bound::butterfly));
+        CHECK(r.held.psi == Catch::Approx(service::essvi_psi_floor * std::sqrt(r.held.theta)));
+    }
+}
+
+TEST_CASE("the law states every setting it reads, and the bound each acts through",
+          "[latent_surface_start]") {
+    using service::law_bound;
+    const auto settings = service::smile_law_settings();
+    std::set<std::string_view> names;
+    std::uint8_t bounds = 0;
+    for (const auto& s : settings) {
+        CHECK(names.insert(s.name).second);
+        CHECK_FALSE(s.set_in.empty());
+        CHECK(std::isfinite(s.value));
+        bounds |= s.bound;
+    }
+    const auto value_of = [&](std::string_view name) {
+        return std::ranges::find(settings, name, &service::smile_law_setting::name)->value;
+    };
+    CHECK(value_of("rho_bound") == service::essvi_rho_bound);
+    CHECK(value_of("psi_floor") == service::essvi_psi_floor);
+    CHECK(value_of("butterfly_margin") == service::essvi_butterfly_margin);
+    CHECK(value_of("most_excess_kurtosis") == math::gram_charlier_most_excess_kurtosis);
+    CHECK(value_of("days_per_year") == domain::volatility_days_per_year);
+    CHECK(value_of("expansion_steps") == 512.0);
+    // Every bound but the curvature floor, which no setting moves, is set by a setting.
+    for (const auto b : {law_bound::gram_charlier,
+                         law_bound::rho_bound,
+                         law_bound::psi_floor,
+                         law_bound::butterfly,
+                         law_bound::calendar})
+        CHECK((bounds & static_cast<std::uint8_t>(b)) != 0);
+    CHECK((bounds & static_cast<std::uint8_t>(law_bound::curvature_floor)) == 0);
 }

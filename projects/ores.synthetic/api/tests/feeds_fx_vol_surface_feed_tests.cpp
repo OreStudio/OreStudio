@@ -34,6 +34,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
@@ -221,6 +222,71 @@ TEST_CASE("a surface given its spot's volatility state starts where the spot's l
     for (std::size_t i = 0; i < spec->law.expiries.size(); ++i)
         CHECK(emitter->surface().expiries[i].slice.rho ==
               Catch::Approx(spec->law.expiries[i].slice.rho));
+}
+
+TEST_CASE("a surface states how its law read its spot's state", "[fx_vol_surface_feed]") {
+    const auto in = feed_input();
+    const ores::analytics::quant::domain::volatility_state spot{
+        .factors = {{{.variance = 0.0144,
+                      .long_run_variance = 0.0064,
+                      .reversion = 4.0,
+                      .volatility_of_variance = 0.8,
+                      .correlation = -0.5}}},
+        .factor_count = 1,
+        .skewness = -0.25,
+        .excess_kurtosis = 3.0};
+    auto emitter = make_fx_vol_surface_emitter(in, 99, spot);
+    REQUIRE(emitter);
+
+    // Before its first follow a surface states no law.
+    CHECK_FALSE(latent_law_of(*emitter, "synthetic.test.spot.eurusd"));
+
+    REQUIRE(emitter->follow(spot));
+    const auto law = latent_law_of(*emitter, "synthetic.test.spot.eurusd");
+    REQUIRE(law);
+    CHECK(law->underlying == "synthetic.test.spot.eurusd");
+    REQUIRE(law->factors.size() == 1);
+    CHECK(law->factors.front().volatility_of_variance == 0.8);
+    CHECK(law->factors.front().correlation == -0.5);
+    CHECK(law->skewness == -0.25);
+    REQUIRE(law->expiries.size() == emitter->surface().expiries.size());
+    for (std::size_t j = 0; j < law->expiries.size(); ++j) {
+        const auto& e = law->expiries[j];
+        const auto& target = emitter->law().slices()[j];
+        CHECK(e.expiry_id == emitter->surface().expiries[j].expiry_id);
+        CHECK(e.atm_volatility ==
+              Catch::Approx(
+                  std::sqrt(ores::analytics::quant::service::forecast_variance(spot, e.years))));
+        CHECK(e.held.theta == target.theta);
+        CHECK(e.held.psi == target.psi);
+        CHECK(e.quoted.theta == emitter->surface().expiries[j].slice.theta);
+        for (const auto& bound : e.held_by)
+            CHECK(std::set<std::string>{"gram_charlier",
+                                        "curvature_floor",
+                                        "rho_bound",
+                                        "psi_floor",
+                                        "butterfly",
+                                        "calendar"}
+                      .contains(bound));
+    }
+    REQUIRE(law->settings.size() == ores::analytics::quant::service::smile_law_settings().size());
+    for (const auto& setting : law->settings)
+        CHECK_FALSE(setting.set_in.empty());
+
+    // Each expiry keeps four numbers over time, each named as the law's.
+    const auto values = latent_law_values(*law);
+    CHECK(values.size() == 4 * law->expiries.size());
+    for (const auto& value : values) {
+        CHECK(value.label.starts_with(law_value_prefix));
+        CHECK(std::isfinite(value.value));
+    }
+
+    // A state the law cannot read leaves readings of no state, so the surface states no law.
+    const ores::analytics::quant::domain::volatility_state unreadable{
+        .factors = {{{.variance = 0.0, .long_run_variance = 0.0, .reversion = 4.0}}},
+        .factor_count = 1};
+    CHECK_FALSE(emitter->follow(unreadable));
+    CHECK_FALSE(latent_law_of(*emitter, "synthetic.test.spot.eurusd"));
 }
 
 TEST_CASE("a latent surface contract that cannot describe a surface is refused",

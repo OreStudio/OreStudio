@@ -28,6 +28,8 @@ namespace ores::analytics::quant::service {
 
 namespace {
 
+/// The relative gap below which two numbers of a slice are read as one, on reading a bound.
+constexpr double comparison_tolerance = 1e-12;
 constexpr std::size_t expansion_steps = 512;
 constexpr std::size_t least_segment_steps = 16;
 
@@ -79,29 +81,62 @@ double decayed_span(double k, double span) noexcept {
 }
 
 /**
- * The smile from the expansion's three integrals at an expiry, with the independent part's
+ * How the law reads an expiry from the expansion's three integrals, with the independent part's
  * skewness and kurtosis over the expiry's days.
  */
-law_smile smile_from_integrals(const domain::volatility_state& state,
-                               double atm,
-                               double years,
-                               double c_x_xi,
-                               double c_xi_xi,
-                               double c_mu,
-                               const latent_surface_start_settings& settings) {
+law_reading reading_from_integrals(const domain::volatility_state& state,
+                                   double atm,
+                                   double years,
+                                   double c_x_xi,
+                                   double c_xi_xi,
+                                   double c_mu,
+                                   const latent_surface_start_settings& settings) {
     const double v = atm * years;
     const double sigma = std::sqrt(atm);
-    law_smile smile{.atm_variance = atm,
-                    .skew = sigma * (c_x_xi / (2.0 * v * v) +
-                                     (4.0 * c_mu * v - 3.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v)),
-                    .curvature = sigma * (4.0 * c_mu * v + c_xi_xi * v - 6.0 * c_x_xi * c_x_xi) /
-                                 (8.0 * v * v * v * v)};
-    const auto shape = math::hold_in_gram_charlier_region(
+    law_reading reading;
+    reading.expansion_skew = sigma * (c_x_xi / (2.0 * v * v) +
+                                      (4.0 * c_mu * v - 3.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v));
+    reading.expansion_curvature =
+        sigma * (4.0 * c_mu * v + c_xi_xi * v - 6.0 * c_x_xi * c_x_xi) / (8.0 * v * v * v * v);
+    const auto over =
         math::over_days({.skewness = state.skewness, .excess_kurtosis = state.excess_kurtosis},
-                        years * settings.days_per_year));
-    smile.skew += shape.skewness / (6.0 * std::sqrt(years));
-    smile.curvature += shape.excess_kurtosis / (24.0 * sigma * years);
-    return smile;
+                        years * settings.days_per_year);
+    const auto shape = math::hold_in_gram_charlier_region(over);
+    if (shape.skewness != over.skewness || shape.excess_kurtosis != over.excess_kurtosis)
+        reading.held_by |= static_cast<std::uint8_t>(law_bound::gram_charlier);
+    reading.skewness = shape.skewness;
+    reading.excess_kurtosis = shape.excess_kurtosis;
+    reading.smile = {.atm_variance = atm,
+                     .skew = reading.expansion_skew + shape.skewness / (6.0 * std::sqrt(years)),
+                     .curvature = reading.expansion_curvature +
+                                  shape.excess_kurtosis / (24.0 * sigma * years)};
+    return reading;
+}
+
+/**
+ * The slice with a smile's level, skew and curvature, with psi at least what the skew needs
+ * inside essvi_rho_bound, and the bounds that set psi.
+ */
+essvi_slice matched_slice(const law_smile& smile, double years, std::uint8_t& bits) noexcept {
+    const double theta = smile.atm_variance * years;
+    const double root = std::sqrt(theta * years);
+    const double rho_psi = 2.0 * smile.skew * root;
+    const double squared = 8.0 * smile.curvature * theta * root + 2.0 * rho_psi * rho_psi;
+    if (squared < 0.0)
+        bits |= static_cast<std::uint8_t>(law_bound::curvature_floor);
+    const double curving = std::sqrt(std::max(0.0, squared));
+    const double steepest = std::abs(rho_psi) / essvi_rho_bound;
+    if (steepest > curving)
+        bits |= static_cast<std::uint8_t>(law_bound::rho_bound);
+    const double psi = std::max(curving, steepest);
+    return {.theta = theta, .rho = psi > 0.0 ? rho_psi / psi : 0.0, .psi = psi};
+}
+
+bool same_slice(const essvi_slice& a, const essvi_slice& b) noexcept {
+    const auto near = [](double x, double y) {
+        return std::abs(x - y) <= comparison_tolerance * std::max({1.0, std::abs(x), std::abs(y)});
+    };
+    return near(a.theta, b.theta) && near(a.rho, b.rho) && near(a.psi, b.psi);
 }
 
 /// Why an expiry cannot follow the one before it, or nothing when it can.
@@ -141,18 +176,56 @@ smile_from_law(const domain::volatility_state& state,
         return std::unexpected(law.error());
     if (auto read = law->read(state, settings); !read)
         return std::unexpected(read.error());
-    return law->smiles().front();
+    return law->readings().front().smile;
 }
 
 essvi_slice match_essvi_slice(const law_smile& smile, double years) noexcept {
-    const double theta = smile.atm_variance * years;
-    const double root = std::sqrt(theta * years);
-    const double rho_psi = 2.0 * smile.skew * root;
-    const double psi = std::max(
-        std::sqrt(std::max(0.0, 8.0 * smile.curvature * theta * root + 2.0 * rho_psi * rho_psi)),
-        std::abs(rho_psi) / essvi_rho_bound);
-    return hold_essvi_slice({.theta = theta, .rho = psi > 0.0 ? rho_psi / psi : 0.0, .psi = psi},
-                            std::nullopt);
+    std::uint8_t bits = 0;
+    return hold_essvi_slice(matched_slice(smile, years, bits), std::nullopt);
+}
+
+std::array<smile_law_setting, 10>
+smile_law_settings(const latent_surface_start_settings& settings) noexcept {
+    constexpr std::string_view here = "ores.analytics.quant/src/service/latent_surface_start.cpp";
+    constexpr std::string_view essvi = "ores.analytics.quant/service/essvi_surface.hpp";
+    constexpr std::string_view moments = "ores.analytics.quant/math/return_moments.hpp";
+    const auto bit = [](law_bound b) {
+        return static_cast<std::uint8_t>(b);
+    };
+    return {{
+        {.name = "days_per_year",
+         .value = settings.days_per_year,
+         .set_in = "ores.analytics.quant/service/latent_surface_start.hpp"},
+        {.name = "expansion_order", .value = 2.0, .set_in = here},
+        {.name = "expansion_steps", .value = static_cast<double>(expansion_steps), .set_in = here},
+        {.name = "least_span_steps",
+         .value = static_cast<double>(least_segment_steps),
+         .set_in = here},
+        {.name = "least_excess_kurtosis",
+         .value = 0.0,
+         .set_in = moments,
+         .bound = bit(law_bound::gram_charlier)},
+        {.name = "most_excess_kurtosis",
+         .value = math::gram_charlier_most_excess_kurtosis,
+         .set_in = moments,
+         .bound = bit(law_bound::gram_charlier)},
+        {.name = "rho_bound",
+         .value = essvi_rho_bound,
+         .set_in = essvi,
+         .bound = bit(law_bound::rho_bound)},
+        {.name = "psi_floor",
+         .value = essvi_psi_floor,
+         .set_in = essvi,
+         .bound = bit(law_bound::psi_floor)},
+        {.name = "butterfly_margin",
+         .value = essvi_butterfly_margin,
+         .set_in = essvi,
+         .bound = bit(law_bound::butterfly)},
+        {.name = "calendar_tolerance",
+         .value = essvi_calendar_tolerance,
+         .set_in = essvi,
+         .bound = bit(law_bound::calendar)},
+    }};
 }
 
 std::expected<surface_law, std::string>
@@ -210,7 +283,7 @@ surface_law::make(std::span<const latent_surface_expiry> expiries) {
         }
         previous = law.years_[s];
     }
-    law.smiles_.resize(expiries.size());
+    law.readings_.resize(expiries.size());
     law.slices_.resize(expiries.size());
     return law;
 }
@@ -223,8 +296,8 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
         return std::unexpected("The forward variance expansion reads the log of a price, so the "
                                "volatility state's backbone must be one.");
     for (std::size_t j = 0; j < years_.size(); ++j) {
-        smiles_[j].atm_variance = forecast_variance(state, years_[j]);
-        if (!positive_finite_variance(smiles_[j].atm_variance))
+        readings_[j].smile.atm_variance = forecast_variance(state, years_[j]);
+        if (!positive_finite_variance(readings_[j].smile.atm_variance))
             return std::unexpected(
                 std::format("The volatility state forecasts no positive variance to '{}'.",
                             held_[j].expiry_id));
@@ -297,7 +370,7 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
     // stepped back by the decay and span of the step it crosses.
     for (std::size_t j = 0; j < years_.size(); ++j) {
         const double years = years_[j];
-        const double atm = smiles_[j].atm_variance;
+        const double atm = readings_[j].smile.atm_variance;
         const std::size_t end = ends_[j];
         std::array<double, domain::most_variance_factors> g{};
         double c_x_xi = 0.0;
@@ -326,12 +399,25 @@ std::expected<void, std::string> surface_law::read(const domain::volatility_stat
             for (std::size_t i = 0; i < count; ++i)
                 g[i] = step_decay_[i][n] * g[i] + step_kernel_[i][n];
         }
-        smiles_[j] = smile_from_integrals(state, atm, years, c_x_xi, c_xi_xi, c_mu, settings);
-        held_[j].slice = match_essvi_slice(smiles_[j], years);
+        auto& reading = readings_[j];
+        reading = reading_from_integrals(state, atm, years, c_x_xi, c_xi_xi, c_mu, settings);
+        reading.matched = matched_slice(reading.smile, years, reading.held_by);
+        const auto alone = hold_essvi_slice(reading.matched, std::nullopt);
+        const double floor = essvi_psi_floor * std::sqrt(alone.theta);
+        if (alone.psi > reading.matched.psi && alone.psi <= floor * (1.0 + comparison_tolerance))
+            reading.held_by |= static_cast<std::uint8_t>(law_bound::psi_floor);
+        if (alone.psi < std::max(reading.matched.psi, floor) * (1.0 - comparison_tolerance))
+            reading.held_by |= static_cast<std::uint8_t>(law_bound::butterfly);
+        reading.held = alone;
+        held_[j].slice = alone;
     }
     hold_essvi_surface(held_);
-    for (std::size_t j = 0; j < held_.size(); ++j)
+    for (std::size_t j = 0; j < held_.size(); ++j) {
+        if (!same_slice(readings_[j].held, held_[j].slice))
+            readings_[j].held_by |= static_cast<std::uint8_t>(law_bound::calendar);
+        readings_[j].held = held_[j].slice;
         slices_[j] = held_[j].slice;
+    }
     return {};
 }
 

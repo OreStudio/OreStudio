@@ -168,3 +168,18 @@ TEST_CASE("a time column keeps the microsecond of each instant", round_tags) {
     CHECK(column.find(".000123Z") != std::string::npos);
     CHECK(column.find(".000124Z") != std::string::npos);
 }
+
+TEST_CASE("a round keeps the law's numbers with the values of a reading", round_tags) {
+    latent_known known;
+    auto reading = surface({"1M ATM"});
+    reading.sample.law_values = {{.label = "law skew 1M", .value = -0.12}};
+    const std::vector readings{reading};
+
+    const auto round = latent_round_of(readings, graded_at, known);
+
+    REQUIRE(round.coords.size() == 2);
+    CHECK(round.coords[1].label == "law skew 1M");
+    REQUIRE(round.values.size() == 2);
+    CHECK(round.values[1].coord == 2);
+    CHECK(round.values[1].value == -0.12);
+}

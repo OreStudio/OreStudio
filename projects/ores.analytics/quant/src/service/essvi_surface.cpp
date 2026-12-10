@@ -63,7 +63,7 @@ bool essvi_butterfly_free(const essvi_slice& s) noexcept {
 }
 
 bool essvi_calendar_free(const essvi_slice& earlier, const essvi_slice& later) noexcept {
-    constexpr double tolerance = 1e-12;
+    constexpr double tolerance = essvi_calendar_tolerance;
     return later.theta > earlier.theta &&
            later.psi * earlier.theta <= earlier.psi * later.theta * (1.0 + tolerance) &&
            std::abs(later.rho * later.psi - earlier.rho * earlier.psi) <=

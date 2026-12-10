@@ -147,9 +147,12 @@ struct latent_known final {
         const auto id = latent_object_id(sample.object);
         if (known.named.insert(id).second)
             round.names.push_back({id, sample.object, sample.kind});
-        for (const auto& value : sample.values)
-            round.values.push_back(
-                {id, latent_coord_of(known, id, value.label, round.coords), sample.at, value.value});
+        for (const auto* values : {&sample.values, &sample.law_values})
+            for (const auto& value : *values)
+                round.values.push_back({id,
+                                        latent_coord_of(known, id, value.label, round.coords),
+                                        sample.at,
+                                        value.value});
         for (const auto& view : sample.views)
             round.views.push_back({id,
                                    view.name,
@@ -160,11 +163,8 @@ struct latent_known final {
                                    view.distance,
                                    view.allowed});
         for (const auto& check : reading.checks) {
-            round.grades.push_back({id,
-                                    check.code,
-                                    graded_at,
-                                    static_cast<std::int16_t>(check.grade),
-                                    check.reason});
+            round.grades.push_back(
+                {id, check.code, graded_at, static_cast<std::int16_t>(check.grade), check.reason});
             for (const auto& cell : std::set<std::string>(check.where.begin(), check.where.end()))
                 round.faults.push_back({id, check.code, graded_at, cell});
         }

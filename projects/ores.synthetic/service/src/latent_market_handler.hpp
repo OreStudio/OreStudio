@@ -117,14 +117,15 @@ latent_objects_of(std::span<const latent_record> records,
         objects.push_back(std::move(object));
     }
 
-    const auto runs_now = [&](const std::string& name, const std::string& k, const latent_reading* r) {
-        if (!is_derived(k))
-            return running.contains(name);
-        if (!r)
-            return true;
-        const std::chrono::duration<double> age = now - r->sample.at;
-        return age.count() <= r->sample.stale_after_seconds;
-    };
+    const auto runs_now =
+        [&](const std::string& name, const std::string& k, const latent_reading* r) {
+            if (!is_derived(k))
+                return running.contains(name);
+            if (!r)
+                return true;
+            const std::chrono::duration<double> age = now - r->sample.at;
+            return age.count() <= r->sample.stale_after_seconds;
+        };
 
     for (const auto& [name, reading] : held) {
         const auto& sample = reading->sample;
@@ -155,10 +156,13 @@ latent_objects_of(std::span<const latent_record> records,
         object.observed_at = record.observed_at;
         object.watched_since = reading ? reading->since : record.graded_at;
         const auto inputs = std::ranges::find(record.checks, "inputs", &feed::latent_check::code);
-        const bool produced = inputs == record.checks.end() || inputs->grade != feed::latent_grade::red;
+        const bool produced =
+            inputs == record.checks.end() || inputs->grade != feed::latent_grade::red;
         if (produced) {
+            // The law's numbers are kept for the trace; the object states its law whole.
             for (const auto& value : record.values)
-                object.values.push_back({.label = value.label, .value = value.value});
+                if (!feed::is_law_value(value.label))
+                    object.values.push_back({.label = value.label, .value = value.value});
             for (const auto& view : record.views)
                 object.views.push_back({.name = view.name,
                                         .expected = static_cast<std::uint32_t>(view.expected),
@@ -178,6 +182,8 @@ latent_objects_of(std::span<const latent_record> records,
                                       .grade = std::string(feed::to_string(change.check.grade)),
                                       .reason = change.check.reason,
                                       .from = std::string(feed::to_string(change.from))});
+        if (reading)
+            object.law = reading->sample.law;
         objects.push_back(std::move(object));
     }
     std::ranges::sort(objects, {}, &latent_object::name);
@@ -191,7 +197,8 @@ latent_trace_response_of(const latent_trace& trace) {
     const auto values_of = [](const std::vector<feed::latent_value>& values) {
         std::vector<wire::latent_value_point> out;
         for (const auto& value : values)
-            out.push_back({.label = value.label, .value = value.value});
+            if (!feed::is_law_value(value.label))
+                out.push_back({.label = value.label, .value = value.value});
         return out;
     };
     wire::get_latent_trace_response resp;

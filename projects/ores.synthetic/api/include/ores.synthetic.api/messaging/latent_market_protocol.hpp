@@ -109,6 +109,118 @@ struct latent_check_change {
 };
 
 /**
+ * @brief One variance factor of the state a surface's law read.
+ */
+struct latent_law_factor {
+    /** @brief The variance the factor contributes now, a year; below zero for a deviation under its
+     * mean. */
+    double variance = 0.0;
+    /** @brief The variance the factor reverts to, a year. */
+    double long_run_variance = 0.0;
+    /** @brief How fast the factor reverts, a year; zero for none. */
+    double reversion = 0.0;
+    /** @brief How much the factor's forward variances move, a year. */
+    double volatility_of_variance = 0.0;
+    /** @brief The correlation of the factor's moves with the underlying's. */
+    double correlation = 0.0;
+
+    friend bool operator==(const latent_law_factor&, const latent_law_factor&) = default;
+};
+
+/**
+ * @brief One eSSVI slice: its ATM total variance, its correlation and its curvature.
+ */
+struct latent_law_slice {
+    /** @brief The ATM total variance. */
+    double theta = 0.0;
+    /** @brief The correlation, which sets the skew. */
+    double rho = 0.0;
+    /** @brief The curvature, the slice's width in total variance. */
+    double psi = 0.0;
+
+    friend bool operator==(const latent_law_slice&, const latent_law_slice&) = default;
+};
+
+/**
+ * @brief How a surface's law reads one expiry: the smile, its parts, the slices and the bounds that
+ * held them.
+ */
+struct latent_law_expiry {
+    /** @brief The expiry, as the surface names it. */
+    std::string expiry_id;
+    /** @brief The expiry in years. */
+    double years = 0.0;
+    /** @brief The ATM volatility the state forecasts to the expiry. */
+    double atm_volatility = 0.0;
+    /** @brief The law's skew of the implied volatility in log-moneyness at the money. */
+    double skew = 0.0;
+    /** @brief The law's curvature of the implied volatility in log-moneyness at the money. */
+    double curvature = 0.0;
+    /** @brief The forward variance expansion's part of the skew; the rest is the independent
+     * part's. */
+    double expansion_skew = 0.0;
+    /** @brief The forward variance expansion's part of the curvature; the rest is the independent
+     * part's. */
+    double expansion_curvature = 0.0;
+    /** @brief The independent part's skewness over the expiry's days, as held. */
+    double skewness = 0.0;
+    /** @brief The independent part's excess kurtosis over the expiry's days, as held. */
+    double excess_kurtosis = 0.0;
+    /** @brief The eSSVI slice matched to the law's ATM variance, skew and curvature, before any
+     * bound. */
+    latent_law_slice matched;
+    /** @brief The slice after the bounds: the target the surface follows. */
+    latent_law_slice held;
+    /** @brief The bounds that shaped the reading: gram_charlier, curvature_floor, rho_bound,
+     * psi_floor, butterfly, calendar. */
+    std::vector<std::string> held_by;
+    /** @brief The slice the surface quotes now. */
+    latent_law_slice quoted;
+
+    friend bool operator==(const latent_law_expiry&, const latent_law_expiry&) = default;
+};
+
+/**
+ * @brief A setting a surface's law reads, with its value, where it is set and whether it acted.
+ */
+struct latent_law_setting {
+    /** @brief A stable name a reader labels. */
+    std::string name;
+    /** @brief The setting's value. */
+    double value = 0.0;
+    /** @brief The source file that fixes the value: every setting is fixed in code today. */
+    std::string set_in;
+    /** @brief The bound the setting acts through, or empty for a setting that bounds nothing. */
+    std::string bound;
+    /** @brief Whether the bound acted on some expiry at the last reading. */
+    bool acted = false;
+
+    friend bool operator==(const latent_law_setting&, const latent_law_setting&) = default;
+};
+
+/**
+ * @brief The state a surface's law read at its last sample and how the law read each expiry.
+ */
+struct latent_law {
+    /** @brief The source name of the series whose state the law read. */
+    std::string underlying;
+    /** @brief The state's variance factors. */
+    std::vector<latent_law_factor> factors;
+    /** @brief The correlation of the factors' moves with one another. */
+    double factor_correlation = 0.0;
+    /** @brief The independent part's daily skewness. */
+    double skewness = 0.0;
+    /** @brief The independent part's daily excess kurtosis. */
+    double excess_kurtosis = 0.0;
+    /** @brief How the law read each expiry, in expiry order. */
+    std::vector<latent_law_expiry> expiries;
+    /** @brief Every setting the law reads. */
+    std::vector<latent_law_setting> settings;
+
+    friend bool operator==(const latent_law&, const latent_law&) = default;
+};
+
+/**
  * @brief One latent object of the generator, with its state, its values now and its checks.
  */
 struct latent_object {
@@ -137,6 +249,9 @@ struct latent_object {
     std::vector<latent_check_state> checks;
     /** @brief The changes of the checks over the last hour, the oldest first. */
     std::vector<latent_check_change> changes;
+    /** @brief How a surface's law read its underlying's state at the last sample; none for an
+     * object that follows no law. */
+    std::optional<latent_law> law;
 
     friend bool operator==(const latent_object&, const latent_object&) = default;
 };
@@ -332,6 +447,106 @@ struct get_latent_trace_response {
 }
 
 /**
+ * @brief The members of latent_law_factor, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_law_factor>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"variance", &latent_law_factor::variance},
+        ::ores::utility::codec::field{"long_run_variance", &latent_law_factor::long_run_variance},
+        ::ores::utility::codec::field{"reversion", &latent_law_factor::reversion},
+        ::ores::utility::codec::field{"volatility_of_variance",
+                                      &latent_law_factor::volatility_of_variance},
+        ::ores::utility::codec::field{"correlation", &latent_law_factor::correlation},
+    };
+}
+
+/**
+ * @brief The members of latent_law_slice, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_law_slice>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"theta", &latent_law_slice::theta},
+        ::ores::utility::codec::field{"rho", &latent_law_slice::rho},
+        ::ores::utility::codec::field{"psi", &latent_law_slice::psi},
+    };
+}
+
+/**
+ * @brief The members of latent_law_expiry, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_law_expiry>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"expiry_id", &latent_law_expiry::expiry_id},
+        ::ores::utility::codec::field{"years", &latent_law_expiry::years},
+        ::ores::utility::codec::field{"atm_volatility", &latent_law_expiry::atm_volatility},
+        ::ores::utility::codec::field{"skew", &latent_law_expiry::skew},
+        ::ores::utility::codec::field{"curvature", &latent_law_expiry::curvature},
+        ::ores::utility::codec::field{"expansion_skew", &latent_law_expiry::expansion_skew},
+        ::ores::utility::codec::field{"expansion_curvature",
+                                      &latent_law_expiry::expansion_curvature},
+        ::ores::utility::codec::field{"skewness", &latent_law_expiry::skewness},
+        ::ores::utility::codec::field{"excess_kurtosis", &latent_law_expiry::excess_kurtosis},
+        ::ores::utility::codec::field{"matched", &latent_law_expiry::matched},
+        ::ores::utility::codec::field{"held", &latent_law_expiry::held},
+        ::ores::utility::codec::field{"held_by", &latent_law_expiry::held_by},
+        ::ores::utility::codec::field{"quoted", &latent_law_expiry::quoted},
+    };
+}
+
+/**
+ * @brief The members of latent_law_setting, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_law_setting>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"name", &latent_law_setting::name},
+        ::ores::utility::codec::field{"value", &latent_law_setting::value},
+        ::ores::utility::codec::field{"set_in", &latent_law_setting::set_in},
+        ::ores::utility::codec::field{"bound", &latent_law_setting::bound},
+        ::ores::utility::codec::field{"acted", &latent_law_setting::acted},
+    };
+}
+
+/**
+ * @brief The members of latent_law, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<latent_law>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"underlying", &latent_law::underlying},
+        ::ores::utility::codec::field{"factors", &latent_law::factors},
+        ::ores::utility::codec::field{"factor_correlation", &latent_law::factor_correlation},
+        ::ores::utility::codec::field{"skewness", &latent_law::skewness},
+        ::ores::utility::codec::field{"excess_kurtosis", &latent_law::excess_kurtosis},
+        ::ores::utility::codec::field{"expiries", &latent_law::expiries},
+        ::ores::utility::codec::field{"settings", &latent_law::settings},
+    };
+}
+
+/**
  * @brief The members of latent_object, named as the wire names them and in the order
  * the type declares them.
  *
@@ -352,6 +567,7 @@ struct get_latent_trace_response {
         ::ores::utility::codec::field{"views", &latent_object::views},
         ::ores::utility::codec::field{"checks", &latent_object::checks},
         ::ores::utility::codec::field{"changes", &latent_object::changes},
+        ::ores::utility::codec::field{"law", &latent_object::law},
     };
 }
 
@@ -508,6 +724,55 @@ struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_
     static std::string write_msgpack(const ores::synthetic::messaging::latent_check_change& v);
     static ores::synthetic::messaging::latent_check_change
     read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_law_factor> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_law_factor& v);
+    static ores::synthetic::messaging::latent_law_factor read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_law_factor& v);
+    static ores::synthetic::messaging::latent_law_factor
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_law_slice> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_law_slice& v);
+    static ores::synthetic::messaging::latent_law_slice read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_law_slice& v);
+    static ores::synthetic::messaging::latent_law_slice
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_law_expiry> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_law_expiry& v);
+    static ores::synthetic::messaging::latent_law_expiry read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_law_expiry& v);
+    static ores::synthetic::messaging::latent_law_expiry
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_law_setting> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_law_setting& v);
+    static ores::synthetic::messaging::latent_law_setting read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_law_setting& v);
+    static ores::synthetic::messaging::latent_law_setting
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_law> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::synthetic::messaging::latent_law& v);
+    static ores::synthetic::messaging::latent_law read_json(std::string_view text);
+    static std::string write_msgpack(const ores::synthetic::messaging::latent_law& v);
+    static ores::synthetic::messaging::latent_law read_msgpack(std::span<const std::byte> data);
 };
 template <>
 struct ORES_SYNTHETIC_API_EXPORT wire_traits<ores::synthetic::messaging::latent_object> {

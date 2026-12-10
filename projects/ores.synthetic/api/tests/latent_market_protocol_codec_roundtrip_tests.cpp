@@ -43,6 +43,26 @@ TEST_CASE("ores::synthetic::messaging::latent_check_change", "[codec][roundtrip]
     ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_check_change>();
 }
 
+TEST_CASE("ores::synthetic::messaging::latent_law_factor", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law_factor>();
+}
+
+TEST_CASE("ores::synthetic::messaging::latent_law_slice", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law_slice>();
+}
+
+TEST_CASE("ores::synthetic::messaging::latent_law_expiry", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law_expiry>();
+}
+
+TEST_CASE("ores::synthetic::messaging::latent_law_setting", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law_setting>();
+}
+
+TEST_CASE("ores::synthetic::messaging::latent_law", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_law>();
+}
+
 TEST_CASE("ores::synthetic::messaging::latent_object", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::synthetic::messaging::latent_object>();
 }

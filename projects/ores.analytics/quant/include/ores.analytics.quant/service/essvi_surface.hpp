@@ -56,6 +56,8 @@ inline constexpr double essvi_rho_bound = 0.99;
 inline constexpr double essvi_butterfly_margin = 0.99;
 /// The least psi a held slice takes, as a multiple of sqrt(theta): a nearly flat smile.
 inline constexpr double essvi_psi_floor = 0.01;
+/// The relative slack the calendar conditions allow a slice against the one before it.
+inline constexpr double essvi_calendar_tolerance = 1e-12;
 
 /**
  * @brief The total implied variance of a slice at the log-moneyness @p k:

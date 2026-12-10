@@ -74,10 +74,11 @@ forecast_variance(const domain::volatility_state& state, double years) noexcept;
  * eta sqrt(theta) (1 + |rho|) < 4 and binds at a long, volatile expiry, so eta is also held below
  * 4 / (1.99 sqrt(theta)) at the longest expiry.
  *
- * Refuses a state with no factor or more than it can carry, a factor whose variances, reversion
- * or volatility of variance are negative or not finite or whose correlation lies outside
- * [-1, 1], a total variance that is not positive, a backbone outside [0, 1], no expiry, and
- * expiries that do not rise strictly in years.
+ * Refuses a state with no factor or more than it can carry, a factor whose variance is not
+ * finite, whose long-run variance, reversion or volatility of variance is negative or not
+ * finite, or whose correlation lies outside [-1, 1], a factor correlation outside [-1, 1], a
+ * total variance that is not positive, a backbone outside [0, 1], no expiry, and expiries that
+ * do not rise strictly in years.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<ssvi_parameters, std::string>
 start_from_law(const domain::volatility_state& state,

@@ -79,6 +79,16 @@ TEST_CASE("a variance forecast runs from the state now to its long-run level",
     const double slow = 0.002 + 0.002 * (1.0 - std::exp(-1.0));
     CHECK(forecast_variance(two, 1.0) == Catch::Approx(one_year + slow));
 
+    // A short-run deviation below its mean of zero lowers the forecast and fades with the
+    // expiry.
+    auto under = stressed;
+    under.factors[1] = {.variance = -0.004, .reversion = 20.0};
+    under.factor_count = 2;
+    CHECK(forecast_variance(under, 1e-9) == Catch::Approx(stressed.variance() - 0.004));
+    CHECK(forecast_variance(under, 1.0) ==
+          Catch::Approx(one_year - 0.004 * (1.0 - std::exp(-20.0)) / 20.0));
+    CHECK(start_from_law(under, ladder).has_value());
+
     auto still = stressed;
     still.factors[0].reversion = 0.0;
     CHECK(forecast_variance(still, 5.0) == still.variance());
@@ -245,6 +255,10 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
     jittery.factors[0].volatility_of_variance = -0.1;
     CHECK(refusal(jittery, ladder, 10.0) ==
           "A variance factor's volatility of variance must be finite and not negative.");
+    auto tangled = hull_white;
+    tangled.factor_correlation = -2.0;
+    CHECK(refusal(tangled, ladder, 10.0) ==
+          "The volatility state's factor correlation must lie in [-1, 1].");
     auto steep = hull_white;
     steep.backbone = 2.0;
     CHECK(refusal(steep, ladder, 10.0) == "The volatility state's backbone must lie in [0, 1].");

@@ -73,6 +73,13 @@ kurtosis the moving variance adds to it, because the moving variance is the fact
 start still reads the two moments by Gram-Charlier, so until the smile law replaces it a
 surface over a GARCH spot starts with less curvature than before; both were close to flat.
 
+The fit of the next task decided three refinements before this one was raised. The
+short-run component of Engle and Lee (1999) is a deviation from the long-run component, so a
+factor's variance may be below zero while its long-run variance may not; its volatility of
+variance is of its change over the whole variance, which a log could not give a signed
+factor; and the state carries the correlation of the two factors' shocks, which is one for a
+component GARCH and which the forward variance expansion needs.
+
 The truncated moments of a day's shock are its first Edgeworth terms,
 E[z^3 1{z<0}] = s/2 - sqrt(2/pi) and E[z^4 1{z<0}] = 3/2 - 2 s sqrt(2/pi) + k/2, the same
 order =daily_negative_second_moment= reads. A test checks the closed form against two million
@@ -105,8 +112,8 @@ via its "Verifies task" field.
 
 Every process states its volatility as variance factors on the market board. A
 =variance_factor= carries its level, long-run level, reversion, volatility of variance and
-correlation with the underlying, and a =volatility_state= carries up to two of them beside the
-backbone, the independent part's skewness and kurtosis, and the level reversion. A GJR-GARCH
+correlation with the underlying, and a =volatility_state= carries up to two of them and the
+correlation of their shocks beside the backbone, the independent part's skewness and kurtosis, and the level reversion. A GJR-GARCH
 spot states one factor whose volatility of variance and correlation come from its diffusion
 limit, root two alpha and zero for a symmetric law, negative with an asymmetry. Hull-White,
 Vasicek and the two-factor Gaussian state one constant factor and a backbone of zero; CIR

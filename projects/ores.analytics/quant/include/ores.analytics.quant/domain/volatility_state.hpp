@@ -31,19 +31,22 @@ inline constexpr double volatility_days_per_year = 252.0;
 /**
  * @brief One component of an underlying's variance and the dynamics it moves by.
  *
- * Every number is annual. The volatility of variance is that of the log of the factor's
- * variance, so a lognormal factor states its own and a factor whose variance does not move
- * states zero. The correlation is of the underlying's shock with the factor's, which is what
- * gives a smile its skew.
+ * Every number is annual. The volatility of variance is that of the factor's change relative
+ * to the underlying's whole variance, so a state of one lognormal factor states the volatility
+ * of its log and a factor whose variance does not move states zero. A component that is a
+ * deviation from another, the short-run component of Engle and Lee (1999), reverts to zero
+ * and may be below it; the volatility is still defined, where a log is not. The correlation
+ * is of the underlying's shock with the factor's, which is what gives a smile its skew.
  */
 struct variance_factor final {
-    /// The variance the factor contributes now.
+    /// The variance the factor contributes now; below zero for a deviation under its mean.
     double variance = 0.0;
-    /// The variance the factor reverts to.
+    /// The variance the factor reverts to, not negative.
     double long_run_variance = 0.0;
     /// The speed it reverts at; zero when the variance does not revert.
     double reversion = 0.0;
-    /// The volatility of the log of the factor's variance; zero when the variance does not move.
+    /// The volatility of the factor's change over the underlying's whole variance; zero when
+    /// the factor does not move.
     double volatility_of_variance = 0.0;
     /// The correlation of the underlying's shock with the factor's, in [-1, 1].
     double correlation = 0.0;
@@ -69,6 +72,10 @@ struct volatility_state final {
     std::array<variance_factor, most_variance_factors> factors{};
     /// How many factors the state carries, at most most_variance_factors.
     std::size_t factor_count = 0;
+    /// The correlation of the first factor's shock with the second's, in [-1, 1]: one when
+    /// both move on the same shock, as the components of a component GARCH do. Unused with one
+    /// factor.
+    double factor_correlation = 0.0;
     /// The power of the underlying's level its volatility scales with: zero for a normal
     /// short rate, one half for a square-root one, one for a lognormal rate or a price.
     double backbone = 1.0;

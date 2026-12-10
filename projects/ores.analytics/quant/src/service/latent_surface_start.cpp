@@ -46,9 +46,9 @@ std::expected<void, std::string> check_state(const domain::volatility_state& sta
         return std::unexpected(std::format("A volatility state carries one to {} variance factors.",
                                            domain::most_variance_factors));
     for (const auto& f : state.active()) {
-        if (!finite_not_negative(f.variance) || !finite_not_negative(f.long_run_variance))
-            return std::unexpected(
-                "A variance factor's variances must be finite and not negative.");
+        if (!std::isfinite(f.variance) || !finite_not_negative(f.long_run_variance))
+            return std::unexpected("A variance factor's variance must be finite and its "
+                                   "long-run variance finite and not negative.");
         if (!finite_not_negative(f.reversion))
             return std::unexpected(
                 "A variance factor's reversion must be finite and not negative.");
@@ -58,6 +58,8 @@ std::expected<void, std::string> check_state(const domain::volatility_state& sta
         if (!(f.correlation >= -1.0 && f.correlation <= 1.0))
             return std::unexpected("A variance factor's correlation must lie in [-1, 1].");
     }
+    if (!(state.factor_correlation >= -1.0 && state.factor_correlation <= 1.0))
+        return std::unexpected("The volatility state's factor correlation must lie in [-1, 1].");
     if (!positive_finite_variance(state.variance()) ||
         !positive_finite_variance(state.long_run_variance()))
         return std::unexpected("The volatility state's variances must be positive and finite.");

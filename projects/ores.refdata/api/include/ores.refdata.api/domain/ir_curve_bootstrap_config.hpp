@@ -206,6 +206,26 @@ struct ir_curve_bootstrap_config final {
     std::optional<boost::uuids::uuid> discount_curve_config_id;
 
     /**
+     * @brief The FUNDING config of another currency's OIS family that this anchor is placed
+     * against: its FX forward and cross-currency basis pillars read that curve as the foreign
+     * discount curve. Set exactly when the config is a FUNDING config whose funding_basis_code is
+     * USD or ONSHORE-<JUR>, because only those anchors are solved from instruments that span two
+     * currencies; null on every other config. A USD anchor names a USD curve. The insert trigger
+     * checks that the referenced config is an active FUNDING config of the OIS basis in another
+     * currency.
+     */
+    std::optional<boost::uuids::uuid> foreign_anchor_config_id;
+
+    /**
+     * @brief The FUNDING config of this currency's own OIS family whose curve projects the index
+     * that the currency leg of a cross-currency basis swap pays. Set only on a config that names a
+     * foreign_anchor_config_id, and needed only when its pillars hold a cross-currency basis swap;
+     * an anchor solved from FX forwards alone leaves it null. The insert trigger checks that the
+     * referenced config is an active FUNDING config of the OIS basis in the same currency.
+     */
+    std::optional<boost::uuids::uuid> index_curve_config_id;
+
+    /**
      * @brief Interpolation method for discount factors between pillars (LOG_LINEAR_DISCOUNT,
      * CUBIC_SPLINE, or the two-segment FLAT_FORWARD_THEN_LOG_LINEAR the FOMC-dated short-end task
      * uses). Fixed vocabulary intrinsic to this record, not a reference to another entity.

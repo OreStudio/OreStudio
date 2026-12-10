@@ -593,6 +593,8 @@ export const REFDATA_RECORDS: readonly RecordResource[] = [
             'curve_family_role',
             'funding_basis_code',
             'discount_curve_config_id',
+            'foreign_anchor_config_id',
+            'index_curve_config_id',
         ],
         asOf: true,
         subjects: {

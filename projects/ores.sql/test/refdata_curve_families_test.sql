@@ -37,14 +37,18 @@
  * - a referenced anchor cannot move to another basis, because its members would
  *   be left in a family whose anchor they do not read;
  * - the read of a family, by currency and basis, returns its anchor and its
- *   members and the rows of another basis of the same currency are not in it.
+ *   members and the rows of another basis of the same currency are not in it;
+ * - a USD or onshore anchor names the foreign anchor it is placed against, and
+ *   no other blueprint names one, so the shape refuses either mismatch;
+ * - the foreign anchor is an OIS anchor of another currency, and of USD for a
+ *   USD anchor, and the index curve is an OIS anchor of the same currency.
  *
  * Run as ORES_TEST_DB_USER: pg_prove -d <database> test/refdata_curve_families_test.sql
  */
 
 begin;
 
-select plan(9);
+select plan(15);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -59,31 +63,39 @@ create or replace function pg_temp.blueprint(p_id uuid,
                                              p_basis text,
                                              p_role text,
                                              p_anchor uuid,
-                                             p_series uuid) returns void
+                                             p_series uuid,
+                                             p_foreign uuid default null,
+                                             p_index uuid default null) returns void
 language sql as $$
     insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
         id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-        curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
+        curve_family_role, funding_basis_code, discount_curve_config_id,
+        foreign_anchor_config_id, index_curve_config_id, interpolation_method,
         day_count_convention, tenor_convention_code, split_tenor_code,
         modified_by, performed_by, change_reason_code, change_commentary)
     select p_id, ores_utility_system_tenant_id_fn(), 0, p_series, t.id, p_name, p_currency, '1D',
-        p_role, p_basis, p_anchor, 'LOG_LINEAR_DISCOUNT',
+        p_role, p_basis, p_anchor, p_foreign, p_index, 'LOG_LINEAR_DISCOUNT',
         'A360', 'RATES_SPOT_FORWARD', '30Y',
         current_user, current_user, 'system.new_record', 'Curve family pgTAP fixture'
     from pg_temp.t_party t
 $$;
 
--- Two families of one currency, a family of another currency, and a family of a
--- jurisdiction whose cash is restricted. Each anchor is followed by a projection
--- that discounts off it.
+-- Two families of one currency, a family of another currency, the USD family a
+-- USD-collateral anchor is placed against, and a family of a jurisdiction whose
+-- cash is restricted. Each anchor is followed by a projection that discounts off
+-- it.
 select pg_temp.blueprint('00000000-0000-0000-0000-00000000a001', 'TST-OIS', 'TST', 'OIS',
     'FUNDING', null, '00000000-0000-0000-0000-00000000b001');
+select pg_temp.blueprint('00000000-0000-0000-0000-00000000a00b', 'USD-OIS-TST', 'USD', 'OIS',
+    'FUNDING', null, '00000000-0000-0000-0000-00000000b00b');
 select pg_temp.blueprint('00000000-0000-0000-0000-00000000a002', 'TST-USD', 'TST', 'USD',
-    'FUNDING', null, '00000000-0000-0000-0000-00000000b002');
+    'FUNDING', null, '00000000-0000-0000-0000-00000000b002',
+    '00000000-0000-0000-0000-00000000a00b', '00000000-0000-0000-0000-00000000a001');
 select pg_temp.blueprint('00000000-0000-0000-0000-00000000a003', 'TS2-OIS', 'TS2', 'OIS',
     'FUNDING', null, '00000000-0000-0000-0000-00000000b003');
 select pg_temp.blueprint('00000000-0000-0000-0000-00000000a006', 'TST-OS-KR', 'TST', 'ONSHORE-KR',
-    'FUNDING', null, '00000000-0000-0000-0000-00000000b006');
+    'FUNDING', null, '00000000-0000-0000-0000-00000000b006',
+    '00000000-0000-0000-0000-00000000a003');
 select pg_temp.blueprint('00000000-0000-0000-0000-00000000a004', 'TST-OIS-3M', 'TST', 'OIS',
     'PROJECTION', '00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000b004');
 select pg_temp.blueprint('00000000-0000-0000-0000-00000000a005', 'TST-USD-3M', 'TST', 'USD',
@@ -125,6 +137,53 @@ select throws_ok(
     '23503',
     null,
     'a projection that names an anchor of another currency is refused');
+
+select throws_ok(
+    $$select pg_temp.blueprint('00000000-0000-0000-0000-00000000a00c', 'TST-USD-BARE', 'TS2',
+        'USD', 'FUNDING', null, '00000000-0000-0000-0000-00000000b00c')$$,
+    '23514',
+    null,
+    'a USD anchor that names no foreign anchor is refused');
+
+select throws_ok(
+    $$select pg_temp.blueprint('00000000-0000-0000-0000-00000000a00d', 'TS2-OIS-PLACED', 'TS2',
+        'OIS', 'FUNDING', null, '00000000-0000-0000-0000-00000000b00d',
+        '00000000-0000-0000-0000-00000000a00b')$$,
+    '23514',
+    null,
+    'an OIS anchor that names a foreign anchor is refused');
+
+select throws_ok(
+    $$select pg_temp.blueprint('00000000-0000-0000-0000-00000000a00e', 'TS2-USD-OFF-TST', 'TS2',
+        'USD', 'FUNDING', null, '00000000-0000-0000-0000-00000000b00e',
+        '00000000-0000-0000-0000-00000000a001')$$,
+    '23503',
+    null,
+    'a USD anchor placed against a curve of another currency than USD is refused');
+
+select throws_ok(
+    $$select pg_temp.blueprint('00000000-0000-0000-0000-00000000a00f', 'TS2-USD-CROSS-INDEX',
+        'TS2', 'USD', 'FUNDING', null, '00000000-0000-0000-0000-00000000b00f',
+        '00000000-0000-0000-0000-00000000a00b', '00000000-0000-0000-0000-00000000a001')$$,
+    '23503',
+    null,
+    'an index curve of another currency is refused');
+
+select throws_ok(
+    $$select pg_temp.blueprint('00000000-0000-0000-0000-00000000a010', 'TS2-OIS-INDEXED', 'TS2',
+        'OIS', 'FUNDING', null, '00000000-0000-0000-0000-00000000b010', null,
+        '00000000-0000-0000-0000-00000000a003')$$,
+    '23514',
+    null,
+    'an index curve without a foreign anchor is refused');
+
+select is(
+    (select (foreign_anchor_config_id, index_curve_config_id)::text
+       from ores_refdata_ir_curve_bootstrap_configs_tbl
+      where id = '00000000-0000-0000-0000-00000000a002'
+        and valid_to = ores_utility_infinity_timestamp_fn()),
+    '(00000000-0000-0000-0000-00000000a00b,00000000-0000-0000-0000-00000000a001)',
+    'a USD anchor states the USD curve it is placed against and its own index curve');
 
 -- A same-transaction rewrite of a row is a replace, which a transaction asks
 -- for explicitly. The reverse guard is only reachable that way, since a new

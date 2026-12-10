@@ -101,11 +101,13 @@ struct ORES_ANALYTICS_QUANT_EXPORT bootstrapped_point {
 /**
  * @brief What a curve placed against another currency reads.
  *
- * An FX_FORWARD pillar quotes forward points of the currency against the
- * foreign currency, and covered interest parity places the curve against the
- * foreign discount curve: P(T) = P(start) * S / F * Pf(T) / Pf(start), where
- * S is the spot in units of the currency per unit of the foreign currency and
- * F = S + points / fx_points_scale.
+ * An FX_FORWARD pillar quotes forward points of the pair as the market
+ * quotes it, F = S + points / fx_points_scale, and covered interest parity
+ * places the curve against the foreign discount curve:
+ * P(T) = P(start) * S / F * Pf(T) / Pf(start) when the foreign currency is
+ * the base of the pair, so that S is in units of the currency per unit of
+ * the foreign currency, and P(T) = P(start) * F / S * Pf(T) / Pf(start) when
+ * the currency is the base.
  *
  * An XCCY_BASIS pillar quotes the spread over the currency's index on a
  * constant-notional basis swap against the foreign overnight rate flat. The
@@ -119,6 +121,7 @@ struct ORES_ANALYTICS_QUANT_EXPORT cross_currency_curves {
     const std::vector<bootstrapped_point>* domestic_projection = nullptr;
     double fx_spot = 0.0;
     double fx_points_scale = 10000.0;
+    bool domestic_is_base = false;
 };
 
 /**

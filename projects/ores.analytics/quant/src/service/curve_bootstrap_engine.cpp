@@ -353,7 +353,9 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                     interpolate_discount_factor(foreign, p.start_date, interpolation_method);
                 const double foreign_end =
                     interpolate_discount_factor(foreign, p.end_date, interpolation_method);
-                df_end = get_df(p.start_date) * spot / forward * foreign_end / foreign_start;
+                const double ratio =
+                    cross_currency->domestic_is_base ? forward / spot : spot / forward;
+                df_end = get_df(p.start_date) * ratio * foreign_end / foreign_start;
                 break;
             }
             case bootstrap_curve_role_code::XCCY_BASIS: {

@@ -5831,6 +5831,8 @@ package "refdata" #FFF3E0 {
         * curve_family_role : text
         * funding_basis_code : text
           discount_curve_config_id : uuid <<FK>>
+          foreign_anchor_config_id : uuid <<FK>>
+          index_curve_config_id : uuid <<FK>>
         * interpolation_method : text
         * day_count_convention : text
         * tenor_convention_code : text

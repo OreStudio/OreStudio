@@ -107,6 +107,8 @@ create table if not exists "ores_refdata_ir_curve_bootstrap_configs_tbl" (
     "curve_family_role" text not null,
     "funding_basis_code" text not null,
     "discount_curve_config_id" uuid null,
+    "foreign_anchor_config_id" uuid null,
+    "index_curve_config_id" uuid null,
     "interpolation_method" text not null,
     "day_count_convention" text not null,
     "tenor_convention_code" text not null,
@@ -133,7 +135,9 @@ create table if not exists "ores_refdata_ir_curve_bootstrap_configs_tbl" (
     check ("day_count_convention" <> ''),
     check ("split_tenor_code" <> ''),
     check ("discount_curve_config_id" is null or "discount_curve_config_id" <> "id"),
-    check (("curve_family_role" = 'FUNDING' and "discount_curve_config_id" is null) or ("curve_family_role" = 'PROJECTION' and "discount_curve_config_id" is not null))
+    check (("curve_family_role" = 'FUNDING' and "discount_curve_config_id" is null) or ("curve_family_role" = 'PROJECTION' and "discount_curve_config_id" is not null)),
+    check (("foreign_anchor_config_id" is not null) = ("curve_family_role" = 'FUNDING' and ("funding_basis_code" = 'USD' or "funding_basis_code" like 'ONSHORE-%'))),
+    check ("index_curve_config_id" is null or "foreign_anchor_config_id" is not null)
 );
 
 -- Unique output_series_id for active records
@@ -207,6 +211,33 @@ begin
           and valid_to = ores_utility_infinity_timestamp_fn()
     ) then
         raise exception 'Cannot change the currency or funding basis of %: one or more active PROJECTION configs still discount off it, so they belong to the family it names.', NEW.id
+            using errcode = '23503';
+    end if;
+
+    if NEW.foreign_anchor_config_id is not null and not exists (
+        select 1 from "ores_refdata_ir_curve_bootstrap_configs_tbl"
+        where tenant_id = NEW.tenant_id
+          and id = NEW.foreign_anchor_config_id
+          and curve_family_role = 'FUNDING'
+          and funding_basis_code = 'OIS'
+          and currency_code <> NEW.currency_code
+          and (NEW.funding_basis_code <> 'USD' or currency_code = 'USD')
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        raise exception 'Invalid foreign_anchor_config_id: %. Must reference an active FUNDING config of the OIS basis in another currency, and in USD for a USD family.', NEW.foreign_anchor_config_id
+            using errcode = '23503';
+    end if;
+
+    if NEW.index_curve_config_id is not null and not exists (
+        select 1 from "ores_refdata_ir_curve_bootstrap_configs_tbl"
+        where tenant_id = NEW.tenant_id
+          and id = NEW.index_curve_config_id
+          and curve_family_role = 'FUNDING'
+          and funding_basis_code = 'OIS'
+          and currency_code = NEW.currency_code
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        raise exception 'Invalid index_curve_config_id: %. Must reference an active FUNDING config of the OIS basis in the same currency.', NEW.index_curve_config_id
             using errcode = '23503';
     end if;
     -- Validate change_reason_code

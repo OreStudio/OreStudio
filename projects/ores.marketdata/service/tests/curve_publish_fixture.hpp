@@ -256,6 +256,100 @@ public:
             {std::tuple{"SPOT", "6M", "DEPOSIT"}, std::tuple{"SPOT", "5Y", "SWAP"}}, discounts_off);
     }
 
+    /**
+     * @brief Seeds a EUR anchor of the USD basis, placed against the fixture's own USD
+     * curve and solved from EUR/USD forward points at 12M and 2Y.
+     *
+     * @param spot The EUR/USD spot the market holds, or none to leave the pair unquoted.
+     */
+    boost::uuids::uuid seed_usd_collateral_curve(std::optional<double> spot = 1.10) {
+        const auto id = uuid_gen();
+        const auto series = uuid_gen();
+        write_series(series, output_series_uri("EUR-ESTR-USD"));
+
+        ores::refdata::domain::ir_curve_bootstrap_config c;
+        c.id = id;
+        c.version = 0;
+        c.tenant_id = h.tenant_id();
+        c.party_id = party_id;
+        c.name = "EUR-ESTR-USD-" + boost::uuids::to_string(id).substr(0, 8);
+        c.currency_code = "EUR";
+        c.index_tenor = "1D";
+        c.curve_family_role = "FUNDING";
+        c.funding_basis_code = "USD";
+        c.foreign_anchor_config_id = config_id;
+        c.interpolation_method = "FLAT_FORWARD_THEN_LOG_LINEAR";
+        c.day_count_convention = "A360";
+        c.tenor_convention_code = "RATES_SPOT_FORWARD";
+        c.split_tenor_code = "12M";
+        c.output_series_id = series;
+        c.modified_by = h.db_user();
+        c.performed_by = h.db_user();
+        c.change_reason_code = "system.test";
+        c.change_commentary = "curve publish gate test";
+        ores::refdata::repository::ir_curve_bootstrap_config_repository{}.write(h.context(), c);
+
+        namespace d = ores::marketdata::datum;
+        const auto forward_datum = [](const std::string& term) {
+            auto value = d::parse_value(d::field::term, term);
+            if (!value)
+                throw std::runtime_error("no term " + term + ": " + value.error());
+            std::vector<d::field_value> fields{{d::field::unit_ccy, std::string("EUR")},
+                                               {d::field::ccy, std::string("USD")},
+                                               {d::field::term, std::move(*value)}};
+            auto made = d::market_datum::make(
+                d::instrument_type::fx_fwd, d::quote_type::rate, std::move(fields));
+            if (!made)
+                throw std::runtime_error("no forward datum for " + term + ": " + made.error());
+            return *made;
+        };
+        const auto uri_of = [](const auto& made) {
+            const auto uri = d::oresmd_uri_codec::write(made);
+            if (!uri)
+                throw std::runtime_error("no uri: " + uri.error());
+            return *uri;
+        };
+
+        const auto points_series = uuid_gen();
+        write_series(points_series, uri_of(d::series_of(forward_datum("12M"))), "forward");
+        write_pillars(
+            id,
+            {{"SPOT>12M", points_series}, {"SPOT>2Y", points_series}},
+            {std::tuple{"SPOT", "12M", "FX_FORWARD"}, std::tuple{"SPOT", "2Y", "FX_FORWARD"}});
+
+        ores::marketdata::repository::market_observation_repository obs_repo;
+        const auto observe = [&](const boost::uuids::uuid& series_id,
+                                 const std::string& uri,
+                                 const std::string& value) {
+            ores::marketdata::domain::market_observation o;
+            o.id = uuid_gen();
+            o.tenant_id = h.tenant_id();
+            o.party_id = party_id;
+            o.series_id = series_id;
+            o.observation_datetime = as_of;
+            o.oresmd_uri = uri;
+            o.value = value;
+            o.source = "curve publish gate test";
+            obs_repo.insert(*party, {o});
+        };
+        observe(points_series, uri_of(forward_datum("12M")), std::to_string(forward_points_12m));
+        observe(points_series, uri_of(forward_datum("2Y")), std::to_string(forward_points_2y));
+
+        if (spot) {
+            const auto spot_series = uuid_gen();
+            write_series(spot_series,
+                         "oresmd://fx/EUR?type=series&instrument=fx_spot&quote=rate&ccy=USD",
+                         "spot");
+            observe(spot_series,
+                    "oresmd://fx/EUR?type=quote&instrument=fx_spot&quote=rate&ccy=USD",
+                    std::to_string(*spot));
+        }
+        return id;
+    }
+
+    static constexpr double forward_points_12m = 180.0;
+    static constexpr double forward_points_2y = 340.0;
+
     /// @brief The output series, as the resolver names it.
     ores::marketdata::messaging::resolve_series_identity_request identity() const {
         ores::marketdata::messaging::resolve_series_identity_request id;
@@ -333,14 +427,16 @@ private:
         repo.write(h.context(), p);
     }
 
-    void write_series(const boost::uuids::uuid& id, const std::string& uri) {
+    void write_series(const boost::uuids::uuid& id,
+                      const std::string& uri,
+                      const std::string& subclass = "yield") {
         ores::marketdata::domain::market_series s;
         s.id = id;
         s.version = 0;
         s.tenant_id = h.tenant_id();
         s.party_id = party_id;
         s.oresmd_uri = uri;
-        s.series_subclass = "yield";
+        s.series_subclass = subclass;
         s.probability_measure = "physical";
         s.provider_code = "ore";
         s.derivation_kind = "OBSERVED";

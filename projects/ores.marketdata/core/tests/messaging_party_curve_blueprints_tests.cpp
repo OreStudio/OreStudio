@@ -226,7 +226,7 @@ TEST_CASE("a curve whose discount curve waits waits too, and writes nothing", "[
     CHECK(plan.series_to_write.empty());
     CHECK(plan.ready.empty());
     REQUIRE(plan.waiting.size() == 2);
-    CHECK(plan.waiting.back() == "EUR-EURIBOR-6M: its discount curve is not written yet");
+    CHECK(plan.waiting.back() == "EUR-EURIBOR-6M: a curve it reads is not written yet");
 }
 
 TEST_CASE("two parties get different copies of one system row", "[party_curves]") {
@@ -311,4 +311,88 @@ TEST_CASE("a_party_writes_a_projection_after_the_funding_curve_it_discounts_off"
     CHECK(output->derivation_config_id ==
           party_copy_id(acme_us, "ir_curve_bootstrap_config", projection_config));
     CHECK(output->derivation_config_version == 1);
+}
+
+TEST_CASE("a_party_writes_a_usd_collateral_anchor_after_the_curves_it_is_placed_against",
+          "[party_curves]") {
+    auto lg(make_logger(test_suite));
+
+    // A EUR anchor of the USD basis reads the USD curve it is placed against and
+    // the EUR curve that projects its basis leg. Listed first, it must still be
+    // written after both, and it must name the party's copies of them.
+    auto system = eur_estr();
+    const auto usd_config = uuid_of("00000000-0000-4000-8000-0000000000c4");
+    const auto usd_output = uuid_of("00000000-0000-4000-8000-0000000000d4");
+    const auto placed_config = uuid_of("00000000-0000-4000-8000-0000000000c5");
+    const auto placed_output = uuid_of("00000000-0000-4000-8000-0000000000d5");
+    const std::string usd_quotes_uri =
+        "oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D";
+
+    ir_curve_bootstrap_config placed;
+    placed.id = placed_config;
+    placed.party_id = system_party;
+    placed.name = "AAA-EUR-USD-COLLATERAL";
+    placed.currency_code = "EUR";
+    placed.output_series_id = placed_output;
+    placed.funding_basis_code = "USD";
+    placed.foreign_anchor_config_id = usd_config;
+    placed.index_curve_config_id = eur_config;
+    system.configs.insert(system.configs.begin(), placed);
+
+    ir_curve_bootstrap_config usd;
+    usd.id = usd_config;
+    usd.party_id = system_party;
+    usd.name = "USD-SOFR";
+    usd.currency_code = "USD";
+    usd.output_series_id = usd_output;
+    system.configs.push_back(usd);
+
+    const auto usd_quotes = uuid_of("00000000-0000-4000-8000-0000000000e4");
+    for (const auto& [config, id] :
+         {std::pair{placed_config, std::string("fb")}, std::pair{usd_config, std::string("fc")}}) {
+        ir_curve_bootstrap_pillar pillar;
+        pillar.id = uuid_of("00000000-0000-4000-8000-0000000000" + id);
+        pillar.party_id = system_party;
+        pillar.bootstrap_config_id = config;
+        pillar.market_series_id = usd_quotes;
+        system.pillars.push_back(pillar);
+    }
+    system.series.push_back(market_series_row(
+        usd_output,
+        system_party,
+        "oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR",
+        "ore",
+        "yield"));
+    system.series.push_back(
+        market_series_row(placed_output,
+                          system_party,
+                          "oresmd://ir/EUR?type=series&instrument=discount&quote=rate"
+                          "&curve_id=AAA-EUR-USD-COLLATERAL",
+                          "ore",
+                          "yield"));
+    system.series.push_back(
+        market_series_row(usd_quotes, system_party, usd_quotes_uri, "bloomberg", "yield"));
+
+    party_curve_holdings acme;
+    acme.party_id = acme_us;
+    acme.series = {market_series_row(uuid_of("00000000-0000-4000-8000-0000000000b7"),
+                                     acme_us,
+                                     eur_quotes_uri,
+                                     "bloomberg",
+                                     "yield"),
+                   market_series_row(uuid_of("00000000-0000-4000-8000-0000000000b8"),
+                                     acme_us,
+                                     usd_quotes_uri,
+                                     "bloomberg",
+                                     "yield")};
+
+    const auto plan = plan_party_curves(system, acme);
+
+    REQUIRE(plan.waiting.empty());
+    REQUIRE(plan.configs_to_write.size() == 3);
+    CHECK(plan.configs_to_write.back().name == "AAA-EUR-USD-COLLATERAL");
+    CHECK(plan.configs_to_write.back().foreign_anchor_config_id ==
+          party_copy_id(acme_us, "ir_curve_bootstrap_config", usd_config));
+    CHECK(plan.configs_to_write.back().index_curve_config_id ==
+          party_copy_id(acme_us, "ir_curve_bootstrap_config", eur_config));
 }

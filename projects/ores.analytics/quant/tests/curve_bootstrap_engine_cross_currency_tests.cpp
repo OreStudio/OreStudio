@@ -67,6 +67,12 @@ TEST_CASE("an FX_FORWARD pillar places the curve by covered interest parity",
 
     REQUIRE(points.size() == 1);
     CHECK(points[0].discount_factor == Catch::Approx(0.9735507897698464).epsilon(1e-12));
+
+    cross.domestic_is_base = true;
+    const auto inverted = curve_bootstrap_engine::bootstrap(
+        xccy_value_date, pillars, A365, xccy_method, nullptr, &cross);
+    REQUIRE(inverted.size() == 1);
+    CHECK(inverted[0].discount_factor == Catch::Approx(0.9970562000380495).epsilon(1e-12));
 }
 
 TEST_CASE("an XCCY_BASIS pillar values the currency's leg with both notional exchanges at zero",

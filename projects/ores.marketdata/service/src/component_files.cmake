@@ -90,6 +90,7 @@ set(files
     "curve_pillar_reader.cpp"
     "curve_republish_resolver.cpp"
     "fx_forward_ladder_plan.cpp"
+    "fx_spot_reader.cpp"
     "main.cpp"
     "messaging/adapter_event_registrar.cpp"
     "messaging/build_message_event_registrar.cpp"

@@ -51,6 +51,14 @@ render_ir_curve_bootstrap_config_fields(const domain::ir_curve_bootstrap_config&
                       .value = v.discount_curve_config_id ?
                                    boost::uuids::to_string(*v.discount_curve_config_id) :
                                    std::string{}});
+    fields.push_back({.name = "Foreign Anchor Config ID",
+                      .value = v.foreign_anchor_config_id ?
+                                   boost::uuids::to_string(*v.foreign_anchor_config_id) :
+                                   std::string{}});
+    fields.push_back({.name = "Index Curve Config ID",
+                      .value = v.index_curve_config_id ?
+                                   boost::uuids::to_string(*v.index_curve_config_id) :
+                                   std::string{}});
     fields.push_back({.name = "Interpolation Method", .value = v.interpolation_method});
     fields.push_back({.name = "Day Count Convention", .value = v.day_count_convention});
     fields.push_back({.name = "Tenor Convention Code", .value = v.tenor_convention_code});

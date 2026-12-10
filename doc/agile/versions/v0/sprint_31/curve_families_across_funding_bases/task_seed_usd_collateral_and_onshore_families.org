@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/seed-usd-collateral-and-onshore-families
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -27,7 +27,7 @@ are seeded and built from the instruments the engine now prices.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -43,9 +43,25 @@ are seeded and built from the instruments the engine now prices.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Three units, each its own pull request and each ending in a check.
+
+1. *The blueprint names the curves it is placed against.* A party can hold
+   several USD =OIS= anchors, so no rule picks the one a USD anchor reads: the
+   blueprint names it. =foreign_anchor_config_id= is set exactly on a =FUNDING=
+   config of the =USD= or =ONSHORE-<JUR>= basis and names an =OIS= anchor of
+   another currency, of USD for a =USD= anchor. =index_curve_config_id= names the
+   currency's own =OIS= anchor that projects a basis swap's currency leg. The
+   batch reads both curves and the pair's spot and pip factor, defers when one is
+   missing, and solves the named curves first. The party copy remaps both links
+   and writes them first; provisioning publishes level by level until a pass
+   moves nothing.
+2. *The market quotes the two instruments.* A synthetic feed publishes
+   cross-currency basis spreads against USD and FX forward points, consistent
+   with the curves it already generates, under the =cc_basis_swap= and =fx_fwd=
+   keys.
+3. *The seed holds the families.* Each currency of the coverage table gets its
+   =USD= family and each jurisdiction its =ONSHORE-<JUR>= family, built live on
+   Acme.
 
 * Measurements
 

@@ -106,7 +106,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| R1 | The forecast can go below zero while check_state passes | latent_surface_start.cpp | Accepted | A factor below zero must revert, and the start and the swaption ATM refuse an expiry with no positive forecast; a test covers the mixed-speed case. |
+| R2 | variance_motion mixes the model's p_minus with Edgeworth moments; the zero fallback is silent | gjr_garch.cpp | Accepted | The Edgeworth expansion gives daily_negative_second_moment's p_minus exactly, so both read one shock; the docs say so, and a comment says only alpha and gamma zero reach the fallback. |
+| R3 | excess_kurtosis now states the independent part only | gjr_garch_variance_process.cpp | No change | Intended; the smile law that reads the factors is the next task's, as the PR's limitations state. |
+| R4 | Comment the correlation on Hull-White and two-factor Gaussian | hull_white_process.cpp | Declined | A factor that does not move has no shock to correlate; volatility_state's documentation already says so. |
+| R5 | A log line prints a summed variance | fx_vol_surface_feed.cpp | No change | The total is the spot's variance, which the line names. |
 
 * Result
 

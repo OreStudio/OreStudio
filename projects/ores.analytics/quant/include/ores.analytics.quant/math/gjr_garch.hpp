@@ -176,8 +176,9 @@ struct gjr_garch_variance_motion final {
  * normal shock and no asymmetry give sqrt(2) alpha and zero; an asymmetry makes the
  * correlation negative. The moments of a shock below zero are those of the shock's first
  * Edgeworth terms, E[z^3 1{z < 0}] = skew / 2 - sqrt(2 / pi) and E[z^4 1{z < 0}] = 3 / 2 -
- * 2 skew sqrt(2 / pi) + excess kurtosis / 2, which are exact for a normal shock and match
- * daily_negative_second_moment's reading of a day's shock.
+ * 2 skew sqrt(2 / pi) + excess kurtosis / 2, which are exact for a normal shock. The same
+ * expansion gives E[z^2 1{z < 0}] = 1/2 - skew / (3 sqrt(2 pi)), which is
+ * daily_negative_second_moment's, so the model's p_minus and these moments read one shock.
  *
  * @param shock_shape The skewness and excess kurtosis of a day's standardised shock.
  */

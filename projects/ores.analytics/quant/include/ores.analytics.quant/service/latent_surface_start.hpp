@@ -76,9 +76,11 @@ forecast_variance(const domain::volatility_state& state, double years) noexcept;
  *
  * Refuses a state with no factor or more than it can carry, a factor whose variance is not
  * finite, whose long-run variance, reversion or volatility of variance is negative or not
- * finite, or whose correlation lies outside [-1, 1], a factor correlation outside [-1, 1], a
- * total variance that is not positive, a backbone outside [0, 1], no expiry, and expiries that
- * do not rise strictly in years.
+ * finite, whose variance is below zero without reverting, or whose correlation lies outside
+ * [-1, 1], a factor correlation outside [-1, 1], a total variance that is not positive, a
+ * backbone outside [0, 1], no expiry, expiries that do not rise strictly in years, and an expiry
+ * the state forecasts no positive variance to, which factors reverting at different speeds can
+ * give.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<ssvi_parameters, std::string>
 start_from_law(const domain::volatility_state& state,

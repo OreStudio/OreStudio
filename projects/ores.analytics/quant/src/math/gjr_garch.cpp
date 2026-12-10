@@ -153,6 +153,8 @@ gjr_garch_variance_motion variance_motion(const gjr_garch_model& model,
     const double mean = alpha + gamma * model.p_minus();
     const double variance = alpha * alpha * fourth +
                             (2.0 * alpha * gamma + gamma * gamma) * negative_fourth - mean * mean;
+    // Only a shape with no reaction, alpha and gamma zero, leaves u without variance: a
+    // variance that does not move, whose motion is none.
     if (!(variance > 0.0))
         return {};
     const double volatility = std::sqrt(variance);

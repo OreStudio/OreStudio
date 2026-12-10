@@ -89,6 +89,18 @@ TEST_CASE("a variance forecast runs from the state now to its long-run level",
           Catch::Approx(one_year - 0.004 * (1.0 - std::exp(-20.0)) / 20.0));
     CHECK(start_from_law(under, ladder).has_value());
 
+    // Positive now, but a fast factor falls to its low level while a slow deviation below zero
+    // lingers: the one-year forecast is below zero, and no surface starts from it.
+    domain::volatility_state crossing{
+        .factors = {{{.variance = 2.0, .long_run_variance = 0.1, .reversion = 100.0},
+                     {.variance = -1.5, .reversion = 1.0}}},
+        .factor_count = 2};
+    REQUIRE(crossing.variance() > 0.0);
+    CHECK(forecast_variance(crossing, 1.0) < 0.0);
+    const auto refused = start_from_law(crossing, ladder);
+    REQUIRE_FALSE(refused);
+    CHECK(refused.error().starts_with("The volatility state forecasts no positive variance to"));
+
     auto still = stressed;
     still.factors[0].reversion = 0.0;
     CHECK(forecast_variance(still, 5.0) == still.variance());
@@ -255,6 +267,14 @@ TEST_CASE("a swap tenor starts a surface the generator accepts, with a flat smil
     jittery.factors[0].volatility_of_variance = -0.1;
     CHECK(refusal(jittery, ladder, 10.0) ==
           "A variance factor's volatility of variance must be finite and not negative.");
+    auto crowded = hull_white;
+    crowded.factor_count = 3;
+    CHECK(refusal(crowded, ladder, 10.0) ==
+          "A volatility state carries one to 2 variance factors.");
+    auto stuck = hull_white;
+    stuck.factors[1] = {.variance = -0.5e-4};
+    stuck.factor_count = 2;
+    CHECK(refusal(stuck, ladder, 10.0) == "A variance factor below zero must revert.");
     auto tangled = hull_white;
     tangled.factor_correlation = -2.0;
     CHECK(refusal(tangled, ladder, 10.0) ==

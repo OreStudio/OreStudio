@@ -52,6 +52,8 @@ std::expected<void, std::string> check_state(const domain::volatility_state& sta
         if (!finite_not_negative(f.reversion))
             return std::unexpected(
                 "A variance factor's reversion must be finite and not negative.");
+        if (f.variance < 0.0 && !(f.reversion > 0.0))
+            return std::unexpected("A variance factor below zero must revert.");
         if (!finite_not_negative(f.volatility_of_variance))
             return std::unexpected(
                 "A variance factor's volatility of variance must be finite and not negative.");
@@ -114,10 +116,13 @@ start_from_law(const domain::volatility_state& state,
         if (auto checked = check_expiry(expiry, previous); !checked)
             return std::unexpected(checked.error());
         previous = expiry.years;
-        start.expiries.push_back(
-            {.expiry_id = expiry.expiry_id,
-             .years = expiry.years,
-             .atm_total_variance = forecast_variance(state, expiry.years) * expiry.years});
+        const double forecast = forecast_variance(state, expiry.years);
+        if (!positive_finite_variance(forecast))
+            return std::unexpected(std::format(
+                "The volatility state forecasts no positive variance to '{}'.", expiry.expiry_id));
+        start.expiries.push_back({.expiry_id = expiry.expiry_id,
+                                  .years = expiry.years,
+                                  .atm_total_variance = forecast * expiry.years});
         const auto shape = math::hold_in_gram_charlier_region(
             math::over_days({.skewness = state.skewness, .excess_kurtosis = state.excess_kurtosis},
                             expiry.years * settings.days_per_year,
@@ -152,7 +157,11 @@ swaption_atm_normal_volatility(const domain::volatility_state& state,
         {.model = math::short_rate_model::hull_white, .mean_reversion = state.level_reversion});
     if (!factor)
         return std::unexpected(factor.error());
-    return std::sqrt(forecast_variance(state, pillar.expiry_years)) * *factor;
+    const double forecast = forecast_variance(state, pillar.expiry_years);
+    if (!positive_finite_variance(forecast))
+        return std::unexpected(
+            std::string("The volatility state forecasts no positive variance to the expiry."));
+    return std::sqrt(forecast) * *factor;
 }
 
 std::expected<ssvi_parameters, std::string>

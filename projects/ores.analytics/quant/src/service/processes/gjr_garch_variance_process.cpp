@@ -41,11 +41,13 @@ gjr_garch_variance_process::gjr_garch_variance_process(
     std::unique_ptr<domain::i_stochastic_process> inner,
     math::gjr_garch_model model,
     daily_variance_frame frame,
-    double initial_daily_variance)
+    double initial_daily_variance,
+    std::optional<double> initial_daily_level)
     : inner_(std::move(inner))
     , model_(model)
     , frame_(frame)
-    , variance_(initial_daily_variance) {
+    , state_{.variance = initial_daily_variance,
+             .level = initial_daily_level.value_or(model.long_run_variance())} {
     if (!inner_)
         throw std::invalid_argument("gjr_garch_variance_process: the inner process is null");
     if (!inner_->supports_volatility_multiplier())
@@ -60,10 +62,13 @@ gjr_garch_variance_process::gjr_garch_variance_process(
     if (!std::isfinite(frame_.inner_daily_drift))
         throw std::invalid_argument(
             "gjr_garch_variance_process: the inner daily drift must be finite");
-    if (!positive_finite(variance_))
+    if (!positive_finite(state_.level))
+        throw std::invalid_argument(
+            "gjr_garch_variance_process: the initial level must be positive and finite");
+    if (!positive_finite(state_.variance))
         throw std::invalid_argument(
             "gjr_garch_variance_process: the initial daily variance must be positive and finite");
-    inner_->set_volatility_multiplier(std::sqrt(variance_ / frame_.inner_daily_variance));
+    inner_->set_volatility_multiplier(std::sqrt(state_.variance / frame_.inner_daily_variance));
     day_open_ = inner_->current();
 }
 
@@ -98,8 +103,8 @@ void gjr_garch_variance_process::roll() {
                                  std::to_string(close) + " from " + std::to_string(day_open_));
     // The inner law's own daily mean is removed, as a fit removes its sample's mean, so
     // the recursion reacts to the surprise and not to the drift.
-    variance_ = model_.next_variance(variance_, day_return - frame_.inner_daily_drift);
-    inner_->set_volatility_multiplier(std::sqrt(variance_ / frame_.inner_daily_variance));
+    state_ = model_.next(state_, day_return - frame_.inner_daily_drift);
+    inner_->set_volatility_multiplier(std::sqrt(state_.variance / frame_.inner_daily_variance));
     ticks_into_day_ = 0.0;
     day_open_ = close;
 }
@@ -138,22 +143,44 @@ double gjr_garch_variance_process::current() const {
 
 std::optional<domain::volatility_state> gjr_garch_variance_process::physical_volatility() const {
     constexpr double days = domain::volatility_days_per_year;
-    const double persistence = model_.persistence();
+    const double root_days = std::sqrt(days);
     // A persistence of zero forgets the day's variance at the next close, so the state is the
     // long-run level from then on.
-    const double reversion = persistence > 0.0 ? -std::log(persistence) * days : 0.0;
-    const auto motion = math::variance_motion(model_, frame_.inner_daily_shape);
-    return domain::volatility_state{
-        .factors = {{{.variance = variance_ * days,
-                      .long_run_variance = model_.long_run_variance() * days,
-                      .reversion = reversion,
-                      .volatility_of_variance = motion.volatility_of_variance * std::sqrt(days),
-                      .correlation = motion.correlation}}},
-        .factor_count = 1,
-        .backbone = 1.0,
-        .skewness = frame_.inner_daily_shape.skewness,
-        .excess_kurtosis = std::min(frame_.inner_daily_shape.excess_kurtosis,
-                                    math::gram_charlier_most_excess_kurtosis)};
+    const auto reversion = [&](double persistence) {
+        return persistence > 0.0 ? -std::log(persistence) * days : 0.0;
+    };
+    domain::volatility_state state{.backbone = 1.0,
+                                   .skewness = frame_.inner_daily_shape.skewness,
+                                   .excess_kurtosis =
+                                       std::min(frame_.inner_daily_shape.excess_kurtosis,
+                                                math::gram_charlier_most_excess_kurtosis)};
+    const auto& long_run = model_.long_run();
+    if (!long_run) {
+        const auto motion = math::variance_motion(model_, frame_.inner_daily_shape);
+        state.factors[0] = {.variance = state_.variance * days,
+                            .long_run_variance = model_.long_run_variance() * days,
+                            .reversion = reversion(model_.persistence()),
+                            .volatility_of_variance = motion.volatility_of_variance * root_days,
+                            .correlation = motion.correlation};
+        state.factor_count = 1;
+        return state;
+    }
+    const auto motion = math::component_motion(model_, frame_.inner_daily_shape);
+    state.factors[0] = {.variance = state_.level * days,
+                        .long_run_variance = model_.long_run_variance() * days,
+                        .reversion = reversion(long_run->persistence),
+                        .volatility_of_variance =
+                            motion.long_run.volatility_of_variance * root_days,
+                        .correlation = motion.long_run.correlation};
+    state.factors[1] = {.variance = (state_.variance - state_.level) * days,
+                        .long_run_variance = 0.0,
+                        .reversion = reversion(model_.persistence()),
+                        .volatility_of_variance =
+                            motion.short_run.volatility_of_variance * root_days,
+                        .correlation = motion.short_run.correlation};
+    state.factor_count = 2;
+    state.factor_correlation = motion.correlation;
+    return state;
 }
 
 }

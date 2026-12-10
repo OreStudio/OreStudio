@@ -32,7 +32,7 @@
 
 begin;
 
-select plan(35);
+select plan(39);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -148,6 +148,21 @@ select throws_like($$update ores_synthetic_variance_calibrations_tbl set starts 
 select throws_like($$update ores_synthetic_variance_calibrations_tbl set log_likelihood = null
     where quote_currency_code = 'USD' and state = 'proposed' and valid_to = ores_utility_infinity_timestamp_fn()$$,
     '%violates check constraint%', 'a fit that is not rejected without its likelihood is refused');
+select throws_like($$update ores_synthetic_variance_calibrations_tbl set long_run_persistence = 0.99
+    where quote_currency_code = 'USD' and state = 'proposed' and valid_to = ores_utility_infinity_timestamp_fn()$$,
+    '%violates check constraint%', 'a long-run persistence with no reaction or starting level is refused');
+select throws_like($$update ores_synthetic_variance_calibrations_tbl
+    set long_run_persistence = 0.95, long_run_reaction = 0.02, starting_level_ratio = 1.1
+    where quote_currency_code = 'USD' and state = 'proposed' and valid_to = ores_utility_infinity_timestamp_fn()$$,
+    '%violates check constraint%', 'a long-run level no slower than the short run is refused');
+select throws_like($$update ores_synthetic_variance_calibrations_tbl
+    set long_run_persistence = 0.99, long_run_reaction = -0.01, starting_level_ratio = 1.1
+    where quote_currency_code = 'USD' and state = 'proposed' and valid_to = ores_utility_infinity_timestamp_fn()$$,
+    '%violates check constraint%', 'a long-run level with a negative reaction is refused');
+select lives_ok($$update ores_synthetic_variance_calibrations_tbl
+    set long_run_persistence = 0.99, long_run_reaction = 0.02, starting_level_ratio = 1.1
+    where quote_currency_code = 'USD' and state = 'proposed' and valid_to = ores_utility_infinity_timestamp_fn()$$,
+    'a fit with a slower long-run level that reacts is kept');
 select lives_ok($$select pg_temp.add_calibration('USD', 'gjr_garch_qmle', '00000000-0000-0000-0000-00000000cb01', 0.05, 0.96, 'approved', 'reviewed')$$,
     'an approved fit of the pair is kept');
 select throws_like($$select pg_temp.add_calibration('USD', 'authored', null, 0.05, 0.96, 'approved', 'a second approval')$$,

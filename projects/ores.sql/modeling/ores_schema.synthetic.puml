@@ -1258,8 +1258,11 @@ package "synthetic" #F9FBE7 {
           gamma : double
           beta : double
           persistence : double
+          long_run_persistence : double
+          long_run_reaction : double
           long_run_variance : double
           starting_variance_ratio : double
+          starting_level_ratio : double
           log_likelihood : double
         * returns_used : integer
         * starts : integer

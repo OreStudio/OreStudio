@@ -50,6 +50,15 @@ facts cannot disagree. The surfaces hold the same facts in a calibration record
 of their own; a curve has no such record, and a record of its own for one
 column is the alternative this rise declines.
 
+The synthetic =variance_calibration=, its entity and its write rose by three each, to
+twenty-nine, thirty and twenty-one on 2026-12-10, and its summary by two, to twenty-one, by
+the long-run level of a two-component variance: its persistence, its reaction and the level
+the history ended at. The store checks the three together as the row is written, that the
+level is slower than the short run and present with its reaction and start, so each is a
+column of the record. They form a group, and the fit that proposes them holds them as one;
+the record stays flat because its model composes no domain groups, and a split of the whole
+record is the alternative this rise declines.
+
 * Why
 
 A type with many fields usually holds several concepts at once. Grouping the
@@ -150,7 +159,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/inflation_cap_floor_volatility_config_entity.hpp | inflation_cap_floor_volatility_config_entity | 27 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/inflation_swap_convention_entity.hpp | inflation_swap_convention_entity | 27 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/trade_population_plan.hpp | trade_generation_scope | 27 |
-| projects/ores.synthetic/core/include/ores.synthetic.core/repository/variance_calibration_entity.hpp | variance_calibration_entity | 27 |
+| projects/ores.synthetic/core/include/ores.synthetic.core/repository/variance_calibration_entity.hpp | variance_calibration_entity | 30 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_issue_leg_schedule.hpp | bond_issue_leg_schedule | 27 |
 | projects/ores.trading/api/include/ores.trading.api/messaging/bond_issue_leg_rate_protocol.hpp | bond_issue_leg_rate_write | 27 |
 | projects/ores.trading/api/include/ores.trading.api/messaging/equity_option_instrument_protocol.hpp | equity_option_instrument_write | 27 |
@@ -174,7 +183,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_global_report_entity.hpp | curve_global_report_entity | 26 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/swaption_volatility_config_entity.hpp | swaption_volatility_config_entity | 26 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/report_definition_entity.hpp | report_definition_entity | 26 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/domain/variance_calibration.hpp | variance_calibration | 26 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/domain/variance_calibration.hpp | variance_calibration | 29 |
 | projects/ores.trading/api/include/ores.trading.api/domain/equity_option_instrument.hpp | equity_option_instrument | 26 |
 | projects/ores.trading/core/include/ores.trading.core/repository/bond_issue_entity.hpp | bond_issue_entity | 26 |
 | projects/ores.trading/core/include/ores.trading.core/repository/double_digital_option_instrument_entity.hpp | double_digital_option_instrument_entity | 26 |
@@ -421,7 +430,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/calibration_policy.hpp | calibration_policy | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/fx_vol_contributor.hpp | fx_vol_contributor | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/yield_curve_process_parameter_definition.hpp | yield_curve_process_parameter_definition | 19 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/messaging/feed_config_protocol.hpp | variance_calibration_summary | 19 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/messaging/feed_config_protocol.hpp | variance_calibration_summary | 21 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/market_regime_protocol.hpp | get_market_regime_response | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/market_regime_protocol.hpp | pin_market_regime_response | 19 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_instrument_rows.hpp | bond_trade_rows | 19 |
@@ -482,7 +491,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.ore/core/include/ores.ore.core/repository/ore_parameter_value_set_entity.hpp | ore_parameter_value_set_entity | 18 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/report_text_value_entity.hpp | report_text_value_entity | 18 |
 | projects/ores.security/include/ores.security/jwt/jwt_claims.hpp | jwt_claims | 19 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/messaging/variance_calibration_protocol.hpp | variance_calibration_write | 18 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/messaging/variance_calibration_protocol.hpp | variance_calibration_write | 21 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_leg_amortization.hpp | bond_leg_amortization | 18 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_leg_data.hpp | bond_leg_data | 18 |
 | projects/ores.trading/api/include/ores.trading.api/domain/equity_accumulator_instrument.hpp | equity_accumulator_instrument | 18 |

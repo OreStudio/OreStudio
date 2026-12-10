@@ -56,8 +56,11 @@ variance_calibration_mapper::map(const variance_calibration_entity& v) {
     r.gamma = v.gamma;
     r.beta = v.beta;
     r.persistence = v.persistence;
+    r.long_run_persistence = v.long_run_persistence;
+    r.long_run_reaction = v.long_run_reaction;
     r.long_run_variance = v.long_run_variance;
     r.starting_variance_ratio = v.starting_variance_ratio;
+    r.starting_level_ratio = v.starting_level_ratio;
     r.log_likelihood = v.log_likelihood;
     r.returns_used = v.returns_used;
     r.starts = v.starts;
@@ -92,8 +95,11 @@ variance_calibration_mapper::map(const domain::variance_calibration& v) {
     r.gamma = v.gamma;
     r.beta = v.beta;
     r.persistence = v.persistence;
+    r.long_run_persistence = v.long_run_persistence;
+    r.long_run_reaction = v.long_run_reaction;
     r.long_run_variance = v.long_run_variance;
     r.starting_variance_ratio = v.starting_variance_ratio;
+    r.starting_level_ratio = v.starting_level_ratio;
     r.log_likelihood = v.log_likelihood;
     r.returns_used = v.returns_used;
     r.starts = v.starts;

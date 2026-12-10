@@ -402,7 +402,11 @@ make_fx_spot_feed(ores::nats::service::client& nats,
                                  << " carries a GJR-GARCH variance from calibration "
                                  << choice.record.calibration_id << " version "
                                  << choice.record.calibration_version << ", persistence "
-                                 << choice.record.persistence;
+                                 << choice.record.persistence
+                                 << (choice.long_run ?
+                                         ", around a long-run level of persistence " +
+                                             std::to_string(choice.long_run->persistence) :
+                                         std::string(", one component"));
         process = ores::analytics::quant::service::process_factory::make_gjr_garch_process(
             cfg.process_type,
             std::move(means),
@@ -412,7 +416,9 @@ make_fx_spot_feed(ores::nats::service::client& nats,
             price_stream_for(market.loop().run_seed(), cfg.source_name),
             choice.shape,
             cfg.ticks_per_hour * hours_per_market_day,
-            choice.record.initial_ratio);
+            choice.record.initial_ratio,
+            choice.long_run,
+            choice.record.initial_level_ratio.value_or(1.0));
     } else {
         process = ores::analytics::quant::service::process_factory::make_process(
             cfg.process_type,

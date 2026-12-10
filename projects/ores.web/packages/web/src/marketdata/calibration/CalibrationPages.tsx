@@ -66,6 +66,7 @@ import {
     garchText,
     ParameterTable,
     VarianceCalibrationFacts,
+    VarianceComponentsTag,
     VarianceReview,
     VarianceStateTag,
 } from './VarianceCalibration.js';
@@ -726,6 +727,7 @@ function VarianceCell({
                             persistence: garchText(runs.persistence),
                         })}
                     </span>
+                    <VarianceComponentsTag longRunPersistence={runs.long_run_persistence} />
                 </>
             )}
             {awaiting && (
@@ -1585,7 +1587,12 @@ function PairVariance({
                                     <VarianceStateTag state={c.state} />{' '}
                                     <Tag tone="muted" small>
                                         {t(`marketdata.calibration.variance.method.${c.method}`)}
-                                    </Tag>
+                                    </Tag>{' '}
+                                    {c.alpha !== null && c.alpha !== undefined && (
+                                        <VarianceComponentsTag
+                                            longRunPersistence={c.long_run_persistence}
+                                        />
+                                    )}
                                 </td>
                                 <td className="py-1.5 pr-3 font-mono text-xs">
                                     {c.id.slice(0, 8)}

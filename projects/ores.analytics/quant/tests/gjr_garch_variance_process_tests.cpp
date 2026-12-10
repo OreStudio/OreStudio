@@ -540,3 +540,40 @@ TEST_CASE("the volatility state carries the shape of the inner law's day", "[gjr
         std::make_unique<scripted_process>(std::vector<double>{0.001}), model, wild, 1e-4);
     CHECK(q.physical_volatility()->excess_kurtosis == 4.0);
 }
+
+TEST_CASE("a component GARCH states its level and its deviation as two factors",
+          "[gjr_garch_variance]") {
+    const auto made = math::gjr_garch_model::make({.alpha = 0.04, .gamma = 0.08, .beta = 0.80},
+                                                  1e-4,
+                                                  0.5,
+                                                  math::long_run_component{0.995, 0.02});
+    REQUIRE(made.has_value());
+    const daily_variance_frame frame{.ticks_per_day = 1.0,
+                                     .inner_daily_variance = 1e-4,
+                                     .inner_daily_drift = 0.0,
+                                     .measure = return_measure::log_return};
+    gjr_garch_variance_process p(
+        std::make_unique<scripted_process>(std::vector<double>{-0.03, 0.001, 0.002}),
+        *made,
+        frame,
+        1e-4);
+    p.next();
+    p.next();
+    const auto state = p.physical_volatility();
+    REQUIRE(state.has_value());
+    REQUIRE(state->factor_count == 2);
+    // The two factors add up to the day's variance, the level first.
+    CHECK(state->variance() == Catch::Approx(p.daily_variance() * 252.0));
+    CHECK(state->factors[0].variance == Catch::Approx(p.daily_level() * 252.0));
+    CHECK(state->factors[0].long_run_variance == Catch::Approx(1e-4 * 252.0));
+    CHECK(state->factors[0].reversion == Catch::Approx(-std::log(0.995) * 252.0));
+    CHECK(state->factors[1].long_run_variance == 0.0);
+    CHECK(state->factors[1].reversion == Catch::Approx(-std::log(0.88) * 252.0));
+    // The fall raised the level, so the long-run factor sits above its mean.
+    CHECK(state->factors[0].variance > state->factors[0].long_run_variance);
+    // Both factors move on the day's shock: the asymmetry makes the fast one fall with the spot.
+    CHECK(state->factors[1].correlation < 0.0);
+    CHECK(state->factors[0].volatility_of_variance ==
+          Catch::Approx(0.02 * std::sqrt(2.0) * std::sqrt(252.0)));
+    CHECK(state->factor_correlation > 0.5);
+}

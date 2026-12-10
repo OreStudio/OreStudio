@@ -2210,6 +2210,8 @@ package "dq_staging" #F3E5F5 {
         * garch_alpha : double
         * garch_gamma : double
         * garch_beta : double
+          garch_long_run_persistence : double
+          garch_long_run_reaction : double
         * garch_window_days : integer
     }
 

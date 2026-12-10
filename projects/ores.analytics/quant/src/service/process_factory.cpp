@@ -77,7 +77,9 @@ process_factory::make_gjr_garch_process(const std::string& process_type,
                                         math::rng_stream stream,
                                         const math::gjr_garch_shape& shape,
                                         double ticks_per_day,
-                                        double initial_variance_ratio) {
+                                        double initial_variance_ratio,
+                                        std::optional<math::long_run_component> long_run,
+                                        double initial_level_ratio) {
     if (process_type != "geometric" && process_type != "arithmetic")
         throw std::invalid_argument("process_factory::make_gjr_garch_process: the engine '" +
                                     process_type +
@@ -108,7 +110,8 @@ process_factory::make_gjr_garch_process(const std::string& process_type,
     const auto model =
         math::gjr_garch_model::make(shape,
                                     frame.inner_daily_variance,
-                                    math::daily_negative_second_moment(per_tick, ticks_per_day));
+                                    math::daily_negative_second_moment(per_tick, ticks_per_day),
+                                    long_run);
     if (!model)
         throw std::invalid_argument("process_factory::make_gjr_garch_process: " + model.error());
 
@@ -119,7 +122,11 @@ process_factory::make_gjr_garch_process(const std::string& process_type,
                               initial_price,
                               std::move(stream));
     return std::make_unique<gjr_garch_variance_process>(
-        std::move(inner), *model, frame, initial_variance_ratio * frame.inner_daily_variance);
+        std::move(inner),
+        *model,
+        frame,
+        initial_variance_ratio * frame.inner_daily_variance,
+        initial_level_ratio * frame.inner_daily_variance);
 }
 
 std::unique_ptr<ores::analytics::quant::domain::i_yield_curve_process>

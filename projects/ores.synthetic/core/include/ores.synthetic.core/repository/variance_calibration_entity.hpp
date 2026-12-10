@@ -64,8 +64,11 @@ struct variance_calibration_entity {
     std::optional<double> gamma;
     std::optional<double> beta;
     std::optional<double> persistence;
+    std::optional<double> long_run_persistence;
+    std::optional<double> long_run_reaction;
     std::optional<double> long_run_variance;
     std::optional<double> starting_variance_ratio;
+    std::optional<double> starting_level_ratio;
     std::optional<double> log_likelihood;
     int returns_used = 0;
     int starts = 0;
@@ -97,8 +100,11 @@ struct variance_calibration_entity {
                query_builder::bind("alpha", &e::alpha) | query_builder::bind("gamma", &e::gamma) |
                query_builder::bind("beta", &e::beta) |
                query_builder::bind("persistence", &e::persistence) |
+               query_builder::bind("long_run_persistence", &e::long_run_persistence) |
+               query_builder::bind("long_run_reaction", &e::long_run_reaction) |
                query_builder::bind("long_run_variance", &e::long_run_variance) |
                query_builder::bind("starting_variance_ratio", &e::starting_variance_ratio) |
+               query_builder::bind("starting_level_ratio", &e::starting_level_ratio) |
                query_builder::bind("log_likelihood", &e::log_likelihood) |
                query_builder::bind("returns_used", &e::returns_used) |
                query_builder::bind("starts", &e::starts) |

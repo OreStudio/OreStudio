@@ -94,6 +94,10 @@ variance_of(const ores::marketdata::domain::feed_start& start) {
                                                       .beta = v.beta,
                                                       .persistence = v.persistence,
                                                       .initial_ratio = v.initial_ratio,
+                                                      .long_run_persistence =
+                                                          v.long_run_persistence,
+                                                      .long_run_reaction = v.long_run_reaction,
+                                                      .initial_level_ratio = v.initial_level_ratio,
                                                       .returns = v.returns,
                                                       .note = v.note};
 }
@@ -918,6 +922,10 @@ private:
         v.gamma = fit.gamma;
         v.beta = fit.beta;
         v.persistence = fit.persistence;
+        if (fit.long_run) {
+            v.long_run_persistence = fit.long_run->persistence;
+            v.long_run_reaction = fit.long_run->reaction;
+        }
         v.starting_variance_ratio = fit.starting_variance_ratio;
         v.starts = fit.starts;
         v.starts_agreed = fit.starts_agreed;
@@ -990,21 +998,28 @@ private:
     static std::string
     variance_words(const ores::synthetic::messaging::variance_calibration_summary& v) {
         const auto id = v.calibration_id.substr(0, 8);
+        const auto shape =
+            v.long_run_persistence ?
+                std::format("two components, persistence {:.4f} around a level "
+                            "of persistence {:.4f}",
+                            v.persistence.value_or(0.0),
+                            *v.long_run_persistence) :
+                std::format("one component, persistence {:.4f}", v.persistence.value_or(0.0));
         if (v.state == "proposed")
             return std::format("GJR-GARCH daily variance fitted from {} of {} return(s), "
-                               "persistence {:.4f}: calibration {} waits for review.",
+                               "{}: calibration {} waits for review.",
                                v.used_count,
                                v.point_count,
-                               v.persistence.value_or(0.0),
+                               shape,
                                id);
         if (v.state == "rejected")
             return "GJR-GARCH daily variance rejected: " + v.state_reason;
         if (v.state == "approved" && v.state_reason.starts_with(policy_approval_prefix))
             return std::format("GJR-GARCH daily variance fitted from {} of {} return(s), "
-                               "persistence {:.4f}: calibration {} approved by the class policy.",
+                               "{}: calibration {} approved by the class policy.",
                                v.used_count,
                                v.point_count,
-                               v.persistence.value_or(0.0),
+                               shape,
                                id);
         if (v.state == "failed")
             return v.state_reason;
@@ -1107,6 +1122,8 @@ private:
         v.gamma = stored.gamma;
         v.beta = stored.beta;
         v.persistence = stored.persistence;
+        v.long_run_persistence = stored.long_run_persistence;
+        v.long_run_reaction = stored.long_run_reaction;
         v.starting_variance_ratio = stored.starting_variance_ratio;
         v.starts = stored.starts;
         v.starts_agreed = stored.starts_agreed;
@@ -1165,13 +1182,14 @@ private:
                 fit.fitted ?
                     std::format(
                         "GJR-GARCH fit of {} from {} return(s): alpha {:.4f}, gamma {:.4f}, "
-                        "beta {:.4f}, persistence {:.4f}. Proposed; it waits for review.",
+                        "beta {:.4f}, persistence {:.4f}; {}. Proposed; it waits for review.",
                         cfg.source_name,
                         fit.returns_used,
                         fit.alpha.value_or(0.0),
                         fit.gamma.value_or(0.0),
                         fit.beta.value_or(0.0),
-                        fit.persistence.value_or(0.0)) :
+                        fit.persistence.value_or(0.0),
+                        fit.components_reason) :
                     std::format("GJR-GARCH fit of {} rejected: {}", cfg.source_name, fit.reason)};
         try {
             const bool input_stored = !repo::variance_calibration_input_repository{}
@@ -1233,6 +1251,14 @@ private:
             }
             v.input_id = boost::uuids::to_string(input_id);
 
+            std::optional<double> long_run_persistence;
+            std::optional<double> long_run_reaction;
+            std::optional<double> starting_level_ratio;
+            if (fit.long_run) {
+                long_run_persistence = fit.long_run->persistence;
+                long_run_reaction = fit.long_run->reaction;
+                starting_level_ratio = fit.long_run->starting_level_ratio;
+            }
             const auto existing = repo::variance_calibration_repository{}.read_latest(
                 req_ctx, boost::uuids::to_string(calibration_id));
             if (!existing.empty()) {
@@ -1252,9 +1278,12 @@ private:
                                               .gamma = fit.gamma,
                                               .beta = fit.beta,
                                               .persistence = fit.persistence,
+                                              .long_run_persistence = long_run_persistence,
+                                              .long_run_reaction = long_run_reaction,
                                               .long_run_variance = fit.long_run_variance,
                                               .starting_variance_ratio =
                                                   fit.starting_variance_ratio,
+                                              .starting_level_ratio = starting_level_ratio,
                                               .log_likelihood = fit.log_likelihood,
                                               .returns_used = fit.returns_used,
                                               .starts = fit.starts,

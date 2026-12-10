@@ -103,6 +103,12 @@ export interface VarianceStart {
     persistence: number;
     /** @brief The first day's variance over the long-run level: above one when history ended turbulent. */
     initial_ratio: number;
+    /** @brief The persistence of the long-run level, when the variance has two components. */
+    long_run_persistence: number | null;
+    /** @brief The long-run level's reaction to a day's surprise, when the variance has two components. */
+    long_run_reaction: number | null;
+    /** @brief The first day's long-run level over the long-run variance, when the variance has two components. */
+    initial_level_ratio: number | null;
     /** @brief How many daily returns the fit read; zero when nothing was fitted. */
     returns: number;
     /** @brief Why the authored shape was kept, when it was. */
@@ -422,6 +428,10 @@ export interface VarianceCalibrationSummary {
     beta: number | null;
     /** @brief alpha + gamma p_minus + beta; absent when rejected. */
     persistence: number | null;
+    /** @brief The persistence of the long-run level; absent for one component or when rejected. */
+    long_run_persistence: number | null;
+    /** @brief The long-run level's reaction to a day's surprise; absent for one component or when rejected. */
+    long_run_reaction: number | null;
     /** @brief The first day's variance over the long-run level; absent when rejected. */
     starting_variance_ratio: number | null;
     /** @brief How many starts the fit ran from. */

@@ -37,6 +37,37 @@ garch_model_of(gjr_garch_shape shape, double long_run_variance, double p_minus =
     return *made;
 }
 
+/// A component GARCH's path of shocks drawn with normal innovations, both components starting
+/// at the long-run variance. The recursion is written out here, in Engle and Lee's form, for
+/// the same reason as simulate_garch_shocks's.
+std::vector<double> simulate_component_shocks(const gjr_garch_shape& shape,
+                                              const long_run_component& component,
+                                              double long_run_variance,
+                                              std::size_t n,
+                                              std::uint64_t seed) {
+    auto rng = price_stream(seed);
+    std::normal_distribution<double> normal(0.0, 1.0);
+    std::vector<double> shocks;
+    shocks.reserve(n);
+    double variance = long_run_variance;
+    double level = long_run_variance;
+    const double k = shape.alpha + 0.5 * shape.gamma;
+    for (std::size_t i = 0; i < n; ++i) {
+        const double shock = std::sqrt(variance) * normal(rng);
+        shocks.push_back(shock);
+        const double squared = shock * shock;
+        const double reaction = shock < 0.0 ? shape.alpha + shape.gamma : shape.alpha;
+        const double next_level = long_run_variance +
+                                  component.persistence * (level - long_run_variance) +
+                                  component.reaction * (squared - variance);
+        const double next_variance =
+            next_level + shape.beta * (variance - level) + reaction * squared - k * level;
+        level = next_level;
+        variance = next_variance;
+    }
+    return shocks;
+}
+
 /// A path of shocks drawn with normal innovations, the variance starting at its long-run
 /// level. The recursion is written out here rather than taken from the model, so a defect in
 /// the model's recursion cannot also draw the data the fit is checked against.
@@ -95,7 +126,7 @@ TEST_CASE("the filter reproduces QuantLib's GARCH calculation test", "[gjr_garch
                                           0.537187};
     REQUIRE(variances.size() == returns.size() + 1);
     for (std::size_t i = 0; i < expected.size(); ++i)
-        CHECK(std::abs(std::sqrt(variances[i + 1]) - expected[i]) < 1e-6);
+        CHECK(std::abs(std::sqrt(variances[i + 1].variance) - expected[i]) < 1e-6);
 }
 
 TEST_CASE("the cost is QuantLib's Garch11 cost when gamma is zero", "[gjr_garch]") {
@@ -108,12 +139,13 @@ TEST_CASE("the cost is QuantLib's Garch11 cost when gamma is zero", "[gjr_garch]
 TEST_CASE("a fall raises the variance by alpha plus gamma and a rise by alpha alone",
           "[gjr_garch]") {
     const auto model = garch_model_of({.alpha = 0.05, .gamma = 0.10, .beta = 0.80}, 1e-4);
-    const double v = 2e-4;
-    CHECK(model.next_variance(v, -0.01) == Catch::Approx(model.omega() + 0.15e-4 + 0.8 * v));
-    CHECK(model.next_variance(v, 0.01) == Catch::Approx(model.omega() + 0.05e-4 + 0.8 * v));
+    const garch_variance v{.variance = 2e-4, .level = 1e-4};
+    CHECK(model.next(v, -0.01).variance == Catch::Approx(model.omega() + 0.15e-4 + 0.8 * 2e-4));
+    CHECK(model.next(v, 0.01).variance == Catch::Approx(model.omega() + 0.05e-4 + 0.8 * 2e-4));
+    CHECK(model.next(v, 0.01).level == 1e-4);
 
     const auto reversed = garch_model_of({.alpha = 0.15, .gamma = -0.10, .beta = 0.80}, 1e-4);
-    CHECK(reversed.next_variance(v, 0.01) > reversed.next_variance(v, -0.01));
+    CHECK(reversed.next(v, 0.01).variance > reversed.next(v, -0.01).variance);
 }
 
 TEST_CASE("omega follows from the long-run variance and the persistence", "[gjr_garch]") {
@@ -461,4 +493,110 @@ TEST_CASE("a GARCH variance's motion matches sampled shocks, normal and skewed",
     CHECK(skewed_motion.volatility_of_variance ==
           Catch::Approx(skewed_sample.volatility_of_variance).epsilon(0.02));
     CHECK(skewed_motion.correlation == Catch::Approx(skewed_sample.correlation).margin(0.01));
+}
+
+
+TEST_CASE("a component GARCH whose level does not react is the GJR-GARCH it extends",
+          "[gjr_garch]") {
+    const gjr_garch_shape shape{.alpha = 0.05, .gamma = 0.08, .beta = 0.85};
+    const auto plain = garch_model_of(shape, 1e-4);
+    const auto made = gjr_garch_model::make(shape, 1e-4, 0.5, long_run_component{0.995, 0.0});
+    REQUIRE(made);
+    const auto series = simulate_garch_shocks(plain, 500, 5);
+    const auto a = filter(plain, series, 2e-4);
+    const auto b = filter(*made, series, 2e-4);
+    REQUIRE(a.size() == b.size());
+    for (std::size_t i = 0; i < a.size(); ++i)
+        CHECK(b[i].variance == Catch::Approx(a[i].variance).epsilon(1e-12));
+}
+
+TEST_CASE("a component GARCH's level is slower than its variance, or it is refused",
+          "[gjr_garch]") {
+    const gjr_garch_shape shape{.alpha = 0.05, .gamma = 0.0, .beta = 0.90};
+    const auto refusal = [&](long_run_component c) {
+        const auto made = gjr_garch_model::make(shape, 1e-4, 0.5, c);
+        REQUIRE_FALSE(made);
+        return made.error();
+    };
+    CHECK(refusal({.persistence = 0.95, .reaction = 0.01}) ==
+          "the long-run component's persistence must lie above the short-run persistence and "
+          "below one");
+    CHECK(refusal({.persistence = 1.0, .reaction = 0.01}) ==
+          "the long-run component's persistence must lie above the short-run persistence and "
+          "below one");
+    CHECK(refusal({.persistence = 0.99, .reaction = -0.01}) ==
+          "the long-run component's reaction must not be negative");
+    CHECK_FALSE(gjr_garch_model::admissible(shape, 0.5, long_run_component{0.95, 0.01}));
+    CHECK(gjr_garch_model::admissible(shape, 0.5, long_run_component{0.99, 0.01}));
+}
+
+TEST_CASE("a level raised by a shock lifts the variance after the short run has faded",
+          "[gjr_garch]") {
+    const auto made = gjr_garch_model::make(
+        {.alpha = 0.05, .gamma = 0.05, .beta = 0.80}, 1e-4, 0.5, long_run_component{0.995, 0.03});
+    REQUIRE(made);
+    garch_variance state{.variance = 1e-4, .level = 1e-4};
+    state = made->next(state, -0.05);
+    CHECK(state.level > 1e-4);
+    const double raised_by = state.level - 1e-4;
+    // Sixty quiet days, one standard deviation up and then down so the asymmetry averages out,
+    // fade the deviation at 0.875 a day and the level at only 0.995 a day.
+    for (int day = 0; day < 60; ++day)
+        state = made->next(state, (day % 2 == 0 ? 1.0 : -1.0) * std::sqrt(state.variance));
+    CHECK(std::abs(state.variance - state.level) < 0.1 * raised_by);
+    CHECK(state.level - 1e-4 > 0.5 * raised_by);
+}
+
+TEST_CASE("the component fit recovers a slow level and an asymmetric fast variance",
+          "[gjr_garch]") {
+    const gjr_garch_shape shape{.alpha = 0.04, .gamma = 0.08, .beta = 0.80};
+    const long_run_component component{.persistence = 0.995, .reaction = 0.025};
+    const auto series = simulate_component_shocks(shape, component, 1e-4, 20'000, 17);
+    const auto fit = fit_component_garch(series, 0.5);
+    REQUIRE(fit.has_value());
+    REQUIRE(fit->model.long_run().has_value());
+    CHECK(std::abs(fit->model.long_run()->persistence - 0.995) < 0.004);
+    CHECK(std::abs(fit->model.long_run()->reaction - 0.025) < 0.01);
+    CHECK(std::abs(fit->model.persistence() - 0.88) < 0.05);
+    CHECK(std::abs(fit->model.shape().gamma - 0.08) < 0.04);
+    const auto truth = gjr_garch_model::make(shape, fit->model.long_run_variance(), 0.5, component);
+    REQUIRE(truth);
+    CHECK(fit->cost <= mean_cost(*truth, series, fit->model.long_run_variance()) + 1e-6);
+}
+
+TEST_CASE("a component GARCH's motions match sampled shocks", "[gjr_garch]") {
+    std::mt19937_64 engine(11);
+    std::normal_distribution<double> normal;
+    constexpr std::size_t count = 2'000'000;
+    const gjr_garch_shape shape{.alpha = 0.03, .gamma = 0.10, .beta = 0.80};
+    const auto made = gjr_garch_model::make(shape, 1e-4, 0.5, long_run_component{0.99, 0.02});
+    REQUIRE(made);
+    double sz2 = 0.0;
+    double sz2z2 = 0.0;
+    double su = 0.0;
+    double suz2 = 0.0;
+    double suu = 0.0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const double z = normal(engine);
+        const double z2 = z * z;
+        const double u = (shape.alpha + (z < 0.0 ? shape.gamma : 0.0)) * z2;
+        sz2 += z2;
+        sz2z2 += z2 * z2;
+        su += u;
+        suz2 += u * z2;
+        suu += u * u;
+    }
+    const auto n = static_cast<double>(count);
+    const double var_z2 = sz2z2 / n - (sz2 / n) * (sz2 / n);
+    const double var_u = suu / n - (su / n) * (su / n);
+    const double cov = suz2 / n - (su / n) * (sz2 / n);
+    const auto motion = component_motion(*made, {});
+    CHECK(motion.long_run.volatility_of_variance ==
+          Catch::Approx(0.02 * std::sqrt(var_z2)).epsilon(0.01));
+    CHECK(motion.long_run.correlation == Catch::Approx(0.0).margin(1e-12));
+    CHECK(motion.correlation == Catch::Approx(cov / std::sqrt(var_u * var_z2)).margin(0.005));
+    CHECK(motion.correlation > 0.5);
+
+    const auto plain = garch_model_of(shape, 1e-4);
+    CHECK(component_motion(plain, {}).long_run.volatility_of_variance == 0.0);
 }

@@ -1449,6 +1449,9 @@ export const feedStartSchema = z.object({
             beta: z.number(),
             persistence: z.number(),
             initial_ratio: z.number(),
+            long_run_persistence: z.number().nullish(),
+            long_run_reaction: z.number().nullish(),
+            initial_level_ratio: z.number().nullish(),
             returns: z.int(),
             note: z.string(),
         })
@@ -1487,6 +1490,8 @@ const varianceCalibrationSchema = z.object({
     gamma: z.number().nullish(),
     beta: z.number().nullish(),
     persistence: z.number().nullish(),
+    long_run_persistence: z.number().nullish(),
+    long_run_reaction: z.number().nullish(),
     starting_variance_ratio: z.number().nullish(),
     starts: z.int().default(0),
     starts_agreed: z.boolean().default(false),

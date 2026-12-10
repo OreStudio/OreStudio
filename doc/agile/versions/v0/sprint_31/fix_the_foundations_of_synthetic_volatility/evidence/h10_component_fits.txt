@@ -1,0 +1,16 @@
+AUDUSD 6648 alpha 0.0000 gamma 0.0337 beta 0.9502 persistence 0.9671 rho 0.9949 phi 0.0333 agreed true | two components: the likelihood ratio is 7.4 against 5.99 and the window holds 33.6 reversion times of the level against 2.0
+EURUSD 6648 alpha 0.0262 gamma 0.0117 beta 0.9647 persistence 0.9967 rho - phi - agreed true | one component: the likelihood ratio is 0.6 against 5.99 and the window holds 5.8 reversion times of the level against 2.0
+GBPUSD 6648 alpha 0.0144 gamma 0.0253 beta 0.9068 persistence 0.9338 rho 0.9934 phi 0.0347 agreed true | two components: the likelihood ratio is 8.1 against 5.99 and the window holds 43.8 reversion times of the level against 2.0
+NZDUSD 6648 alpha 0.0000 gamma 0.0375 beta 0.9388 persistence 0.9576 rho 0.9966 phi 0.0203 agreed false | two components: the likelihood ratio is 13.3 against 5.99 and the window holds 22.3 reversion times of the level against 2.0
+USDCAD 6648 alpha 0.0414 gamma -0.0414 beta 0.9523 persistence 0.9730 rho 0.9979 phi 0.0248 agreed false | two components: the likelihood ratio is 13.9 against 5.99 and the window holds 13.7 reversion times of the level against 2.0
+USDCHF 6648 alpha 0.0530 gamma -0.0299 beta 0.9549 persistence 0.9930 rho - phi - agreed true | one component: the likelihood ratio is -0.0 against 5.99 and the window holds 46.5 reversion times of the level against 2.0
+USDDKK 6648 alpha 0.0390 gamma -0.0103 beta 0.9628 persistence 0.9966 rho - phi - agreed true | one component: the likelihood ratio is 0.9 against 5.99 and the window holds 4.5 reversion times of the level against 2.0
+USDINR 6647 alpha 0.0916 gamma -0.0262 beta 0.9155 persistence 0.9940 rho - phi - agreed true | one component: the likelihood ratio is 224.4 against 5.99 and the window holds 2.0 reversion times of the level against 2.0
+USDJPY 6648 alpha 0.0000 gamma 0.0558 beta 0.8668 persistence 0.8947 rho 0.9964 phi 0.0251 agreed true | two components: the likelihood ratio is 40.0 against 5.99 and the window holds 23.7 reversion times of the level against 2.0
+USDMXN 6648 alpha 0.1693 gamma -0.1693 beta 0.7652 persistence 0.8498 rho 0.9970 phi 0.0397 agreed true | two components: the likelihood ratio is 104.9 against 5.99 and the window holds 19.8 reversion times of the level against 2.0
+USDNOK 6648 alpha 0.0565 gamma -0.0565 beta 0.8288 persistence 0.8571 rho 0.9946 phi 0.0299 agreed false | two components: the likelihood ratio is 23.9 against 5.99 and the window holds 35.6 reversion times of the level against 2.0
+USDSEK 6648 alpha 0.0425 gamma -0.0110 beta 0.9556 persistence 0.9926 rho - phi - agreed true | one component: the likelihood ratio is 3.0 against 5.99 and the window holds 15.3 reversion times of the level against 2.0
+USDZAR 6648 alpha 0.0939 gamma -0.0939 beta 0.8197 persistence 0.8667 rho 0.9954 phi 0.0305 agreed false | two components: the likelihood ratio is 43.7 against 5.99 and the window holds 30.7 reversion times of the level against 2.0
+===============================================================================
+All tests passed (13 assertions in 1 test case)
+

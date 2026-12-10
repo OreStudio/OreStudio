@@ -63,6 +63,15 @@ capture_variance_points(const std::vector<std::chrono::year_month_day>& dates,
                         const std::vector<std::string>& texts,
                         bool inverted);
 
+/// The long-run level of a two-component fit: how it moves and where the history left it.
+struct long_run_fit final {
+    double persistence = 0.0;
+    /// The level's reaction to a day's surprise.
+    double reaction = 0.0;
+    /// The level at the end of the history over the long-run variance.
+    double starting_level_ratio = 1.0;
+};
+
 /// What a GJR-GARCH fit made of a set of points: a proposed shape, or the reason it has none.
 struct variance_fit final {
     /// True when the shape was fitted; false when the attempt is rejected.
@@ -73,10 +82,14 @@ struct variance_fit final {
     std::optional<double> gamma;
     std::optional<double> beta;
     std::optional<double> persistence;
+    /// The long-run level, when the fit kept a second component.
+    std::optional<long_run_fit> long_run;
     std::optional<double> long_run_variance;
     std::optional<double> starting_variance_ratio;
     /// The Gaussian log likelihood of the returns at the fitted shape.
     std::optional<double> log_likelihood;
+    /// Why the fit kept one component or two.
+    std::string components_reason;
     int returns_used = 0;
     int starts = 0;
     bool starts_agreed = false;
@@ -119,6 +132,8 @@ ORES_SYNTHETIC_API_EXPORT double daily_p_minus(const std::vector<mixture_compone
 /// The shape a feed runs, and the record of it its start keeps.
 struct feed_variance final {
     ores::analytics::quant::math::gjr_garch_shape shape;
+    /// The long-run component, when the calibration has one.
+    std::optional<ores::analytics::quant::math::long_run_component> long_run;
     ores::marketdata::domain::variance_start record;
 };
 
@@ -136,17 +151,29 @@ calibrated_variance(const ores::synthetic::domain::fx_spot_generation_config& cf
                     const std::vector<ores::synthetic::domain::gmm_component>& components);
 
 /// The version of the fit below, stored with every calibration it makes.
-inline constexpr int variance_fit_method_version = 1;
+inline constexpr int variance_fit_method_version = 2;
+
+/// The likelihood-ratio statistic above which a second component is kept: the 95% point of a
+/// chi-squared with two degrees of freedom, for the two parameters the component adds.
+inline constexpr double component_likelihood_ratio = 5.99;
+
+/// The fewest reversion times of the long-run level a window must hold to keep a second
+/// component: a level that reverts slower than the window cannot be told from a constant.
+inline constexpr double component_reversion_times = 2.0;
 
 /**
  * @brief Fit a GJR-GARCH shape to the used returns of @p points by variance targeting and
- * Gaussian quasi maximum likelihood.
+ * Gaussian quasi maximum likelihood, with the long-run component of Engle and Lee when the
+ * returns carry one.
  *
  * Reads only the points, so the same input always gives the same fit. Fewer than
  * minimum_garch_returns returns, or a fit that reaches no admissible shape, is a rejection
- * with its reason. A fitted shape states its persistence under @p p_minus, the variance at
- * the end of the history over its long-run level, the likelihood, and whether every start of
- * the simplex reached the same optimum.
+ * with its reason. Both models are fitted; the second component is kept when twice the gain
+ * in log likelihood exceeds component_likelihood_ratio and the window holds
+ * component_reversion_times reversion times of the level, and components_reason says which
+ * test decided. A fitted shape states its persistence under @p p_minus, the variance at the
+ * end of the history over its long-run level, the likelihood, and whether every start of the
+ * simplex reached the same optimum.
  *
  * @param p_minus The feed's own mixture's daily E[z^2 1{z < 0}].
  */

@@ -31,7 +31,7 @@
 
 begin;
 
-select plan(7);
+select plan(8);
 
 create temporary table t_dataset on commit drop as
 select id, code from ores_dq_datasets_tbl
@@ -74,7 +74,7 @@ select x.base_currency_code || x.quote_currency_code as pair,
        x.arrival_mode, x.branching_ratio, x.decay, x.sensitivity,
        x.variance_model, x.variance_calibration_id,
        v.method, v.state, v.input_id, v.alpha as garch_alpha, v.gamma as garch_gamma,
-       v.beta as garch_beta
+       v.beta as garch_beta, v.long_run_persistence, v.long_run_reaction, v.starting_level_ratio
 from ores_synthetic_fx_spot_generation_configs_tbl x
 join ores_synthetic_market_data_generation_configs_tbl c
   on c.id = x.config_id and c.valid_to = ores_utility_infinity_timestamp_fn()
@@ -99,6 +99,14 @@ select results_eq(
     $$select garch_alpha, garch_gamma, garch_beta from t_feeds where pair = 'GBPUSD'$$,
     $$values (0.04::double precision, 0.06::double precision, 0.88::double precision)$$,
     'the GJR-GARCH shape of the artefact row reaches the calibration the feed runs'
+);
+
+select results_eq(
+    $$select pair, long_run_persistence, long_run_reaction, starting_level_ratio from t_feeds
+      where pair in ('AUDUSD', 'EURUSD') order by pair$$,
+    $$values ('AUDUSD'::text, 0.9949::double precision, 0.0333::double precision, 1.0::double precision),
+             ('EURUSD'::text, null::double precision, null::double precision, null::double precision)$$,
+    'an authored long-run component reaches the calibration, starting at its level, and a shape of one component has none'
 );
 
 select is(

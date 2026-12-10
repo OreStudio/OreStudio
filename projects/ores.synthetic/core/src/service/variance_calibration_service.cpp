@@ -154,8 +154,11 @@ variance_calibration_to_domain(const messaging::variance_calibration_write& writ
     v.gamma = write.gamma;
     v.beta = write.beta;
     v.persistence = write.persistence;
+    v.long_run_persistence = write.long_run_persistence;
+    v.long_run_reaction = write.long_run_reaction;
     v.long_run_variance = write.long_run_variance;
     v.starting_variance_ratio = write.starting_variance_ratio;
+    v.starting_level_ratio = write.starting_level_ratio;
     v.log_likelihood = write.log_likelihood;
     v.returns_used = write.returns_used;
     v.starts = write.starts;

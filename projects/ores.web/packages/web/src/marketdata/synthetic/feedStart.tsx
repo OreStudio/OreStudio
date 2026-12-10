@@ -264,6 +264,12 @@ function VarianceCard({
                 value: shape.initial_ratio.toFixed(2),
             });
         }
+        if (shape.initial_level_ratio !== null && shape.initial_level_ratio !== undefined) {
+            all.push({
+                label: t('marketdata.calibration.variance.startingLevelRatio'),
+                value: shape.initial_level_ratio.toFixed(2),
+            });
+        }
         return all;
     };
     return (

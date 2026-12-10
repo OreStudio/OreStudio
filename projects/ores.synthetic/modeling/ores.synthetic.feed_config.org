@@ -249,6 +249,30 @@ feeds it answers with, because a caller reads it beside the config list.
 /** @brief The first day's variance over the long-run level: above one when history ended turbulent. */
 #+end_src
 
+*** long_run_persistence
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+#+begin_src cpp :name comment
+/** @brief The persistence of the long-run level, when the variance has two components. */
+#+end_src
+
+*** long_run_reaction
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+#+begin_src cpp :name comment
+/** @brief The long-run level's reaction to a day's surprise, when the variance has two components. */
+#+end_src
+
+*** initial_level_ratio
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+#+begin_src cpp :name comment
+/** @brief The first day's long-run level over the long-run variance, when the variance has two components. */
+#+end_src
+
 *** returns
 :PROPERTIES:
 :cpp_type: int
@@ -1194,6 +1218,22 @@ feeds it answers with, because a caller reads it beside the config list.
 :END:
 #+begin_src cpp :name comment
 /** @brief alpha + gamma p_minus + beta; absent when rejected. */
+#+end_src
+
+*** long_run_persistence
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+#+begin_src cpp :name comment
+/** @brief The persistence of the long-run level; absent for one component or when rejected. */
+#+end_src
+
+*** long_run_reaction
+:PROPERTIES:
+:cpp_type: std::optional<double>
+:END:
+#+begin_src cpp :name comment
+/** @brief The long-run level's reaction to a day's surprise; absent for one component or when rejected. */
 #+end_src
 
 *** starting_variance_ratio

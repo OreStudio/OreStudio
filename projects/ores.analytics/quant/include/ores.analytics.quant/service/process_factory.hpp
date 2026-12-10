@@ -27,6 +27,7 @@
 #include "ores.analytics.quant/math/rng_stream.hpp"
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -81,6 +82,9 @@ public:
      *        its law and is refused.
      * @param ticks_per_day Nominal ticks in a market day.
      * @param initial_variance_ratio The first day's variance over the long-run level.
+     * @param long_run The long-run component of a component GARCH; none for a GJR-GARCH(1,1).
+     * @param initial_level_ratio The first day's long-run level over the long-run variance.
+     *        It must be positive and finite.
      * @throws std::invalid_argument for an engine that cannot scale, parameters
      *         make_process() refuses, or a shape outside the admissible region.
      */
@@ -93,7 +97,9 @@ public:
                            math::rng_stream stream,
                            const math::gjr_garch_shape& shape,
                            double ticks_per_day,
-                           double initial_variance_ratio = 1.0);
+                           double initial_variance_ratio = 1.0,
+                           std::optional<math::long_run_component> long_run = std::nullopt,
+                           double initial_level_ratio = 1.0);
 
     /**
      * @brief Build a short-rate process that also exposes the model's

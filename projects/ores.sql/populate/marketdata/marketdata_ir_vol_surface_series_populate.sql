@@ -28,7 +28,8 @@
  *   The derived source mints this series itself when it first states a quote, by the
  *   same (URI, provider, party) key this row uses, so the seed is a name the source
  *   then writes into and not a second series beside it. It states IR_VOL_DERIVATION
- *   with the engine's method id, which is what the source stamps.
+ *   with the engine's method id, which is what the source stamps, and the physical
+ *   measure, because no step carries a derived volatility to the risk-neutral one.
  * - The surface: the same instrument and quote with the surface's own tag, the series
  *   a calibration writes the fitted grid into. Its kind is the calibration's, its config
  *   is the blueprint that fitted it, and its version is the first version the calibration
@@ -56,7 +57,7 @@ insert into ores_marketdata_market_series_tbl (
 select '6862f2bb-fa64-473a-a895-cb17b4104c86'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'risk_neutral', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
+       'volatility', 'physical', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
        'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 2,
        current_user, current_user, 'system.initial_load',
        'The USD swaption quotes the derived source states'
@@ -77,7 +78,7 @@ insert into ores_marketdata_market_series_tbl (
 select 'b0c42819-d8da-4486-be9a-6051771394ce'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-       'volatility', 'risk_neutral',
+       'volatility', 'physical',
        'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD',
        'orestudio', 'IR_VOL_SURFACE_CALIBRATION',
        'b2540879-be66-4c54-abb4-431132ced848'::uuid, 1,

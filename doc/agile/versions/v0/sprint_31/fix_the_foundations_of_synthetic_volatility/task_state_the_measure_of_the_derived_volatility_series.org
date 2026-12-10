@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/state-the-measure-of-the-derived-volatility-series
+#+pr: 5604
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -26,11 +26,11 @@ The derived volatility series carry the measure their values are in. Today the s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +41,25 @@ The derived volatility series carry the measure their values are in. Today the s
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Four paths create a derived volatility series, and three of them stated the wrong measure.
+
+- The derived adapters of ores.synthetic create a series with the kind's measure, physical,
+  but only when none exists, and one always exists first.
+- ores_marketdata_publish_surface_series_fn creates a blueprint's FX quote series, and the
+  IR seed creates the USD swaption quote series. Both wrote risk_neutral, so the adapters
+  found them and wrote into them. Both now write physical.
+- The feed ingest creates a tenant's series of a derived feed's item. It copied a derivation
+  only from the tenant's own series, and a tenant holds none, so a tenant's derived quotes were
+  OBSERVED and risk_neutral: 144 such series in Acme on a recreated database. It now reads the
+  stamp and the measure from the producer's series in the system tenant when the tenant
+  states none.
+- A calibrated surface's series kept whatever measure it was created with. Its measure is now
+  the measure of the series the fit read: risk_neutral only when every one of them is, by one
+  rule in ores.marketdata.core (fitted_measure), which both calibrations call and restate on
+  their output series whenever it differs.
+
+The vendor and contributor series stay risk_neutral through the classification rules, which
+is the measure their role states.
 
 * Measurements
 
@@ -76,12 +92,40 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5604][#5604]] | [marketdata] State the measure of the derived volatility series |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | A copied derivation stamp kept the classification's measure | feed_series.cpp | Accepted | The stamp now carries its measure |
+| L2 | A tenant's derived series was created OBSERVED and risk_neutral | feed_ingest_loop.cpp | Accepted | The ingest reads the producer's stamp from the system tenant |
+| L3 | A reflowed comment broke mid-sentence | marketdata_surface_series_create.sql | Accepted | Rewrapped |
+| L4 | Changed C++ was not clang-formatted | four files | Accepted | Formatted |
+| 1 | The system-tenant fallback reaches the fixing ingest too | feed_series.hpp | Accepted | Intended: a tenant's computed-index series takes the producer's stamp. Stated in the header |
+| 2 | A tenant inherits a config id that lives in the system tenant | feed_series.cpp | Declined | Only surface series resolve their config id, against tenant blueprints (ore_export_service.cpp:392-409). A derived quote's config id is a method id with no row |
+| 3 | Calibration now throws when a source series is not stored | fx and ir calibration services | Declined | It throws as the unstored output series already does, through the same handling. A fit to an unstored series is refused |
+| 4 | Share a helper for the claim commentary | both calibration services | Declined | Each string names its own asset class; a helper saves two lines |
+| 5 | No unit test for create_feed_series | feed_series.cpp | Declined | The branch needs two tenants in a database; the pgTAP check over live derived series guards it, and the recreated database showed it |
+| 6 | fitted_measure takes a span of strings | fitted_measure.hpp | No change | As the reviewer says, fine at this size |
 
 * Result
+
+Every derived volatility series states the physical measure, and a calibrated surface states
+the measure of the quotes it was fitted to. On a recreated database with Acme provisioned
+(evidence/volatility_series_measure_by_tenant.sql), the root tenant holds 35 FX_VOL_DERIVATION and 1
+IR_VOL_DERIVATION series, physical, and Acme holds 140 and 4, physical, all stamped with their
+derivation. Every FX and IR calibration output in both tenants states physical, because each
+was fitted to derived quotes.
+
+- ores.marketdata.core gains fitted_measure, the one rule both calibrations call, with four
+  unit tests.
+- The FX and IR calibrations read the measures of the series each fit used and restate their
+  output's measure when it differs.
+- The feed ingest reads the producer's stamp and measure from the system tenant when the
+  tenant states none, so a tenant's derived series is no longer created OBSERVED and
+  risk_neutral.
+- The SQL creator of a blueprint's series and the IR seed state physical.
+- marketdata_probability_measure_test.sql gains two checks: no derived volatility series is
+  other than physical, and the SQL creator states physical. Both pass, 6 of 6.
+- The rule is written in the architecture page, the components of the market data generator.

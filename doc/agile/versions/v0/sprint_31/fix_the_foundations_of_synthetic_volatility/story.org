@@ -41,7 +41,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 |------+-------+-------+-----+-------------|
 | [[id:5FBFEBB4-D06E-4FA1-BE21-402EA21DDE4F][Scaffold story: Fix the foundations of synthetic volatility]] | DONE | 2026-12-09 | 2026-12-09 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:F4D24296-3644-4A63-B012-299AE82969BD][Correct the documented foundations of synthetic volatility]] | DONE | 2026-12-09 | 2026-12-10 | Bring the pages that own synthetic volatility into line with the investigation: how a latent surface starts, what the board carries, what the derived sources are for, and the one pattern every asset class follows. |
-| [[id:7829B608-3D7D-47E4-B7CD-321A45A7FB42][State the measure of the derived volatility series]] | BACKLOG | | | Stamp the derived FX and IR volatility series physical, as their kinds state, rather than the risk_neutral the seeds and rules give every volatility series. |
+| [[id:7829B608-3D7D-47E4-B7CD-321A45A7FB42][State the measure of the derived volatility series]] | DONE | 2026-12-10 | 2026-12-10 | Stamp the derived FX and IR volatility series physical, as their kinds state, rather than the risk_neutral the seeds and rules give every volatility series. |
 | [[id:D23950E5-48BC-4239-9972-E6C78DA86196][Define one latent surface pattern for every asset class]] | BACKLOG | | | Lift the asset-class-neutral contract out of the FX surface feed: the underlying it is struck against, its physical law, its state processes, its smile parameterisation, its correlation with the underlying and its contributors. |
 | [[id:967E277B-C37D-4A09-B5B9-367F0E306573][Publish the physical volatility state on the market board]] | BACKLOG | | | Give the board one member kind for an underlying's volatility state, published by every process that has one: a spot's GJR-GARCH variance and a curve's short-rate volatility. |
 | [[id:33DB2523-5B69-45FA-8816-FC4292721225][Start each latent surface from its underlying's physical law]] | BACKLOG | | | Seed a latent surface's level, term structure and shape from the generated underlying's whole law, its mixture and its variance forecast to each expiry, rather than from one mixture component and default shapes. |
@@ -57,6 +57,7 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
 - A latent surface starts from and follows its generated underlying's physical law. The derived quotes describe the real pair and stay a provider and a check on the fit.
 - One latent surface pattern serves every asset class. A class that needs something the pattern lacks extends the pattern, never takes a path of its own.
 - Quotes may move. What matters is that the surfaces evolve as real surfaces do.
+- A series states the measure of its values. A derivation states physical, and a fit states risk-neutral only when every series it read is. A tenant's copy of a produced item takes the producer's stamp and measure.
 
 * Out of scope
 

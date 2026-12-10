@@ -21,6 +21,7 @@
 #include "ores.marketdata.api/domain/market_series_asset_class.hpp"
 #include "ores.marketdata.core/repository/market_series_asset_class_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
+#include "ores.utility/uuid/tenant_id.hpp"
 #include <optional>
 #include <utility>
 #include <vector>
@@ -50,13 +51,23 @@ domain::market_series make_feed_series(const consumer& owner,
 std::optional<series_derivation> derivation_of(const ores::database::context& tenant_ctx,
                                                const std::string& series_uri,
                                                const std::string& provider_code) {
-    repository::market_series_repository series_repo;
-    for (const auto& one : series_repo.read_latest_by_uri(tenant_ctx, series_uri))
-        if (one.provider_code == provider_code && one.derivation_kind != "OBSERVED")
-            return series_derivation{.kind = one.derivation_kind,
-                                     .config_id = one.derivation_config_id,
-                                     .config_version = one.derivation_config_version};
-    return std::nullopt;
+    const auto stated_in =
+        [&](const ores::database::context& ctx) -> std::optional<series_derivation> {
+        repository::market_series_repository series_repo;
+        for (const auto& one : series_repo.read_latest_by_uri(ctx, series_uri))
+            if (one.provider_code == provider_code && one.derivation_kind != "OBSERVED")
+                return series_derivation{.kind = one.derivation_kind,
+                                         .config_id = one.derivation_config_id,
+                                         .config_version = one.derivation_config_version,
+                                         .probability_measure = one.probability_measure};
+        return std::nullopt;
+    };
+    if (auto own = stated_in(tenant_ctx))
+        return own;
+    if (tenant_ctx.tenant_id().is_system())
+        return std::nullopt;
+    return stated_in(tenant_ctx.with_tenant(ores::utility::uuid::tenant_id::system(),
+                                            "ores.marketdata.service"));
 }
 
 domain::market_series create_feed_series(const ores::database::context& tenant_ctx,
@@ -71,6 +82,7 @@ domain::market_series create_feed_series(const ores::database::context& tenant_c
         series.derivation_kind = derivation->kind;
         series.derivation_config_id = derivation->config_id;
         series.derivation_config_version = derivation->config_version;
+        series.probability_measure = derivation->probability_measure;
         series.change_commentary = "Created by the feed ingest loop for source " +
                                    owner.source_name + ", stating the derivation the item carries";
     }

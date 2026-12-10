@@ -125,7 +125,13 @@ double two_factor_gaussian_process::current() const {
 std::optional<domain::volatility_state> two_factor_gaussian_process::physical_volatility() const {
     const double variance =
         sigma_x_ * sigma_x_ + sigma_y_ * sigma_y_ + 2.0 * rho_ * sigma_x_ * sigma_y_;
-    return domain::volatility_state{.variance = variance, .long_run_variance = variance};
+    // One reversion stands for two: each factor's, weighted by the variance it contributes.
+    const double vx = sigma_x_ * sigma_x_;
+    const double vy = sigma_y_ * sigma_y_;
+    const double level_reversion =
+        vx + vy > 0.0 ? (vx * kappa_x_ + vy * kappa_y_) / (vx + vy) : 0.0;
+    return domain::volatility_state{
+        .variance = variance, .long_run_variance = variance, .level_reversion = level_reversion};
 }
 
 double two_factor_gaussian_process::discount_factor(std::size_t ticks_ahead) const {

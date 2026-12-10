@@ -36,6 +36,35 @@ bool positive_finite_variance(double x) noexcept {
     return x > 0.0 && std::isfinite(x);
 }
 
+bool finite_not_negative(double x) noexcept {
+    return x >= 0.0 && std::isfinite(x);
+}
+
+/// Why a state cannot start a surface, or nothing when it can.
+std::expected<void, std::string> check_state(const domain::volatility_state& state) {
+    if (!positive_finite_variance(state.variance) ||
+        !positive_finite_variance(state.long_run_variance))
+        return std::unexpected("The volatility state's variances must be positive and finite.");
+    if (!finite_not_negative(state.reversion))
+        return std::unexpected("The volatility state's reversion must be finite and not negative.");
+    if (!finite_not_negative(state.level_reversion))
+        return std::unexpected(
+            "The volatility state's level reversion must be finite and not negative.");
+    return {};
+}
+
+/// Why an expiry cannot follow the one before it, or nothing when it can.
+std::expected<void, std::string> check_expiry(const latent_surface_expiry& expiry,
+                                              double previous) {
+    if (!std::isfinite(expiry.years))
+        return std::unexpected(
+            std::format("The expiry '{}' is not a finite length.", expiry.expiry_id));
+    if (!(expiry.years > previous))
+        return std::unexpected(std::format("The expiry '{}' does not come after the one before it.",
+                                           expiry.expiry_id));
+    return {};
+}
+
 }
 
 double forecast_variance(const domain::volatility_state& state, double years) noexcept {
@@ -50,11 +79,8 @@ std::expected<ssvi_parameters, std::string>
 start_from_law(const domain::volatility_state& state,
                std::span<const latent_surface_expiry> expiries,
                const latent_surface_start_settings& settings) {
-    if (!positive_finite_variance(state.variance) ||
-        !positive_finite_variance(state.long_run_variance))
-        return std::unexpected("The volatility state's variances must be positive and finite.");
-    if (!(state.reversion >= 0.0) || !std::isfinite(state.reversion))
-        return std::unexpected("The volatility state's reversion must be finite and not negative.");
+    if (auto checked = check_state(state); !checked)
+        return std::unexpected(checked.error());
     if (expiries.empty())
         return std::unexpected("A surface needs at least one expiry.");
 
@@ -64,9 +90,8 @@ start_from_law(const domain::volatility_state& state,
     double curvature = 0.0;
     double previous = 0.0;
     for (const auto& expiry : expiries) {
-        if (!(expiry.years > previous) || !std::isfinite(expiry.years))
-            return std::unexpected(std::format(
-                "The expiry '{}' does not come after the one before it.", expiry.expiry_id));
+        if (auto checked = check_expiry(expiry, previous); !checked)
+            return std::unexpected(checked.error());
         previous = expiry.years;
         start.expiries.push_back(
             {.expiry_id = expiry.expiry_id,
@@ -92,6 +117,46 @@ start_from_law(const domain::volatility_state& state,
         butterfly);
     start.eta = eta;
     start.rho = std::clamp(slope / eta, -rho_bound, rho_bound);
+    return start;
+}
+
+
+std::expected<double, std::string>
+swaption_atm_normal_volatility(const domain::volatility_state& state,
+                               math::swaption_pillar pillar) {
+    if (auto checked = check_state(state); !checked)
+        return std::unexpected(checked.error());
+    const auto factor = math::projection_factor(
+        pillar,
+        {.model = math::short_rate_model::hull_white, .mean_reversion = state.level_reversion});
+    if (!factor)
+        return std::unexpected(factor.error());
+    return std::sqrt(forecast_variance(state, pillar.expiry_years)) * *factor;
+}
+
+std::expected<ssvi_parameters, std::string>
+start_swaption_tenor(const domain::volatility_state& state,
+                     std::span<const latent_surface_expiry> expiries,
+                     double term_years) {
+    if (expiries.empty())
+        return std::unexpected(std::string("A surface needs at least one expiry."));
+    ssvi_parameters start;
+    start.gamma = 0.5;
+    start.rho = 0.0;
+    start.eta = eta_floor;
+    double previous = 0.0;
+    for (const auto& expiry : expiries) {
+        if (auto checked = check_expiry(expiry, previous); !checked)
+            return std::unexpected(checked.error());
+        previous = expiry.years;
+        const auto vol = swaption_atm_normal_volatility(
+            state, {.expiry_years = expiry.years, .term_years = term_years});
+        if (!vol)
+            return std::unexpected(vol.error());
+        start.expiries.push_back({.expiry_id = expiry.expiry_id,
+                                  .years = expiry.years,
+                                  .atm_total_variance = *vol * *vol * expiry.years});
+    }
     return start;
 }
 

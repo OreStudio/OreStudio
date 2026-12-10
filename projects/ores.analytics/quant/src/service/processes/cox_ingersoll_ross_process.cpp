@@ -102,8 +102,10 @@ double cox_ingersoll_ross_process::current() const {
 
 std::optional<domain::volatility_state> cox_ingersoll_ross_process::physical_volatility() const {
     const double s2 = sigma_ * sigma_;
-    return domain::volatility_state{
-        .variance = s2 * rate_, .long_run_variance = s2 * theta_, .reversion = kappa_};
+    return domain::volatility_state{.variance = s2 * rate_,
+                                    .long_run_variance = s2 * theta_,
+                                    .reversion = kappa_,
+                                    .level_reversion = kappa_};
 }
 
 double cox_ingersoll_ross_process::discount_factor(std::size_t ticks_ahead) const {

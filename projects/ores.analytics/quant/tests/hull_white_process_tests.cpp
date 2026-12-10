@@ -317,5 +317,6 @@ TEST_CASE("the volatility state of a Hull-White rate is sigma squared and does n
     REQUIRE(before.has_value());
     CHECK(before->variance == Catch::Approx(1e-4));
     CHECK(before->long_run_variance == Catch::Approx(1e-4));
+    CHECK(before->level_reversion == Catch::Approx(0.1));
     CHECK(before == after);
 }

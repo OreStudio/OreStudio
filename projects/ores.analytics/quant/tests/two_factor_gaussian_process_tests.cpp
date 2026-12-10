@@ -627,4 +627,6 @@ TEST_CASE("the volatility state of two Gaussian factors is the variance of their
     CHECK(state->variance == Catch::Approx(variance));
     CHECK(state->long_run_variance == Catch::Approx(variance));
     CHECK(state->reversion == 0.0);
+    // The factors' reversions weighted by the variance each contributes: 0.1 by 1e-4, 0.5 by 4e-4.
+    CHECK(state->level_reversion == Catch::Approx((0.1 * 1e-4 + 0.5 * 4e-4) / 5e-4));
 }

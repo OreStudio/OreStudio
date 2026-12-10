@@ -1158,6 +1158,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
 
         for (const auto& row : feed_rows) {
             const auto& source = row.candidate.source_name;
+            // Every block of a feed is struck against one anchor, so a feed whose anchor is not
+            // in the run has none of its blocks, rather than some of them read out of order.
             for (const auto& block : row.candidate.blocks) {
                 const auto anchor = feed_series.find(block.anchor);
                 if (block.anchor.empty() || block.anchor == source || anchor == feed_series.end()) {

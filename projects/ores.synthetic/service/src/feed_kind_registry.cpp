@@ -1116,6 +1116,7 @@ feed_kind make_fx_vol_surface_kind() {
  */
 feed_kind make_swaption_vol_surface_kind() {
     using ores::synthetic::feed::swaption_vol_surface_feed_build_input;
+    using ores::synthetic::feed::swaption_view_name;
     using ores::synthetic::feed::swaption_vol_surface_feed_kind;
     namespace repo = ores::synthetic::repository;
 
@@ -1186,11 +1187,16 @@ feed_kind make_swaption_vol_surface_kind() {
                     continue;
                 }
                 const auto contributor = boost::uuids::to_string(who->first);
-                c.views.emplace(contributor,
-                                surface_view{.provider_code = who->second.provider_code,
-                                             .view_id = boost::uuids::to_string(view.id),
-                                             .source_name = view.source_name,
-                                             .enabled = view.enabled});
+                // A view staged before it had a name takes the scheme's.
+                c.views.emplace(
+                    contributor,
+                    surface_view{.provider_code = who->second.provider_code,
+                                 .view_id = boost::uuids::to_string(view.id),
+                                 .source_name = view.source_name.empty() ?
+                                                    swaption_view_name(who->second.provider_code,
+                                                                       cfg.currency_code) :
+                                                    view.source_name,
+                                 .enabled = view.enabled});
                 const auto& p = who->second;
                 names.push_back(contributor);
                 profiles.push_back({.noise = p.noise,
@@ -1206,8 +1212,7 @@ feed_kind make_swaption_vol_surface_kind() {
 
             const bool curve_runs = curves.contains(cfg.curve_name);
             c.build_input = [cfg, grid, names, profiles, missing, curve_runs](
-                                const feed::feed_adapter& adapter) -> feed_build_outcome {
-                static_cast<void>(adapter);
+                                const feed::feed_adapter&) -> feed_build_outcome {
                 if (!grid)
                     return {.input = std::nullopt, .skip_reason = grid.error()};
                 if (!missing.empty())

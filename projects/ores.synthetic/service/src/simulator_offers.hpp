@@ -422,11 +422,7 @@ system_generator_offers(const feed_kind_registry& registry,
             for (const auto& [contributor, view] : candidate.views) {
                 if (view.provider_code != provider_code || !view.enabled)
                     continue;
-                const auto view_name =
-                    view.source_name.empty() ?
-                        swaption_view_name(provider_code,
-                                           candidate.swaption_points.front().currency) :
-                        view.source_name;
+                const auto& view_name = view.source_name;
                 if (node_halted && node_halted(view_name))
                     continue;
                 swaption_vol_surface_feed::point_targets point_targets;

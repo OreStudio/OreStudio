@@ -24,7 +24,6 @@
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
-#include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include <algorithm>
 #include <functional>
@@ -184,7 +183,6 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
                                    const std::vector<derived_graph_source>& derived = {}) {
     namespace msg = ores::synthetic::messaging;
     using ores::synthetic::feed::fx_option_view_name;
-    using ores::synthetic::feed::swaption_view_name;
 
     feed_graph out;
     std::map<std::string, std::vector<std::string>> sources_of;
@@ -253,8 +251,6 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
             std::string name = view.source_name;
             if (name.empty() && c.fx_pair)
                 name = fx_option_view_name(view.provider_code, c.fx_pair->first, c.fx_pair->second);
-            else if (name.empty() && !c.swaption_points.empty())
-                name = swaption_view_name(view.provider_code, c.swaption_points.front().currency);
             if (name.empty())
                 continue;
             out.nodes.push_back({.name = name,

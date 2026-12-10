@@ -32,7 +32,7 @@
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/feeds/node_journal.hpp"
-#include "swaption_vol_surface_feed.hpp"
+#include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include <chrono>
 #include <cstdint>
 #include <expected>

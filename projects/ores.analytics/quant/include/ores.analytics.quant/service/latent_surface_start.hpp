@@ -358,9 +358,11 @@ swaption_tenor_law(std::span<const latent_surface_expiry> expiries,
  * slice is held alone, so the ATM total variance may fall from one expiry to the next, as a
  * short rate whose variance falls gives at a long expiry.
  *
- * Refuses what swaption_tenor_law and surface_law::read refuse.
+ * Refuses what swaption_tenor_law and surface_law::read refuse, among them a short rate whose
+ * backbone is not zero, as a square-root or lognormal rate's, given no forwards.
  *
- * @param forwards Each expiry's forward swap rate, for a short rate whose backbone is not zero.
+ * @param forwards Each expiry's forward swap rate; required for a short rate whose backbone is
+ * not zero, unread for a normal one.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_surface, std::string>
 start_swaption_tenor(const domain::volatility_state& state,

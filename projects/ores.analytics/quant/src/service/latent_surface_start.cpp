@@ -517,6 +517,8 @@ swaption_atm_normal_volatility(const domain::volatility_state& state,
 
 std::expected<surface_law, std::string> swaption_tenor_law(
     std::span<const latent_surface_expiry> expiries, double term_years, double level_reversion) {
+    // The expiries are checked before the projection reads them, so a bad expiry is refused in
+    // the law's words rather than the projection's.
     double previous = 0.0;
     for (const auto& expiry : expiries) {
         if (auto checked = check_expiry(expiry, previous); !checked)

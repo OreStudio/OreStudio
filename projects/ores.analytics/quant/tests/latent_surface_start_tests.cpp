@@ -466,7 +466,15 @@ TEST_CASE("a rate's backbone adds the smile its level gives, read at its forward
               Catch::Approx((up + down - 2.0 * sigma) / (2.0 * h * h)).epsilon(1e-3));
         CHECK(r.backbone_skew == r.smile.skew);
         CHECK(r.expansion_skew == 0.0);
+        // Below a backbone of two the smile curves down. Its skew is steep enough for a slice
+        // to show that, so only rho's bound holds the slice, and no floor on the curvature.
+        CHECK(r.smile.curvature < 0.0);
+        CHECK(r.held_by == static_cast<std::uint8_t>(service::law_bound::rho_bound));
     }
+    CHECK(service::essvi_violations(
+              service::essvi_surface{.expiries = {law->expiries().begin(), law->expiries().end()},
+                                     .ladder = service::expiry_ladder::own_underlyings})
+              .empty());
 
     // The backbone reads a forward for every expiry, and a positive one.
     const auto refused = [&](std::vector<double> given) {

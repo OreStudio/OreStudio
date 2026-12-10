@@ -100,6 +100,19 @@ via its "Verifies task" field.
   forwards are given. Accepted as stated: the refusal names the missing forwards, the swaption
   feed passes the curve's forward swap rates, and no caller reads a rate law today.
 - Misspell over the changed files: clean.
+- Round 1, Claude review of PR #5626, verdict "looks good".
+  - The forwards a backbone needs were stated only on the parameter. Fixed: the brief says a
+    square-root or lognormal rate given no forwards is refused.
+  - The expiries are checked twice in =swaption_tenor_law=. Kept, with a comment: the projection
+    refuses a bad expiry too, but in its own words, and the law's are the ones a reader sees.
+  - The lognormal butterfly bounds on normal variance. Captured as
+    =check_a_rate_slice_by_the_bachelier_density_condition= in the inbox.
+  - A test that a backbone's negative curvature is held. Added to the backbone test, and the
+    premise did not hold: at $\beta = 0.5$ the skew is steep enough for a slice to curve down,
+    so only $\rho$'s bound holds each slice, the curvature floor never fires, and the held
+    surface has no violations. The test asserts that.
+  - Formatting of =swaption_tenor_law=. Not changed: clang-format wrote it, and the format
+    check passes.
 
 * Result
 

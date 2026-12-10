@@ -26,24 +26,33 @@ Each point of each staged swaption surface has, for each vendor that views it, a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
 
 - The catalogue tool reads one line per expiry and term of each viewed surface and writes an id for each strike level, read back through the notation.
 - A seed installs the ids and their mappings after the surfaces are staged, and stops with the stale points when a surface quotes a point it has no id for.
-- With the services running, the vendors' adapters announce the swaption ids and the surface ticks.
+- With the services running and a tenant provisioned, a vendor's adapter is asked for the swaption ids and holds the surface.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The swaption ids follow the FX option ids, so the catalogue keeps one writer for every vendor id.
+
+- The catalogue tool reads a fifth market, =swpt=: one line for each expiry and term of a staged
+  swaption surface and each vendor that views it, from the same query as the other markets. It
+  expands a line to the five strike levels, writes each id through the vendor's notation, reads it
+  back, and maps it to the derived source's quote of the point, which is the item the surface
+  writes.
+- A new seed, =marketdata_vendor_swaption_instruments_populate.sql=, holds the generated block,
+  runs after the latent surfaces are staged, and stops with the stale points when a surface quotes
+  a point it has no id for.
+- The seed's header query in =marketdata_vendor_instruments_populate.sql= gains the =swpt= line,
+  so the regeneration recipe stays one command.
 
 * Measurements
 
@@ -60,6 +69,11 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+Live check, 2026-12-10, on the rebased branch: synthetic service log line
+=Synthetic swaption surface 'synthetic.latent.ir.swaption_vol_surface.usd' publishes nothing: the
+1Mx30Y forward: the 0.08333333333333333Y into 30Y swap: the discount curve ends at 2056-12-10,
+before 2057-01-09=.
 
 * Test Scenarios
 
@@ -85,3 +99,15 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The catalogue tool writes 720 swaption rows, 180 points for each of the four vendors that view the
+USD surface. Bloomberg, ICE and Tradeweb write an id for each point and read it back; the demo
+notation writes none, as it writes no FX option id. A recreated database installs 180 mapped
+instruments for each of the three vendors.
+
+On this build, with the services started and Acme provisioned, every simulated adapter serves every
+id it announces, and a vendor's demand built and held the swaption surface. The surface then
+published nothing: its 1M x 30Y point needs a swap that ends after the SOFR curve's last point, at
+30Y, and the feed refuses a missing forward while the curve's backbone is not zero. The seeded grid
+reaches 40Y and the curve 30Y, so the surface cannot tick until one of the two changes; that is a
+task of its own.

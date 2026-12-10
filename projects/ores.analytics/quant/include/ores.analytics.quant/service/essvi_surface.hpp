@@ -21,6 +21,7 @@
 #define ORES_ANALYTICS_QUANT_SERVICE_ESSVI_SURFACE_HPP
 
 #include "ores.analytics.quant/export.hpp"
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
@@ -45,9 +46,26 @@ struct essvi_expiry final {
     essvi_slice slice;
 };
 
+/**
+ * @brief What the expiries of a surface are options on, which decides whether calendar
+ * arbitrage binds them.
+ */
+enum class expiry_ladder : std::uint8_t {
+    /// Every expiry is an option on one underlying, as an FX pair's: each slice's total variance
+    /// adds a forward variance to the one before, and no slice may cross the one before it.
+    one_underlying,
+    /**
+     * Each expiry is an option on an underlying of its own, as each expiry of a swaption tenor is
+     * on a different forward swap: no static arbitrage links two expiries, so each slice is held
+     * alone and its total variance need not rise.
+     */
+    own_underlyings,
+};
+
 /// An eSSVI surface: a slice per expiry, in expiry order.
 struct essvi_surface final {
     std::vector<essvi_expiry> expiries;
+    expiry_ladder ladder = expiry_ladder::one_underlying;
 };
 
 /// The largest |rho| a held slice takes.
@@ -105,9 +123,12 @@ essvi_calendar_free(const essvi_slice& earlier, const essvi_slice& later) noexce
 hold_essvi_slice(const essvi_slice& wanted, const std::optional<essvi_slice>& earlier) noexcept;
 
 /**
- * @brief Holds every slice of a surface in expiry order, each against the one before it.
+ * @brief Holds every slice of a surface: in expiry order, each against the one before it, for
+ * one underlying, and each alone for expiries on underlyings of their own.
  */
-ORES_ANALYTICS_QUANT_EXPORT void hold_essvi_surface(std::span<essvi_expiry> expiries) noexcept;
+ORES_ANALYTICS_QUANT_EXPORT void
+hold_essvi_surface(std::span<essvi_expiry> expiries,
+                   expiry_ladder ladder = expiry_ladder::one_underlying) noexcept;
 
 /// The kind of static arbitrage a surface admits.
 enum class essvi_arbitrage_kind { calendar, butterfly };
@@ -120,8 +141,8 @@ struct essvi_violation final {
 
 /**
  * @brief Every slice of a surface that admits static arbitrage: a slice essvi_butterfly_free
- * refuses, and a slice essvi_calendar_free refuses against the slice before it. Empty when the
- * surface is free of both.
+ * refuses, and, on a ladder of one underlying, a slice essvi_calendar_free refuses against the
+ * slice before it. Empty when the surface is free of both.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::vector<essvi_violation>
 essvi_violations(const essvi_surface& surface);

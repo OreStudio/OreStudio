@@ -64,9 +64,11 @@ struct latent_surface_dynamics final {
  * @brief A latent volatility surface: an eSSVI surface whose slices evolve.
  *
  * Each expiry has a slice of its own, its ATM total variance theta, skew rho and curvature psi.
- * The forward variances are positive, so theta rises with the expiry, and every published
- * surface is held by hold_essvi_surface, so it is free of butterfly and calendar arbitrage
- * however far the drivers and the targets move.
+ * On a ladder of one underlying the variance of each span between two expiries moves, so theta
+ * rises with the expiry, and every published surface is held by hold_essvi_surface, free of
+ * butterfly and calendar arbitrage however far the drivers and the targets move. On a ladder of
+ * own underlyings, as a swaption tenor's, each expiry's variance to it moves on its own, theta
+ * need not rise, and each slice is held free of butterfly arbitrage alone.
  *
  * The forward variances step by Euler with a floor, because their shocks must be correlated with
  * the underlying's and the exact transition draws its own. The Feller condition is not enforced,
@@ -78,7 +80,8 @@ public:
      * @brief Starts at a surface, whose slices are the levels and the targets until follow moves
      * them.
      *
-     * Refuses a start whose ATM total variance does not rise strictly with the expiry, a skew
+     * Refuses a start whose ATM total variance does not rise strictly with the expiry on a
+     * ladder of one underlying, or is not positive on a ladder of own underlyings, a skew
      * outside (-1, 1) or a curvature that is not positive and finite, dynamics that do not name
      * one value for each segment, a
      * correlation that is not a positive definite matrix of the right size with a unit diagonal,
@@ -122,8 +125,8 @@ public:
      * in shape, and keeps its own noise around both. The surface is republished.
      *
      * Refuses a list that does not hold one slice for each expiry, ATM total variances that do not
-     * rise strictly from zero, a skew outside (-1, 1) and a curvature that is not positive and
-     * finite.
+     * rise strictly from zero on a ladder of one underlying or are not positive on a ladder of own
+     * underlyings, a skew outside (-1, 1) and a curvature that is not positive and finite.
      */
     [[nodiscard]] std::expected<void, std::string> follow(std::span<const essvi_slice> law);
 
@@ -139,8 +142,9 @@ private:
     latent_surface_dynamics dynamics_;
     Eigen::MatrixXd root_;
     double dt_ = 0.0;
+    /// Each expiry's span from the expiry before it, or from now on a ladder of own underlyings.
     std::vector<double> segment_years_;
-    /// Each segment's forward variance is its level times its deviation, which reverts to one.
+    /// Each span's variance is its level times its deviation, which reverts to one.
     std::vector<double> variance_levels_;
     std::vector<double> deviations_;
     /// Each expiry's skew and curvature before the drivers move them.

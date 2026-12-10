@@ -75,6 +75,13 @@ The work is phased so that each phase is a PR that ends in something checkable.
 The smile is flat in phase 1: a Gaussian short rate has no skew, and the law gives none. A
 skewed rate law is the bridge's concern, not this story's.
 
+Phase 2 opens with the smile, delivered by
+[[id:7A01A752-1CC0-4C77-B2A7-0198E0D13A26][Read a swaption tenor's smile from its curve's law]]. =surface_law= reads a rate in Bachelier volatility, each expiry
+scaled by its pillar's projection factor (=swaption_tenor_law=), from the curve's unspanned
+variance factor: its correlation with the rate gives the skew, its volatility of variance the
+curvature. Checked against Hagan's normal SABR smile in the limit of a variance that does not
+revert. The feed then follows this law as the FX surface follows its spot's.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -97,6 +104,11 @@ task and name that file in the Command column.
   =start_swaption_tenor= refuses such a ladder today, because the eSSVI generator holds a calendar
   condition across expiries. This task decides whether a swaption surface keeps that condition,
   holds it along another axis, or drops it, before a feed generates the surface.
+  *Decided 2026-12-10, with the product owner: dropped.* No static arbitrage links options on
+  different forward swaps, so a swaption tenor's slices are held each alone by their butterfly
+  bounds. =essvi_surface= states its =expiry_ladder=; on =own_underlyings= the generator moves
+  each expiry's variance to it rather than the forward variance between two expiries, and
+  =essvi_violations= checks no calendar.
 
 The feed waits on the smile: a swaption surface is generated only once
 [[id:FF32C13C-32C0-4FFB-A906-4399C4EF1FD8][State a variance factor's dynamics on the market board]],

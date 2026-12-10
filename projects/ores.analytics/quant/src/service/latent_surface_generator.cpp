@@ -93,21 +93,27 @@ std::expected<void, std::string> check_dynamics(const latent_surface_dynamics& d
 
 /// Why a list of slices cannot be a surface's levels and targets, or nothing when it can.
 std::expected<void, std::string> check_slices(std::span<const essvi_slice> slices,
-                                              std::span<const essvi_expiry> expiries) {
+                                              std::span<const essvi_expiry> expiries,
+                                              expiry_ladder ladder) {
     double theta = 0.0;
     for (std::size_t j = 0; j < slices.size(); ++j) {
         const auto& s = slices[j];
         const auto& id = expiries[j].expiry_id;
         if (!(s.theta > theta) || !std::isfinite(s.theta))
-            return std::unexpected(std::format(
-                "The ATM total variance of {} does not rise from the expiry before it.", id));
+            return std::unexpected(
+                ladder == expiry_ladder::one_underlying ?
+                    std::format(
+                        "The ATM total variance of {} does not rise from the expiry before it.",
+                        id) :
+                    std::format("The ATM total variance of {} is not positive and finite.", id));
         if (!(std::abs(s.rho) < 1.0))
             return std::unexpected(
                 std::format("The skew {} of {} is not inside (-1, 1).", s.rho, id));
         if (!(s.psi > 0.0 && std::isfinite(s.psi)))
             return std::unexpected(
                 std::format("The curvature {} of {} is not positive and finite.", s.psi, id));
-        theta = s.theta;
+        if (ladder == expiry_ladder::one_underlying)
+            theta = s.theta;
     }
     return {};
 }
@@ -130,11 +136,13 @@ std::expected<latent_surface_generator, std::string> latent_surface_generator::m
         if (!(e.years > years))
             return std::unexpected(
                 std::format("Expiry {} does not come after the one before it.", e.expiry_id));
-        g.segment_years_.push_back(e.years - years);
+        // On a ladder of own underlyings each expiry's variance runs from now to it alone.
+        g.segment_years_.push_back(start.ladder == expiry_ladder::one_underlying ? e.years - years :
+                                                                                   e.years);
         slices.push_back(e.slice);
         years = e.years;
     }
-    if (auto checked = check_slices(slices, expiries); !checked)
+    if (auto checked = check_slices(slices, expiries, start.ladder); !checked)
         return std::unexpected(checked.error());
 
     if (auto checked = check_dynamics(dynamics, expiries.size()); !checked)
@@ -147,6 +155,7 @@ std::expected<latent_surface_generator, std::string> latent_surface_generator::m
     g.dynamics_ = std::move(dynamics);
     g.dt_ = dt;
     g.surface_.expiries = expiries;
+    g.surface_.ladder = start.ladder;
     g.variance_levels_.resize(expiries.size());
     g.skew_targets_.resize(expiries.size());
     g.curvature_targets_.resize(expiries.size());
@@ -202,7 +211,7 @@ latent_surface_generator::follow(std::span<const essvi_slice> law) {
     if (law.size() != surface_.expiries.size())
         return std::unexpected(std::format(
             "A surface of {} expiries follows {} slice(s).", surface_.expiries.size(), law.size()));
-    if (auto checked = check_slices(law, surface_.expiries); !checked)
+    if (auto checked = check_slices(law, surface_.expiries, surface_.ladder); !checked)
         return std::unexpected(checked.error());
     set_law(law);
     publish();
@@ -213,7 +222,8 @@ void latent_surface_generator::set_law(std::span<const essvi_slice> law) {
     double theta = 0.0;
     for (std::size_t j = 0; j < law.size(); ++j) {
         variance_levels_[j] = (law[j].theta - theta) / segment_years_[j];
-        theta = law[j].theta;
+        if (surface_.ladder == expiry_ladder::one_underlying)
+            theta = law[j].theta;
         skew_targets_[j] = std::atanh(law[j].rho);
         curvature_targets_[j] = law[j].psi;
     }
@@ -236,12 +246,13 @@ void latent_surface_generator::publish() {
     double theta = 0.0;
     const double curvature_move = std::exp(curvature_driver_);
     for (std::size_t j = 0; j < deviations_.size(); ++j) {
-        theta += variance_levels_[j] * deviations_[j] * segment_years_[j];
+        const double own = variance_levels_[j] * deviations_[j] * segment_years_[j];
+        theta = surface_.ladder == expiry_ladder::one_underlying ? theta + own : own;
         surface_.expiries[j].slice = {.theta = theta,
                                       .rho = std::tanh(skew_targets_[j] + skew_driver_),
                                       .psi = curvature_targets_[j] * curvature_move};
     }
-    hold_essvi_surface(surface_.expiries);
+    hold_essvi_surface(surface_.expiries, surface_.ladder);
 }
 
 std::optional<std::string> contributor_noise_profile_error(const contributor_noise_profile& p) {

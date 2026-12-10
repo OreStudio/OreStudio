@@ -57,6 +57,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:FED1AFBD-A6D7-47E3-8508-94DD4938E28B][Give a short rate an unspanned variance factor]] | DONE | 2026-12-10 | 2026-12-10 | Each short-rate process gains a mean-reverting variance correlated with the rate and left out of bond prices, so a swaption or cap smile has curvature while the curve prices as before. |
 | [[id:0D34D79F-22FE-4E15-9A66-3F9B9D0FCC63][Batch the smile law across surfaces and expiries]] | DONE | 2026-12-10 | 2026-12-10 | Read the smile of every expiry of every latent surface in one data-oriented pass, measured against a budget, so a market of many surfaces reads its smiles on every tick without slowing its loop. |
 | [[id:E5A8F62D-9962-441C-9794-87934DB96EE8][Show how a latent surface's smile is read from its law]] | DONE | 2026-12-10 | 2026-12-10 | Make every step from an underlying's volatility state to a surface's smile visible in the health of the latent market, so a person sees at a glance what the law gave and why a surface quotes the smile it does. |
+| [[id:7A01A752-1CC0-4C77-B2A7-0198E0D13A26][Read a swaption tenor's smile from its curve's law]] | DONE | 2026-12-10 | 2026-12-10 | Read each swaption pillar's smile in Bachelier volatility from the curve's law, normal SABR with the curve's backbone, and hold each expiry of a tenor alone. |
 
 * Decisions
 
@@ -99,9 +100,12 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
   is the sensitivity of the spot's covariance to the forward variance it is read at, checked
   against a Monte Carlo of the GARCH diffusion limit.
 - A latent surface holds one eSSVI slice per expiry, and every published surface is held free of
-  arbitrage by the butterfly bounds and two calendar conditions against the slice before: $\varphi$
-  does not rise, and $\rho\psi$ moves by no more than $\psi$. The pair is sufficient on random
-  slices, not by proof. A surface reads its whole law on every tick and follows it in level and
+  arbitrage by the butterfly bounds and, where its expiries are options on one underlying, two
+  calendar conditions against the slice before: $\varphi$ does not rise, and $\rho\psi$ moves by
+  no more than $\psi$. The pair is sufficient on random slices, not by proof. Each expiry of a
+  swaption tenor is an option on a forward swap of its own, so no static arbitrage links two of
+  them: a swaption tenor's slices are held each alone, and its ATM total variance may fall with
+  the expiry (decided with the product owner, 2026-12-10). A surface reads its whole law on every tick and follows it in level and
   shape, so the feed states no spot-variance correlation: the levels carry the law's.
 - A short rate's smile comes from an unspanned variance factor: a multiplier of the rate's own
   variance with a mean of one, stepped from a stream of its own and correlated with the rate's
@@ -118,6 +122,13 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
   whether its bound acted. Four numbers per expiry are kept with the values under the prefix
   "law ", so the trace charts the law over time; the object's values leave them out. The web
   shows the law on its own tab of the object page.
+- A rate's smile is read in Bachelier volatility from the same three integrals of the forward
+  variance expansion as a price's: the expansion of a Bachelier price, by the heat equation in
+  place of Black's, gives the same curvature and the first order of the skew alone. A swaption
+  pillar's swap rate moves as the short rate times its projection factor, so its skew does not
+  depend on the factor and its curvature goes as its inverse. In the limit of a variance that does
+  not revert it is the normal SABR smile of Hagan et al. (2002). Every rate's state is read as a
+  normal rate's, whatever its backbone, as the projection reads it.
 
 * Out of scope
 

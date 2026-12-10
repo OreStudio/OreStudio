@@ -203,9 +203,9 @@ variance_fit fit_variance(const std::vector<variance_point>& points, double p_mi
     out.long_run_variance = long_run;
     out.starting_variance_ratio = states.back().variance / long_run;
     if (const auto& component = fit->model.long_run()) {
-        out.long_run_persistence = component->persistence;
-        out.long_run_reaction = component->reaction;
-        out.starting_level_ratio = states.back().level / long_run;
+        out.long_run = long_run_fit{.persistence = component->persistence,
+                                    .reaction = component->reaction,
+                                    .starting_level_ratio = states.back().level / long_run};
     }
     out.log_likelihood = log_likelihood(fit->cost);
     out.starts = fit->starts_tried;

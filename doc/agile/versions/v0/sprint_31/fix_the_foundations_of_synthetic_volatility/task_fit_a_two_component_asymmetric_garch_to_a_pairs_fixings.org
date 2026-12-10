@@ -116,6 +116,9 @@ via its "Verifies task" field.
 | L1 | Local review: a comment cited Nelder and Mead (1965) for the simplex restart, a source not checked | =gjr_garch.cpp= | Accept | The citation is removed; the comment states the reason alone. |
 | L2 | Local review: the selection message used =snprintf= into a fixed buffer, unlike the rest of the file | =variance_calibration.cpp= | Accept | It uses =std::format=. |
 | L3 | Local review: misspell check over the changed files | all | Clean | =misspell-fixer= found nothing. |
+| L4 | Ratchet: =variance_fit= over fifteen fields | =feeds/variance_calibration.hpp= | Accept | The long-run values are one =long_run_fit=, optional as a whole, so a level cannot come without its reaction. |
+| L5 | Ratchet: the calibration, its entity, write and summary over their recorded ceilings | =wide_types.org= | Accept, rows raised | Each new field is a column the store checks; the reason is on the check page. Splitting the whole record into domain groups is the alternative declined. |
+| L6 | Ratchet: =std::getenv= in the evidence test | =feeds_variance_calibration_tests.cpp= | Accept | It reads =ores::platform::environment=. |
 
 * Result
 

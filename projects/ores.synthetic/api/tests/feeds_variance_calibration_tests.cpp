@@ -18,6 +18,7 @@
  *
  */
 #include "ores.analytics.quant/math/gjr_garch.hpp"
+#include "ores.platform/environment/environment.hpp"
 #include "ores.synthetic.api/feeds/fixing_calibration.hpp"
 #include "ores.synthetic.api/feeds/variance_calibration.hpp"
 #include <algorithm>
@@ -25,7 +26,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cmath>
-#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -166,9 +166,7 @@ TEST_CASE("a fit recovers the shape that drew the fixings and states its evidenc
     CHECK(fit.starts > 0);
     CHECK(fit.starts_agreed);
     // A GJR-GARCH series gives the second component nothing to explain, so the fit keeps one.
-    CHECK_FALSE(fit.long_run_persistence.has_value());
-    CHECK_FALSE(fit.long_run_reaction.has_value());
-    CHECK_FALSE(fit.starting_level_ratio.has_value());
+    CHECK_FALSE(fit.long_run.has_value());
     CHECK(fit.components_reason.starts_with("one component: the likelihood ratio is "));
 }
 
@@ -178,11 +176,11 @@ TEST_CASE("a fit keeps the long-run level of a series drawn with one", variance_
     const double p_minus = 0.5;
     const auto fit = fit_variance(points, p_minus);
     REQUIRE(fit.fitted);
-    REQUIRE(fit.long_run_persistence.has_value());
-    CHECK(std::abs(*fit.long_run_persistence - 0.995) < 0.008);
-    CHECK(std::abs(*fit.long_run_reaction - 0.03) < 0.015);
-    CHECK(*fit.long_run_persistence > *fit.persistence);
-    CHECK(*fit.starting_level_ratio > 0.0);
+    REQUIRE(fit.long_run.has_value());
+    CHECK(std::abs(fit.long_run->persistence - 0.995) < 0.008);
+    CHECK(std::abs(fit.long_run->reaction - 0.03) < 0.015);
+    CHECK(fit.long_run->persistence > *fit.persistence);
+    CHECK(fit.long_run->starting_level_ratio > 0.0);
     CHECK(fit.components_reason.starts_with("two components: the likelihood ratio is "));
 }
 
@@ -233,9 +231,9 @@ TEST_CASE("the likelihood a fit states is the Gaussian one of its returns at its
     for (const double r : returns)
         shocks.push_back(r - mean);
     std::optional<qm::long_run_component> component;
-    if (fit.long_run_persistence)
-        component = qm::long_run_component{.persistence = *fit.long_run_persistence,
-                                           .reaction = *fit.long_run_reaction};
+    if (fit.long_run)
+        component = qm::long_run_component{.persistence = fit.long_run->persistence,
+                                           .reaction = fit.long_run->reaction};
     const auto model =
         qm::gjr_garch_model::make({.alpha = *fit.alpha, .gamma = *fit.gamma, .beta = *fit.beta},
                                   *fit.long_run_variance,
@@ -461,11 +459,11 @@ TEST_CASE("a fit whose shape is not finite fails the rules", variance_calibratio
 
 TEST_CASE("fit the returns in ORES_FIT_RETURNS_DIR as a calibration run fits them",
           "[.evidence][variance_calibration]") {
-    const char* dir = std::getenv("ORES_FIT_RETURNS_DIR");
-    if (dir == nullptr)
+    const auto dir = ores::platform::environment::environment::get_value("ORES_FIT_RETURNS_DIR");
+    if (!dir)
         SKIP("ORES_FIT_RETURNS_DIR names no directory of returns");
     std::vector<std::filesystem::path> files;
-    for (const auto& entry : std::filesystem::directory_iterator(dir))
+    for (const auto& entry : std::filesystem::directory_iterator(*dir))
         if (entry.path().extension() == ".txt")
             files.push_back(entry.path());
     std::ranges::sort(files);
@@ -489,8 +487,8 @@ TEST_CASE("fit the returns in ORES_FIT_RETURNS_DIR as a calibration run fits the
             *fit.gamma,
             *fit.beta,
             *fit.persistence,
-            fit.long_run_persistence ? std::format("{:.4f}", *fit.long_run_persistence) : "-",
-            fit.long_run_reaction ? std::format("{:.4f}", *fit.long_run_reaction) : "-",
+            fit.long_run ? std::format("{:.4f}", fit.long_run->persistence) : "-",
+            fit.long_run ? std::format("{:.4f}", fit.long_run->reaction) : "-",
             fit.starts_agreed,
             fit.components_reason);
     }

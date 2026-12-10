@@ -63,6 +63,15 @@ capture_variance_points(const std::vector<std::chrono::year_month_day>& dates,
                         const std::vector<std::string>& texts,
                         bool inverted);
 
+/// The long-run level of a two-component fit: how it moves and where the history left it.
+struct long_run_fit final {
+    double persistence = 0.0;
+    /// The level's reaction to a day's surprise.
+    double reaction = 0.0;
+    /// The level at the end of the history over the long-run variance.
+    double starting_level_ratio = 1.0;
+};
+
 /// What a GJR-GARCH fit made of a set of points: a proposed shape, or the reason it has none.
 struct variance_fit final {
     /// True when the shape was fitted; false when the attempt is rejected.
@@ -73,15 +82,10 @@ struct variance_fit final {
     std::optional<double> gamma;
     std::optional<double> beta;
     std::optional<double> persistence;
-    /// The persistence of the long-run level, when the fit kept a second component.
-    std::optional<double> long_run_persistence;
-    /// The long-run level's reaction to a day's surprise, when the fit kept a second component.
-    std::optional<double> long_run_reaction;
+    /// The long-run level, when the fit kept a second component.
+    std::optional<long_run_fit> long_run;
     std::optional<double> long_run_variance;
     std::optional<double> starting_variance_ratio;
-    /// The long-run level at the end of the history over the long-run variance, with a second
-    /// component.
-    std::optional<double> starting_level_ratio;
     /// The Gaussian log likelihood of the returns at the fitted shape.
     std::optional<double> log_likelihood;
     /// Why the fit kept one component or two.

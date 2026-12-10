@@ -922,8 +922,10 @@ private:
         v.gamma = fit.gamma;
         v.beta = fit.beta;
         v.persistence = fit.persistence;
-        v.long_run_persistence = fit.long_run_persistence;
-        v.long_run_reaction = fit.long_run_reaction;
+        if (fit.long_run) {
+            v.long_run_persistence = fit.long_run->persistence;
+            v.long_run_reaction = fit.long_run->reaction;
+        }
         v.starting_variance_ratio = fit.starting_variance_ratio;
         v.starts = fit.starts;
         v.starts_agreed = fit.starts_agreed;
@@ -1242,6 +1244,14 @@ private:
             }
             v.input_id = boost::uuids::to_string(input_id);
 
+            std::optional<double> long_run_persistence;
+            std::optional<double> long_run_reaction;
+            std::optional<double> starting_level_ratio;
+            if (fit.long_run) {
+                long_run_persistence = fit.long_run->persistence;
+                long_run_reaction = fit.long_run->reaction;
+                starting_level_ratio = fit.long_run->starting_level_ratio;
+            }
             const auto existing = repo::variance_calibration_repository{}.read_latest(
                 req_ctx, boost::uuids::to_string(calibration_id));
             if (!existing.empty()) {
@@ -1261,12 +1271,12 @@ private:
                                               .gamma = fit.gamma,
                                               .beta = fit.beta,
                                               .persistence = fit.persistence,
-                                              .long_run_persistence = fit.long_run_persistence,
-                                              .long_run_reaction = fit.long_run_reaction,
+                                              .long_run_persistence = long_run_persistence,
+                                              .long_run_reaction = long_run_reaction,
                                               .long_run_variance = fit.long_run_variance,
                                               .starting_variance_ratio =
                                                   fit.starting_variance_ratio,
-                                              .starting_level_ratio = fit.starting_level_ratio,
+                                              .starting_level_ratio = starting_level_ratio,
                                               .log_likelihood = fit.log_likelihood,
                                               .returns_used = fit.returns_used,
                                               .starts = fit.starts,

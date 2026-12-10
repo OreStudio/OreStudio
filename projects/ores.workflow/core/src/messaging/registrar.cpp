@@ -27,6 +27,7 @@
 #include "ores.ore.api/workflow/run_configuration_import_workflow.hpp"
 #include "ores.refdata.api/workflow/book_apply_workflow.hpp"
 #include "ores.refdata.api/workflow/counterparty_apply_workflow.hpp"
+#include "ores.refdata.api/workflow/curve_family_member_add_workflow.hpp"
 #include "ores.refdata.api/workflow/portfolio_apply_workflow.hpp"
 #include "ores.reporting.api/workflow/engine_settings_apply_workflow.hpp"
 #include "ores.reporting.api/workflow/report_execution_workflow.hpp"
@@ -118,6 +119,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     reporting::workflow::register_engine_settings_apply_workflow(*registry);
     ores::refdata::workflow::register_counterparty_apply_workflow(*registry);
     ores::refdata::workflow::register_portfolio_apply_workflow(*registry);
+    ores::refdata::workflow::register_curve_family_member_add_workflow(*registry);
     ores::iam::workflow::register_provision_tenant_workflow(*registry);
     ores::iam::workflow::register_tenant_setup_workflow(*registry);
     ores::iam::workflow::register_provision_party_workflow(*registry);

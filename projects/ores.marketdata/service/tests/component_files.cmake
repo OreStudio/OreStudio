@@ -29,6 +29,7 @@ set(files
     "app_crm_ingest_bridge_tests.cpp"
     "app_curve_analytics_tests.cpp"
     "app_curve_family_builder_tests.cpp"
+    "app_curve_family_member_service_tests.cpp"
     "app_curve_family_reader_tests.cpp"
     "app_curve_health_tests.cpp"
     "app_curve_notices_tests.cpp"

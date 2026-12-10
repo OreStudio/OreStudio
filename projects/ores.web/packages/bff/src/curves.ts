@@ -205,6 +205,20 @@ const buildFamilyBody = z.strictObject({
     party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
 });
 
+const memberBody = {
+    party_id: z.union([z.literal(''), storeUuidSchema]).default(''),
+    anchor_config_id: storeUuidSchema,
+    source_config_id: storeUuidSchema,
+};
+
+const checkMemberBody = z.strictObject(memberBody);
+
+const addMemberBody = z.strictObject({
+    ...memberBody,
+    name: z.string().regex(/^[A-Z0-9-]{1,100}$/),
+    intent: intentSchema,
+});
+
 const removeMemberBody = z.strictObject({
     config_id: storeUuidSchema,
     intent: intentSchema,
@@ -481,6 +495,26 @@ export function registerCurveRoutes(
         const session = requireSession(request);
         const body = input(buildFamilyBody, request.body);
         return call(session, curveFamilies.build_curve_family_request, body);
+    });
+
+    // Builds a projection as a member of a family in memory, and says whether
+    // it solves. Nothing is written.
+    server.post('/api/curves/families/check-member', async (request) => {
+        const session = requireSession(request);
+        const body = input(checkMemberBody, request.body);
+        return call(session, curveFamilies.check_curve_family_member_request, body);
+    });
+
+    // Starts the run that adds a projection member to a family. The answer
+    // names the run; the member exists once the run completes.
+    server.post('/api/curves/families/add-member', async (request) => {
+        const session = requireSession(request);
+        const { intent, ...body } = input(addMemberBody, request.body);
+        return call(session, curveFamilies.add_curve_family_member_request, {
+            ...body,
+            change_reason_code: intent.reason_code,
+            change_commentary: intent.commentary,
+        });
     });
 
     // Retires one member's blueprint. A blueprint a member discounts off is

@@ -47,6 +47,16 @@ export function membersOf(
     return [...anchor, ...projections];
 }
 
+/** The projections of the currency that could join the family an anchor names. */
+export function addableSources(
+    members: readonly CurveFamilyMember[],
+    anchorId: string,
+): readonly CurveFamilyMember[] {
+    return members.filter(
+        (m) => m.curve_family_role === 'PROJECTION' && m.discount_config_id !== anchorId,
+    );
+}
+
 /**
  * The length of a tenor such as `1W` or `6M`, in days, for ordering only. A
  * tenor the screen cannot read sorts last, in its own order.

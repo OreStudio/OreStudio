@@ -46,6 +46,7 @@
 #include "ores.marketdata.service/messaging/composite_input_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/crm_handler.hpp"
 #include "ores.marketdata.service/messaging/curve_analytics_handler.hpp"
+#include "ores.marketdata.service/messaging/curve_member_series_registrar.hpp"
 #include "ores.marketdata.service/messaging/curve_publish_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/curve_republish_handler.hpp"
 #include "ores.marketdata.service/messaging/delivery_count_event_registrar.hpp"
@@ -364,6 +365,9 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                     n, c, service_token, [supervisor] { return supervisor->refused_series(); });
             for (auto& sub : provisioning)
                 subs.push_back(std::move(sub));
+            for (auto& sub : ores::marketdata::service::messaging::curve_member_series_registrar::
+                     register_handlers(n, c))
+                subs.push_back(std::move(sub));
 
             namespace mm = ores::marketdata::messaging;
             constexpr auto queue = "ores.marketdata.service";
@@ -606,6 +610,20 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                   [&n, c, v](ores::nats::message msg) mutable {
                                       mm::published_curves_handler h(n, c, v);
                                       h.build_family(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::check_curve_family_member_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::published_curves_handler h(n, c, v);
+                                      h.check_member(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::add_curve_family_member_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::published_curves_handler h(n, c, v);
+                                      h.add_member(std::move(msg));
                                   }));
             subs.push_back(n.queue_subscribe(std::string(mm::withdraw_curve_request::nats_subject),
                                              queue,

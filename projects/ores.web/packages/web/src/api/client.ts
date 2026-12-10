@@ -462,21 +462,34 @@ export type CurveFamilyMember = z.infer<typeof curveFamilyMemberSchema>;
 export type CurveFamily = z.infer<typeof curveFamilySchema>;
 export type CurrencyCurveFamilies = z.infer<typeof currencyCurveFamiliesSchema>;
 
+const curveFamilyBuildOutcomeSchema = z.object({
+    config_id: z.string(),
+    name: z.string(),
+    state: z.enum(['solved', 'deferred', 'failed']),
+    reason: z.string(),
+});
+
 const curveFamilyBuildSchema = z.object({
-    outcomes: z
-        .array(
-            z.object({
-                config_id: z.string(),
-                name: z.string(),
-                state: z.enum(['solved', 'deferred', 'failed']),
-                reason: z.string(),
-            }),
-        )
-        .default([]),
+    outcomes: z.array(curveFamilyBuildOutcomeSchema).default([]),
 });
 
 /** How each member of a family build ended, in the plan's order. */
 export type CurveFamilyBuild = z.infer<typeof curveFamilyBuildSchema>;
+
+const curveFamilyMemberCheckSchema = z.object({
+    outcome: curveFamilyBuildOutcomeSchema,
+});
+
+/** Whether a projection would build as a member of a family. */
+export type CurveFamilyMemberCheck = z.infer<typeof curveFamilyMemberCheckSchema>;
+
+const curveFamilyMemberAddSchema = z.object({
+    config_id: z.string(),
+    workflow_instance_id: z.string(),
+});
+
+/** The run that adds a member, and the identifier the member will have. */
+export type CurveFamilyMemberAdd = z.infer<typeof curveFamilyMemberAddSchema>;
 
 export type PublishedCurvePoint = z.infer<typeof publishedCurvePointSchema>;
 export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
@@ -4959,6 +4972,44 @@ export const api = {
         );
     },
 
+    /** Builds a projection as a member of a family in memory; writes nothing. */
+    async checkCurveFamilyMember(
+        anchorConfigId: string,
+        sourceConfigId: string,
+    ): Promise<CurveFamilyMemberCheck> {
+        return curveFamilyMemberCheckSchema.parse(
+            await request('/api/curves/families/check-member', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    anchor_config_id: anchorConfigId,
+                    source_config_id: sourceConfigId,
+                }),
+            }),
+        );
+    },
+
+    /** Starts the run that adds a projection member to a family. */
+    async addCurveFamilyMember(member: {
+        readonly anchorConfigId: string;
+        readonly sourceConfigId: string;
+        readonly name: string;
+        readonly commentary: string;
+    }): Promise<CurveFamilyMemberAdd> {
+        return curveFamilyMemberAddSchema.parse(
+            await request('/api/curves/families/add-member', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    anchor_config_id: member.anchorConfigId,
+                    source_config_id: member.sourceConfigId,
+                    name: member.name,
+                    intent: { reason_code: 'system.new_record', commentary: member.commentary },
+                }),
+            }),
+        );
+    },
+
     /** Retires one member's blueprint; refused while a member discounts off it. */
     async removeCurveFamilyMember(
         configId: string,
@@ -6063,8 +6114,8 @@ export const api = {
         return provisionPartyResultSchema.parse(payload);
     },
 
-    /** The state of a provisioning run, as its journey's rail renders it. */
-    async provisionTenantProgress(instanceId: string): Promise<WorkflowProgress> {
+    /** The state of a workflow run and of each of its steps. */
+    async workflowProgress(instanceId: string): Promise<WorkflowProgress> {
         return workflowProgressSchema.parse(
             await request(`/api/workflow/${encodeURIComponent(instanceId)}`, {
                 method: 'GET',
@@ -6078,10 +6129,7 @@ export const api = {
      * A refusal is an answer rather than a failure: a run that has not stopped,
      * or a step it does not hold, is something the person asking can see.
      */
-    async retryProvisionTenant(
-        instanceId: string,
-        stepName = '',
-    ): Promise<RetryWorkflowInstanceResult> {
+    async retryWorkflow(instanceId: string, stepName = ''): Promise<RetryWorkflowInstanceResult> {
         const payload = await request(`/api/workflow/${encodeURIComponent(instanceId)}/retry`, {
             method: 'POST',
             headers: JSON_HEADERS,

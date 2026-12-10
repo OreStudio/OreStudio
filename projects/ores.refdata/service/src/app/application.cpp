@@ -30,6 +30,7 @@
 #include "ores.refdata.core/service/calendar_materialisation_service.hpp"
 #include "ores.refdata.service/config/options.hpp"
 #include "ores.refdata.service/messaging/book_proposal_registrar.hpp"
+#include "ores.refdata.service/messaging/curve_family_member_registrar.hpp"
 #include "ores.refdata.service/messaging/event_registrar.hpp"
 #include "ores.refdata.service/messaging/product_approval_registrar.hpp"
 #include "ores.refdata.service/messaging/provisioning_step_handler.hpp"
@@ -146,6 +147,9 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
             auto approvals =
                 ores::refdata::messaging::product_approval_registrar::register_handlers(n, c, v);
             for (auto& sub : approvals)
+                subs.push_back(std::move(sub));
+            for (auto& sub :
+                 ores::refdata::messaging::curve_family_member_registrar::register_handlers(n, c))
                 subs.push_back(std::move(sub));
             // The proposal operations raise approval requests, so they are
             // registered here and not with the entity handlers.

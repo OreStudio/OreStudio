@@ -123,9 +123,61 @@ export interface BuildCurveFamilyResponse {
     message: string;
 }
 
+/**
+ * @brief Builds a projection of the currency as a member of a family, in
+ * memory, and writes nothing.
+ *
+ * The member is the source projection discounting off the anchor. The check
+ * builds the anchor and the member from today's quotes and says whether the
+ * member solves, and when it does not, which input keeps it out.
+ */
+export interface CheckCurveFamilyMemberRequest {
+    party_id: string;
+    anchor_config_id: string;
+    source_config_id: string;
+}
+
+/**
+ * @brief Whether the member would solve, and why not when it would not.
+ */
+export interface CheckCurveFamilyMemberResponse {
+    outcome: CurveFamilyBuildOutcome;
+    success: boolean;
+    message: string;
+}
+
+/**
+ * @brief Adds the source projection to the anchor's family, as a new blueprint.
+ *
+ * The add checks the member first and refuses one that would not solve. It
+ * then starts a workflow that writes the member's output series and its
+ * blueprint, and answers with the run, not with the member: the member exists
+ * once the run completes.
+ */
+export interface AddCurveFamilyMemberRequest {
+    party_id: string;
+    anchor_config_id: string;
+    source_config_id: string;
+    name: string;
+    change_reason_code: string;
+    change_commentary: string;
+}
+
+/**
+ * @brief The run that adds the member, and the identifier the member will have.
+ */
+export interface AddCurveFamilyMemberResponse {
+    config_id: string;
+    workflow_instance_id: string;
+    success: boolean;
+    message: string;
+}
+
 export const subjects = {
     get_currency_curve_families_request: 'marketdata.v1.ops.get_currency_curve_families',
     build_curve_family_request: 'marketdata.v1.ops.build_curve_family',
+    check_curve_family_member_request: 'marketdata.v1.ops.check_curve_family_member',
+    add_curve_family_member_request: 'marketdata.v1.ops.add_curve_family_member',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -135,4 +187,6 @@ export const subjects = {
 export const requiresSession = {
     get_currency_curve_families_request: true,
     build_curve_family_request: true,
+    check_curve_family_member_request: true,
+    add_curve_family_member_request: true,
 } as const;

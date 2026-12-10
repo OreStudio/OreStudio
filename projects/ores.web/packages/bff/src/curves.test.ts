@@ -759,6 +759,72 @@ describe('the published curve routes', () => {
         expect(calls).toHaveLength(0);
     });
 
+    it('checks a member without writing it', async () => {
+        const anchor = '11111111-2222-4333-8444-555555555555';
+        const source = '11111111-2222-4333-8444-666666666666';
+        const outcome = { config_id: source, name: 'USD-LIBOR-3M', state: 'solved', reason: '' };
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.check_curve_family_member': { success: true, message: '', outcome },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'POST',
+            '/api/curves/families/check-member',
+            {
+                anchor_config_id: anchor,
+                source_config_id: source,
+            },
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ outcome });
+        expect(calls).toHaveLength(1);
+        expect(calls[0]?.body).toEqual({
+            party_id: '',
+            anchor_config_id: anchor,
+            source_config_id: source,
+        });
+    });
+
+    it("starts the add with the person's reason as the change reason", async () => {
+        const anchor = '11111111-2222-4333-8444-555555555555';
+        const source = '11111111-2222-4333-8444-666666666666';
+        const { server, sessionId, calls } = buildTestServer({
+            'marketdata.v1.ops.add_curve_family_member': {
+                success: true,
+                message: '',
+                config_id: 'new',
+                workflow_instance_id: 'run',
+            },
+        });
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/add-member', {
+            anchor_config_id: anchor,
+            source_config_id: source,
+            name: 'USD-LIBOR-3M-UNSECURED',
+            intent: { reason_code: 'common.new_record', commentary: 'new desk' },
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ config_id: 'new', workflow_instance_id: 'run' });
+        expect(calls[0]?.body).toEqual({
+            party_id: '',
+            anchor_config_id: anchor,
+            source_config_id: source,
+            name: 'USD-LIBOR-3M-UNSECURED',
+            change_reason_code: 'common.new_record',
+            change_commentary: 'new desk',
+        });
+    });
+
+    it('refuses an add that names no blueprint', async () => {
+        const { server, sessionId, calls } = buildTestServer({});
+        const response = await send(server, sessionId, 'POST', '/api/curves/families/add-member', {
+            name: 'X',
+            intent: { reason_code: 'common.new_record' },
+        });
+        expect(response.statusCode).toBe(400);
+        expect(calls).toHaveLength(0);
+    });
+
     it("retires a member's blueprint with the person's reason", async () => {
         const id = '11111111-2222-4333-8444-555555555555';
         const { server, sessionId, calls } = buildTestServer({

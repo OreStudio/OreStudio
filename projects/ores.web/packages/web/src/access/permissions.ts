@@ -96,6 +96,7 @@ export const PERMISSION = {
     curveBootstrapCompute: 'marketdata::curve_bootstrap:compute',
     /** Retiring a curve blueprint, which the store refuses while a member reads it. */
     curveBlueprintsDelete: 'refdata::ir_curve_bootstrap_configs:delete',
+    curveBlueprintsWrite: 'refdata::ir_curve_bootstrap_configs:write',
     fxVolSurfacePublishesRead: 'marketdata::fx_vol_surface_publishes:read',
     irVolSurfacePublishesRead: 'marketdata::ir_vol_surface_publishes:read',
     /**

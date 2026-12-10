@@ -74,6 +74,7 @@ const WORDS = {
     [PERMISSION.fxForwardPublishesRead]: 'permissionWords.fxForwardPublishesRead',
     [PERMISSION.curveBootstrapCompute]: 'permissionWords.curveBootstrapCompute',
     [PERMISSION.curveBlueprintsDelete]: 'permissionWords.curveBlueprintsDelete',
+    [PERMISSION.curveBlueprintsWrite]: 'permissionWords.curveBlueprintsWrite',
     [PERMISSION.fxVolSurfacePublishesRead]: 'permissionWords.fxVolSurfacePublishesRead',
     [PERMISSION.irVolSurfacePublishesRead]: 'permissionWords.irVolSurfacePublishesRead',
     [PERMISSION.cutsTake]: 'permissionWords.cutsTake',

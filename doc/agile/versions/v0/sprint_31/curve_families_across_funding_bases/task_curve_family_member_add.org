@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/curve-family-member-add
+#+pr: 5608
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -20,17 +20,19 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+An operator adds a projection member to a curve family from the builder
+screen. The new member copies a projection of the currency, discounts off the
+family's anchor, and is built by the next family build.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -41,9 +43,39 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *Who owns what.* Market data owns the output series; reference data owns
+  the blueprint and its pillars. A workflow, =curve_family_member_add_workflow=,
+  runs one step in each: =series= (=marketdata.v1.steps.create_curve_member_series=)
+  then =member= (=refdata.v1.steps.write_curve_family_member=). Each service
+  serves its step on a stream family of its own (group =curve_family=).
+- *One derivation.* =curve_family_member_writer::derive= in the refdata core
+  turns the source, the anchor and the source's pillars into the member: the
+  source's conventions and quotes, the anchor's party and funding basis, the
+  anchor as its discount curve. The check and the write both call it, so the
+  checked blueprint is the written one.
+- *The check writes nothing.* =curve_family_member_service::check= builds the
+  party's blueprints of the currency with the member in the source's place and
+  under the source's id. The batch reads pillars by blueprint id, so the member
+  reads the source's pillars and the batch service needs no change.
+- *Idempotent steps.* The start fixes the identifiers of the blueprint and its
+  series. Each step skips rows it already wrote; the pillar ids derive from
+  the blueprint id and the pillar's index, so a second write produces the same
+  rows. The blueprint and its pillars are written in one transaction.
+- *Names.* A member name holds capital letters, digits and hyphens, and no
+  blueprint of the party may hold it. The blueprint table has no unique name
+  index, but two racing adds of one name give one series address, and the
+  series index is unique on party, address and provider, so the second run
+  stops at its series step before a blueprint is written.
+- *The start.* =add_curve_family_member= (permission
+  =refdata::ir_curve_bootstrap_configs:write=) runs the check, refuses a member
+  that does not solve, and publishes the workflow start; it answers with the
+  run's id. =check_curve_family_member= takes =marketdata::curve_bootstrap:compute=.
+- *The screen.* The Family band offers =Add a member= to a person who holds
+  both permissions. The dialog lists the currency's projections outside the
+  family, checks the chosen one, offers the add only after a solved check, and
+  then follows the run: each step's state, a failed step's error, and a retry.
+  The run calls in the web client lose their tenant-provisioning names
+  (=workflowProgress=, =retryWorkflow=), because the routes serve any run.
 
 * Measurements
 
@@ -57,7 +89,19 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Refdata core suite | 654 cases, 6735 assertions pass; one run in four failed the unrelated calendar regenerate test, captured | =ores.refdata.core.tests= | 882a4a08c4 |
+| Workflow core suite | 72 cases, 551 assertions pass | =ores.workflow.core.tests= | 882a4a08c4 |
+| Marketdata service suite | 572 cases, 3182 assertions pass | =ores.marketdata.service.tests "~[feed_ingest_loop]"= | 882a4a08c4 |
+| Marketdata api suite | 1404 cases, 6039 assertions pass | =ores.marketdata.api.tests= | 882a4a08c4 |
+| Web suite | 264 files, 3308 tests pass | =npx vitest run= in packages/web | 882a4a08c4 |
+| BFF suite | 100 files, 1394 tests pass | =npx vitest run= in packages/bff | 882a4a08c4 |
+| Lint ratchet | 0 new diagnostics | =compass-ng check --ratchet <merge base>= | 882a4a08c4 |
+| Live check of USD-LIBOR-6M into UNSECURED (Acme UK) | solved, writes nothing | screen, =/api/curves/families/check-member= | 882a4a08c4 |
+| Live add USD-LIBOR-6M-UNSECURED-PROJ | 7 pillars, as its source; series at its curve address on its party; shown as never built | screen, then SQL on the blueprint, pillar and series tables | 882a4a08c4 |
+| Next builds of the new member | 3 candidates, no failure | =Build now=, then SQL on the candidate table | 882a4a08c4 |
+| Add under the anchor's own name | refused: the party already holds the name | screen | 882a4a08c4 |
+| Failed series step, then retry from the dialog | failed on a planted series at the address; the dialog showed the error and Retry; after the series was closed, the retry completed both steps in 5 s | screen, with PR #5605 in | 882a4a08c4 |
+| Add under a name whose series address is taken | 422: a series of the party already sits at the address | =/api/curves/families/add-member= | 882a4a08c4 |
 
 * Notes
 
@@ -76,12 +120,36 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5608][#5608]] | [marketdata,refdata,web] Add a projection member to a family |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the refdata wiring split the proposal comment from its code | refdata application.cpp | Accept | The member registrar sits above the comment. |
+| 2 | Local review: the blueprint table holds no unique name | curve_family_member_service.cpp | No change | The start refuses a held name; two racing adds of one name share one series address, which the series index holds unique, so the second run stops at its series step. |
+| 3 | Live check: a failed step showed raw store text | curve_member_series.cpp | Accept | The start refuses a taken series address in plain words, and the step uses the same words for the race. |
+| 4 | Live check: a retry inside the stream's duplicate window was dropped | workflow_engine.cpp | Accept | Fixed out of band in PR #5605, task D19F1167. |
+| 5 | Live check: the run calls in the web client carried tenant-provisioning names | client.ts | Accept | Renamed =workflowProgress= and =retryWorkflow=, callers migrated. |
+| 6 | PR review: the name rule saw only the anchor's currency | curve_family_member_service.cpp | Accept | The rule reads every blueprint of the party; live, a USD member named EUR-EURIBOR-6M is refused. |
+| 7 | PR review: the check passes a placeholder pillar to derive | curve_family_member_service.cpp | No change | The member reads the source's pillars in the batch, so a source with none fails the check with the batch's no-pillars reason; only derive's own guard is skipped. |
+| 8 | PR review: the writer trusts the parties of the rows it reads | curve_family_member_writer.cpp | Accept | derive refuses a source and an anchor of different parties; tested. |
+| 9 | PR review: the pillar read stops at 1000 | curve_family_member_writer.cpp | Accept | The read pages until a short page. |
+| 10 | PR review: the check shows the source's name | CurveFamiliesPage.tsx | No change | The dialog shows only the outcome tag and reason, not the name. |
 
 * Result
+
+The builder screen adds a projection member to a family. A check builds the
+member in memory under the source's id and writes nothing; the add runs the
+same check, refuses a name a blueprint or a series of the party holds, and
+starts =curve_family_member_add_workflow=. Market data writes the output
+series, then reference data writes the blueprint and its pillars, copied from
+the source and discounting off the anchor; both steps skip rows they already
+wrote. The dialog follows the run, shows a failed step's error and offers a
+retry, which works inside the duplicate window since PR #5605.
+
+All three acceptance items held live on Acme UK: the check solved
+USD-LIBOR-6M as an UNSECURED member; the add wrote it with its source's seven
+pillars and a series at its curve address, shown as never built; the next
+three builds stored a candidate with no failure. A planted clash failed the
+series step, and the retry from the dialog completed the run.

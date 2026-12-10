@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/close-curve-families-story
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-03
+#+updated: 2026-12-10
 #+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -41,12 +41,12 @@ one is opened.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | ABANDONED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing.                               |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-03                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-10                             |
 
 * Acceptance
 
@@ -140,3 +140,9 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Abandoned on 2026-12-10, because it does not belong to this story. It shares no
+code and no subject with a currency's curve families, and no story owns
+synthetic generation yet. Its goal, acceptance and notes move to the capture
+[[id:A631DA5B-C5F9-4F58-9417-E4732419AEBE][Fit the GMM components by Expectation-Maximisation]],
+which a synthetic generation story can promote.

@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: A631DA5B-C5F9-4F58-9417-E4732419AEBE
+:END:
+#+title: Fit the GMM components by Expectation-Maximisation
+#+description: The synthetic generator's Gaussian mixture is labelled P-measure because it is fitted to history by Expectation-Maximisation, and nothing in the tree fits it.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:gmm:calibration:measure:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The synthetic generator's Gaussian mixture is a P-measure object in the
+documentation because it is fitted to historical daily observations by
+Expectation-Maximisation. Nothing in the tree fits it: the components a feed reads
+carry an authored mean, standard deviation and weight. The work makes the code
+match the document, so that the measure label names a provenance that exists.
+
+The label is not decoration. A mixture that was fitted states something about the
+distribution of past market states and can be re-fitted as the window moves. A
+mixture whose parameters were chosen states nothing, and a surface or a path drawn
+from it is a fixture that happens to look plausible. Both are useful, and they must
+not be confused, which is why a reader has to be able to tell them apart.
+
+** Acceptance
+
+- A mixture is fitted to a named set of historical daily observations by
+  Expectation-Maximisation, and the components a feed reads come from that fit
+  rather than from a generator.
+- The fit records its provenance: the observations it read, their window, the
+  number of components, the convergence it reached, and the date it was made. A
+  reader can tell a fitted mixture from an authored one without reading code.
+- A seeded mixture is confined to test fixtures, and no production path can reach
+  one without stating that it is authored.
+- A test recovers the parameters of a mixture it generated, to a stated tolerance,
+  so the fit is proven rather than assumed. A test also holds that a fit that does
+  not converge is reported rather than silently returning its last estimate.
+- The document and the code agree on what a mixture is. If implementation shows
+  the documented method is not the one to build, the document changes in the same
+  change; the two must not drift apart again.
+
+* Why
+
+The task [[id:5A481E9C-281A-43A1-A85E-9F4A5F415540][Fit the GMM components by Expectation-Maximisation]]
+was recorded in the curve families story so the gap was not forgotten. It shares
+no code and no subject with that story, and no story owns synthetic generation
+yet, so the work waits here until one does.
+
+** Notes carried from the task
+
+*** Why this was raised
+
+The synthetic generation approach states "A GMM is fitted to historical daily
+market data via Expectation-Maximisation", and its building block is labelled
+P-measure. Reading `generate_synthetic_gmm_component` showed the components are
+filled from a random-number library and stamped `change_reason_code =
+"system.test"`, so the document described a provenance that does not exist. The
+page now states the provenance rule and names fitting as the ambition, so the gap
+between the two is recorded rather than hidden; this task closes it.
+
+*** The fit already has a model in the tree
+
+`projects/ores.analytics/quant/include/ores.analytics.quant/math/gjr_garch.hpp`
+fits the GJR-GARCH recursion to realised returns, and the feed calibrates it from
+captured observations with approval rules on the fitted alpha, gamma and
+persistence. That is the shape to follow: a fit that produces evidence, and a rule
+that decides whether the evidence is good enough to use. A mixture fitted by
+Expectation-Maximisation should arrive the same way, with its own evidence rather
+than a bare parameter set.
+
+*** What a fit needs before it means anything
+
+Observations to fit to are the hard part, not the algorithm. The document points at
+public fixings as the source, and the calibration path for feed data already exists.
+Settling which series, over which window, and how often to re-fit belongs in the
+plan, and it decides whether the result is P-measure or merely better-looking
+fixture data.
+
+* References
+
+-
+
+* See also
+
+-

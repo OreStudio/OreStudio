@@ -41,11 +41,13 @@ gjr_garch_variance_process::gjr_garch_variance_process(
     std::unique_ptr<domain::i_stochastic_process> inner,
     math::gjr_garch_model model,
     daily_variance_frame frame,
-    double initial_daily_variance)
+    double initial_daily_variance,
+    std::optional<double> initial_daily_level)
     : inner_(std::move(inner))
     , model_(model)
     , frame_(frame)
-    , state_{.variance = initial_daily_variance, .level = model.long_run_variance()} {
+    , state_{.variance = initial_daily_variance,
+             .level = initial_daily_level.value_or(model.long_run_variance())} {
     if (!inner_)
         throw std::invalid_argument("gjr_garch_variance_process: the inner process is null");
     if (!inner_->supports_volatility_multiplier())
@@ -60,6 +62,9 @@ gjr_garch_variance_process::gjr_garch_variance_process(
     if (!std::isfinite(frame_.inner_daily_drift))
         throw std::invalid_argument(
             "gjr_garch_variance_process: the inner daily drift must be finite");
+    if (!positive_finite(state_.level))
+        throw std::invalid_argument(
+            "gjr_garch_variance_process: the initial level must be positive and finite");
     if (!positive_finite(state_.variance))
         throw std::invalid_argument(
             "gjr_garch_variance_process: the initial daily variance must be positive and finite");

@@ -126,7 +126,7 @@ TEST_CASE("the filter reproduces QuantLib's GARCH calculation test", "[gjr_garch
                                           0.537187};
     REQUIRE(variances.size() == returns.size() + 1);
     for (std::size_t i = 0; i < expected.size(); ++i)
-        CHECK(std::abs(std::sqrt(variances[i + 1]) - expected[i]) < 1e-6);
+        CHECK(std::abs(std::sqrt(variances[i + 1].variance) - expected[i]) < 1e-6);
 }
 
 TEST_CASE("the cost is QuantLib's Garch11 cost when gamma is zero", "[gjr_garch]") {
@@ -507,7 +507,7 @@ TEST_CASE("a component GARCH whose level does not react is the GJR-GARCH it exte
     const auto b = filter(*made, series, 2e-4);
     REQUIRE(a.size() == b.size());
     for (std::size_t i = 0; i < a.size(); ++i)
-        CHECK(b[i] == Catch::Approx(a[i]).epsilon(1e-12));
+        CHECK(b[i].variance == Catch::Approx(a[i].variance).epsilon(1e-12));
 }
 
 TEST_CASE("a component GARCH's level is slower than its variance, or it is refused",

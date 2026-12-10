@@ -23,6 +23,7 @@
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/gjr_garch.hpp"
 #include <memory>
+#include <optional>
 
 namespace ores::analytics::quant::service {
 
@@ -61,13 +62,15 @@ class ORES_ANALYTICS_QUANT_EXPORT gjr_garch_variance_process final
 public:
     /**
      * @throws std::invalid_argument for a null inner process, one that cannot scale its
-     * volatility, a frame that is not positive and finite, or an initial variance that
-     * is not.
+     * volatility, a frame that is not positive and finite, or an initial variance or level
+     * that is not. The level starts at the long-run variance unless @p initial_daily_level
+     * names it.
      */
     gjr_garch_variance_process(std::unique_ptr<domain::i_stochastic_process> inner,
                                math::gjr_garch_model model,
                                daily_variance_frame frame,
-                               double initial_daily_variance);
+                               double initial_daily_variance,
+                               std::optional<double> initial_daily_level = std::nullopt);
 
     double next() override;
     double next(double elapsed_ticks) override;

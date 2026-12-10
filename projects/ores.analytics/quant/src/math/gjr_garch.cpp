@@ -113,16 +113,13 @@ garch_variance gjr_garch_model::next(const garch_variance& state, double shock) 
     return {.variance = std::max(floor, level + deviation), .level = level};
 }
 
-std::vector<double>
+std::vector<garch_variance>
 filter(const gjr_garch_model& model, std::span<const double> shocks, double initial_variance) {
-    std::vector<double> out;
+    std::vector<garch_variance> out;
     out.reserve(shocks.size() + 1);
-    garch_variance state{.variance = initial_variance, .level = model.long_run_variance()};
-    out.push_back(state.variance);
-    for (const double shock : shocks) {
-        state = model.next(state, shock);
-        out.push_back(state.variance);
-    }
+    out.push_back({.variance = initial_variance, .level = model.long_run_variance()});
+    for (const double shock : shocks)
+        out.push_back(model.next(out.back(), shock));
     return out;
 }
 
@@ -386,18 +383,36 @@ std::expected<gjr_garch_fit, std::string> fit_component_garch(
         return std::isfinite(c) ? c : inadmissible_shape_cost;
     };
 
+    // The component model holds the GJR-GARCH as its case of no reaction, so a search started
+    // there cannot end below the GJR-GARCH's likelihood: the one-component optimum, with a level
+    // that barely reacts, is a start of its own.
+    std::vector<component_fit_start> all(starts.begin(), starts.end());
+    if (const auto one = fit_gjr_garch(returns, p_minus); one) {
+        const double persistence = one->model.persistence();
+        all.push_back({.shape = one->model.shape(),
+                       .long_run = {.persistence = 0.5 * (persistence + 1.0), .reaction = 1e-3}});
+    }
+
     std::optional<gjr_garch_fit> best;
     int converged = 0;
     std::vector<double> reached;
-    reached.reserve(starts.size());
-    for (const auto& start : starts) {
-        const auto result = nelder_mead<5>(cost_of,
-                                           {start.shape.alpha,
-                                            start.shape.gamma,
-                                            start.shape.beta,
-                                            start.long_run.persistence,
-                                            start.long_run.reaction},
-                                           {0.02, 0.02, 0.02, 0.002, 0.005});
+    reached.reserve(all.size());
+    const std::array<double, 5> steps{0.02, 0.02, 0.02, 0.002, 0.005};
+    for (const auto& start : all) {
+        auto result = nelder_mead<5>(cost_of,
+                                     {start.shape.alpha,
+                                      start.shape.gamma,
+                                      start.shape.beta,
+                                      start.long_run.persistence,
+                                      start.long_run.reaction},
+                                     steps);
+        // A simplex in five dimensions can collapse before the optimum; one restart from where
+        // it stopped, with a fresh simplex, is the usual remedy (Nelder and Mead, 1965).
+        if (result.value < inadmissible_shape_cost) {
+            const auto again = nelder_mead<5>(cost_of, result.x, steps);
+            if (again.value <= result.value)
+                result = again;
+        }
         if (result.converged)
             ++converged;
         if (result.value >= inadmissible_shape_cost)
@@ -412,7 +427,7 @@ std::expected<gjr_garch_fit, std::string> fit_component_garch(
     if (!best)
         return std::unexpected("no start of the component GARCH fit reached an admissible point");
     best->starts_converged = converged;
-    best->starts_tried = static_cast<int>(starts.size());
+    best->starts_tried = static_cast<int>(all.size());
     best->starts_agreed = std::ranges::all_of(
         reached, [&](double c) { return c - best->cost <= fit_starts_agreement; });
     return *best;

@@ -266,6 +266,33 @@ paper handles this by engineering a special input feature
 =log(1.01 - kappa)= that stretches the near-boundary region and reduces
 surrogate error there by roughly half.
 
+** Two components: a long-run level that moves
+
+A persistence near one is often the trace of a slow component rather than of
+one slow variance. Engle and Lee (1999) let the level the variance reverts to
+move as well. With =q_t= the long-run level, =sigma^2_inf= the unconditional
+variance and =kappa = alpha + gamma p_minus=:
+
+#+begin_example
+q_{t+1}       = sigma^2_inf + rho (q_t - sigma^2_inf) + phi (epsilon_t^2 - sigma^2_t)
+sigma^2_{t+1} = q_{t+1} + beta (sigma^2_t - q_t)
+                + (alpha + gamma I{epsilon_t < 0}) epsilon_t^2 - kappa q_t
+#+end_example
+
+The level reverts at its persistence =rho=, and reacts by =phi= to the day's
+surprise, the squared shock less its forecast. The short-run deviation
+=sigma^2_t - q_t= reverts at =alpha + gamma p_minus + beta= to zero, and only
+it carries the asymmetry. The model needs =rho= above the short-run persistence
+and below one, so the level is the slower component, and =phi= not negative.
+With =phi= zero and the level at =sigma^2_inf= the recursion is the GJR-GARCH
+above.
+
+The diffusion limit of each component is a stochastic variance (Nelson, 1990).
+The short-run deviation moves with the day's =(alpha + gamma I{z < 0}) z^2=,
+the level with =phi z^2=, so both have a volatility of variance, and their
+changes are correlated, highly but below one, because only the deviation reacts
+more to a fall.
+
 * Skewed-t innovations
 
 ** Why not Gaussian?
@@ -400,10 +427,19 @@ which every environment holds; see
 3. *The starting variance.* =sigma^2_0= is the last value of the fitted
    variance filtered through the whole history, so a feed that starts in a
    turbulent period starts turbulent.
-4. *Authored values.* A pair with too little history for a stable fit takes an
+4. *One component or two.* Both models are fitted, and the second component
+   is kept when twice the gain in log likelihood exceeds 5.99, the 95% point
+   of a chi-squared with two degrees of freedom for the two parameters the
+   component adds, and the window holds at least two reversion times
+   =1 / (1 - rho)= of the level. The chi-squared is approximate: with =phi=
+   zero, =rho= is not identified, so the statistic's null distribution is not
+   the textbook one (Davies, 1987). The window rule keeps a level the history
+   cannot tell from a constant out of a feed. The calibration states which
+   rule decided.
+5. *Authored values.* A pair with too little history for a stable fit takes an
    authored shape, as it takes authored mixture components. An authored shape
    is a calibration like a fitted one, so it is reviewed and recorded the same
-   way.
+   way, and it may have two components.
 
 ** A calibration is stored and reviewed before a feed runs it
 
@@ -427,7 +463,8 @@ draws the whole flow.
    the same input always gives the same result. It stores a
    /variance calibration/ that names its input and the method's version, and
    holds what a reviewer needs to judge it: =alpha=, =gamma=, =beta=, the
-   persistence, the long-run and starting variance, the likelihood, and whether
+   persistence, the long-run level's persistence and reaction when it has two
+   components, the long-run and starting variance and starting level, the likelihood, and whether
    the starts of the simplex agreed. A calibration is /proposed/ when it is
    stored. A person approves or rejects it and states why; approving one
    /supersedes/ the pair's earlier approval, so one approved calibration is
@@ -469,7 +506,11 @@ follows from the long-run variance. The same header holds the filter, the
 Gaussian cost, the mixture's closed-form =p_minus= (=negative_second_moment=), its daily
 counterpart (=daily_negative_second_moment=) and
 =fit_gjr_garch=, which fits from several starts by the native simplex of
-=math/nelder_mead.hpp= and keeps the best.
+=math/nelder_mead.hpp= and keeps the best. A model built with a
+=long_run_component= is the component GARCH; =fit_component_garch= fits its
+five parameters, starting also from the one-component optimum, so its
+likelihood is never below the GJR-GARCH's, and =component_motion= gives each
+component's diffusion limit.
 =service::gjr_garch_variance_process= wraps any process that honours
 =set_volatility_multiplier()=, which the two mixture processes do, and
 =process_factory::make_gjr_garch_process= builds it with the mixture's own daily
@@ -481,7 +522,8 @@ which refuses a calibration that is missing, of another pair, not approved or
 shapeless. The same header holds =capture_variance_points= and =fit_variance=,
 which the class calibration run, =synthetic.v1.ops.calibrate_feeds=, calls on the
 policy's variance window of each GJR-GARCH feed's item; =fit_variance= calls
-=fit_gjr_garch= on the points of one stored input, and the fit reports the starts
+=fit_gjr_garch= and =fit_component_garch= on the points of one stored input
+and keeps one by the rule above, and the fit reports the starts
 it tried and whether they agreed. The review is
 =synthetic.v1.ops.review_variance_calibration=.
 
@@ -695,6 +737,16 @@ dynamics, which the pipeline does not need.
 - Engle, R. F. and Mezrich, J. (1996). "GARCH for groups." /Risk/, 9(8), 36-40.
   [[https://econbiz.de/Record/garch-for-groups-a-round-up-of-recent-developments-in-garch-techniques-for-estimating-correlation-engle-robert/10007078117][EconBiz record]].
   Variance targeting; the article itself not read.
+- Engle, R. F. and Lee, G. G. J. (1999). "A permanent and transitory component
+  model of stock return volatility." In Engle, R. F. and White, H. (eds),
+  /Cointegration, Causality, and Forecasting: A Festschrift in Honour of Clive
+  W. J. Granger/, Oxford University Press, 475-497. The component GARCH.
+- Nelson, D. B. (1990). "ARCH models as diffusion approximations." /Journal of
+  Econometrics/, 45(1-2), 7-38.
+  [[https://doi.org/10.1016/0304-4076(90)90092-8][doi:10.1016/0304-4076(90)90092-8]].
+- Davies, R. B. (1987). "Hypothesis testing when a nuisance parameter is present
+  only under the alternative." /Biometrika/, 74(1), 33-43.
+  [[https://doi.org/10.1093/biomet/74.1.33][doi:10.1093/biomet/74.1.33]].
 - Hansen, B. E. (1994). "Autoregressive conditional density estimation."
   /International Economic Review/, 35(3), 705-730.
   [[https://doi.org/10.2307/2527081][doi:10.2307/2527081]]. The skewed

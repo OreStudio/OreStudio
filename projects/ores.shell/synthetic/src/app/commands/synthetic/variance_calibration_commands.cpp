@@ -140,9 +140,9 @@ void variance_calibration_commands::register_commands(cli::Menu& root_menu, nats
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
         "add <base_currency_code> <quote_currency_code> <input_id> <method> <method_version> "
-        "<alpha> <gamma> <beta> <persistence> <long_run_variance> <starting_variance_ratio> "
-        "<log_likelihood> <returns_used> <starts> <starts_agreed> <state> <state_reason> <reason> "
-        "<commentary>");
+        "<alpha> <gamma> <beta> <persistence> <long_run_persistence> <long_run_reaction> "
+        "<long_run_variance> <starting_variance_ratio> <starting_level_ratio> <log_likelihood> "
+        "<returns_used> <starts> <starts_agreed> <state> <state_reason> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -150,9 +150,10 @@ void variance_calibration_commands::register_commands(cli::Menu& root_menu, nats
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
         "set <id> <base_currency_code> <quote_currency_code> <input_id> <method> <method_version> "
-        "<alpha> <gamma> <beta> <persistence> <long_run_variance> <starting_variance_ratio> "
-        "<log_likelihood> <returns_used> <starts> <starts_agreed> <state> <state_reason> <reason> "
-        "<commentary> [--version <n>]");
+        "<alpha> <gamma> <beta> <persistence> <long_run_persistence> <long_run_reaction> "
+        "<long_run_variance> <starting_variance_ratio> <starting_level_ratio> <log_likelihood> "
+        "<returns_used> <starts> <starts_agreed> <state> <state_reason> <reason> <commentary> "
+        "[--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -160,9 +161,10 @@ void variance_calibration_commands::register_commands(cli::Menu& root_menu, nats
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <id> <base_currency_code> <quote_currency_code> <input_id> <method> "
-        "<method_version> <alpha> <gamma> <beta> <persistence> <long_run_variance> "
-        "<starting_variance_ratio> <log_likelihood> <returns_used> <starts> <starts_agreed> "
-        "<state> <state_reason> <reason> <commentary>");
+        "<method_version> <alpha> <gamma> <beta> <persistence> <long_run_persistence> "
+        "<long_run_reaction> <long_run_variance> <starting_variance_ratio> <starting_level_ratio> "
+        "<log_likelihood> <returns_used> <starts> <starts_agreed> <state> <state_reason> <reason> "
+        "<commentary>");
 
     menu->Insert(
         "delete",
@@ -363,8 +365,8 @@ void variance_calibration_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 17 + 2) {
-            fail(out) << "Expected " << (17 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 20 + 2) {
+            fail(out) << "Expected " << (20 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -387,11 +389,19 @@ void variance_calibration_commands::process_add(std::ostream& out,
         variance_calibration_read_token(req.change.write.beta, parsed->positionals[next++], "beta");
         variance_calibration_read_token(
             req.change.write.persistence, parsed->positionals[next++], "persistence");
+        variance_calibration_read_token(req.change.write.long_run_persistence,
+                                        parsed->positionals[next++],
+                                        "long_run_persistence");
+        variance_calibration_read_token(
+            req.change.write.long_run_reaction, parsed->positionals[next++], "long_run_reaction");
         variance_calibration_read_token(
             req.change.write.long_run_variance, parsed->positionals[next++], "long_run_variance");
         variance_calibration_read_token(req.change.write.starting_variance_ratio,
                                         parsed->positionals[next++],
                                         "starting_variance_ratio");
+        variance_calibration_read_token(req.change.write.starting_level_ratio,
+                                        parsed->positionals[next++],
+                                        "starting_level_ratio");
         variance_calibration_read_token(
             req.change.write.log_likelihood, parsed->positionals[next++], "log_likelihood");
         variance_calibration_read_token(
@@ -448,8 +458,8 @@ void variance_calibration_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 18 + 2) {
-            fail(out) << "Expected " << (18 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 21 + 2) {
+            fail(out) << "Expected " << (21 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -472,11 +482,19 @@ void variance_calibration_commands::process_set(std::ostream& out,
         variance_calibration_read_token(req.change.write.beta, parsed->positionals[next++], "beta");
         variance_calibration_read_token(
             req.change.write.persistence, parsed->positionals[next++], "persistence");
+        variance_calibration_read_token(req.change.write.long_run_persistence,
+                                        parsed->positionals[next++],
+                                        "long_run_persistence");
+        variance_calibration_read_token(
+            req.change.write.long_run_reaction, parsed->positionals[next++], "long_run_reaction");
         variance_calibration_read_token(
             req.change.write.long_run_variance, parsed->positionals[next++], "long_run_variance");
         variance_calibration_read_token(req.change.write.starting_variance_ratio,
                                         parsed->positionals[next++],
                                         "starting_variance_ratio");
+        variance_calibration_read_token(req.change.write.starting_level_ratio,
+                                        parsed->positionals[next++],
+                                        "starting_level_ratio");
         variance_calibration_read_token(
             req.change.write.log_likelihood, parsed->positionals[next++], "log_likelihood");
         variance_calibration_read_token(
@@ -545,8 +563,8 @@ void variance_calibration_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 18 + 2) {
-            fail(out) << "Expected " << (change_count * 18 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 21 + 2) {
+            fail(out) << "Expected " << (change_count * 21 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -571,11 +589,19 @@ void variance_calibration_commands::process_put_many(std::ostream& out,
             variance_calibration_read_token(change.write.beta, parsed->positionals[next++], "beta");
             variance_calibration_read_token(
                 change.write.persistence, parsed->positionals[next++], "persistence");
+            variance_calibration_read_token(change.write.long_run_persistence,
+                                            parsed->positionals[next++],
+                                            "long_run_persistence");
+            variance_calibration_read_token(
+                change.write.long_run_reaction, parsed->positionals[next++], "long_run_reaction");
             variance_calibration_read_token(
                 change.write.long_run_variance, parsed->positionals[next++], "long_run_variance");
             variance_calibration_read_token(change.write.starting_variance_ratio,
                                             parsed->positionals[next++],
                                             "starting_variance_ratio");
+            variance_calibration_read_token(change.write.starting_level_ratio,
+                                            parsed->positionals[next++],
+                                            "starting_level_ratio");
             variance_calibration_read_token(
                 change.write.log_likelihood, parsed->positionals[next++], "log_likelihood");
             variance_calibration_read_token(

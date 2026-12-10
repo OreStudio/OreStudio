@@ -369,6 +369,8 @@ begin
                 a.garch_alpha,
                 a.garch_gamma,
                 a.garch_beta,
+                a.garch_long_run_persistence,
+                a.garch_long_run_reaction,
                 a.garch_window_days
             from ores_dq_fx_spot_generation_configs_artefact_tbl a
             where a.dataset_id = p_dataset_id
@@ -407,7 +409,9 @@ begin
                     insert into ores_synthetic_variance_calibrations_tbl (
                         tenant_id, id, version, party_id, base_currency_code, quote_currency_code,
                         input_id, method, method_version, alpha, gamma, beta, persistence,
-                        long_run_variance, starting_variance_ratio, log_likelihood,
+                        long_run_persistence, long_run_reaction,
+                        long_run_variance, starting_variance_ratio, starting_level_ratio,
+                        log_likelihood,
                         returns_used, starts, starts_agreed, state, state_reason,
                         modified_by, performed_by, change_reason_code, change_commentary
                     ) values (
@@ -415,7 +419,10 @@ begin
                         r.base_currency_code, r.quote_currency_code,
                         null, 'authored', 1, r.garch_alpha, r.garch_gamma, r.garch_beta,
                         r.garch_alpha + 0.5 * r.garch_gamma + r.garch_beta,
-                        null, 1.0, null, 0, 0, false, 'approved',
+                        r.garch_long_run_persistence, r.garch_long_run_reaction,
+                        null, 1.0,
+                        case when r.garch_long_run_persistence is null then null else 1.0 end,
+                        null, 0, 0, false, 'approved',
                         'The authored shape installed with the system feeds; its persistence '
                             'takes p_minus as one half, the value of a symmetric mixture',
                         coalesce(ores_iam_current_service_fn(), current_user), current_user,

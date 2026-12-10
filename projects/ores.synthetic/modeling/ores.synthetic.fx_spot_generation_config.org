@@ -523,7 +523,7 @@ How the daily variance moves: constant or gjr_garch.
 :default: 0.05
 :END:
 
-For gjr_garch: the reaction to a day's move. The four GARCH columns are the
+For gjr_garch: the reaction to a day's move. The GARCH shape columns are the
 authored shape the publish installs as the pair's approved calibration, when the
 pair has none; the live config names that calibration instead of holding them.
 
@@ -542,6 +542,25 @@ For gjr_garch: the extra reaction to a fall.
 :END:
 
 For gjr_garch: the carry-over of a day's variance.
+
+** garch_long_run_persistence
+:PROPERTIES:
+:type: double precision
+:nullable: true
+:END:
+
+For gjr_garch: the persistence of the long-run level of a two-component shape;
+null for one component. With =garch_long_run_reaction= it makes the authored
+shape the component GARCH of Engle and Lee.
+
+** garch_long_run_reaction
+:PROPERTIES:
+:type: double precision
+:nullable: true
+:END:
+
+For gjr_garch: the long-run level's reaction to a day's surprise; null exactly
+when =garch_long_run_persistence= is.
 
 ** garch_window_days
 :PROPERTIES:

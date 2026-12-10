@@ -55,8 +55,11 @@ generate_synthetic_variance_calibration(utility::generation::generation_context&
     r.gamma = std::optional<double>(0.02);
     r.beta = std::optional<double>(0.9);
     r.persistence = std::optional<double>(0.96);
+    r.long_run_persistence = std::optional<double>(0.995);
+    r.long_run_reaction = std::optional<double>(0.02);
     r.long_run_variance = std::optional<double>(0.00004);
     r.starting_variance_ratio = std::optional<double>(1.0);
+    r.starting_level_ratio = std::optional<double>(1.0);
     r.log_likelihood = std::nullopt;
     r.returns_used = 0;
     r.starts = 0;

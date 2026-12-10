@@ -20,11 +20,16 @@
 #include "ores.analytics.quant/math/gjr_garch.hpp"
 #include "ores.synthetic.api/feeds/fixing_calibration.hpp"
 #include "ores.synthetic.api/feeds/variance_calibration.hpp"
+#include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
 #include <format>
+#include <fstream>
+#include <iostream>
 #include <numbers>
 #include <random>
 #include <string>
@@ -46,6 +51,31 @@ std::vector<std::chrono::year_month_day> variance_days(std::size_t n) {
     std::vector<std::chrono::year_month_day> out;
     for (std::size_t i = 0; i < n; ++i)
         out.push_back(variance_day(static_cast<int>(i)));
+    return out;
+}
+
+/// Fixings whose daily log returns follow Engle and Lee's component GARCH with normal shocks:
+/// a short run of alpha 0.04, gamma 0.08 and beta 0.8 around a level of persistence 0.995 and
+/// reaction 0.03.
+std::vector<std::string> component_fixings(std::size_t n, unsigned seed) {
+    std::mt19937 rng(seed);
+    std::normal_distribution<double> z(0.0, 1.0);
+    constexpr double long_run = 4e-5;
+    double variance = long_run;
+    double level = long_run;
+    double price = 1.1;
+    std::vector<std::string> out{std::format("{:.10f}", price)};
+    for (std::size_t i = 1; i < n; ++i) {
+        const double shock = std::sqrt(variance) * z(rng);
+        price *= std::exp(shock);
+        out.push_back(std::format("{:.10f}", price));
+        const double squared = shock * shock;
+        const double next_level =
+            long_run + 0.995 * (level - long_run) + 0.03 * (squared - variance);
+        variance = next_level + 0.8 * (variance - level) +
+                   (0.04 + (shock < 0.0 ? 0.08 : 0.0)) * squared - 0.08 * level;
+        level = next_level;
+    }
     return out;
 }
 
@@ -135,6 +165,25 @@ TEST_CASE("a fit recovers the shape that drew the fixings and states its evidenc
     CHECK(std::isfinite(*fit.log_likelihood));
     CHECK(fit.starts > 0);
     CHECK(fit.starts_agreed);
+    // A GJR-GARCH series gives the second component nothing to explain, so the fit keeps one.
+    CHECK_FALSE(fit.long_run_persistence.has_value());
+    CHECK_FALSE(fit.long_run_reaction.has_value());
+    CHECK_FALSE(fit.starting_level_ratio.has_value());
+    CHECK(fit.components_reason.starts_with("one component: the likelihood ratio is "));
+}
+
+TEST_CASE("a fit keeps the long-run level of a series drawn with one", variance_calibration_tags) {
+    const auto texts = component_fixings(8'000, 23);
+    const auto points = capture_variance_points(variance_days(texts.size()), texts, false);
+    const double p_minus = 0.5;
+    const auto fit = fit_variance(points, p_minus);
+    REQUIRE(fit.fitted);
+    REQUIRE(fit.long_run_persistence.has_value());
+    CHECK(std::abs(*fit.long_run_persistence - 0.995) < 0.008);
+    CHECK(std::abs(*fit.long_run_reaction - 0.03) < 0.015);
+    CHECK(*fit.long_run_persistence > *fit.persistence);
+    CHECK(*fit.starting_level_ratio > 0.0);
+    CHECK(fit.components_reason.starts_with("two components: the likelihood ratio is "));
 }
 
 TEST_CASE("the same input always gives the same fit", variance_calibration_tags) {
@@ -183,20 +232,25 @@ TEST_CASE("the likelihood a fit states is the Gaussian one of its returns at its
     std::vector<double> shocks;
     for (const double r : returns)
         shocks.push_back(r - mean);
+    std::optional<qm::long_run_component> component;
+    if (fit.long_run_persistence)
+        component = qm::long_run_component{.persistence = *fit.long_run_persistence,
+                                           .reaction = *fit.long_run_reaction};
     const auto model =
         qm::gjr_garch_model::make({.alpha = *fit.alpha, .gamma = *fit.gamma, .beta = *fit.beta},
                                   *fit.long_run_variance,
-                                  p_minus);
+                                  p_minus,
+                                  component);
     REQUIRE(model.has_value());
     const auto variances = qm::filter(*model, shocks, *fit.long_run_variance);
     double expected = 0.0;
     for (std::size_t t = 0; t < shocks.size(); ++t)
-        expected -= 0.5 * (std::log(2.0 * std::numbers::pi) + std::log(variances[t]) +
-                           shocks[t] * shocks[t] / variances[t]);
+        expected -= 0.5 * (std::log(2.0 * std::numbers::pi) + std::log(variances[t].variance) +
+                           shocks[t] * shocks[t] / variances[t].variance);
     CHECK(*fit.log_likelihood == Approx(expected).epsilon(1e-9));
     // The first day's variance is the filter's forecast after the last return.
     CHECK(*fit.starting_variance_ratio ==
-          Approx(variances.back() / *fit.long_run_variance).epsilon(1e-12));
+          Approx(variances.back().variance / *fit.long_run_variance).epsilon(1e-12));
 }
 
 namespace {
@@ -250,6 +304,30 @@ TEST_CASE("a feed runs the shape of the approved calibration of its pair, and na
     // A single normal component is symmetric, so a day's p_minus is one half.
     CHECK(run->record.persistence == Approx(0.011 + 0.932 + 0.023 * 0.5).epsilon(1e-9));
     CHECK(run->record.note == "Fitted from 279 daily returns and approved: Starts agree.");
+    CHECK_FALSE(run->long_run.has_value());
+    CHECK_FALSE(run->record.long_run_persistence.has_value());
+}
+
+TEST_CASE("a feed runs the long-run component of its calibration and records where it starts",
+          variance_calibration_tags) {
+    auto c = approved_fit();
+    c.long_run_persistence = 0.997;
+    c.long_run_reaction = 0.02;
+    c.starting_level_ratio = 1.3;
+    const auto run = calibrated_variance(eurusd_feed(), c, one_component());
+    REQUIRE(run.has_value());
+    REQUIRE(run->long_run.has_value());
+    CHECK(run->long_run->persistence == 0.997);
+    CHECK(run->long_run->reaction == 0.02);
+    CHECK(run->record.long_run_persistence == 0.997);
+    CHECK(run->record.long_run_reaction == 0.02);
+    CHECK(run->record.initial_level_ratio == 1.3);
+
+    // A level no slower than the short run is no component, and the feed refuses it.
+    c.long_run_persistence = 0.9;
+    const auto refused = calibrated_variance(eurusd_feed(), c, one_component());
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().find("is not stationary under the feed's mixture") != std::string::npos);
 }
 
 TEST_CASE("a feed refuses to start on no calibration, another pair's, an unapproved or a "
@@ -379,4 +457,41 @@ TEST_CASE("a fit whose shape is not finite fails the rules", variance_calibratio
                            .gamma = 0.0229,
                            .persistence = std::nan("")};
     CHECK(approval_failures(nan, rules) == std::vector<std::string>{"its shape is not finite"});
+}
+
+TEST_CASE("fit the returns in ORES_FIT_RETURNS_DIR as a calibration run fits them",
+          "[.evidence][variance_calibration]") {
+    const char* dir = std::getenv("ORES_FIT_RETURNS_DIR");
+    if (dir == nullptr)
+        SKIP("ORES_FIT_RETURNS_DIR names no directory of returns");
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(dir))
+        if (entry.path().extension() == ".txt")
+            files.push_back(entry.path());
+    std::ranges::sort(files);
+    for (const auto& file : files) {
+        std::ifstream in(file);
+        std::vector<std::string> texts{"1"};
+        double log_price = 0.0;
+        for (double r = 0.0; in >> r;) {
+            log_price += r;
+            texts.push_back(std::format("{:.15g}", std::exp(log_price)));
+        }
+        const auto points = capture_variance_points(variance_days(texts.size()), texts, false);
+        const auto fit = fit_variance(points, 0.5);
+        REQUIRE(fit.fitted);
+        std::cout << std::format(
+            "{} {} alpha {:.4f} gamma {:.4f} beta {:.4f} persistence {:.4f} rho {} phi {} "
+            "agreed {} | {}\n",
+            file.stem().string(),
+            fit.returns_used,
+            *fit.alpha,
+            *fit.gamma,
+            *fit.beta,
+            *fit.persistence,
+            fit.long_run_persistence ? std::format("{:.4f}", *fit.long_run_persistence) : "-",
+            fit.long_run_reaction ? std::format("{:.4f}", *fit.long_run_reaction) : "-",
+            fit.starts_agreed,
+            fit.components_reason);
+    }
 }

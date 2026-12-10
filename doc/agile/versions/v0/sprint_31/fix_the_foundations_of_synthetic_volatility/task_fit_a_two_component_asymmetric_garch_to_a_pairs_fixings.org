@@ -26,11 +26,11 @@ A pair's spot law has a skew and a slow variance factor, estimated from data the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -40,9 +40,26 @@ A pair's spot law has a skew and a slow variance factor, estimated from data the
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+One model type with an optional long-run component, the Engle and Lee (1999) form, so the
+GJR-GARCH is the component model with no component and every caller keeps one type.
+
+1. Quant. =gjr_garch_model= gains an optional =long_run_component= (persistence, reaction)
+   and steps a =garch_variance= of variance and level; =filter= returns the states.
+   =fit_component_garch= fits the five parameters by QML with variance targeting, starting
+   also from the one-component optimum, with one simplex restart per start.
+   =component_motion= gives each component's diffusion limit and their correlation.
+2. Process. =gjr_garch_variance_process= steps the level and publishes two factors: the
+   level, reverting at its persistence to the long-run variance, and the deviation from it,
+   reverting to zero. The factory takes the component and the starting level.
+3. Synthetic. =fit_variance= fits both and keeps two components when twice the gain in log
+   likelihood exceeds 5.99 and the window holds two reversion times of the level, and states
+   which rule decided. =calibrated_variance= hands the component to the feed and refuses one
+   that is not stationary under the feed's mixture.
+4. Storage. The calibration gains =long_run_persistence=, =long_run_reaction= and
+   =starting_level_ratio=, with checks; the DQ artefact gains the authored pair; the publish
+   copies it. The start record and the wire carry the three values.
+5. Authored shapes. A populate sets the shape of each H.10 pair from =fit_variance= over the
+   full archive.
 
 * Measurements
 
@@ -56,9 +73,24 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| H.10 pairs keeping two components | 8 of 13 (GBP, AUD, NZD, CAD, JPY, MXN, NOK, ZAR) | =h10_returns.py= then the hidden synthetic test "fit the returns in ORES_FIT_RETURNS_DIR as a calibration run fits them"; output in =evidence/h10_component_fits.txt= | da783bcbc8 plus the working tree |
+| USD/INR likelihood ratio, kept at one component | 224.4, the window holds 1.99 reversion times of a level at 0.9997 | same | same |
+| Long-run persistence of the pairs that keep two | 0.9934 to 0.9979 | same | same |
+| Component GARCH tests | 27 cases, 1405 assertions in =[gjr_garch]=; 19 cases in =[gjr_garch_variance]= | =ores.analytics.quant.tests '[gjr_garch]'= | same |
+| SQL checks | 39 and 8 pgTAP assertions pass | =pg_prove= of =synthetic_variance_calibration_checks_test.sql= and =synthetic_fx_spot_regimes_publish_test.sql= under the test DDL role | same |
 
 * Notes
+
+- The first component fit started only from fixed shapes and ended below the one-component
+  likelihood on 3 pairs (CHF by 22.6). Adding the one-component optimum as a start, with a
+  restart from where each simplex stopped, fixed it: the component model now never fits
+  worse than the model it extends.
+- Several pairs fit at a bound: =alpha= zero (AUD, NZD, JPY), or =alpha + gamma= zero for
+  USD against a high-yielder (CAD, MXN, NOK, ZAR), so only the dollar's rise raises the
+  short-run variance. Both are inside the admissible region and match the sign the GARCH
+  page expects for FX.
+- The policy still judges the short-run shape. The level is gated by the reversion-time rule
+  rather than by the persistence bound, which a level near one would fail by construction.
 
 * Test Scenarios
 
@@ -84,3 +116,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The spot's variance is a component GJR-GARCH when the pair's fixings carry a slow level, and
+the GJR-GARCH it was otherwise. The calibration run fits both, keeps the second component by a
+likelihood-ratio and a window rule, and stores the choice and its reason. A feed runs the
+component, starts its level where the history ended, and publishes the level and the short-run
+deviation as two board factors with their volatility of variance and correlations. The system
+feeds' authored shapes are fitted to each H.10 pair's full history, with the asymmetry
+estimated. Both acceptance criteria are met; a window too short for the level keeps one
+component, with the reason stated.

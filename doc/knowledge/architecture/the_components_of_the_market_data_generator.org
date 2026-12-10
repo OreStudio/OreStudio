@@ -216,8 +216,9 @@ factor contributes now, the variance it reverts to, the speed it reverts at, its
 variance, and the correlation of the underlying's shock with the factor's. The volatility of
 variance is of the factor's change over the underlying's whole variance, so a short-run
 component that is a deviation from the long-run one, and may fall below zero, has one too; and
-the state gives the correlation of the two factors' shocks with each other, which is one for
-the components of a component GARCH, as both move on the day's shock. Beside the factors it
+the state gives the correlation of the two factors' changes with each other. Both components
+of a component GARCH move on the day's squared shock, but only the short-run one reacts more
+to a fall, so their correlation is high and below one. Beside the factors it
 states the backbone, the power of the underlying's level its volatility scales with; the
 skewness and excess kurtosis of the part of a day's return that is independent from day to
 day; and the speed the underlying's own level reverts at, which a short rate has and a spot
@@ -227,7 +228,7 @@ a log return for a price and of an absolute change for a rate.
 
 | Process | Variance factors | Volatility of variance, and correlation with the underlying | Backbone | Independent part | Level reversion |
 |---------+------------------+--------------------------------------------------------------+----------+------------------+-----------------|
-| Two-component GJR-GARCH spot | a short-run and a long-run component, each reverting at $-252\ln\phi$ for its persistence $\phi$ | from each component's diffusion limit: its reaction and asymmetry, and the mixture's moments | one | the mixture's skewness and excess kurtosis | none |
+| Two-component GJR-GARCH spot | a long-run level reverting at $-252\ln\rho$ to the long-run variance, and a short-run deviation from it reverting at $-252\ln\phi$ to zero, for the level's persistence $\rho$ and the short-run persistence $\phi$ | from each component's diffusion limit and the mixture's moments: the level's reaction to the day's squared surprise, and the short-run reaction with its asymmetry | one | the mixture's skewness and excess kurtosis | none |
 | Hull-White, Vasicek | one, constant at $\sigma^2$ | none | zero | normal | $a$ |
 | Two-factor Gaussian | one, constant at $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | none | zero | normal | each factor's, weighted by its variance |
 | Cox-Ingersoll-Ross | one, $\sigma^2 r$ with $r$ shifted, reverting at $\kappa$ to $\sigma^2\theta$ | $\sigma/\sqrt{r}$, and one: the variance moves with the rate | one half | normal | $\kappa$ |
@@ -566,8 +567,9 @@ its strikes without a restart.
 The latent surface pattern is implemented for FX alone, and in part. An FX surface over a
 GJR-GARCH spot starts with its term structure from the spot's variance forecast, and its levels
 move on every tick to what the spot's state forecasts. The rest of the pattern above is the
-target, not yet built: the spot's variance is one GJR-GARCH component and the system's
-calibrations hold its asymmetry at zero, so its one factor states a correlation of zero; the
+target, not yet built. The spot's variance has the two components of the table where its
+calibration keeps them, and the system's authored shapes are fitted to each pair's fixings with
+their asymmetry, so its factors state their correlations with the spot. The
 start reads its skew and curvature from the independent part's two moments by a Gram-Charlier
 smile, ignoring the factors' volatility of variance and correlation, and holds them as one SSVI $\rho$ and
 $\eta$ for every expiry, which revert to the start's values rather than follow the state; and

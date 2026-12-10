@@ -151,6 +151,14 @@ struct variance_start {
     /** @brief The first day's variance over the long-run level: above one when history ended
      * turbulent. */
     double initial_ratio = 1.0;
+    /** @brief The persistence of the long-run level, when the variance has two components. */
+    std::optional<double> long_run_persistence;
+    /** @brief The long-run level's reaction to a day's surprise, when the variance has two
+     * components. */
+    std::optional<double> long_run_reaction;
+    /** @brief The first day's long-run level over the long-run variance, when the variance has two
+     * components. */
+    std::optional<double> initial_level_ratio;
     /** @brief How many daily returns the fit read; zero when nothing was fitted. */
     int returns = 0;
     /** @brief Why the authored shape was kept, when it was. */
@@ -563,6 +571,11 @@ struct variance_calibration_summary {
     std::optional<double> beta;
     /** @brief alpha + gamma p_minus + beta; absent when rejected. */
     std::optional<double> persistence;
+    /** @brief The persistence of the long-run level; absent for one component or when rejected. */
+    std::optional<double> long_run_persistence;
+    /** @brief The long-run level's reaction to a day's surprise; absent for one component or when
+     * rejected. */
+    std::optional<double> long_run_reaction;
     /** @brief The first day's variance over the long-run level; absent when rejected. */
     std::optional<double> starting_variance_ratio;
     /** @brief How many starts the fit ran from. */
@@ -802,6 +815,10 @@ struct review_variance_calibration_response {
         ::ores::utility::codec::field{"beta", &variance_start::beta},
         ::ores::utility::codec::field{"persistence", &variance_start::persistence},
         ::ores::utility::codec::field{"initial_ratio", &variance_start::initial_ratio},
+        ::ores::utility::codec::field{"long_run_persistence",
+                                      &variance_start::long_run_persistence},
+        ::ores::utility::codec::field{"long_run_reaction", &variance_start::long_run_reaction},
+        ::ores::utility::codec::field{"initial_level_ratio", &variance_start::initial_level_ratio},
         ::ores::utility::codec::field{"returns", &variance_start::returns},
         ::ores::utility::codec::field{"note", &variance_start::note},
     };
@@ -1142,6 +1159,10 @@ struct review_variance_calibration_response {
         ::ores::utility::codec::field{"gamma", &variance_calibration_summary::gamma},
         ::ores::utility::codec::field{"beta", &variance_calibration_summary::beta},
         ::ores::utility::codec::field{"persistence", &variance_calibration_summary::persistence},
+        ::ores::utility::codec::field{"long_run_persistence",
+                                      &variance_calibration_summary::long_run_persistence},
+        ::ores::utility::codec::field{"long_run_reaction",
+                                      &variance_calibration_summary::long_run_reaction},
         ::ores::utility::codec::field{"starting_variance_ratio",
                                       &variance_calibration_summary::starting_variance_ratio},
         ::ores::utility::codec::field{"starts", &variance_calibration_summary::starts},

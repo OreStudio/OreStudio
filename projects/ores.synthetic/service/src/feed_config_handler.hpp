@@ -94,6 +94,10 @@ variance_of(const ores::marketdata::domain::feed_start& start) {
                                                       .beta = v.beta,
                                                       .persistence = v.persistence,
                                                       .initial_ratio = v.initial_ratio,
+                                                      .long_run_persistence =
+                                                          v.long_run_persistence,
+                                                      .long_run_reaction = v.long_run_reaction,
+                                                      .initial_level_ratio = v.initial_level_ratio,
                                                       .returns = v.returns,
                                                       .note = v.note};
 }
@@ -918,6 +922,8 @@ private:
         v.gamma = fit.gamma;
         v.beta = fit.beta;
         v.persistence = fit.persistence;
+        v.long_run_persistence = fit.long_run_persistence;
+        v.long_run_reaction = fit.long_run_reaction;
         v.starting_variance_ratio = fit.starting_variance_ratio;
         v.starts = fit.starts;
         v.starts_agreed = fit.starts_agreed;
@@ -1107,6 +1113,8 @@ private:
         v.gamma = stored.gamma;
         v.beta = stored.beta;
         v.persistence = stored.persistence;
+        v.long_run_persistence = stored.long_run_persistence;
+        v.long_run_reaction = stored.long_run_reaction;
         v.starting_variance_ratio = stored.starting_variance_ratio;
         v.starts = stored.starts;
         v.starts_agreed = stored.starts_agreed;
@@ -1165,13 +1173,14 @@ private:
                 fit.fitted ?
                     std::format(
                         "GJR-GARCH fit of {} from {} return(s): alpha {:.4f}, gamma {:.4f}, "
-                        "beta {:.4f}, persistence {:.4f}. Proposed; it waits for review.",
+                        "beta {:.4f}, persistence {:.4f}; {}. Proposed; it waits for review.",
                         cfg.source_name,
                         fit.returns_used,
                         fit.alpha.value_or(0.0),
                         fit.gamma.value_or(0.0),
                         fit.beta.value_or(0.0),
-                        fit.persistence.value_or(0.0)) :
+                        fit.persistence.value_or(0.0),
+                        fit.components_reason) :
                     std::format("GJR-GARCH fit of {} rejected: {}", cfg.source_name, fit.reason)};
         try {
             const bool input_stored = !repo::variance_calibration_input_repository{}
@@ -1252,9 +1261,12 @@ private:
                                               .gamma = fit.gamma,
                                               .beta = fit.beta,
                                               .persistence = fit.persistence,
+                                              .long_run_persistence = fit.long_run_persistence,
+                                              .long_run_reaction = fit.long_run_reaction,
                                               .long_run_variance = fit.long_run_variance,
                                               .starting_variance_ratio =
                                                   fit.starting_variance_ratio,
+                                              .starting_level_ratio = fit.starting_level_ratio,
                                               .log_likelihood = fit.log_likelihood,
                                               .returns_used = fit.returns_used,
                                               .starts = fit.starts,

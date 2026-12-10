@@ -155,12 +155,13 @@ private:
 };
 
 /**
- * @brief The variances a model gives a series of shocks.
+ * @brief The states a model gives a series of shocks, the level starting at the long-run
+ * variance.
  *
- * Element 0 is the initial variance, and element t + 1 the variance after shock t,
+ * Element 0 is the initial state, and element t + 1 the state after shock t,
  * so the result is one longer than the shocks and its last element is the forecast.
  */
-ORES_ANALYTICS_QUANT_EXPORT std::vector<double>
+ORES_ANALYTICS_QUANT_EXPORT std::vector<garch_variance>
 filter(const gjr_garch_model& model, std::span<const double> shocks, double initial_variance);
 
 /**

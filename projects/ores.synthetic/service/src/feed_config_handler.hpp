@@ -998,21 +998,28 @@ private:
     static std::string
     variance_words(const ores::synthetic::messaging::variance_calibration_summary& v) {
         const auto id = v.calibration_id.substr(0, 8);
+        const auto shape =
+            v.long_run_persistence ?
+                std::format("two components, persistence {:.4f} around a level "
+                            "of persistence {:.4f}",
+                            v.persistence.value_or(0.0),
+                            *v.long_run_persistence) :
+                std::format("one component, persistence {:.4f}", v.persistence.value_or(0.0));
         if (v.state == "proposed")
             return std::format("GJR-GARCH daily variance fitted from {} of {} return(s), "
-                               "persistence {:.4f}: calibration {} waits for review.",
+                               "{}: calibration {} waits for review.",
                                v.used_count,
                                v.point_count,
-                               v.persistence.value_or(0.0),
+                               shape,
                                id);
         if (v.state == "rejected")
             return "GJR-GARCH daily variance rejected: " + v.state_reason;
         if (v.state == "approved" && v.state_reason.starts_with(policy_approval_prefix))
             return std::format("GJR-GARCH daily variance fitted from {} of {} return(s), "
-                               "persistence {:.4f}: calibration {} approved by the class policy.",
+                               "{}: calibration {} approved by the class policy.",
                                v.used_count,
                                v.point_count,
-                               v.persistence.value_or(0.0),
+                               shape,
                                id);
         if (v.state == "failed")
             return v.state_reason;

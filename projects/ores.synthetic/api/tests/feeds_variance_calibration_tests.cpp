@@ -301,7 +301,7 @@ TEST_CASE("a feed runs the shape of the approved calibration of its pair, and na
     CHECK(run->record.initial_ratio == 0.92);
     // A single normal component is symmetric, so a day's p_minus is one half.
     CHECK(run->record.persistence == Approx(0.011 + 0.932 + 0.023 * 0.5).epsilon(1e-9));
-    CHECK(run->record.note == "Fitted from 279 daily returns and approved: Starts agree.");
+    CHECK(run->record.note == "Fitted from 279 daily returns, approved: Starts agree.");
     CHECK_FALSE(run->long_run.has_value());
     CHECK_FALSE(run->record.long_run_persistence.has_value());
 }
@@ -320,6 +320,9 @@ TEST_CASE("a feed runs the long-run component of its calibration and records whe
     CHECK(run->record.long_run_persistence == 0.997);
     CHECK(run->record.long_run_reaction == 0.02);
     CHECK(run->record.initial_level_ratio == 1.3);
+    CHECK(run->record.note ==
+          "Fitted from 279 daily returns, with a long-run level of its own, approved: Starts "
+          "agree.");
 
     // A level no slower than the short run is no component, and the feed refuses it.
     c.long_run_persistence = 0.9;

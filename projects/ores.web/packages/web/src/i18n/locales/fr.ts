@@ -6271,7 +6271,8 @@ const fr: SourceCatalogue = {
                     movesTitle: 'Comment chaque point a bougé',
                     movesLead:
                         'Chaque point sur la dernière heure, sur sa propre échelle, de sa plus basse à sa plus haute valeur. Une valeur tient jusqu’à l’échantillon suivant. Un point sur lequel un contrôle échoue maintenant est rouge.',
-                    noMoves: 'L’enregistrement ne contient aucune valeur de cet objet sur la dernière heure.',
+                    noMoves:
+                        'L’enregistrement ne contient aucune valeur de cet objet sur la dernière heure.',
                     moveOf: '{point} sur la dernière heure, de {low} à {high}',
                     turnTitle: 'Le dernier bon échantillon face au premier mauvais',
                     noTurn: 'Aucune notation de cet objet n’est passée du vert à une autre note dans l’enregistrement, qui garde un jour.',
@@ -6436,6 +6437,14 @@ const fr: SourceCatalogue = {
                 beta: 'Bêta (β)',
                 persistence: 'Persistance',
                 startingRatio: 'Premier jour / long terme',
+                startingLevelRatio: 'Niveau du premier jour / long terme',
+                levelPersistence: 'Persistance du niveau',
+                levelReaction: 'Réaction du niveau',
+                withHalfLife: '{value} (demi-vie {days} j)',
+                components: {
+                    one: 'Une composante',
+                    two: 'Deux composantes',
+                },
                 starts: 'Départs',
                 startsAgreed: '{starts}, tous d’accord',
                 startsDisagreed: '{starts}, en désaccord',

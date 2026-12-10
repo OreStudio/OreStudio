@@ -102,6 +102,9 @@ garch_variance gjr_garch_model::next(const garch_variance& state, double shock) 
     if (!long_run_)
         return {.variance = omega_ + reaction * squared + shape_.beta * state.variance,
                 .level = long_run_variance_};
+    // A component may go negative in a sample, as Engle and Lee's form allows; a floor far
+    // below any level a market reaches keeps the variance positive for the likelihood and the
+    // process, and leaves every path that stays above it exactly as the recursion gives it.
     const double floor = 1e-4 * long_run_variance_;
     const double k = shape_.alpha + shape_.gamma * p_minus_;
     const double level =

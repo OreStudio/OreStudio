@@ -119,6 +119,14 @@ via its "Verifies task" field.
 | L4 | Ratchet: =variance_fit= over fifteen fields | =feeds/variance_calibration.hpp= | Accept | The long-run values are one =long_run_fit=, optional as a whole, so a level cannot come without its reaction. |
 | L5 | Ratchet: the calibration, its entity, write and summary over their recorded ceilings | =wide_types.org= | Accept, rows raised | Each new field is a column the store checks; the reason is on the check page. Splitting the whole record into domain groups is the alternative declined. |
 | L6 | Ratchet: =std::getenv= in the evidence test | =feeds_variance_calibration_tests.cpp= | Accept | It reads =ores::platform::environment=. |
+| R1 | Authored shapes are stored at p_minus one half; a feed's mixture may differ | =synthetic_fx_garch_shapes_populate.sql= | Accept | =synthetic_fx_garch_shapes_test.sql= checks every authored row stays stationary, and its level slower, for a down-day share from 0.4 to 0.6. |
+| R2 | The populate does not say where the level starts | =synthetic_fx_garch_shapes_populate.sql= | Accept | The publish installs a starting level ratio of one; the header says so. |
+| R3 | =fit_variance= runs the one-component fit twice | =variance_calibration.cpp= | Decline | It is one three-parameter search beside ten five-parameter ones, once per feed per calibration run; keeping =fit_component_garch= self-contained keeps its guarantee never to fit worse than the model it extends. |
+| R4 | Check the reversion-times constant is two and says so | =variance_calibration.hpp= | No change | =component_reversion_times= is 2.0 and its comment states it. |
+| R5 | A negative short-run factor is not exercised past the process | =latent_surface_start_tests.cpp= | Accept | A component spot starting calm under a raised level states a negative deviation, a surface starts from it, and its forecast rises then falls toward the long-run variance. |
+| R6 | The floor of =1e-4= of the long-run variance is unexplained | =gjr_garch.cpp= | Accept | A comment says why the floor exists and that a path above it is exact. |
+| R7 | Run the feed once live | environment | Accept | See the Notes. |
+| U1 | The user: every new knob must be readable at a glance in the health views | web, feed commentary | Accept | A one or two components tag on the calibration facts, the history table and the feed cell; persistence shown with its half-life in market days; level persistence, half-life and reaction rows; the starting level on the feed's start card; the feed commentary and start note name the components. |
 
 * Result
 

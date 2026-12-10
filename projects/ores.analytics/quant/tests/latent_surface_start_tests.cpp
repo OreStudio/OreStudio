@@ -371,3 +371,36 @@ TEST_CASE("a surface over a stressed spot quotes the stress and settles as the s
     CHECK(settled_atm < 0.8 * stressed_atm);
     CHECK(settled_atm < 1.3 * calm_atm);
 }
+
+TEST_CASE("a surface starts from a component spot whose short run sits below its level",
+          "[latent_surface_start]") {
+    auto spot = service::process_factory::make_gjr_garch_process(
+        "geometric",
+        {0.0},
+        {0.0006},
+        {1.0},
+        100.0,
+        price_stream(41),
+        {.alpha = 0.03, .gamma = 0.06, .beta = 0.85},
+        24.0,
+        0.6,
+        math::long_run_component{.persistence = 0.995, .reaction = 0.02},
+        1.5);
+    const auto state = spot->physical_volatility();
+    REQUIRE(state);
+    REQUIRE(state->factor_count == 2);
+    CHECK(state->factors[1].variance < 0.0);
+    CHECK(state->variance() > 0.0);
+
+    const auto start = start_from_law(*state, ladder);
+    REQUIRE(start);
+    // The average variance over a horizon starts at the day's variance, rises as the deviation
+    // fades toward the raised level, and falls toward the long-run variance as the level fades.
+    const double now = forecast_variance(*state, 1.0 / 252.0);
+    const double quarter = forecast_variance(*state, 0.25);
+    const double decade = forecast_variance(*state, 10.0);
+    CHECK(now == Catch::Approx(state->variance()).epsilon(0.1));
+    CHECK(quarter > now);
+    CHECK(decade < quarter);
+    CHECK(decade > state->factors[0].long_run_variance);
+}

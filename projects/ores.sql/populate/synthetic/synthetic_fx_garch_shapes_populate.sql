@@ -28,7 +28,11 @@
  * level earns its two parameters, one otherwise. The evidence script
  * h10_returns.py, under the story "Fix the foundations of synthetic
  * volatility", writes those returns. A pair H.10 does not fix keeps the column
- * defaults.
+ * defaults. The publish installs a two-component shape with its starting level
+ * ratio at one, so a feed's long-run level starts at the long-run variance.
+ * Each shape must stay stationary under the share of a day's variance that
+ * falls on down days of the mixture a feed runs, from 0.4 to 0.6;
+ * synthetic_fx_garch_shapes_test.sql checks it.
  *
  * Execution order: after every populate that stages FX spot artefact rows.
  *

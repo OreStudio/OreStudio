@@ -265,9 +265,11 @@ calibrated_variance(const ores::synthetic::domain::fx_spot_generation_config& cf
                    .long_run_reaction = c.long_run_reaction,
                    .initial_level_ratio = c.starting_level_ratio,
                    .returns = c.returns_used,
-                   .note = fitted ? "Fitted from " + std::to_string(c.returns_used) +
-                                        " daily returns and approved: " + c.state_reason :
-                                    "An authored shape, approved: " + c.state_reason}};
+                   .note = (fitted ?
+                                "Fitted from " + std::to_string(c.returns_used) + " daily returns" :
+                                std::string("An authored shape")) +
+                           (long_run ? ", with a long-run level of its own" : "") +
+                           ", approved: " + c.state_reason}};
 }
 
 }

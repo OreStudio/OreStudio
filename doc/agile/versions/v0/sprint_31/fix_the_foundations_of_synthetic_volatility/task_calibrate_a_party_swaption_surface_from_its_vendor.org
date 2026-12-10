@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 020775AE-A4E1-460C-B558-059F09B950A3
+:END:
+#+title: Task: Calibrate a party's swaption surface from its vendor
+#+description: A party's swaption surface reads its vendor's quotes, not the derived source.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:synthetic:volatility:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/calibrate-swaptions-from-a-vendor
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-10
+#+updated: 2026-12-10
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Each party's copy of the interest rate volatility surface blueprint reads the swaption quotes of the first vendor the party subscribes to, Bloomberg, then ICE, then Tradeweb, and reads the derived source only when the party subscribes to none.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-10                               |
+
+* Acceptance
+
+- A party that holds a Bloomberg series of the swaption quotes calibrates from it.
+- A party with no vendor series calibrates from the derived source.
+- On a fresh Acme tenant every legal entity's blueprint names its vendor series and its surface calibrates.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

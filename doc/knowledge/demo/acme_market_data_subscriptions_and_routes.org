@@ -62,7 +62,11 @@ derived]], modelled on the subscription.
 
 Every entity also takes =orestudio=, because its
 [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][derived sources]] quote the FX and
-swaption volatilities from which each entity builds its own surfaces.
+swaption volatilities. Each entity builds its FX surfaces from the derived FX
+quotes. Its swaption surface reads the quotes of the first vendor it subscribes
+to, in the order Bloomberg, ICE, Tradeweb. The derived swaption quotes are the
+source only of an entity that subscribes to none of the three. Every Acme entity takes Bloomberg, so each
+calibrates its swaption surface from Bloomberg's quotes.
 
 The step is =subscribe_market_data=, the eighth step of the profile, and its own
 arguments name one provider and one source as the default and then the parties

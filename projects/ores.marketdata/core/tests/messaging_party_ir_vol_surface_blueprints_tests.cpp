@@ -107,6 +107,41 @@ TEST_CASE("a party's interest rate blueprint reads its own delivered swaption qu
     CHECK(plan.ready.front().name == "USD-SWAPTION");
 }
 
+TEST_CASE("a party's interest rate blueprint reads the first vendor it holds before the derived "
+          "source",
+          "[party_ir_surfaces]") {
+    const auto derived = uuid_of("00000000-0000-4000-8000-0000000000b1");
+    const auto ice = uuid_of("00000000-0000-4000-8000-0000000000b2");
+    const auto tradeweb = uuid_of("00000000-0000-4000-8000-0000000000b3");
+    const auto bloomberg = uuid_of("00000000-0000-4000-8000-0000000000b4");
+    party_ir_surface_holdings acme;
+    acme.party_id = ir_acme_uk;
+    acme.series = {market_series_row(derived, ir_acme_uk, ir_quotes_uri, "orestudio"),
+                   market_series_row(tradeweb, ir_acme_uk, ir_quotes_uri, "tradeweb"),
+                   market_series_row(ice, ir_acme_uk, ir_quotes_uri, "ice")};
+
+    // ICE comes before Tradeweb, and any vendor before the derived source.
+    const auto without_bloomberg = plan_party_ir_vol_surfaces(usd_swaption(), acme);
+    REQUIRE(without_bloomberg.blueprints_to_write.size() == 1);
+    CHECK(without_bloomberg.blueprints_to_write.front().source_series_id == ice);
+    REQUIRE(without_bloomberg.ready.size() == 1);
+    CHECK(without_bloomberg.ready.front().quote_series_id == ice);
+
+    acme.series.push_back(market_series_row(bloomberg, ir_acme_uk, ir_quotes_uri, "bloomberg"));
+    const auto with_bloomberg = plan_party_ir_vol_surfaces(usd_swaption(), acme);
+    REQUIRE(with_bloomberg.blueprints_to_write.size() == 1);
+    CHECK(with_bloomberg.blueprints_to_write.front().source_series_id == bloomberg);
+
+    // A vendor's series of another item does not count.
+    party_ir_surface_holdings other;
+    other.party_id = ir_acme_uk;
+    other.series = {market_series_row(derived, ir_acme_uk, ir_quotes_uri, "orestudio"),
+                    market_series_row(bloomberg, ir_acme_uk, ir_surface_uri, "bloomberg")};
+    const auto derived_only = plan_party_ir_vol_surfaces(usd_swaption(), other);
+    REQUIRE(derived_only.blueprints_to_write.size() == 1);
+    CHECK(derived_only.blueprints_to_write.front().source_series_id == derived);
+}
+
 TEST_CASE("a blueprint whose quotes have not reached the party waits and writes nothing",
           "[party_ir_surfaces]") {
     party_ir_surface_holdings acme;

@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-a-latent-swaption-surface-on-the-market-board
-#+pr:
+#+pr: 5644
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -81,7 +81,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5644][#5644]] | [quant] Publish a latent swaption surface on the market board |
 
 * Review
 

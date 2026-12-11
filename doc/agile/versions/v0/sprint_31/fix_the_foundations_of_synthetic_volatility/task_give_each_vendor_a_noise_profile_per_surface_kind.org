@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:vendors:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/vendor-noise-per-surface-kind
-#+pr:
+#+pr: 5638
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -94,7 +94,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5638][#5638]] | [synthetic] Give each vendor a noise profile per surface kind |
 
 * Review
 

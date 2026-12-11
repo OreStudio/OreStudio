@@ -44,7 +44,7 @@
 #include "ores.marketdata.core/messaging/party_forward_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_ir_vol_surface_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_surface_blueprints.hpp"
-#include "ores.marketdata.core/messaging/party_surface_hold_back.hpp"
+#include "ores.marketdata.core/messaging/surface_findings.hpp"
 #include "ores.marketdata.core/repository/feed_repository.hpp"
 #include "ores.marketdata.core/repository/feed_scope_repository.hpp"
 #include "ores.marketdata.core/repository/market_data_mapping_repository.hpp"
@@ -1762,7 +1762,29 @@ private:
         std::string name;
         std::chrono::system_clock::time_point as_of{};
         std::string forward_publish_id;
+        /// The soft findings the run signs off by publishing the surface, or empty.
+        std::string signed_off;
     };
+
+    /// The reason a run raises a set under, with every soft finding it signs off by name.
+    ///
+    /// A run has no person to decide, so its rule is the approver: it signs a soft finding off
+    /// and says so on the request, where a person reading the publish later finds it.
+    static std::string reason_with_sign_offs(std::string_view reason,
+                                             const std::vector<surface_member>& members) {
+        std::string out(reason);
+        for (const auto& member : members)
+            if (!member.signed_off.empty())
+                out += " The run signs off " + member.name + ": " + member.signed_off + ".";
+        return out;
+    }
+
+    /// The detail of a published surface, naming what the run signed off when it signed any.
+    static std::string published_detail(std::string detail, const surface_member& member) {
+        if (!member.signed_off.empty())
+            detail += "; signed off: " + member.signed_off;
+        return detail;
+    }
 
     /// What a party's preview came to: the members its set can carry, and the
     /// surfaces already decided, each with its reason.
@@ -1848,8 +1870,10 @@ private:
                 preview.decided.push_back({.how = surface_outcome::state::not_published,
                                            .name = blueprint.name,
                                            .detail = calibrated[i].message});
-            } else if (const auto reason =
-                           ores::marketdata::messaging::party_surface_hold_back(calibrated[i])) {
+                continue;
+            }
+            const auto findings = ores::marketdata::messaging::findings_of(calibrated[i]);
+            if (const auto reason = findings.held_back()) {
                 preview.decided.push_back({.how = surface_outcome::state::held_back,
                                            .name = blueprint.name,
                                            .detail = *reason});
@@ -1857,7 +1881,8 @@ private:
                 preview.members.push_back({.blueprint_id = blueprint.id,
                                            .name = blueprint.name,
                                            .as_of = calibrated[i].as_of,
-                                           .forward_publish_id = calibrated[i].forward_publish_id});
+                                           .forward_publish_id = calibrated[i].forward_publish_id,
+                                           .signed_off = findings.to_sign_off().value_or("")});
             }
         }
         wf.progress(party_name + ": calibrated", total, total);
@@ -1908,9 +1933,10 @@ private:
                 outcomes.push_back(
                     {.how = surface_outcome::state::published,
                      .name = member.name,
-                     .detail = "as of " +
-                               ores::platform::time::datetime::to_iso8601_utc(member.as_of) +
-                               ", from forward set " + member.forward_publish_id});
+                     .detail = published_detail(
+                         "as of " + ores::platform::time::datetime::to_iso8601_utc(member.as_of) +
+                             ", from forward set " + member.forward_publish_id,
+                         member)});
             } else if (answer.success) {
                 outcomes.push_back({.how = surface_outcome::state::not_published,
                                     .name = member.name,
@@ -2100,7 +2126,7 @@ private:
                 party_ctx,
                 ores::marketdata::service::app::derived_kind::fx_vol_surface,
                 requests,
-                std::string(fx_publish_reason),
+                reason_with_sign_offs(fx_publish_reason, preview.members),
                 party_id,
                 ores::marketdata::service::app::set_raise::keep_acceptable);
             for (const auto& refused : raised.refused)
@@ -2230,15 +2256,17 @@ private:
                                     .detail = calibrated.message});
                 continue;
             }
-            if (const auto reason =
-                    ores::marketdata::messaging::party_surface_hold_back(calibrated)) {
+            const auto findings = ores::marketdata::messaging::findings_of(calibrated);
+            if (const auto reason = findings.held_back()) {
                 outcomes.push_back({.how = surface_outcome::state::held_back,
                                     .name = held.name,
                                     .detail = *reason});
                 continue;
             }
-            members.push_back(
-                {.blueprint_id = held.blueprint_id, .name = held.name, .as_of = calibrated.as_of});
+            members.push_back({.blueprint_id = held.blueprint_id,
+                               .name = held.name,
+                               .as_of = calibrated.as_of,
+                               .signed_off = findings.to_sign_off().value_or("")});
         }
 
         if (!members.empty()) {
@@ -2254,7 +2282,7 @@ private:
                 party_ctx,
                 ores::marketdata::service::app::derived_kind::ir_vol_surface,
                 requests,
-                std::string(ir_publish_reason),
+                reason_with_sign_offs(ir_publish_reason, members),
                 party_id,
                 ores::marketdata::service::app::set_raise::keep_acceptable);
             std::set<std::string> refused_keys;
@@ -2287,8 +2315,10 @@ private:
                         outcomes.push_back(
                             {.how = surface_outcome::state::published,
                              .name = member.name,
-                             .detail = "as of " + ores::platform::time::datetime::to_iso8601_utc(
-                                                      member.as_of)});
+                             .detail = published_detail(
+                                 "as of " +
+                                     ores::platform::time::datetime::to_iso8601_utc(member.as_of),
+                                 member)});
                     } else {
                         outcomes.push_back({.how = surface_outcome::state::not_published,
                                             .name = member.name,

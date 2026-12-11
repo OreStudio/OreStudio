@@ -155,6 +155,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5641][#5641]] | [agile] Close task generate a latent swaption surface |
 
 * Review
 

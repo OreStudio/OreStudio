@@ -23,6 +23,7 @@
 #include "ores.analytics.quant/service/process_factory.hpp"
 #include "ores.analytics.quant/service/processes/black_karasinski_process.hpp"
 #include "ores.analytics.quant/service/processes/cox_ingersoll_ross_process.hpp"
+#include "ores.analytics.quant/service/processes/unspanned_variance_process.hpp"
 #include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include "price_stream.hpp"
 #include <algorithm>
@@ -33,6 +34,7 @@
 #include <format>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <set>
 #include <span>
 #include <string_view>
@@ -515,6 +517,34 @@ TEST_CASE("a level-driven rate's smile skew is its backbone's alone, counted onc
         CHECK(r.backbone_skew > 0.0);
         CHECK(r.smile.skew == Catch::Approx(r.backbone_skew));
     }
+}
+
+TEST_CASE("an unspanned variance gives a square-root rate's smile the leverage it states",
+          "[latent_surface_start]") {
+    // The backbone states the level's skew; what the smile keeps beyond it is the unspanned
+    // factor's, so a negative correlation flattens a square-root rate's smile and none leaves it.
+    const std::vector<latent_surface_expiry> expiries{{.expiry_id = "2Y", .years = 2.0}};
+    const std::vector<double> forwards{0.038};
+    const auto reading = [&](double correlation) {
+        auto rate = std::make_unique<service::cox_ingersoll_ross_process>(
+            0.3, 0.04, 0.05, 0.038, price_stream(7));
+        rate->next();
+        service::unspanned_variance_process p(
+            std::move(rate),
+            {.reversion = 1.0, .volatility_of_variance = 0.6, .correlation = correlation},
+            price_stream(8),
+            1.0 / 252.0);
+        auto law = service::swaption_tenor_law(expiries, 2.0, 0.3);
+        REQUIRE(law);
+        REQUIRE(law->read(p.physical_volatility().value(), {}, forwards));
+        return law->readings().front();
+    };
+    const auto none = reading(0.0);
+    const auto negative = reading(-0.4);
+    CHECK(none.expansion_skew == Catch::Approx(0.0).margin(1e-12));
+    CHECK(negative.expansion_skew < 0.0);
+    CHECK(negative.smile.skew < none.smile.skew);
+    CHECK(negative.backbone_skew == Catch::Approx(none.backbone_skew));
 }
 
 TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent_surface_start]") {

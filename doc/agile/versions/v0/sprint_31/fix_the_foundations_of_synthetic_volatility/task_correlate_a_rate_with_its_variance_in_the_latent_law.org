@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: 8BB7A6F7-381C-4DEA-99F0-2B6001763466
 :END:
-#+title: Task: Correlate a rate with its variance in the latent law
-#+description: Give the latent law a rate-variance correlation so a swaption smile's skew matches published USD smiles.
+#+title: Task: Count a rate's backbone skew once in the latent law
+#+description: A square-root or lognormal rate's level skew reaches its swaption smile once, through the backbone, not twice.
 #+type: task
 #+level: s1
 #+filetags: :synthetic:volatility:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-The latent law states a correlation between an underlying and its variance, through the term rho nu over two of the normal smile, so a USD swaption smile's skew matches published calibrations (beta 0.5, rho between -0.5 and 0) instead of rising about 29% per strike level. The term is general: it is the same leverage term an FX or equity law reads.
+A USD swaption smile rises about 29% per strike level, twice what its backbone of one half gives, so a vendor's surface built on it is steeper than published USD smiles (beta 0.5, rho between -0.5 and 0). The cause is a double count: a square-root or lognormal rate states its level's effect on its variance both as its backbone and as a variance factor perfectly correlated with the rate, and the law reads each as a skew. The rate's level effect must reach the smile once, through the backbone, so the smile's remaining skew is the leverage the unspanned variance factor's correlation states, the same term an FX law reads.
 
 * Status
 
@@ -36,7 +36,8 @@ The latent law states a correlation between an underlying and its variance, thro
 * Acceptance
 
 - A clean USD 2Yx2Y smile rises by no more than the beta 0.5 backbone alone per strike level.
-- The correlation is a law setting shown on the law tab, for every asset class.
+- A square-root and a lognormal rate's own variance factor states no motion beyond the backbone.
+- The leverage the smile keeps is the unspanned factor's correlation, a process parameter the law tab shows for every asset class.
 
 * Plan
 

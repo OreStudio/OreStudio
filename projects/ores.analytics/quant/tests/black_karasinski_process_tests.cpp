@@ -494,9 +494,10 @@ TEST_CASE("the volatility state of a Black-Karasinski rate scales with the rate 
     CHECK(state->variance() == Catch::Approx(0.25 * 0.25 * 0.02 * 0.02));
     CHECK(state->long_run_variance() == Catch::Approx(0.25 * 0.25 * 0.03 * 0.03));
     CHECK(state->factors[0].reversion == Catch::Approx(0.2));
-    // The variance is the square of a lognormal rate's: its log moves by twice the rate's.
-    CHECK(state->factors[0].volatility_of_variance == Catch::Approx(0.5));
-    CHECK(state->factors[0].correlation == 1.0);
+    // The variance moves only as the rate does, which the backbone states: the factor's own
+    // motion would count the lognormal skew a second time.
+    CHECK(state->factors[0].volatility_of_variance == 0.0);
+    CHECK(state->factors[0].correlation == 0.0);
     CHECK(state->backbone == 1.0);
     CHECK(state->level_reversion == Catch::Approx(0.2));
 }

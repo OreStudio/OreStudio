@@ -59,6 +59,12 @@
  * own. The same four contributors quote it, their noise scaled into normal
  * volatility by the surface's noise scale.
  *
+ * Each USD LIBOR index the Headline Position's caps reference has one latent
+ * cap and floor surface. It shares the state of the USD swaption surface, so it
+ * is staged after that surface, and it is projected on ICE's LIBOR curve of its
+ * tenor, so it runs after the ICE dataset; the block refuses either missing.
+ * The same four contributors quote it, with cap and floor noise profiles.
+ *
  * Ids are derived from names, so the publish writes new versions of the same
  * rows on a second run. This runs after the refdata layer, which stages the
  * blueprints, and after the Bloomberg dataset. This script is idempotent.
@@ -350,6 +356,14 @@ begin
 
     -- Each index shares the swaption state of its currency, so it follows the curve the
     -- currency's swaption surface follows, and is projected on ICE's curve of the index.
+    create temporary table t_cap_wanted (
+        index_name text, currency text, family text, tenor text
+    ) on commit drop;
+
+    insert into t_cap_wanted values
+        ('USD-LIBOR-1M', 'USD', 'libor', '1M'),
+        ('USD-LIBOR-6M', 'USD', 'libor', '6M');
+
     create temporary table t_cap_indices (
         index_name text, currency text, family text, tenor text, feed_id uuid,
         curve_name text, index_curve_name text
@@ -360,12 +374,11 @@ begin
            md5('synthetic.feeds.latent|cap_floor_vol_surface_feed|' || i.index_name)::uuid,
            s.curve_name,
            ores_synthetic_yield_curve_name_fn('ice', i.family, i.currency, i.tenor)
-    from (values ('USD-LIBOR-1M', 'USD', 'libor', '1M'),
-                 ('USD-LIBOR-6M', 'USD', 'libor', '6M')) as i(index_name, currency, family, tenor)
+    from t_cap_wanted i
     join ores_dq_swaption_vol_surface_feeds_artefact_tbl s
       on s.dataset_id = v_dataset_id and s.currency_code = i.currency;
 
-    if (select count(*) from t_cap_indices) <> 2 then
+    if (select count(*) from t_cap_indices) <> (select count(*) from t_cap_wanted) then
         raise exception 'A cap index has no swaption surface of its currency to share: the swaption surfaces must be staged first.';
     end if;
 
@@ -395,9 +408,14 @@ begin
     from t_cap_indices i;
 
     -- A view applies its vendor's cap and floor noise profile, which an earlier block stages.
-    if (select count(*) from ores_dq_vol_contributors_artefact_tbl
-        where dataset_id = v_dataset_id and surface_kind = 'cap_floor') <> 4 then
-        raise exception 'The four cap and floor volatility contributors a cap view applies are not staged in dataset %.', v_dataset_id;
+    if exists (
+        select 1 from (values ('bloomberg'), ('ice'), ('tradeweb'), ('demo')) as x(provider_code)
+        where not exists (
+            select 1 from ores_dq_vol_contributors_artefact_tbl c
+            where c.dataset_id = v_dataset_id and c.surface_kind = 'cap_floor'
+              and c.provider_code = x.provider_code)
+    ) then
+        raise exception 'A cap and floor volatility contributor a cap view applies is not staged in dataset %.', v_dataset_id;
     end if;
 
     insert into ores_dq_cap_floor_vol_views_artefact_tbl (

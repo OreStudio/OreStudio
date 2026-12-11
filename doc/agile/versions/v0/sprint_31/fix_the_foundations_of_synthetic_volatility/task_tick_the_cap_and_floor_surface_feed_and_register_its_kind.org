@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/tick-the-cap-and-floor-surface-feed-and-register-its-kind
-#+pr:
+#+pr: 5647
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5647][#5647]] | [synthetic] Tick the cap and floor surface feed and register its kind |
 
 * Review
 

@@ -127,6 +127,23 @@ void market_board::publish_volatility_state(member_id id,
     m.published = true;
 }
 
+void market_board::publish_latent_surface(member_id id,
+                                          double term_years,
+                                          std::span<const latent_surface_point> surface,
+                                          std::chrono::system_clock::time_point at) {
+    require_member(id);
+
+    auto& m = members_[id];
+    if (m.kind != market_member_kind::latent_surface)
+        throw std::invalid_argument(
+            std::format("Market board member {} does not hold a latent surface", id));
+
+    m.surface.assign(surface.begin(), surface.end());
+    m.term_years = term_years;
+    m.published_at = at;
+    m.published = true;
+}
+
 market_member_view market_board::view(member_id id) const {
     require_member(id);
 
@@ -138,7 +155,9 @@ market_member_view market_board::view(member_id id) const {
             .spot_date = m.spot_date,
             .points = std::span<const curve_point>(m.points),
             .spot = m.spot,
-            .volatility = m.volatility};
+            .volatility = m.volatility,
+            .surface = std::span<const latent_surface_point>(m.surface),
+            .term_years = m.term_years};
 }
 
 std::size_t market_board::size() const {

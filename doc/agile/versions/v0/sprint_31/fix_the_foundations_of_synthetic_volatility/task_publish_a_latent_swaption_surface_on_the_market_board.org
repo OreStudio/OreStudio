@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/publish-a-latent-swaption-surface-on-the-market-board
+#+pr: 5644
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -26,11 +26,11 @@ The market board holds a latent surface member: each expiry's slice and the law 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -40,9 +40,13 @@ The market board holds a latent surface member: each expiry's slice and the law 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The board gains a member kind, =latent_surface=, keyed by the curve's name as the curve and its
+  volatility state are. It holds one =latent_surface_point= for each expiry, its years, slice and
+  law's slice as plain numbers, so the domain layer stays free of the service's slice type, and
+  the term of the swap the surface's options are on.
+- The swaption feed publishes its shortest tenor after each step, the tenor whose state the
+  curve's caps share by OD-9. Its storage is sized when the feed is built, and the board reuses
+  the member's storage once the size holds.
 
 * Measurements
 
@@ -56,7 +60,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Market board tests | 16 cases, all pass (1 new) | =ores.analytics.quant.tests "[market_board]"= | origin/main + branch |
+| Swaption feed and emitter tests | 12 cases, all pass; the feed test reads the published member | =ores.synthetic.api.tests "[swaption_vol_surface_feed],[swaption_vol_surface_emitter]"= | origin/main + branch |
+| Synthetic API suite | 1291 cases, all pass | =ores.synthetic.api.tests= | origin/main + branch |
 
 * Notes
 
@@ -75,12 +81,20 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5644][#5644]] | [quant] Publish a latent swaption surface on the market board |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The published term and surface come from two sources | =swaption_vol_surface_feed.cpp= | Accept | The term now comes from the emitter, as the surface does. |
+| 2 | publish_latent_surface copies on every tick | =market_board.cpp= | Decline | The member's storage is reused once the size holds, as the header states. |
+| 3 | Comment the latent surface case of walk_for | =index_fixing_feed.cpp= | Decline | It sits with the other kinds that are not a price, and a fixing reads no latent surface. |
+| 4 | The board test sets only one law field | =market_board_tests.cpp= | Accept | The test now sets and checks all three. |
 
 * Result
+
+The swaption feed publishes its shortest tenor on the market board after each step: each
+expiry's slice and its law's, under the curve's name. Both acceptance criteria are met in unit
+tests: after a tick the member is published with one point for each expiry, and a member never
+published reads as unpublished. No service reads the member yet; the cap emitter will.

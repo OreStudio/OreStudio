@@ -117,6 +117,8 @@ struct surface_inputs final {
     std::string base_curve;
     /** The discounting curve of the quote currency, as the config names it. */
     std::string quote_curve;
+    /** The latent surface whose state this surface shares, such as a cap surface's swaption. */
+    std::string shared_surface;
 };
 
 // compass:except(wide_types/over_ceiling) expires=2027-05-23 approver=marco reason=each kind adds the fields only it reads, the fixing item of a curve the latest; grouping them by kind is its own refactor
@@ -156,6 +158,8 @@ struct feed_kind_candidate final {
     std::vector<ores::marketdata::vendor::fx_option_quote> option_points;
     /** The points of a swaption volatility surface feed, offered as option_points are. */
     std::vector<ores::marketdata::vendor::swaption_quote> swaption_points;
+    /** The points of a cap and floor volatility surface feed, offered as option_points are. */
+    std::vector<ores::marketdata::vendor::cap_floor_quote> cap_floor_points;
     /**
      * @brief The address of the fixings a curve states its index's rate for, or nothing.
      *

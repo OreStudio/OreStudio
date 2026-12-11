@@ -36,6 +36,8 @@
 
 namespace ores::synthetic::feed {
 
+using namespace ores::logging;
+
 namespace {
 
 auto& index_fixing_feed_lg() {

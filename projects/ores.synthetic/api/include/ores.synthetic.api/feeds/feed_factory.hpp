@@ -30,6 +30,7 @@
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/cap_floor_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/latent_checks.hpp"
 #include "ores.synthetic.api/feeds/node_journal.hpp"
 #include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
@@ -146,6 +147,8 @@ ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::domain::arrival_spec
 to_arrival_spec(const ores::synthetic::domain::fx_vol_surface_feed& config);
 ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::domain::arrival_spec
 to_arrival_spec(const ores::synthetic::domain::swaption_vol_surface_feed& config);
+ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::domain::arrival_spec
+to_arrival_spec(const ores::synthetic::domain::cap_floor_vol_surface_feed& config);
 
 struct fx_spot_feed_build_input final {
     ores::synthetic::domain::fx_spot_generation_config config;
@@ -214,6 +217,7 @@ using feed_build_input = std::variant<fx_spot_feed_build_input,
                                       ir_curve_feed_build_input,
                                       fx_vol_surface_feed_build_input,
                                       swaption_vol_surface_feed_build_input,
+                                      cap_floor_vol_surface_feed_build_input,
                                       derived_fixing_feed_build_input>;
 
 /**

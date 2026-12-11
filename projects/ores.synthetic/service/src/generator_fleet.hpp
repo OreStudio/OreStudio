@@ -74,6 +74,11 @@ public:
         return swaption_surfaces_;
     }
 
+    /** The latent cap and floor surfaces the adapters share. */
+    [[nodiscard]] shared_cap_floor_surfaces& cap_floor_surfaces() {
+        return cap_floor_surfaces_;
+    }
+
     /**
      * @brief The source names of the feeds the service runs now.
      *
@@ -85,6 +90,8 @@ public:
         for (const auto& surface : surfaces_.held())
             out.push_back(surface->source_name());
         for (const auto& surface : swaption_surfaces_.held())
+            out.push_back(surface->source_name());
+        for (const auto& surface : cap_floor_surfaces_.held())
             out.push_back(surface->source_name());
         return out;
     }
@@ -103,6 +110,10 @@ public:
                            .start = surface->start_source(),
                            .watch_subjects = surface->vendor_watch_subjects()});
         for (const auto& surface : swaption_surfaces_.held())
+            out.push_back({.source_name = surface->source_name(),
+                           .start = surface->start_source(),
+                           .watch_subjects = surface->vendor_watch_subjects()});
+        for (const auto& surface : cap_floor_surfaces_.held())
             out.push_back({.source_name = surface->source_name(),
                            .start = surface->start_source(),
                            .watch_subjects = surface->vendor_watch_subjects()});
@@ -237,6 +248,7 @@ private:
     feed_node_halt halt_;
     shared_surfaces surfaces_;
     shared_swaption_surfaces swaption_surfaces_;
+    shared_cap_floor_surfaces cap_floor_surfaces_;
     std::shared_ptr<latent_monitor> latent_ = std::make_shared<latent_monitor>();
     running_set names_;
     // The runner the operator drives. No generator is offered to it, because a manual run is

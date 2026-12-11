@@ -284,7 +284,8 @@ system_generator_offers(const feed_kind_registry& registry,
                         shared_surfaces* surfaces = nullptr,
                         const node_halted_fn& node_halted = {},
                         const fixing_offer_inputs* fixings = nullptr,
-                        shared_swaption_surfaces* swaption_surfaces = nullptr) {
+                        shared_swaption_surfaces* swaption_surfaces = nullptr,
+                        shared_cap_floor_surfaces* cap_floor_surfaces = nullptr) {
     namespace vendor = ores::marketdata::vendor;
     namespace msg = ores::marketdata::messaging;
     using namespace ores::synthetic::feed;
@@ -462,6 +463,62 @@ system_generator_offers(const feed_kind_registry& registry,
                                                                        view_name,
                                                                        point_targets,
                                                                        make_surface));
+                };
+                for (const auto& id : ids)
+                    out.push_back(
+                        generator_offer{.id = id,
+                                        .group = candidate.feed_config_id + "|" + contributor,
+                                        .make = make});
+            }
+            continue;
+        }
+
+        // A cap and floor surface is offered as a swaption surface is.
+        if (target.row.kind->kind == cap_floor_vol_surface_feed_kind) {
+            if (cap_floor_surfaces == nullptr || candidate.cap_floor_points.empty())
+                continue;
+            for (const auto& [contributor, view] : candidate.views) {
+                if (view.provider_code != provider_code || !view.enabled)
+                    continue;
+                const auto& view_name = view.source_name;
+                if (node_halted && node_halted(view_name))
+                    continue;
+                cap_floor_vol_surface_feed::point_targets point_targets;
+                std::vector<msg::vendor_id> ids;
+                for (const auto& point : candidate.cap_floor_points) {
+                    const auto written = target_of(point);
+                    if (!written)
+                        continue;
+                    ids.push_back(written->id);
+                    point_targets.emplace(std::pair{point.maturity, point.strike}, *written);
+                }
+                if (ids.empty())
+                    continue;
+                auto make = [&registry,
+                             &build,
+                             target,
+                             adapter_for_build,
+                             cap_floor_surfaces,
+                             contributor,
+                             point_targets,
+                             adapter_id,
+                             view_name] {
+                    const auto feed_id = target.row.candidate.feed_config_id;
+                    auto make_surface = [&registry, &build, target, adapter_for_build] {
+                        auto outcome = target.row.candidate.build_input(adapter_for_build);
+                        if (!outcome.input)
+                            throw_build_refusal(outcome);
+                        return std::dynamic_pointer_cast<cap_floor_vol_surface_feed>(
+                            registry.factory().make(target.row.kind->kind, build, *outcome.input));
+                    };
+                    return std::shared_ptr<ores::marketdata::domain::i_feed>(
+                        std::make_shared<shared_cap_floor_surface_hold>(*cap_floor_surfaces,
+                                                                        feed_id,
+                                                                        adapter_id,
+                                                                        contributor,
+                                                                        view_name,
+                                                                        point_targets,
+                                                                        make_surface));
                 };
                 for (const auto& id : ids)
                     out.push_back(

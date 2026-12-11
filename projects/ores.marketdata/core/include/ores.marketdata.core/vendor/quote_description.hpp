@@ -108,6 +108,20 @@ struct swaption_quote final {
 };
 
 /**
+ * @brief One point of a cap and floor volatility surface, as a provider's id describes it.
+ *
+ * The index by its ORE name, such as USD-LIBOR-1M; the cap's maturity, such as 5Y; and its
+ * strike, ATM or an absolute rate as the surface's row spells it, such as 0.03.
+ */
+struct cap_floor_quote final {
+    std::string index;
+    std::string maturity;
+    std::string strike;
+
+    bool operator==(const cap_floor_quote&) const = default;
+};
+
+/**
  * @brief One fixing of an index, as a provider's id describes it.
  *
  * The item is the fixing's oresmd address, such as
@@ -124,12 +138,16 @@ struct index_fixing final {
  * @brief What a vendor id says about the quote it names, in no provider's words.
  *
  * The spot quote of a currency pair, one pillar of an interest rate curve, one point of an
- * FX volatility surface, one point of a swaption volatility surface and one fixing of an index
- * are described today. Another instrument is a further alternative, and each notation then reads
- * and writes it or refuses it.
+ * FX volatility surface, one point of a swaption or a cap and floor volatility surface and one
+ * fixing of an index are described today. Another instrument is a further alternative, and each
+ * notation then reads and writes it or refuses it.
  */
-using quote_description =
-    std::variant<fx_spot_quote, ir_curve_pillar, fx_option_quote, swaption_quote, index_fixing>;
+using quote_description = std::variant<fx_spot_quote,
+                                       ir_curve_pillar,
+                                       fx_option_quote,
+                                       swaption_quote,
+                                       index_fixing,
+                                       cap_floor_quote>;
 
 }
 

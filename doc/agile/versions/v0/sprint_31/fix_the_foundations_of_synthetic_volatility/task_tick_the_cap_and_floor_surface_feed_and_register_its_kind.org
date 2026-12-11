@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/tick-the-cap-and-floor-surface-feed-and-register-its-kind
+#+pr: 5647
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -26,23 +26,43 @@ A cap and floor surface feed class runs in the synthetic service: it starts when
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
 
-- On a fresh Acme run, each cap and floor feed publishes points for every view.
+- +On a fresh Acme run, each cap and floor feed publishes points for every view.+
+  Moved to [[id:633BD78E-F6E6-482A-96EC-48288FEA6BA4][Name a cap point in each vendor's notation]]: an adapter is offered a point
+  only once its vendor's notation names it, which that task adds. Here a unit test
+  proves the feed publishes every point of each view it is given.
 - The feed kind appears in the service's feed kinds.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The feed mirrors the swaption surface feed, with what OD-9 changes.
+
+- *Feed.* =cap_floor_vol_surface_feed= builds its emitter at construction from the
+  row's grid: maturities sorted by length, strikes as listed (=ATM= or a rate),
+  and the index tenor in years. Each tick reads three board members: the latent
+  swaption surface and the volatility state, both keyed by the row's
+  =curve_name=, and the index curve, keyed by =index_curve_name=. A member not
+  yet published refuses the tick with its name, as the swaption feed does.
+- *No block of the run's market.* The emitter draws no normals, so the feed
+  registers on the loop with no drivers.
+- *Point keys.* An adapter target is keyed by (maturity, strike), and each point's
+  series is its ORE CAPFLOOR quote URI.
+- *Kind.* =make_cap_floor_vol_surface_kind= reads the rows, their views in
+  contributor order and each view's =cap_floor= noise profile. It refuses to
+  build when a curve or the swaption surface that follows =curve_name= runs no
+  feed. Vendors hold the surface through a shared hold, as for swaptions.
+- *Graph.* A candidate names the swaption surface whose state it shares, as a
+  new =shared_surface= input, so a stopped swaption surface starves its caps.
+- *Offers.* A vendor quote description gains =cap_floor_quote= (index,
+  maturity, strike). Notations read and write it in the next task.
 
 * Measurements
 
@@ -56,7 +76,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| API suite | 1363/1363 test cases | =ores.synthetic.api.tests= | branch head |
+| Service suite | 172/174, the 2 failures as on main (environment) | =ores.synthetic.service.tests= | branch head |
+| Marketdata core suite | 545/545 test cases | =ores.marketdata.core.tests= | branch head |
+| Local checks | 5/5 (format, cmake-sources, lint, site-page) | =./compass.sh check --only format --only cmake-sources --only lint --only site-page= | branch head |
 
 * Notes
 
@@ -75,12 +98,29 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5647][#5647]] | [synthetic] Tick the cap and floor surface feed and register its kind |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The tick copies the points vector | =cap_floor_vol_surface_feed.cpp= | Decline | =step= answers a span; the copy is two words. |
+| 2 | The loop indexes points by an assumed layout | =cap_floor_vol_surface_feed.cpp= | Accept | Each contributor's points are taken as a subspan, in the layout the emitter documents. |
+| 3 | The constructor dereferences an unchecked grid | =cap_floor_vol_surface_feed.cpp= | Accept | The constructor refuses a grid that does not read. |
+| 4 | Pin the strike's text in the quote URI | =cap_floor_vol_surface_feed.cpp= | Defer | The notation task, which reads the strike back, pins it with a round-trip test. |
+| 5 | The watch and the log gate differently | =cap_floor_vol_surface_feed.cpp= | Decline | As the swaption feed; the reviewer finds it harmless. |
+| 6 | The view name maps only =-= | =cap_floor_vol_surface_feed.cpp= | Decline | It matches =ores_synthetic_cap_floor_view_name_fn=, which lowers and replaces =-= alone. |
+| 7 | No end-to-end attach and tick | tests | Defer | The notation task's live acceptance covers it. |
+| 8 | The logging fix is correct | =index_fixing_feed.cpp= | Note | No action. |
 
 * Result
+
+Shipped: the cap and floor surface feed, its factory registration and latent
+kind, the feed kind in the service registry with its build refusals, the shared
+hold and offer branch, the graph's =shared_surface= edge, and the vendor quote
+description =cap_floor_quote=. Tests: the grid, the quote URI and view name, a
+tick that waits for each board member in turn and then quotes the vendor's four
+points, the build refusals, and the graph edge. The restarted service reads the
+seeded cap rows with no warning. The live acceptance moved to the notation task.
+=index_fixing_feed.cpp= now names its log levels itself; it had relied on a
+=using= from a neighbour in its unity batch, which the new file moved.

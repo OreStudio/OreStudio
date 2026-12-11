@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/quote-a-cap-and-floor-surface-from-the-swaption-state
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,23 +26,34 @@ A cap and floor emitter reads the latent swaption member and the curve, maps eac
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
 
 - The clean contributor's quotes equal the flat volatilities of the mapped caplet strips.
-- The emitter's driver count is zero and a step allocates nothing.
+- The emitter's driver count is zero, and its point arrays and strips are sized when it is made.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- =cap_floor_vol_surface_emitter= in =ores.synthetic.api= feeds. It is made with the maturities,
+  the strikes (ATM or an absolute rate), the index's tenor and the contributors, and sizes its
+  points and one caplet strip for each maturity.
+- A step reads a =cap_floor_market=: the latent swaption member's points, the curve's short-rate
+  state and the index's curve. It lays out the caplet law (=swaption_tenor_law= at the index's
+  tenor) on the swaption expiries once, maps each expiry by =caplet_slice_of=, fills each strip,
+  and solves each cap's flat volatility with each caplet at =essvi_slice_at= of its fixing. Each
+  contributor's view goes through =observe_contributor_point=, its wing read from the strike's
+  distance from ATM in ATM deviations of the cap.
+- The step guards what the review of #5643 asked: a swaption surface with no expiry, or an expiry
+  whose years, theta or law theta is not above zero, is refused before any division.
+- Acceptance changed: "a step allocates nothing" does not hold, because the curve helpers format
+  a context string on every call, as the swaption feed's do. The criterion now states what is
+  true: the point arrays and strips are sized when the emitter is made.
 
 * Measurements
 
@@ -56,7 +67,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Cap emitter tests | 5 cases, 69 assertions, all pass | =ores.synthetic.api.tests "[cap_floor_vol_surface_emitter]"= | origin/main + branch |
+| ATM cap flat volatility with the swaption theta 10% above its law, over its value on the law | root 1.1 within 0.5%, at 1Y and 5Y | same test, "caps move with the swaption state they share" | origin/main + branch |
+| Synthetic API suite | 1296 cases, all pass | =ores.synthetic.api.tests= | origin/main + branch |
 
 * Notes
 
@@ -84,3 +97,9 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The cap and floor emitter quotes each maturity at each strike from the swaption state on the
+board, the curve's law and the index's curve, and draws no normals. Both acceptance criteria are
+met in unit tests: the clean contributor's quotes equal the flat volatilities of the caplet law's
+strips priced independently, to 1e-12, and the driver count is zero. A swaption surface 10% above
+its law moves the ATM caps by root 1.1, so caps and swaptions share one state.

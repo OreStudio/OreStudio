@@ -28,6 +28,9 @@
 
 namespace ores::analytics::quant::math {
 
+/// The day count a swap's fixed leg and a caplet's period accrue on: days over 365.
+inline constexpr double accrual_days_per_year = 365.0;
+
 /**
  * @brief The discount factor of one currency's curve at a date, the curve held flat past its end.
  *

@@ -27,7 +27,6 @@ namespace ores::analytics::quant::math {
 
 namespace {
 
-constexpr double caplet_accrual_basis = 365.0;
 /// A time value below this, per unit of weight, holds too little volatility to solve for.
 constexpr double least_time_value = 1e-14;
 /// Where the flat volatility search stops: a bracket narrower than this part of its upper end.
@@ -35,13 +34,15 @@ constexpr double volatility_tolerance = 1e-12;
 constexpr int most_bisections = 200;
 constexpr int most_doublings = 64;
 
+/// One caplet's time value at a normal total variance, per unit of its weight.
+double caplet_time_value(const caplet_period& c, double strike, double total_variance) {
+    return bachelier_call(c.forward, strike, total_variance) - std::max(c.forward - strike, 0.0);
+}
+
 double flat_time_value(std::span<const caplet_period> strip, double volatility, double strike) {
     double value = 0.0;
-    for (const auto& c : strip) {
-        const double v = volatility * volatility * c.fixing_years;
-        value +=
-            c.weight * (bachelier_call(c.forward, strike, v) - std::max(c.forward - strike, 0.0));
-    }
+    for (const auto& c : strip)
+        value += c.weight * caplet_time_value(c, strike, volatility * volatility * c.fixing_years);
     return value;
 }
 
@@ -66,7 +67,11 @@ std::expected<void, std::string> fill_cap_strip(std::span<const fx_curve_point> 
     const auto count = caplet_count(maturity_years, index_years);
     if (count == 0)
         return std::unexpected(
-            std::format("A {}Y cap on a {}Y index holds no caplet.", maturity_years, index_years));
+            std::format("A {}Y cap on a {}Y index holds no caplet: its maturity "
+                        "rounds to {} period(s) of the index, and a cap needs two.",
+                        maturity_years,
+                        index_years,
+                        std::lround(maturity_years / index_years)));
     if (out.size() != count)
         return std::unexpected(std::format(
             "A {}Y cap holds {} caplet(s), not {}.", maturity_years, count, out.size()));
@@ -81,7 +86,7 @@ std::expected<void, std::string> fill_cap_strip(std::span<const fx_curve_point> 
         const auto closing = held_discount_factor(curve, spot_date, end, context);
         if (!closing)
             return std::unexpected(closing.error());
-        const double accrual = static_cast<double>((end - start).count()) / caplet_accrual_basis;
+        const double accrual = static_cast<double>((end - start).count()) / accrual_days_per_year;
         out[i] = {.fixing_years = fixing,
                   .forward = (*opening / *closing - 1.0) / accrual,
                   .weight = accrual * *closing};
@@ -116,8 +121,7 @@ double cap_time_value(std::span<const caplet_period> strip,
     double value = 0.0;
     for (std::size_t i = 0; i < strip.size(); ++i) {
         const auto& c = strip[i];
-        value += c.weight * (bachelier_call(c.forward, strike, total_variances[i]) -
-                             std::max(c.forward - strike, 0.0));
+        value += c.weight * caplet_time_value(c, strike, total_variances[i]);
     }
     return value;
 }

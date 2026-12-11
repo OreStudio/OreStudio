@@ -26,7 +26,6 @@ namespace ores::analytics::quant::math {
 namespace {
 
 constexpr double days_per_year = 365.25;
-constexpr double accrual_basis = 365.0;
 
 }
 
@@ -82,7 +81,7 @@ std::expected<double, std::string> forward_swap_rate(std::span<const fx_curve_po
         const auto factor = discount(paid);
         if (!factor)
             return std::unexpected(factor.error());
-        annuity += static_cast<double>((paid - previous).count()) / accrual_basis * *factor;
+        annuity += static_cast<double>((paid - previous).count()) / accrual_days_per_year * *factor;
         last = *factor;
         previous = paid;
     }

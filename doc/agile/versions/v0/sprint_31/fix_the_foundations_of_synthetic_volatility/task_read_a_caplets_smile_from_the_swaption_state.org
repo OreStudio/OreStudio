@@ -84,13 +84,21 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5643][#5643]] | [quant] Read a caplet's smile from the swaption state |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | caplet_slice_of divides by theta with no guard | =cap_floor_law.hpp= | Decline | The header states the precondition: every theta above zero. |
+| 2 | essvi_slice_at reads front() of a span that may be empty | =essvi_surface.hpp= | Decline | The header states non-empty, rising expiries and years above zero. |
+| 3 | Document and test the extrapolation at both ends | =essvi_surface.hpp=, tests | Decline | The header documents it, and the new test checks both ends (0.25Y and 5Y). |
+| 4 | cap_atm_strike divides by the annuity | =cap_strip.hpp= | Decline | The header states a non-empty strip with positive weights. |
+| 5 | cap_time_value does not check the sizes | =cap_strip.hpp= | Decline | The header states one variance for each caplet; the public solver checks it. |
+| 6 | A maturity that is not a whole number of periods gives an unclear error | =cap_strip.cpp= | Accept | The refusal now states the period count the maturity rounds to. |
+| 7 | flat_time_value duplicates cap_time_value | =cap_strip.cpp= | Accept | Both now call one caplet_time_value. |
+| 8 | Two copies of the 365 accrual basis | =cap_strip.cpp=, =forward_swap_rate.hpp= | Accept | One constant, accrual_days_per_year, in the forward swap rate header. |
+| 9 | The emitter must respect these guards | later subtasks | Accept | Recorded for subtask 3. |
 
 * Result
 

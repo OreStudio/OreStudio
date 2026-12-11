@@ -264,7 +264,13 @@ TEST_CASE("a latent surface publishes its slices and its law's and reads them ba
     CHECK(board.view(id).surface.empty());
 
     const std::vector<latent_surface_point> surface{
-        {.years = 1.0, .theta = 1e-4, .rho = -0.2, .psi = 4e-3, .law_theta = 1.1e-4},
+        {.years = 1.0,
+         .theta = 1e-4,
+         .rho = -0.2,
+         .psi = 4e-3,
+         .law_theta = 1.1e-4,
+         .law_rho = -0.25,
+         .law_psi = 4.5e-3},
         {.years = 2.0, .theta = 2e-4, .rho = -0.1, .psi = 5e-3, .law_theta = 1.9e-4}};
     const auto at = board_clock::time_point(std::chrono::seconds(1'000));
     board.publish_latent_surface(id, 2.0, surface, at);
@@ -275,6 +281,8 @@ TEST_CASE("a latent surface publishes its slices and its law's and reads them ba
     REQUIRE(view.surface.size() == 2);
     CHECK(view.surface[1].years == 2.0);
     CHECK(view.surface[0].law_theta == 1.1e-4);
+    CHECK(view.surface[0].law_rho == -0.25);
+    CHECK(view.surface[0].law_psi == 4.5e-3);
 
     const auto curve = board.member_of(market_member_kind::curve, "USD-SOFR");
     CHECK_THROWS_AS(board.publish_latent_surface(curve, 2.0, surface, at), std::invalid_argument);

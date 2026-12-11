@@ -461,7 +461,7 @@ void swaption_vol_surface_feed::publish_latent(std::chrono::system_clock::time_p
                              .law_rho = law[e].slice.rho,
                              .law_psi = law[e].slice.psi};
     market_.values().publish_latent_surface(
-        board_.latent, grid_.terms.front().years, latent_points_, at);
+        board_.latent, emitter_->terms().front().years, latent_points_, at);
 }
 
 void swaption_vol_surface_feed::attach(const std::string& adapter_id,

@@ -435,6 +435,7 @@ TEST_CASE("folder_cascade_starts_and_stops_both_kinds_with_per_kind_counts",
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
                                                 "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
     const auto folder = boost::uuids::to_string(seeds.root_folder_id);
     const std::string fx_kind(ores::synthetic::feed::fx_spot_feed_kind);
@@ -533,6 +534,7 @@ TEST_CASE("folder_cascade_rejects_a_malformed_folder_id",
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
                                                 "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
 
     const auto resp =
@@ -561,6 +563,7 @@ TEST_CASE("selection_starts_the_feeds_a_filter_matches_and_stops_a_pick",
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
                                                 "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
     const auto folder = boost::uuids::to_string(seeds.root_folder_id);
 
@@ -623,6 +626,7 @@ TEST_CASE("selection_refuses_what_a_query_must_not_be_given_and_what_the_caller_
                                                 "synthetic::ir_curve_generation_configs:read",
                                                 "synthetic::fx_vol_surface_feeds:read",
                                                 "synthetic::swaption_vol_surface_feeds:read",
+                                                "synthetic::cap_floor_vol_surface_feeds:read",
                                                 "synthetic::feeds:run"});
 
     const auto malformed =

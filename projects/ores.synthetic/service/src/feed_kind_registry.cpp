@@ -34,6 +34,7 @@
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
 #include "ores.synthetic.api/domain/yield_curve_process_parameter_mapping.hpp"
+#include "ores.synthetic.api/feeds/cap_floor_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/derived_fx_vol.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
@@ -46,6 +47,8 @@
 #include "ores.synthetic.api/messaging/simulate_paths_common.hpp"
 #include "ores.synthetic.core/repository/calibration_policy_repository.hpp"
 #include "ores.synthetic.core/repository/calibration_provider_order_repository.hpp"
+#include "ores.synthetic.core/repository/cap_floor_vol_surface_feed_repository.hpp"
+#include "ores.synthetic.core/repository/cap_floor_vol_view_repository.hpp"
 #include "ores.synthetic.core/repository/folder_repository.hpp"
 #include "ores.synthetic.core/repository/fx_spot_fixing_item_repository.hpp"
 #include "ores.synthetic.core/repository/fx_spot_generation_config_repository.hpp"
@@ -1272,6 +1275,151 @@ feed_kind make_swaption_vol_surface_kind() {
     return k;
 }
 
+/**
+ * @brief The synthetic cap and floor volatility surface kind.
+ *
+ * One row is an index's surface. It draws no normals, so it is no block of the run's market: it
+ * shares the state of the swaption surface that follows its curve, and reads the index's curve.
+ * Like the swaption surface it has no path to simulate, and its vendors hold it through their
+ * views.
+ */
+feed_kind make_cap_floor_vol_surface_kind() {
+    using ores::synthetic::feed::cap_floor_view_name;
+    using ores::synthetic::feed::cap_floor_vol_surface_feed_build_input;
+    using ores::synthetic::feed::cap_floor_vol_surface_feed_kind;
+    namespace repo = ores::synthetic::repository;
+
+    feed_kind k;
+    k.kind = std::string(cap_floor_vol_surface_feed_kind);
+    k.config_permission = "synthetic::cap_floor_vol_surface_feeds:read";
+    k.held_by_adapters = true;
+
+    k.candidates = [](const ores::database::context& ctx, const std::string& id) {
+        repo::cap_floor_vol_surface_feed_repository feed_repo;
+        const auto rows = id.empty() ? feed_repo.read_latest(ctx) : feed_repo.read_latest(ctx, id);
+
+        std::vector<feed_kind_candidate> out;
+        out.reserve(rows.size());
+        if (rows.empty())
+            return out;
+        std::map<boost::uuids::uuid, ores::synthetic::domain::vol_contributor> contributors;
+        for (auto& who : repo::vol_contributor_repository().read_latest(ctx))
+            contributors.emplace(who.id, std::move(who));
+        // In contributor id order: a contributor's noise stream is seeded by its place in the list.
+        auto views = repo::cap_floor_vol_view_repository().read_latest(ctx);
+        std::ranges::sort(views, {}, [](const auto& view) { return view.contributor_id; });
+        std::set<std::string> curves;
+        for (const auto& curve : repo::ir_curve_generation_config_repository().read_latest(ctx))
+            curves.insert(curve.source_name);
+        // The swaption surface that follows each curve, whose shortest tenor the caps share.
+        std::map<std::string, std::string> swaption_of;
+        for (const auto& s : repo::swaption_vol_surface_feed_repository().read_latest(ctx))
+            swaption_of.emplace(s.curve_name, s.source_name);
+
+        for (const auto& cfg : rows) {
+            feed_kind_candidate c;
+            c.feed_config_id = boost::uuids::to_string(cfg.id);
+            c.container_id = cfg.config_id;
+            c.source_name = cfg.source_name;
+            c.display_name = cfg.index_name + " caps and floors";
+            c.enabled = cfg.enabled;
+            c.auto_start = cfg.auto_start;
+            c.folder_id = cfg.folder_id;
+            c.asset_class_code = cfg.asset_class_code;
+            c.inputs.base_curve = cfg.curve_name;
+            c.inputs.quote_curve = cfg.index_curve_name;
+            const auto swaption = swaption_of.find(cfg.curve_name);
+            if (swaption != swaption_of.end())
+                c.inputs.shared_surface = swaption->second;
+
+            const auto grid = ores::synthetic::feed::cap_floor_vol_grid_of(cfg);
+            if (grid)
+                for (const auto& maturity : grid->maturities)
+                    for (const auto& strike : grid->strikes)
+                        c.cap_floor_points.push_back(ores::marketdata::vendor::cap_floor_quote{
+                            cfg.index_name, maturity.maturity_id, strike.strike_id});
+
+            std::vector<std::string> names;
+            std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles;
+            std::string missing;
+            std::string wrong_kind;
+            for (const auto& view : views) {
+                if (view.feed_id != cfg.id)
+                    continue;
+                const auto who = contributors.find(view.contributor_id);
+                if (who == contributors.end()) {
+                    missing = boost::uuids::to_string(view.contributor_id);
+                    continue;
+                }
+                const auto contributor = boost::uuids::to_string(who->first);
+                c.views.emplace(
+                    contributor,
+                    surface_view{.provider_code = who->second.provider_code,
+                                 .view_id = boost::uuids::to_string(view.id),
+                                 .source_name = view.source_name.empty() ?
+                                                    cap_floor_view_name(who->second.provider_code,
+                                                                        cfg.index_name) :
+                                                    view.source_name,
+                                 .enabled = view.enabled});
+                auto profile = profile_of(who->second, "cap_floor");
+                if (!profile) {
+                    wrong_kind += (wrong_kind.empty() ? "" : " ") + profile.error();
+                    continue;
+                }
+                names.push_back(contributor);
+                profiles.push_back(*profile);
+            }
+
+            const bool curves_run =
+                curves.contains(cfg.curve_name) && curves.contains(cfg.index_curve_name);
+            const bool swaption_runs = swaption != swaption_of.end();
+            c.build_input =
+                [cfg, grid, names, profiles, missing, wrong_kind, curves_run, swaption_runs](
+                    const feed::feed_adapter&) -> feed_build_outcome {
+                if (!grid)
+                    return {.input = std::nullopt, .skip_reason = grid.error()};
+                if (!missing.empty())
+                    return {.input = std::nullopt,
+                            .skip_reason =
+                                "Feed config names a contributor with no row: " + missing};
+                if (!wrong_kind.empty())
+                    return {.input = std::nullopt, .skip_reason = wrong_kind};
+                if (names.empty())
+                    return {.input = std::nullopt,
+                            .skip_reason =
+                                "Feed config has no view: " + boost::uuids::to_string(cfg.id)};
+                // The surface reads the swaption state of its curve and prices on its index's
+                // curve, so a curve or a swaption surface no feed runs is a configuration error,
+                // refused here rather than a tick at a time.
+                if (!curves_run)
+                    return {.input = std::nullopt,
+                            .skip_reason = "No curve feed is named " + cfg.curve_name + " or " +
+                                           cfg.index_curve_name +
+                                           ", so the cap and floor surface has no curve to read"};
+                if (!swaption_runs)
+                    return {.input = std::nullopt,
+                            .skip_reason = "No swaption surface follows " + cfg.curve_name +
+                                           ", so the cap and floor surface has no state to share"};
+                cap_floor_vol_surface_feed_build_input in{
+                    .config = cfg, .contributors = names, .contributor_profiles = profiles};
+                return {.input = feed::feed_build_input{std::move(in)}, .skip_reason = {}};
+            };
+            out.push_back(std::move(c));
+        }
+        return out;
+    };
+
+    k.simulate_subject.clear();
+    k.decode_simulate = [](const ores::nats::message&) -> std::optional<feed_simulate_envelope> {
+        return std::nullopt;
+    };
+    k.reply_simulate = [](ores::nats::service::client&,
+                          const ores::nats::message&,
+                          const feed_simulation_result&) {
+    };
+    return k;
+}
+
 feed_kind_registry
 make_default_feed_kind_registry(feed_kind_registry::adapter_lookup_fn adapter_of_provider) {
     feed_kind_registry registry(std::move(adapter_of_provider));
@@ -1279,6 +1427,7 @@ make_default_feed_kind_registry(feed_kind_registry::adapter_lookup_fn adapter_of
     registry.register_kind(make_ir_curve_kind());
     registry.register_kind(make_fx_vol_surface_kind());
     registry.register_kind(make_swaption_vol_surface_kind());
+    registry.register_kind(make_cap_floor_vol_surface_kind());
     return registry;
 }
 

@@ -247,6 +247,7 @@ TEST_CASE("make_default_feed_factory registers every kind", "[feed_factory]") {
     const auto factory = make_default_feed_factory();
     CHECK(factory.kinds() ==
           std::vector<std::string>{
+              std::string(ores::synthetic::feed::cap_floor_vol_surface_feed_kind),
               std::string(fx_spot_feed_kind),
               std::string(ores::synthetic::feed::fx_vol_surface_feed_kind),
               std::string(ir_curve_feed_kind),

@@ -21,6 +21,7 @@
 #define ORES_SYNTHETIC_SERVICE_SHARED_SURFACES_HPP
 
 #include "ores.marketdata.api/domain/i_feed.hpp"
+#include "ores.synthetic.api/feeds/cap_floor_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/swaption_vol_surface_feed.hpp"
 #include <cstddef>
@@ -66,6 +67,11 @@ constexpr std::string_view surface_kind<feed::fx_vol_surface_feed>() {
 template <>
 constexpr std::string_view surface_kind<feed::swaption_vol_surface_feed>() {
     return feed::swaption_vol_surface_feed_kind;
+}
+
+template <>
+constexpr std::string_view surface_kind<feed::cap_floor_vol_surface_feed>() {
+    return feed::cap_floor_vol_surface_feed_kind;
 }
 
 template <typename Surface>
@@ -155,6 +161,7 @@ private:
 
 using shared_surfaces = basic_shared_surfaces<feed::fx_vol_surface_feed>;
 using shared_swaption_surfaces = basic_shared_surfaces<feed::swaption_vol_surface_feed>;
+using shared_cap_floor_surfaces = basic_shared_surfaces<feed::cap_floor_vol_surface_feed>;
 
 /**
  * @brief An adapter's hold on a shared surface, as the generator it runs.
@@ -240,6 +247,7 @@ private:
 
 using shared_surface_hold = basic_shared_surface_hold<feed::fx_vol_surface_feed>;
 using shared_swaption_surface_hold = basic_shared_surface_hold<feed::swaption_vol_surface_feed>;
+using shared_cap_floor_surface_hold = basic_shared_surface_hold<feed::cap_floor_vol_surface_feed>;
 
 }
 

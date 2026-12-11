@@ -247,6 +247,7 @@ inline feed_graph build_feed_graph(const std::vector<feed_start_target>& targets
         edge(c.source_name, c.inputs.spot, "spot");
         edge(c.source_name, c.inputs.base_curve, "base_curve");
         edge(c.source_name, c.inputs.quote_curve, "quote_curve");
+        edge(c.source_name, c.inputs.shared_surface, "shared_surface");
         for (const auto& [contributor, view] : c.views) {
             std::string name = view.source_name;
             if (name.empty() && c.fx_pair)

@@ -20,6 +20,7 @@
 #include "../src/feed_graph.hpp"
 #include "../src/feed_node_journal.hpp"
 #include "../src/source_control.hpp"
+#include "ores.synthetic.api/feeds/cap_floor_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/fx_spot_feed.hpp"
 #include "ores.synthetic.api/feeds/fx_vol_surface_feed.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_feed.hpp"
@@ -136,6 +137,47 @@ TEST_CASE("a swaption surface is latent and its views read it below its curve", 
     // The surface follows its curve, so a stopped curve starves the surface and its view.
     derive_states(g, {usd});
     CHECK(node(g, swaptions).state == "starved");
+    CHECK(node(g, view).state == "starved");
+}
+
+TEST_CASE("a cap surface reads the swaption surface whose state it shares, so a stopped swaption "
+          "surface starves its caps",
+          "[feed_graph]") {
+    const feed_kind swaption_kind{
+        .kind = std::string(ores::synthetic::feed::swaption_vol_surface_feed_kind),
+        .held_by_adapters = true};
+    const feed_kind cap_kind{
+        .kind = std::string(ores::synthetic::feed::cap_floor_vol_surface_feed_kind),
+        .held_by_adapters = true};
+    const std::string libor = "synthetic.ice.ir.yield_curve.libor.usd.6m";
+    const std::string swaptions = "synthetic.latent.ir.swaption_vol_surface.usd";
+    const std::string caps = "synthetic.latent.ir.cap_floor_vol_surface.usd.libor.6m";
+    const std::string view = "synthetic.ice.ir.cap_floor.usd.libor.6m";
+
+    feed_start_target s;
+    s.row.kind = &swaption_kind;
+    s.row.candidate.source_name = swaptions;
+    s.row.candidate.inputs.base_curve = usd;
+    s.container_provider_code = "latent";
+    s.container_is_system = true;
+    feed_start_target c;
+    c.row.kind = &cap_kind;
+    c.row.candidate.source_name = caps;
+    c.row.candidate.inputs = {.base_curve = usd, .quote_curve = libor, .shared_surface = swaptions};
+    c.row.candidate.views = {
+        {"c-ice", {.provider_code = "ice", .view_id = "v-ice", .source_name = view}}};
+    c.container_provider_code = "latent";
+    c.container_is_system = true;
+
+    auto g = build_feed_graph({upstream(curve_kind, usd), upstream(curve_kind, libor), s, c},
+                              {{.name = "ice-a", .provider_code = "ice"}});
+    CHECK(node(g, caps).kind == "latent");
+    CHECK(std::ranges::any_of(g.edges, [&](const auto& e) {
+        return e.node == caps && e.input == swaptions && e.role == "shared_surface";
+    }));
+    derive_states(g, {swaptions});
+    CHECK(node(g, caps).state == "starved");
+    CHECK(node(g, caps).cause == swaptions);
     CHECK(node(g, view).state == "starved");
 }
 

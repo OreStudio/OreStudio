@@ -215,6 +215,7 @@ make_adapters(const std::vector<ores::marketdata::domain::feed>& sources,
              faults,
              surfaces = &generators.surfaces(),
              swaption_surfaces = &generators.swaption_surfaces(),
+             cap_floor_surfaces = &generators.cap_floor_surfaces(),
              name = source.name,
              provider = source.publisher_code,
              node_halted,
@@ -228,7 +229,8 @@ make_adapters(const std::vector<ores::marketdata::domain::feed>& sources,
                                                surfaces,
                                                node_halted,
                                                fixings,
-                                               swaption_surfaces);
+                                               swaption_surfaces,
+                                               cap_floor_surfaces);
             },
             &generators.running_names());
         one.runner->set_journal(build.journal, source.name);
@@ -316,11 +318,15 @@ public:
         for (const auto& one : adapters_) {
             const auto holds =
                 one.runner->running_count_of(ores::synthetic::feed::fx_vol_surface_feed_kind) +
-                one.runner->running_count_of(ores::synthetic::feed::swaption_vol_surface_feed_kind);
+                one.runner->running_count_of(
+                    ores::synthetic::feed::swaption_vol_surface_feed_kind) +
+                one.runner->running_count_of(
+                    ores::synthetic::feed::cap_floor_vol_surface_feed_kind);
             auto effect = generators_.surfaces().effect_of_releasing(one.name);
             const auto swaptions = generators_.swaption_surfaces().effect_of_releasing(one.name);
-            effect.held += swaptions.held;
-            effect.only_here += swaptions.only_here;
+            const auto caps = generators_.cap_floor_surfaces().effect_of_releasing(one.name);
+            effect.held += swaptions.held + caps.held;
+            effect.only_here += swaptions.only_here + caps.only_here;
             out.push_back({.source_name = one.name,
                            .provider_code = one.provider_code,
                            .stopped = one.stopped,

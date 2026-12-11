@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/correlate-a-rate-with-its-variance
-#+pr:
+#+pr: 5636
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -84,7 +84,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5636][#5636]] | [quant] Count a rate's backbone skew once in the latent law |
 
 * Review
 

@@ -285,8 +285,8 @@ build_health spot_health(std::span<const spot_tick> newest_first,
 
     const auto& latest = newest_first.front();
     const bool positive = std::isfinite(latest.value) && latest.value > 0.0;
-    measures.push_back(
-        at_least("spot_positive", positive ? 1.0 : 0.0, 1.0, "observations", health_grade::red, {}));
+    measures.push_back(at_least(
+        "spot_positive", positive ? 1.0 : 0.0, 1.0, "observations", health_grade::red, {}));
 
     const std::chrono::duration<double, std::ratio<3600>> age = now - latest.at;
     measures.push_back(

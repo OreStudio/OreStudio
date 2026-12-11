@@ -79,8 +79,13 @@ std::vector<subscription_state> subscription_states(const demand_catalogue& cata
         if (!(s.display || s.non_display || s.derived))
             continue;
         const auto state_of = [&s](const boost::uuids::uuid& feed_id) {
-            return subscription_state{s.tenant_id, s.party_id, s.provider_code,
-                                      feed_id,     s.display,  s.non_display, s.derived};
+            return subscription_state{s.tenant_id,
+                                      s.party_id,
+                                      s.provider_code,
+                                      feed_id,
+                                      s.display,
+                                      s.non_display,
+                                      s.derived};
         };
         bool routed = false;
         for (const auto& route : catalogue.routes) {

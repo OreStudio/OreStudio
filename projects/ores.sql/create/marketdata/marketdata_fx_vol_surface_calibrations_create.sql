@@ -37,7 +37,8 @@
  * blueprint at the same as-of writes a new version of this record, so a rerun
  * converges on one candidate and its history keeps the earlier fits.
  *
- * The three JSON arrays are the checks, in the shapes the calibrate reply uses.
+ * expiry_fits holds the fitted surface: one eSSVI slice for each quoted expiry.
+ * The other three JSON arrays are the checks, in the shapes the calibrate reply uses.
  * pillar_fits has one entry for each pillar that had a quote, naming its point,
  * the weighted quote, the fitted volatility, the error and whether the error is
  * beyond the tolerance. violations names each arbitrage condition the surface
@@ -57,9 +58,7 @@ create table if not exists "ores_marketdata_fx_vol_surface_calibrations_tbl" (
     "output_series_id" uuid not null,
     "forward_publish_id" uuid not null,
     "smile_model" text not null,
-    "rho" double precision not null,
-    "eta" double precision not null,
-    "gamma" double precision not null,
+    "expiry_fits" jsonb not null,
     "converged" boolean not null,
     "max_abs_error" double precision not null,
     "pillars_beyond_tolerance" integer not null,

@@ -562,6 +562,11 @@ void build(const context& ctx,
             missing.series_ids.push_back(boost::uuids::to_string(id));
         out.missing.push_back(std::move(missing));
     }
+    for (const auto& e : fit.surface.expiries)
+        out.expiries.push_back({.expiry = e.expiry_id,
+                                .theta = e.slice.theta,
+                                .rho = e.slice.rho,
+                                .psi = e.slice.psi});
     for (const auto& g : fit.grid)
         out.grid.push_back({.expiry = g.expiry_id,
                             .strike = g.strike_id,
@@ -584,9 +589,7 @@ void build(const context& ctx,
     record.output_series_id = blueprint.output_series_id;
     record.forward_publish_id = boost::uuids::string_generator{}(surface.forwards.publish_id);
     record.smile_model = blueprint.smile_model;
-    record.rho = fit.parameters.rho;
-    record.eta = fit.parameters.eta;
-    record.gamma = fit.parameters.gamma;
+    record.expiry_fits = ores::utility::codec::json::write(out.expiries);
     record.converged = fit.converged;
     record.max_abs_error = max_abs_error;
     record.pillars_beyond_tolerance = beyond;
@@ -608,9 +611,6 @@ void build(const context& ctx,
     out.blueprint_version = blueprint.version;
     out.as_of = as_of;
     out.forward_publish_id = surface.forwards.publish_id;
-    out.rho = record.rho;
-    out.eta = record.eta;
-    out.gamma = record.gamma;
     out.converged = record.converged;
     out.max_abs_error = max_abs_error;
 }

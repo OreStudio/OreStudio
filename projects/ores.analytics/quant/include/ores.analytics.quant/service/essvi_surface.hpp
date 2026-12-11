@@ -23,6 +23,7 @@
 #include "ores.analytics.quant/export.hpp"
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -169,6 +170,54 @@ struct essvi_slice_fit final {
     /// Whether the search stopped at a point no step improves, rather than running out of steps.
     bool converged = false;
 };
+
+/**
+ * @brief The residuals of a slice search: for the slice, one weighted residual per quote, written
+ * into the span. A quote the slice cannot be read at is given a large residual, not a NaN.
+ */
+using essvi_residuals = std::function<void(const essvi_slice&, std::span<double>)>;
+
+/// How a slice search moves and where it stops.
+struct essvi_search_options final {
+    /// The forward-difference step, as a part of each parameter's own scale. A caller whose
+    /// residuals are solved to a tolerance of their own takes a step long enough not to
+    /// difference that noise.
+    double difference_step = 1e-7;
+    /// The search stops when a step lowers the sum of squares by less than this part of it, or
+    /// by less than absolute_tolerance.
+    double tolerance = 1e-12;
+    double absolute_tolerance = 0.0;
+    int max_iterations = 200;
+    /**
+     * Whether every slice the search visits is held by hold_essvi_slice, against @c earlier when
+     * it is given: a fit on a ladder of one underlying searches only slices free of butterfly
+     * arbitrage and of calendar arbitrage against the expiry before.
+     */
+    bool held = false;
+    std::optional<essvi_slice> earlier;
+};
+
+/// Where a slice search stopped, and the sum of squares there.
+struct essvi_slice_search final {
+    essvi_slice slice;
+    double value = 0.0;
+    bool converged = false;
+};
+
+/**
+ * @brief Searches one eSSVI slice by Levenberg-Marquardt from @p start, minimising the sum of
+ * squares of @p residuals.
+ *
+ * Rho is held inside essvi_rho_bound and psi at essvi_psi_floor root theta or above. Unless the
+ * options hold it, the search does not keep the slice inside the butterfly bounds: it reports
+ * what the quotes imply. Every slice fit, of whatever quotes, is this search with residuals of
+ * its own.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT essvi_slice_search
+search_essvi_slice(const essvi_residuals& residuals,
+                   std::size_t residual_count,
+                   const essvi_slice& start,
+                   const essvi_search_options& options = {});
 
 /**
  * @brief Fits one eSSVI slice to an expiry's quotes by weighted least squares in volatility.

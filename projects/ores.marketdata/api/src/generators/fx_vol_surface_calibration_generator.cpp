@@ -52,9 +52,7 @@ generate_synthetic_fx_vol_surface_calibration(utility::generation::generation_co
     r.output_series_id = ctx.generate_uuid();
     r.forward_publish_id = ctx.generate_uuid();
     r.smile_model = std::string("ssvi");
-    r.rho = -0.3;
-    r.eta = 0.9;
-    r.gamma = 0.35;
+    r.expiry_fits = std::string("[]");
     r.converged = true;
     r.max_abs_error = 0.0001;
     r.pillars_beyond_tolerance = 0;

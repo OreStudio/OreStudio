@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include "ssvi_quantext_equity_smiles.hpp"
 #include <algorithm>
@@ -41,8 +42,15 @@ constexpr double true_rho = -0.3;
 constexpr double true_eta = 0.9;
 constexpr double true_gamma = 0.35;
 
+/// The slice of a power-law SSVI surface at theta: its curvature psi is eta theta^(1 - gamma).
+/// A power-law surface is an eSSVI surface free of calendar arbitrage, so it is the truth the
+/// fits are checked against.
+essvi_slice power_law(double theta, double rho, double eta, double gamma = 0.5) {
+    return {.theta = theta, .rho = rho, .psi = eta * std::pow(theta, 1.0 - gamma)};
+}
+
 double variance(double k, double theta, double rho, double eta, double gamma = 0.5) {
-    return ssvi_total_variance(k, theta, rho, ssvi_phi(theta, eta, gamma));
+    return essvi_total_variance(power_law(theta, rho, eta, gamma), k);
 }
 
 struct tenor final {
@@ -111,13 +119,14 @@ void check_recovers_the_surface(const fx_quote_convention& convention) {
     const auto fit = calibrate_ssvi(request_of(convention));
     REQUIRE(fit.has_value());
     CHECK(fit->converged);
-    CHECK(fit->parameters.rho == Catch::Approx(true_rho).margin(1e-3));
-    CHECK(fit->parameters.eta == Catch::Approx(true_eta).margin(1e-3));
-    CHECK(fit->parameters.gamma == Catch::Approx(true_gamma).margin(1e-3));
-    REQUIRE(fit->parameters.expiries.size() == tenors.size());
-    for (std::size_t i = 0; i < tenors.size(); ++i)
-        CHECK(fit->parameters.expiries[i].atm_total_variance ==
-              Catch::Approx(tenors[i].theta).epsilon(1e-4));
+    REQUIRE(fit->surface.expiries.size() == tenors.size());
+    for (std::size_t i = 0; i < tenors.size(); ++i) {
+        const auto truth = power_law(tenors[i].theta, true_rho, true_eta, true_gamma);
+        const auto& slice = fit->surface.expiries[i].slice;
+        CHECK(slice.theta == Catch::Approx(truth.theta).epsilon(1e-4));
+        CHECK(slice.rho == Catch::Approx(truth.rho).margin(1e-3));
+        CHECK(slice.psi == Catch::Approx(truth.psi).epsilon(1e-3));
+    }
     CHECK(std::ranges::none_of(fit->pillars, &ssvi_pillar_fit::beyond_tolerance));
     CHECK(fit->violations.empty());
 }
@@ -176,7 +185,8 @@ TEST_CASE("the same butterfly number gives a different surface as a broker stran
     const auto broker = calibrate_ssvi(as_broker);
     REQUIRE(smile.has_value());
     REQUIRE(broker.has_value());
-    CHECK(std::abs(smile->parameters.eta - broker->parameters.eta) > 1e-3);
+    CHECK(std::abs(smile->surface.expiries[0].slice.psi - broker->surface.expiries[0].slice.psi) >
+          1e-4);
 }
 
 TEST_CASE("a pillar's quote is the weighted mean of its contributions",
@@ -201,11 +211,8 @@ TEST_CASE("each strike label resolves through the forward and the conventions",
     const auto& rr = fit->pillars[1];
     REQUIRE(rr.strikes.size() == 2);
     const auto stdev_at = [&](double strike) {
-        return std::sqrt(variance(std::log(strike / market.forward()),
-                                  fit->parameters.expiries[0].atm_total_variance,
-                                  fit->parameters.rho,
-                                  fit->parameters.eta,
-                                  fit->parameters.gamma));
+        return std::sqrt(essvi_total_variance(fit->surface.expiries[0].slice,
+                                              std::log(strike / market.forward())));
     };
     CHECK(fx_delta(fx_delta_type::spot,
                    option_side::put,
@@ -291,33 +298,32 @@ TEST_CASE("a grid expiry outside the quotes is refused", "[ssvi_calibration_engi
     CHECK(fit.error().find("5Y") != std::string::npos);
 }
 
-TEST_CASE("a theta held at its search bound does not count as converged",
+TEST_CASE("a slice the quotes would put past the butterfly bounds is held inside them",
           "[ssvi_calibration_engine]") {
-    const auto strike = [](const char* id, double k) {
-        return ssvi_pillar{.point_id = id,
-                           .kind = ssvi_quote_kind::strike,
-                           .delta = 0.0,
-                           .log_moneyness = k,
-                           .contributions = {{0.5, 1.0}}};
-    };
-    ssvi_request request;
-    request.expiries = {{.expiry_id = "1Y",
-                         .years = 1.0,
-                         .market = market,
-                         .convention = convention_of(
-                             fx_atm_type::forward, fx_delta_type::spot, fx_butterfly_style::smile),
-                         .pillars = {{.point_id = "ATM",
-                                      .kind = ssvi_quote_kind::atm,
-                                      .delta = 0.0,
-                                      .log_moneyness = 0.0,
-                                      .contributions = {{0.1, 1e-12}}},
-                                     strike("low", -0.01),
-                                     strike("mid", 0.0),
-                                     strike("high", 0.01)}}};
+    auto request = request_of(spot_smile);
+    request.pillar_tolerance = 1e-3;
+    request.expiries[1].pillars[2].contributions[0].volatility += 0.2;
     const auto fit = calibrate_ssvi(request);
     REQUIRE(fit.has_value());
-    CHECK(fit->parameters.expiries[0].atm_total_variance == Catch::Approx(0.04).epsilon(1e-3));
-    CHECK_FALSE(fit->converged);
+    CHECK(essvi_butterfly_free(fit->surface.expiries[1].slice));
+    CHECK(fit->violations.empty());
+    CHECK(std::ranges::any_of(fit->pillars, [](const ssvi_pillar_fit& p) {
+        return p.point_id == "6M/25BF" && p.beyond_tolerance;
+    }));
+}
+
+TEST_CASE("every slice of a fit is held against the expiry before it",
+          "[ssvi_calibration_engine]") {
+    auto request = request_of(spot_smile);
+    for (auto& pillar : request.expiries[2].pillars)
+        if (pillar.kind == ssvi_quote_kind::risk_reversal)
+            pillar.contributions[0].volatility *= -3.0;
+    const auto fit = calibrate_ssvi(request);
+    REQUIRE(fit.has_value());
+    for (std::size_t e = 1; e < fit->surface.expiries.size(); ++e)
+        CHECK(essvi_calendar_free(fit->surface.expiries[e - 1].slice,
+                                  fit->surface.expiries[e].slice));
+    CHECK(fit->violations.empty());
 }
 
 TEST_CASE("a grid expiry with no time is refused", "[ssvi_calibration_engine]") {
@@ -327,39 +333,6 @@ TEST_CASE("a grid expiry with no time is refused", "[ssvi_calibration_engine]") 
     const auto fit = calibrate_ssvi(request);
     REQUIRE_FALSE(fit.has_value());
     CHECK(fit.error().find("NaN") != std::string::npos);
-}
-
-TEST_CASE("each arbitrage condition is detected", "[ssvi_calibration_engine]") {
-    SECTION("a surface inside the region breaks nothing") {
-        CHECK(ssvi_violations({.rho = -0.3,
-                               .eta = 1.0,
-                               .gamma = 0.5,
-                               .expiries = {{"1Y", 1.0, 0.01}, {"2Y", 2.0, 0.02}}})
-                  .empty());
-    }
-    SECTION("falling ATM total variance is a calendar spread") {
-        const auto found = ssvi_violations({.rho = -0.3,
-                                            .eta = 1.0,
-                                            .gamma = 0.5,
-                                            .expiries = {{"1Y", 1.0, 0.02}, {"2Y", 2.0, 0.01}}});
-        REQUIRE(found.size() == 1);
-        CHECK(found[0].kind == ssvi_arbitrage_kind::calendar);
-        CHECK(found[0].expiry_id == "2Y");
-    }
-    SECTION("a large total variance breaks the level condition") {
-        const auto found = ssvi_violations(
-            {.rho = 0.5, .eta = 1.4, .gamma = 0.5, .expiries = {{"30Y", 30.0, 4.0}}});
-        REQUIRE(found.size() == 1);
-        CHECK(found[0].kind == ssvi_arbitrage_kind::butterfly);
-        CHECK(found[0].expiry_id == "30Y");
-    }
-    SECTION("a large eta breaks the curvature condition") {
-        const auto found = ssvi_violations(
-            {.rho = 0.5, .eta = 2.0, .gamma = 0.5, .expiries = {{"1Y", 1.0, 0.01}}});
-        REQUIRE(found.size() == 1);
-        CHECK(found[0].kind == ssvi_arbitrage_kind::butterfly);
-        CHECK(found[0].expiry_id == "1Y");
-    }
 }
 
 TEST_CASE("a fit reports the calendar arbitrage its quotes imply", "[ssvi_calibration_engine]") {
@@ -430,12 +403,8 @@ ssvi_request quantext_request() {
     return request;
 }
 
-double call_on_forward(const ssvi_parameters& surface, std::size_t expiry, double moneyness) {
-    const double w = variance(std::log(moneyness),
-                              surface.expiries[expiry].atm_total_variance,
-                              surface.rho,
-                              surface.eta,
-                              surface.gamma);
+double call_on_forward(const essvi_surface& surface, std::size_t expiry, double moneyness) {
+    const double w = essvi_total_variance(surface.expiries[expiry].slice, std::log(moneyness));
     return black_forward_price(option_side::call, 1.0, moneyness, std::sqrt(w));
 }
 
@@ -469,7 +438,7 @@ TEST_CASE("the fit of QuantExt's equity smiles has no static arbitrage on its mo
     constexpr double low = 0.50;
     constexpr double high = 1.80;
     const double step = (high - low) / (points - 1);
-    const auto& surface = fit->parameters;
+    const auto& surface = fit->surface;
     for (std::size_t e = 0; e < surface.expiries.size(); ++e) {
         for (int i = 1; i + 1 < points; ++i) {
             const double m = low + i * step;
@@ -510,8 +479,7 @@ struct bfrr_slice final {
 };
 
 /// BFRRVolFixture of QuantExt's bfrrvolsurface.cpp. An expiry past its two-year switch quotes
-/// forward delta. Each slice is fitted alone, because SSVI shares rho, eta and gamma across
-/// expiries and a three-quote slice is only then an exact fit.
+/// forward delta. Each slice is fitted alone, so its three quotes fix its three parameters.
 constexpr std::array bfrr_slices{
     bfrr_slice{"1Y", 1.0, fx_delta_type::premium_adjusted_spot, 0.10, 0.09, -0.015, 0.02},
     bfrr_slice{"1Y", 1.0, fx_delta_type::premium_adjusted_spot, 0.25, 0.09, -0.012, 0.01},
@@ -547,11 +515,8 @@ ssvi_calibration bfrr_fit(const bfrr_slice& slice, fx_butterfly_style butterfly)
 }
 
 double fitted_volatility(const ssvi_calibration& fit, const bfrr_slice& slice, double strike) {
-    return std::sqrt(variance(std::log(strike / slice.market().forward()),
-                              fit.parameters.expiries[0].atm_total_variance,
-                              fit.parameters.rho,
-                              fit.parameters.eta,
-                              fit.parameters.gamma) /
+    return std::sqrt(essvi_total_variance(fit.surface.expiries[0].slice,
+                                          std::log(strike / slice.market().forward())) /
                      slice.years);
 }
 

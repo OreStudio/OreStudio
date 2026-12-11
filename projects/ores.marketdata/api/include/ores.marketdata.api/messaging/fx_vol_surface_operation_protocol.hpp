@@ -55,6 +55,19 @@ struct fx_vol_pillar_fit {
 };
 
 /**
+ * @brief The eSSVI slice one expiry was fitted to: its ATM total variance theta, its skew rho
+ * and its curvature psi.
+ */
+struct fx_vol_expiry_fit {
+    std::string expiry;
+    double theta = 0.0;
+    double rho = 0.0;
+    double psi = 0.0;
+
+    friend bool operator==(const fx_vol_expiry_fit&, const fx_vol_expiry_fit&) = default;
+};
+
+/**
  * @brief One point of the candidate's grid, as written to the output series.
  */
 struct fx_vol_grid_point {
@@ -126,9 +139,7 @@ struct calibrate_fx_vol_surface_response {
     int blueprint_version = 0;
     std::chrono::system_clock::time_point as_of;
     std::string forward_publish_id;
-    double rho = 0.0;
-    double eta = 0.0;
-    double gamma = 0.0;
+    std::vector<fx_vol_expiry_fit> expiries;
     bool converged = false;
     double max_abs_error = 0.0;
     std::vector<fx_vol_pillar_fit> pillars;
@@ -551,6 +562,23 @@ struct list_published_fx_vol_surfaces_response {
 }
 
 /**
+ * @brief The members of fx_vol_expiry_fit, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<fx_vol_expiry_fit>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"expiry", &fx_vol_expiry_fit::expiry},
+        ::ores::utility::codec::field{"theta", &fx_vol_expiry_fit::theta},
+        ::ores::utility::codec::field{"rho", &fx_vol_expiry_fit::rho},
+        ::ores::utility::codec::field{"psi", &fx_vol_expiry_fit::psi},
+    };
+}
+
+/**
  * @brief The members of fx_vol_grid_point, named as the wire names them and in the order
  * the type declares them.
  *
@@ -635,9 +663,7 @@ struct list_published_fx_vol_surfaces_response {
         ::ores::utility::codec::field{"as_of", &calibrate_fx_vol_surface_response::as_of},
         ::ores::utility::codec::field{"forward_publish_id",
                                       &calibrate_fx_vol_surface_response::forward_publish_id},
-        ::ores::utility::codec::field{"rho", &calibrate_fx_vol_surface_response::rho},
-        ::ores::utility::codec::field{"eta", &calibrate_fx_vol_surface_response::eta},
-        ::ores::utility::codec::field{"gamma", &calibrate_fx_vol_surface_response::gamma},
+        ::ores::utility::codec::field{"expiries", &calibrate_fx_vol_surface_response::expiries},
         ::ores::utility::codec::field{"converged", &calibrate_fx_vol_surface_response::converged},
         ::ores::utility::codec::field{"max_abs_error",
                                       &calibrate_fx_vol_surface_response::max_abs_error},
@@ -978,6 +1004,16 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::fx_vo
     static ores::marketdata::messaging::fx_vol_pillar_fit read_json(std::string_view text);
     static std::string write_msgpack(const ores::marketdata::messaging::fx_vol_pillar_fit& v);
     static ores::marketdata::messaging::fx_vol_pillar_fit
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::fx_vol_expiry_fit> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::fx_vol_expiry_fit& v);
+    static ores::marketdata::messaging::fx_vol_expiry_fit read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::fx_vol_expiry_fit& v);
+    static ores::marketdata::messaging::fx_vol_expiry_fit
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

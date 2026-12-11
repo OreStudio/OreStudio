@@ -129,6 +129,61 @@ std::vector<essvi_violation> essvi_violations(const essvi_surface& surface) {
     return out;
 }
 
+essvi_slice_search search_essvi_slice(const essvi_residuals& residuals,
+                                      std::size_t residual_count,
+                                      const essvi_slice& start,
+                                      const essvi_search_options& options) {
+    const double theta0 = start.theta;
+    const auto slice_of = [](const Eigen::VectorXd& x) {
+        return essvi_slice{.theta = x[0], .rho = x[1], .psi = x[2]};
+    };
+    // A held search reads every point at its held slice, so the differences see the hold and a
+    // direction it blocks has no slope: the steps follow the bound rather than leave it and be
+    // pulled back.
+    const auto read = [&](const Eigen::VectorXd& x, Eigen::VectorXd& r) {
+        const auto slice =
+            options.held ? hold_essvi_slice(slice_of(x), options.earlier) : slice_of(x);
+        residuals(slice, std::span(r.data(), static_cast<std::size_t>(r.size())));
+    };
+    const auto project = [&](Eigen::VectorXd& x) {
+        x[0] = std::max(x[0], theta0 * 1e-6);
+        x[1] = std::clamp(x[1], -essvi_rho_bound, essvi_rho_bound);
+        x[2] = std::max(x[2], essvi_psi_floor * std::sqrt(x[0]));
+        if (options.held) {
+            const auto held = hold_essvi_slice(slice_of(x), options.earlier);
+            x << held.theta, held.rho, held.psi;
+        }
+    };
+    // Forward differences, each step a part of the parameter's own scale, since theta and psi
+    // are of the order of a total variance and its root while rho is of order one. The step in
+    // rho points at zero, so the stepped rho stays inside its bound.
+    const auto jacobian =
+        [&](const Eigen::VectorXd& x, const Eigen::VectorXd& r, Eigen::MatrixXd& j) {
+            const std::array<double, 3> scale{theta0, 1.0, std::sqrt(theta0)};
+            Eigen::VectorXd moved_r(r.size());
+            for (Eigen::Index k = 0; k < 3; ++k) {
+                Eigen::VectorXd moved = x;
+                double h = options.difference_step * scale[static_cast<std::size_t>(k)];
+                if (k == 1 && x[1] > 0.0)
+                    h = -h;
+                moved[k] += h;
+                read(moved, moved_r);
+                j.col(k) = (moved_r - r) / h;
+            }
+        };
+    Eigen::VectorXd x(3);
+    x << start.theta, start.rho, start.psi;
+    const auto found = math::levenberg_marquardt(read,
+                                                 jacobian,
+                                                 project,
+                                                 std::move(x),
+                                                 static_cast<Eigen::Index>(residual_count),
+                                                 {.tolerance = options.tolerance,
+                                                  .absolute_tolerance = options.absolute_tolerance,
+                                                  .max_iterations = options.max_iterations});
+    return {.slice = slice_of(found.x), .value = found.value, .converged = found.converged};
+}
+
 std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essvi_quote> quotes,
                                                             double years) {
     if (!(years > 0.0 && std::isfinite(years)))
@@ -156,45 +211,16 @@ std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essv
     const auto nearest = std::ranges::min_element(
         quotes, {}, [](const essvi_quote& q) { return std::abs(q.money); });
     const double theta0 = nearest->volatility * nearest->volatility * years;
-
-    const auto slice_of = [](const Eigen::VectorXd& x) {
-        return essvi_slice{.theta = x[0], .rho = x[1], .psi = x[2]};
-    };
-    const auto residuals = [&](const Eigen::VectorXd& x, Eigen::VectorXd& r) {
-        const auto slice = slice_of(x);
+    const auto residuals = [&](const essvi_slice& slice, std::span<double> r) {
         for (std::size_t i = 0; i < quotes.size(); ++i) {
             const double w = essvi_total_variance(slice, quotes[i].money);
             const double fitted = w > 0.0 ? std::sqrt(w / years) : 0.0;
-            r[static_cast<Eigen::Index>(i)] =
-                std::sqrt(quotes[i].weight) * (fitted - quotes[i].volatility);
+            r[i] = std::sqrt(quotes[i].weight) * (fitted - quotes[i].volatility);
         }
     };
-    const auto project = [&](Eigen::VectorXd& x) {
-        x[0] = std::max(x[0], theta0 * 1e-6);
-        x[1] = std::clamp(x[1], -essvi_rho_bound, essvi_rho_bound);
-        x[2] = std::max(x[2], essvi_psi_floor * std::sqrt(x[0]));
-    };
-    // Forward differences, each step a small part of the parameter's own scale, since theta and
-    // psi are of the order of a total variance and its root while rho is of order one.
-    const auto jacobian =
-        [&](const Eigen::VectorXd& x, const Eigen::VectorXd& r, Eigen::MatrixXd& j) {
-            const std::array<double, 3> scale{theta0, 1.0, std::sqrt(theta0)};
-            Eigen::VectorXd moved_r(r.size());
-            for (Eigen::Index k = 0; k < 3; ++k) {
-                Eigen::VectorXd moved = x;
-                const double h = 1e-7 * scale[static_cast<std::size_t>(k)];
-                moved[k] += h;
-                residuals(moved, moved_r);
-                j.col(k) = (moved_r - r) / h;
-            }
-        };
-
-    Eigen::VectorXd start(3);
-    start << theta0, 0.0, 0.1 * std::sqrt(theta0);
-    const auto found = math::levenberg_marquardt(
-        residuals, jacobian, project, start, static_cast<Eigen::Index>(quotes.size()));
-
-    essvi_slice_fit fit{.slice = slice_of(found.x), .converged = found.converged};
+    const auto found = search_essvi_slice(
+        residuals, quotes.size(), {.theta = theta0, .rho = 0.0, .psi = 0.1 * std::sqrt(theta0)});
+    essvi_slice_fit fit{.slice = found.slice, .converged = found.converged};
     for (const auto& q : quotes) {
         const double w = essvi_total_variance(fit.slice, q.money);
         const double fitted = w > 0.0 ? std::sqrt(w / years) : 0.0;

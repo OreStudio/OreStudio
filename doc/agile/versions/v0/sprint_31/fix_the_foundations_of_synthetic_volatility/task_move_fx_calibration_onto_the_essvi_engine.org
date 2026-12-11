@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:volatility:calibration:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/move-fx-calibration-onto-the-essvi-engine
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The FX surface calibration fits each expiry with the shared eSSVI slice fit, on 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -40,9 +40,23 @@ The FX surface calibration fits each expiry with the shared eSSVI slice fit, on 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- One search. =search_essvi_slice= in =essvi_surface= is the Levenberg-Marquardt
+  search over (theta, rho, psi) that both fits use. The swaption fit
+  (=fit_essvi_slice=) calls it unheld. The FX fit calls it held: every trial slice
+  is read at =hold_essvi_slice= against the expiry before, so the Jacobian sees
+  the bound and the search walks along it.
+- One slice for each expiry. =calibrate_ssvi= keeps its quote reading (ATM, risk
+  reversal and butterfly in the expiry's convention, strike pillars, weighted
+  contributions) and its pillar report, and fits each expiry in order, from three
+  skews (0, -0.5, 0.5), keeping the lowest sum of squares. The result carries an
+  =essvi_surface= on a ladder of one underlying.
+- Grid expiries take theta, psi and rho psi linearly in years between the two
+  quoted slices around them, which keeps the grid calendar-free.
+- Storage. The calibration record drops rho, eta and gamma and stores
+  =expiry_fits=, a JSON array of (expiry, theta, rho, psi). The calibrate response
+  carries the same array as =expiries=.
+- Deleted: =ssvi_parameters=, =ssvi_expiry_fit=, =ssvi_phi=,
+  =ssvi_total_variance=, =ssvi_violations= and the shared-shape search.
 
 * Measurements
 
@@ -56,7 +70,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Quant suite | 1001 cases, all pass | =ores.analytics.quant.tests= | 203b8c71a3 + branch |
+| FX calibration and surface tests (marketdata service) | 47 cases, all pass | =ores.marketdata.service.tests= on tags =fx_vol_surface_calibration=, =fx_vol_surface_calibration_plan=, =fx_vol_surface_grid=, =fx_vol_surface_publish=, =published_surface=, =published_surface_shapes= | 203b8c71a3 + branch |
+| FX surface tests (synthetic) | 55 cases, all pass | =ores.synthetic.api.tests= on tags =fx_vol_surface_round_trip=, =fx_vol_surface_emitter=, =fx_vol_surface_feed=, =fx_vol_surface_tick=, =derived_fx_vol= | 203b8c71a3 + branch |
+| Steps a held slice search needs on QuantExt's equity smiles | fails at 150, passes at 250; budget set to 300 | =ores.analytics.quant.tests 'the equity smiles of QuantExt*'= at each budget | 203b8c71a3 + branch |
+| Live FX calibrations on a fresh Acme tenant | 105 of 105 converged; 0 with a pillar beyond tolerance; 0 with a violation; worst pillar error 0.000859; at least 13 slices each | =compass sql= over =ores_marketdata_fx_vol_surface_calibrations_tbl= | 203b8c71a3 + branch |
+| Live FX publishes needing a sign-off | 0 of 105 | =compass sql= over =ores_marketdata_fx_vol_surface_publishes_tbl= | 203b8c71a3 + branch |
+| Power-law symbols left (=ssvi_phi=, =ssvi_parameters=, =ssvi_expiry_fit=, =ssvi_total_variance=, =ssvi_violations=) | 0 | =grep -rnw= over =projects= (C++ and TypeScript) | 203b8c71a3 + branch |
 
 * Notes
 
@@ -81,6 +101,16 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| L1 | Local review: rho psi is interpolated, so an interpolated slice keeps abs(rho) at most 1 | =ssvi_calibration_engine.cpp= | No change | Each end has abs(rho psi) at most psi, so the blend does too. |
+| L2 | Local review: misspell check | all changed files | No change | Clean. |
 
 * Result
+
+The FX calibration fits one eSSVI slice to each expiry through =search_essvi_slice=, the search
+the swaption fit now also uses, with each slice held against the expiry before it. The record
+stores =expiry_fits= (expiry, theta, rho, psi) in place of rho, eta and gamma, and the calibrate
+response returns the same array. The power-law SSVI and its search are deleted, and the SVI
+knowledge page describes the new fit.
+
+Both acceptance criteria are met. On a fresh Acme tenant all 105 FX surfaces calibrate within
+tolerance with no finding, and no code path fits the power-law SSVI.

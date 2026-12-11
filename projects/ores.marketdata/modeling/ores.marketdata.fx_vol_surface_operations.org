@@ -81,6 +81,38 @@ refusal is a reply with =success= false and a message that names what failed.
 :default: false
 :END:
 
+** fx_vol_expiry_fit
+
+#+begin_src cpp :name comment
+/**
+ * @brief The eSSVI slice one expiry was fitted to: its ATM total variance theta, its skew rho
+ * and its curvature psi.
+ */
+#+end_src
+
+*** expiry
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** theta
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+*** rho
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+*** psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
 ** fx_vol_grid_point
 
 #+begin_src cpp :name comment
@@ -231,22 +263,9 @@ refusal is a reply with =success= false and a message that names what failed.
 :cpp_type: std::string
 :END:
 
-*** rho
+*** expiries
 :PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-
-*** eta
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
-:END:
-
-*** gamma
-:PROPERTIES:
-:cpp_type: double
-:default: 0.0
+:cpp_type: std::vector<fx_vol_expiry_fit>
 :END:
 
 *** converged

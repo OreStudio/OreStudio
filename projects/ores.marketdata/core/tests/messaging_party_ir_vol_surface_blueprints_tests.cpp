@@ -49,7 +49,7 @@ ir_surface_blueprints usd_swaption() {
     blueprint.name = "USD-SWAPTION";
     blueprint.currency_code = "USD";
     blueprint.volatility_type = "nvol";
-    blueprint.smile_model = "normal_skew";
+    blueprint.smile_model = "normal_essvi";
     blueprint.expiry_interpolation = "linear_total_variance";
     blueprint.source_series_id = ir_quotes_id;
     blueprint.output_expiries = "1M,1Y";
@@ -83,7 +83,7 @@ TEST_CASE("a party's interest rate blueprint reads its own delivered swaption qu
     CHECK(copy.id != ir_blueprint_id);
     CHECK(copy.name == "USD-SWAPTION");
     CHECK(copy.currency_code == "USD");
-    CHECK(copy.smile_model == "normal_skew");
+    CHECK(copy.smile_model == "normal_essvi");
     CHECK(copy.expiry_interpolation == "linear_total_variance");
     CHECK(copy.output_expiries == "1M,1Y");
     CHECK(copy.output_terms == "5Y");

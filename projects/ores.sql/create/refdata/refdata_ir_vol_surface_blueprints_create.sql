@@ -89,7 +89,7 @@ create table if not exists "ores_refdata_ir_vol_surface_blueprints_tbl" (
     check ("currency_code" <> ''),
     check ("volatility_type" in ('nvol', 'lnvol', 'slnvol')),
     check ("shift" >= 0),
-    check ("smile_model" in ('normal_skew')),
+    check ("smile_model" in ('normal_essvi')),
     check ("expiry_interpolation" in ('linear_total_variance', 'flat_forward_variance')),
     check ("source_series_id" <> ores_utility_nil_uuid_fn()),
     check ("output_expiries" <> ''),

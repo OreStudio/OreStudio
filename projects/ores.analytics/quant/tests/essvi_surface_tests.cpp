@@ -17,11 +17,15 @@
  *
  */
 #include "ores.analytics.quant/service/essvi_surface.hpp"
+#include <array>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <initializer_list>
 #include <optional>
 #include <random>
+#include <tuple>
+#include <vector>
 
 using namespace ores::analytics::quant::service;
 
@@ -142,4 +146,83 @@ TEST_CASE("expiries on underlyings of their own are held and checked each alone"
     CHECK(s.expiries[1].slice.theta == five.theta);
     CHECK(s.expiries[1].slice.rho == five.rho);
     CHECK(s.expiries[1].slice.psi == five.psi);
+}
+
+namespace {
+
+std::vector<essvi_quote>
+quotes_of(const essvi_slice& slice, double years, std::initializer_list<double> monies) {
+    std::vector<essvi_quote> out;
+    for (const double k : monies)
+        out.push_back(
+            {.money = k, .volatility = std::sqrt(essvi_total_variance(slice, k) / years)});
+    return out;
+}
+
+}
+
+TEST_CASE("a slice is fitted back from its own quotes", "[essvi_surface]") {
+    // A Black smile in log-moneyness, as an FX pair quotes, and a normal smile in K - F, as a
+    // swaption pillar quotes: the slice reads both alike.
+    const essvi_slice fx{.theta = 0.01 * 0.5, .rho = -0.3, .psi = 0.05};
+    const essvi_slice rate{.theta = 0.0108 * 0.0108 * 2.0, .rho = 0.4, .psi = 0.004};
+    for (const auto& [slice, years, step] :
+         {std::tuple{fx, 0.5, 0.05}, std::tuple{rate, 2.0, 0.0153}}) {
+        const auto quotes = quotes_of(slice, years, {-2.0 * step, -step, 0.0, step, 2.0 * step});
+        const auto fit = fit_essvi_slice(quotes, years);
+        REQUIRE(fit);
+        CHECK(fit->converged);
+        CHECK(fit->slice.theta == Catch::Approx(slice.theta).epsilon(1e-6));
+        CHECK(fit->slice.rho == Catch::Approx(slice.rho).epsilon(1e-4));
+        CHECK(fit->slice.psi == Catch::Approx(slice.psi).epsilon(1e-4));
+        CHECK(fit->max_error < 1e-9);
+    }
+}
+
+TEST_CASE("a noisy smile is fitted within its noise, and a quote's weight pulls the fit",
+          "[essvi_surface]") {
+    const essvi_slice clean{.theta = 0.01 * 0.01 * 2.0, .rho = 0.3, .psi = 0.003};
+    auto quotes = quotes_of(clean, 2.0, {-0.028, -0.014, 0.0, 0.014, 0.028});
+    const std::array<double, 5> noise{0.0002, -0.0001, 0.00015, -0.0002, 0.0001};
+    for (std::size_t i = 0; i < quotes.size(); ++i)
+        quotes[i].volatility += noise[i];
+    const auto fit = fit_essvi_slice(quotes, 2.0);
+    REQUIRE(fit);
+    // The fit leaves the quotes about as far as the noise put them, and stays nearer the clean
+    // smile than the largest noise, since three parameters cannot follow five shocks.
+    CHECK(fit->max_error < 0.0003);
+    for (const double k : {-0.028, -0.014, 0.0, 0.014, 0.028})
+        CHECK(std::abs(std::sqrt(essvi_total_variance(fit->slice, k) / 2.0) -
+                       std::sqrt(essvi_total_variance(clean, k) / 2.0)) < 0.0002);
+
+    auto heavy = quotes;
+    heavy[2].weight = 1000.0;
+    const auto pulled = fit_essvi_slice(heavy, 2.0);
+    REQUIRE(pulled);
+    const auto at_money = [](const essvi_slice_fit& f) {
+        return std::sqrt(essvi_total_variance(f.slice, 0.0) / 2.0);
+    };
+    CHECK(std::abs(at_money(*pulled) - heavy[2].volatility) <
+          std::abs(at_money(*fit) - quotes[2].volatility) + 1e-12);
+}
+
+TEST_CASE("a slice that cannot be fitted is refused, naming why", "[essvi_surface]") {
+    const std::vector<essvi_quote> two{{.money = 0.0, .volatility = 0.01},
+                                       {.money = 0.01, .volatility = 0.011}};
+    CHECK(fit_essvi_slice(two, 1.0).error() ==
+          "A slice needs quotes at three distinct monies, and 2 are given.");
+    const std::vector<essvi_quote> repeated{{.money = 0.0, .volatility = 0.01},
+                                            {.money = 0.0, .volatility = 0.011},
+                                            {.money = 0.01, .volatility = 0.012}};
+    CHECK_FALSE(fit_essvi_slice(repeated, 1.0));
+    const std::vector<essvi_quote> negative{{.money = -0.01, .volatility = 0.01},
+                                            {.money = 0.0, .volatility = -0.01},
+                                            {.money = 0.01, .volatility = 0.012}};
+    CHECK(fit_essvi_slice(negative, 1.0).error() ==
+          "The quote at money 0 states a volatility of -0.01, which is not positive and finite.");
+    const std::vector<essvi_quote> three{{.money = -0.01, .volatility = 0.01},
+                                         {.money = 0.0, .volatility = 0.01},
+                                         {.money = 0.01, .volatility = 0.012}};
+    CHECK(fit_essvi_slice(three, 0.0).error() == "An expiry of 0 years cannot be fitted.");
+    CHECK(fit_essvi_slice(three, 1.0).has_value());
 }

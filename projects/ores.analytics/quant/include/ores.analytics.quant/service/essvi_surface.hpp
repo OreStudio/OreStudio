@@ -22,6 +22,7 @@
 
 #include "ores.analytics.quant/export.hpp"
 #include <cstdint>
+#include <expected>
 #include <optional>
 #include <span>
 #include <string>
@@ -146,6 +147,43 @@ struct essvi_violation final {
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::vector<essvi_violation>
 essvi_violations(const essvi_surface& surface);
+
+/**
+ * @brief One quote a slice is fitted to: a volatility at a money coordinate, with its weight.
+ *
+ * The money is the coordinate the slice reads, in the caller's own unit: log(K / F) for a price
+ * quoted in Black volatility, K - F for a rate quoted in normal volatility. The total variance a
+ * quote states is its volatility squared times the expiry's years, whatever the unit.
+ */
+struct essvi_quote final {
+    double money = 0.0;
+    double volatility = 0.0;
+    double weight = 1.0;
+};
+
+/// A slice fitted to one expiry's quotes, and how far the quotes are from it.
+struct essvi_slice_fit final {
+    essvi_slice slice;
+    /// The largest absolute distance of a quote from the slice, in volatility.
+    double max_error = 0.0;
+    /// Whether the search stopped at a point no step improves, rather than running out of steps.
+    bool converged = false;
+};
+
+/**
+ * @brief Fits one eSSVI slice to an expiry's quotes by weighted least squares in volatility.
+ *
+ * Theta, rho and psi are searched together by Levenberg-Marquardt, from theta at the quote
+ * nearest the money, rho at zero and psi at a tenth of root theta. Rho is held inside
+ * essvi_rho_bound and psi at essvi_psi_floor root theta or above; the fit does not hold the slice
+ * inside the butterfly bounds, but reports what the quotes imply, which essvi_violations reads.
+ *
+ * Refuses an expiry whose years are not positive and finite, fewer than three quotes at
+ * distinct money, and a quote whose volatility is not positive and finite or whose weight is
+ * not positive and finite.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_slice_fit, std::string>
+fit_essvi_slice(std::span<const essvi_quote> quotes, double years);
 
 }
 

@@ -23,8 +23,8 @@
  * To modify, update the template and regenerate.
  */
 /**
- * @brief The smile fitted to one cell's quotes: its level at the money, its skew and how far its
- * quotes are from it.
+ * @brief The smile fitted to one cell's quotes, an eSSVI slice: its level at the money, its rho
+ * and its psi, and how far its quotes are from it.
  */
 export interface IrVolCellFit {
     expiry: string;
@@ -34,9 +34,14 @@ export interface IrVolCellFit {
      */
     at_money: number;
     /**
-     * @brief The slope of the smile per standardised distance from the money.
+     * @brief The slice's rho, the sign and share of its skew, in (-1, 1).
      */
-    skew: number;
+    rho: number;
+    /**
+     * @brief The slice's psi, theta times its curvature phi, in total normal variance per unit of
+     * money.
+     */
+    psi: number;
     /**
      * @brief The largest absolute error of a quote of this cell, in volatility.
      */
@@ -222,7 +227,7 @@ export interface GetPublishedIrVolSurfaceResponse {
     message: string;
     blueprint_name: string;
     /**
-     * @brief The smile model the surface was calibrated with, such as normal_skew.
+     * @brief The smile model the surface was calibrated with, such as normal_essvi.
      */
     model: string;
     publish_request_id: string;

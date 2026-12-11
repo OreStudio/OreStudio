@@ -19,6 +19,7 @@
 #ifndef ORES_MARKETDATA_SERVICE_APP_IR_VOL_SURFACE_CALIBRATION_FIT_HPP
 #define ORES_MARKETDATA_SERVICE_APP_IR_VOL_SURFACE_CALIBRATION_FIT_HPP
 
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include <cstddef>
 #include <expected>
@@ -88,10 +89,14 @@ struct ir_vol_cell_quotes final {
     std::map<double, double> by_distance;
 };
 
-/// A cell's smile: the normal volatility at the money and its slope per standardised distance.
+/**
+ * @brief A cell's smile: an eSSVI slice in total normal variance over K - F, the latent law's own
+ * smile, with the years it is read over and the money one standardised distance is.
+ */
 struct ir_vol_smile final {
-    double at_money = 0.0;
-    double skew = 0.0;
+    ores::analytics::quant::service::essvi_slice slice;
+    double years = 0.0;
+    double money_per_distance = 0.0;
 };
 
 /// The smile fitted to one cell's quotes, or what the fit could not read.
@@ -106,16 +111,17 @@ struct ir_vol_cell_fit final {
 };
 
 /**
- * @brief The level and the skew of a cell, by least squares of a line through its quotes.
+ * @brief A cell's smile, an eSSVI slice fitted to its quotes by
+ * ores::analytics::quant::service::fit_essvi_slice.
  *
- * The smile is linear in the standardised distance, so the fit is closed form: the level is the
- * mean of the quotes weighted by the design, and the skew is the covariance over the variance of
- * the distances. A cell is fitted when it quotes the money and two further levels, because a line
- * needs three points to say anything about its error; a cell that quotes less is reported with
- * the levels it lacks rather than fitted to too little.
+ * A level of the ladder stands its distance times the at-the-money normal volatility times the
+ * root of the years from the money, as the vendor's ladder states its strikes, so the money sets
+ * the scale. A cell is fitted when it quotes the money and two further levels, because a slice
+ * has three parameters; a cell that quotes less, or whose quotes no slice reads, is reported
+ * with the levels it lacks rather than fitted to too little.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT ir_vol_cell_fit
-fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder);
+fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder, double years);
 
 /// The volatility a smile states at a standardised distance.
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT double volatility_at(const ir_vol_smile& smile,
@@ -151,11 +157,10 @@ interpolated_volatility(expiry_interpolation_rule rule,
                         double later_years,
                         double later_volatility);
 
-/// One fitted expiry of one cell, as the calendar check walks them.
-struct ir_vol_expiry_point final {
+/// One fitted expiry of one term, as the butterfly check reads them.
+struct ir_vol_fitted_expiry final {
     std::string expiry;
-    double years = 0.0;
-    double volatility = 0.0;
+    ir_vol_smile smile;
 };
 
 /// A condition the calibrated surface breaks.
@@ -168,26 +173,15 @@ struct ir_vol_violation final {
 };
 
 /**
- * @brief The calendar check: total normal variance must not fall as the expiry grows.
+ * @brief The butterfly check: each fitted expiry of a term whose slice admits a negative density.
  *
- * One term and one strike level at a time, walking the fitted expiries shortest first. A surface
- * whose total variance falls with the expiry would let a calendar spread be bought for less than
- * nothing, so each fall is reported against the expiry it starts from.
- */
-[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<ir_vol_violation> calendar_violations(
-    std::string_view term, std::string_view level, std::span<const ir_vol_expiry_point> by_expiry);
-
-/**
- * @brief The wing check: a cell's smile must stay positive past its widest quoted level.
- *
- * The smile is a line, so beyond the widest quote it is the fit's own extrapolation: a negative
- * volatility one distance past a wing is a smile no quote supports, and the cell is reported.
+ * Each expiry of a swaption term is an option on a forward swap of its own, so no calendar
+ * condition links two of them and each slice is checked alone, by
+ * ores::analytics::quant::service::essvi_violations on a ladder of own underlyings. An eSSVI
+ * slice states a positive total variance at every strike, so no wing check is needed.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<ir_vol_violation>
-wing_violations(std::string_view expiry,
-                std::string_view term,
-                const ir_vol_smile& smile,
-                const ir_vol_strike_ladder& ladder);
+butterfly_violations(std::string_view term, std::span<const ir_vol_fitted_expiry> expiries);
 
 }
 

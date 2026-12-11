@@ -19,6 +19,7 @@
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 #include <vector>
 
 namespace {
@@ -33,13 +34,21 @@ ir_vol_strike_ladder derived_ladder() {
     return *ladder;
 }
 
-/// A cell whose smile is exactly the line @p at_money plus @p skew times the distance.
-ir_vol_cell_quotes cell_of(double at_money, double skew) {
+namespace qs = ores::analytics::quant::service;
+
+/// A cell whose quotes are a slice's own, read at the ladder's distances over @p years, with one
+/// distance the at-the-money volatility times the root of the years, as the vendor states it.
+ir_vol_cell_quotes cell_of(const qs::essvi_slice& slice, double years) {
+    const double at_money = std::sqrt(qs::essvi_total_variance(slice, 0.0) / years);
     ir_vol_cell_quotes quotes;
     for (const auto& distance : {-2.0, -1.0, 0.0, 1.0, 2.0})
-        quotes.by_distance[distance] = at_money + skew * distance;
+        quotes.by_distance[distance] = std::sqrt(
+            qs::essvi_total_variance(slice, distance * at_money * std::sqrt(years)) / years);
     return quotes;
 }
+
+/// A USD 2Yx2Y slice: 108 bp at the money, a positive skew and a little curvature.
+const qs::essvi_slice usd_2y{.theta = 0.0108 * 0.0108 * 2.0, .rho = 0.4, .psi = 0.004};
 
 }
 
@@ -87,33 +96,31 @@ TEST_CASE("a_tenor_ladder_is_ordered_by_length_and_refuses_a_label_that_is_no_te
     CHECK_FALSE(tenor_ladder_from("1Y,12M", "term").has_value());
 }
 
-TEST_CASE("a_smile_that_fits_its_quotes_exactly_is_the_line_through_them", "[ir_vol_fit]") {
-    const auto fit = fit_cell(cell_of(0.012, -0.0015), derived_ladder());
+TEST_CASE("a_cell_quoting_a_slice_is_fitted_back_to_it", "[ir_vol_fit]") {
+    const auto quotes = cell_of(usd_2y, 2.0);
+    const auto fit = fit_cell(quotes, derived_ladder(), 2.0);
     REQUIRE(fit.fitted);
     CHECK(fit.quotes == 5);
-    CHECK(fit.smile.at_money == Approx(0.012));
-    CHECK(fit.smile.skew == Approx(-0.0015));
-    CHECK(fit.max_error == Approx(0.0).margin(1e-18));
+    CHECK(fit.smile.slice.rho == Approx(usd_2y.rho).epsilon(1e-4));
+    CHECK(fit.smile.slice.psi == Approx(usd_2y.psi).epsilon(1e-4));
+    CHECK(fit.max_error < 1e-9);
     CHECK(fit.missing_levels.empty());
+    for (const auto& [distance, quoted] : quotes.by_distance)
+        CHECK(volatility_at(fit.smile, distance) == Approx(quoted).epsilon(1e-8));
 }
 
-TEST_CASE("a_smile_is_the_least_squares_line_through_quotes_that_do_not_line_up", "[ir_vol_fit]") {
-    // The two wings sit above the line the money and the inner levels state, so the level is the
-    // mean of the five quotes and the skew the covariance over the variance. The distances are
-    // -2, -1, 0, 1, 2, so the variance is ten and the covariance is the sum of the distance times
-    // the quote:
-    //   -2*0.0100 -1*0.0120 + 0*0.0120 + 1*0.0120 + 2*0.0130 = -0.0200 - 0.0120 + 0.0120 + 0.0260
-    //   = 0.0060, and 0.0060 / 10 = 0.0006. The mean of the quotes is 0.0590 / 5 = 0.0118.
+TEST_CASE("a_skewed_and_curved_vendor_smile_is_fitted_and_stays_positive_past_its_wings",
+          "[ir_vol_fit]") {
+    // A vendor's USD 2Yx2Y quotes, rising and curving: a line through them misses by more than
+    // its noise and turns negative a distance past a wing, and a slice does neither.
     ir_vol_cell_quotes quotes;
     quotes.by_distance = {
-        {-2.0, 0.0100}, {-1.0, 0.0120}, {0.0, 0.0120}, {1.0, 0.0120}, {2.0, 0.0130}};
-    const auto fit = fit_cell(quotes, derived_ladder());
+        {-2.0, 0.00875}, {-1.0, 0.00915}, {0.0, 0.01005}, {1.0, 0.0107}, {2.0, 0.0124}};
+    const auto fit = fit_cell(quotes, derived_ladder(), 2.0);
     REQUIRE(fit.fitted);
-    CHECK(fit.smile.at_money == Approx(0.0118));
-    CHECK(fit.smile.skew == Approx(0.0006));
-    // The second wing's quote is the furthest from the line at that distance: the line states
-    // 0.0118 + 0.0006 * -1 = 0.0112 against a quote of 0.0120, an error of 0.0008.
-    CHECK(fit.max_error == Approx(0.0008));
+    CHECK(fit.max_error < 0.0004);
+    CHECK(volatility_at(fit.smile, -3.0) > 0.0);
+    CHECK(volatility_at(fit.smile, 3.0) > volatility_at(fit.smile, 2.0));
 }
 
 TEST_CASE("a_cell_is_fitted_only_when_it_quotes_the_money_and_two_further_levels", "[ir_vol_fit]") {
@@ -121,13 +128,13 @@ TEST_CASE("a_cell_is_fitted_only_when_it_quotes_the_money_and_two_further_levels
 
     ir_vol_cell_quotes no_money;
     no_money.by_distance = {{-2.0, 0.011}, {-1.0, 0.012}, {1.0, 0.012}, {2.0, 0.013}};
-    const auto without_money = fit_cell(no_money, ladder);
+    const auto without_money = fit_cell(no_money, ladder, 1.0);
     CHECK_FALSE(without_money.fitted);
     CHECK(without_money.missing_levels == std::vector<std::string>{"ATM"});
 
     ir_vol_cell_quotes too_few;
     too_few.by_distance = {{0.0, 0.012}, {1.0, 0.012}};
-    const auto two_points = fit_cell(too_few, ladder);
+    const auto two_points = fit_cell(too_few, ladder, 1.0);
     CHECK_FALSE(two_points.fitted);
     CHECK(two_points.quotes == 2);
     CHECK(two_points.missing_levels == std::vector<std::string>{"-2", "-1", "+2"});
@@ -136,15 +143,14 @@ TEST_CASE("a_cell_is_fitted_only_when_it_quotes_the_money_and_two_further_levels
 TEST_CASE("a_level_the_grid_does_not_name_is_not_fitted", "[ir_vol_fit]") {
     // A source may state a level the blueprint's ladder does not hold. Fitting it would bend the
     // smile this grid states and count a quote the grid does not name, so it is left out: the
-    // five ladder levels are the only points the line goes through.
-    auto quotes = cell_of(0.012, -0.0015);
-    quotes.by_distance[-3.0] = 0.0155;
-    const auto fit = fit_cell(quotes, derived_ladder());
+    // five ladder levels are the only points the slice goes through.
+    auto quotes = cell_of(usd_2y, 2.0);
+    quotes.by_distance[-3.0] = 0.05;
+    const auto fit = fit_cell(quotes, derived_ladder(), 2.0);
     REQUIRE(fit.fitted);
     CHECK(fit.quotes == 5);
-    CHECK(fit.smile.at_money == Approx(0.012));
-    CHECK(fit.smile.skew == Approx(-0.0015));
-    CHECK(fit.max_error == Approx(0.0).margin(1e-18));
+    CHECK(fit.smile.slice.rho == Approx(usd_2y.rho).epsilon(1e-4));
+    CHECK(fit.max_error < 1e-9);
 }
 
 TEST_CASE("two_fitted_expiries_are_joined_by_the_rule_the_blueprint_names", "[ir_vol_fit]") {
@@ -187,48 +193,29 @@ TEST_CASE("the_rules_the_blueprint_may_name_are_the_two_the_calibration_states",
     CHECK(code_of(expiry_interpolation_rule::flat_forward_variance) == "flat_forward_variance");
 }
 
-TEST_CASE("total_variance_that_falls_with_the_expiry_is_a_calendar_arbitrage", "[ir_vol_fit]") {
-    // One term and the money: 12% at one year is 0.0144 of variance, and 10% at two years is
-    // 0.02, which rises. The third expiry states 9% at three years, 0.0243, which also rises, so
-    // this surface is clean.
-    const std::vector<ir_vol_expiry_point> clean{
-        {.expiry = "1Y", .years = 1.0, .volatility = 0.12},
-        {.expiry = "2Y", .years = 2.0, .volatility = 0.10},
-        {.expiry = "3Y", .years = 3.0, .volatility = 0.09}};
-    CHECK(calendar_violations("5Y", "ATM", clean).empty());
+TEST_CASE("a_terms_expiries_are_checked_each_alone_for_butterfly_and_never_for_calendar",
+          "[ir_vol_fit]") {
+    // Each expiry of a term is an option on a forward swap of its own, so a later expiry whose
+    // total variance falls below an earlier one's is no arbitrage.
+    const ir_vol_smile one_year{.slice = {.theta = 0.0144, .rho = 0.2, .psi = 0.01},
+                                .years = 1.0,
+                                .money_per_distance = 0.12};
+    const ir_vol_smile two_years{.slice = {.theta = 0.0128, .rho = 0.2, .psi = 0.01},
+                                 .years = 2.0,
+                                 .money_per_distance = 0.11};
+    const std::vector<ir_vol_fitted_expiry> falling{{.expiry = "1Y", .smile = one_year},
+                                                    {.expiry = "2Y", .smile = two_years}};
+    CHECK(butterfly_violations("5Y", falling).empty());
 
-    // The same level at two years stating 8% is 0.0128 of variance, below the first expiry's.
-    const std::vector<ir_vol_expiry_point> falling{
-        {.expiry = "1Y", .years = 1.0, .volatility = 0.12},
-        {.expiry = "2Y", .years = 2.0, .volatility = 0.08}};
-    const auto violations = calendar_violations("5Y", "ATM", falling);
+    // A slice curving past the butterfly bounds has a negative density, and is reported alone.
+    auto curved = two_years;
+    curved.slice.psi = 0.5;
+    const std::vector<ir_vol_fitted_expiry> broken{{.expiry = "1Y", .smile = one_year},
+                                                   {.expiry = "2Y", .smile = curved}};
+    const auto violations = butterfly_violations("5Y", broken);
     REQUIRE(violations.size() == 1);
-    CHECK(violations.front().kind == "calendar");
+    CHECK(violations.front().kind == "butterfly");
     CHECK(violations.front().expiry == "2Y");
     CHECK(violations.front().term == "5Y");
-    CHECK(violations.front().level == "ATM");
-    CHECK(violations.front().description.find("falls") != std::string::npos);
-}
-
-TEST_CASE("a_smile_that_turns_negative_past_a_wing_is_reported", "[ir_vol_fit]") {
-    // A level of 1% and a slope of -0.4%: the far right wing is at +2, and one distance past it
-    // is +3, where the line states 1% - 3 * 0.4% = -0.2%. The left wing is 1% + 3 * 0.4% = 2.2%.
-    const ir_vol_smile steep{.at_money = 0.01, .skew = -0.004};
-    const auto violations = wing_violations("1Y", "5Y", steep, derived_ladder());
-    REQUIRE(violations.size() == 1);
-    CHECK(violations.front().kind == "wing");
-    CHECK(violations.front().expiry == "1Y");
-    CHECK(violations.front().term == "5Y");
-    CHECK(violations.front().level == "+2");
-    CHECK(violations.front().description.find("no quote supports") != std::string::npos);
-
-    // The same slope the other way takes the left wing under zero: a slope of +0.4% states
-    // 1% - 3 * 0.4% = -0.2% at -3.
-    const ir_vol_smile rising{.at_money = 0.01, .skew = 0.004};
-    const auto left = wing_violations("1Y", "5Y", rising, derived_ladder());
-    REQUIRE(left.size() == 1);
-    CHECK(left.front().level == "-2");
-
-    // A smile that is flat stays positive past both wings.
-    CHECK(wing_violations("1Y", "5Y", {.at_money = 0.01, .skew = 0.0}, derived_ladder()).empty());
+    CHECK(violations.front().description.find("density is negative") != std::string::npos);
 }

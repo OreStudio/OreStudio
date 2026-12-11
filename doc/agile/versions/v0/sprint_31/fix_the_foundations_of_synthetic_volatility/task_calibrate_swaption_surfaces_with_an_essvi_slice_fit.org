@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: AACDBEBD-2679-43A8-BB34-43F774837AB2
+:END:
+#+title: Task: Calibrate swaption surfaces with an eSSVI slice fit
+#+description: A shared eSSVI slice fit calibrates each swaption cell; the IR line fit, its wing check and its calendar check go.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:volatility:calibration:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/calibrate-swaptions-with-essvi
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-11
+#+updated: 2026-12-11
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The quant library holds one eSSVI slice fit that any surface kind calls in its own variable: lognormal total variance over log-moneyness for FX, normal total variance over K - F for rates. The swaption calibration fits each cell with it and checks each slice for butterfly arbitrage alone, because each expiry of a swaption tenor is an option on its own forward swap and no calendar condition links two of them. The IR line fit, its wing check and its calendar check are removed. The FX calibration moves onto the same fit in [[id:BA92D336-D8ED-4A51-86BD-7A95976A6CC5][Move FX calibration onto the eSSVI engine]].
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-11                               |
+
+* Acceptance
+
+- A noise-free contributor's swaption surface calibrates within tolerance with no finding.
+- A vendor smile that curves is fitted within its noise and stays positive past its wings.
+- No code path fits the IR line, and no swaption finding is a calendar or wing finding.
+
+* Plan
+
+- Add =fit_essvi_slice= to the quant eSSVI library: a Levenberg-Marquardt fit of
+  theta, rho and psi to weighted quotes at money values in the caller's unit,
+  projected into the slice's bounds, refusing a slice with fewer than three
+  distinct monies.
+- Fit each swaption cell with it. One standardised distance is the
+  at-the-money normal volatility times the root of the years, as the vendor's
+  ladder states its strikes, so a cell's quotes become money values in K - F.
+- Check each tenor's fitted slices for butterfly arbitrage alone, with
+  =essvi_violations= on a ladder of own underlyings. Delete the line fit, the
+  wing check and the calendar check.
+- Store rho and psi on each cell fit in place of the skew, and rename the
+  blueprint's smile model from =normal_skew= to =normal_essvi=.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Quant suite | 1001/1001 cases | =ores.analytics.quant.tests= | 751ae66fd1 + this branch |
+| Marketdata service suite | 565/565 cases | =ores.marketdata.service.tests "~[database]"= | 751ae66fd1 + this branch |
+| Marketdata api, refdata api suites | 1404/1404, 7264/7264 cases | =ores.marketdata.api.tests=, =ores.refdata.api.tests= | 751ae66fd1 + this branch |
+| IR web tests | 18/18 | =vitest run irSurfacePlot publishedIrSurfaceScreen= | 751ae66fd1 + this branch |
+| Acme USD swaption calibrations, fresh database | 4 of 4 clean: no violation, no cell beyond tolerance, largest cell error 2.9e-7, 36 cells fitted each | =compass sql= on =ores_marketdata_ir_vol_surface_calibrations_tbl= | 751ae66fd1 + this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The quant library holds =fit_essvi_slice=, a Levenberg-Marquardt fit of an
+eSSVI slice to weighted quotes in the caller's unit of money. The swaption
+calibration fits each cell with it, in total normal variance over K - F, with
+one standardised distance the at-the-money volatility times the root of the
+years. Each tenor's slices are checked for butterfly arbitrage alone; the line
+fit, the wing check and the calendar check are gone, and each cell fit stores
+rho and psi in place of a skew. The blueprint's smile model is =normal_essvi=.
+On a fresh database the four Acme USD swaption surfaces calibrate with no
+finding. The FX calibration moves onto the same fit in
+[[id:BA92D336-D8ED-4A51-86BD-7A95976A6CC5][Move FX calibration onto the eSSVI engine]].

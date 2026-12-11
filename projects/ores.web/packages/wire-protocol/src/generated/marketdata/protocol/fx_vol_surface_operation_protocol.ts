@@ -36,6 +36,17 @@ export interface FxVolPillarFit {
 }
 
 /**
+ * @brief The eSSVI slice one expiry was fitted to: its ATM total variance theta, its skew rho
+ * and its curvature psi.
+ */
+export interface FxVolExpiryFit {
+    expiry: string;
+    theta: number;
+    rho: number;
+    psi: number;
+}
+
+/**
  * @brief One point of the candidate's grid, as written to the output series.
  */
 export interface FxVolGridPoint {
@@ -87,9 +98,7 @@ export interface CalibrateFxVolSurfaceResponse {
     blueprint_version: number;
     as_of: string;
     forward_publish_id: string;
-    rho: number;
-    eta: number;
-    gamma: number;
+    expiries: FxVolExpiryFit[];
     converged: boolean;
     max_abs_error: number;
     pillars: FxVolPillarFit[];

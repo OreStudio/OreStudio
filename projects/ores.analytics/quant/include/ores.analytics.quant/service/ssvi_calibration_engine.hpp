@@ -23,7 +23,7 @@
 #include "ores.analytics.quant/export.hpp"
 #include "ores.analytics.quant/math/fx_delta.hpp"
 #include "ores.analytics.quant/math/fx_smile_quotes.hpp"
-#include <cmath>
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include <expected>
 #include <span>
 #include <string>
@@ -98,20 +98,6 @@ struct ssvi_request final {
     double pillar_tolerance = 0.0;
 };
 
-struct ssvi_expiry_fit final {
-    std::string expiry_id;
-    double years = 0.0;
-    double atm_total_variance = 0.0;
-};
-
-/// A power-law SSVI surface, so phi(theta) = eta * theta^(-gamma), with gamma in (0, 1).
-struct ssvi_parameters final {
-    double rho = 0.0;
-    double eta = 0.0;
-    double gamma = 0.5;
-    std::vector<ssvi_expiry_fit> expiries;
-};
-
 struct ssvi_pillar_fit final {
     std::string point_id;
     std::string expiry_id;
@@ -143,44 +129,28 @@ struct ssvi_violation final {
 };
 
 struct ssvi_calibration final {
-    ssvi_parameters parameters;
+    /// One eSSVI slice for each quoted expiry, in expiry order, on a ladder of one underlying.
+    essvi_surface surface;
     std::vector<ssvi_pillar_fit> pillars;
     std::vector<ssvi_grid_point> grid;
     std::vector<ssvi_violation> violations;
-    /// Whether the search over rho, eta and gamma stopped within its tolerance, with no theta
-    /// held at the bound of its own search.
+    /// Whether every expiry's slice search stopped within its tolerance.
     bool converged = false;
 };
 
-/// The curvature of a power-law SSVI slice.
-[[nodiscard]] inline double ssvi_phi(double theta, double eta, double gamma) noexcept {
-    return eta * std::pow(theta, -gamma);
-}
-
-/// The total implied variance of an SSVI slice at log-moneyness k, given its phi.
-[[nodiscard]] inline double
-ssvi_total_variance(double k, double theta, double rho, double phi) noexcept {
-    const double x = phi * k + rho;
-    return 0.5 * theta * (1.0 + rho * phi * k + std::sqrt(x * x + 1.0 - rho * rho));
-}
-
 /**
- * @brief The conditions of Gatheral and Jacquier (2014), Corollary 4.1, that a surface breaks.
+ * @brief Fits an eSSVI slice to the weighted quotes of each expiry and samples the output grid.
  *
- * Condition 2 is not listed: for a power law with gamma in (0, 1) it holds for every rho.
- */
-ORES_ANALYTICS_QUANT_EXPORT std::vector<ssvi_violation>
-ssvi_violations(const ssvi_parameters& parameters);
-
-/**
- * @brief Fits SSVI to the weighted quotes of every expiry and samples the output grid.
- *
- * The fit minimises the weighted squared difference between the quotes and the surface's own
- * quotes in each expiry's convention. Given rho, eta and gamma the expiries are independent, so
- * each theta is solved on its own inside a search over the three shared parameters. The fit does
- * not hold the surface inside the no-arbitrage region: it reports what the quotes imply, in the
- * violations of the result. The violations cover the quoted expiries. A grid expiry takes its
- * theta linearly between them, so it is calendar-free whenever they are.
+ * Each expiry is the shared slice search (search_essvi_slice) over its theta, rho and psi, with
+ * the expiry's own quotes read off the slice in its convention: the ATM and each delta's risk
+ * reversal and butterfly. Every expiry of a pair is an option on one underlying, so the ladder
+ * links them: each slice is searched only among the slices free of butterfly arbitrage and of
+ * calendar arbitrage against the expiry before it. What the quotes ask beyond that shows as the
+ * error of their pillars. The fit runs from the shortest expiry out, so a slice that fits its own
+ * quotes badly bounds every later slice, and the error it causes shows on the later expiries'
+ * pillars, not on its own. The violations of the result are what holding cannot remove: an
+ * expiry whose ATM total variance does not rise. A grid expiry between two quoted ones takes
+ * theta, psi and rho psi linearly between them, so it is calendar-free whenever they are.
  *
  * An ATM or a delta grid strike is solved on the fitted smile of its grid expiry, in that
  * expiry's market and convention.

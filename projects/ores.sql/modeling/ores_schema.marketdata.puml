@@ -521,9 +521,7 @@ package "marketdata" #E3F2FD {
         * output_series_id : uuid <<FK>>
         * forward_publish_id : uuid <<FK>>
         * smile_model : text
-        * rho : double
-        * eta : double
-        * gamma : double
+        * expiry_fits : jsonb
         * converged : boolean
         * max_abs_error : double
         * pillars_beyond_tolerance : integer
@@ -555,7 +553,8 @@ package "marketdata" #E3F2FD {
     The blueprint and the as-of are the natural key. A calibration of the same
     blueprint at the same as-of writes a new version of this record, so a rerun
     converges on one candidate and its history keeps the earlier fits.
-    The three JSON arrays are the checks, in the shapes the calibrate reply uses.
+    expiry_fits holds the fitted surface: one eSSVI slice for each quoted expiry.
+    The other three JSON arrays are the checks, in the shapes the calibrate reply uses.
     pillar_fits has one entry for each pillar that had a quote, naming its point,
     the weighted quote, the fitted volatility, the error and whether the error is
     beyond the tolerance. violations names each arbitrage condition the surface

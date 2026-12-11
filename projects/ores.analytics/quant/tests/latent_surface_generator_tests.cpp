@@ -239,11 +239,15 @@ TEST_CASE("the clean quotes of a surface calibrate back to it", "[latent_surface
     request.pillar_tolerance = 1e-4;
     const auto fit = calibrate_ssvi(request);
     REQUIRE(fit);
-    CHECK(fit->parameters.rho == Catch::Approx(start_rho).margin(1e-3));
-    CHECK(fit->parameters.eta == Catch::Approx(start_eta).epsilon(1e-3));
-    for (std::size_t i = 0; i < surface.expiries.size(); ++i)
-        CHECK(fit->parameters.expiries[i].atm_total_variance ==
-              Catch::Approx(surface.expiries[i].slice.theta).epsilon(1e-3));
+    CHECK(fit->violations.empty());
+    REQUIRE(fit->surface.expiries.size() == surface.expiries.size());
+    for (std::size_t i = 0; i < surface.expiries.size(); ++i) {
+        const auto& fitted = fit->surface.expiries[i].slice;
+        const auto& truth = surface.expiries[i].slice;
+        CHECK(fitted.theta == Catch::Approx(truth.theta).epsilon(1e-3));
+        CHECK(fitted.rho == Catch::Approx(truth.rho).margin(1e-3));
+        CHECK(fitted.psi == Catch::Approx(truth.psi).epsilon(1e-3));
+    }
     for (const auto& p : fit->pillars)
         CHECK(std::abs(p.error) < 1e-4);
 }

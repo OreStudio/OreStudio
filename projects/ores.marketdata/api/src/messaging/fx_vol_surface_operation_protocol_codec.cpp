@@ -49,6 +49,27 @@ wire_traits<ores::marketdata::messaging::fx_vol_pillar_fit>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::fx_vol_pillar_fit>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::fx_vol_expiry_fit>::write_json(
+    const ores::marketdata::messaging::fx_vol_expiry_fit& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::fx_vol_expiry_fit
+wire_traits<ores::marketdata::messaging::fx_vol_expiry_fit>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::fx_vol_expiry_fit>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::fx_vol_expiry_fit>::write_msgpack(
+    const ores::marketdata::messaging::fx_vol_expiry_fit& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::fx_vol_expiry_fit
+wire_traits<ores::marketdata::messaging::fx_vol_expiry_fit>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::fx_vol_expiry_fit>(data);
+}
+
 std::string wire_traits<ores::marketdata::messaging::fx_vol_grid_point>::write_json(
     const ores::marketdata::messaging::fx_vol_grid_point& v) {
     return object::write_json(v);

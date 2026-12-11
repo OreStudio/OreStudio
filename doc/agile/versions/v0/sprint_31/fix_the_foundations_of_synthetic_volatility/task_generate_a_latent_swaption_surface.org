@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:volatility:marketdata:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/close-generate-a-latent-swaption-surface
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-09
@@ -25,12 +25,12 @@ Swaption quotes move with the generated rates and reach tenants as vendor views,
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-09                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-11 |
 
 * Acceptance
 
@@ -113,7 +113,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Latent swaption objects on the board | 1, =synthetic.latent.ir.swaption_vol_surface.usd=: one per currency of a published swaption blueprint, and USD is the only one | =select kind, count(distinct object_id) from ores_synthetic_latent_names_tbl group by 1= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Its contributor views | 27 | =select count(*) from ores_synthetic_latent_views_tbl v join ores_synthetic_latent_names_tbl n on n.object_id = v.object_id where n.kind = 'swaption_vol_surface'= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Its health | 251 graded ticks on each of butterfly, inputs, motion, range, view_distance and views, all at grade 0, which is green | =ores_synthetic_latent_grades_tbl= joined to the names, grouped by check and grade | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Acme swaption surfaces calibrated from the vendor and published | 4, one per entity, from Bloomberg's series: 4 cells beyond the 1 bp tolerance each, signed off; 0 violations | =ores_marketdata_ir_vol_surface_publishes_tbl=, current rows | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Headline Position of ACCOUS prices its swaptions from the published surface | 30 swaptions priced; the run's ORE market data matches the ACCOUS publish of 11:34:45, e.g. 10Y by 10Y ATM 0.0154881253 in both | run =3abc038e=: =npv.csv= and =marketdata.csv= of its =output.tar.gz=, against =ores_marketdata_market_observations_tbl= of series =43725402= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
+| Simulated market web tests | 337 in 27 files, the swaption kind in the shape, law and health tests | =npx vitest run src/marketdata/synthetic= | fb73931e08: the services ran the branch PR #5640 merged as this commit |
 
 * Notes
 
@@ -150,11 +155,36 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5641][#5641]] | [agile] Close task generate a latent swaption surface |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | "Last touched" is stale | this task | Fix | 2026-12-11, and Now says Nothing. |
+| 2 | Check the commit the measurements cite | this task | Fix | The services ran the build of the branch that PR #5640 merged as =fb73931e08=; the cell says so. |
+| 3 | Say what grade 0 means | this task | Fix | Green. |
+| 4 | Ragged status table cells | this task | Decline | Cosmetic; org aligns the table on edit. |
+| 5 | Long sentences in the Result | this task | Fix | Split. |
 
 * Result
+
+The latent surface pattern generates a swaption surface for each currency of a
+published swaption blueprint. The surface is struck against the generated curve
+and follows its law: normal SABR read from the curve's unspanned variance factor.
+Each tenor's expiries are held alone by their butterfly bounds. Contributors observe
+it with noise of their own, from the swaption profiles of the vendors, and a
+party's adapters receive their quotes under each vendor's ids.
+
+All acceptance holds on a fresh Acme tenant. Each entity calibrates its USD
+swaption surface from Bloomberg's quotes and publishes it. The run signs off the
+cells that quote noise puts beyond the 1 bp tolerance. The Headline Position prices its
+30 swaptions from that surface: the ORE run's swaption volatilities are the
+published ones. The Simulated market screens and the latent market's health show
+the surface as they show an FX surface.
+
+Two limits remain and are outside this task. ORE reads the published surface's
+36 ATM points only, because =USD_SW_N= is configured at the money. The same run
+reports no cap and floor curve for =USD-LIBOR-1M= and =USD-LIBOR-6M=, which
+[[id:5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0][Generate a latent cap and floor surface]]
+owns.

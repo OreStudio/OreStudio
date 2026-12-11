@@ -105,12 +105,14 @@ void tick_writer::write(std::span<const tick_row> rows) {
     }
 
     try {
-        if (new_connection)
-            execute(conn_,
-                    "create temp table ores_marketdata_ticks_stage ("
-                    "stream_id uuid, feed_id uuid, ts timestamptz, coord smallint, "
-                    "value double precision) on commit delete rows");
+        // A pooler in transaction mode gives each transaction whichever server session is free,
+        // so the stage table is made inside the transaction that fills it: a table made once per
+        // connection lives in one session and the copy may run in another.
         execute(conn_, "begin");
+        execute(conn_,
+                "create temp table if not exists ores_marketdata_ticks_stage ("
+                "stream_id uuid, feed_id uuid, ts timestamptz, coord smallint, "
+                "value double precision) on commit drop");
         {
             result_guard begin(PQexec(conn_,
                                       "copy ores_marketdata_ticks_stage "

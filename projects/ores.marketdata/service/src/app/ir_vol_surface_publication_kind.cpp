@@ -169,12 +169,8 @@ ir_vol_blocking_failure_of(const domain::ir_vol_surface_calibration& calibration
     if (!violations)
         return "Its arbitrage checks cannot be read, so it cannot be published under any rule.";
     // A soft finding is the approver's to sign off, so only a hard one is refused here.
-    using ores::marketdata::messaging::finding_severity;
-    using ores::marketdata::messaging::severity_of;
-    std::erase_if(*violations, [](const auto& v) {
-        return severity_of(v.kind, ores::marketdata::messaging::ir_surface_findings) !=
-               finding_severity::hard;
-    });
+    ores::marketdata::messaging::keep_hard(*violations,
+                                           ores::marketdata::messaging::ir_surface_findings);
     if (violations->empty())
         return std::nullopt;
     std::string out = "It breaks " + std::to_string(violations->size()) +

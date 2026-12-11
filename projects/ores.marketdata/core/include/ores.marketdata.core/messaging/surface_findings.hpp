@@ -23,6 +23,8 @@
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
 #include <algorithm>
+#include <cstddef>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -54,6 +56,13 @@ struct surface_kind_findings final {
 inline constexpr surface_kind_findings fx_surface_findings{.calendar_linked = true};
 inline constexpr surface_kind_findings ir_surface_findings{.calendar_linked = false};
 
+/// The codes of the findings the list classifies other than by default.
+namespace finding_code {
+inline constexpr std::string_view calendar = "calendar";
+inline constexpr std::string_view beyond_tolerance = "beyond_tolerance";
+inline constexpr std::string_view not_converged = "not_converged";
+}
+
 /**
  * @brief The severity of a finding of a kind of surface.
  *
@@ -64,11 +73,19 @@ inline constexpr surface_kind_findings ir_surface_findings{.calendar_linked = fa
  */
 [[nodiscard]] inline finding_severity severity_of(std::string_view code,
                                                   surface_kind_findings kind) {
-    if (code == "calendar")
+    if (code == finding_code::calendar)
         return kind.calendar_linked ? finding_severity::hard : finding_severity::soft;
-    if (code == "beyond_tolerance" || code == "not_converged")
+    if (code == finding_code::beyond_tolerance || code == finding_code::not_converged)
         return finding_severity::soft;
     return finding_severity::hard;
+}
+
+/// Keeps only the violations that are hard for the kind: the ones a publish gate refuses.
+template <typename Violation>
+void keep_hard(std::vector<Violation>& violations, surface_kind_findings kind) {
+    std::erase_if(violations, [kind](const auto& v) {
+        return severity_of(v.kind, kind) != finding_severity::hard;
+    });
 }
 
 /// One finding of a calibration: its code, its severity for the kind, and where it is.
@@ -109,13 +126,15 @@ struct surface_findings final {
             out += (out.empty() ? "" : "; ") + part;
         };
         for (const auto& f : findings)
-            if (f.severity == finding_severity::soft && f.code == "calendar")
+            if (f.severity == finding_severity::soft && f.code == finding_code::calendar)
                 add("calendar at " + f.where);
-        if (std::ranges::any_of(findings, [](const auto& f) { return f.code == "not_converged"; }))
+        if (std::ranges::any_of(
+                findings, [](const auto& f) { return f.code == finding_code::not_converged; }))
             add("the fit did not converge");
         if (beyond > 0)
             add(std::to_string(beyond) + " " + point +
-                "(s) beyond the tolerance, the largest error " + std::to_string(largest_error));
+                "(s) beyond the tolerance, the largest error " +
+                std::format("{:.3g}", largest_error));
         if (out.empty())
             return std::nullopt;
         return out;
@@ -131,14 +150,16 @@ findings_of(const ores::marketdata::messaging::calibrate_fx_vol_surface_response
                                 .severity = severity_of(v.kind, fx_surface_findings),
                                 .where = v.expiry});
     if (!c.converged)
-        out.findings.push_back({.code = "not_converged",
-                                .severity = severity_of("not_converged", fx_surface_findings)});
+        out.findings.push_back(
+            {.code = std::string(finding_code::not_converged),
+             .severity = severity_of(finding_code::not_converged, fx_surface_findings)});
     out.beyond = static_cast<std::size_t>(std::ranges::count_if(
         c.pillars, [](const auto& pillar) { return pillar.beyond_tolerance; }));
     out.largest_error = c.max_abs_error;
     if (out.beyond > 0)
-        out.findings.push_back({.code = "beyond_tolerance",
-                                .severity = severity_of("beyond_tolerance", fx_surface_findings)});
+        out.findings.push_back(
+            {.code = std::string(finding_code::beyond_tolerance),
+             .severity = severity_of(finding_code::beyond_tolerance, fx_surface_findings)});
     return out;
 }
 
@@ -153,8 +174,9 @@ findings_of(const ores::marketdata::messaging::calibrate_ir_vol_surface_response
     out.beyond = c.cells_beyond_tolerance;
     out.largest_error = c.max_cell_error;
     if (out.beyond > 0)
-        out.findings.push_back({.code = "beyond_tolerance",
-                                .severity = severity_of("beyond_tolerance", ir_surface_findings)});
+        out.findings.push_back(
+            {.code = std::string(finding_code::beyond_tolerance),
+             .severity = severity_of(finding_code::beyond_tolerance, ir_surface_findings)});
     return out;
 }
 

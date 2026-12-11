@@ -77,7 +77,8 @@ struct vol_contributor final {
 
     /**
      * @brief The kind of surface the profile is quoted on: fx for an FX volatility surface, in
-     * lognormal volatility, or swaption for a swaption volatility surface, in normal volatility.
+     * lognormal volatility, swaption for a swaption volatility surface, or cap_floor for a cap and
+     * floor volatility surface, both in normal volatility.
      */
     std::string surface_kind;
 

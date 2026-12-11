@@ -49,6 +49,10 @@
 \ir ./synthetic_ir_curve_generation_configs_drop.sql
 \ir ./synthetic_variance_calibrations_notify_trigger_drop.sql
 \ir ./synthetic_variance_calibrations_drop.sql
+\ir ./synthetic_cap_floor_vol_views_notify_trigger_drop.sql
+\ir ./synthetic_cap_floor_vol_views_drop.sql
+\ir ./synthetic_cap_floor_vol_surface_feeds_notify_trigger_drop.sql
+\ir ./synthetic_cap_floor_vol_surface_feeds_drop.sql
 \ir ./synthetic_swaption_vol_views_notify_trigger_drop.sql
 \ir ./synthetic_swaption_vol_views_drop.sql
 \ir ./synthetic_swaption_vol_surface_feeds_notify_trigger_drop.sql

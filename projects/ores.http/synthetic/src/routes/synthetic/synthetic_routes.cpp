@@ -24,6 +24,8 @@
 #include "ores.http/routes/refdata/payment_frequency_web_routes.hpp"
 #include "ores.http/routes/refdata/tenor_web_routes.hpp"
 #include "ores.http/routes/synthetic/calibration_routes.hpp"
+#include "ores.http/routes/synthetic/cap_floor_vol_surface_feed_web_routes.hpp"
+#include "ores.http/routes/synthetic/cap_floor_vol_view_web_routes.hpp"
 #include "ores.http/routes/synthetic/feed_key_routes.hpp"
 #include "ores.http/routes/synthetic/feed_operation_routes.hpp"
 #include "ores.http/routes/synthetic/feed_tick_routes.hpp"
@@ -80,6 +82,8 @@ std::string catalogue_body(const ores::http::domain::http_request& req) {
         fx_vol_surface_feed_web_routes::catalogue_entry(req),
         fx_vol_surface_feed_expiry_web_routes::catalogue_entry(req),
         fx_vol_view_web_routes::catalogue_entry(req),
+        cap_floor_vol_surface_feed_web_routes::catalogue_entry(req),
+        cap_floor_vol_view_web_routes::catalogue_entry(req),
         swaption_vol_surface_feed_web_routes::catalogue_entry(req),
         swaption_vol_view_web_routes::catalogue_entry(req),
         yield_curve_process_type_web_routes::catalogue_entry(req),
@@ -128,6 +132,8 @@ void synthetic_routes::register_routes(
     fx_vol_surface_feed_web_routes::register_routes(router, registry, session);
     fx_vol_surface_feed_expiry_web_routes::register_routes(router, registry, session);
     fx_vol_view_web_routes::register_routes(router, registry, session);
+    cap_floor_vol_surface_feed_web_routes::register_routes(router, registry, session);
+    cap_floor_vol_view_web_routes::register_routes(router, registry, session);
     swaption_vol_surface_feed_web_routes::register_routes(router, registry, session);
     swaption_vol_view_web_routes::register_routes(router, registry, session);
     yield_curve_process_type_web_routes::register_routes(router, registry, session);

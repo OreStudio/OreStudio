@@ -30,20 +30,20 @@
 
 using namespace ores::analytics::quant::service;
 using namespace ores::synthetic::feed;
-namespace domain = ores::analytics::quant::domain;
+namespace quant_domain = ores::analytics::quant::domain;
 namespace qmath = ores::analytics::quant::math;
 
 namespace {
 
 /// A Hull-White short rate whose variance has a factor that skews and curves its smile.
-const domain::volatility_state cap_rate{.factors = {{{.variance = 1e-4,
-                                                      .long_run_variance = 1e-4,
-                                                      .reversion = 0.5,
-                                                      .volatility_of_variance = 0.6,
-                                                      .correlation = -0.4}}},
-                                        .factor_count = 1,
-                                        .backbone = 0.0,
-                                        .level_reversion = 0.05};
+const quant_domain::volatility_state cap_rate{.factors = {{{.variance = 1e-4,
+                                                            .long_run_variance = 1e-4,
+                                                            .reversion = 0.5,
+                                                            .volatility_of_variance = 0.6,
+                                                            .correlation = -0.4}}},
+                                              .factor_count = 1,
+                                              .backbone = 0.0,
+                                              .level_reversion = 0.05};
 
 const std::vector<latent_surface_expiry> cap_expiries{{.expiry_id = "3M", .years = 0.25},
                                                       {.expiry_id = "1Y", .years = 1.0},
@@ -56,8 +56,8 @@ constexpr double swaption_term = 1.0;
 constexpr std::chrono::year_month_day cap_spot{
     std::chrono::year{2026}, std::chrono::December, std::chrono::day{10}};
 
-std::vector<domain::curve_point> cap_curve(double rate = 0.03) {
-    std::vector<domain::curve_point> curve;
+std::vector<quant_domain::curve_point> cap_curve(double rate = 0.03) {
+    std::vector<quant_domain::curve_point> curve;
     for (int quarter = 1; quarter <= 4 * 30; ++quarter) {
         const int days = static_cast<int>(std::lround(quarter * 365.25 / 4.0));
         curve.push_back({.date = std::chrono::year_month_day(std::chrono::sys_days(cap_spot) +
@@ -76,9 +76,9 @@ std::vector<essvi_slice> law_slices(double term) {
 }
 
 /// The shortest swaption tenor as the board holds it, its theta @p scale times its law's.
-std::vector<domain::latent_surface_point> swaption_on_law(double scale = 1.0) {
+std::vector<quant_domain::latent_surface_point> swaption_on_law(double scale = 1.0) {
     const auto law = law_slices(swaption_term);
-    std::vector<domain::latent_surface_point> out;
+    std::vector<quant_domain::latent_surface_point> out;
     for (std::size_t e = 0; e < cap_expiries.size(); ++e)
         out.push_back({.years = cap_expiries[e].years,
                        .theta = scale * law[e].theta,

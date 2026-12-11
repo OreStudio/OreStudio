@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/stage-a-latent-cap-and-floor-surface-and-its-views
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The cap and floor surface feed and its vendor view exist across model, SQL, repo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -40,9 +40,17 @@ The cap and floor surface feed and its vendor view exist across model, SQL, repo
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- Two generated entities, as the swaption surface has: =cap_floor_vol_surface_feed=, one row per
+  index, and =cap_floor_vol_view=, one vendor quoting it. The feed holds no dynamics, since it
+  shares the swaption state: its columns are the index and its tenor, the maturities and
+  strikes, =curve_name= (the curve whose swaption state it shares) and =index_curve_name= (the
+  curve that projects and discounts each caplet).
+- The contributor gains a third kind, =cap_floor=, in normal volatility, so a vendor's cap noise
+  is a profile of its own, as the per-kind decision rules.
+- The latent dataset stages USD-LIBOR-1M and USD-LIBOR-6M on the curve of the USD swaption
+  surface, each projected on ICE's LIBOR curve of its tenor, with maturities 1Y to 20Y and
+  strikes ATM and 1% to 7%, and a view for each of the four contributors. The publish files the
+  surface under the latent collection and each view in its vendor's IR Volatility folder.
 
 * Measurements
 
@@ -56,7 +64,16 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Synthetic API suite | 1359 cases, all pass | =ores.synthetic.api.tests= | origin/main + branch |
+| HTTP synthetic suite | 202 cases, all pass | =ores.http.synthetic.tests= | origin/main + branch |
+| Shell synthetic suite | 493 cases, all pass | =ores.shell.synthetic.tests= | origin/main + branch |
+| Core cap eventing tests | 3 cases, all pass | =ores.synthetic.core.tests "*cap_floor*"= | origin/main + branch |
+| Fresh database, Acme provisioned: system cap feeds | 2, both filed | =compass sql= on the feeds table | origin/main + branch |
+| Fresh database: cap views in an IR Volatility folder, of kind cap_floor | 8 | =compass sql= on the views table | origin/main + branch |
+| pgTAP: feed names test | 18 assertions, pass; the cap names, curves and 8 filed views | =projects/ores.sql/test/run_tests.sh= | origin/main + branch |
+| pgTAP: other suites | 150 of 153 pass; the 3 failures are main's: the xccy basis column in two tests, a deadlock with the running services in the purge test | same | origin/main + branch |
+| Web typecheck, format and tests | 1394 tests, all pass | =compass check --only web= | origin/main + branch |
+| Synthetic service suite | 171 of 173; the two failures need no live service and no provisioned calendar | =ores.synthetic.service.tests= | origin/main + branch |
 
 * Notes
 
@@ -84,3 +101,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A fresh database with Acme provisioned holds a latent cap and floor surface for USD-LIBOR-1M and
+USD-LIBOR-6M, each following the curve of the USD swaption surface and projected on ICE's LIBOR
+curve of its tenor, and a view of each by Bloomberg, ICE, Tradeweb and the clean demo
+contributor in the vendor's IR Volatility folder. The generated layers round-trip in the API,
+HTTP, shell and core tests. Two synthetic service tests fail in this environment: one expects no
+service to answer an adapter's announce, and one expects no tenant to hold Finland's calendar
+days, which Acme provisioning writes; neither reads a cap entity.

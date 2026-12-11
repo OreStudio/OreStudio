@@ -31,6 +31,10 @@
 #include "ores.synthetic.core/messaging/calibration_policy_registrar.hpp"
 #include "ores.synthetic.core/messaging/calibration_provider_order_history_provider_registrar.hpp"
 #include "ores.synthetic.core/messaging/calibration_provider_order_registrar.hpp"
+#include "ores.synthetic.core/messaging/cap_floor_vol_surface_feed_history_provider_registrar.hpp"
+#include "ores.synthetic.core/messaging/cap_floor_vol_surface_feed_registrar.hpp"
+#include "ores.synthetic.core/messaging/cap_floor_vol_view_history_provider_registrar.hpp"
+#include "ores.synthetic.core/messaging/cap_floor_vol_view_registrar.hpp"
 #include "ores.synthetic.core/messaging/folder_history_provider_registrar.hpp"
 #include "ores.synthetic.core/messaging/folder_registrar.hpp"
 #include "ores.synthetic.core/messaging/fx_spot_fixing_item_history_provider_registrar.hpp"
@@ -180,6 +184,16 @@ registrar::register_handlers(ores::nats::service::client& nats,
             subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
     }
     {
+        auto s = register_cap_floor_vol_surface_feed_handlers(nats, ctx, verifier);
+        subs.insert(
+            subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
+    }
+    {
+        auto s = register_cap_floor_vol_view_handlers(nats, ctx, verifier);
+        subs.insert(
+            subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
+    }
+    {
         auto s = register_swaption_vol_surface_feed_handlers(nats, ctx, verifier);
         subs.insert(
             subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
@@ -321,6 +335,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_fx_vol_surface_feed_history_provider(hist_registry);
         register_fx_vol_surface_feed_expiry_history_provider(hist_registry);
         register_fx_vol_view_history_provider(hist_registry);
+        register_cap_floor_vol_surface_feed_history_provider(hist_registry);
+        register_cap_floor_vol_view_history_provider(hist_registry);
         register_swaption_vol_surface_feed_history_provider(hist_registry);
         register_swaption_vol_view_history_provider(hist_registry);
         register_stopped_feed_node_history_provider(hist_registry);

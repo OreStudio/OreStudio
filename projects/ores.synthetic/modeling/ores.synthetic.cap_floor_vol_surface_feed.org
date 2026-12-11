@@ -1,0 +1,530 @@
+:PROPERTIES:
+:ID: C0D51121-9A0C-4993-A348-9ED92FCEF908
+:ores.sql.schema.domain_entity_artefact_create.enabled: true
+:ores.cpp.wire-codec.enabled: true
+:ores.cpp.http-route.web_records_header.enabled: true
+:ores.cpp.http-route.web_records_implementation.enabled: true
+:ores.cpp.http-route.web_records_tests.enabled: true
+:END:
+#+title: ores.synthetic.cap_floor_vol_surface_feed
+#+description: Codegen entity model for the synthetic cap_floor_vol_surface_feed table; a synthetic cap and floor volatility surface for one index: the maturities and strikes it quotes and the swaption state it shares.
+#+type: ores.codegen.entity
+#+web_resource: cap-floor-vol-surface-feeds
+#+web_writes: many
+#+web_system_owned: true
+#+web_key_read: hand-written
+#+component: synthetic
+#+filetags: :model:entity:synthetic:
+#+entity_singular: cap_floor_vol_surface_feed
+#+entity_plural: cap_floor_vol_surface_feeds
+#+entity_title: Cap and Floor Volatility Surface Feed
+#+brief: A synthetic cap and floor volatility surface for one index: the maturities and strikes it quotes and the swaption state it shares.
+#+created: 2026-12-11
+#+updated: 2026-12-11
+
+A synthetic cap and floor volatility surface of one index, such as =USD-LIBOR-1M=. It has no
+state of its own: it shares the state of the swaption surface that follows the curve
+=curve_name= names, as OD-9 rules, mapping each of that surface's expiries to a caplet's by the
+curve's law at the index's tenor. Each cap of =maturities= is a strip of caplets on the index,
+projected and discounted on the curve =index_curve_name= names, and is quoted at each strike of
+=strikes= as one flat normal volatility. The surface is quoted by the vendors whose
+=cap_floor_vol_view= rows name it.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     synthetic
+:profile:       uuid-identified-lookup
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID uniquely identifying this row.
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:server_owned: true
+:END:
+
+Owning party: the system party, which runs the installation's feeds.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** config_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:natural_key: true
+:END:
+
+Parent =market_data_generation_config= this feed belongs to.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** index_name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:natural_key: true
+:no_generator_suffix: true
+:END:
+
+The index the caps' caplets fix on, by its ORE name, such as USD-LIBOR-1M.
+
+#+begin_src cpp :name generator
+// no_generator_suffix: the parent config keeps each index unique.
+std::string("USD-LIBOR-1M")
+#+end_src
+
+** currency_code
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The currency of the index, such as USD.
+
+#+begin_src cpp :name generator
+// no_generator_suffix: the column is validated against the currency table, and the parent config keeps each row unique.
+std::string("USD")
+#+end_src
+
+** source_name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The source the feed publishes under, which names its subject.
+
+#+begin_src cpp :name generator
+std::string("synthetic.latent.ir.cap_floor_vol_surface.usd.libor.1m")
+#+end_src
+
+** ticks_per_hour
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+
+How many surfaces the feed emits an hour.
+
+#+begin_src cpp :name generator
+12
+#+end_src
+
+** enabled
+:PROPERTIES:
+:type:     boolean
+:cpp_type: bool
+:nullable: false
+:END:
+
+Whether the feed may be started at all.
+
+#+begin_src cpp :name generator
+true
+#+end_src
+
+** auto_start
+:PROPERTIES:
+:type:     boolean
+:cpp_type: bool
+:nullable: false
+:END:
+
+Whether the feed starts on its own when the service starts.
+
+#+begin_src cpp :name generator
+false
+#+end_src
+
+** folder_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: std::optional<boost::uuids::uuid>
+:nullable: true
+:END:
+
+The =folder= the feed lives under, as every feed of a collection does.
+
+#+begin_src cpp :name generator
+std::nullopt
+#+end_src
+
+** asset_class_code
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "interest_rates"
+:END:
+
+The asset class the feed belongs to: always =interest_rates=.
+
+#+begin_src cpp :name generator
+std::string("interest_rates")
+#+end_src
+
+** arrival_mode
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: "periodic"
+:default:       'periodic'
+:END:
+
+How the feed's ticks arrive: =periodic=, =poisson= or =hawkes=, as for every feed.
+
+#+begin_src cpp :name generator
+std::string("periodic")
+#+end_src
+
+** branching_ratio
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 0.0
+:default:       0.0
+:END:
+
+For =hawkes=: the expected number of further ticks per tick, below one.
+
+#+begin_src cpp :name generator
+0.0
+#+end_src
+
+** decay
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 1.0
+:default:       1.0
+:END:
+
+For =hawkes=: how fast a burst fades, per second.
+
+#+begin_src cpp :name generator
+1.0
+#+end_src
+
+** sensitivity
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 1.0
+:default:       1.0
+:END:
+
+How strongly a market-wide regime moves this feed, where one is the average.
+
+#+begin_src cpp :name generator
+1.0
+#+end_src
+
+** index_tenor
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The index's tenor, such as 1M: the period of each caplet.
+
+#+begin_src cpp :name generator
+std::string("1M")
+#+end_src
+
+** maturities
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The cap maturities the surface quotes, comma separated, such as 1Y,2Y,5Y,10Y.
+
+#+begin_src cpp :name generator
+std::string("1Y,2Y,3Y,5Y,7Y,10Y")
+#+end_src
+
+** strikes
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The strikes each maturity is quoted at, comma separated: ATM, the cap's own at-the-money
+strike, or an absolute rate, such as ATM,0.02,0.04.
+
+#+begin_src cpp :name generator
+std::string("ATM,0.02,0.04,0.06")
+#+end_src
+
+** curve_name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The source name of the curve whose short rate and swaption state the caps share: an
+edge of the feed graph, the curve a swaption surface follows.
+
+#+begin_src cpp :name generator
+std::string("synthetic.bloomberg.ir.yield_curve.sofr.usd")
+#+end_src
+
+** index_curve_name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:no_generator_suffix: true
+:END:
+
+The source name of the index's curve, which projects and discounts each caplet: an
+edge of the feed graph.
+
+#+begin_src cpp :name generator
+std::string("synthetic.ice.ir.yield_curve.libor.usd.1m")
+#+end_src
+
+* Artefact columns
+:PROPERTIES:
+:key: id
+:END:
+
+The synthetic feed import carries one row per cap and floor volatility surface feed. The parent
+generation config, the folder and the source name are made when the row publishes, so the
+import carries the row's own id, which its vendor views name.
+
+** id
+:PROPERTIES:
+:type: uuid
+:END:
+
+** version
+:PROPERTIES:
+:type: integer
+:END:
+
+** index_name
+:PROPERTIES:
+:type: text
+:END:
+
+** currency_code
+:PROPERTIES:
+:type: text
+:END:
+
+** provider_code
+:PROPERTIES:
+:type: text
+:nullable: true
+:END:
+
+** ticks_per_hour
+:PROPERTIES:
+:type: integer
+:END:
+
+** enabled
+:PROPERTIES:
+:type: boolean
+:END:
+
+** auto_start
+:PROPERTIES:
+:type: boolean
+:END:
+
+** arrival_mode
+:PROPERTIES:
+:type: text
+:END:
+
+** branching_ratio
+:PROPERTIES:
+:type: double precision
+:END:
+
+** decay
+:PROPERTIES:
+:type: double precision
+:END:
+
+** sensitivity
+:PROPERTIES:
+:type: double precision
+:END:
+
+** index_tenor
+:PROPERTIES:
+:type: text
+:END:
+
+** maturities
+:PROPERTIES:
+:type: text
+:END:
+
+** strikes
+:PROPERTIES:
+:type: text
+:END:
+
+** curve_name
+:PROPERTIES:
+:type: text
+:END:
+
+** index_curve_name
+:PROPERTIES:
+:type: text
+:END:
+
+* Artefact indexes
+
+** index_name
+:PROPERTIES:
+:columns: index_name
+:END:
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_synthetic_cap_floor_vol_surface_feeds_tbl
+:END:
+
+** Checks
+
+| expression |
+|------------|
+| "source_name" like 'synthetic.%' |
+| "ticks_per_hour" > 0 |
+| "arrival_mode" in ('periodic', 'poisson', 'hawkes') |
+| "branching_ratio" >= 0 and "branching_ratio" < 1 |
+| "decay" > 0 and "decay" < 'Infinity' |
+| "sensitivity" > 0 and "sensitivity" < 'Infinity' |
+| "index_name" <> '' |
+| "index_tenor" ~ '^[0-9]+[DWMY]$' |
+| "maturities" <> '' |
+| "strikes" <> '' |
+| "curve_name" like 'synthetic.%' |
+| "index_curve_name" like 'synthetic.%' |
+
+* Foreign keys
+
+** config_id
+:PROPERTIES:
+:table:         ores_synthetic_market_data_generation_configs_tbl
+:error_message: Invalid config_id: %. No active market_data_generation_config found with this id.
+:nullable:      false
+:END:
+
+** folder_id
+:PROPERTIES:
+:table:         ores_synthetic_folders_tbl
+:error_message: Invalid folder_id: %. No active folder found with this id.
+:nullable:      true
+:END:
+
+* Insert trigger
+** Validations
+
+| column           | validation_function                       |
+|------------------+-------------------------------------------|
+| currency_code    | ores_refdata_validate_currency_fn         |
+| asset_class_code | ores_refdata_validate_asset_class_code_fn |
+
+* Validation function
+:PROPERTIES:
+:tenant_scope: both
+:order_by:     id
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: cap_floor_vol_surface_feed
+:entity_plural_short:   cap_floor_vol_surface_feeds
+:entity_singular_words: cap and floor volatility surface feed
+:entity_plural_words:   cap and floor volatility surface feeds
+:system_tenant_visible: true
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#include <optional>
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <optional>
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: f
+:END:
+
+** Table display
+
+| column         | header     |
+|----------------+------------|
+| index_name     | Index      |
+| source_name    | Source     |
+| maturities     | Maturities |
+| ticks_per_hour | Ticks/Hour |
+| enabled        | Enabled    |
+| version        | Version    |
+
+* See also
+
+- [[id:C9842450-45E1-4053-A8B3-B96864612BAE][Swaption Volatility Surface Feed]] -- the surface whose state the caps share.
+
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][A synthetic contributor publishes noisy observations of a latent surface]]

@@ -97,12 +97,12 @@ The provider the contributor publishes as.
 :END:
 
 The kind of surface the profile is quoted on: =fx= for an FX volatility surface, in
-lognormal volatility, or =swaption= for a swaption volatility surface, in normal
-volatility.
+lognormal volatility, =swaption= for a swaption volatility surface, or =cap_floor= for a
+cap and floor volatility surface, both in normal volatility.
 
 #+begin_src cpp :name generator
 // no_generator_suffix: the column is checked against the kinds, so each pass over the providers takes the next kind.
-std::string((idx / 8) % 2 == 0 ? "fx" : "swaption")
+std::string((idx / 8) % 3 == 0 ? "fx" : (idx / 8) % 3 == 1 ? "swaption" : "cap_floor")
 #+end_src
 
 ** noise
@@ -312,7 +312,7 @@ One row per contributor and surface kind the imported feeds are quoted by, with 
 
 | expression |
 |------------|
-| "surface_kind" in ('fx', 'swaption') |
+| "surface_kind" in ('fx', 'swaption', 'cap_floor') |
 | "noise" >= 0 and "noise" < 'Infinity' |
 | "wing_widening" >= 0 and "wing_widening" < 'Infinity' |
 | "expiry_widening" >= 0 and "expiry_widening" < 'Infinity' |

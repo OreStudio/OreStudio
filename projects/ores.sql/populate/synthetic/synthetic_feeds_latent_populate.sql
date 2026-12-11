@@ -183,7 +183,13 @@ begin
         ('bloomberg', 'swaption', 0.00005, 1.0, 0.0,  0.00001, 0.02, 0.05, 0.001, 0.0005,  0.0),
         ('ice',       'swaption', 0.00006, 1.2, 0.0,  0.00001, 0.03, 0.06, 0.001, 0.0005,  0.00002),
         ('tradeweb',  'swaption', 0.00007, 1.1, 0.0,  0.00001, 0.03, 0.04, 0.002, 0.0005, -0.00002),
-        ('demo',      'swaption', 0.0,     0.0, 0.0,  0.0,     0.0,  0.0,  0.0,   0.0,     0.0)
+        ('demo',      'swaption', 0.0,     0.0, 0.0,  0.0,     0.0,  0.0,  0.0,   0.0,     0.0),
+        -- Caps and floors: normal volatility, as for swaptions, since both are quoted on one
+        -- rate state. The sizes are this project's assumption, not a published figure.
+        ('bloomberg', 'cap_floor', 0.00005, 1.0, 0.0, 0.00001, 0.02, 0.05, 0.001, 0.0005,  0.0),
+        ('ice',       'cap_floor', 0.00006, 1.2, 0.0, 0.00001, 0.03, 0.06, 0.001, 0.0005,  0.00002),
+        ('tradeweb',  'cap_floor', 0.00007, 1.1, 0.0, 0.00001, 0.03, 0.04, 0.002, 0.0005, -0.00002),
+        ('demo',      'cap_floor', 0.0,     0.0, 0.0, 0.0,     0.0,  0.0,  0.0,   0.0,     0.0)
     ) as c(provider_code, surface_kind, noise, wing_widening, expiry_widening, quote_step,
            missing_probability, stale_probability, outlier_probability, outlier_size, bias);
 
@@ -321,5 +327,86 @@ begin
            0, c.feed_id,
            md5('synthetic.feeds.latent|vol_contributor|swaption|' || x.provider_code)::uuid
     from t_swaption_currencies c
+    cross join (values ('bloomberg'), ('ice'), ('tradeweb'), ('demo')) as x(provider_code);
+end $$;
+
+do $$
+declare
+    v_dataset_id uuid;
+    v_tenant_id uuid := ores_utility_system_tenant_id_fn();
+begin
+    select id into v_dataset_id
+    from ores_dq_datasets_tbl
+    where tenant_id = v_tenant_id
+      and code = 'synthetic.feeds.latent'
+      and valid_to = ores_utility_infinity_timestamp_fn();
+
+    if exists (
+        select 1 from ores_dq_cap_floor_vol_surface_feeds_artefact_tbl where dataset_id = v_dataset_id
+    ) then
+        raise debug 'Latent cap and floor surfaces already populated for dataset %', v_dataset_id;
+        return;
+    end if;
+
+    -- Each index shares the swaption state of its currency, so it follows the curve the
+    -- currency's swaption surface follows, and is projected on ICE's curve of the index.
+    create temporary table t_cap_indices (
+        index_name text, currency text, family text, tenor text, feed_id uuid,
+        curve_name text, index_curve_name text
+    ) on commit drop;
+
+    insert into t_cap_indices
+    select i.index_name, i.currency, i.family, i.tenor,
+           md5('synthetic.feeds.latent|cap_floor_vol_surface_feed|' || i.index_name)::uuid,
+           s.curve_name,
+           ores_synthetic_yield_curve_name_fn('ice', i.family, i.currency, i.tenor)
+    from (values ('USD-LIBOR-1M', 'USD', 'libor', '1M'),
+                 ('USD-LIBOR-6M', 'USD', 'libor', '6M')) as i(index_name, currency, family, tenor)
+    join ores_dq_swaption_vol_surface_feeds_artefact_tbl s
+      on s.dataset_id = v_dataset_id and s.currency_code = i.currency;
+
+    if (select count(*) from t_cap_indices) <> 2 then
+        raise exception 'A cap index has no swaption surface of its currency to share: the swaption surfaces must be staged first.';
+    end if;
+
+    if exists (
+        select 1 from t_cap_indices i
+        where not exists (
+            select 1 from ores_dq_ir_curve_generation_configs_artefact_tbl c
+            join ores_dq_datasets_tbl d on d.id = c.dataset_id and d.code = 'synthetic.feeds.ice'
+             and d.valid_to = ores_utility_infinity_timestamp_fn()
+            where c.currency_code = i.currency and c.index_family = i.family and c.tenor = i.tenor)
+    ) then
+        raise exception 'A cap index has no ICE curve to project it: the ICE dataset must be staged first.';
+    end if;
+
+    -- The maturities and strikes of a broker's USD cap screen: caps to twenty years, and
+    -- strikes either side of where the LIBOR curves sit.
+    insert into ores_dq_cap_floor_vol_surface_feeds_artefact_tbl (
+        dataset_id, tenant_id, id, version, index_name, currency_code, provider_code,
+        ticks_per_hour, enabled, auto_start, arrival_mode, branching_ratio, decay, sensitivity,
+        index_tenor, maturities, strikes, curve_name, index_curve_name
+    )
+    select v_dataset_id, v_tenant_id, i.feed_id, 0, i.index_name, i.currency, 'latent',
+           12, true, true, 'periodic', 0.0, 1.0, 1.0,
+           i.tenor, '1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y',
+           'ATM,0.01,0.02,0.03,0.04,0.05,0.06,0.07',
+           i.curve_name, i.index_curve_name
+    from t_cap_indices i;
+
+    -- A view applies its vendor's cap and floor noise profile, which an earlier block stages.
+    if (select count(*) from ores_dq_vol_contributors_artefact_tbl
+        where dataset_id = v_dataset_id and surface_kind = 'cap_floor') <> 4 then
+        raise exception 'The four cap and floor volatility contributors a cap view applies are not staged in dataset %.', v_dataset_id;
+    end if;
+
+    insert into ores_dq_cap_floor_vol_views_artefact_tbl (
+        dataset_id, tenant_id, id, version, feed_id, contributor_id
+    )
+    select v_dataset_id, v_tenant_id,
+           md5('synthetic.feeds.latent|cap_floor_vol_view|' || i.index_name || '|' || x.provider_code)::uuid,
+           0, i.feed_id,
+           md5('synthetic.feeds.latent|vol_contributor|cap_floor|' || x.provider_code)::uuid
+    from t_cap_indices i
     cross join (values ('bloomberg'), ('ice'), ('tradeweb'), ('demo')) as x(provider_code);
 end $$;

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:volatility:calibration:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/declare-hard-and-soft-surface-findings-per-kind
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Every surface kind shares one list of findings. Butterfly, density and positive 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -40,9 +40,31 @@ Every surface kind shares one list of findings. Butterfly, density and positive 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Before this task the rule lived in four places. The publish gate of each kind
+(=blocking_failure_of=, =ir_vol_blocking_failure_of=) refused every violation.
+The provisioning run (=party_surface_hold_back=) held back a surface for a
+violation, a fit that did not converge, or a point beyond the tolerance, on the
+ground that "a decider would weigh it, and a provisioning run has none".
+
+- One header, =ores.marketdata.core/messaging/surface_findings.hpp=, replaces
+  =party_surface_hold_back.hpp=. It holds the shared list: =severity_of(code,
+  kind)= returns hard or soft, and each kind states one fact,
+  =calendar_linked=. FX links its expiries, so calendar is hard there; each
+  swaption tenor's expiries are options on different forward swaps, so
+  calendar is soft for IR. Butterfly, density and positive volatility are hard.
+  A point beyond the tolerance and a fit that did not converge are soft. A code
+  the list does not know is hard, so a new check blocks until it is classified.
+- =findings_of(calibration)= turns either kind's calibrate response into the
+  list. =held_back()= names the hard findings; =to_sign_off()= names the soft
+  ones.
+- Both publish gates refuse only hard violations, through the same
+  =severity_of=, so a soft calendar fall on a swaption surface reaches the
+  approver instead of being refused under every rule.
+- The provisioning run is the approver of the set it raises: its rule closes
+  the request. It holds back a surface with a hard finding, and publishes one
+  with only soft findings. It states each sign-off twice: in the request's
+  reason, which the approval record keeps, and on the published line of the
+  step's report.
 
 * Measurements
 
@@ -56,7 +78,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Acme interest rate surface publish requests, fresh database | 4 approved; 0 before this task | =select kind_code, state_code, count(*) from ores_inbox_approval_requests_tbl where valid_to = ores_utility_infinity_timestamp_fn() group by 1, 2= | 97e08dd159 plus this branch |
+| Published USD-SWAPTION surfaces | 4, one per entity: 4 cells beyond the tolerance each, largest error 0.000189, 0 violations | =select max_cell_error, cells_beyond_tolerance, violation_count from ores_marketdata_ir_vol_surface_publishes_tbl where valid_to = ores_utility_infinity_timestamp_fn()= | 97e08dd159 plus this branch |
+| The sign-off a request states | "The run signs off USD-SWAPTION: 4 cell(s) beyond the tolerance, the largest error 0.000189." | the =reason= of each =marketdata.ir_vol_surface_publish= request | 97e08dd159 plus this branch |
+| FX surfaces published, and those with a soft finding | 140 and 0; no FX calibration has a violation or failed to converge | =select count(*), count(*) filter (where pillars_beyond_tolerance > 0) from ores_marketdata_fx_vol_surface_publishes_tbl where valid_to = ores_utility_infinity_timestamp_fn()= | 97e08dd159 plus this branch |
+| Findings and gate tests | 30 assertions in 9 cases; 13 assertions in 5 cases | =ores.marketdata.core.tests "[surface_findings]"=; =ores.marketdata.service.tests "[fx_vol_surface_publish],[ir_vol_surface_publish]"= | 97e08dd159 plus this branch |
 
 * Notes
 
@@ -92,3 +118,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+- =surface_findings.hpp= holds the one list of findings for every surface
+  kind. Butterfly, density, positive volatility and any unclassified code are
+  hard. A point beyond the tolerance and a fit that did not converge are soft.
+  Calendar is hard for FX, which links its expiries, and soft for IR, which
+  declares no link.
+- Both publish gates refuse only hard findings. The provisioning run holds
+  back a surface with a hard finding, and signs off and publishes one with
+  only soft findings. It states each sign-off in the request's reason and on
+  the step's published line.
+- Acceptance met on a fresh Acme tenant: the four Bloomberg USD swaption
+  surfaces, each with 4 cells beyond the 1 bp tolerance, publish under
+  requests that name the sign-off. A hard finding still holds a surface back,
+  as the findings and gate tests show.

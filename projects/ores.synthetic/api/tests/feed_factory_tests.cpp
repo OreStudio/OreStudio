@@ -703,10 +703,11 @@ TEST_CASE("a_curve_the_policy_refuses_when_its_series_cannot_be_read_is_refused"
     CHECK(start.source.note.find("refuses to start without a fixing") != std::string::npos);
 }
 
-TEST_CASE("only the currency's discounting curve writes its curve on the run's board",
+TEST_CASE("a projection curve writes its curve on the run's board under its own name",
           "[feed_factory]") {
-    // A surface strikes its expiries against the board's curve of each currency, so a
-    // projection curve that wrote there would replace the discounts with a shorter curve.
+    // A cap surface prices its caplets on its index's projection curve, and an FX surface strikes
+    // against its currency's discounting curve, so each curve is read by its own name and a
+    // projection curve never replaces the discounts.
     ores::nats::service::client nats(ores::testing::make_nats_options());
     nats.connect();
     REQUIRE(nats.is_connected());
@@ -731,6 +732,11 @@ TEST_CASE("only the currency's discounting curve writes its curve on the run's b
                                                                       market);
     projecting->tick(tick);
     CHECK_FALSE(market.values().view(usd).published);
+    const auto libor =
+        market.values().find(ores::analytics::quant::domain::market_member_kind::curve,
+                             ores::synthetic::feed::curve_member_code("usd_libor_3m_test"));
+    REQUIRE(libor);
+    CHECK(market.values().view(*libor).published);
 
     const auto f = make_ir_fixture();
     const auto discounting = ores::synthetic::feed::make_ir_curve_feed(

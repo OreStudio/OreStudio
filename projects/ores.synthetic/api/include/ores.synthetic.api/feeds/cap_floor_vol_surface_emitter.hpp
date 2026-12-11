@@ -90,6 +90,10 @@ struct cap_floor_market final {
  * The points are laid out contributor by contributor; within a contributor, maturity by maturity
  * in the order given, and the strikes in the order given. The point arrays and each maturity's
  * strip are sized when the emitter is made.
+ *
+ * A cap far enough in or out of the money has a time value too small to hold a volatility, as
+ * a short cap struck far below its forward does: no market quotes it, so the point has no clean
+ * value that step and no contributor quotes it, while the rest of the surface does.
  */
 class ORES_SYNTHETIC_API_EXPORT cap_floor_vol_surface_emitter final {
 public:
@@ -111,9 +115,10 @@ public:
      *
      * Refuses a swaption surface with no expiry, or with an expiry that is not finite or whose
      * years, theta or law's theta is not above zero; what swaption_tenor_law and surface_law::read
-     * refuse of the caplet law; what fill_cap_strip refuses of the curve; and a cap whose flat
-     * volatility does not solve. A refusal leaves every point, every clean value and every caplet
-     * slice as the last step left them.
+     * refuse of the caplet law; what fill_cap_strip refuses of the curve; and a cap at the money
+     * whose flat volatility does not solve. A cap off the money whose flat volatility does not
+     * solve has no market this step, and is quoted by no one. A refusal leaves every point, every
+     * clean value and every caplet slice as the last step left them.
      */
     [[nodiscard]] std::expected<std::span<const cap_point_tick>, std::string>
     step(const cap_floor_market& market);
@@ -127,8 +132,9 @@ public:
         return points_;
     }
 
-    /// The clean value of each point one contributor quotes, in the order of its points.
-    [[nodiscard]] std::span<const double> clean() const noexcept {
+    /// The clean value of each point one contributor quotes, in the order of its points; none for
+    /// a point with no market this step.
+    [[nodiscard]] std::span<const std::optional<double>> clean() const noexcept {
         return clean_;
     }
 
@@ -178,9 +184,9 @@ private:
     std::vector<ores::analytics::quant::math::rng_stream> streams_;
     std::vector<std::string> names_;
     std::vector<cap_point_tick> points_;
-    std::vector<double> clean_;
+    std::vector<std::optional<double>> clean_;
     /// What the step quotes into, swapped with clean_ once the step succeeds.
-    std::vector<double> quoting_;
+    std::vector<std::optional<double>> quoting_;
     std::vector<double> strikes_now_;
     std::vector<double> wings_;
     std::vector<double> years_;

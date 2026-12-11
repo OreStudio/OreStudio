@@ -25,6 +25,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -163,7 +164,8 @@ TEST_CASE("a clean contributor quotes the flat volatility of the mapped caplet s
                                                          strike - c.forward));
             const auto flat = qmath::cap_flat_normal_volatility(strip, variances, strike);
             REQUIRE(flat);
-            CHECK(emitter->clean()[index] == Catch::Approx(*flat).epsilon(1e-12));
+            REQUIRE(emitter->clean()[index]);
+            CHECK(*emitter->clean()[index] == Catch::Approx(*flat).epsilon(1e-12));
             CHECK(emitter->points()[index].value == Catch::Approx(*flat).epsilon(1e-12));
             ++index;
         }
@@ -185,7 +187,7 @@ TEST_CASE("caps move with the swaption state they share", "[cap_floor_vol_surfac
     // Every caplet's normal variance is ten per cent above its law, so at the money each cap's
     // flat volatility is close to root 1.1 times its law's.
     for (const std::size_t atm : {std::size_t{0}, std::size_t{3}})
-        CHECK(above->clean()[atm] / on_law->clean()[atm] ==
+        CHECK(*above->clean()[atm] / *on_law->clean()[atm] ==
               Catch::Approx(std::sqrt(1.1)).epsilon(5e-3));
 }
 
@@ -242,23 +244,52 @@ TEST_CASE("a refused step leaves the points, the clean values and the caplets as
     const auto curve = cap_curve();
     REQUIRE(emitter->step(
         {.swaption = swaption_on_law(), .state = cap_rate, .curve = curve, .spot_date = cap_spot}));
-    const std::vector<double> clean(emitter->clean().begin(), emitter->clean().end());
+    const std::vector<std::optional<double>> clean(emitter->clean().begin(),
+                                                   emitter->clean().end());
     const auto theta = emitter->caplets()[1].slice.theta;
     const auto value = emitter->points()[0].value;
 
-    // On a curve at 300% the ATM cap solves, then a 2% strike is so deep in the money that its
-    // time value is too small to solve: the step refuses after quoting part of the surface.
-    const auto steep = cap_curve(3.0);
-    CHECK_FALSE(emitter->step({.swaption = swaption_on_law(1.1),
-                               .state = cap_rate,
-                               .curve = steep,
-                               .spot_date = cap_spot}));
-    CHECK(std::vector<double>(emitter->clean().begin(), emitter->clean().end()) == clean);
-    CHECK(emitter->caplets()[1].slice.theta == theta);
-    CHECK(emitter->points()[0].value == value);
-
     auto infinite = swaption_on_law();
     infinite[0].psi = std::numeric_limits<double>::infinity();
+    // A curve whose discount factors turn negative after two years prices the 1Y caps, then
+    // refuses the 5Y strip: the step refuses after quoting part of the surface.
+    auto broken = cap_curve();
+    for (std::size_t i = 8; i < broken.size(); ++i)
+        broken[i].discount_factor = -1.0;
+    CHECK_FALSE(emitter->step({.swaption = swaption_on_law(1.1),
+                               .state = cap_rate,
+                               .curve = broken,
+                               .spot_date = cap_spot}));
+    CHECK(std::vector<std::optional<double>>(emitter->clean().begin(), emitter->clean().end()) ==
+          clean);
+    CHECK(emitter->caplets()[1].slice.theta == theta);
+    CHECK(emitter->points()[0].value == value);
     CHECK_FALSE(emitter->step(
         {.swaption = infinite, .state = cap_rate, .curve = curve, .spot_date = cap_spot}));
+}
+
+TEST_CASE("a cap too deep in the money to hold a volatility is quoted by no one, and the rest "
+          "of the surface is",
+          "[cap_floor_vol_surface_emitter]") {
+    auto emitter = make_cap_emitter({cap_contributor("vendor", 0.001, 4)});
+    REQUIRE(emitter);
+    // On a curve at 300% each cap at the money solves, and a 2% strike is so deep in the money
+    // that its time value is too small to solve.
+    const auto stepped = emitter->step({.swaption = swaption_on_law(1.1),
+                                        .state = cap_rate,
+                                        .curve = cap_curve(3.0),
+                                        .spot_date = cap_spot});
+    REQUIRE(stepped);
+    const auto points = *stepped;
+    for (const std::size_t deep : {std::size_t{1}, std::size_t{4}}) {
+        INFO(points[deep].maturity_id);
+        CHECK(points[deep].strike_id == "0.0200");
+        CHECK_FALSE(emitter->clean()[deep]);
+        CHECK_FALSE(points[deep].value);
+        CHECK_FALSE(points[deep].stale);
+    }
+    for (const std::size_t atm : {std::size_t{0}, std::size_t{3}}) {
+        REQUIRE(emitter->clean()[atm]);
+        CHECK(*emitter->clean()[atm] > 0.0);
+    }
 }

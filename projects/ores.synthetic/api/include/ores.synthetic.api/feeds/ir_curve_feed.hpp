@@ -190,7 +190,8 @@ public:
 private:
     /// What this feed publishes on the run's board, each member taken once when it is built.
     struct board_members final {
-        /// The curve, when it discounts its currency.
+        /// The curve, under its source name: a surface struck against a discounting curve or
+        /// priced on a projection curve reads it by that name.
         std::optional<ores::analytics::quant::domain::market_board::member_id> curve;
         /// Where the curve states its index's rate, or nothing when it states none.
         std::optional<ores::analytics::quant::domain::market_board::member_id> index_rate;

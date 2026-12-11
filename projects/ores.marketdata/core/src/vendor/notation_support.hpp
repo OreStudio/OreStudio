@@ -26,7 +26,10 @@
 #include <boost/spirit/home/x3.hpp>
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <cmath>
 #include <expected>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -407,6 +410,122 @@ inline std::expected<void, notation_error> check_swaption(const swaption_quote& 
 inline std::string write_dot_swaption(const swaption_quote& s) {
     return s.currency + ".SWVOL." + std::string(*swaption_word_of(s.strike_level)) + "." +
            s.expiry + "." + s.term + "=";
+}
+
+/*
+ * A cap point's strike, in the word a provider's id spells it with: ATM, or K and the strike in
+ * whole basis points, as K300 for 0.03. A rate spelled in its own digits would carry a dot, which
+ * the dotted ids use as their separator. The ids are synthetic: they follow each provider's style
+ * and are not checked against a provider's own catalogue.
+ */
+
+/// The most basis points a strike word spells: K and at most five digits.
+inline constexpr long long cap_most_basis_points = 99999;
+
+/// The word a provider spells @p strike with, or none for a strike no word spells.
+inline std::optional<std::string> cap_word_of(std::string_view strike) {
+    if (strike == "ATM")
+        return std::string("ATM");
+    double rate = 0.0;
+    const auto [end, error] = std::from_chars(strike.data(), strike.data() + strike.size(), rate);
+    if (error != std::errc{} || end != strike.data() + strike.size() || !std::isfinite(rate) ||
+        rate <= 0.0)
+        return std::nullopt;
+    const auto bp = std::llround(rate * 10000.0);
+    // The strike is the shortest text of a whole number of basis points, so the word reads back
+    // to the same text the surface's row and its quote's address spell.
+    if (bp <= 0 || bp > cap_most_basis_points ||
+        std::format("{}", static_cast<double>(bp) / 10000.0) != strike)
+        return std::nullopt;
+    return "K" + std::to_string(bp);
+}
+
+/// The strike a provider's @p word spells, which cap_word_of writes back to the same word.
+inline std::string cap_strike_of(std::string_view word) {
+    if (word == "ATM")
+        return std::string("ATM");
+    long long bp = 0;
+    std::from_chars(word.data() + 1, word.data() + word.size(), bp);
+    return std::format("{}", static_cast<double>(bp) / 10000.0);
+}
+
+inline const auto cap_word = x3::raw[x3::string("ATM") | (x3::char_('K') >> x3::char_("1-9") >>
+                                                          x3::repeat(0, 4)[x3::digit])];
+
+/// The parts of a cap's index: its currency, family and tenor, as USD-LIBOR-3M names them.
+struct cap_index_parts final {
+    std::string currency;
+    std::string family;
+    std::string tenor;
+};
+
+/// The parts of @p index, or none for a name that is not CCY-FAMILY or CCY-FAMILY-TENOR.
+inline std::optional<cap_index_parts> cap_index_of(std::string_view index) {
+    cap_index_parts parts;
+    const auto grammar = currency_code[assign_to(parts.currency)] >> x3::lit('-') >>
+                         upper_index_family[assign_to(parts.family)] >>
+                         -(x3::lit('-') >> period_tenor[assign_to(parts.tenor)]);
+    if (!parse_all(index, grammar))
+        return std::nullopt;
+    return parts;
+}
+
+/// The index name @p parts spell.
+inline std::string cap_index_name(const cap_index_parts& parts) {
+    return parts.currency + "-" + parts.family + (parts.tenor.empty() ? "" : "-" + parts.tenor);
+}
+
+/**
+ * @brief A cap point that can be written: an index named CCY-FAMILY or CCY-FAMILY-TENOR, a
+ * maturity that is a period, and a strike a word spells.
+ */
+inline std::expected<void, notation_error> check_cap(const cap_floor_quote& c) {
+    if (!cap_index_of(c.index))
+        return fail(notation_error::kind::not_representable,
+                    "A cap's index is named as USD-LIBOR-3M or USD-SOFR, not '" + c.index + "'.");
+    if (!parse_all(c.maturity, period_tenor))
+        return fail(notation_error::kind::not_representable,
+                    "A cap's maturity is a period such as 1Y or 10Y, not '" + c.maturity + "'.");
+    if (!cap_word_of(c.strike))
+        return fail(notation_error::kind::not_representable,
+                    "A cap's strike is ATM or a positive whole number of basis points written as "
+                    "a rate, such as 0.03, not '" +
+                        c.strike + "'.");
+    return {};
+}
+
+/**
+ * @brief Reads the cap point that a provider separates with dots and ends with an equals sign:
+ * the currency, the word CAPVOL, the family, the index tenor when the index has one, the maturity
+ * and the strike's word, as in USD.CAPVOL.LIBOR.3M.5Y.K300=.
+ *
+ * @return Whether @p text is one such point; @p cap holds it when it is.
+ */
+inline bool parse_dot_cap(std::string_view text, cap_floor_quote& cap) {
+    cap_index_parts index;
+    std::string word;
+    const auto head = currency_code[assign_to(index.currency)] >> x3::lit(".CAPVOL.") >>
+                      upper_index_family[assign_to(index.family)] >> x3::lit('.');
+    const auto tail = period_tenor[assign_to(cap.maturity)] >> x3::lit('.') >>
+                      cap_word[assign_to(word)] >> x3::lit('=');
+    // An index with a tenor has one more period before the maturity; a period is never a word, so
+    // the two forms cannot be read as each other.
+    if (!parse_all(text, head >> period_tenor[assign_to(index.tenor)] >> x3::lit('.') >> tail)) {
+        index.tenor.clear();
+        if (!parse_all(text, head >> tail))
+            return false;
+    }
+    cap.index = cap_index_name(index);
+    cap.strike = cap_strike_of(word);
+    return true;
+}
+
+/// The same point as a provider that writes it with dots and a final equals sign writes it.
+inline std::string write_dot_cap(const cap_floor_quote& c) {
+    const auto index = *cap_index_of(c.index);
+    return index.currency + ".CAPVOL." + index.family + "." +
+           (index.tenor.empty() ? "" : index.tenor + ".") + c.maturity + "." +
+           *cap_word_of(c.strike) + "=";
 }
 
 }

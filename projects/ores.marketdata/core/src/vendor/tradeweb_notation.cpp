@@ -71,6 +71,14 @@ tradeweb_notation::read(const messaging::vendor_id& id) const {
         return quote_description{swaption};
     }
 
+    cap_floor_quote cap;
+    if (detail::parse_dot_cap(id.external_id, cap)) {
+        if (id.field != tradeweb_notation_field)
+            return fail(notation_error::kind::wrong_field,
+                        "A Tradeweb volatility carries the bid: '" + id.field + "'.");
+        return quote_description{cap};
+    }
+
     ir_curve_pillar pillar;
     if (!detail::parse_dot_pillar_with_tenor(id.external_id, pillar))
         return fail(notation_error::kind::malformed,
@@ -99,6 +107,13 @@ tradeweb_notation::write(const quote_description& description) const {
             return std::unexpected(ok.error());
         return messaging::vendor_id{.id_scheme = std::string(tradeweb_notation_scheme),
                                     .external_id = detail::write_dot_swaption(*swaption),
+                                    .field = std::string(tradeweb_notation_field)};
+    }
+    if (const auto* cap = std::get_if<cap_floor_quote>(&description)) {
+        if (const auto ok = detail::check_cap(*cap); !ok)
+            return std::unexpected(ok.error());
+        return messaging::vendor_id{.id_scheme = std::string(tradeweb_notation_scheme),
+                                    .external_id = detail::write_dot_cap(*cap),
                                     .field = std::string(tradeweb_notation_field)};
     }
     const auto pillar = detail::ir_pillar_of(description);

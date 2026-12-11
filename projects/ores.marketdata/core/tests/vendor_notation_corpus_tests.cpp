@@ -578,3 +578,94 @@ TEST_CASE("a_swaption_id_names_its_currency_expiry_term_and_level_and_roundtrips
             CHECK(written.error().reason == vendor::notation_error::kind::not_representable);
         }
 }
+
+TEST_CASE("a_cap_id_names_its_index_maturity_and_strike_and_roundtrips", "[vendor_notation]") {
+    // A strike is ATM or K and whole basis points, since the dotted ids separate with dots.
+    struct expected_ids final {
+        vendor::cap_floor_quote quote;
+        std::string bloomberg;
+        std::string dot;
+    };
+    const std::vector<expected_ids> cases{
+        {{"USD-LIBOR-1M", "5Y", "ATM"},
+         "USD LIBOR 1M CAP 5Y ATM Curncy",
+         "USD.CAPVOL.LIBOR.1M.5Y.ATM="},
+        {{"USD-LIBOR-6M", "10Y", "0.03"},
+         "USD LIBOR 6M CAP 10Y K300 Curncy",
+         "USD.CAPVOL.LIBOR.6M.10Y.K300="},
+        {{"EUR-EURIBOR-3M", "1Y", "0.025"},
+         "EUR EURIBOR 3M CAP 1Y K250 Curncy",
+         "EUR.CAPVOL.EURIBOR.3M.1Y.K250="},
+        {{"USD-SOFR", "20Y", "0.005"}, "USD SOFR CAP 20Y K50 Curncy", "USD.CAPVOL.SOFR.20Y.K50="}};
+    const auto& bloomberg = *vendor::notation_of("bloomberg");
+    for (const auto& c : cases) {
+        INFO(c.bloomberg);
+        const auto written = bloomberg.write(vendor::quote_description{c.quote});
+        REQUIRE(written);
+        CHECK(written->external_id == c.bloomberg);
+        CHECK(written->field == "PX_LAST");
+        const auto read = bloomberg.read(*written);
+        REQUIRE(read);
+        CHECK(*read == vendor::quote_description{c.quote});
+    }
+    for (const auto& [provider, scheme] :
+         {std::pair<std::string, std::string>{"ice", "ice_ticker"},
+          std::pair<std::string, std::string>{"tradeweb", "tradeweb_ticker"}}) {
+        INFO(provider);
+        const auto& sut = *vendor::notation_of(provider);
+        for (const auto& c : cases) {
+            INFO(c.dot);
+            const auto written = sut.write(vendor::quote_description{c.quote});
+            REQUIRE(written);
+            CHECK(written->id_scheme == scheme);
+            CHECK(written->external_id == c.dot);
+            CHECK(written->field == "BID");
+            const auto read = sut.read(*written);
+            REQUIRE(read);
+            CHECK(*read == vendor::quote_description{c.quote});
+        }
+        CHECK_FALSE(sut.read(
+            {.id_scheme = scheme, .external_id = "USD.CAPVOL.LIBOR.1M.5Y.ATM=", .field = "ASK"}));
+        CHECK_FALSE(sut.read(
+            {.id_scheme = scheme, .external_id = "USD.CAPVOL.LIBOR.1M.5Y.K030=", .field = "BID"}));
+    }
+
+    // A curve pillar still reads as a pillar beside the cap form.
+    const auto pillar = bloomberg.read({.id_scheme = "bbg_ticker",
+                                        .external_id = "USD SOFR IRS 1Y 5Y Curncy",
+                                        .field = "PX_LAST"});
+    REQUIRE(pillar);
+    CHECK(std::holds_alternative<vendor::ir_curve_pillar>(*pillar));
+
+    // The largest strike a word spells, K99999, reads back; one basis point more has no word.
+    const vendor::cap_floor_quote widest{"USD-LIBOR-1M", "5Y", "9.9999"};
+    for (const auto* provider : {"bloomberg", "ice", "tradeweb"}) {
+        INFO(provider);
+        const auto& sut = *vendor::notation_of(provider);
+        const auto written = sut.write(vendor::quote_description{widest});
+        REQUIRE(written);
+        CHECK(written->external_id.find("K99999") != std::string::npos);
+        const auto read = sut.read(*written);
+        REQUIRE(read);
+        CHECK(*read == vendor::quote_description{widest});
+    }
+
+    // A strike that is not a whole number of basis points in its shortest text has no word, so no
+    // id is written that would read back to another text.
+    for (const auto& refused : {vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "0.030"},
+                                vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "0.03005"},
+                                vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "0.0001"},
+                                vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "-0.01"},
+                                vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "10"},
+                                vendor::cap_floor_quote{"USD-LIBOR-1M", "0Y", "ATM"},
+                                vendor::cap_floor_quote{"LIBOR", "5Y", "ATM"},
+                                vendor::cap_floor_quote{"usd-libor-1m", "5Y", "ATM"}})
+        for (const auto* provider : {"bloomberg", "ice", "tradeweb", "demo"}) {
+            INFO(provider);
+            INFO(refused.strike);
+            const auto written =
+                vendor::notation_of(provider)->write(vendor::quote_description{refused});
+            REQUIRE_FALSE(written);
+            CHECK(written.error().reason == vendor::notation_error::kind::not_representable);
+        }
+}

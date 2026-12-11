@@ -108,8 +108,8 @@ cap_floor_vol_surface_emitter::make(std::vector<cap_maturity> maturities,
         for (const auto& m : emitter.maturities_)
             for (const auto& k : emitter.strikes_)
                 emitter.points_.push_back({.maturity_id = m.maturity_id, .strike_id = k.strike_id});
-    emitter.clean_.assign(per_contributor, 0.0);
-    emitter.quoting_.assign(per_contributor, 0.0);
+    emitter.clean_.assign(per_contributor, std::nullopt);
+    emitter.quoting_.assign(per_contributor, std::nullopt);
     emitter.strikes_now_.assign(per_contributor, 0.0);
     emitter.wings_.assign(per_contributor, 0.0);
     for (const auto& m : emitter.maturities_)
@@ -217,10 +217,7 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
         for (const auto& k : strikes_) {
             const double strike = k.rate.value_or(atm);
             const auto flat = k.rate ? flat_at(strike) : atm_volatility;
-            if (!flat)
-                return std::unexpected(std::format(
-                    "the {} cap at {}: {}", maturities_[m].maturity_id, k.strike_id, flat.error()));
-            quoting_[index] = *flat;
+            quoting_[index] = flat ? std::optional(*flat) : std::nullopt;
             strikes_now_[index] = strike;
             wings_[index] = cap_wing_of((strike - atm) / deviation);
             ++index;
@@ -235,14 +232,19 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
         for (std::size_t local = 0; local < clean_.size(); ++local) {
             const std::size_t at = base + local;
             auto& point = points_[at];
+            point.strike = strikes_now_[local];
+            if (!clean_[local]) {
+                point.value = std::nullopt;
+                point.stale = false;
+                continue;
+            }
             const auto observed =
-                ores::analytics::quant::service::observe_contributor_point(clean_[local],
+                ores::analytics::quant::service::observe_contributor_point(*clean_[local],
                                                                            wings_[local],
                                                                            years_[local],
                                                                            published_[at],
                                                                            profiles_[c],
                                                                            streams_[c]);
-            point.strike = strikes_now_[local];
             point.value = observed.value;
             point.stale = observed.stale;
             if (observed.value)

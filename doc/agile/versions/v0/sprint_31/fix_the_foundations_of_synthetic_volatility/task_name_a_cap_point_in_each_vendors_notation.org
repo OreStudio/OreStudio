@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/name-a-cap-point-in-each-vendors-notation
+#+pr: 5648
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -26,11 +26,11 @@ Every vendor that views a cap and floor surface has an id for each of its points
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -40,9 +40,37 @@ Every vendor that views a cap and floor surface has an id for each of its points
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *Notation.* A cap point is =cap_floor_quote= (index, maturity, strike), with the
+  strike as the surface's row spells it: =ATM= or a rate such as =0.03=. The dotted
+  ids (ICE, Tradeweb) use dots as separators, so every provider spells a strike as a
+  word: =ATM=, or =K= and whole basis points (=K300=). A strike is written only when
+  it is the shortest text of a whole number of basis points, which is also the text
+  the surface's quote address prints, so an id reads back to the same point and
+  the same address. Bloomberg: =USD LIBOR 1M CAP 5Y K300 Curncy=; ICE and
+  Tradeweb: =USD.CAPVOL.LIBOR.1M.5Y.K300==. Demo writes none, as for swaptions.
+- *Seed.* =tools/vendor_catalogue= reads a =capf= line for each point of each
+  staged cap surface a vendor views, writes each id through the vendor's notation,
+  reads it back, and writes the generated block of a new seed,
+  =marketdata_vendor_cap_floor_instruments_populate.sql=, which maps each id to the
+  surface's quote of its point and runs after the latent surfaces are staged.
+- *Index curve on the board.* A cap surface prices on its index's projection curve.
+  The curve feed wrote its board member only for a curve that discounts its
+  currency, so a LIBOR curve was never readable. Every curve now writes its member
+  under its own source name; readers name the curve they read, so a projection
+  curve never replaces a discounting one.
+- *Found on the live run.* Two faults kept the quotes out of the tick table, and
+  both are fixed here because the acceptance cannot pass without them.
+  - The tick writer made its stage table once per connection, outside a
+    transaction. The service reaches the database through a pooler in transaction
+    mode, which gives each transaction whichever server session is free, so a
+    reconnect met a session that still held the table and every later copy failed.
+    From then on no tick from any feed was stored. The stage table is now made
+    inside the transaction that fills it, and dropped at its commit.
+  - A cap far below its forward has a time value too small to hold a volatility:
+    the 1Y USD-LIBOR-6M cap at 1% did. The emitter refused the whole step for one
+    such point, so the 6M surface quoted nothing. That point now has no clean value
+    for the step and no contributor quotes it; a cap at the money that does not
+    solve still refuses the step.
 
 * Measurements
 
@@ -56,7 +84,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Notation and corpus tests | 546/546 cases | =ores.marketdata.core.tests= | e5aaf5753f + branch |
+| Synthetic api tests | 1365/1365 cases | =ores.synthetic.api.tests= | e5aaf5753f + branch |
+| Cap seed, ids per vendor | bloomberg 160, ice 160, tradeweb 160, demo 0 | =ores.marketdata.vendor-catalogue --write= | e5aaf5753f + branch |
+| Cap streams with stored ticks | 12/12 (3 vendors x 2 indices x ATM and strikes) | =compass sql -f cap_ticks.sql= | e5aaf5753f + branch |
+| Synthetic service tests | 1243/1245; the 2 failures also fail on main | =ores.synthetic.service.tests= | e5aaf5753f + branch |
+| Marketdata service tests | 4390/4393; the 3 ingest-loop failures also fail with the writer fix reverted | =ores.marketdata.service.tests= | e5aaf5753f + branch |
 
 * Notes
 
@@ -75,12 +108,28 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5648][#5648]] | [marketdata] Name a cap point in each vendor's notation |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Emitter leaves any off-money failure unquoted | cap_floor_vol_surface_emitter.cpp | Declined | Every strike of a maturity prices on the strip and slices that price its ATM cap, and that cap still refuses the step. A fault in the curve or the slices therefore still surfaces. |
+| 2 | A strike of 10 or more writes K100000, which no notation reads | notation_support.hpp | Accepted | cap_word_of bounds the word at K99999; tests cover K99999 and 10. |
+| 3 | Every curve now has a board member; check discounting lookups | ir_curve_feed.cpp | No change | Both registry uses choose the funding config by its fields, then name it; nothing scans the board. |
+| 4 | No test of the tick writer behind the pooler | tick_writer.cpp | Declined | CI has no pooler. The task's Plan records the fault and how the live run showed it. |
+| 5 | Blank lines around the cap code | notation_support.hpp | Accepted | |
+| 6 | "A ICE" | ice_notation.cpp | Accepted | |
 
 * Result
+
+Each vendor names a cap point in its notation, and the seed installs 160 cap ids
+for each of Bloomberg, ICE and Tradeweb, each read back through its notation by
+the catalogue tool. On a live Acme run, every vendor's quotes of both USD LIBOR
+cap surfaces land in market series and in the tick table.
+
+The run found two faults outside the notation, both fixed here: the tick writer
+lost every tick behind the pooler, and one unsolvable deep cap silenced a whole
+surface. Every curve now writes its board member, so a cap surface reads its
+index's projection curve. From the review of PR #5647: the strike text round
+trip is tested here, and the live attach and tick is this task's acceptance.

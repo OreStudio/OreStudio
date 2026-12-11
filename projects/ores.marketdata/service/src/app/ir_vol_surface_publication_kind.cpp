@@ -22,6 +22,7 @@
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
+#include "ores.marketdata.core/messaging/surface_findings.hpp"
 #include "ores.marketdata.core/repository/ir_vol_surface_calibration_repository.hpp"
 #include "ores.marketdata.core/repository/ir_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
@@ -163,11 +164,13 @@ std::optional<std::string> ir_vol_open_raise_refusal(const context& ctx,
 
 std::optional<std::string>
 ir_vol_blocking_failure_of(const domain::ir_vol_surface_calibration& calibration) {
-    const auto violations =
-        ores::utility::codec::json::read_expected<std::vector<msg::ir_vol_violation>>(
-            calibration.violations);
+    auto violations = ores::utility::codec::json::read_expected<std::vector<msg::ir_vol_violation>>(
+        calibration.violations);
     if (!violations)
         return "Its arbitrage checks cannot be read, so it cannot be published under any rule.";
+    // A soft finding is the approver's to sign off, so only a hard one is refused here.
+    ores::marketdata::messaging::keep_hard(*violations,
+                                           ores::marketdata::messaging::ir_surface_findings);
     if (violations->empty())
         return std::nullopt;
     std::string out = "It breaks " + std::to_string(violations->size()) +

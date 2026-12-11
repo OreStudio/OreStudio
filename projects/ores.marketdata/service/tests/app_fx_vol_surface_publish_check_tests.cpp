@@ -17,12 +17,15 @@
  *
  */
 #include "ores.marketdata.service/app/fx_vol_surface_publication_kind.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_publication_kind.hpp"
 #include <catch2/catch_test_macros.hpp>
 
 namespace {
 
 using ores::marketdata::domain::fx_vol_surface_calibration;
+using ores::marketdata::domain::ir_vol_surface_calibration;
 using ores::marketdata::service::app::blocking_failure_of;
+using ores::marketdata::service::app::ir_vol_blocking_failure_of;
 
 fx_vol_surface_calibration calibrated(std::string violations) {
     fx_vol_surface_calibration out;
@@ -59,4 +62,24 @@ TEST_CASE("a calibration with arbitrage is refused under any rule, naming each c
 TEST_CASE("a calibration whose checks cannot be read is refused", "[app][fx_vol_surface_publish]") {
     CHECK(blocking_failure_of(calibrated("not json")));
     CHECK(blocking_failure_of(calibrated("")));
+}
+
+TEST_CASE("an interest rate calendar fall is the decider's to weigh, a butterfly is refused",
+          "[app][ir_vol_surface_publish]") {
+    // A swaption tenor's expiries are options on different forward swaps, so the kind declares
+    // no calendar link and a falling total variance there is soft.
+    ir_vol_surface_calibration calendar;
+    calendar.violations =
+        R"([{"kind":"calendar","expiry":"5Y","term":"10Y","strike_level":"","description":"total variance falls"}])";
+    CHECK(!ir_vol_blocking_failure_of(calendar));
+
+    ir_vol_surface_calibration both;
+    both.violations =
+        R"([{"kind":"calendar","expiry":"5Y","term":"10Y","strike_level":"","description":"total variance falls"},)"
+        R"({"kind":"butterfly","expiry":"3M","term":"5Y","strike_level":"","description":"density negative"}])";
+    const auto failure = ir_vol_blocking_failure_of(both);
+    REQUIRE(failure);
+    CHECK(failure->find("1 arbitrage condition(s)") != std::string::npos);
+    CHECK(failure->find("butterfly at 3M 5Y") != std::string::npos);
+    CHECK(failure->find("calendar") == std::string::npos);
 }

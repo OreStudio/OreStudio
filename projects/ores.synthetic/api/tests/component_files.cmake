@@ -41,6 +41,7 @@ set(files
     "feed_overview_protocol_codec_roundtrip_tests.cpp"
     "feed_overview_tests.cpp"
     "feed_selection_protocol_codec_roundtrip_tests.cpp"
+    "feeds_cap_floor_vol_surface_emitter_tests.cpp"
     "feeds_derived_fx_vol_tests.cpp"
     "feeds_derived_ir_vol_tests.cpp"
     "feeds_expected_market_data_tests.cpp"

@@ -177,6 +177,8 @@ describe('synthetic resource routes', () => {
             'vol-contributors',
             'swaption-vol-surface-feeds',
             'swaption-vol-views',
+            'cap-floor-vol-surface-feeds',
+            'cap-floor-vol-views',
             'fx-vol-views',
             'process-types',
             'ir-curve-index-families',

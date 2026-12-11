@@ -82,6 +82,14 @@ import {
     subjects as swaptionViewSubjects,
     type SwaptionVolViewsFilter,
 } from '@ores/wire-protocol/generated/synthetic/protocol/swaption_vol_view_protocol';
+import {
+    subjects as capFloorFeedSubjects,
+    type CapFloorVolSurfaceFeedsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/cap_floor_vol_surface_feed_protocol';
+import {
+    subjects as capFloorViewSubjects,
+    type CapFloorVolViewsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/cap_floor_vol_view_protocol';
 import { subjects as tenorSubjects } from '@ores/wire-protocol/generated/refdata/protocol/tenor_protocol';
 import { subjects as instrumentCodeSubjects } from '@ores/wire-protocol/generated/refdata/protocol/instrument_code_protocol';
 import { subjects as paymentFrequencySubjects } from '@ores/wire-protocol/generated/refdata/protocol/payment_frequency_protocol';
@@ -618,7 +626,7 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
         writes: z.strictObject({
             id: idSchema,
             provider_code: code,
-            surface_kind: z.enum(['fx', 'swaption']),
+            surface_kind: z.enum(['fx', 'swaption', 'cap_floor']),
             noise: z.number().min(0),
             wing_widening: z.number().min(0),
             expiry_widening: z.number().min(0),
@@ -669,6 +677,47 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
             removeMany: swaptionViewSubjects.delete_many_swaption_vol_views_request,
         },
         readOnlyBecause: 'A swaption view is seeded with its dataset; no web journey writes one.',
+    },
+    {
+        key: 'cap-floor-vol-surface-feeds',
+        systemOwned: true,
+        entityType: 'ores.synthetic.cap_floor_vol_surface_feed',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'cap_floor_vol_surface_feeds',
+        filter: { id_one_of: null } satisfies CapFloorVolSurfaceFeedsFilter,
+        subjects: {
+            list: capFloorFeedSubjects.list_cap_floor_vol_surface_feeds_request,
+            putMany: capFloorFeedSubjects.put_many_cap_floor_vol_surface_feeds_request,
+            remove: capFloorFeedSubjects.delete_cap_floor_vol_surface_feed_request,
+            removeMany: capFloorFeedSubjects.delete_many_cap_floor_vol_surface_feeds_request,
+        },
+        readOnlyBecause:
+            'A cap and floor surface is seeded with its dataset; no web journey writes one.',
+    },
+    {
+        key: 'cap-floor-vol-views',
+        systemOwned: true,
+        entityType: 'ores.synthetic.cap_floor_vol_view',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'cap_floor_vol_views',
+        filter: {
+            feed_id: null,
+            contributor_id: null,
+            id_one_of: null,
+            feed_id_one_of: null,
+            contributor_id_one_of: null,
+        } satisfies CapFloorVolViewsFilter,
+        parentField: 'feed_id',
+        subjects: {
+            list: capFloorViewSubjects.list_cap_floor_vol_views_request,
+            putMany: capFloorViewSubjects.put_many_cap_floor_vol_views_request,
+            remove: capFloorViewSubjects.delete_cap_floor_vol_view_request,
+            removeMany: capFloorViewSubjects.delete_many_cap_floor_vol_views_request,
+        },
+        readOnlyBecause:
+            'A cap and floor view is seeded with its dataset; no web journey writes one.',
     },
     {
         key: 'fx-vol-views',

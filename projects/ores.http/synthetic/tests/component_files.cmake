@@ -21,6 +21,8 @@
 # To modify, update the template and regenerate.
 set(files
     "calibration_routes_tests.cpp"
+    "cap_floor_vol_surface_feed_web_routes_tests.cpp"
+    "cap_floor_vol_view_web_routes_tests.cpp"
     "feed_operation_routes_tests.cpp"
     "feed_tick_routes_tests.cpp"
     "folder_web_routes_tests.cpp"

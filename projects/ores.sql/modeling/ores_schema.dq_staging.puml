@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: dq_staging
-Tables: 195
+Tables: 197
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -519,6 +519,49 @@ package "dq_staging" #F3E5F5 {
 
     note right of ores_dq_calendars_artefact_tbl
     Validated enumeration of named date collections consumed by ORE and QuantLib: business-day/holiday calendars (TARGET, UnitedStates, UnitedStates.GovernmentBond, ...), central-bank meeting calendars, and other calendar-shaped reference data. Each row is one concrete QuantLib/ORE calendar token — sub-market variants (e.g. UnitedStates.NYSE vs UnitedStates.GovernmentBond) are separate rows, not a joined variant field, so the code column always matches ORE's XML <Calendar> vocabulary verbatim. Classified by [[id:1A454661-81B5-4F8F-93A6-06547412DD84][calendar_type]] and associated with the [[id:88E8E1FB-6F2F-495F-BEC4-8C7ABEF68563][country]] whose calendar it is — supranational calendars (TARGET) use the ZZ sentinel (ISO 3166-1's own reserved user-assigned code) rather than a nullable country reference, since no single country owns them. - Artefact Table
+    end note
+
+    entity ores_dq_cap_floor_vol_surface_feeds_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * index_name : text
+        * currency_code : text <<FK>>
+          provider_code : text
+        * ticks_per_hour : integer
+        * enabled : boolean
+        * auto_start : boolean
+        * arrival_mode : text
+        * branching_ratio : double
+        * decay : double
+        * sensitivity : double
+        * index_tenor : text
+        * maturities : text
+        * strikes : text
+        * curve_name : text
+        * index_curve_name : text
+    }
+
+    note right of ores_dq_cap_floor_vol_surface_feeds_artefact_tbl
+    A synthetic cap and floor volatility surface of one index, such as USD-LIBOR-1M. It has no state of its own: it shares the state of the swaption surface that follows the curve curve_name names, as OD-9 rules, mapping each of that surface's expiries to a caplet's by the curve's law at the index's tenor. Each cap of maturities is a strip of caplets on the index, projected and discounted on the curve index_curve_name names, and is quoted at each strike of strikes as one flat normal volatility. The surface is quoted by the vendors whose cap_floor_vol_view rows name it. - Artefact Table
+    end note
+
+    entity ores_dq_cap_floor_vol_views_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * feed_id : uuid <<FK>>
+        * contributor_id : uuid <<FK>>
+    }
+
+    note right of ores_dq_cap_floor_vol_views_artefact_tbl
+    A view is one vendor's quotes of a latent cap and floor volatility surface: the surface, which no vendor publishes as its own, with the vendor's noise over it. It is a feed of the vendor's collection, named in the vendor's namespace, such as synthetic.bloomberg.ir.cap_floor.usd.libor.1m, and listed, counted, stopped and started with the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the vendor's cap and floor noise profile, the vol_contributor row of kind cap_floor, stated in normal volatility. The vendor's simulated source runs it, holding the shared surface and publishing the view's points under the vendor's ids. A view of the clean demo contributor applies no noise: it records the latent surface itself, for the tests to compare against. - Artefact Table
     end note
 
     entity ores_dq_cap_floor_volatility_configs_artefact_tbl  #F7E5FF {

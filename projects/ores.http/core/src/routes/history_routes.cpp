@@ -113,6 +113,8 @@ constexpr std::string_view history_types[]{
     "ores.reporting.cut",
     "ores.reporting.cut_kind",
     "ores.reporting.report_definition",
+    "ores.synthetic.cap_floor_vol_surface_feed",
+    "ores.synthetic.cap_floor_vol_view",
     "ores.synthetic.folder",
     "ores.synthetic.fx_spot_generation_config",
     "ores.synthetic.fx_vol_surface_feed",

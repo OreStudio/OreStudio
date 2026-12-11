@@ -57,7 +57,9 @@ generate_synthetic_vol_contributor(utility::generation::generation_context& ctx)
         }();
     r.surface_kind = // no_generator_suffix: the column is checked against the kinds, so each pass
                      // over the providers takes the next kind.
-        std::string((idx / 8) % 2 == 0 ? "fx" : "swaption");
+        std::string((idx / 8) % 3 == 0 ? "fx" :
+                    (idx / 8) % 3 == 1 ? "swaption" :
+                                         "cap_floor");
     r.noise = 0.002;
     r.wing_widening = 1.0;
     r.expiry_widening = 0.5;

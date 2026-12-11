@@ -28,21 +28,21 @@
 
 using namespace ores::analytics::quant::service;
 using namespace ores::synthetic::feed;
-namespace domain = ores::analytics::quant::domain;
+namespace quant_domain = ores::analytics::quant::domain;
 
 namespace {
 
 constexpr double swaption_day = 1.0 / 252.0;
 
 /// A Hull-White short rate whose variance has a factor that skews and curves its smile.
-const domain::volatility_state swaption_rate{.factors = {{{.variance = 1e-4,
-                                                           .long_run_variance = 1e-4,
-                                                           .reversion = 0.5,
-                                                           .volatility_of_variance = 0.6,
-                                                           .correlation = -0.4}}},
-                                             .factor_count = 1,
-                                             .backbone = 0.0,
-                                             .level_reversion = 0.05};
+const quant_domain::volatility_state swaption_rate{.factors = {{{.variance = 1e-4,
+                                                                 .long_run_variance = 1e-4,
+                                                                 .reversion = 0.5,
+                                                                 .volatility_of_variance = 0.6,
+                                                                 .correlation = -0.4}}},
+                                                   .factor_count = 1,
+                                                   .backbone = 0.0,
+                                                   .level_reversion = 0.05};
 
 const std::vector<latent_surface_expiry> swaption_expiries{{.expiry_id = "1Y", .years = 1.0},
                                                            {.expiry_id = "5Y", .years = 5.0}};

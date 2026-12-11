@@ -2033,6 +2033,12 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::fx_vol_views:read',   'View the vendors'' views of the latent FX volatility surfaces');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::fx_vol_views:write',  'Create and modify a vendor''s view of a latent FX volatility surface');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::fx_vol_views:delete', 'Delete a vendor''s view of a latent FX volatility surface');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::cap_floor_vol_surface_feeds:read', 'View the latent cap and floor volatility surfaces');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::cap_floor_vol_surface_feeds:write', 'Create and modify a latent cap and floor volatility surface');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::cap_floor_vol_surface_feeds:delete', 'Delete a latent cap and floor volatility surface');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::cap_floor_vol_views:read', 'View the vendors'' views of the latent cap and floor volatility surfaces');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::cap_floor_vol_views:write', 'Create and modify a vendor''s view of a latent cap and floor volatility surface');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::cap_floor_vol_views:delete', 'Delete a vendor''s view of a latent cap and floor volatility surface');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::swaption_vol_surface_feeds:read', 'View the latent swaption volatility surfaces');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::swaption_vol_surface_feeds:write', 'Create and modify a latent swaption volatility surface');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'synthetic::swaption_vol_surface_feeds:delete', 'Delete a latent swaption volatility surface');

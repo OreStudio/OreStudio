@@ -18,6 +18,8 @@
  *
  */
 #include "ores.shell/app/commands/synthetic/synthetic_entity_commands.hpp"
+#include "ores.shell/app/commands/synthetic/cap_floor_vol_surface_feed_commands.hpp"
+#include "ores.shell/app/commands/synthetic/cap_floor_vol_view_commands.hpp"
 #include "ores.shell/app/commands/synthetic/folder_commands.hpp"
 #include "ores.shell/app/commands/synthetic/fx_spot_fixing_item_commands.hpp"
 #include "ores.shell/app/commands/synthetic/fx_spot_generation_config_commands.hpp"
@@ -74,6 +76,8 @@ void synthetic_entity_commands::register_commands(cli::Menu& root_menu,
     fx_vol_surface_feed_commands::register_commands(root_menu, session);
     fx_vol_surface_feed_expiry_commands::register_commands(root_menu, session);
     fx_vol_view_commands::register_commands(root_menu, session);
+    cap_floor_vol_surface_feed_commands::register_commands(root_menu, session);
+    cap_floor_vol_view_commands::register_commands(root_menu, session);
     swaption_vol_surface_feed_commands::register_commands(root_menu, session);
     swaption_vol_view_commands::register_commands(root_menu, session);
     variance_calibration_commands::register_commands(root_menu, session);

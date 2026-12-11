@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-882 tables in 23 groups.
+886 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -342,6 +342,8 @@ entity "dq_staging" as dq_staging {
   ores_dq_calendar_exceptions_artefact_tbl
   ores_dq_calendar_types_artefact_tbl
   ores_dq_calendars_artefact_tbl
+  ores_dq_cap_floor_vol_surface_feeds_artefact_tbl
+  ores_dq_cap_floor_vol_views_artefact_tbl
   ores_dq_cap_floor_volatility_configs_artefact_tbl
   ores_dq_cashflow_types_artefact_tbl
   ores_dq_cds_conventions_artefact_tbl
@@ -516,7 +518,7 @@ entity "dq_staging" as dq_staging {
 }
 note bottom of dq_staging
 Data Staging
-195 tables — ores_schema.dq_staging.puml
+197 tables — ores_schema.dq_staging.puml
 end note
 
 entity "dq_datasets" as dq_datasets {
@@ -1000,6 +1002,8 @@ entity "synthetic" as synthetic {
   ores_synthetic_calibration_fallbacks_tbl
   ores_synthetic_calibration_policies_tbl
   ores_synthetic_calibration_provider_orders_tbl
+  ores_synthetic_cap_floor_vol_surface_feeds_tbl
+  ores_synthetic_cap_floor_vol_views_tbl
   ores_synthetic_config_process_parameter_values_tbl
   ores_synthetic_folders_tbl
   ores_synthetic_fx_spot_fixing_items_tbl
@@ -1035,7 +1039,7 @@ entity "synthetic" as synthetic {
 }
 note bottom of synthetic
 Synthetic Data Generation
-35 tables — ores_schema.synthetic.puml
+37 tables — ores_schema.synthetic.puml
 end note
 
 entity "inbox" as inbox {

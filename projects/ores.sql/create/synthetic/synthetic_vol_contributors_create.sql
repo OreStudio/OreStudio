@@ -69,7 +69,7 @@ create table if not exists "ores_synthetic_vol_contributors_tbl" (
     ),
     check ("valid_from" < "valid_to"),
     check ("id" <> ores_utility_nil_uuid_fn()),
-    check ("surface_kind" in ('fx', 'swaption')),
+    check ("surface_kind" in ('fx', 'swaption', 'cap_floor')),
     check ("noise" >= 0 and "noise" < 'Infinity'),
     check ("wing_widening" >= 0 and "wing_widening" < 'Infinity'),
     check ("expiry_widening" >= 0 and "expiry_widening" < 'Infinity'),

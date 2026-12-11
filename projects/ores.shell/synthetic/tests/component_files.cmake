@@ -21,6 +21,8 @@
 # To modify, update the template and regenerate.
 set(files
     "calibration_fallback_commands_tests.cpp"
+    "cap_floor_vol_surface_feed_commands_tests.cpp"
+    "cap_floor_vol_view_commands_tests.cpp"
     "folder_commands_tests.cpp"
     "fx_spot_fixing_item_commands_tests.cpp"
     "fx_spot_generation_config_commands_tests.cpp"

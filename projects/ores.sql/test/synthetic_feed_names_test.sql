@@ -27,7 +27,7 @@
 
 begin;
 
-select plan(14);
+select plan(18);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -148,6 +148,46 @@ select is(
        and v.source_name = 'synthetic.' || c.provider_code || '.ir.swaption.usd'),
     4,
     'each vendor holds a view of the USD swaption surface in its IR Volatility folder'
+);
+
+select is(
+    ores_synthetic_cap_floor_vol_surface_name_fn('latent', 'USD-LIBOR-1M'),
+    'synthetic.latent.ir.cap_floor_vol_surface.usd.libor.1m',
+    'a latent cap and floor surface is named by its index'
+);
+
+select is(
+    ores_synthetic_cap_floor_view_name_fn('bloomberg', 'USD-LIBOR-6M'),
+    'synthetic.bloomberg.ir.cap_floor.usd.libor.6m',
+    'a vendor view of a cap and floor surface is named in its vendor namespace'
+);
+
+select is(
+    (select count(*)::int from ores_synthetic_cap_floor_vol_surface_feeds_tbl s
+     where s.valid_to = ores_utility_infinity_timestamp_fn()
+       and (not exists (select 1 from ores_synthetic_ir_curve_generation_configs_tbl c
+                        where c.source_name = s.curve_name
+                          and c.valid_to = ores_utility_infinity_timestamp_fn())
+            or not exists (select 1 from ores_synthetic_ir_curve_generation_configs_tbl c
+                           where c.source_name = s.index_curve_name
+                             and c.valid_to = ores_utility_infinity_timestamp_fn()))),
+    0,
+    'every cap and floor surface names a curve and an index curve that feeds publish'
+);
+
+select is(
+    (select count(*)::int from ores_synthetic_cap_floor_vol_views_tbl v
+     join ores_synthetic_market_data_generation_configs_tbl c
+       on c.id = v.config_id and c.valid_to = ores_utility_infinity_timestamp_fn()
+     join ores_synthetic_folders_tbl f
+       on f.id = v.folder_id and f.valid_to = ores_utility_infinity_timestamp_fn()
+     where v.valid_to = ores_utility_infinity_timestamp_fn()
+       and c.provider_code in ('bloomberg', 'ice', 'tradeweb', 'demo')
+       and f.name = 'IR Volatility'
+       and v.source_name in ('synthetic.' || c.provider_code || '.ir.cap_floor.usd.libor.1m',
+                             'synthetic.' || c.provider_code || '.ir.cap_floor.usd.libor.6m')),
+    8,
+    'each vendor holds a view of each USD LIBOR cap surface in its IR Volatility folder'
 );
 
 select * from finish();

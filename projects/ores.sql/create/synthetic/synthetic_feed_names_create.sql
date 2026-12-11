@@ -60,6 +60,23 @@ create or replace function ores_synthetic_fx_option_view_name_fn(
     select 'synthetic.' || lower(p_provider) || '.fx.fx_option.' || lower(p_base || p_quote);
 $$ language sql immutable;
 
+-- A cap and floor vol surface of an index, by its ORE name:
+-- synthetic.latent.ir.cap_floor_vol_surface.usd.libor.1m.
+create or replace function ores_synthetic_cap_floor_vol_surface_name_fn(
+    p_source text, p_index text
+) returns text as $$
+    select 'synthetic.' || lower(p_source) || '.ir.cap_floor_vol_surface.' ||
+        lower(replace(p_index, '-', '.'));
+$$ language sql immutable;
+
+-- One vendor's quotes of a latent cap and floor surface, in the vendor's namespace:
+-- synthetic.bloomberg.ir.cap_floor.usd.libor.1m.
+create or replace function ores_synthetic_cap_floor_view_name_fn(
+    p_provider text, p_index text
+) returns text as $$
+    select 'synthetic.' || lower(p_provider) || '.ir.cap_floor.' || lower(replace(p_index, '-', '.'));
+$$ language sql immutable;
+
 -- A swaption vol surface of a currency, every swap tenor in one:
 -- synthetic.latent.ir.swaption_vol_surface.usd.
 create or replace function ores_synthetic_swaption_vol_surface_name_fn(

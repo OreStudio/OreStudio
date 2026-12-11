@@ -95,6 +95,12 @@ via its "Verifies task" field.
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
 | 1 | Local review: the surfaces calibrate but do not publish | ir_vol_surface_calibration_service.cpp | No change | A 1 bp limit on the worst of five noisy quotes fails on noise alone (3M x 5Y fails at 1.23 bp with rho 0.4); whether such a cell holds a publish back is the hard and soft findings task's decision. |
+| 2 | PR review: the vendor loop runs on after a match | party_ir_vol_surface_blueprints.hpp | Accept | It breaks on the first vendor held. |
+| 3 | PR review: the preference list is hard-coded | party_ir_vol_surface_blueprints.hpp | Accept | The comment says the order is the house's until subscriptions state a priority. |
+| 4 | PR review: vendor codes are bare literals | party_ir_vol_surface_blueprints.hpp | No change | No provider code constant exists; the codes are the provider catalogue's, and the live run read Bloomberg for all four entities. |
+| 5 | PR review: the waiting message names only the derived provider | party_ir_vol_surface_blueprints.hpp | Accept | It reads "no vendor or orestudio series of". |
+| 6 | PR review: no unranked vendor or repeat-plan case | messaging_party_ir_vol_surface_blueprints_tests.cpp | Accept | An unranked vendor is ignored, and a second plan after the vendor blueprint writes nothing. |
+| 7 | PR review: the rule covers every IR surface kind | party_ir_vol_surface_blueprints.hpp | Accept | Intended; the comment says so for swaption and cap and floor alike. |
 
 * Result
 

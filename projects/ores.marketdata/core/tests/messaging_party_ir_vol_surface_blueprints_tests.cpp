@@ -140,6 +140,27 @@ TEST_CASE("a party's interest rate blueprint reads the first vendor it holds bef
     const auto derived_only = plan_party_ir_vol_surfaces(usd_swaption(), other);
     REQUIRE(derived_only.blueprints_to_write.size() == 1);
     CHECK(derived_only.blueprints_to_write.front().source_series_id == derived);
+
+    // A vendor the house does not rank is never chosen.
+    party_ir_surface_holdings unranked;
+    unranked.party_id = ir_acme_uk;
+    unranked.series = {
+        market_series_row(derived, ir_acme_uk, ir_quotes_uri, "orestudio"),
+        market_series_row(
+            uuid_of("00000000-0000-4000-8000-0000000000b5"), ir_acme_uk, ir_quotes_uri, "reuters")};
+    const auto unranked_plan = plan_party_ir_vol_surfaces(usd_swaption(), unranked);
+    REQUIRE(unranked_plan.blueprints_to_write.size() == 1);
+    CHECK(unranked_plan.blueprints_to_write.front().source_series_id == derived);
+
+    // Once the vendor blueprint is held, a second plan writes nothing and reads the vendor.
+    acme.blueprint_ids.insert(with_bloomberg.blueprints_to_write.front().id);
+    acme.series.push_back(market_series_row(
+        with_bloomberg.series_to_write.front().id, ir_acme_uk, ir_surface_uri, "orestudio"));
+    const auto again = plan_party_ir_vol_surfaces(usd_swaption(), acme);
+    CHECK(again.blueprints_to_write.empty());
+    CHECK(again.series_to_write.empty());
+    REQUIRE(again.ready.size() == 1);
+    CHECK(again.ready.front().quote_series_id == bloomberg);
 }
 
 TEST_CASE("a blueprint whose quotes have not reached the party waits and writes nothing",
@@ -153,7 +174,8 @@ TEST_CASE("a blueprint whose quotes have not reached the party waits and writes 
     CHECK(plan.series_to_write.empty());
     CHECK(plan.ready.empty());
     REQUIRE(plan.waiting.size() == 1);
-    CHECK(plan.waiting.front() == "USD-SWAPTION: no series of orestudio " + ir_quotes_uri);
+    CHECK(plan.waiting.front() ==
+          "USD-SWAPTION: no vendor or orestudio series of " + ir_quotes_uri);
 }
 
 TEST_CASE("a party that already holds its blueprint is planned no row twice",

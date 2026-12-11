@@ -24,9 +24,11 @@
 #include "ores.refdata.api/domain/ir_vol_surface_blueprint.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <array>
 #include <map>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -74,12 +76,25 @@ struct party_ir_surface_plan {
 };
 
 /**
+ * @brief The vendors whose quotes a party's interest rate surface calibrates from, the first
+ * the party holds a series of winning. A party that holds none reads the provider the system's
+ * blueprint names, the derived source, which stays a second source it may switch to.
+ *
+ * The order is the house's, the same for every party and every interest rate surface kind,
+ * swaption or cap and floor: a desk's own priority belongs on its subscriptions, which state
+ * none yet. A vendor not listed is never chosen.
+ */
+inline constexpr std::array<std::string_view, 3> ir_surface_vendor_preference{
+    "bloomberg", "ice", "tradeweb"};
+
+/**
  * @brief Plans one party's copy of the system's interest rate blueprints.
  *
  * A surface is derived data, so each party calibrates its own from the quotes its
  * subscriptions deliver into its own series. The copy keeps the system's smile model, its
  * interpolation rule and its output grid, reads the party's own series of the same item from
- * the same provider, and writes its own output series under the party.
+ * the first vendor of ir_surface_vendor_preference it holds one of, or else from the provider
+ * the system's blueprint names, and writes its own output series under the party.
  */
 [[nodiscard]] inline party_ir_surface_plan
 plan_party_ir_vol_surfaces(const ir_surface_blueprints& system,
@@ -108,11 +123,17 @@ plan_party_ir_vol_surfaces(const ir_surface_blueprints& system,
                                    boost::uuids::to_string(blueprint.source_series_id));
             continue;
         }
-        const auto own =
-            own_series.find({quotes->second->oresmd_uri, quotes->second->provider_code});
+        auto own = own_series.end();
+        for (const auto vendor : ir_surface_vendor_preference) {
+            own = own_series.find({quotes->second->oresmd_uri, std::string(vendor)});
+            if (own != own_series.end())
+                break;
+        }
+        if (own == own_series.end())
+            own = own_series.find({quotes->second->oresmd_uri, quotes->second->provider_code});
         if (own == own_series.end()) {
-            plan.waiting.push_back(blueprint.name + ": no series of " +
-                                   quotes->second->provider_code + " " +
+            plan.waiting.push_back(blueprint.name + ": no vendor or " +
+                                   quotes->second->provider_code + " series of " +
                                    quotes->second->oresmd_uri);
             continue;
         }

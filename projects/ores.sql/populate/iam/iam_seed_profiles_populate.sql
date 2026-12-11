@@ -381,7 +381,9 @@ cross join (values
     -- quotes its subscriptions deliver, and publishes them under the run's auto-approval. The
     -- curves are the system's blueprints, copied into each party.
     -- A surface is derived data too: each legal entity gets its own copy of the system's surface
-    -- blueprints, reading the volatility quotes its subscription to the derived source delivers.
+    -- blueprints. An FX surface reads the volatility quotes its subscription to the derived source
+    -- delivers; a swaption surface reads the first vendor the entity subscribes to, Bloomberg,
+    -- ICE or Tradeweb, and the derived source only when it subscribes to none.
     ('acme_demo', 'give_party_surface_blueprints', 66, '{"parties": [
         "Acme Corporation Plc",
         "ACME Corporation UK plc",

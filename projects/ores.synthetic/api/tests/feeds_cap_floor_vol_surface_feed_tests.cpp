@@ -19,6 +19,7 @@
 #include "ores.analytics.quant/domain/market_board.hpp"
 #include "ores.analytics.quant/service/run_clock.hpp"
 #include "ores.analytics.quant/service/run_market.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
@@ -140,6 +141,21 @@ TEST_CASE("a cap point is named as an ORE CAPFLOOR key names it, and a view in i
           "synthetic.bloomberg.ir.cap_floor.usd.libor.1m");
 }
 
+TEST_CASE("a cap point's URI is the one the market data codec writes for its datum",
+          "[cap_floor_vol_surface_feed]") {
+    using ores::marketdata::datum::oresmd_uri_codec;
+    const auto row = cap_feed_row();
+    for (const auto& strike : {cap_strike{.strike_id = "ATM"},
+                               cap_strike{.strike_id = "0.03", .rate = 0.03},
+                               cap_strike{.strike_id = "0.025", .rate = 0.025}}) {
+        const auto uri = cap_floor_quote_uri(row, {.maturity_id = "10Y", .years = 10.0}, strike);
+        const auto datum = oresmd_uri_codec::read(uri);
+        INFO(uri);
+        REQUIRE(datum);
+        CHECK(oresmd_uri_codec::write(*datum) == uri);
+    }
+}
+
 TEST_CASE("a cap surface waits for the swaption state, the curve's state and its index curve, "
           "then quotes its vendors",
           "[cap_floor_vol_surface_feed]") {
@@ -219,7 +235,7 @@ TEST_CASE("a cap surface waits for the swaption state, the curve's state and its
     CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at, .drivers = {}}) == "4 point(s)");
     CHECK(feed.publish_count() == 4);
     for (std::size_t i = 0; i < feed.emitter().points_per_contributor(); ++i)
-        CHECK(feed.emitter().clean()[i] > 0.0);
+        CHECK(feed.emitter().clean()[i].value_or(0.0) > 0.0);
 
     for (int i = 0; i < 50 && adapter_ticks.size() < 4; ++i)
         std::this_thread::sleep_for(milliseconds(100));

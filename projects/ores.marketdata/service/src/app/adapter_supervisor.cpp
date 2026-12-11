@@ -316,8 +316,10 @@ bool adapter_supervisor::send_demand(const std::string& adapter_id) {
     }
 }
 
-std::vector<messaging::held_id> adapter_supervisor::read_held_through(
-    const snapshot& snap, const std::string& adapter_id, const std::set<served_id>& demanded) const {
+std::vector<messaging::held_id>
+adapter_supervisor::read_held_through(const snapshot& snap,
+                                      const std::string& adapter_id,
+                                      const std::set<served_id>& demanded) const {
     // A fixing is stored once, under the system party, so where the store stops is where the
     // system party's series stop. Another party's demand holds nothing of its own to start after.
     std::set<served_id> served;

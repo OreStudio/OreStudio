@@ -17,8 +17,8 @@
  */
 #include "ores.marketdata.service/app/build_health.hpp"
 #include <algorithm>
-#include <chrono>
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
 #include <string>
 #include <vector>
 

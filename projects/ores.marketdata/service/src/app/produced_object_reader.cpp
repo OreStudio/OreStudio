@@ -31,8 +31,8 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <array>
-#include <limits>
 #include <cctype>
+#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -463,20 +463,18 @@ std::vector<produced_spot_facts> read_spots(const ores::database::context& ctx,
     for (auto& fact : facts) {
         if (fact.kind != derived_kind::fx_forward)
             continue;
-        const auto found =
-            series_of_ladder.find(key_of(fact.kind, fact.party_id, fact.subject_id));
+        const auto found = series_of_ladder.find(key_of(fact.kind, fact.party_id, fact.subject_id));
         if (found != series_of_ladder.end())
             fact.spot_series = found->second;
     }
     if (spots.empty())
         return spots;
 
-    const std::vector<std::optional<std::string>> tick_params{
-        params.front(),
-        array_of(series),
-        array_of(streams),
-        array_of(parties),
-        std::to_string(spot_window)};
+    const std::vector<std::optional<std::string>> tick_params{params.front(),
+                                                              array_of(series),
+                                                              array_of(streams),
+                                                              array_of(parties),
+                                                              std::to_string(spot_window)};
     const auto ticks = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx,
         spot_tick_sql,
@@ -484,7 +482,8 @@ std::vector<produced_spot_facts> read_spots(const ores::database::context& ctx,
         produced_object_reader_lg(),
         "Reading the newest observations of the spots in use");
     for (const auto& r : ticks) {
-        const auto found = spot_of_series.find(key_of(spot_kind_code, text_at(r, 3), text_at(r, 0)));
+        const auto found =
+            spot_of_series.find(key_of(spot_kind_code, text_at(r, 3), text_at(r, 0)));
         if (found != spot_of_series.end())
             spots[found->second].ticks.push_back(
                 {.at = instant_at(r, 1), .value = number_of(text_at(r, 2))});
@@ -741,8 +740,8 @@ messages_after(std::span<const recorded_build_message> attempt_messages,
     return out;
 }
 
-messaging::produced_object
-produced_spot_of(const produced_spot_facts& facts, std::chrono::system_clock::time_point now) {
+messaging::produced_object produced_spot_of(const produced_spot_facts& facts,
+                                            std::chrono::system_clock::time_point now) {
     messaging::produced_object object;
     object.kind = std::string(spot_kind_code);
     object.asset_class = "fx";

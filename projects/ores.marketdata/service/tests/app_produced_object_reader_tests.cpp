@@ -732,12 +732,11 @@ const std::chrono::system_clock::time_point reader_now{std::chrono::hours{1000}}
 
 /// A spot of a party with observations a second apart, the newest given first.
 produced_spot_facts spot_facts(const std::string& series, const std::vector<double>& values) {
-    produced_spot_facts facts{.pair_code = "EUR/USD",
-                              .party_id = "party-1",
-                              .series = {.id = series,
-                                         .uri = "oresmd://fx/EUR",
-                                         .provider = "bloomberg"},
-                              .ticks = {}};
+    produced_spot_facts facts{
+        .pair_code = "EUR/USD",
+        .party_id = "party-1",
+        .series = {.id = series, .uri = "oresmd://fx/EUR", .provider = "bloomberg"},
+        .ticks = {}};
     auto at = reader_now - std::chrono::seconds{2};
     for (const auto value : values) {
         facts.ticks.push_back({.at = at, .value = value});
@@ -750,8 +749,8 @@ produced_spot_facts spot_facts(const std::string& series, const std::vector<doub
 
 TEST_CASE("a spot is an FX object named by its pair, with its series and no publish",
           produced_object_tags) {
-    const auto spot =
-        produced_spot_of(spot_facts("series-1", {1.1602, 1.1601, 1.1603, 1.1600, 1.1604}), reader_now);
+    const auto spot = produced_spot_of(
+        spot_facts("series-1", {1.1602, 1.1601, 1.1603, 1.1600, 1.1604}), reader_now);
 
     CHECK(spot.kind == "fx_spot");
     CHECK(spot.asset_class == "fx");
@@ -852,8 +851,8 @@ TEST_CASE("the spots are counted as a kind of FX of their own", produced_object_
                          reader_now),
         produced_spot_of(spot_facts("series-2", {}), reader_now)};
 
-    const auto answer =
-        page_of_produced_objects(produced_objects_of({}, {}, spots), list_produced_objects_request{});
+    const auto answer = page_of_produced_objects(produced_objects_of({}, {}, spots),
+                                                 list_produced_objects_request{});
 
     REQUIRE(answer.health_counts.size() == 2);
     CHECK(answer.health_counts[0].kind == "fx_spot");

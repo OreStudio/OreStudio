@@ -51,9 +51,9 @@ A cap and floor emitter reads the latent swaption member and the curve, maps eac
   distance from ATM in ATM deviations of the cap.
 - The step guards what the review of #5643 asked: a swaption surface with no expiry, or an expiry
   whose years, theta or law theta is not above zero, is refused before any division.
-- Acceptance changed: "a step allocates nothing" does not hold, because the curve helpers format
-  a context string on every call, as the swaption feed's do. The criterion now states what is
-  true: the point arrays and strips are sized when the emitter is made.
+- Acceptance changed: a step allocates only inside the curve helpers, which format a context
+  string on every call, as the swaption feed's do. The criterion now states what holds: the point
+  arrays and strips are sized when the emitter is made.
 
 * Measurements
 
@@ -67,7 +67,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Cap emitter tests | 5 cases, 69 assertions, all pass | =ores.synthetic.api.tests "[cap_floor_vol_surface_emitter]"= | origin/main + branch |
+| Cap emitter tests | 6 cases, 82 assertions, all pass; the refusal test fails when the step quotes in place | =ores.synthetic.api.tests "[cap_floor_vol_surface_emitter]"= | origin/main + branch |
 | ATM cap flat volatility with the swaption theta 10% above its law, over its value on the law | root 1.1 within 0.5%, at 1Y and 5Y | same test, "caps move with the swaption state they share" | origin/main + branch |
 | Synthetic API suite | 1296 cases, all pass | =ores.synthetic.api.tests= | origin/main + branch |
 
@@ -94,7 +94,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A refused step leaves the clean values and caplets half written | =cap_floor_vol_surface_emitter.cpp= | Accept | The step quotes and maps into scratch buffers and takes them only once it succeeds; a new test refuses part way through. |
+| 2 | Non-finite swaption fields and a zero ATM deviation pass the guard | =cap_floor_vol_surface_emitter.cpp= | Accept | Every field is checked finite, and the deviation is checked before the division. |
+| 3 | Duplicate or unordered swaption expiries | =cap_floor_vol_surface_emitter.cpp= | Decline | swaption_tenor_law refuses expiries that do not increase, through check_expiry. |
+| 4 | A huge maturity allocates a huge strip | =cap_floor_vol_surface_emitter.cpp= | Decline | The maturities come from a configured surface, whose bounds the staging subtask checks. |
+| 5 | Nits: equality on the reversion, repeated ids, recomputed slices | =cap_floor_vol_surface_emitter.cpp= | Decline | The equality is a cache key; the grid is small; a cap surface ticks once a step. |
+| 6 | Reword the acceptance change positively | task file | Accept | Reworded. |
 
 * Result
 

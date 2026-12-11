@@ -109,10 +109,11 @@ public:
     /**
      * @brief Reads the market, quotes every clean point and refreshes every contributor's.
      *
-     * Refuses a swaption surface with no expiry, or with an expiry whose years or theta, or whose
-     * law's theta, is not above zero; what swaption_tenor_law and surface_law::read refuse of the
-     * caplet law; what fill_cap_strip refuses of the curve; and a cap whose flat volatility does
-     * not solve. A refusal leaves every point as the last step left it.
+     * Refuses a swaption surface with no expiry, or with an expiry that is not finite or whose
+     * years, theta or law's theta is not above zero; what swaption_tenor_law and surface_law::read
+     * refuse of the caplet law; what fill_cap_strip refuses of the curve; and a cap whose flat
+     * volatility does not solve. A refusal leaves every point, every clean value and every caplet
+     * slice as the last step left them.
      */
     [[nodiscard]] std::expected<std::span<const cap_point_tick>, std::string>
     step(const cap_floor_market& market);
@@ -171,11 +172,15 @@ private:
     std::vector<double> law_years_;
     double law_reversion_ = 0.0;
     std::vector<ores::analytics::quant::service::essvi_expiry> caplets_;
+    /// The slices the step maps into, which become caplets_ once the step succeeds.
+    std::vector<ores::analytics::quant::service::essvi_expiry> mapped_;
     std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles_;
     std::vector<ores::analytics::quant::math::rng_stream> streams_;
     std::vector<std::string> names_;
     std::vector<cap_point_tick> points_;
     std::vector<double> clean_;
+    /// What the step quotes into, swapped with clean_ once the step succeeds.
+    std::vector<double> quoting_;
     std::vector<double> strikes_now_;
     std::vector<double> wings_;
     std::vector<double> years_;

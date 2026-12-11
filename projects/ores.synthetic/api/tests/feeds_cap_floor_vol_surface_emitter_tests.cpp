@@ -24,6 +24,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -55,13 +56,13 @@ constexpr double swaption_term = 1.0;
 constexpr std::chrono::year_month_day cap_spot{
     std::chrono::year{2026}, std::chrono::December, std::chrono::day{10}};
 
-std::vector<domain::curve_point> cap_curve() {
+std::vector<domain::curve_point> cap_curve(double rate = 0.03) {
     std::vector<domain::curve_point> curve;
     for (int quarter = 1; quarter <= 4 * 30; ++quarter) {
         const int days = static_cast<int>(std::lround(quarter * 365.25 / 4.0));
         curve.push_back({.date = std::chrono::year_month_day(std::chrono::sys_days(cap_spot) +
                                                              std::chrono::days(days)),
-                         .discount_factor = std::exp(-0.03 * days / 365.0)});
+                         .discount_factor = std::exp(-rate * days / 365.0)});
     }
     return curve;
 }
@@ -232,4 +233,32 @@ TEST_CASE("a cap surface refuses what it cannot quote", "[cap_floor_vol_surface_
     flat[1].theta = 0.0;
     CHECK_FALSE(emitter->step(
         {.swaption = flat, .state = cap_rate, .curve = curve, .spot_date = cap_spot}));
+}
+
+TEST_CASE("a refused step leaves the points, the clean values and the caplets as they were",
+          "[cap_floor_vol_surface_emitter]") {
+    auto emitter = make_cap_emitter();
+    REQUIRE(emitter);
+    const auto curve = cap_curve();
+    REQUIRE(emitter->step(
+        {.swaption = swaption_on_law(), .state = cap_rate, .curve = curve, .spot_date = cap_spot}));
+    const std::vector<double> clean(emitter->clean().begin(), emitter->clean().end());
+    const auto theta = emitter->caplets()[1].slice.theta;
+    const auto value = emitter->points()[0].value;
+
+    // On a curve at 300% the ATM cap solves, then a 2% strike is so deep in the money that its
+    // time value is too small to solve: the step refuses after quoting part of the surface.
+    const auto steep = cap_curve(3.0);
+    CHECK_FALSE(emitter->step({.swaption = swaption_on_law(1.1),
+                               .state = cap_rate,
+                               .curve = steep,
+                               .spot_date = cap_spot}));
+    CHECK(std::vector<double>(emitter->clean().begin(), emitter->clean().end()) == clean);
+    CHECK(emitter->caplets()[1].slice.theta == theta);
+    CHECK(emitter->points()[0].value == value);
+
+    auto infinite = swaption_on_law();
+    infinite[0].psi = std::numeric_limits<double>::infinity();
+    CHECK_FALSE(emitter->step(
+        {.swaption = infinite, .state = cap_rate, .curve = curve, .spot_date = cap_spot}));
 }

@@ -109,6 +109,7 @@ cap_floor_vol_surface_emitter::make(std::vector<cap_maturity> maturities,
             for (const auto& k : emitter.strikes_)
                 emitter.points_.push_back({.maturity_id = m.maturity_id, .strike_id = k.strike_id});
     emitter.clean_.assign(per_contributor, 0.0);
+    emitter.quoting_.assign(per_contributor, 0.0);
     emitter.strikes_now_.assign(per_contributor, 0.0);
     emitter.wings_.assign(per_contributor, 0.0);
     for (const auto& m : emitter.maturities_)
@@ -122,10 +123,16 @@ std::expected<void, std::string> cap_floor_vol_surface_emitter::prepare(
     double level_reversion) {
     if (swaption.empty())
         return std::unexpected(std::string("the swaption surface has no expiry"));
-    for (const auto& p : swaption)
-        if (!(p.years > 0.0) || !(p.theta > 0.0) || !(p.law_theta > 0.0))
+    for (const auto& p : swaption) {
+        const bool finite = std::isfinite(p.years) && std::isfinite(p.theta) &&
+                            std::isfinite(p.rho) && std::isfinite(p.psi) &&
+                            std::isfinite(p.law_theta) && std::isfinite(p.law_rho) &&
+                            std::isfinite(p.law_psi);
+        if (!finite || !(p.years > 0.0) || !(p.theta > 0.0) || !(p.law_theta > 0.0))
             return std::unexpected(std::format(
-                "the swaption surface's {}Y expiry holds no positive variance", p.years));
+                "the swaption surface's {}Y expiry is not finite with a positive variance",
+                p.years));
+    }
     const bool same =
         law_ && law_reversion_ == level_reversion &&
         std::ranges::equal(law_years_, swaption, {}, {}, [](const auto& p) { return p.years; });
@@ -145,10 +152,10 @@ std::expected<void, std::string> cap_floor_vol_surface_emitter::prepare(
     }
     law_ = std::move(*law);
     law_reversion_ = level_reversion;
-    caplets_.assign(swaption.size(), {});
+    mapped_.assign(swaption.size(), {});
     for (std::size_t e = 0; e < swaption.size(); ++e) {
-        caplets_[e].expiry_id = expiries[e].expiry_id;
-        caplets_[e].years = swaption[e].years;
+        mapped_[e].expiry_id = expiries[e].expiry_id;
+        mapped_[e].years = swaption[e].years;
     }
     forwards_.assign(swaption.size(), 0.0);
     return {};
@@ -176,7 +183,7 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
     const auto law = law_->slices();
     for (std::size_t e = 0; e < market.swaption.size(); ++e) {
         const auto& p = market.swaption[e];
-        caplets_[e].slice = ores::analytics::quant::service::caplet_slice_of(
+        mapped_[e].slice = ores::analytics::quant::service::caplet_slice_of(
             {.theta = p.theta, .rho = p.rho, .psi = p.psi},
             {.theta = p.law_theta, .rho = p.law_rho, .psi = p.law_psi},
             law[e]);
@@ -193,8 +200,7 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
         const auto flat_at = [&](double strike) {
             for (std::size_t i = 0; i < strip.size(); ++i)
                 variances[i] = ores::analytics::quant::service::essvi_total_variance(
-                    ores::analytics::quant::service::essvi_slice_at(caplets_,
-                                                                    strip[i].fixing_years),
+                    ores::analytics::quant::service::essvi_slice_at(mapped_, strip[i].fixing_years),
                     strike - strip[i].forward);
             return ores::analytics::quant::math::cap_flat_normal_volatility(
                 strip, variances, strike);
@@ -205,19 +211,25 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
             return std::unexpected(std::format(
                 "the {} cap at the money: {}", maturities_[m].maturity_id, atm_volatility.error()));
         const double deviation = *atm_volatility * std::sqrt(maturities_[m].years);
+        if (!(deviation > 0.0) || !std::isfinite(deviation))
+            return std::unexpected(std::format("the {} cap at the money has no finite deviation",
+                                               maturities_[m].maturity_id));
         for (const auto& k : strikes_) {
             const double strike = k.rate.value_or(atm);
             const auto flat = k.rate ? flat_at(strike) : atm_volatility;
             if (!flat)
                 return std::unexpected(std::format(
                     "the {} cap at {}: {}", maturities_[m].maturity_id, k.strike_id, flat.error()));
-            clean_[index] = *flat;
+            quoting_[index] = *flat;
             strikes_now_[index] = strike;
             wings_[index] = cap_wing_of((strike - atm) / deviation);
             ++index;
         }
     }
 
+    // The step has succeeded: what it quoted replaces what the last step left.
+    clean_.swap(quoting_);
+    caplets_ = mapped_;
     for (std::size_t c = 0; c < names_.size(); ++c) {
         const std::size_t base = c * clean_.size();
         for (std::size_t local = 0; local < clean_.size(); ++local) {

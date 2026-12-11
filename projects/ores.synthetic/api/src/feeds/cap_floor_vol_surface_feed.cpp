@@ -196,6 +196,8 @@ cap_floor_vol_surface_feed::cap_floor_vol_surface_feed(
         .index_curve = values.member_of(market_member_kind::curve, input_.config.index_curve_name)};
 
     const auto grid = cap_floor_vol_grid_of(input_.config);
+    if (!grid)
+        throw std::invalid_argument("Feed " + source_name_ + " did not start: " + grid.error());
     for (const auto& maturity : grid->maturities)
         for (const auto& strike : grid->strikes)
             series_uris_.push_back(cap_floor_quote_uri(input_.config, maturity, strike));
@@ -288,8 +290,7 @@ std::string cap_floor_vol_surface_feed::tick(const tick_context& context) {
         // A contributor no adapter serves, such as the clean one, quotes nothing.
         if (!serves(*sinks, who))
             continue;
-        for (std::size_t i = 0; i < per_contributor; ++i) {
-            const auto& point = points[c * per_contributor + i];
+        for (const auto& point : points.subspan(c * per_contributor, per_contributor)) {
             if (!point.value)
                 continue;
             const auto key = std::pair{point.maturity_id, point.strike_id};

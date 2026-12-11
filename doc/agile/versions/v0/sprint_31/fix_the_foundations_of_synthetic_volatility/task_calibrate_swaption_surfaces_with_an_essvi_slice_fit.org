@@ -8,7 +8,7 @@
 #+filetags: :marketdata:volatility:calibration:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/calibrate-swaptions-with-essvi
-#+pr:
+#+pr: 5637
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -89,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5637][#5637]] | [marketdata] Calibrate swaption cells with an eSSVI slice fit |
 
 * Review
 

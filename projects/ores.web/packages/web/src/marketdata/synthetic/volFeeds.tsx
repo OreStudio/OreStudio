@@ -52,7 +52,7 @@ import { syntheticSource } from './fxFeeds.js';
 export const VOL_FEEDS = 'fx-vol-surface-feeds';
 const EXPIRIES = 'fx-vol-surface-feed-expiries';
 const FEED_CONTRIBUTORS = 'fx-vol-views';
-const CONTRIBUTORS = 'fx-vol-contributors';
+const CONTRIBUTORS = 'vol-contributors';
 
 const ARRIVAL_MODES = ['periodic', 'poisson', 'hawkes'] as const;
 

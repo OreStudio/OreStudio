@@ -426,7 +426,6 @@ entity "dq_staging" as dq_staging {
   ores_dq_fx_option_conventions_artefact_tbl
   ores_dq_fx_spot_fixing_items_artefact_tbl
   ores_dq_fx_spot_generation_configs_artefact_tbl
-  ores_dq_fx_vol_contributors_artefact_tbl
   ores_dq_fx_vol_surface_blueprints_artefact_tbl
   ores_dq_fx_vol_surface_feed_expiries_artefact_tbl
   ores_dq_fx_vol_surface_feeds_artefact_tbl
@@ -510,6 +509,7 @@ entity "dq_staging" as dq_staging {
   ores_dq_todays_market_configurations_artefact_tbl
   ores_dq_todays_market_entries_artefact_tbl
   ores_dq_trading_account_types_artefact_tbl
+  ores_dq_vol_contributors_artefact_tbl
   ores_dq_yield_curve_configs_artefact_tbl
   ores_dq_zero_conventions_artefact_tbl
   ores_dq_zero_inflation_index_conventions_artefact_tbl
@@ -1004,7 +1004,6 @@ entity "synthetic" as synthetic {
   ores_synthetic_folders_tbl
   ores_synthetic_fx_spot_fixing_items_tbl
   ores_synthetic_fx_spot_generation_configs_tbl
-  ores_synthetic_fx_vol_contributors_tbl
   ores_synthetic_fx_vol_surface_feed_expiries_tbl
   ores_synthetic_fx_vol_surface_feeds_tbl
   ores_synthetic_fx_vol_views_tbl
@@ -1031,6 +1030,7 @@ entity "synthetic" as synthetic {
   ores_synthetic_variance_calibration_input_points_tbl
   ores_synthetic_variance_calibration_inputs_tbl
   ores_synthetic_variance_calibrations_tbl
+  ores_synthetic_vol_contributors_tbl
   ores_synthetic_yield_curve_process_types_tbl
 }
 note bottom of synthetic

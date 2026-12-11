@@ -991,11 +991,11 @@ begin
         end if;
 
         for r in
-            select * from ores_dq_fx_vol_contributors_artefact_tbl a
-            where a.dataset_id = p_dataset_id order by a.provider_code
+            select * from ores_dq_vol_contributors_artefact_tbl a
+            where a.dataset_id = p_dataset_id order by a.provider_code, a.surface_kind
         loop
             select exists (
-                select 1 from ores_synthetic_fx_vol_contributors_tbl existing
+                select 1 from ores_synthetic_vol_contributors_tbl existing
                 where existing.tenant_id = p_target_tenant_id and existing.id = r.id
                   and existing.valid_to = ores_utility_infinity_timestamp_fn()
             ) into v_exists;
@@ -1003,21 +1003,22 @@ begin
                 v_skipped := v_skipped + 1;
                 continue;
             end if;
-            insert into ores_synthetic_fx_vol_contributors_tbl (
-                tenant_id, id, version, party_id, provider_code, noise, wing_widening,
-                expiry_widening, quote_step, missing_probability, stale_probability,
+            insert into ores_synthetic_vol_contributors_tbl (
+                tenant_id, id, version, party_id, provider_code, surface_kind, noise,
+                wing_widening, expiry_widening, quote_step, missing_probability, stale_probability,
                 outlier_probability, outlier_size, bias,
                 modified_by, performed_by, change_reason_code, change_commentary
             )
             select
                 p_target_tenant_id, r.id, coalesce(existing.version, 0), v_party_id,
-                r.provider_code, r.noise, r.wing_widening, r.expiry_widening, r.quote_step,
+                r.provider_code, r.surface_kind, r.noise, r.wing_widening, r.expiry_widening,
+                r.quote_step,
                 r.missing_probability, r.stale_probability, r.outlier_probability,
                 r.outlier_size, r.bias,
                 coalesce(ores_iam_current_service_fn(), current_user), current_user,
                 'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name
             from (select 1) as _contributor
-            left join ores_synthetic_fx_vol_contributors_tbl existing
+            left join ores_synthetic_vol_contributors_tbl existing
                 on existing.tenant_id = p_target_tenant_id and existing.id = r.id
                and existing.valid_to = ores_utility_infinity_timestamp_fn()
             returning version into v_new_version;
@@ -1120,7 +1121,7 @@ begin
             select a.*, c.provider_code, s.base_currency_code, s.quote_currency_code,
                    vendor.id as vendor_config_id
             from ores_dq_fx_vol_views_artefact_tbl a
-            join ores_synthetic_fx_vol_contributors_tbl c
+            join ores_synthetic_vol_contributors_tbl c
               on c.tenant_id = p_target_tenant_id and c.id = a.contributor_id
              and c.valid_to = ores_utility_infinity_timestamp_fn()
             join ores_synthetic_fx_vol_surface_feeds_tbl s
@@ -1225,7 +1226,7 @@ begin
                 arrival_mode, branching_ratio, decay, sensitivity,
                 skew_reversion, skew_volatility, curvature_reversion, curvature_volatility,
                 rate_skew_correlation, segment_correlation,
-                variance_reversion, variance_volatility, noise_scale,
+                variance_reversion, variance_volatility,
                 expiries, terms, curve_name,
                 modified_by, performed_by, change_reason_code, change_commentary
             )
@@ -1240,7 +1241,7 @@ begin
                 r.arrival_mode, r.branching_ratio, r.decay, r.sensitivity,
                 r.skew_reversion, r.skew_volatility, r.curvature_reversion, r.curvature_volatility,
                 r.rate_skew_correlation, r.segment_correlation,
-                r.variance_reversion, r.variance_volatility, r.noise_scale,
+                r.variance_reversion, r.variance_volatility,
                 r.expiries, r.terms, r.curve_name,
                 coalesce(ores_iam_current_service_fn(), current_user), current_user,
                 'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name
@@ -1262,7 +1263,7 @@ begin
         for r in
             select a.*, c.provider_code, s.currency_code, vendor.id as vendor_config_id
             from ores_dq_swaption_vol_views_artefact_tbl a
-            join ores_synthetic_fx_vol_contributors_tbl c
+            join ores_synthetic_vol_contributors_tbl c
               on c.tenant_id = p_target_tenant_id and c.id = a.contributor_id
              and c.valid_to = ores_utility_infinity_timestamp_fn()
             join ores_synthetic_swaption_vol_surface_feeds_tbl s

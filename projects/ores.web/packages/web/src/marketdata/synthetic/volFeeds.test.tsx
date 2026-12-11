@@ -62,7 +62,7 @@ const REGISTRY = [
     resource('fx-vol-surface-feeds', 'fx_vol_surface_feed'),
     resource('fx-vol-surface-feed-expiries', 'fx_vol_surface_feed_expiry'),
     resource('fx-vol-views', 'fx_vol_view'),
-    resource('fx-vol-contributors', 'fx_vol_contributor'),
+    resource('vol-contributors', 'vol_contributor'),
 ];
 
 function access(codes: string[]): AccountAccess {
@@ -348,7 +348,7 @@ describe('the vol surface feed screens', () => {
                 ],
             );
             client.setQueryData(
-                ['records', 'fx-vol-contributors'],
+                ['records', 'vol-contributors'],
                 [
                     contributor(BLOOMBERG, 'bloomberg', 0.002),
                     contributor(ICE, 'ice', 0.0025),

@@ -58,11 +58,11 @@
 // grand-parents need nothing, and a system-tenant grand-parent is read rather than generated.
 #include "ores.synthetic.api/generators/market_data_generation_config_generator.hpp"
 #include "ores.synthetic.core/repository/market_data_generation_config_repository.hpp"
-// Soft-FK parent seeding (ores_synthetic_fx_vol_contributors_tbl): the parent may live in another
+// Soft-FK parent seeding (ores_synthetic_vol_contributors_tbl): the parent may live in another
 // component, so its own component names the headers. A system-tenant parent
 // is read rather than generated, so it needs no generator.
-#include "ores.synthetic.api/generators/fx_vol_contributor_generator.hpp"
-#include "ores.synthetic.core/repository/fx_vol_contributor_repository.hpp"
+#include "ores.synthetic.api/generators/vol_contributor_generator.hpp"
+#include "ores.synthetic.core/repository/vol_contributor_repository.hpp"
 #include "ores.testing/make_generation_context.hpp"
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -186,12 +186,12 @@ TEST_CASE("write_swaption_vol_view_publishes_an_event", "[eventing][integration]
     ores::synthetic::repository::swaption_vol_surface_feed_repository feed_id_repo;
     feed_id_repo.write(party_ctx, feed_id_parent);
     v.feed_id = feed_id_parent.id;
-    // Seed the active fx_vol_contributor row ores_synthetic_fx_vol_contributors_tbl references:
+    // Seed the active vol_contributor row ores_synthetic_vol_contributors_tbl references:
     // the insert trigger's existence check rejects a synthetic key that
     // matches no active row, so the parent must be written first.
     auto contributor_id_parent =
-        ores::synthetic::generators::generate_synthetic_fx_vol_contributor(ctx);
-    ores::synthetic::repository::fx_vol_contributor_repository contributor_id_repo;
+        ores::synthetic::generators::generate_synthetic_vol_contributor(ctx);
+    ores::synthetic::repository::vol_contributor_repository contributor_id_repo;
     contributor_id_repo.write(party_ctx, contributor_id_parent);
     v.contributor_id = contributor_id_parent.id;
     const auto id_str = boost::uuids::to_string(v.id);

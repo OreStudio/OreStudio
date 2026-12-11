@@ -92,7 +92,7 @@ ctx.generate_uuid()
 :filterable:  true
 :END:
 
-The vendor's =fx_vol_contributor=: the noise profile the view applies.
+The vendor's =vol_contributor= of kind =fx=: the noise profile the view applies.
 
 #+begin_src cpp :name generator
 ctx.generate_uuid()
@@ -237,8 +237,8 @@ each view in its contributor's vendor collection and names it by the scheme.
 
 ** contributor_id
 :PROPERTIES:
-:table:         ores_synthetic_fx_vol_contributors_tbl
-:error_message: Invalid contributor_id: %. No active fx_vol_contributor found with this id.
+:table:         ores_synthetic_vol_contributors_tbl
+:error_message: Invalid contributor_id: %. No active vol_contributor found with this id.
 :nullable:      false
 :END:
 

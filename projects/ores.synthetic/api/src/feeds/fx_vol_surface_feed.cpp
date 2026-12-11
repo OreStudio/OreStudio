@@ -476,7 +476,7 @@ void fx_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at)
         if (!serves(*sinks, who))
             continue;
         const auto& profile = emitter_.profile(c);
-        latent_view view{.name = who, .expected = per_contributor};
+        latent_view view{.name = who, .expected = per_contributor, .profile = profile};
         double worst_excess = -std::numeric_limits<double>::infinity();
         for (std::size_t i = 0; i < per_contributor; ++i) {
             const auto& point = points[c * per_contributor + i];

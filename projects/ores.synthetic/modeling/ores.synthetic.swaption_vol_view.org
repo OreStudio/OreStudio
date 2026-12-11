@@ -27,8 +27,8 @@ surface, which no vendor publishes as its own, with the vendor's noise over it. 
 is a feed of the vendor's collection, named in the vendor's namespace, such as
 =synthetic.bloomberg.ir.swaption.usd=, and listed, counted, stopped and started with
 the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the
-vendor's noise profile, which is one per vendor and shared with its FX views, scaled
-by the surface's =noise_scale= into normal volatility. The vendor's simulated source
+vendor's swaption noise profile, the =vol_contributor= row of kind =swaption=, stated
+in normal volatility. The vendor's simulated source
 runs it, holding the shared surface and publishing the view's points under the
 vendor's ids.
 
@@ -92,8 +92,7 @@ ctx.generate_uuid()
 :filterable:  true
 :END:
 
-The vendor's =fx_vol_contributor=: the noise profile the view applies, scaled by the
-surface's =noise_scale=.
+The vendor's =vol_contributor= of kind =swaption=: the noise profile the view applies.
 
 #+begin_src cpp :name generator
 ctx.generate_uuid()
@@ -238,8 +237,8 @@ each view in its contributor's vendor collection and names it by the scheme.
 
 ** contributor_id
 :PROPERTIES:
-:table:         ores_synthetic_fx_vol_contributors_tbl
-:error_message: Invalid contributor_id: %. No active fx_vol_contributor found with this id.
+:table:         ores_synthetic_vol_contributors_tbl
+:error_message: Invalid contributor_id: %. No active vol_contributor found with this id.
 :nullable:      false
 :END:
 

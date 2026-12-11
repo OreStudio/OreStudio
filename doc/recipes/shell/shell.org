@@ -2158,10 +2158,6 @@ tangled into the runnable script library
 
 - [[id:76AFB1EE-4634-5C3F-9CEE-5ED47DE597A0][How do I run the fx_vol_surface_publishes commands from the shell?]]
 
-* Fx Vol Contributors
-
-- [[id:7A9AA495-17EA-5FAB-949A-ACB083C8026A][How do I run the fx_vol_contributors commands from the shell?]]
-
 * Fx Vol Surface Feed Expiries
 
 - [[id:CF66C3E8-C2AB-5A8F-AF1C-FBB0CFB5AA65][How do I run the fx_vol_surface_feed_expiries commands from the shell?]]
@@ -2397,3 +2393,7 @@ tangled into the runnable script library
 * Swaption Vol Views
 
 - [[id:0A8C5CF1-48A2-59BB-9C33-9485308C416B][How do I run the swaption_vol_views commands from the shell?]]
+
+* Vol Contributors
+
+- [[id:FD034C37-8A46-5286-8A7B-30A5B40CBE6C][How do I run the vol_contributors commands from the shell?]]

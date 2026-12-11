@@ -54,7 +54,6 @@ export interface SwaptionVolSurfaceFeedWrite {
     segment_correlation: number;
     variance_reversion: number;
     variance_volatility: number;
-    noise_scale: number;
     expiries: string;
     terms: string;
     curve_name: string;

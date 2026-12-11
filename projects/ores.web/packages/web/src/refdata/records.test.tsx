@@ -39,6 +39,7 @@ import {
     valuesFromHistory,
     writeOf,
     type FieldSpec,
+    offeredRecords,
 } from './records.js';
 import { reasonsFor } from './shared.js';
 import { accessOf, resourceView } from './testSupport.js';
@@ -484,5 +485,20 @@ describe('a classified value', () => {
 
     it('leaves a code the list does not hold as plain text, so the gap shows', () => {
         expect(draw('unheard')).toBe('unheard');
+    });
+});
+
+describe('offeredRecords', () => {
+    const rows = [
+        { id: 'a', provider_code: 'bloomberg', surface_kind: 'fx' },
+        { id: 'b', provider_code: 'bloomberg', surface_kind: 'swaption' },
+    ];
+
+    it('offers only the rows that hold every named field value', () => {
+        expect(offeredRecords(rows, { surface_kind: 'fx' }).map((row) => row.id)).toEqual(['a']);
+    });
+
+    it('offers every row when the picker names no field', () => {
+        expect(offeredRecords(rows)).toHaveLength(2);
     });
 });

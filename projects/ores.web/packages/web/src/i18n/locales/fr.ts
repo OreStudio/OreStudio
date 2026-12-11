@@ -6257,6 +6257,9 @@ const fr: SourceCatalogue = {
                     values: 'Valeurs maintenant',
                     noValues: 'Cet objet ne déclare aucune valeur.',
                     views: 'Vues des fournisseurs',
+                    profiles: 'Profils de bruit des vues des fournisseurs',
+                    profilesLead:
+                        'Ce que chaque fournisseur est réglé pour faire à la surface propre. Les volatilités sont en points de base de la volatilité que la surface cote.',
                     fails: 'Échoue : {checks}',
                     plotSurface:
                         'Une ligne par échéance, à travers les strikes, toutes sur une même échelle.',
@@ -6443,6 +6446,15 @@ const fr: SourceCatalogue = {
                         distance: 'Distance',
                         allowed: 'Permise',
                         note: 'Note',
+                        noise: 'Bruit (pb)',
+                        wingWidening: 'Élargissement aux ailes',
+                        expiryWidening: 'Élargissement par an',
+                        quoteStep: 'Pas de cotation (pb)',
+                        missing: 'Manquants',
+                        repeats: 'Répétitions',
+                        outliers: 'Valeurs aberrantes',
+                        outlierOf: '{chance} de {size} pb',
+                        bias: 'Biais (pb)',
                     },
                 },
                 col: {
@@ -9229,7 +9241,7 @@ const fr: SourceCatalogue = {
                 add: 'Ajouter un contributeur',
                 one: 'Contributeur',
                 remove: 'Retirer le contributeur',
-                noise: 'Profil de bruit : {provider}',
+                noise: 'Profil de bruit : {provider}, surfaces {kind}',
             },
         },
         runs: {

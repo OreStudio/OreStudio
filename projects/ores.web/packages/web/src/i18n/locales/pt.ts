@@ -6207,6 +6207,9 @@ const pt: SourceCatalogue = {
                     values: 'Valores agora',
                     noValues: 'Este objeto não declara nenhum valor.',
                     views: 'Vistas dos fornecedores',
+                    profiles: 'Perfis de ruído das vistas dos fornecedores',
+                    profilesLead:
+                        'O que cada fornecedor está configurado para fazer à superfície limpa. As volatilidades estão em pontos base da volatilidade que a superfície cota.',
                     fails: 'Falha: {checks}',
                     plotSurface:
                         'Uma linha por vencimento, através dos strikes, todas na mesma escala.',
@@ -6392,6 +6395,15 @@ const pt: SourceCatalogue = {
                         distance: 'Distância',
                         allowed: 'Permitida',
                         note: 'Nota',
+                        noise: 'Ruído (pb)',
+                        wingWidening: 'Alargamento nas asas',
+                        expiryWidening: 'Alargamento por ano',
+                        quoteStep: 'Passo de cotação (pb)',
+                        missing: 'Em falta',
+                        repeats: 'Repetições',
+                        outliers: 'Valores atípicos',
+                        outlierOf: '{chance} de {size} pb',
+                        bias: 'Viés (pb)',
                     },
                 },
                 col: {
@@ -9154,7 +9166,7 @@ const pt: SourceCatalogue = {
                 add: 'Adicionar um contribuidor',
                 one: 'Contribuidor',
                 remove: 'Retirar o contribuidor',
-                noise: 'Perfil de ruído: {provider}',
+                noise: 'Perfil de ruído: {provider}, superfícies {kind}',
             },
         },
         runs: {

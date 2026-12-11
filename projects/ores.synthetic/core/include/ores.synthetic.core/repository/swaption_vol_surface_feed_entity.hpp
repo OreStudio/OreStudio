@@ -79,7 +79,6 @@ struct swaption_vol_surface_feed_entity {
     double segment_correlation{};
     double variance_reversion{};
     double variance_volatility{};
-    double noise_scale{};
     std::string expiries;
     std::string terms;
     std::string curve_name;
@@ -120,7 +119,6 @@ struct swaption_vol_surface_feed_entity {
                query_builder::bind("segment_correlation", &e::segment_correlation) |
                query_builder::bind("variance_reversion", &e::variance_reversion) |
                query_builder::bind("variance_volatility", &e::variance_volatility) |
-               query_builder::bind("noise_scale", &e::noise_scale) |
                query_builder::bind("expiries", &e::expiries) |
                query_builder::bind("terms", &e::terms) |
                query_builder::bind("curve_name", &e::curve_name) |

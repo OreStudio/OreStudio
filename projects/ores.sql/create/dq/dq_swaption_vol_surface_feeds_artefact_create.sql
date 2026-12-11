@@ -50,7 +50,6 @@ create table if not exists "ores_dq_swaption_vol_surface_feeds_artefact_tbl" (
     "segment_correlation" double precision not null,
     "variance_reversion" double precision not null,
     "variance_volatility" double precision not null,
-    "noise_scale" double precision not null,
     "expiries" text not null,
     "terms" text not null,
     "curve_name" text not null

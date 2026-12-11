@@ -174,7 +174,9 @@ describe('synthetic resource routes', () => {
             'variance-calibration-input-points',
             'fx-vol-surface-feeds',
             'fx-vol-surface-feed-expiries',
-            'fx-vol-contributors',
+            'vol-contributors',
+            'swaption-vol-surface-feeds',
+            'swaption-vol-views',
             'fx-vol-views',
             'process-types',
             'ir-curve-index-families',
@@ -197,6 +199,9 @@ describe('synthetic resource routes', () => {
         const calibrations = resources.find((r) => r.key === 'variance-calibrations');
         expect(calibrations?.writable).toBe(false);
         expect(calibrations?.readOnlyBecause).toContain('decided by a review');
+        const swaptionViews = resources.find((r) => r.key === 'swaption-vol-views');
+        expect(swaptionViews?.writable).toBe(false);
+        expect(swaptionViews?.readOnlyBecause).toContain('seeded with its dataset');
     });
 
     it('reads every row of a resource, as of now and unfiltered', async () => {

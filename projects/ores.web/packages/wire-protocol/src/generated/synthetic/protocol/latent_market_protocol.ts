@@ -62,6 +62,24 @@ export interface LatentViewState {
     distance: number;
     /** @brief The most the profile of the view lets that point depart from its clean value. */
     allowed: number;
+    /** @brief The view's noise profile: the standard deviation of its noise at an ATM point of one year, in the volatility its surface quotes. */
+    noise: number;
+    /** @brief The view's noise profile: how much larger its noise is on a wing. */
+    wing_widening: number;
+    /** @brief The view's noise profile: how much larger its noise is for each year past one. */
+    expiry_widening: number;
+    /** @brief The view's noise profile: the step it rounds its quotes to; zero for none. */
+    quote_step: number;
+    /** @brief The view's noise profile: the chance a point is not published at a step. */
+    missing_probability: number;
+    /** @brief The view's noise profile: the chance a point repeats its last value. */
+    stale_probability: number;
+    /** @brief The view's noise profile: the chance a point is off by the outlier size. */
+    outlier_probability: number;
+    /** @brief The view's noise profile: how far an outlier is off, in volatility. */
+    outlier_size: number;
+    /** @brief The view's noise profile: its persistent offset of every point, in volatility. */
+    bias: number;
 }
 
 /**

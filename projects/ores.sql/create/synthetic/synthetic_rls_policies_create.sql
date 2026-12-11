@@ -280,15 +280,15 @@ with check (
 );
 
 -- -----------------------------------------------------------------------------
--- fx_vol_contributors
+-- vol_contributors
 -- -----------------------------------------------------------------------------
-alter table ores_synthetic_fx_vol_contributors_tbl enable row level security;
+alter table ores_synthetic_vol_contributors_tbl enable row level security;
 
-drop policy if exists fx_vol_contributors_tenant_isolation_policy
-    on ores_synthetic_fx_vol_contributors_tbl;
+drop policy if exists vol_contributors_tenant_isolation_policy
+    on ores_synthetic_vol_contributors_tbl;
 
-create policy fx_vol_contributors_tenant_isolation_policy
-on ores_synthetic_fx_vol_contributors_tbl
+create policy vol_contributors_tenant_isolation_policy
+on ores_synthetic_vol_contributors_tbl
 for all using (
     tenant_id = ores_iam_current_tenant_id_fn()
     or tenant_id = ores_utility_system_tenant_id_fn()

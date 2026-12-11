@@ -2219,29 +2219,6 @@ package "dq_staging" #F3E5F5 {
     A typed sub-configuration owned by a market_data_generation_config. Describes how to synthesise the tick stream for a single FX spot rate: which ORE market key it produces, the starting price, the tick cadence, and the price process. The price process is a Gaussian Mixture Model whose components are held separately as gmm_component rows. Scoped to a tenant and a party. - Artefact Table
     end note
 
-    entity ores_dq_fx_vol_contributors_artefact_tbl  #F7E5FF {
-        * row_id : uuid <<PK, FK>>
-        --
-        * dataset_id : uuid <<FK>>
-        * tenant_id : uuid <<FK>>
-        * id : uuid
-        * version : integer
-        * provider_code : text
-        * noise : double
-        * wing_widening : double
-        * expiry_widening : double
-        * quote_step : double
-        * missing_probability : double
-        * stale_probability : double
-        * outlier_probability : double
-        * outlier_size : double
-        * bias : double
-    }
-
-    note right of ores_dq_fx_vol_contributors_artefact_tbl
-    A synthetic contributor, a provider of the simulator that quotes FX volatility as a broker does. Its noise profile is its own, whatever pair it quotes, so it is held once here and each fx_vol_view of the vendor says which pairs it quotes. A profile of zeros is the clean contributor, whose quotes are the truth. The noise of a point is noise, widened on the wings by 1 + wing_widening * (0.5 - delta) and for long expiries by 1 + expiry_widening * (years - 1) past one year. - Artefact Table
-    end note
-
     entity ores_dq_fx_vol_surface_blueprints_artefact_tbl  #F7E5FF {
         * row_id : uuid <<PK, FK>>
         --
@@ -3602,7 +3579,6 @@ package "dq_staging" #F3E5F5 {
         * segment_correlation : double
         * variance_reversion : double
         * variance_volatility : double
-        * noise_scale : double
         * expiries : text
         * terms : text
         * curve_name : text
@@ -3624,7 +3600,7 @@ package "dq_staging" #F3E5F5 {
     }
 
     note right of ores_dq_swaption_vol_views_artefact_tbl
-    A view is one vendor's quotes of a latent swaption volatility surface: the surface, which no vendor publishes as its own, with the vendor's noise over it. It is a feed of the vendor's collection, named in the vendor's namespace, such as synthetic.bloomberg.ir.swaption.usd, and listed, counted, stopped and started with the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the vendor's noise profile, which is one per vendor and shared with its FX views, scaled by the surface's noise_scale into normal volatility. The vendor's simulated source runs it, holding the shared surface and publishing the view's points under the vendor's ids. A view of the clean demo contributor applies no noise: it records the latent surface itself, for the tests to compare against. - Artefact Table
+    A view is one vendor's quotes of a latent swaption volatility surface: the surface, which no vendor publishes as its own, with the vendor's noise over it. It is a feed of the vendor's collection, named in the vendor's namespace, such as synthetic.bloomberg.ir.swaption.usd, and listed, counted, stopped and started with the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the vendor's swaption noise profile, the vol_contributor row of kind swaption, stated in normal volatility. The vendor's simulated source runs it, holding the shared surface and publishing the view's points under the vendor's ids. A view of the clean demo contributor applies no noise: it records the latent surface itself, for the tests to compare against. - Artefact Table
     end note
 
     entity ores_dq_swaption_volatility_configs_artefact_tbl  #F7E5FF {
@@ -3882,6 +3858,30 @@ package "dq_staging" #F3E5F5 {
 
     note right of ores_dq_trading_account_types_artefact_tbl
     Classifies a trading account by whose activity it carries: a client's, the firm's own, or pooled client positions. The rows arrive from the FpML account type codelist through DQ. Named for the trading account because the IAM component owns the type of a login account. Each row is one value of an FpML coding scheme: a code, unique within its coding scheme, with the source that defines it and a description. The rows arrive through DQ from the FpML codelists. - Artefact Table
+    end note
+
+    entity ores_dq_vol_contributors_artefact_tbl  #F7E5FF {
+        * row_id : uuid <<PK, FK>>
+        --
+        * dataset_id : uuid <<FK>>
+        * tenant_id : uuid <<FK>>
+        * id : uuid
+        * version : integer
+        * provider_code : text
+        * surface_kind : text
+        * noise : double
+        * wing_widening : double
+        * expiry_widening : double
+        * quote_step : double
+        * missing_probability : double
+        * stale_probability : double
+        * outlier_probability : double
+        * outlier_size : double
+        * bias : double
+    }
+
+    note right of ores_dq_vol_contributors_artefact_tbl
+    A synthetic contributor, a provider of the simulator that quotes volatility as a broker does, holds one noise profile per kind of surface it quotes. A profile is stated in the volatility its surface kind quotes: lognormal volatility for an FX pair, normal volatility for a swaption. A vendor's profile is its own whatever pair or currency it quotes, so it is held once per kind here, and each fx_vol_view or swaption_vol_view of the vendor says which surfaces it quotes and reads the row of its kind. A profile of zeros is the clean contributor, whose quotes are the truth. The noise of a point is noise, widened on the wings by 1 + wing_widening * (0.5 - delta) and for long expiries by 1 + expiry_widening * (years - 1) past one year. - Artefact Table
     end note
 
     entity ores_dq_yield_curve_configs_artefact_tbl  #F7E5FF {

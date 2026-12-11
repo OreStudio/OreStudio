@@ -785,7 +785,7 @@ cross join lateral regexp_split_to_table(f.expiries, ',') as x (expiry)
 cross join lateral regexp_split_to_table(f.terms, ',') as y (term)
 join ores_dq_swaption_vol_views_artefact_tbl k
   on k.dataset_id = f.dataset_id and k.feed_id = f.id
-join ores_dq_fx_vol_contributors_artefact_tbl c
+join ores_dq_vol_contributors_artefact_tbl c
   on c.dataset_id = k.dataset_id and c.id = k.contributor_id
 -- The strike levels the surface quotes, as derived_ir_strike_levels states them; a change there
 -- shows here as stale points.

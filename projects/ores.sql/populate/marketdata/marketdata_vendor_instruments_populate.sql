@@ -85,7 +85,7 @@
  *         on e.dataset_id = f.dataset_id and e.feed_id = f.id
  *       join ores_dq_fx_vol_views_artefact_tbl l
  *         on l.dataset_id = f.dataset_id and l.feed_id = f.id
- *       join ores_dq_fx_vol_contributors_artefact_tbl c
+ *       join ores_dq_vol_contributors_artefact_tbl c
  *         on c.dataset_id = l.dataset_id and c.id = l.contributor_id
  *       union all
  *       select distinct 'fixir', c.currency_code, c.index_family, c.tenor, '', '', '', ''
@@ -117,7 +117,7 @@
  *       cross join lateral regexp_split_to_table(f.terms, ',') as y (term)
  *       join ores_dq_swaption_vol_views_artefact_tbl l
  *         on l.dataset_id = f.dataset_id and l.feed_id = f.id
- *       join ores_dq_fx_vol_contributors_artefact_tbl c
+ *       join ores_dq_vol_contributors_artefact_tbl c
  *         on c.dataset_id = l.dataset_id and c.id = l.contributor_id
  *       where f.enabled"
  *   build/publish/bin/ores.marketdata.vendor-catalogue --write tmp/vendor-catalogue.tsv

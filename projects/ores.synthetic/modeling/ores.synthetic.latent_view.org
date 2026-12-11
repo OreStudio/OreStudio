@@ -17,7 +17,8 @@ A latent view is what one vendor quotes of a latent object, measured at the
 instant of a sample: the points it is expected to quote, the points it
 delivered, those among them that repeat the value before, the distance of its
 worst fresh point from the clean value and the distance its profile allows. The
-views checks grade these measures.
+views checks grade these measures. It also states the noise profile the view
+applied, so a reader sees what each vendor was set to do beside what it did.
 
 The table belongs to no tenant and no party: every generator is owned by the
 system tenant, and the rows are read through the synthetic service under the
@@ -104,6 +105,78 @@ The distance of its worst fresh point from the clean value of that point.
 :END:
 
 The most the profile of the view lets that point depart from its clean value.
+
+** noise
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: the standard deviation of its noise at an ATM point of one year, in the volatility its surface quotes.
+
+** wing_widening
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: how much larger its noise is on a wing.
+
+** expiry_widening
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: how much larger its noise is for each year past one.
+
+** quote_step
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: the step it rounds its quotes to; zero for none.
+
+** missing_probability
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: the chance a point is not published at a step.
+
+** stale_probability
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: the chance a point repeats its last value.
+
+** outlier_probability
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: the chance a point is off by the outlier size.
+
+** outlier_size
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: how far an outlier is off, in volatility.
+
+** bias
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:END:
+
+The view's noise profile: its persistent offset of every point, in volatility.
 
 * SQL
 

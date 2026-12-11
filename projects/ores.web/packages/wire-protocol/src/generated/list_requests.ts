@@ -5939,16 +5939,6 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
-    'synthetic.v1.fx_vol_contributors.list': {
-        asOf: true,
-        filter: ['id_one_of'],
-        rows: ['fx_vol_contributors'],
-    },
-    'synthetic.v1.fx_vol_contributors_versions.list': {
-        asOf: false,
-        filter: ['version', 'from_version', 'to_version'],
-        rows: ['versions'],
-    },
     'synthetic.v1.fx_vol_surface_feed_expiries.list': {
         asOf: true,
         filter: ['feed_id', 'id_one_of', 'feed_id_one_of'],
@@ -6197,6 +6187,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['variance_calibrations'],
     },
     'synthetic.v1.variance_calibrations_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'synthetic.v1.vol_contributors.list': {
+        asOf: true,
+        filter: ['id_one_of'],
+        rows: ['vol_contributors'],
+    },
+    'synthetic.v1.vol_contributors_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],

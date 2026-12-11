@@ -62,7 +62,6 @@ ores::synthetic::domain::swaption_vol_surface_feed swaption_feed_row() {
     row.segment_correlation = 0.9;
     row.variance_reversion = 2.0;
     row.variance_volatility = 0.08;
-    row.noise_scale = 0.1;
     row.expiries = "5Y, 1Y";
     row.terms = "10Y,2Y";
     row.curve_name = followed_curve_name;
@@ -125,27 +124,7 @@ TEST_CASE("a swaption surface's grid is its lists sorted by length",
     CHECK_FALSE(swaption_vol_grid_of(row));
 }
 
-TEST_CASE("a noise profile carried into normal volatility scales its levels only",
-          "[swaption_vol_surface_feed]") {
-    contributor_noise_profile profile;
-    profile.noise = 0.002;
-    profile.wing_widening = 1.2;
-    profile.expiry_widening = 0.5;
-    profile.quote_step = 0.0005;
-    profile.missing_probability = 0.03;
-    profile.outlier_size = 0.01;
-    profile.bias = -0.0005;
-    const auto scaled = scale_noise_profile(profile, 0.1);
-    CHECK(scaled.noise == Catch::Approx(0.0002));
-    CHECK(scaled.quote_step == Catch::Approx(0.00005));
-    CHECK(scaled.outlier_size == Catch::Approx(0.001));
-    CHECK(scaled.bias == Catch::Approx(-0.00005));
-    CHECK(scaled.wing_widening == profile.wing_widening);
-    CHECK(scaled.expiry_widening == profile.expiry_widening);
-    CHECK(scaled.missing_probability == profile.missing_probability);
-}
-
-TEST_CASE("a row's emitter scales each contributor's noise and refuses a short profile list",
+TEST_CASE("a row's emitter refuses a profile list shorter than its contributors",
           "[swaption_vol_surface_feed]") {
     swaption_vol_surface_feed_build_input input{.config = swaption_feed_row(),
                                                 .contributors = {"vendor", "clean"},

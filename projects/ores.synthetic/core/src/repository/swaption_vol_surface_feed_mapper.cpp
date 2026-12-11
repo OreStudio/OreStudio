@@ -67,7 +67,6 @@ swaption_vol_surface_feed_mapper::map(const swaption_vol_surface_feed_entity& v)
     r.segment_correlation = v.segment_correlation;
     r.variance_reversion = v.variance_reversion;
     r.variance_volatility = v.variance_volatility;
-    r.noise_scale = v.noise_scale;
     r.expiries = v.expiries;
     r.terms = v.terms;
     r.curve_name = v.curve_name;
@@ -110,7 +109,6 @@ swaption_vol_surface_feed_mapper::map(const domain::swaption_vol_surface_feed& v
     r.segment_correlation = v.segment_correlation;
     r.variance_reversion = v.variance_reversion;
     r.variance_volatility = v.variance_volatility;
-    r.noise_scale = v.noise_scale;
     r.expiries = v.expiries;
     r.terms = v.terms;
     r.curve_name = v.curve_name;

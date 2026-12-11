@@ -57,7 +57,6 @@ create table if not exists "ores_synthetic_swaption_vol_surface_feeds_tbl" (
     "segment_correlation" double precision not null,
     "variance_reversion" double precision not null,
     "variance_volatility" double precision not null,
-    "noise_scale" double precision not null,
     "expiries" text not null,
     "terms" text not null,
     "curve_name" text not null,
@@ -90,7 +89,6 @@ create table if not exists "ores_synthetic_swaption_vol_surface_feeds_tbl" (
     check ("segment_correlation" >= 0 and "segment_correlation" < 1),
     check ("variance_reversion" >= 0 and "variance_reversion" < 'Infinity'),
     check ("variance_volatility" >= 0 and "variance_volatility" < 'Infinity'),
-    check ("noise_scale" >= 0 and "noise_scale" < 'Infinity'),
     check ("expiries" <> ''),
     check ("terms" <> ''),
     check ("curve_name" like 'synthetic.%')

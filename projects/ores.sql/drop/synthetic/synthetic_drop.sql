@@ -61,8 +61,8 @@
 \ir ./synthetic_fx_vol_surface_feed_expiries_drop.sql
 \ir ./synthetic_fx_vol_surface_feeds_notify_trigger_drop.sql
 \ir ./synthetic_fx_vol_surface_feeds_drop.sql
-\ir ./synthetic_fx_vol_contributors_notify_trigger_drop.sql
-\ir ./synthetic_fx_vol_contributors_drop.sql
+\ir ./synthetic_vol_contributors_notify_trigger_drop.sql
+\ir ./synthetic_vol_contributors_drop.sql
 \ir ./synthetic_variance_calibration_input_points_notify_trigger_drop.sql
 \ir ./synthetic_variance_calibration_input_points_drop.sql
 \ir ./synthetic_variance_calibration_inputs_notify_trigger_drop.sql

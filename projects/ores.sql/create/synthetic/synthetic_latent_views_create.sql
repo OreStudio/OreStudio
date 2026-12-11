@@ -28,7 +28,8 @@
  * instant of a sample: the points it is expected to quote, the points it
  * delivered, those among them that repeat the value before, the distance of its
  * worst fresh point from the clean value and the distance its profile allows. The
- * views checks grade these measures.
+ * views checks grade these measures. It also states the noise profile the view
+ * applied, so a reader sees what each vendor was set to do beside what it did.
  *
  * The table belongs to no tenant and no party: every generator is owned by the
  * system tenant, and the rows are read through the synthetic service under the
@@ -49,7 +50,16 @@ create table if not exists "ores_synthetic_latent_views_tbl" (
     "delivered" integer not null,
     "repeated" integer not null,
     "distance" double precision not null,
-    "allowed" double precision not null
+    "allowed" double precision not null,
+    "noise" double precision not null,
+    "wing_widening" double precision not null,
+    "expiry_widening" double precision not null,
+    "quote_step" double precision not null,
+    "missing_probability" double precision not null,
+    "stale_probability" double precision not null,
+    "outlier_probability" double precision not null,
+    "outlier_size" double precision not null,
+    "bias" double precision not null
 );
 
 create unique index if not exists synthetic_latent_views_point_idx

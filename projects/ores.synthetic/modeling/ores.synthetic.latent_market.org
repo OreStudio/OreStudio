@@ -160,6 +160,87 @@ reads it, and no tick carries a latent value.
 /** @brief The most the profile of the view lets that point depart from its clean value. */
 #+end_src
 
+*** noise
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: the standard deviation of its noise at an ATM point of one year, in the volatility its surface quotes. */
+#+end_src
+
+*** wing_widening
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: how much larger its noise is on a wing. */
+#+end_src
+
+*** expiry_widening
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: how much larger its noise is for each year past one. */
+#+end_src
+
+*** quote_step
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: the step it rounds its quotes to; zero for none. */
+#+end_src
+
+*** missing_probability
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: the chance a point is not published at a step. */
+#+end_src
+
+*** stale_probability
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: the chance a point repeats its last value. */
+#+end_src
+
+*** outlier_probability
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: the chance a point is off by the outlier size. */
+#+end_src
+
+*** outlier_size
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: how far an outlier is off, in volatility. */
+#+end_src
+
+*** bias
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+#+begin_src cpp :name comment
+/** @brief The view's noise profile: its persistent offset of every point, in volatility. */
+#+end_src
+
 ** latent_check_change
 #+begin_src cpp :name comment
 /**

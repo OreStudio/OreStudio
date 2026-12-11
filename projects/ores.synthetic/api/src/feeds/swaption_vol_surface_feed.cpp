@@ -104,16 +104,6 @@ std::size_t swaption_vol_driver_count(const swaption_vol_grid& grid) {
     return grid.terms.size() * (grid.expiries.size() + 2);
 }
 
-contributor_noise_profile scale_noise_profile(const contributor_noise_profile& profile,
-                                              double scale) {
-    auto out = profile;
-    out.noise *= scale;
-    out.quote_step *= scale;
-    out.outlier_size *= scale;
-    out.bias *= scale;
-    return out;
-}
-
 std::expected<std::vector<double>, std::string>
 swaption_forwards(std::span<const ores::analytics::quant::domain::curve_point> curve,
                   std::chrono::year_month_day spot_date,
@@ -162,9 +152,8 @@ make_swaption_vol_surface_emitter(const swaption_vol_surface_feed_build_input& i
         const auto& name = input.contributors[c];
         contributors.push_back(
             {.source_name = name,
-             .profile = input.contributor_profiles.empty() ?
-                            contributor_noise_profile{} :
-                            scale_noise_profile(input.contributor_profiles[c], row.noise_scale),
+             .profile = input.contributor_profiles.empty() ? contributor_noise_profile{} :
+                                                             input.contributor_profiles[c],
              .stream = rng_stream(
                  stream_key{.run_seed = run_seed,
                             .series = series_key(std::format("{}/{}", row.source_name, name)),
@@ -220,12 +209,10 @@ swaption_vol_surface_feed::swaption_vol_surface_feed(
                                                 source_name_,
                                                 input_.contributors.size(),
                                                 input_.contributor_profiles.size()));
-    scaled_profiles_.reserve(input_.contributors.size());
+    profiles_.reserve(input_.contributors.size());
     for (std::size_t c = 0; c < input_.contributors.size(); ++c)
-        scaled_profiles_.push_back(
-            input_.contributor_profiles.empty() ?
-                contributor_noise_profile{} :
-                scale_noise_profile(input_.contributor_profiles[c], input_.config.noise_scale));
+        profiles_.push_back(input_.contributor_profiles.empty() ? contributor_noise_profile{} :
+                                                                  input_.contributor_profiles[c]);
 
     // The curve and its volatility state are the members the curve's feed publishes under its
     // own source name, so the surface reads the curve its row names and no other.
@@ -365,8 +352,8 @@ void swaption_vol_surface_feed::state_sample(std::chrono::system_clock::time_poi
         const auto& who = emitter_->contributor_name(c);
         if (!serves(sinks, who))
             continue;
-        const auto& profile = scaled_profiles_[c];
-        latent_view view{.name = who, .expected = per_contributor};
+        const auto& profile = profiles_[c];
+        latent_view view{.name = who, .expected = per_contributor, .profile = profile};
         double worst_excess = -std::numeric_limits<double>::infinity();
         for (std::size_t i = 0; i < per_contributor; ++i) {
             const auto& point = points[c * per_contributor + i];

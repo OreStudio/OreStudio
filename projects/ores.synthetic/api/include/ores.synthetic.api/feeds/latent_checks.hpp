@@ -20,6 +20,7 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_LATENT_CHECKS_HPP
 #define ORES_SYNTHETIC_API_FEEDS_LATENT_CHECKS_HPP
 
+#include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/messaging/latent_market_protocol.hpp"
 #include <chrono>
@@ -94,6 +95,8 @@ struct latent_view final {
     double distance{};
     /// The most the profile of the view lets that point depart from its clean value.
     double allowed{};
+    /// The noise profile the view applies, so a reader sees it beside what the view did.
+    ores::analytics::quant::service::contributor_noise_profile profile;
 };
 
 /// A fault of the shape of a latent surface: the kind of arbitrage and where.

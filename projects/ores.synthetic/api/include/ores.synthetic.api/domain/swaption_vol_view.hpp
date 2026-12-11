@@ -42,8 +42,8 @@ namespace ores::synthetic::domain {
  * is a feed of the vendor's collection, named in the vendor's namespace, such as
  * synthetic.bloomberg.ir.swaption.usd, and listed, counted, stopped and started with
  * the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the
- * vendor's noise profile, which is one per vendor and shared with its FX views, scaled
- * by the surface's noise_scale into normal volatility. The vendor's simulated source
+ * vendor's swaption noise profile, the vol_contributor row of kind swaption, stated
+ * in normal volatility. The vendor's simulated source
  * runs it, holding the shared surface and publishing the view's points under the
  * vendor's ids.
  *
@@ -77,8 +77,7 @@ struct swaption_vol_view final {
     boost::uuids::uuid feed_id;
 
     /**
-     * @brief The vendor's fx_vol_contributor: the noise profile the view applies, scaled by the
-     * surface's noise_scale.
+     * @brief The vendor's vol_contributor of kind swaption: the noise profile the view applies.
      */
     boost::uuids::uuid contributor_id;
 

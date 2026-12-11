@@ -213,7 +213,7 @@
 \ir ./dq_ir_curve_generation_configs_artefact_create.sql
 \ir ./dq_fx_vol_surface_feeds_artefact_create.sql
 \ir ./dq_fx_vol_surface_feed_expiries_artefact_create.sql
-\ir ./dq_fx_vol_contributors_artefact_create.sql
+\ir ./dq_vol_contributors_artefact_create.sql
 \ir ./dq_fx_vol_views_artefact_create.sql
 \ir ./dq_swaption_vol_surface_feeds_artefact_create.sql
 \ir ./dq_swaption_vol_views_artefact_create.sql

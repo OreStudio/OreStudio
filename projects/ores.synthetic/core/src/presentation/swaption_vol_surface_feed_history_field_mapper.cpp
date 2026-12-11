@@ -67,7 +67,6 @@ render_swaption_vol_surface_feed_fields(const domain::swaption_vol_surface_feed&
     fields.push_back({.name = "Variance Reversion", .value = std::to_string(v.variance_reversion)});
     fields.push_back(
         {.name = "Variance Volatility", .value = std::to_string(v.variance_volatility)});
-    fields.push_back({.name = "Noise Scale", .value = std::to_string(v.noise_scale)});
     fields.push_back({.name = "Expiries", .value = v.expiries});
     fields.push_back({.name = "Terms", .value = v.terms});
     fields.push_back({.name = "Curve Name", .value = v.curve_name});

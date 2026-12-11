@@ -35,7 +35,7 @@ two standings.
 |------+------------|
 | Latent market | The surface generator's state. No tick carries it. |
 | Contributor | A provider of the simulator with vendor ids of its own, observing the latent market at its own update times |
-| Noise profile | Per contributor: measurement noise per point, larger on the wings and at long expiries; rounding to the quote step; the chance a point is stale or missing; outliers; a persistent bias |
+| Noise profile | Per contributor and surface kind: measurement noise per point, larger on the wings and at long expiries; rounding to the quote step; the chance a point is stale or missing; outliers; a persistent bias |
 | Clean profile | =none=: the quotes as the latent market gives them |
 | Seed | Fixed per run, so a noisy run repeats exactly |
 
@@ -61,11 +61,21 @@ Its configuration is four tables, each holding typed facts and nothing derived:
 |-------+-------------+-------|
 | =fx_vol_surface_feed= | pair | the tick rate, the skew and curvature drivers' reversion and volatility, and two correlations |
 | =fx_vol_surface_feed_expiry= | feed and quoted expiry | the tenor, and the reversion and volatility of the forward variance of the segment ending there |
-| =fx_vol_contributor= | contributor | the provider it quotes as, and its noise profile |
+| =vol_contributor= | contributor and surface kind | the provider it quotes as, the kind of surface, and its noise profile on that kind |
 | =fx_vol_surface_feed_contributor= | feed and contributor | which contributors quote which pair |
 
 The expiries are ordered by length, so no row stores a position. A contributor's
-noise is the contributor's, whatever pair it quotes, so its profile is held once.
+noise is the contributor's, whatever pair it quotes, so its profile is held once for
+each kind of surface. The kinds differ in the volatility they quote and in where
+their market is deep: an FX profile is stated in lognormal volatility and widens
+with the expiry, as long-dated options trade less; a swaption profile is stated in
+normal volatility and does not widen with the expiry, since a swaption grid is
+quoted as densely at ten years as at one. The swaption sizes, about half a basis
+point of normal volatility at the money, are this project's assumption and not a
+published figure. A view reads the row of its own kind, and the feed refuses a
+view whose row is of another kind. The latent record states each view's profile
+beside the distance it allowed, so the market board shows what each vendor was set
+to do next to what it did.
 The correlation of spot with every forward variance is the spot's law's, read from
 its volatility state, so the feed does not store it. The feed stores the other two:
 spot with the skew, and the correlation of neighbouring forward variances, which

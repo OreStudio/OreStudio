@@ -76,7 +76,6 @@ namespace ores::synthetic::domain {
         utility::codec::field{"variance_reversion", &swaption_vol_surface_feed::variance_reversion},
         utility::codec::field{"variance_volatility",
                               &swaption_vol_surface_feed::variance_volatility},
-        utility::codec::field{"noise_scale", &swaption_vol_surface_feed::noise_scale},
         utility::codec::field{"expiries", &swaption_vol_surface_feed::expiries},
         utility::codec::field{"terms", &swaption_vol_surface_feed::terms},
         utility::codec::field{"curve_name", &swaption_vol_surface_feed::curve_name},

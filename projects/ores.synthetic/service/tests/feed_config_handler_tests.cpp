@@ -58,7 +58,6 @@
 #include "ores.synthetic.api/feeds/feed_factory.hpp"
 #include "ores.synthetic.api/messaging/feed_config_protocol.hpp"
 #include "ores.synthetic.core/repository/fx_spot_generation_config_repository.hpp"
-#include "ores.synthetic.core/repository/fx_vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_expiry_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_view_repository.hpp"
@@ -69,6 +68,7 @@
 #include "ores.synthetic.core/repository/market_data_generation_config_repository.hpp"
 #include "ores.synthetic.core/repository/swaption_vol_surface_feed_repository.hpp"
 #include "ores.synthetic.core/repository/swaption_vol_view_repository.hpp"
+#include "ores.synthetic.core/repository/vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/yield_curve_process_parameter_definition_repository.hpp"
 #include "ores.testing/nats_options_helper.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -387,25 +387,32 @@ seeded_configs seed_configs(ores::testing::scoped_database_helper& h,
     boost::uuids::uuid surface_enabled_id = uuid();
     std::string surface_source = "synthetic.feed_config.test.fx_vol.eur_usd";
     {
-        // A party holds one contributor for each provider, so a second seed of the same
-        // fixtures reuses the first one rather than colliding with it. The read also admits
-        // the system tenant's contributors, which a link of this tenant cannot name.
-        dom::fx_vol_contributor contributor;
-        contributor.provider_code = "demo";
-        for (const auto& existing : repo::fx_vol_contributor_repository().read_latest(party_ctx))
-            if (existing.provider_code == "demo" && existing.tenant_id == h.tenant_id())
-                contributor = existing;
-        if (contributor.id.is_nil()) {
-            contributor.tenant_id = h.tenant_id();
-            contributor.id = uuid();
-            contributor.party_id = test_party;
-            contributor.modified_by = db_user;
-            contributor.performed_by = db_user;
-            contributor.change_reason_code = "system.test";
-            contributor.change_commentary = "feed config test seed";
-            contributor.recorded_at = now;
-            repo::fx_vol_contributor_repository().write(party_ctx, contributor);
-        }
+        // A party holds one contributor for each provider and surface kind, so a second seed
+        // of the same fixtures reuses the first one rather than colliding with it. The read
+        // also admits the system tenant's contributors, which a link of this tenant cannot name.
+        const auto demo_of = [&](const std::string& kind) {
+            dom::vol_contributor contributor;
+            contributor.provider_code = "demo";
+            contributor.surface_kind = kind;
+            for (const auto& existing : repo::vol_contributor_repository().read_latest(party_ctx))
+                if (existing.provider_code == "demo" && existing.surface_kind == kind &&
+                    existing.tenant_id == h.tenant_id())
+                    contributor = existing;
+            if (contributor.id.is_nil()) {
+                contributor.tenant_id = h.tenant_id();
+                contributor.id = uuid();
+                contributor.party_id = test_party;
+                contributor.modified_by = db_user;
+                contributor.performed_by = db_user;
+                contributor.change_reason_code = "system.test";
+                contributor.change_commentary = "feed config test seed";
+                contributor.recorded_at = now;
+                repo::vol_contributor_repository().write(party_ctx, contributor);
+            }
+            return contributor;
+        };
+        const auto contributor = demo_of("fx");
+        demo_of("swaption");
 
         dom::fx_vol_surface_feed surface;
         surface.tenant_id = h.tenant_id();
@@ -795,9 +802,10 @@ TEST_CASE("a_swaption_surface_declares_a_block_for_each_tenor_on_the_curve_it_fo
     const auto now = std::chrono::system_clock::now();
     auto uuid = boost::uuids::random_generator();
 
-    std::optional<dom::fx_vol_contributor> contributor;
-    for (const auto& existing : repo::fx_vol_contributor_repository().read_latest(ctx))
-        if (existing.provider_code == "demo" && existing.tenant_id == f.db.tenant_id())
+    std::optional<dom::vol_contributor> contributor;
+    for (const auto& existing : repo::vol_contributor_repository().read_latest(ctx))
+        if (existing.provider_code == "demo" && existing.surface_kind == "swaption" &&
+            existing.tenant_id == f.db.tenant_id())
             contributor = existing;
     REQUIRE(contributor.has_value());
 
@@ -819,7 +827,6 @@ TEST_CASE("a_swaption_surface_declares_a_block_for_each_tenor_on_the_curve_it_fo
     surface.segment_correlation = 0.8;
     surface.variance_reversion = 2.0;
     surface.variance_volatility = 0.1;
-    surface.noise_scale = 0.1;
     surface.expiries = "1Y, 5Y";
     surface.terms = "2Y, 10Y";
     surface.curve_name = seeds.ir_enabled_source;
@@ -887,6 +894,30 @@ TEST_CASE("a_swaption_surface_declares_a_block_for_each_tenor_on_the_curve_it_fo
     REQUIRE(built != nullptr);
     CHECK(built->source_name() == surface.source_name);
     CHECK(built->kind() == ores::synthetic::feed::swaption_vol_surface_feed_kind);
+
+    // A profile is stated in the volatility its kind quotes, so a view that reads the FX row of
+    // its vendor is refused rather than quoting lognormal noise as normal volatility.
+    std::optional<dom::vol_contributor> fx_row;
+    for (const auto& existing : repo::vol_contributor_repository().read_latest(ctx))
+        if (existing.provider_code == "demo" && existing.surface_kind == "fx" &&
+            existing.tenant_id == f.db.tenant_id())
+            fx_row = existing;
+    REQUIRE(fx_row.has_value());
+    const auto view_id = boost::uuids::to_string(view.id);
+    const auto rewrite_view = [&](const boost::uuids::uuid& contributor_id) {
+        auto latest = repo::swaption_vol_view_repository().read_latest(ctx, view_id);
+        REQUIRE(latest.size() == 1);
+        latest.front().contributor_id = contributor_id;
+        latest.front().change_commentary = "reads another contributor row";
+        repo::swaption_vol_view_repository().write(ctx, latest.front());
+    };
+    rewrite_view(fx_row->id);
+    const auto wrong_kind = target().row.candidate.build_input({});
+    CHECK_FALSE(wrong_kind.input.has_value());
+    CHECK(wrong_kind.skip_reason == "The view's contributor " +
+                                        boost::uuids::to_string(fx_row->id) +
+                                        " is the fx profile of demo, and the surface is swaption.");
+    rewrite_view(contributor->id);
 
     // A surface follows its curve's law, so one that names no curve feed is refused.
     auto stored = repo::swaption_vol_surface_feed_repository().read_latest(ctx, surface_id);

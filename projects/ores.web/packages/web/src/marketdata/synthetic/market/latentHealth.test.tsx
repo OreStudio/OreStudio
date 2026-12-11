@@ -24,6 +24,20 @@ import { describe, expect, it } from 'vitest';
 import type { LatentMarket, LatentObject } from '../../../api/client.js';
 import { TranslationProvider } from '../../../i18n/Provider.js';
 import { LatentHealth, deliveringViews, latentCounts, latentRows } from './LatentHealthView.js';
+import { ProfilesCard } from './LatentObjectPage.js';
+
+/** A swaption vendor's profile: half a basis point of normal volatility at the money. */
+const SWAPTION_PROFILE = {
+    noise: 0.00005,
+    wingWidening: 1,
+    expiryWidening: 0,
+    quoteStep: 0.00001,
+    missingProbability: 0.02,
+    staleProbability: 0.05,
+    outlierProbability: 0.001,
+    outlierSize: 0.0005,
+    bias: 0,
+};
 
 function latent(over: Partial<LatentObject>): LatentObject {
     return {
@@ -52,8 +66,24 @@ const SURFACE = latent({
     health: 'red',
     values: [],
     views: [
-        { name: 'a', expected: 65, delivered: 65, stale: 0, distance: 0, allowed: 0 },
-        { name: 'b', expected: 65, delivered: 0, stale: 0, distance: 0, allowed: 0.02 },
+        {
+            name: 'a',
+            expected: 65,
+            delivered: 65,
+            stale: 0,
+            distance: 0,
+            allowed: 0,
+            profile: SWAPTION_PROFILE,
+        },
+        {
+            name: 'b',
+            expected: 65,
+            delivered: 0,
+            stale: 0,
+            distance: 0,
+            allowed: 0.02,
+            profile: SWAPTION_PROFILE,
+        },
     ],
     checks: [
         { code: 'inputs', grade: 'red', reason: 'It produced nothing: curve:zaronia', where: [] },
@@ -273,5 +303,17 @@ describe('the filters and the pages of the latent objects', () => {
 
     it('draws no pager for a list that fits on a page', () => {
         expect(render(<LatentHealth market={MARKET} />)).not.toContain('1–4 of 4');
+    });
+
+    it("states each view's noise profile in basis points beside its name", () => {
+        const html = render(
+            <ProfilesCard views={SURFACE.views} names={new Map([['a', 'bloomberg swaption']])} />,
+        );
+        expect(html).toContain('bloomberg swaption');
+        expect(html).toContain('aria-label="Noise profiles of the vendor views"');
+        expect(html).toContain('>0.50<');
+        expect(html).toContain('>0.10<');
+        expect(html).toContain('0.1% of 5.00 bp');
+        expect(html).toContain('>5.0%<');
     });
 });

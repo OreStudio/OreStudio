@@ -21,7 +21,6 @@
 #include "ores.shell/app/commands/synthetic/folder_commands.hpp"
 #include "ores.shell/app/commands/synthetic/fx_spot_fixing_item_commands.hpp"
 #include "ores.shell/app/commands/synthetic/fx_spot_generation_config_commands.hpp"
-#include "ores.shell/app/commands/synthetic/fx_vol_contributor_commands.hpp"
 #include "ores.shell/app/commands/synthetic/fx_vol_surface_feed_commands.hpp"
 #include "ores.shell/app/commands/synthetic/fx_vol_surface_feed_expiry_commands.hpp"
 #include "ores.shell/app/commands/synthetic/fx_vol_view_commands.hpp"
@@ -41,6 +40,7 @@
 #include "ores.shell/app/commands/synthetic/variance_calibration_commands.hpp"
 #include "ores.shell/app/commands/synthetic/variance_calibration_input_commands.hpp"
 #include "ores.shell/app/commands/synthetic/variance_calibration_input_point_commands.hpp"
+#include "ores.shell/app/commands/synthetic/vol_contributor_commands.hpp"
 #include "ores.shell/app/commands/synthetic/yield_curve_process_parameter_definition_commands.hpp"
 #include "ores.shell/app/commands/synthetic/yield_curve_process_type_commands.hpp"
 
@@ -70,7 +70,7 @@ void synthetic_entity_commands::register_commands(cli::Menu& root_menu,
     trade_generation_counterparty_commands::register_commands(root_menu, session);
     variance_calibration_input_commands::register_commands(root_menu, session);
     variance_calibration_input_point_commands::register_commands(root_menu, session);
-    fx_vol_contributor_commands::register_commands(root_menu, session);
+    vol_contributor_commands::register_commands(root_menu, session);
     fx_vol_surface_feed_commands::register_commands(root_menu, session);
     fx_vol_surface_feed_expiry_commands::register_commands(root_menu, session);
     fx_vol_view_commands::register_commands(root_menu, session);

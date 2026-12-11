@@ -169,7 +169,16 @@ latent_objects_of(std::span<const latent_record> records,
                                         .delivered = static_cast<std::uint32_t>(view.delivered),
                                         .stale = static_cast<std::uint32_t>(view.stale),
                                         .distance = view.distance,
-                                        .allowed = view.allowed});
+                                        .allowed = view.allowed,
+                                        .noise = view.profile.noise,
+                                        .wing_widening = view.profile.wing_widening,
+                                        .expiry_widening = view.profile.expiry_widening,
+                                        .quote_step = view.profile.quote_step,
+                                        .missing_probability = view.profile.missing_probability,
+                                        .stale_probability = view.profile.stale_probability,
+                                        .outlier_probability = view.profile.outlier_probability,
+                                        .outlier_size = view.profile.outlier_size,
+                                        .bias = view.profile.bias});
         }
         for (const auto& check : record.checks)
             object.checks.push_back({.code = check.code,

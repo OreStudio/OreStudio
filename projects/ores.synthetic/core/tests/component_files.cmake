@@ -27,7 +27,6 @@ set(files
     "folder_eventing_integration_tests.cpp"
     "fx_spot_fixing_item_eventing_integration_tests.cpp"
     "fx_spot_generation_config_eventing_integration_tests.cpp"
-    "fx_vol_contributor_eventing_integration_tests.cpp"
     "fx_vol_surface_feed_eventing_integration_tests.cpp"
     "fx_vol_surface_feed_expiry_eventing_integration_tests.cpp"
     "fx_vol_view_eventing_integration_tests.cpp"
@@ -66,5 +65,6 @@ set(files
     "variance_calibration_eventing_integration_tests.cpp"
     "variance_calibration_input_eventing_integration_tests.cpp"
     "variance_calibration_input_point_eventing_integration_tests.cpp"
+    "vol_contributor_eventing_integration_tests.cpp"
     "yield_curve_process_type_eventing_integration_tests.cpp"
 )

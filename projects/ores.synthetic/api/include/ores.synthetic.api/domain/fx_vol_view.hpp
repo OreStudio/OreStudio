@@ -77,7 +77,7 @@ struct fx_vol_view final {
     boost::uuids::uuid feed_id;
 
     /**
-     * @brief The vendor's fx_vol_contributor: the noise profile the view applies.
+     * @brief The vendor's vol_contributor of kind fx: the noise profile the view applies.
      */
     boost::uuids::uuid contributor_id;
 

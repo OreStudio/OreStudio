@@ -24,6 +24,7 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <iterator>
 #include <set>
 
 namespace ores::analytics::quant::service {
@@ -113,6 +114,34 @@ void hold_essvi_surface(std::span<essvi_expiry> expiries, expiry_ladder ladder) 
         if (ladder == expiry_ladder::one_underlying)
             earlier = e.slice;
     }
+}
+
+essvi_slice essvi_slice_at(std::span<const essvi_expiry> expiries, double years) noexcept {
+    const auto at_volatility = [years](const essvi_expiry& nearest) {
+        const double theta = nearest.slice.theta * years / nearest.years;
+        return essvi_slice{.theta = theta,
+                           .rho = nearest.slice.rho,
+                           .psi = nearest.slice.psi * std::sqrt(theta / nearest.slice.theta)};
+    };
+    if (years <= expiries.front().years)
+        return years == expiries.front().years ? expiries.front().slice :
+                                                 at_volatility(expiries.front());
+    if (years >= expiries.back().years)
+        return years == expiries.back().years ? expiries.back().slice :
+                                                at_volatility(expiries.back());
+    const auto upper = std::ranges::lower_bound(expiries, years, {}, &essvi_expiry::years);
+    if (upper->years == years)
+        return upper->slice;
+    const auto& lo = std::prev(upper)->slice;
+    const auto& hi = upper->slice;
+    const double share =
+        (years - std::prev(upper)->years) / (upper->years - std::prev(upper)->years);
+    const auto between = [share](double a, double b) {
+        return a + share * (b - a);
+    };
+    const double psi = between(lo.psi, hi.psi);
+    const double x = between(lo.rho * lo.psi, hi.rho * hi.psi);
+    return {.theta = between(lo.theta, hi.theta), .rho = psi > 0.0 ? x / psi : 0.0, .psi = psi};
 }
 
 std::vector<essvi_violation> essvi_violations(const essvi_surface& surface) {

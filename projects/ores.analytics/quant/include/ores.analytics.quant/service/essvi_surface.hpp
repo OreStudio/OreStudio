@@ -132,6 +132,20 @@ ORES_ANALYTICS_QUANT_EXPORT void
 hold_essvi_surface(std::span<essvi_expiry> expiries,
                    expiry_ladder ladder = expiry_ladder::one_underlying) noexcept;
 
+/**
+ * @brief The slice of a surface at any time to expiry.
+ *
+ * At a quoted expiry, its own slice. Between two, theta, psi and rho psi each taken linearly in
+ * years: two calendar-free slices bound every slice between them by the same conditions, so the
+ * surface stays calendar-free where its expiries are. Before the first expiry or after the last,
+ * the nearest slice at its volatility: theta in proportion to years, rho kept, and psi kept in
+ * proportion to root theta.
+ *
+ * @pre @p expiries is not empty and rises strictly in years, and @p years is above zero.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT essvi_slice
+essvi_slice_at(std::span<const essvi_expiry> expiries, double years) noexcept;
+
 /// The kind of static arbitrage a surface admits.
 enum class essvi_arbitrage_kind { calendar, butterfly };
 

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :market_data:synthetic:approach:sprint_21:knowledge:
 #+created: 2026-06-25
-#+updated: 2026-11-12
+#+updated: 2026-12-11
 
 * Purpose and scope
 
@@ -1310,7 +1310,7 @@ begins.
 | OD-3 | *SABR/SVI to normal mixture density conversion recipe* | Fit Gaussian mixture to ∂²C_SABR/∂K² via EM; number of components (working assumption: 3–5); fitting objective (KL divergence vs MSE on call prices); strike grid extent | Required before frozen pool applies to swaption/capfloor surfaces; gates Phase 3 |
 | OD-6 | *Dimensionality reduction for swaption cube* | Number of PCA components to retain (working assumption: 10–15 for >99% variance explained); positivity enforcement on normal vols after back-projection from PCA space | Required before full swaption cube GMM can be implemented; gates Phase 3 smile generation |
 | OD-8 | *Skew term structure of option vol surfaces* | Resolved: (b), extended SSVI with a slice per expiry (Hendriks and Martini, 2019), its targets read from the underlying's law; (a) was SSVI with one ρ for all expiries | Whether the generated risk reversals can follow a term structure other than 1/√T; (b) adds a process per expiry and a calendar condition on the ρ curve |
-| OD-9 | *Rule tying a currency's cap/floor levels to its swaption surface* | (a) each surface anchored to the curve's law independently; (b) caplet volatilities stripped from the swaption surface's short-expiry pillars; (c) one shared ATM state with a stated mapping | Whether caps and swaptions of one currency can disagree beyond the contributors' noise; (b) and (c) tie the two surfaces' dynamics together |
+| OD-9 | *Rule tying a currency's cap/floor levels to its swaption surface* | Resolved: (c), one shared state with a stated mapping. A caplet's law is the swaption tenor law at the index tenor, and each caplet slice is that law's moved by the shortest swaption tenor's deviation from its own law; (a) was each surface anchored independently, (b) caplets stripped from the swaption surface's short-expiry pillars | Caps and swaptions of one currency differ only by the contributors' noise |
 
 * References
 

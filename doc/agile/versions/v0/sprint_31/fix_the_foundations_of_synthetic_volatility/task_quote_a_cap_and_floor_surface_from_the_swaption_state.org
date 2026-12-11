@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/quote-a-cap-and-floor-surface-from-the-swaption-state
-#+pr:
+#+pr: 5645
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -88,7 +88,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5645][#5645]] | [synthetic] Quote a cap and floor surface from the swaption state |
 
 * Review
 

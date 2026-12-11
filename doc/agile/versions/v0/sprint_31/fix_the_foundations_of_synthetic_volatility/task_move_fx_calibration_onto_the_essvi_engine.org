@@ -8,7 +8,7 @@
 #+filetags: :marketdata:volatility:calibration:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/move-fx-calibration-onto-the-essvi-engine
-#+pr:
+#+pr: 5642
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5642][#5642]] | [quant] Move FX calibration onto the eSSVI engine |
 
 * Review
 

@@ -183,6 +183,8 @@ fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder, d
 }
 
 double volatility_at(const ir_vol_smile& smile, double distance) {
+    if (!(smile.years > 0.0))
+        return 0.0;
     const double variance = ores::analytics::quant::service::essvi_total_variance(
         smile.slice, distance * smile.money_per_distance);
     return variance > 0.0 ? std::sqrt(variance / smile.years) : 0.0;
@@ -239,25 +241,27 @@ std::optional<double> interpolated_volatility(expiry_interpolation_rule rule,
 
 std::vector<ir_vol_violation> butterfly_violations(std::string_view term,
                                                    std::span<const ir_vol_fitted_expiry> expiries) {
-    namespace qs = ores::analytics::quant::service;
-    qs::essvi_surface surface{.ladder = qs::expiry_ladder::own_underlyings};
-    for (const auto& e : expiries)
-        surface.expiries.push_back(
-            {.expiry_id = e.expiry, .years = e.smile.years, .slice = e.smile.slice});
     std::vector<ir_vol_violation> out;
-    for (const auto& v : qs::essvi_violations(surface)) {
-        const auto& slice =
-            std::ranges::find(surface.expiries, v.expiry_id, &qs::essvi_expiry::expiry_id)->slice;
+    for (const auto& e : expiries) {
+        const auto& slice = e.smile.slice;
+        if (ores::analytics::quant::service::essvi_butterfly_free(slice))
+            continue;
+        const double wing = 1.0 + std::abs(slice.rho);
+        const auto broken =
+            slice.psi * wing >= 4.0 ?
+                std::format("psi (1 + |rho|) = {:.6g} reaches 4", slice.psi * wing) :
+                std::format("psi^2 (1 + |rho|) = {:.6g} exceeds 4 theta = {:.6g}",
+                            slice.psi * slice.psi * wing,
+                            4.0 * slice.theta);
         out.push_back({.kind = "butterfly",
-                       .expiry = v.expiry_id,
+                       .expiry = e.expiry,
                        .term = std::string(term),
                        .level = {},
                        .description = std::format(
-                           "the smile's density is negative: psi {:.6g} with rho {:.4g} breaks "
-                           "psi (1 + |rho|) < 4 or psi^2 (1 + |rho|) <= 4 theta at theta {:.6g}",
+                           "the smile's density is negative: {}, at psi {:.6g} and rho {:.4g}",
+                           broken,
                            slice.psi,
-                           slice.rho,
-                           slice.theta)});
+                           slice.rho)});
     }
     return out;
 }

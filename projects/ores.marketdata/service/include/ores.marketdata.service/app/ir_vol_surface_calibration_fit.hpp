@@ -177,8 +177,9 @@ struct ir_vol_violation final {
  *
  * Each expiry of a swaption term is an option on a forward swap of its own, so no calendar
  * condition links two of them and each slice is checked alone, by
- * ores::analytics::quant::service::essvi_violations on a ladder of own underlyings. An eSSVI
- * slice states a positive total variance at every strike, so no wing check is needed.
+ * ores::analytics::quant::service::essvi_butterfly_free. Each finding names the bound the slice
+ * breaks. An eSSVI slice states a positive total variance at every strike, so no wing check is
+ * needed.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<ir_vol_violation>
 butterfly_violations(std::string_view term, std::span<const ir_vol_fitted_expiry> expiries);

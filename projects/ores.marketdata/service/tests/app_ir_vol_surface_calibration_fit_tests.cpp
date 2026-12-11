@@ -107,6 +107,9 @@ TEST_CASE("a_cell_quoting_a_slice_is_fitted_back_to_it", "[ir_vol_fit]") {
     CHECK(fit.missing_levels.empty());
     for (const auto& [distance, quoted] : quotes.by_distance)
         CHECK(volatility_at(fit.smile, distance) == Approx(quoted).epsilon(1e-8));
+
+    // A smile no fit filled states no volatility rather than dividing by its zero years.
+    CHECK(volatility_at(ir_vol_smile{}, 1.0) == 0.0);
 }
 
 TEST_CASE("a_skewed_and_curved_vendor_smile_is_fitted_and_stays_positive_past_its_wings",
@@ -217,5 +220,7 @@ TEST_CASE("a_terms_expiries_are_checked_each_alone_for_butterfly_and_never_for_c
     CHECK(violations.front().kind == "butterfly");
     CHECK(violations.front().expiry == "2Y");
     CHECK(violations.front().term == "5Y");
-    CHECK(violations.front().description.find("density is negative") != std::string::npos);
+    // psi 0.5 with rho 0.2 is 0.6 against 4, inside the first bound, but 0.25 * 1.2 = 0.3 against
+    // 4 theta = 0.0512, so the second bound is the one named.
+    CHECK(violations.front().description.find("exceeds 4 theta") != std::string::npos);
 }

@@ -26,11 +26,11 @@ A USD swaption smile rises about 29% per strike level, twice what its backbone o
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -41,9 +41,12 @@ A USD swaption smile rises about 29% per strike level, twice what its backbone o
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The CIR state stated its variance factor as volatility of variance sigma over root r with a correlation of one, and a backbone of one half; Black-Karasinski stated two sigma, one, and a backbone of one. For a square-root rate the factor's stochastic-volatility skew rho nu over two equals the backbone's beta sigma over 2F, so the law gave the level's skew twice. The law's own test already read a square-root rate with a still variance as the backbone's smile alone, so the states were wrong, not the law.
+
+- A variance factor states only the motion beyond the backbone; the field's documentation says so.
+- The CIR and Black-Karasinski states carry a still rate factor; the unspanned factor's correlation is the leverage a rate's smile keeps.
+- A law test reads both processes' own states and checks the skew is the backbone's alone.
+- The components page states the rule and the derivation.
 
 * Measurements
 
@@ -57,7 +60,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Law skew, USD 2Yx2Y, before | 0.1286 | compass sql over ores_synthetic_latent_values_tbl, label law skew 2Y 2Y | 783d7ff2fd |
+| Law skew, USD 2Yx2Y, after | 0.0700 (beta sigma over 2F at F 3.85%) | the same query, samples after the restart | 0690d7896d |
+| Bloomberg 2Yx2Y quotes -2..+2, before | 44, 58, 81, 108.5, 109.5 bp | compass sql over ores_marketdata_ticks_tbl | 783d7ff2fd |
+| Vendor 2Yx2Y quotes -2..+2, after | 87.5, 91.5, 100.5, 107, 124 bp | the same query, ticks after the restart | 0690d7896d |
+| ores.analytics.quant.tests | 997 of 997 passed | ores.analytics.quant.tests | 0690d7896d |
+| ores.synthetic.api.tests | 1292 of 1292 passed | ores.synthetic.api.tests | 0690d7896d |
 
 * Notes
 
@@ -85,3 +93,5 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A square-root and a lognormal rate's level skew now reaches a swaption smile once, through the backbone. On the live USD surface the 2Yx2Y law skew fell from 0.1286 to 0.0700, the backbone's alone, and the vendors' clean smile rises about 8 to 10% per strike level instead of 29%, inside the range a backbone of one half gives. The leverage a rate's smile keeps is its unspanned factor's correlation, a process parameter seeded at zero and shown on the law tab. Both acceptance criteria hold. The vendor-calibrated surface still waits on the calibration engine, the next task.

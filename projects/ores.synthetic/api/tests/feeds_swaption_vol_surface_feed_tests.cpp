@@ -241,6 +241,15 @@ TEST_CASE("a swaption surface waits for its curve and its curve's state, then qu
     CHECK(feed.tick({.elapsed_seconds = 1.0, .observed_at = at, .drivers = drivers}) ==
           std::format("{} point(s)", per_contributor));
     REQUIRE(feed.emitter());
+    // The shortest tenor is on the board for the curve's caps: each expiry's slice and its law's.
+    const auto latent =
+        values.view(*values.find(market_member_kind::latent_surface, followed_curve_name));
+    REQUIRE(latent.published);
+    CHECK(latent.term_years == 2.0);
+    REQUIRE(latent.surface.size() == 2);
+    CHECK(latent.surface[0].years == feed.emitter()->surface(0).expiries[0].years);
+    CHECK(latent.surface[1].theta == feed.emitter()->surface(0).expiries[1].slice.theta);
+    CHECK(latent.surface[1].law_psi == feed.emitter()->law(0).expiries()[1].slice.psi);
     CHECK(said->cleared ==
           std::vector<std::string>{"synthetic.latent.ir.swaption_vol_surface.usd"});
     REQUIRE(said->raised.size() == 3);

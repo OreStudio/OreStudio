@@ -220,7 +220,10 @@ swaption_vol_surface_feed::swaption_vol_surface_feed(
     auto& values = market_.values();
     board_ = {.curve = values.member_of(market_member_kind::curve, input_.config.curve_name),
               .volatility =
-                  values.member_of(market_member_kind::volatility_state, input_.config.curve_name)};
+                  values.member_of(market_member_kind::volatility_state, input_.config.curve_name),
+              .latent =
+                  values.member_of(market_member_kind::latent_surface, input_.config.curve_name)};
+    latent_points_.resize(grid_.expiries.size());
 
     for (const auto& term : grid_.terms)
         for (const auto& expiry : grid_.expiries)
@@ -403,6 +406,7 @@ std::string swaption_vol_surface_feed::tick(const tick_context& context) {
     const auto points = emitter_->step(context.drivers);
     const auto& codec = ores::nats::default_wire_codec();
     const auto now = context.observed_at;
+    publish_latent(now);
     const auto per_contributor = emitter_->points_per_contributor();
     std::shared_ptr<const sink_map> sinks;
     {
@@ -441,6 +445,23 @@ std::string swaption_vol_surface_feed::tick(const tick_context& context) {
     published_.fetch_add(sent, std::memory_order_relaxed);
     state_sample(now, *sinks);
     return std::format("{} point(s)", sent);
+}
+
+void swaption_vol_surface_feed::publish_latent(std::chrono::system_clock::time_point at) {
+    // The grid sorts the tenors by length, so the first is the shortest: the swap nearest a
+    // caplet's single period, whose state the caps of the curve share.
+    const auto& surface = emitter_->surface(0).expiries;
+    const auto law = emitter_->law(0).expiries();
+    for (std::size_t e = 0; e < latent_points_.size(); ++e)
+        latent_points_[e] = {.years = surface[e].years,
+                             .theta = surface[e].slice.theta,
+                             .rho = surface[e].slice.rho,
+                             .psi = surface[e].slice.psi,
+                             .law_theta = law[e].slice.theta,
+                             .law_rho = law[e].slice.rho,
+                             .law_psi = law[e].slice.psi};
+    market_.values().publish_latent_surface(
+        board_.latent, grid_.terms.front().years, latent_points_, at);
 }
 
 void swaption_vol_surface_feed::attach(const std::string& adapter_id,

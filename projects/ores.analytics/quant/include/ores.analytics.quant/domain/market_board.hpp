@@ -47,7 +47,30 @@ using curve_point = math::fx_curve_point;
 
 /// What a member of the board holds: a currency's curve, a pair's spot, an index's rate, or
 /// the physical volatility state of a feed's process.
-enum class market_member_kind : std::uint8_t { curve, spot, index_rate, volatility_state };
+enum class market_member_kind : std::uint8_t {
+    curve,
+    spot,
+    index_rate,
+    volatility_state,
+    latent_surface
+};
+
+/**
+ * @brief One expiry of a latent surface as the board holds it: the eSSVI slice the surface
+ * quotes and the slice its law gives, each as theta, rho and psi.
+ *
+ * The law's slice is what the surface strays from, so a reader that maps the surface's state
+ * onto another surface reads the deviation of one from the other.
+ */
+struct latent_surface_point final {
+    double years = 0.0;
+    double theta = 0.0;
+    double rho = 0.0;
+    double psi = 0.0;
+    double law_theta = 0.0;
+    double law_rho = 0.0;
+    double law_psi = 0.0;
+};
 
 /**
  * @brief A member as a reader sees it.
@@ -70,6 +93,10 @@ struct market_member_view final {
     double spot = 0.0;
     /// A volatility state member's state; zero for every other kind.
     volatility_state volatility{};
+    /// A latent surface member's expiries, rising; empty for every other kind.
+    std::span<const latent_surface_point> surface{};
+    /// The length in years of the swap a latent rate surface's options are on; zero otherwise.
+    double term_years = 0.0;
 };
 
 /**
@@ -174,6 +201,21 @@ public:
                                   std::chrono::system_clock::time_point at);
 
     /**
+     * @brief Publishes a latent surface: each expiry's slice and its law's.
+     *
+     * A swaption surface publishes the tenor its caps share a state with, under its curve's name,
+     * so a cap surface of the same curve finds it there. Replaces whatever the member held, as a
+     * curve does, and reuses the member's storage once the size holds.
+     *
+     * @param term_years The length of the swap the surface's options are on.
+     * @throws std::invalid_argument if @p id is not a member, or is not a latent surface member.
+     */
+    void publish_latent_surface(member_id id,
+                                double term_years,
+                                std::span<const latent_surface_point> surface,
+                                std::chrono::system_clock::time_point at);
+
+    /**
      * @brief The member's values now.
      *
      * @throws std::invalid_argument if @p id is not a member.
@@ -198,6 +240,8 @@ private:
         std::vector<curve_point> points;
         double spot = 0.0;
         volatility_state volatility{};
+        std::vector<latent_surface_point> surface;
+        double term_years = 0.0;
     };
 
     void require_member(member_id id) const;

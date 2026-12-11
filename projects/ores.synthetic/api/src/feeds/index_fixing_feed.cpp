@@ -376,6 +376,7 @@ fixing_walk walk_for(ores::analytics::quant::domain::market_member_kind kind) no
         case market_member_kind::index_rate:
         case market_member_kind::curve:
         case market_member_kind::volatility_state:
+        case market_member_kind::latent_surface:
             return rate_fixing_walk;
     }
     return rate_fixing_walk;

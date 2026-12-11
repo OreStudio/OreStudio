@@ -209,7 +209,11 @@ private:
     struct board_members final {
         ores::analytics::quant::domain::market_board::member_id curve = 0;
         ores::analytics::quant::domain::market_board::member_id volatility = 0;
+        /// Where the shortest tenor is published, for the cap surface of the same curve.
+        ores::analytics::quant::domain::market_board::member_id latent = 0;
     };
+    /// Publishes the shortest tenor's slices and its law's on the board.
+    void publish_latent(std::chrono::system_clock::time_point at);
 
     struct sink final {
         std::string contributor;
@@ -233,6 +237,8 @@ private:
     board_members board_;
     std::optional<swaption_vol_surface_emitter> emitter_;
     std::vector<double> forwards_;
+    /// The shortest tenor as the board holds it, one point for each expiry.
+    std::vector<ores::analytics::quant::domain::latent_surface_point> latent_points_;
     ores::analytics::quant::domain::arrival_spec arrival_;
     double sensitivity_ = 1.0;
     ores::analytics::quant::service::run_market& market_;

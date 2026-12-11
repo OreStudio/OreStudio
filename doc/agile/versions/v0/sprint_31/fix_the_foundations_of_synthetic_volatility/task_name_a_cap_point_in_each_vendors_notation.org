@@ -114,7 +114,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Emitter leaves any off-money failure unquoted | cap_floor_vol_surface_emitter.cpp | Declined | Every strike of a maturity prices on the strip and slices that price its ATM cap, and that cap still refuses the step. A fault in the curve or the slices therefore still surfaces. |
+| 2 | A strike of 10 or more writes K100000, which no notation reads | notation_support.hpp | Accepted | cap_word_of bounds the word at K99999; tests cover K99999 and 10. |
+| 3 | Every curve now has a board member; check discounting lookups | ir_curve_feed.cpp | No change | Both registry uses choose the funding config by its fields, then name it; nothing scans the board. |
+| 4 | No test of the tick writer behind the pooler | tick_writer.cpp | Declined | CI has no pooler. The task's Plan records the fault and how the live run showed it. |
+| 5 | Blank lines around the cap code | notation_support.hpp | Accepted | |
+| 6 | "A ICE" | ice_notation.cpp | Accepted | |
 
 * Result
 

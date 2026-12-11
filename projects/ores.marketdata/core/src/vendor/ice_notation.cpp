@@ -124,7 +124,7 @@ ice_notation::read(const messaging::vendor_id& id) const {
     if (detail::parse_dot_cap(id.external_id, cap)) {
         if (id.field != ice_notation_field)
             return fail(notation_error::kind::wrong_field,
-                        "A ICE volatility carries the bid: '" + id.field + "'.");
+                        "An ICE volatility carries the bid: '" + id.field + "'.");
         return quote_description{cap};
     }
 

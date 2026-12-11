@@ -637,12 +637,26 @@ TEST_CASE("a_cap_id_names_its_index_maturity_and_strike_and_roundtrips", "[vendo
     REQUIRE(pillar);
     CHECK(std::holds_alternative<vendor::ir_curve_pillar>(*pillar));
 
+    // The largest strike a word spells, K99999, reads back; one basis point more has no word.
+    const vendor::cap_floor_quote widest{"USD-LIBOR-1M", "5Y", "9.9999"};
+    for (const auto* provider : {"bloomberg", "ice", "tradeweb"}) {
+        INFO(provider);
+        const auto& sut = *vendor::notation_of(provider);
+        const auto written = sut.write(vendor::quote_description{widest});
+        REQUIRE(written);
+        CHECK(written->external_id.find("K99999") != std::string::npos);
+        const auto read = sut.read(*written);
+        REQUIRE(read);
+        CHECK(*read == vendor::quote_description{widest});
+    }
+
     // A strike that is not a whole number of basis points in its shortest text has no word, so no
     // id is written that would read back to another text.
     for (const auto& refused : {vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "0.030"},
                                 vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "0.03005"},
                                 vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "0.0001"},
                                 vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "-0.01"},
+                                vendor::cap_floor_quote{"USD-LIBOR-1M", "5Y", "10"},
                                 vendor::cap_floor_quote{"USD-LIBOR-1M", "0Y", "ATM"},
                                 vendor::cap_floor_quote{"LIBOR", "5Y", "ATM"},
                                 vendor::cap_floor_quote{"usd-libor-1m", "5Y", "ATM"}})

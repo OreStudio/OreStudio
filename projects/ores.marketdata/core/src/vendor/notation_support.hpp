@@ -412,13 +412,15 @@ inline std::string write_dot_swaption(const swaption_quote& s) {
            s.expiry + "." + s.term + "=";
 }
 
-
 /*
  * A cap point's strike, in the word a provider's id spells it with: ATM, or K and the strike in
  * whole basis points, as K300 for 0.03. A rate spelled in its own digits would carry a dot, which
  * the dotted ids use as their separator. The ids are synthetic: they follow each provider's style
  * and are not checked against a provider's own catalogue.
  */
+
+/// The most basis points a strike word spells: K and at most five digits.
+inline constexpr long long cap_most_basis_points = 99999;
 
 /// The word a provider spells @p strike with, or none for a strike no word spells.
 inline std::optional<std::string> cap_word_of(std::string_view strike) {
@@ -432,7 +434,8 @@ inline std::optional<std::string> cap_word_of(std::string_view strike) {
     const auto bp = std::llround(rate * 10000.0);
     // The strike is the shortest text of a whole number of basis points, so the word reads back
     // to the same text the surface's row and its quote's address spell.
-    if (bp <= 0 || std::format("{}", static_cast<double>(bp) / 10000.0) != strike)
+    if (bp <= 0 || bp > cap_most_basis_points ||
+        std::format("{}", static_cast<double>(bp) / 10000.0) != strike)
         return std::nullopt;
     return "K" + std::to_string(bp);
 }
@@ -524,6 +527,7 @@ inline std::string write_dot_cap(const cap_floor_quote& c) {
            (index.tenor.empty() ? "" : index.tenor + ".") + c.maturity + "." +
            *cap_word_of(c.strike) + "=";
 }
+
 }
 
 #endif

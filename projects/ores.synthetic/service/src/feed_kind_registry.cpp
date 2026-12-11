@@ -1223,7 +1223,7 @@ feed_kind make_swaption_vol_surface_kind() {
                                  .enabled = view.enabled});
                 auto profile = profile_of(who->second, "swaption");
                 if (!profile) {
-                    wrong_kind = profile.error();
+                    wrong_kind += (wrong_kind.empty() ? "" : " ") + profile.error();
                     continue;
                 }
                 names.push_back(contributor);

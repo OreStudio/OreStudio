@@ -191,6 +191,7 @@ TEST_CASE("write_swaption_vol_view_publishes_an_event", "[eventing][integration]
     // matches no active row, so the parent must be written first.
     auto contributor_id_parent =
         ores::synthetic::generators::generate_synthetic_vol_contributor(ctx);
+    contributor_id_parent.surface_kind = "swaption";
     ores::synthetic::repository::vol_contributor_repository contributor_id_repo;
     contributor_id_repo.write(party_ctx, contributor_id_parent);
     v.contributor_id = contributor_id_parent.id;

@@ -79,6 +79,7 @@
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 #include <chrono>
 #include <map>
 #include <optional>
@@ -895,29 +896,23 @@ TEST_CASE("a_swaption_surface_declares_a_block_for_each_tenor_on_the_curve_it_fo
     CHECK(built->source_name() == surface.source_name);
     CHECK(built->kind() == ores::synthetic::feed::swaption_vol_surface_feed_kind);
 
-    // A profile is stated in the volatility its kind quotes, so a view that reads the FX row of
-    // its vendor is refused rather than quoting lognormal noise as normal volatility.
+    // A profile is stated in the volatility its kind quotes, so a view that names the FX row of
+    // its vendor is refused when it is written, rather than quoting lognormal noise as normal
+    // volatility.
     std::optional<dom::vol_contributor> fx_row;
     for (const auto& existing : repo::vol_contributor_repository().read_latest(ctx))
         if (existing.provider_code == "demo" && existing.surface_kind == "fx" &&
             existing.tenant_id == f.db.tenant_id())
             fx_row = existing;
     REQUIRE(fx_row.has_value());
-    const auto view_id = boost::uuids::to_string(view.id);
-    const auto rewrite_view = [&](const boost::uuids::uuid& contributor_id) {
-        auto latest = repo::swaption_vol_view_repository().read_latest(ctx, view_id);
-        REQUIRE(latest.size() == 1);
-        latest.front().contributor_id = contributor_id;
-        latest.front().change_commentary = "reads another contributor row";
-        repo::swaption_vol_view_repository().write(ctx, latest.front());
-    };
-    rewrite_view(fx_row->id);
-    const auto wrong_kind = target().row.candidate.build_input({});
-    CHECK_FALSE(wrong_kind.input.has_value());
-    CHECK(wrong_kind.skip_reason == "The view's contributor " +
-                                        boost::uuids::to_string(fx_row->id) +
-                                        " is the fx profile of demo, and the surface is swaption.");
-    rewrite_view(contributor->id);
+    auto latest =
+        repo::swaption_vol_view_repository().read_latest(ctx, boost::uuids::to_string(view.id));
+    REQUIRE(latest.size() == 1);
+    latest.front().contributor_id = fx_row->id;
+    latest.front().change_commentary = "names the FX row of its vendor";
+    CHECK_THROWS_WITH(repo::swaption_vol_view_repository().write(ctx, latest.front()),
+                      Catch::Matchers::ContainsSubstring(
+                          "No active vol_contributor of kind swaption found with this id"));
 
     // A surface follows its curve's law, so one that names no curve feed is refused.
     auto stored = repo::swaption_vol_surface_feed_repository().read_latest(ctx, surface_id);

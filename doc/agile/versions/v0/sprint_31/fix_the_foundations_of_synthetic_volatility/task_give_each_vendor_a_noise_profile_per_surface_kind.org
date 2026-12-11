@@ -104,6 +104,11 @@ via its "Verifies task" field.
 | 2 | Local review: the board named each view by a contributor id nobody recognises | LatentObjectPage.tsx | Accept | Views and profiles show the vendor and kind of the row. |
 | 3 | Local review: the FX view picker offered swaption rows with the same label | viewFeeds.tsx | Accept | A record picker takes a =where=; the FX view offers FX rows only. |
 | 4 | Two service tests fail on a live environment: an adapter announce is answered by the running service, and Finland is materialised | simulator_adapter_tests.cpp, feed_config_handler_tests.cpp | No change | Neither touches this change; both depend on the running fleet and the provisioned calendars. |
+| 5 | PR review: a view could be written pointing at a contributor row of another kind | synthetic_*_vol_views_create.sql | Accept | A model foreign key takes =:target_where:=, and =:target_seed:= for generated tests; both view tables refuse a row of another kind on write. |
+| 6 | PR review: only the last wrong-kind reason was kept | feed_kind_registry.cpp | Accept | The skip reason joins every wrong-kind view. |
+| 7 | PR review: no upgrade path for existing databases | SQL | No change | Environments are recreated from the schema; there is no migration path in this project. |
+| 8 | PR review: no negative test for the wrong-kind refusal | feed_config_handler_tests.cpp | No change | The swaption handler test already covered it; it now checks the write-time refusal. |
+| 9 | PR review: outliers may trip the views check | latent_checks.hpp | No change | The allowed distance includes the outlier size; the live record shows 1.8 to 2.3 bp worst against 7.7 to 8.1 bp allowed. |
 
 * Result
 

@@ -147,13 +147,13 @@ a log-normal one.
 :nullable: false
 :END:
 
-The model fitted at each expiry and term. =normal_skew= states the level at the money
-and a slope linear in the standardised distance of the strike from the money, which is
-the smile the derivation states; a second model is a check constraint and a fit, and
-nothing else in the record moves.
+The model fitted at each expiry and term. =normal_essvi= fits an eSSVI slice in total
+normal variance over the strike's distance from the forward, the smile the latent
+swaption surface generates and an FX surface is read in; a second model is a check
+constraint and a fit, and nothing else in the record moves.
 
 #+begin_src cpp :name generator
-std::string("normal_skew")
+std::string("normal_essvi")
 #+end_src
 
 ** expiry_interpolation
@@ -260,7 +260,7 @@ ctx.generate_uuid()
 | "currency_code" <> ''                                                         |
 | "volatility_type" in ('nvol', 'lnvol', 'slnvol')                              |
 | "shift" >= 0                                                                  |
-| "smile_model" in ('normal_skew')                                              |
+| "smile_model" in ('normal_essvi')                                              |
 | "expiry_interpolation" in ('linear_total_variance', 'flat_forward_variance')  |
 | "source_series_id" <> ores_utility_nil_uuid_fn()                              |
 | "output_expiries" <> ''                                                       |

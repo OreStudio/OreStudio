@@ -119,10 +119,10 @@ struct ir_vol_surface_blueprint final {
     double shift{};
 
     /**
-     * @brief The model fitted at each expiry and term. normal_skew states the level at the money
-     * and a slope linear in the standardised distance of the strike from the money, which is the
-     * smile the derivation states; a second model is a check constraint and a fit, and nothing else
-     * in the record moves.
+     * @brief The model fitted at each expiry and term. normal_essvi fits an eSSVI slice in total
+     * normal variance over the strike's distance from the forward, the smile the latent swaption
+     * surface generates and an FX surface is read in; a second model is a check constraint and a
+     * fit, and nothing else in the record moves.
      */
     std::string smile_model;
 

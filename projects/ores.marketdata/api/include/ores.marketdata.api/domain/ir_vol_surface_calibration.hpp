@@ -39,7 +39,7 @@ namespace ores::marketdata::domain {
  * A calibration fits a blueprint's smile model to the quotes its grid reads at an as-of,
  * and writes the surface as observations of the blueprint's output series. Those
  * observations are the candidate's grid. This record is what the calibration found
- * beside them: the level at the money and the skew of each cell, how far each cell's
+ * beside them: the level at the money and the eSSVI rho and psi of each cell, how far each cell's
  * quotes are from the smile, the arbitrage the surface admits, and the cells no
  * contributor quoted. They belong to one calibration, not to the blueprint, so they
  * are held here, against the candidate, and the publish of the candidate reads them.
@@ -50,7 +50,7 @@ namespace ores::marketdata::domain {
  *
  * The three JSON arrays are the checks, in the shapes the calibrate reply uses.
  * cell_fits has one entry for each cell that had a full set of quotes, naming its
- * expiry, its term, its level at the money, its skew, the largest error of its
+ * expiry, its term, its level at the money, its rho and psi, the largest error of its
  * quotes and whether that error is beyond the tolerance. violations names each
  * arbitrage condition the surface breaks, by kind, cell and expiry. missing_cells
  * names each cell the surface does not state, with the strike levels it lacks: a cell
@@ -106,7 +106,7 @@ struct ir_vol_surface_calibration final {
     boost::uuids::uuid output_series_id;
 
     /**
-     * @brief The model fitted at each cell, such as normal_skew.
+     * @brief The model fitted at each cell, such as normal_essvi.
      */
     std::string smile_model;
 
@@ -127,8 +127,8 @@ struct ir_vol_surface_calibration final {
     int cells_beyond_tolerance = 0;
 
     /**
-     * @brief Serialised JSON array: for each fitted cell its expiry, term, level at the money,
-     * skew, largest quote error and whether that error is beyond the tolerance.
+     * @brief Serialised JSON array: for each fitted cell its expiry, term, level at the money, rho,
+     * psi, largest quote error and whether that error is beyond the tolerance.
      */
     std::string cell_fits;
 

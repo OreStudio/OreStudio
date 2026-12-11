@@ -51,7 +51,7 @@ function surface(): PublishedIrSurfaceGrid {
     );
     return {
         blueprint_name: 'USD-SWAPTION',
-        model: 'normal_skew',
+        model: 'normal_essvi',
         publish_request_id: 'request-1',
         as_of: '2026-12-01T23:46:23Z',
         series_id: 'series-1',

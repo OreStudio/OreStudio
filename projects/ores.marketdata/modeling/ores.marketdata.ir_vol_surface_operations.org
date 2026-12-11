@@ -40,8 +40,8 @@ message that names what failed.
 
 #+begin_src cpp :name comment
 /**
- * @brief The smile fitted to one cell's quotes: its level at the money, its skew and how far its
- * quotes are from it.
+ * @brief The smile fitted to one cell's quotes, an eSSVI slice: its level at the money, its rho
+ * and its psi, and how far its quotes are from it.
  */
 #+end_src
 
@@ -67,7 +67,7 @@ message that names what failed.
  */
 #+end_src
 
-*** skew
+*** rho
 :PROPERTIES:
 :cpp_type: double
 :default: 0.0
@@ -75,7 +75,20 @@ message that names what failed.
 
 #+begin_src cpp :name comment
 /**
- * @brief The slope of the smile per standardised distance from the money.
+ * @brief The slice's rho, the sign and share of its skew, in (-1, 1).
+ */
+#+end_src
+
+*** psi
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The slice's psi, theta times its curvature phi, in total normal variance per unit of
+ * money.
  */
 #+end_src
 
@@ -636,7 +649,7 @@ message that names what failed.
 
 #+begin_src cpp :name comment
 /**
- * @brief The smile model the surface was calibrated with, such as normal_skew.
+ * @brief The smile model the surface was calibrated with, such as normal_essvi.
  */
 #+end_src
 

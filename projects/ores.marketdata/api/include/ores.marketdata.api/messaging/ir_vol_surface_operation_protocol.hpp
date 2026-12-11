@@ -41,8 +41,8 @@
 namespace ores::marketdata::messaging {
 
 /**
- * @brief The smile fitted to one cell's quotes: its level at the money, its skew and how far its
- * quotes are from it.
+ * @brief The smile fitted to one cell's quotes, an eSSVI slice: its level at the money, its rho
+ * and its psi, and how far its quotes are from it.
  */
 struct ir_vol_cell_fit {
     std::string expiry;
@@ -52,9 +52,14 @@ struct ir_vol_cell_fit {
      */
     double at_money = 0.0;
     /**
-     * @brief The slope of the smile per standardised distance from the money.
+     * @brief The slice's rho, the sign and share of its skew, in (-1, 1).
      */
-    double skew = 0.0;
+    double rho = 0.0;
+    /**
+     * @brief The slice's psi, theta times its curvature phi, in total normal variance per unit of
+     * money.
+     */
+    double psi = 0.0;
     /**
      * @brief The largest absolute error of a quote of this cell, in volatility.
      */
@@ -309,7 +314,7 @@ struct get_published_ir_vol_surface_response {
     std::string message;
     std::string blueprint_name;
     /**
-     * @brief The smile model the surface was calibrated with, such as normal_skew.
+     * @brief The smile model the surface was calibrated with, such as normal_essvi.
      */
     std::string model;
     std::string publish_request_id;
@@ -510,7 +515,8 @@ struct list_published_ir_vol_surfaces_response {
         ::ores::utility::codec::field{"expiry", &ir_vol_cell_fit::expiry},
         ::ores::utility::codec::field{"term", &ir_vol_cell_fit::term},
         ::ores::utility::codec::field{"at_money", &ir_vol_cell_fit::at_money},
-        ::ores::utility::codec::field{"skew", &ir_vol_cell_fit::skew},
+        ::ores::utility::codec::field{"rho", &ir_vol_cell_fit::rho},
+        ::ores::utility::codec::field{"psi", &ir_vol_cell_fit::psi},
         ::ores::utility::codec::field{"max_error", &ir_vol_cell_fit::max_error},
         ::ores::utility::codec::field{"beyond_tolerance", &ir_vol_cell_fit::beyond_tolerance},
         ::ores::utility::codec::field{"quotes", &ir_vol_cell_fit::quotes},

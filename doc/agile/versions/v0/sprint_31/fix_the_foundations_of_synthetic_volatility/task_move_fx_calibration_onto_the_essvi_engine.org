@@ -1,8 +1,8 @@
 :PROPERTIES:
-:ID: AACDBEBD-2679-43A8-BB34-43F774837AB2
+:ID: BA92D336-D8ED-4A51-86BD-7A95976A6CC5
 :END:
-#+title: Task: Calibrate every surface kind with one eSSVI engine
-#+description: One calibration engine fits eSSVI slices for FX, swaption and later cap and floor surfaces.
+#+title: Task: Move FX calibration onto the eSSVI engine
+#+description: The FX surface calibrates with the shared eSSVI slice fit, and the power-law SSVI and its stored eta and gamma go.
 #+type: task
 #+level: s1
 #+filetags: :marketdata:volatility:calibration:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-Every surface kind calibrates its quotes with one eSSVI engine, in its own variable (lognormal total variance for FX, normal total variance for rates) and on its own axis: a swaption tenor's expiries are not calendar linked, an FX expiry ladder is. The IR line fit and the separate FX path are removed.
+The FX surface calibration fits each expiry with the shared eSSVI slice fit, on a calendar-linked expiry ladder, with the FX delta conventions resolved on top. The power-law SSVI and the eta and gamma it stores are deleted.
 
 * Status
 
@@ -35,8 +35,8 @@ Every surface kind calibrates its quotes with one eSSVI engine, in its own varia
 
 * Acceptance
 
-- A noise-free contributor's surface of each kind calibrates within tolerance with no finding.
-- Bloomberg's USD swaption surface calibrates and publishes for every Acme entity.
+- A noise-free contributor's FX surface calibrates within tolerance with no finding.
+- No code path fits the power-law SSVI.
 
 * Plan
 

@@ -219,10 +219,10 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             throw std::invalid_argument(
                 "The blueprint " + blueprint.name + " joins its expiries by '" +
                 blueprint.expiry_interpolation + "', which no interpolation rule states.");
-        if (blueprint.smile_model != "normal_skew")
+        if (blueprint.smile_model != "normal_essvi")
             throw std::invalid_argument("The blueprint " + blueprint.name +
                                         " fits the smile model '" + blueprint.smile_model +
-                                        "', and this calibration fits normal_skew.");
+                                        "', and this calibration fits normal_essvi.");
         const auto expiries = tenor_ladder_from(blueprint.output_expiries, "expiry");
         if (!expiries)
             throw std::invalid_argument("The grid of " + blueprint.name +
@@ -265,8 +265,9 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             for (std::size_t j = 0; j < terms->size(); ++j) {
                 const auto quoted = quotes.by_cell.find({expiries->labels[i], terms->labels[j]});
                 const ir_vol_cell_quotes empty;
-                const auto fit =
-                    fit_cell(quoted == quotes.by_cell.end() ? empty : quoted->second, *ladder);
+                const auto fit = fit_cell(quoted == quotes.by_cell.end() ? empty : quoted->second,
+                                          *ladder,
+                                          expiries->years[i]);
                 if (!fit.fitted) {
                     missing_levels[{i, j}] = fit.missing_levels;
                     continue;
@@ -344,30 +345,18 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         }
 
         std::vector<mm::ir_vol_violation> violations;
-        for (const auto& [key, fit] : fits)
-            for (const auto& v : wing_violations(
-                     expiries->labels[key.first], terms->labels[key.second], fit.smile, *ladder))
+        for (std::size_t j = 0; j < terms->size(); ++j) {
+            std::vector<ir_vol_fitted_expiry> by_expiry;
+            for (std::size_t i = 0; i < expiries->size(); ++i)
+                if (const auto fit = fits.find({i, j}); fit != fits.end())
+                    by_expiry.push_back(
+                        {.expiry = expiries->labels[i], .smile = fit->second.smile});
+            for (const auto& v : butterfly_violations(terms->labels[j], by_expiry))
                 violations.push_back({.kind = v.kind,
                                       .expiry = v.expiry,
                                       .term = v.term,
                                       .strike_level = v.level,
                                       .description = v.description});
-        for (std::size_t j = 0; j < terms->size(); ++j) {
-            for (std::size_t k = 0; k < ladder->size(); ++k) {
-                std::vector<ir_vol_expiry_point> by_expiry;
-                for (const auto& point : points)
-                    if (point.term == j && point.level == k)
-                        by_expiry.push_back({.expiry = expiries->labels[point.expiry],
-                                             .years = expiries->years[point.expiry],
-                                             .volatility = point.volatility});
-                for (const auto& v :
-                     calendar_violations(terms->labels[j], ladder->labels[k], by_expiry))
-                    violations.push_back({.kind = v.kind,
-                                          .expiry = v.expiry,
-                                          .term = v.term,
-                                          .strike_level = v.level,
-                                          .description = v.description});
-            }
         }
 
         double max_cell_error = 0.0;
@@ -378,8 +367,9 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             cells_over_tolerance += over ? 1 : 0;
             fitted.push_back({.expiry = expiries->labels[key.first],
                               .term = terms->labels[key.second],
-                              .at_money = fit.smile.at_money,
-                              .skew = fit.smile.skew,
+                              .at_money = volatility_at(fit.smile, 0.0),
+                              .rho = fit.smile.slice.rho,
+                              .psi = fit.smile.slice.psi,
                               .max_error = fit.max_error,
                               .beyond_tolerance = over,
                               .quotes = fit.quotes});

@@ -40,7 +40,7 @@ const LEVELS = ['-1', 'ATM', '+1'];
 /** A surface whose level rises with the expiry and the level, with no holes. */
 const surface: PublishedIrSurfaceGrid = {
     blueprint_name: 'USD-SWAPTION',
-    model: 'normal_skew',
+    model: 'normal_essvi',
     publish_request_id: '4b7a1d20-6f3c-4c88-9a51-2d0e7f6b8c34',
     as_of: asOf,
     series_id: 'e9c02e6b-ed19-56e7-99c8-1d0193b2d30a',
@@ -147,7 +147,7 @@ describe('the published interest rate surface page', () => {
             </QueryClientProvider>,
         );
         expect(page).toContain('USD-SWAPTION');
-        expect(page).toContain('normal_skew');
+        expect(page).toContain('normal_essvi');
         for (const level of LEVELS) expect(page).toContain(level);
         expect(page).toContain('Ladder');
         expect(page).toContain('Skew');

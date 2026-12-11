@@ -51,7 +51,7 @@ generate_synthetic_ir_vol_surface_blueprint(utility::generation::generation_cont
     r.currency_code = std::string("USD");
     r.volatility_type = std::string("nvol");
     r.shift = 0.0;
-    r.smile_model = std::string("normal_skew");
+    r.smile_model = std::string("normal_essvi");
     r.expiry_interpolation = std::string("linear_total_variance");
     r.source_series_id = ctx.generate_uuid();
     r.output_expiries = std::string("1M,3M,6M,1Y,2Y");

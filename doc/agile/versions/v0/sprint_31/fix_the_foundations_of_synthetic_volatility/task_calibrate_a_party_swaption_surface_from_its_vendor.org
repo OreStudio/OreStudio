@@ -26,11 +26,11 @@ Each party's copy of the interest rate volatility surface blueprint reads the sw
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-10                               |
 
 * Acceptance
@@ -41,9 +41,16 @@ Each party's copy of the interest rate volatility surface blueprint reads the sw
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A desk calibrates its swaption surface from the vendor it subscribes to; the
+derived source is the house's own fallback. The party blueprint plan picks the
+first vendor series the party holds, in the order Bloomberg, ICE, Tradeweb, and
+the derived source only when the party holds none. A party whose quotes have not
+arrived waits and writes nothing.
+
+The first live run held back every surface: vendor quotes disagreed by 10 to
+20 bp at long expiries, which no slice fits. The cause was the vendor noise, a
+scaled FX profile, fixed by giving each vendor a profile per surface kind
+(PR #5638) before this task was finished.
 
 * Measurements
 
@@ -57,7 +64,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Acme legal entities whose blueprint reads Bloomberg's observed swaption series | 4 of 4 (ACMCOR, ACCOUK, ACCOUS, ACCOHK); the system party reads the derived series | blueprints joined to =ores_marketdata_market_series_tbl= on =source_series_id= | f6795b8159 on c4db83425c, fresh database |
+| Calibrations, violations | 4 calibrations, 0 violations | =ores_marketdata_ir_vol_surface_calibrations_tbl=, current rows | same |
+| Worst cell error | 1.93 bp (18.3 bp before PR #5638) | max of =max_cell_error= | same |
+| Cells beyond the 1 bp tolerance | 4 of 36 per surface; 0 publishes | =cells_beyond_tolerance=, =ores_marketdata_ir_vol_surface_publishes_tbl= | same |
+| Fits with rho at the 0.99 bound | 10 of 36, all at 5Y to 10Y expiry | =cell_fits= rho | same |
+| Party IR surface tests | 4/4, 43 assertions | =ores.marketdata.core.tests "[party_ir_surfaces]"= | same |
 
 * Notes
 
@@ -82,6 +94,21 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Local review: the surfaces calibrate but do not publish | ir_vol_surface_calibration_service.cpp | No change | A 1 bp limit on the worst of five noisy quotes fails on noise alone (3M x 5Y fails at 1.23 bp with rho 0.4); whether such a cell holds a publish back is the hard and soft findings task's decision. |
 
 * Result
+
+Each Acme legal entity's swaption blueprint reads Bloomberg's observed series
+and calibrates from it with no arbitrage violation; the system party, which
+subscribes to no vendor, reads the derived series. With per-kind vendor noise
+the worst cell is 1.93 bp off its quotes, against 18.3 bp before.
+
+The surfaces do not publish yet. Four cells of 36 exceed the 1 bp tolerance,
+by noise rather than misfit: a three-parameter slice through five quotes each
+carrying 0.5 to 1 bp of noise leaves a worst residual of 1 to 2 bp. Whether a
+cell beyond tolerance is a hard finding that holds a publish back belongs to
+[[id:52BB8F1A-C615-4C9D-9BEE-AA24C1FEBA5E][Declare hard and soft surface findings per kind]].
+Ten fits also sit at the rho bound of 0.99 at long expiries, a shape the
+latent swaption smile reaches and the slice cannot; their error stays within
+1.93 bp.
+

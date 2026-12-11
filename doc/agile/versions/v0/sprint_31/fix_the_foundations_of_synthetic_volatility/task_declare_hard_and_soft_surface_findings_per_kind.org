@@ -60,6 +60,14 @@ task and name that file in the Command column.
 
 * Notes
 
+- Measured on the vendor calibration (Acme, Bloomberg swaptions, per-kind
+  vendor noise): 4 of 36 cells per surface exceed the 1 bp tolerance on noise
+  alone, worst 1.93 bp, so no surface publishes. A tolerance stated against
+  the quotes' own uncertainty, or a soft finding, decides whether these hold a
+  publish back.
+- 10 of 36 fits sit at the rho bound of 0.99 at 5Y to 10Y expiry, with error
+  within 1.93 bp.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

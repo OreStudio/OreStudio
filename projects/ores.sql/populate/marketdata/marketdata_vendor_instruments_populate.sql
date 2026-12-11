@@ -119,6 +119,17 @@
  *         on l.dataset_id = f.dataset_id and l.feed_id = f.id
  *       join ores_dq_vol_contributors_artefact_tbl c
  *         on c.dataset_id = l.dataset_id and c.id = l.contributor_id
+ *       where f.enabled
+ *       union all
+ *       select distinct 'capf', c.provider_code, f.currency_code, f.index_name, f.index_tenor,
+ *              trim(m.maturity), trim(k.strike), ''
+ *       from ores_dq_cap_floor_vol_surface_feeds_artefact_tbl f
+ *       cross join lateral regexp_split_to_table(f.maturities, ',') as m (maturity)
+ *       cross join lateral regexp_split_to_table(f.strikes, ',') as k (strike)
+ *       join ores_dq_cap_floor_vol_views_artefact_tbl v
+ *         on v.dataset_id = f.dataset_id and v.feed_id = f.id
+ *       join ores_dq_vol_contributors_artefact_tbl c
+ *         on c.dataset_id = v.dataset_id and c.id = v.contributor_id
  *       where f.enabled"
  *   build/publish/bin/ores.marketdata.vendor-catalogue --write tmp/vendor-catalogue.tsv
  *
@@ -127,6 +138,9 @@
  *
  * The swaption points go to marketdata_vendor_swaption_instruments_populate.sql, which runs after
  * the swaption surfaces are staged.
+ *
+ * The cap and floor points go to marketdata_vendor_cap_floor_instruments_populate.sql, which runs
+ * after the cap and floor surfaces are staged.
  *
  * The fixings go to marketdata_fixing_publishers_instruments_populate.sql, each under the
  * administrator that publishes it, which runs after the currency pairs are staged.

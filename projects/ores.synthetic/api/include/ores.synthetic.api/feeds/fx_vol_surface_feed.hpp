@@ -139,7 +139,7 @@ fx_vol_expiry_markets(const fx_vol_market_inputs& inputs,
 spot_member_code(std::string_view spot_source_name);
 
 /**
- * @brief The member code a discounting curve is published under: the source name of its feed.
+ * @brief The member code a curve is published under: the source name of its feed.
  *
  * A surface names the two curves it reads, as it names its spot, so the curve a surface is
  * struck against is an edge it stores and never one a rule finds.

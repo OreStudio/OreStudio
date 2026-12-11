@@ -164,6 +164,38 @@ bloomberg_notation::read(const messaging::vendor_id& id) const {
         }
     }
 
+    // A point of a cap and floor volatility surface, in a synthetic form of Bloomberg's style:
+    // the currency, the family, the index tenor when the index has one, CAP, the maturity and the
+    // strike's word, as USD LIBOR 3M CAP 5Y K300 Curncy or USD SOFR CAP 5Y ATM Curncy. The pillar
+    // reader above cannot take it: a pillar's last word before the yellow key is a period.
+    {
+        detail::cap_index_parts index;
+        cap_floor_quote cap;
+        std::string word;
+        const auto head =
+            detail::currency_code[detail::assign_to(index.currency)] >> x3::lit(' ') >>
+            detail::upper_index_family[detail::assign_to(index.family)] >> x3::lit(' ');
+        const auto tail = x3::lit("CAP ") >>
+                          detail::period_tenor[detail::assign_to(cap.maturity)] >> x3::lit(' ') >>
+                          detail::cap_word[detail::assign_to(word)] >> x3::lit(' ') >>
+                          x3::lit(std::string(yellow_key));
+        bool read = detail::parse_all(
+            id.external_id,
+            head >> detail::period_tenor[detail::assign_to(index.tenor)] >> x3::lit(' ') >> tail);
+        if (!read) {
+            index.tenor.clear();
+            read = detail::parse_all(id.external_id, head >> tail);
+        }
+        if (read) {
+            if (id.field != field_of(price_side::last))
+                return fail(notation_error::kind::wrong_field,
+                            "A Bloomberg volatility carries the last price: '" + id.field + "'.");
+            cap.index = detail::cap_index_name(index);
+            cap.strike = detail::cap_strike_of(word);
+            return quote_description{cap};
+        }
+    }
+
     // A point of a swaption volatility surface, in a synthetic form of Bloomberg's style: the
     // currency, SN, the expiry, the term, a word for a strike off the money, and the yellow key,
     // as USDSN1Y10Y Curncy or USDSN1Y10YM1 Curncy. It is read before the volatility and the pair
@@ -247,6 +279,17 @@ bloomberg_notation::write(const quote_description& description) const {
             .external_id = pillar->currency + " " + detail::upper_case(pillar->index_family) + " " +
                            pillar->instrument_code + " " + pillar->start_tenor + " " +
                            pillar->end_tenor + " " + std::string(yellow_key),
+            .field = std::string(field_of(price_side::last))};
+    }
+    if (const auto* cap = std::get_if<cap_floor_quote>(&description)) {
+        if (const auto ok = detail::check_cap(*cap); !ok)
+            return std::unexpected(ok.error());
+        const auto index = *detail::cap_index_of(cap->index);
+        return messaging::vendor_id{
+            .id_scheme = std::string(scheme),
+            .external_id = index.currency + " " + index.family + " " +
+                           (index.tenor.empty() ? "" : index.tenor + " ") + "CAP " + cap->maturity +
+                           " " + *detail::cap_word_of(cap->strike) + " " + std::string(yellow_key),
             .field = std::string(field_of(price_side::last))};
     }
     if (const auto* swaption = std::get_if<swaption_quote>(&description)) {

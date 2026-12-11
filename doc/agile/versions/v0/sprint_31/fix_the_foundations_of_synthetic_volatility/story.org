@@ -47,7 +47,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:33DB2523-5B69-45FA-8816-FC4292721225][Start each latent surface from its underlying's physical law]] | DONE | 2026-12-10 | 2026-12-10 | Seed a latent surface's level, term structure and shape from the generated underlying's whole law, its mixture and its variance forecast to each expiry, rather than from one mixture component and default shapes. |
 | [[id:A8523FE8-1BB7-4700-B890-79A3E62540CA][Make each latent surface follow its underlying's volatility state]] | DONE | 2026-12-10 | 2026-12-10 | Let a latent surface's level revert toward the volatility its underlying's state forecasts, read from the board, so a calm underlying quotes a calm surface and a stressed one a stressed surface. |
 | [[id:0A95DF46-9C8F-4542-A264-B69FE7A5B345][Generate a latent swaption surface]] | DONE | 2026-12-10 | 2026-12-11 | Generate each currency's swaption surface by the latent surface pattern, struck against the generated curves and observed by contributors, so swaption quotes move with rates and reach tenants as vendor views. |
-| [[id:5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0][Generate a latent cap and floor surface]] | BACKLOG | | | Generate each currency's cap and floor surface by the same pattern, consistent with its swaption surface and its curves. |
+| [[id:5AAAD021-ADBC-4F5F-AE6D-7A607AFB50D0][Generate a latent cap and floor surface]] | STARTED | 2026-12-11 | | Generate each currency's cap and floor surface by the same pattern, consistent with its swaption surface and its curves. |
 | [[id:9C0029F2-3118-4436-A36A-34E738AEAA15][Project a short rate's volatility to a swaption's]] | DONE | 2026-12-10 | 2026-12-10 | Give a latent swaption surface the law it starts from: the short rate's variance forecast carried to each pillar by the projection the derived interest rate source uses. |
 | [[id:DF14B69B-31CE-4CB8-ABC5-16FC8F15407E][Model the smile of a latent volatility surface]] | DONE | 2026-12-10 | 2026-12-10 | Review the literature on where a smile's skew and curvature come from, measure the generator against it, and set out a design every asset class can share. |
 | [[id:FF32C13C-32C0-4FFB-A906-4399C4EF1FD8][State a variance factor's dynamics on the market board]] | DONE | 2026-12-10 | 2026-12-10 | The volatility state carries variance factors with their volatility of variance and correlation with the underlying, the backbone and the independent part's shape. |
@@ -73,6 +73,14 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:52BB8F1A-C615-4C9D-9BEE-AA24C1FEBA5E][Declare hard and soft surface findings per kind]] | DONE | 2026-12-11 | 2026-12-11 | Each surface kind declares which findings block a publish and which need a sign-off. |
 | [[id:7B4B393A-F12F-4D45-A101-341A9C8C27CD][Resolve surface exceptions in the UI]] | BACKLOG |  | | A user resolves any surface kind's findings: exclude, override, pin, switch source or roll forward, then sign off. |
 | [[id:442CA0A5-0631-4E3B-AAE1-5D634AB2A46A][Give each vendor a noise profile per surface kind]] | DONE | 2026-12-11 | 2026-12-11 | A vendor's quote noise is stated per surface kind, so swaption quotes carry rate-vol noise rather than a scaled FX profile. |
+| [[id:BBC307CC-ED81-4A33-87C5-FA4B7719196B][Read a caplet's smile from the swaption state]] | DONE | 2026-12-11 | 2026-12-11 | A caplet's slice is its law's, moved by the shortest swaption tenor's deviation from its own law, and a cap's flat volatility reprices its caplet strip. |
+| [[id:FF38082F-1176-4215-B001-176B9CB73D60][Publish a latent swaption surface on the market board]] | BACKLOG | | | The swaption feed publishes its shortest tenor's slices and law on the market board, so another feed can read the swaption state. |
+| [[id:3DFAC2FB-A7C7-459F-907A-F3670B54BE29][Quote a cap and floor surface from the swaption state]] | BACKLOG | | | An emitter quotes a currency's caps at each maturity and strike from the swaption state, the curve and its contributors' noise, and draws no normals of its own. |
+| [[id:62C066A8-C67D-4A59-B5F1-A2DC5B270B9F][Stage a latent cap and floor surface and its views]] | BACKLOG | | | A cap and floor surface feed and a vendor view of it are entities: stored, staged, published, permissioned and seeded for USD-LIBOR-1M and USD-LIBOR-6M. |
+| [[id:42051BE2-8C2F-4BB1-9695-E20E7BF722FD][Tick the cap and floor surface feed and register its kind]] | BACKLOG | | | The service lists a cap and floor surface as a feed kind and ticks it on the run's loop once the swaption state is on the board. |
+| [[id:633BD78E-F6E6-482A-96EC-48288FEA6BA4][Name a cap point in each vendor's notation]] | BACKLOG | | | Each vendor notation reads and writes a cap and floor point, and a seed installs each vendor's cap ids as vendor instruments. |
+| [[id:AF083EAC-56A1-4670-A8BA-3CEE8A1057C2][Publish a party's cap and floor surface to ORE]] | BACKLOG | | | A party's cap and floor surface is published from its vendor's quotes and reaches ORE as CAPFLOOR quotes with a cap/floor volatility config for each index. |
+| [[id:89E3FF4D-102E-44F6-AB61-C0C0D78BE3BE][Show the cap and floor surface in the latent market's health]] | BACKLOG | | | The latent market's health grades the cap and floor surface and shows how it maps from the swaption state. |
 
 * Decisions
 
@@ -164,6 +172,10 @@ The findings and the reasoning behind the tasks are in [[id:3A666BBF-F6E6-4002-8
   calendar-free, butterfly-free slices are tried, and what the quotes ask beyond them shows as
   pillar error, a soft finding. A swaption slice is searched unheld. The power-law SSVI, with its
   shared rho, eta and gamma, is gone from the calibration.
+- A currency's cap and floor surface shares its swaption surface's state (OD-9, option (c)): each
+  caplet slice is the caplet law's, moved by the shortest swaption tenor's deviation from its own
+  law, so the two surfaces differ only by contributor noise. Caps are quoted as flat Bachelier
+  volatilities that reprice their caplet strips (decided with the product owner, 2026-12-11).
 
 * Out of scope
 

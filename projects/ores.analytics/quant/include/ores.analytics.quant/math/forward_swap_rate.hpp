@@ -29,6 +29,31 @@
 namespace ores::analytics::quant::math {
 
 /**
+ * @brief The discount factor of one currency's curve at a date, the curve held flat past its end.
+ *
+ * Within the curve, what discount_factor_at gives. Past its last point, the continuously
+ * compounded zero rate at that point applies, as a term structure is held beyond its end, so a
+ * later factor is the last factor raised to the ratio of their days from spot.
+ *
+ * Refuses what discount_factor_at refuses, and a date past a curve whose last point is the spot
+ * date, which states no rate to hold.
+ *
+ * @param context What the caller is reading, named in a refusal.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<double, std::string>
+held_discount_factor(std::span<const fx_curve_point> curve,
+                     std::chrono::year_month_day spot_date,
+                     std::chrono::sys_days at,
+                     const std::string& context);
+
+/**
+ * @brief The date a time in years after the spot date falls on: the years in days of 365.25,
+ * rounded.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::chrono::sys_days
+date_after_spot(std::chrono::year_month_day spot_date, double years);
+
+/**
  * @brief The par rate of a swap that starts at an option's expiry, from one currency's curve.
  *
  * The swap starts @p expiry_years after the spot date and runs @p term_years. Its fixed leg pays

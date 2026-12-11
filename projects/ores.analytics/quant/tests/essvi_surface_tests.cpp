@@ -226,3 +226,27 @@ TEST_CASE("a slice that cannot be fitted is refused, naming why", "[essvi_surfac
     CHECK(fit_essvi_slice(three, 0.0).error() == "An expiry of 0 years cannot be fitted.");
     CHECK(fit_essvi_slice(three, 1.0).has_value());
 }
+
+TEST_CASE("a slice between two expiries keeps the surface calendar-free, and one outside them "
+          "keeps the nearest slice's volatility",
+          "[essvi_surface]") {
+    const std::vector<essvi_expiry> expiries{
+        {.expiry_id = "1Y", .years = 1.0, .slice = {.theta = 0.02, .rho = -0.3, .psi = 0.1}},
+        {.expiry_id = "2Y", .years = 2.0, .slice = {.theta = 0.05, .rho = -0.1, .psi = 0.2}}};
+    REQUIRE(essvi_calendar_free(expiries[0].slice, expiries[1].slice));
+    const auto at_one = essvi_slice_at(expiries, 1.0);
+    CHECK(at_one.theta == expiries[0].slice.theta);
+    const auto between = essvi_slice_at(expiries, 1.5);
+    CHECK(between.theta == Catch::Approx(0.035));
+    CHECK(between.psi == Catch::Approx(0.15));
+    CHECK(between.rho * between.psi == Catch::Approx(0.5 * (-0.03 - 0.02)));
+    CHECK(essvi_calendar_free(expiries[0].slice, between));
+    CHECK(essvi_calendar_free(between, expiries[1].slice));
+    const auto before = essvi_slice_at(expiries, 0.25);
+    CHECK(before.theta / 0.25 == Catch::Approx(expiries[0].slice.theta / 1.0));
+    CHECK(before.psi / std::sqrt(before.theta) ==
+          Catch::Approx(expiries[0].slice.psi / std::sqrt(expiries[0].slice.theta)));
+    const auto after = essvi_slice_at(expiries, 5.0);
+    CHECK(after.theta / 5.0 == Catch::Approx(expiries[1].slice.theta / 2.0));
+    CHECK(after.rho == expiries[1].slice.rho);
+}

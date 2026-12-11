@@ -1,0 +1,100 @@
+:PROPERTIES:
+:ID: BBC307CC-ED81-4A33-87C5-FA4B7719196B
+:END:
+#+title: Task: Read a caplet's smile from the swaption state
+#+description: A caplet's slice is its law's, moved by the shortest swaption tenor's deviation from its own law, and a cap's flat volatility reprices its caplet strip.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/generate-a-latent-cap-and-floor-surface
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-11
+#+updated: 2026-12-11
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The quant library maps a swaption tenor's latent slice to a caplet slice by the stated rule, and prices a cap's flat Bachelier volatility from its caplet slices on a curve.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-11                               |
+
+* Acceptance
+
+- A swaption slice that sits on its law maps to the caplet law's slice exactly.
+- A cap priced at its flat volatility equals the sum of its caplets priced at their own slices, to a tolerance stated in the test.
+
+* Plan
+
+- =math/cap_strip=: a cap's caplets from a curve (=fill_cap_strip=, into a span the caller
+  sizes), its ATM strike, the Bachelier call, the strip's time value and its flat normal
+  volatility, solved by bisection on the time value, which a cap and its floor share by parity.
+- =service/cap_floor_law=: =caplet_slice_of=, the OD-9 mapping from a swaption tenor's slice,
+  its law's slice and the caplet law's slice.
+- =essvi_slice_at= in =essvi_surface=: the slice at any time to expiry, interpolated in theta,
+  psi and rho psi between expiries and held at the nearest slice's volatility outside them. The
+  calibration engine's grid now uses it.
+- =held_discount_factor= and =date_after_spot= lifted out of =forward_swap_rate=, so the cap
+  strip and the swap rate read a curve the same way.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| New and touched quant tests | 52 cases, all pass (cap_strip 9, cap_floor_law 4, essvi_surface 1 new) | =ores.analytics.quant.tests "[cap_strip],[cap_floor_law],[essvi_surface],[forward_swap_rate],[ssvi_calibration_engine]"= | d03f62dbaf + branch |
+| Quant suite | 1015 cases, all pass | =ores.analytics.quant.tests= | d03f62dbaf + branch |
+| Swaption emitter and feed tests | 12 cases, all pass | =ores.synthetic.api.tests "[swaption_vol_surface_emitter],[swaption_vol_surface_feed]"= | d03f62dbaf + branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The quant library maps a swaption tenor's slice to a caplet slice by the OD-9 rule and prices a
+cap's flat Bachelier volatility from its caplet strip. Both acceptance criteria are met: a tenor
+on its law gives the caplet law's slice to 1e-14, and a cap at its flat volatility reprices its
+caplets at their own slices to 1e-10 at three strikes.

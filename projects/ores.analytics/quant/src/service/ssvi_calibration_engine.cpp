@@ -256,30 +256,13 @@ std::expected<void, std::string> append(fit_state& state, const ssvi_expiry_quot
     return {};
 }
 
-/**
- * The slice of a grid expiry: a quoted expiry's own, or between the two around it, with theta,
- * psi and rho psi each taken linearly in years. Two calendar-free slices bound every slice
- * between them by the same conditions, so the grid is calendar-free where the quotes are.
- */
+/// The slice of a grid expiry, which must lie within the quoted expiries.
 std::expected<essvi_slice, std::string> interpolate_slice(const essvi_surface& surface,
                                                           const ssvi_grid_expiry& at) {
     const auto& fits = surface.expiries;
     if (!(at.years >= fits.front().years && at.years <= fits.back().years))
         return std::unexpected("grid expiry " + at.expiry_id + " lies outside the quoted expiries");
-    const auto upper = std::ranges::lower_bound(fits, at.years, {}, &essvi_expiry::years);
-    if (upper->years == at.years)
-        return upper->slice;
-    const auto& lo = std::prev(upper)->slice;
-    const auto& hi = upper->slice;
-    const double share =
-        (at.years - std::prev(upper)->years) / (upper->years - std::prev(upper)->years);
-    const auto between = [share](double a, double b) {
-        return a + share * (b - a);
-    };
-    const double psi = between(lo.psi, hi.psi);
-    const double x = between(lo.rho * lo.psi, hi.rho * hi.psi);
-    return essvi_slice{
-        .theta = between(lo.theta, hi.theta), .rho = psi > 0.0 ? x / psi : 0.0, .psi = psi};
+    return essvi_slice_at(fits, at.years);
 }
 
 std::expected<double, std::string> grid_log_moneyness(const ssvi_grid_expiry& expiry,

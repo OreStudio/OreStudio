@@ -91,7 +91,7 @@ public:
      * <folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay> <sensitivity>
      * <skew_reversion> <skew_volatility> <curvature_reversion> <curvature_volatility>
      * <rate_skew_correlation> <segment_correlation> <variance_reversion> <variance_volatility>
-     * <noise_scale> <expiries> <terms> <curve_name> <reason> <commentary>
+     * <expiries> <terms> <curve_name> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -102,7 +102,7 @@ public:
      * <auto_start> <folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay>
      * <sensitivity> <skew_reversion> <skew_volatility> <curvature_reversion> <curvature_volatility>
      * <rate_skew_correlation> <segment_correlation> <variance_reversion> <variance_volatility>
-     * <noise_scale> <expiries> <terms> <curve_name> <reason> <commentary> [--version <n>]
+     * <expiries> <terms> <curve_name> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -113,7 +113,7 @@ public:
      * <enabled> <auto_start> <folder_id> <asset_class_code> <arrival_mode> <branching_ratio>
      * <decay> <sensitivity> <skew_reversion> <skew_volatility> <curvature_reversion>
      * <curvature_volatility> <rate_skew_correlation> <segment_correlation> <variance_reversion>
-     * <variance_volatility> <noise_scale> <expiries> <terms> <curve_name> <reason> <commentary>
+     * <variance_volatility> <expiries> <terms> <curve_name> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

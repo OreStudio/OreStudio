@@ -47,7 +47,6 @@
 #include "ores.refdata.api/messaging/yield_curve_config_protocol.hpp"
 #include "ores.synthetic.api/feeds/expected_market_data.hpp"
 #include "ores.synthetic.api/messaging/fx_spot_generation_config_protocol.hpp"
-#include "ores.synthetic.api/messaging/fx_vol_contributor_protocol.hpp"
 #include "ores.synthetic.api/messaging/fx_vol_surface_feed_expiry_protocol.hpp"
 #include "ores.synthetic.api/messaging/fx_vol_surface_feed_protocol.hpp"
 #include "ores.synthetic.api/messaging/fx_vol_view_protocol.hpp"
@@ -58,6 +57,7 @@
 #include "ores.synthetic.api/messaging/trade_generation_config_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_counterparty_protocol.hpp"
 #include "ores.synthetic.api/messaging/trade_generation_trade_type_protocol.hpp"
+#include "ores.synthetic.api/messaging/vol_contributor_protocol.hpp"
 #include "ores.trading.api/messaging/bond_issue_protocol.hpp"
 #include "ores.trading.api/messaging/script_input_protocol.hpp"
 #include "ores.trading.api/messaging/structure_member_protocol.hpp"
@@ -456,9 +456,9 @@ trading_trade_population_writer::resolve_scope(const boost::uuids::uuid& config_
             whole(read(req).fx_vol_surface_feed_expiries, "surface expiries");
     }
     {
-        synthetic::list_fx_vol_contributors_request req;
+        synthetic::list_vol_contributors_request req;
         req.limit = page;
-        generators.contributors = whole(read(req).fx_vol_contributors, "surface contributors");
+        generators.contributors = whole(read(req).vol_contributors, "surface contributors");
     }
     {
         synthetic::list_fx_vol_views_request req;

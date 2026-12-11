@@ -165,7 +165,6 @@ swaption_vol_surface_feed_to_domain(const messaging::swaption_vol_surface_feed_w
     v.segment_correlation = write.segment_correlation;
     v.variance_reversion = write.variance_reversion;
     v.variance_volatility = write.variance_volatility;
-    v.noise_scale = write.noise_scale;
     v.expiries = write.expiries;
     v.terms = write.terms;
     v.curve_name = write.curve_name;

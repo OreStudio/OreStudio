@@ -142,10 +142,15 @@ inline void write_latent_round(const ores::database::context& ctx, const latent_
                  text_param(latent_column(round.faults, [](auto& r) { return r.cell; }))});
         if (!round.views.empty())
             run("insert into ores_synthetic_latent_views_tbl"
-                " (object_id, view_name, ts, expected, delivered, repeated, distance, allowed)"
+                " (object_id, view_name, ts, expected, delivered, repeated, distance, allowed,"
+                " noise, wing_widening, expiry_widening, quote_step, missing_probability,"
+                " stale_probability, outlier_probability, outlier_size, bias)"
                 " select * from unnest($1::uuid[], $2::text[], $3::timestamptz[],"
                 " $4::integer[], $5::integer[], $6::integer[], $7::double precision[],"
-                " $8::double precision[])"
+                " $8::double precision[], $9::double precision[], $10::double precision[],"
+                " $11::double precision[], $12::double precision[], $13::double precision[],"
+                " $14::double precision[], $15::double precision[], $16::double precision[],"
+                " $17::double precision[])"
                 " on conflict do nothing",
                 {text_param(latent_column(round.views, [](auto& r) { return r.object_id; })),
                  text_param(latent_column(round.views, [](auto& r) { return r.view_name; })),
@@ -154,7 +159,23 @@ inline void write_latent_round(const ores::database::context& ctx, const latent_
                  text_param(latent_column(round.views, [](auto& r) { return r.delivered; })),
                  text_param(latent_column(round.views, [](auto& r) { return r.repeated; })),
                  text_param(latent_column(round.views, [](auto& r) { return r.distance; })),
-                 text_param(latent_column(round.views, [](auto& r) { return r.allowed; }))});
+                 text_param(latent_column(round.views, [](auto& r) { return r.allowed; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.profile.noise; })),
+                 text_param(
+                     latent_column(round.views, [](auto& r) { return r.profile.wing_widening; })),
+                 text_param(
+                     latent_column(round.views, [](auto& r) { return r.profile.expiry_widening; })),
+                 text_param(
+                     latent_column(round.views, [](auto& r) { return r.profile.quote_step; })),
+                 text_param(latent_column(round.views,
+                                          [](auto& r) { return r.profile.missing_probability; })),
+                 text_param(latent_column(round.views,
+                                          [](auto& r) { return r.profile.stale_probability; })),
+                 text_param(latent_column(round.views,
+                                          [](auto& r) { return r.profile.outlier_probability; })),
+                 text_param(
+                     latent_column(round.views, [](auto& r) { return r.profile.outlier_size; })),
+                 text_param(latent_column(round.views, [](auto& r) { return r.profile.bias; }))});
     });
 }
 
@@ -224,7 +245,8 @@ private:
     [[nodiscard]] latent_known load() {
         latent_known known;
         const boost::uuids::string_generator parse;
-        for (const auto& row : ores::database::query_builder::execute_parameterized_multi_column_query(
+        for (const auto& row :
+             ores::database::query_builder::execute_parameterized_multi_column_query(
                  ctx_,
                  "select object_id::text from ores_synthetic_latent_names_tbl",
                  {},
@@ -233,7 +255,8 @@ private:
             if (!row.empty() && row[0])
                 known.named.insert(parse(*row[0]));
         }
-        for (const auto& row : ores::database::query_builder::execute_parameterized_multi_column_query(
+        for (const auto& row :
+             ores::database::query_builder::execute_parameterized_multi_column_query(
                  ctx_,
                  "select object_id::text, coord::text, label from ores_synthetic_latent_coords_tbl",
                  {},

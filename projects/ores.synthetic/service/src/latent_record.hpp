@@ -212,10 +212,11 @@ public:
             const auto found = by_name.find(text(row, 0));
             if (found == by_name.end())
                 continue;
-            found->second.changes.push_back(
-                {.at = instant(row, 1),
-                 .check = {.code = text(row, 2), .grade = grade_of(text(row, 3)), .reason = text(row, 4)},
-                 .from = grade_of(text(row, 5))});
+            found->second.changes.push_back({.at = instant(row, 1),
+                                             .check = {.code = text(row, 2),
+                                                       .grade = grade_of(text(row, 3)),
+                                                       .reason = text(row, 4)},
+                                             .from = grade_of(text(row, 5))});
         }
 
         // The latest point of each coordinate, kept where it belongs to the latest sample of its
@@ -244,7 +245,8 @@ public:
             if (found == by_name.end())
                 continue;
             found->second.observed_at = instant(row, 1);
-            found->second.values.push_back({.label = text(row, 2), .value = std::stod(text(row, 3))});
+            found->second.values.push_back(
+                {.label = text(row, 2), .value = std::stod(text(row, 3))});
         }
 
         for (const auto& row : query(
@@ -254,7 +256,10 @@ public:
                         group by object_id)
                     select n.name, (extract(epoch from v.ts) * 1000000)::bigint::text,
                            v.view_name, v.expected::text, v.delivered::text, v.repeated::text,
-                           v.distance::text, v.allowed::text
+                           v.distance::text, v.allowed::text, v.noise::text,
+                           v.wing_widening::text, v.expiry_widening::text, v.quote_step::text,
+                           v.missing_probability::text, v.stale_probability::text,
+                           v.outlier_probability::text, v.outlier_size::text, v.bias::text
                     from latest l
                     join ores_synthetic_latent_views_tbl v using (object_id, ts)
                     join ores_synthetic_latent_names_tbl n using (object_id)
@@ -266,12 +271,22 @@ public:
                 continue;
             if (found->second.values.empty())
                 found->second.observed_at = instant(row, 1);
-            found->second.views.push_back({.name = text(row, 2),
-                                           .expected = std::stoul(text(row, 3)),
-                                           .delivered = std::stoul(text(row, 4)),
-                                           .stale = std::stoul(text(row, 5)),
-                                           .distance = std::stod(text(row, 6)),
-                                           .allowed = std::stod(text(row, 7))});
+            found->second.views.push_back(
+                {.name = text(row, 2),
+                 .expected = std::stoul(text(row, 3)),
+                 .delivered = std::stoul(text(row, 4)),
+                 .stale = std::stoul(text(row, 5)),
+                 .distance = std::stod(text(row, 6)),
+                 .allowed = std::stod(text(row, 7)),
+                 .profile = {.noise = std::stod(text(row, 8)),
+                             .wing_widening = std::stod(text(row, 9)),
+                             .expiry_widening = std::stod(text(row, 10)),
+                             .quote_step = std::stod(text(row, 11)),
+                             .missing_probability = std::stod(text(row, 12)),
+                             .stale_probability = std::stod(text(row, 13)),
+                             .outlier_probability = std::stod(text(row, 14)),
+                             .outlier_size = std::stod(text(row, 15)),
+                             .bias = std::stod(text(row, 16))}});
         }
 
         std::vector<latent_record> out;
@@ -294,8 +309,9 @@ public:
                                      std::chrono::system_clock::time_point now) {
         const auto at = ores::platform::time::datetime::to_iso8601_utc(now);
         latent_trace out;
-        for (const auto& row : query(
-                 R"(select c.label, (extract(epoch from v.ts) * 1000000)::bigint::text, v.value::text
+        for (
+            const auto& row : query(
+                R"(select c.label, (extract(epoch from v.ts) * 1000000)::bigint::text, v.value::text
                     from ores_synthetic_latent_coords_tbl c
                     join ores_synthetic_latent_values_tbl v
                       on v.object_id = c.object_id and v.coord = c.coord
@@ -303,11 +319,12 @@ public:
                                          where name = $2)
                       and v.ts > $1::timestamptz - interval '1 hour' and v.ts <= $1::timestamptz
                     order by c.coord, v.ts)",
-                 {at, name},
-                 "Reading the latent values of the hour of one object")) {
+                {at, name},
+                "Reading the latent values of the hour of one object")) {
             if (out.paths.empty() || out.paths.back().label != text(row, 0))
                 out.paths.push_back({.label = text(row, 0)});
-            out.paths.back().points.push_back({.at = instant(row, 1), .value = std::stod(text(row, 2))});
+            out.paths.back().points.push_back(
+                {.at = instant(row, 1), .value = std::stod(text(row, 2))});
         }
 
         const auto turns = query(
@@ -329,7 +346,8 @@ public:
         if (turns.empty())
             return out;
 
-        latent_turn turn{.last_good_at = instant(turns[0], 0), .first_bad_at = instant(turns[0], 1)};
+        latent_turn turn{.last_good_at = instant(turns[0], 0),
+                         .first_bad_at = instant(turns[0], 1)};
         turn.last_good = values_at(name, turn.last_good_at);
         turn.first_bad = values_at(name, turn.first_bad_at);
         for (const auto& row : query(
@@ -350,16 +368,15 @@ public:
                                    .reason = text(row, 2),
                                    .where = cells_of(text(row, 3))});
         }
-        std::ranges::stable_sort(turn.failed, {}, [](const feed::latent_check& c) {
-            return latent_check_rank(c.code);
-        });
+        std::ranges::stable_sort(
+            turn.failed, {}, [](const feed::latent_check& c) { return latent_check_rank(c.code); });
         out.turn = std::move(turn);
         return out;
     }
 
 private:
-    [[nodiscard]] rows query(const char* sql, std::vector<std::optional<std::string>> params,
-                             const char* what) {
+    [[nodiscard]] rows
+    query(const char* sql, std::vector<std::optional<std::string>> params, const char* what) {
         return ores::database::query_builder::execute_parameterized_multi_column_query(
             ctx_, sql, params, lg(), what);
     }
@@ -369,7 +386,8 @@ private:
     }
 
     /**
-     * @brief The values of the latest sample of an object at an instant, in the order of its points.
+     * @brief The values of the latest sample of an object at an instant, in the order of its
+     * points.
      *
      * The writer stamps every value of a sample with the sample's instant, so the values at the
      * latest instant are that sample whole; a point the sample no longer states is left out.

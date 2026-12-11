@@ -66,14 +66,22 @@ import {
 } from '@ores/wire-protocol/generated/synthetic/protocol/fx_vol_surface_feed_expiry_protocol';
 import {
     subjects as volContributorSubjects,
-    type FxVolContributorWrite,
-    type FxVolContributorsFilter,
-} from '@ores/wire-protocol/generated/synthetic/protocol/fx_vol_contributor_protocol';
+    type VolContributorWrite,
+    type VolContributorsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/vol_contributor_protocol';
 import {
     subjects as volFeedContributorSubjects,
     type FxVolViewWrite,
     type FxVolViewsFilter,
 } from '@ores/wire-protocol/generated/synthetic/protocol/fx_vol_view_protocol';
+import {
+    subjects as swaptionFeedSubjects,
+    type SwaptionVolSurfaceFeedsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/swaption_vol_surface_feed_protocol';
+import {
+    subjects as swaptionViewSubjects,
+    type SwaptionVolViewsFilter,
+} from '@ores/wire-protocol/generated/synthetic/protocol/swaption_vol_view_protocol';
 import { subjects as tenorSubjects } from '@ores/wire-protocol/generated/refdata/protocol/tenor_protocol';
 import { subjects as instrumentCodeSubjects } from '@ores/wire-protocol/generated/refdata/protocol/instrument_code_protocol';
 import { subjects as paymentFrequencySubjects } from '@ores/wire-protocol/generated/refdata/protocol/payment_frequency_protocol';
@@ -594,22 +602,23 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
         }) satisfies z.ZodType<FxVolSurfaceFeedExpiryWrite>,
     },
     {
-        key: 'fx-vol-contributors',
+        key: 'vol-contributors',
         systemOwned: true,
-        entityType: 'ores.synthetic.fx_vol_contributor',
+        entityType: 'ores.synthetic.vol_contributor',
         keyField: 'id',
         oneOf: 'id_one_of',
-        rows: 'fx_vol_contributors',
-        filter: { id_one_of: null } satisfies FxVolContributorsFilter,
+        rows: 'vol_contributors',
+        filter: { id_one_of: null } satisfies VolContributorsFilter,
         subjects: {
-            list: volContributorSubjects.list_fx_vol_contributors_request,
-            putMany: volContributorSubjects.put_many_fx_vol_contributors_request,
-            remove: volContributorSubjects.delete_fx_vol_contributor_request,
-            removeMany: volContributorSubjects.delete_many_fx_vol_contributors_request,
+            list: volContributorSubjects.list_vol_contributors_request,
+            putMany: volContributorSubjects.put_many_vol_contributors_request,
+            remove: volContributorSubjects.delete_vol_contributor_request,
+            removeMany: volContributorSubjects.delete_many_vol_contributors_request,
         },
         writes: z.strictObject({
             id: idSchema,
             provider_code: code,
+            surface_kind: z.enum(['fx', 'swaption']),
             noise: z.number().min(0),
             wing_widening: z.number().min(0),
             expiry_widening: z.number().min(0),
@@ -619,7 +628,47 @@ const SYNTHETIC_RECORDS: readonly SyntheticResource[] = [
             outlier_probability: z.number().min(0).max(1),
             outlier_size: z.number().min(0),
             bias: z.number(),
-        }) satisfies z.ZodType<FxVolContributorWrite>,
+        }) satisfies z.ZodType<VolContributorWrite>,
+    },
+    {
+        key: 'swaption-vol-surface-feeds',
+        systemOwned: true,
+        entityType: 'ores.synthetic.swaption_vol_surface_feed',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'swaption_vol_surface_feeds',
+        filter: { id_one_of: null } satisfies SwaptionVolSurfaceFeedsFilter,
+        subjects: {
+            list: swaptionFeedSubjects.list_swaption_vol_surface_feeds_request,
+            putMany: swaptionFeedSubjects.put_many_swaption_vol_surface_feeds_request,
+            remove: swaptionFeedSubjects.delete_swaption_vol_surface_feed_request,
+            removeMany: swaptionFeedSubjects.delete_many_swaption_vol_surface_feeds_request,
+        },
+        readOnlyBecause:
+            'A swaption surface is seeded with its dataset; no web journey writes one.',
+    },
+    {
+        key: 'swaption-vol-views',
+        systemOwned: true,
+        entityType: 'ores.synthetic.swaption_vol_view',
+        keyField: 'id',
+        oneOf: 'id_one_of',
+        rows: 'swaption_vol_views',
+        filter: {
+            feed_id: null,
+            contributor_id: null,
+            id_one_of: null,
+            feed_id_one_of: null,
+            contributor_id_one_of: null,
+        } satisfies SwaptionVolViewsFilter,
+        parentField: 'feed_id',
+        subjects: {
+            list: swaptionViewSubjects.list_swaption_vol_views_request,
+            putMany: swaptionViewSubjects.put_many_swaption_vol_views_request,
+            remove: swaptionViewSubjects.delete_swaption_vol_view_request,
+            removeMany: swaptionViewSubjects.delete_many_swaption_vol_views_request,
+        },
+        readOnlyBecause: 'A swaption view is seeded with its dataset; no web journey writes one.',
     },
     {
         key: 'fx-vol-views',

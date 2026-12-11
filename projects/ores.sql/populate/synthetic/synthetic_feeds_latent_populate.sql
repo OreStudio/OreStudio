@@ -154,7 +154,7 @@ begin
     end if;
 
     create temporary table t_vol_contributors (
-        provider_code text, contributor_id uuid, noise double precision,
+        provider_code text, surface_kind text, contributor_id uuid, noise double precision,
         wing_widening double precision, expiry_widening double precision,
         quote_step double precision, missing_probability double precision,
         stale_probability double precision, outlier_probability double precision,
@@ -162,25 +162,37 @@ begin
     ) on commit drop;
 
     insert into t_vol_contributors
-    select c.provider_code,
-           md5('synthetic.feeds.latent|fx_vol_contributor|' || c.provider_code)::uuid,
+    -- An FX row keeps the id it had before profiles were kept per kind.
+    select c.provider_code, c.surface_kind,
+           case c.surface_kind
+               when 'fx' then md5('synthetic.feeds.latent|fx_vol_contributor|' || c.provider_code)
+               else md5('synthetic.feeds.latent|vol_contributor|' || c.surface_kind || '|' || c.provider_code)
+           end::uuid,
            c.noise, c.wing_widening, c.expiry_widening, c.quote_step,
            c.missing_probability, c.stale_probability, c.outlier_probability,
            c.outlier_size, c.bias
     from (values
-        ('bloomberg', 0.002,  1.0, 0.5, 0.0005, 0.02, 0.05, 0.001, 0.01,  0.0),
-        ('ice',       0.0025, 1.2, 0.6, 0.0005, 0.03, 0.06, 0.001, 0.01,  0.0005),
-        ('tradeweb',  0.003,  1.1, 0.4, 0.001,  0.03, 0.04, 0.002, 0.01, -0.0005),
-        ('demo',      0.0,    0.0, 0.0, 0.0,    0.0,  0.0,  0.0,   0.0,   0.0)
-    ) as c(provider_code, noise, wing_widening, expiry_widening, quote_step,
+        -- FX: lognormal volatility, widening with the expiry as long-dated options thin out.
+        ('bloomberg', 'fx',       0.002,   1.0, 0.5,  0.0005,  0.02, 0.05, 0.001, 0.01,    0.0),
+        ('ice',       'fx',       0.0025,  1.2, 0.6,  0.0005,  0.03, 0.06, 0.001, 0.01,    0.0005),
+        ('tradeweb',  'fx',       0.003,   1.1, 0.4,  0.001,   0.03, 0.04, 0.002, 0.01,   -0.0005),
+        ('demo',      'fx',       0.0,     0.0, 0.0,  0.0,     0.0,  0.0,  0.0,   0.0,     0.0),
+        -- Swaptions: normal volatility, half a basis point or so at the money and wider on
+        -- the wings, with no widening by expiry, since a swaption grid is quoted as densely at
+        -- ten years as at one. The sizes are this project's assumption, not a published figure.
+        ('bloomberg', 'swaption', 0.00005, 1.0, 0.0,  0.00001, 0.02, 0.05, 0.001, 0.0005,  0.0),
+        ('ice',       'swaption', 0.00006, 1.2, 0.0,  0.00001, 0.03, 0.06, 0.001, 0.0005,  0.00002),
+        ('tradeweb',  'swaption', 0.00007, 1.1, 0.0,  0.00001, 0.03, 0.04, 0.002, 0.0005, -0.00002),
+        ('demo',      'swaption', 0.0,     0.0, 0.0,  0.0,     0.0,  0.0,  0.0,   0.0,     0.0)
+    ) as c(provider_code, surface_kind, noise, wing_widening, expiry_widening, quote_step,
            missing_probability, stale_probability, outlier_probability, outlier_size, bias);
 
-    insert into ores_dq_fx_vol_contributors_artefact_tbl (
-        dataset_id, tenant_id, id, version, provider_code, noise, wing_widening,
+    insert into ores_dq_vol_contributors_artefact_tbl (
+        dataset_id, tenant_id, id, version, provider_code, surface_kind, noise, wing_widening,
         expiry_widening, quote_step, missing_probability, stale_probability,
         outlier_probability, outlier_size, bias
     )
-    select v_dataset_id, v_tenant_id, c.contributor_id, 0, c.provider_code,
+    select v_dataset_id, v_tenant_id, c.contributor_id, 0, c.provider_code, c.surface_kind,
            c.noise, c.wing_widening, c.expiry_widening, c.quote_step,
            c.missing_probability, c.stale_probability, c.outlier_probability,
            c.outlier_size, c.bias
@@ -225,7 +237,8 @@ begin
                || '|' || c.provider_code)::uuid,
            0, p.feed_id, c.contributor_id
     from t_vol_pairs p
-    cross join t_vol_contributors c;
+    cross join t_vol_contributors c
+    where c.surface_kind = 'fx';
 end $$;
 
 do $$
@@ -283,20 +296,21 @@ begin
         ticks_per_hour, enabled, auto_start, arrival_mode, branching_ratio, decay, sensitivity,
         skew_reversion, skew_volatility, curvature_reversion, curvature_volatility,
         rate_skew_correlation, segment_correlation,
-        variance_reversion, variance_volatility, noise_scale,
+        variance_reversion, variance_volatility,
         expiries, terms, curve_name
     )
     select v_dataset_id, v_tenant_id, c.feed_id, 0, c.currency, 'latent',
            12, true, true, 'periodic', 0.0, 1.0, 1.0,
            3.0, 0.6, 3.0, 0.4,
            -0.3, 0.9,
-           2.0, 0.08, 0.1,
+           2.0, 0.08,
            c.expiries, c.terms, c.curve_name
     from t_swaption_currencies c;
 
-    -- A view applies its vendor's FX noise profile, which the block above stages.
-    if (select count(*) from ores_dq_fx_vol_contributors_artefact_tbl where dataset_id = v_dataset_id) <> 4 then
-        raise exception 'The four FX volatility contributors a swaption view applies are not staged in dataset %.', v_dataset_id;
+    -- A view applies its vendor's swaption noise profile, which the block above stages.
+    if (select count(*) from ores_dq_vol_contributors_artefact_tbl
+        where dataset_id = v_dataset_id and surface_kind = 'swaption') <> 4 then
+        raise exception 'The four swaption volatility contributors a swaption view applies are not staged in dataset %.', v_dataset_id;
     end if;
 
     insert into ores_dq_swaption_vol_views_artefact_tbl (
@@ -305,7 +319,7 @@ begin
     select v_dataset_id, v_tenant_id,
            md5('synthetic.feeds.latent|swaption_vol_view|' || c.currency || '|' || x.provider_code)::uuid,
            0, c.feed_id,
-           md5('synthetic.feeds.latent|fx_vol_contributor|' || x.provider_code)::uuid
+           md5('synthetic.feeds.latent|vol_contributor|swaption|' || x.provider_code)::uuid
     from t_swaption_currencies c
     cross join (values ('bloomberg'), ('ice'), ('tradeweb'), ('demo')) as x(provider_code);
 end $$;

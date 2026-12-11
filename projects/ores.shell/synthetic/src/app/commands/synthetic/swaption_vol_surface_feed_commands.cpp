@@ -146,7 +146,7 @@ void swaption_vol_surface_feed_commands::register_commands(cli::Menu& root_menu,
         "<folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay> <sensitivity> "
         "<skew_reversion> <skew_volatility> <curvature_reversion> <curvature_volatility> "
         "<rate_skew_correlation> <segment_correlation> <variance_reversion> <variance_volatility> "
-        "<noise_scale> <expiries> <terms> <curve_name> <reason> <commentary>");
+        "<expiries> <terms> <curve_name> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -157,8 +157,8 @@ void swaption_vol_surface_feed_commands::register_commands(cli::Menu& root_menu,
         "<auto_start> <folder_id> <asset_class_code> <arrival_mode> <branching_ratio> <decay> "
         "<sensitivity> <skew_reversion> <skew_volatility> <curvature_reversion> "
         "<curvature_volatility> <rate_skew_correlation> <segment_correlation> <variance_reversion> "
-        "<variance_volatility> <noise_scale> <expiries> <terms> <curve_name> <reason> <commentary> "
-        "[--version <n>]");
+        "<variance_volatility> <expiries> <terms> <curve_name> <reason> <commentary> [--version "
+        "<n>]");
 
     menu->Insert(
         "put-many",
@@ -169,8 +169,7 @@ void swaption_vol_surface_feed_commands::register_commands(cli::Menu& root_menu,
         "<enabled> <auto_start> <folder_id> <asset_class_code> <arrival_mode> <branching_ratio> "
         "<decay> <sensitivity> <skew_reversion> <skew_volatility> <curvature_reversion> "
         "<curvature_volatility> <rate_skew_correlation> <segment_correlation> <variance_reversion> "
-        "<variance_volatility> <noise_scale> <expiries> <terms> <curve_name> <reason> "
-        "<commentary>");
+        "<variance_volatility> <expiries> <terms> <curve_name> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -371,8 +370,8 @@ void swaption_vol_surface_feed_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 24 + 2) {
-            fail(out) << "Expected " << (24 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 23 + 2) {
+            fail(out) << "Expected " << (23 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -423,8 +422,6 @@ void swaption_vol_surface_feed_commands::process_add(std::ostream& out,
                                              parsed->positionals[next++],
                                              "variance_volatility");
         swaption_vol_surface_feed_read_token(
-            req.change.write.noise_scale, parsed->positionals[next++], "noise_scale");
-        swaption_vol_surface_feed_read_token(
             req.change.write.expiries, parsed->positionals[next++], "expiries");
         swaption_vol_surface_feed_read_token(
             req.change.write.terms, parsed->positionals[next++], "terms");
@@ -474,8 +471,8 @@ void swaption_vol_surface_feed_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 25 + 2) {
-            fail(out) << "Expected " << (25 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 24 + 2) {
+            fail(out) << "Expected " << (24 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -526,8 +523,6 @@ void swaption_vol_surface_feed_commands::process_set(std::ostream& out,
         swaption_vol_surface_feed_read_token(req.change.write.variance_volatility,
                                              parsed->positionals[next++],
                                              "variance_volatility");
-        swaption_vol_surface_feed_read_token(
-            req.change.write.noise_scale, parsed->positionals[next++], "noise_scale");
         swaption_vol_surface_feed_read_token(
             req.change.write.expiries, parsed->positionals[next++], "expiries");
         swaption_vol_surface_feed_read_token(
@@ -590,8 +585,8 @@ void swaption_vol_surface_feed_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 25 + 2) {
-            fail(out) << "Expected " << (change_count * 25 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 24 + 2) {
+            fail(out) << "Expected " << (change_count * 24 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -644,8 +639,6 @@ void swaption_vol_surface_feed_commands::process_put_many(std::ostream& out,
             swaption_vol_surface_feed_read_token(change.write.variance_volatility,
                                                  parsed->positionals[next++],
                                                  "variance_volatility");
-            swaption_vol_surface_feed_read_token(
-                change.write.noise_scale, parsed->positionals[next++], "noise_scale");
             swaption_vol_surface_feed_read_token(
                 change.write.expiries, parsed->positionals[next++], "expiries");
             swaption_vol_surface_feed_read_token(

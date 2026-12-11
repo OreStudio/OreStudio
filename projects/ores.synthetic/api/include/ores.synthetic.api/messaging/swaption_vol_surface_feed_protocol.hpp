@@ -71,7 +71,6 @@ struct swaption_vol_surface_feed_write {
     double segment_correlation{};
     double variance_reversion{};
     double variance_volatility{};
-    double noise_scale{};
     std::string expiries;
     std::string terms;
     std::string curve_name;
@@ -442,7 +441,6 @@ inline constexpr std::string_view deleted =
                               &swaption_vol_surface_feed_write::variance_reversion},
         utility::codec::field{"variance_volatility",
                               &swaption_vol_surface_feed_write::variance_volatility},
-        utility::codec::field{"noise_scale", &swaption_vol_surface_feed_write::noise_scale},
         utility::codec::field{"expiries", &swaption_vol_surface_feed_write::expiries},
         utility::codec::field{"terms", &swaption_vol_surface_feed_write::terms},
         utility::codec::field{"curve_name", &swaption_vol_surface_feed_write::curve_name},

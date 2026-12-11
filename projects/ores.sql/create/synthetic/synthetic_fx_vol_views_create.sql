@@ -116,14 +116,15 @@ begin
             using errcode = '23503';
     end if;
 
-    -- Validate contributor_id (soft FK to ores_synthetic_fx_vol_contributors_tbl)
+    -- Validate contributor_id (soft FK to ores_synthetic_vol_contributors_tbl)
     if not exists (
-        select 1 from ores_synthetic_fx_vol_contributors_tbl
+        select 1 from ores_synthetic_vol_contributors_tbl
         where tenant_id = NEW.tenant_id
           and id = NEW.contributor_id
+          and surface_kind = 'fx'
           and valid_to = ores_utility_infinity_timestamp_fn()
     ) then
-        raise exception 'Invalid contributor_id: %. No active fx_vol_contributor found with this id.', NEW.contributor_id
+        raise exception 'Invalid contributor_id: %. No active vol_contributor of kind fx found with this id.', NEW.contributor_id
             using errcode = '23503';
     end if;
 

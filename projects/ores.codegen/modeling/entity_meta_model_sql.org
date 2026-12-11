@@ -310,6 +310,14 @@ rather than filtering on a =valid_to= the target does not have. A target
 whose model states =:immutable:= needs no such flag: the generator reads its
 immutability itself.
 
+A key may also require the target row to be of a kind. =:target_where:= holds
+a condition on the target's columns, such as =surface_kind = 'swaption'=, and
+the check adds it to the row it looks for, so a reference to a row of another
+kind is refused when it is written rather than when it is used. The
+=:error_message:= then names the kind. A generated test seeds the target from its generator,
+which need not give that kind, so =:target_seed:= holds the assignment that
+makes the seeded row match, such as =surface_kind = "swaption"=.
+
 *A foreign key into an immutable entity can be enforced by the
 database.* A foreign key is normally a trigger check against the target's
 current row, because a temporal target holds closed versions that a

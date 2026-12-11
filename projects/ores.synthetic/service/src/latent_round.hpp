@@ -86,6 +86,7 @@ struct latent_view_row final {
     std::int32_t repeated{};
     double distance{};
     double allowed{};
+    ores::analytics::quant::service::contributor_noise_profile profile;
 };
 
 /**
@@ -161,7 +162,8 @@ struct latent_known final {
                                    static_cast<std::int32_t>(view.delivered),
                                    static_cast<std::int32_t>(view.stale),
                                    view.distance,
-                                   view.allowed});
+                                   view.allowed,
+                                   view.profile});
         for (const auto& check : reading.checks) {
             round.grades.push_back(
                 {id, check.code, graded_at, static_cast<std::int16_t>(check.grade), check.reason});

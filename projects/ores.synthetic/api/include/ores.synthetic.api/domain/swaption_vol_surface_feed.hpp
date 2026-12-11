@@ -171,13 +171,6 @@ struct swaption_vol_surface_feed final {
     double variance_volatility{};
 
     /**
-     * @brief What a vendor's noise profile is multiplied by on this surface. A profile states its
-     * noise in an FX surface's lognormal volatility, and a swaption quotes normal volatility, a
-     * level near a tenth as large, so the scale keeps a vendor's noise the same share of the quote.
-     */
-    double noise_scale{};
-
-    /**
      * @brief The option expiries every tenor quotes, comma separated, such as 1M,3M,1Y,10Y.
      */
     std::string expiries;

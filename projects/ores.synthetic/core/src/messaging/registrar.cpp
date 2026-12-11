@@ -37,8 +37,6 @@
 #include "ores.synthetic.core/messaging/fx_spot_fixing_item_registrar.hpp"
 #include "ores.synthetic.core/messaging/fx_spot_generation_config_history_provider_registrar.hpp"
 #include "ores.synthetic.core/messaging/fx_spot_generation_config_registrar.hpp"
-#include "ores.synthetic.core/messaging/fx_vol_contributor_history_provider_registrar.hpp"
-#include "ores.synthetic.core/messaging/fx_vol_contributor_registrar.hpp"
 #include "ores.synthetic.core/messaging/fx_vol_surface_feed_expiry_history_provider_registrar.hpp"
 #include "ores.synthetic.core/messaging/fx_vol_surface_feed_expiry_registrar.hpp"
 #include "ores.synthetic.core/messaging/fx_vol_surface_feed_history_provider_registrar.hpp"
@@ -76,6 +74,8 @@
 #include "ores.synthetic.core/messaging/variance_calibration_input_point_registrar.hpp"
 #include "ores.synthetic.core/messaging/variance_calibration_input_registrar.hpp"
 #include "ores.synthetic.core/messaging/variance_calibration_registrar.hpp"
+#include "ores.synthetic.core/messaging/vol_contributor_history_provider_registrar.hpp"
+#include "ores.synthetic.core/messaging/vol_contributor_registrar.hpp"
 #include "ores.synthetic.core/messaging/yield_curve_process_parameter_definition_history_provider_registrar.hpp"
 #include "ores.synthetic.core/messaging/yield_curve_process_parameter_definition_registrar.hpp"
 #include "ores.synthetic.core/messaging/yield_curve_process_type_history_provider_registrar.hpp"
@@ -155,7 +155,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
             subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
     }
     {
-        auto s = register_fx_vol_contributor_handlers(nats, ctx, verifier);
+        auto s = register_vol_contributor_handlers(nats, ctx, verifier);
         subs.insert(
             subs.end(), std::make_move_iterator(s.begin()), std::make_move_iterator(s.end()));
     }
@@ -317,7 +317,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_variance_calibration_history_provider(hist_registry);
         register_variance_calibration_input_history_provider(hist_registry);
         register_variance_calibration_input_point_history_provider(hist_registry);
-        register_fx_vol_contributor_history_provider(hist_registry);
+        register_vol_contributor_history_provider(hist_registry);
         register_fx_vol_surface_feed_history_provider(hist_registry);
         register_fx_vol_surface_feed_expiry_history_provider(hist_registry);
         register_fx_vol_view_history_provider(hist_registry);

@@ -86,6 +86,25 @@ struct latent_view_state {
     double distance = 0.0;
     /** @brief The most the profile of the view lets that point depart from its clean value. */
     double allowed = 0.0;
+    /** @brief The view's noise profile: the standard deviation of its noise at an ATM point of one
+     * year, in the volatility its surface quotes. */
+    double noise = 0.0;
+    /** @brief The view's noise profile: how much larger its noise is on a wing. */
+    double wing_widening = 0.0;
+    /** @brief The view's noise profile: how much larger its noise is for each year past one. */
+    double expiry_widening = 0.0;
+    /** @brief The view's noise profile: the step it rounds its quotes to; zero for none. */
+    double quote_step = 0.0;
+    /** @brief The view's noise profile: the chance a point is not published at a step. */
+    double missing_probability = 0.0;
+    /** @brief The view's noise profile: the chance a point repeats its last value. */
+    double stale_probability = 0.0;
+    /** @brief The view's noise profile: the chance a point is off by the outlier size. */
+    double outlier_probability = 0.0;
+    /** @brief The view's noise profile: how far an outlier is off, in volatility. */
+    double outlier_size = 0.0;
+    /** @brief The view's noise profile: its persistent offset of every point, in volatility. */
+    double bias = 0.0;
 
     friend bool operator==(const latent_view_state&, const latent_view_state&) = default;
 };
@@ -426,6 +445,17 @@ struct get_latent_trace_response {
         ::ores::utility::codec::field{"stale", &latent_view_state::stale},
         ::ores::utility::codec::field{"distance", &latent_view_state::distance},
         ::ores::utility::codec::field{"allowed", &latent_view_state::allowed},
+        ::ores::utility::codec::field{"noise", &latent_view_state::noise},
+        ::ores::utility::codec::field{"wing_widening", &latent_view_state::wing_widening},
+        ::ores::utility::codec::field{"expiry_widening", &latent_view_state::expiry_widening},
+        ::ores::utility::codec::field{"quote_step", &latent_view_state::quote_step},
+        ::ores::utility::codec::field{"missing_probability",
+                                      &latent_view_state::missing_probability},
+        ::ores::utility::codec::field{"stale_probability", &latent_view_state::stale_probability},
+        ::ores::utility::codec::field{"outlier_probability",
+                                      &latent_view_state::outlier_probability},
+        ::ores::utility::codec::field{"outlier_size", &latent_view_state::outlier_size},
+        ::ores::utility::codec::field{"bias", &latent_view_state::bias},
     };
 }
 

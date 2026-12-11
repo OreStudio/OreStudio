@@ -3707,7 +3707,7 @@ join ores_dq_fx_vol_surface_feed_expiries_artefact_tbl e
   on e.dataset_id = f.dataset_id and e.feed_id = f.id
 join ores_dq_fx_vol_views_artefact_tbl k
   on k.dataset_id = f.dataset_id and k.feed_id = f.id
-join ores_dq_fx_vol_contributors_artefact_tbl c
+join ores_dq_vol_contributors_artefact_tbl c
   on c.dataset_id = k.dataset_id and c.id = k.contributor_id
 cross join (values ('ATM'), ('25RR'), ('25BF'), ('10RR'), ('10BF')) as l (label)
 where f.enabled;

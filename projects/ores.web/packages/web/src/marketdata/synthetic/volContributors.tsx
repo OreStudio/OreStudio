@@ -42,10 +42,17 @@ import { PATHS } from '../../shell/paths.js';
 import { useSyntheticStep } from './syntheticTrail.js';
 import { NOISE_FIELDS } from './volFeeds.js';
 
-const CONTRIBUTORS = 'fx-vol-contributors';
-const LINKS = 'fx-vol-views';
-const SURFACES = 'fx-vol-surface-feeds';
-const ENTITY = 'ores.synthetic.fx_vol_contributor';
+const CONTRIBUTORS = 'vol-contributors';
+
+/**
+ * Where each surface kind keeps its views and its surfaces, and the page a surface opens on: a
+ * profile is quoted on surfaces of its own kind only.
+ */
+const KINDS: Readonly<Record<string, { links: string; surfaces: string; page?: string }>> = {
+    fx: { links: 'fx-vol-views', surfaces: 'fx-vol-surface-feeds', page: PATHS.volFeed },
+    swaption: { links: 'swaption-vol-views', surfaces: 'swaption-vol-surface-feeds' },
+};
+const ENTITY = 'ores.synthetic.vol_contributor';
 
 /** The surfaces a contributor quotes, in pair order. */
 export function surfacesOf(
@@ -86,10 +93,12 @@ function ContributorBody({ row }: { readonly row: RecordRow }): ReactNode {
     const { t } = useTranslation();
     const id = show(row['id']);
     const provider = show(row['provider_code']);
+    const kind = show(row['surface_kind']);
+    const where = KINDS[kind] ?? KINDS['fx']!;
     const may = useRecordPermissions(CONTRIBUTORS);
     const record = useRecord(CONTRIBUTORS, id);
-    const links = useRecords(LINKS);
-    const surfaces = useRecords(SURFACES);
+    const links = useRecords(where.links);
+    const surfaces = useRecords(where.surfaces);
     const { tab, bar } = useRecordTabs({
         label: provider,
         tabs: ['details', 'surfaces', 'history'],
@@ -97,7 +106,7 @@ function ContributorBody({ row }: { readonly row: RecordRow }): ReactNode {
     const [editing, setEditing] = useState(false);
     const [reverting, setReverting] = useState<HistoryVersion | null>(null);
     const quoted = surfacesOf(id, links.data ?? [], surfaces.data ?? []);
-    const title = t('marketdata.volFeeds.contributors.noise', { provider });
+    const title = t('marketdata.volFeeds.contributors.noise', { provider, kind });
 
     return (
         <div className="space-y-4">
@@ -110,10 +119,10 @@ function ContributorBody({ row }: { readonly row: RecordRow }): ReactNode {
                         to: `${PATHS.synthetic}?tab=provider`,
                     },
                     { label: t('marketdata.volFeeds.contributors.title') },
-                    { label: provider },
+                    { label: `${provider} ${kind}` },
                 ]}
                 title={title}
-                recordKey={provider}
+                recordKey={`${provider} ${kind}`}
                 version={row.version}
                 onEdit={may.write ? () => setEditing(true) : undefined}
             />
@@ -132,12 +141,16 @@ function ContributorBody({ row }: { readonly row: RecordRow }): ReactNode {
                         <ul className="space-y-1 text-sm">
                             {quoted.map((surface) => (
                                 <li key={show(surface['id'])}>
-                                    <Link
-                                        to={`${PATHS.volFeed}/${encodeURIComponent(show(surface['id']))}`}
-                                        className="text-accent hover:underline"
-                                    >
-                                        {show(surface['source_name'])}
-                                    </Link>
+                                    {where.page === undefined ? (
+                                        show(surface['source_name'])
+                                    ) : (
+                                        <Link
+                                            to={`${where.page}/${encodeURIComponent(show(surface['id']))}`}
+                                            className="text-accent hover:underline"
+                                        >
+                                            {show(surface['source_name'])}
+                                        </Link>
+                                    )}
                                 </li>
                             ))}
                         </ul>
@@ -158,7 +171,7 @@ function ContributorBody({ row }: { readonly row: RecordRow }): ReactNode {
                     specs={NOISE_FIELDS}
                     row={row}
                     loadedAt={record.dataUpdatedAt}
-                    keep={['id', 'provider_code']}
+                    keep={['id', 'provider_code', 'surface_kind']}
                     onClose={() => setEditing(false)}
                 />
             )}

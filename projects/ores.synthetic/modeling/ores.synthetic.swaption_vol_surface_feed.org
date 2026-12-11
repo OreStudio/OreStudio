@@ -337,21 +337,6 @@ expiry and tenor.
 0.08
 #+end_src
 
-** noise_scale
-:PROPERTIES:
-:type:     double precision
-:cpp_type: double
-:nullable: false
-:END:
-
-What a vendor's noise profile is multiplied by on this surface. A profile states its noise in
-an FX surface's lognormal volatility, and a swaption quotes normal volatility, a level near a
-tenth as large, so the scale keeps a vendor's noise the same share of the quote.
-
-#+begin_src cpp :name generator
-0.1
-#+end_src
-
 ** expiries
 :PROPERTIES:
 :type:     text
@@ -501,11 +486,6 @@ import carries the row's own id, which its vendor views name.
 :type: double precision
 :END:
 
-** noise_scale
-:PROPERTIES:
-:type: double precision
-:END:
-
 ** expiries
 :PROPERTIES:
 :type: text
@@ -553,7 +533,6 @@ import carries the row's own id, which its vendor views name.
 | "segment_correlation" >= 0 and "segment_correlation" < 1 |
 | "variance_reversion" >= 0 and "variance_reversion" < 'Infinity' |
 | "variance_volatility" >= 0 and "variance_volatility" < 'Infinity' |
-| "noise_scale" >= 0 and "noise_scale" < 'Infinity' |
 | "expiries" <> '' |
 | "terms" <> '' |
 | "curve_name" like 'synthetic.%' |

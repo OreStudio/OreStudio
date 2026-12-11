@@ -29,8 +29,8 @@
  * is a feed of the vendor's collection, named in the vendor's namespace, such as
  * synthetic.bloomberg.ir.swaption.usd, and listed, counted, stopped and started with
  * the vendor's other feeds. It reads two inputs: the latent surface it quotes, and the
- * vendor's noise profile, which is one per vendor and shared with its FX views, scaled
- * by the surface's noise_scale into normal volatility. The vendor's simulated source
+ * vendor's swaption noise profile, the vol_contributor row of kind swaption, stated
+ * in normal volatility. The vendor's simulated source
  * runs it, holding the shared surface and publishing the view's points under the
  * vendor's ids.
  *
@@ -116,14 +116,15 @@ begin
             using errcode = '23503';
     end if;
 
-    -- Validate contributor_id (soft FK to ores_synthetic_fx_vol_contributors_tbl)
+    -- Validate contributor_id (soft FK to ores_synthetic_vol_contributors_tbl)
     if not exists (
-        select 1 from ores_synthetic_fx_vol_contributors_tbl
+        select 1 from ores_synthetic_vol_contributors_tbl
         where tenant_id = NEW.tenant_id
           and id = NEW.contributor_id
+          and surface_kind = 'swaption'
           and valid_to = ores_utility_infinity_timestamp_fn()
     ) then
-        raise exception 'Invalid contributor_id: %. No active fx_vol_contributor found with this id.', NEW.contributor_id
+        raise exception 'Invalid contributor_id: %. No active vol_contributor of kind swaption found with this id.', NEW.contributor_id
             using errcode = '23503';
     end if;
 

@@ -49,7 +49,6 @@
 #include "ores.synthetic.core/repository/folder_repository.hpp"
 #include "ores.synthetic.core/repository/fx_spot_fixing_item_repository.hpp"
 #include "ores.synthetic.core/repository/fx_spot_generation_config_repository.hpp"
-#include "ores.synthetic.core/repository/fx_vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_expiry_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_surface_feed_repository.hpp"
 #include "ores.synthetic.core/repository/fx_vol_view_repository.hpp"
@@ -61,17 +60,20 @@
 #include "ores.synthetic.core/repository/swaption_vol_surface_feed_repository.hpp"
 #include "ores.synthetic.core/repository/swaption_vol_view_repository.hpp"
 #include "ores.synthetic.core/repository/variance_calibration_repository.hpp"
+#include "ores.synthetic.core/repository/vol_contributor_repository.hpp"
 #include "ores.synthetic.core/repository/yield_curve_process_parameter_definition_repository.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <expected>
+#include <format>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <ranges>
 #include <set>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -124,7 +126,7 @@ auto& registry_lg() {
 struct surface_rows final {
     std::map<boost::uuids::uuid, std::vector<ores::synthetic::domain::fx_vol_surface_feed_expiry>>
         expiries;
-    std::map<boost::uuids::uuid, ores::synthetic::domain::fx_vol_contributor> contributors;
+    std::map<boost::uuids::uuid, ores::synthetic::domain::vol_contributor> contributors;
     /// In contributor id order: a contributor's noise stream is seeded by its place in the list.
     std::vector<ores::synthetic::domain::fx_vol_view> views;
     std::map<boost::uuids::uuid, std::string> provider_of_collection;
@@ -132,12 +134,39 @@ struct surface_rows final {
     std::set<std::string> curve_currencies;
 };
 
+/**
+ * @brief The noise profile a view of a surface of @p kind applies, or why the row gives none.
+ *
+ * A profile is stated in the volatility its kind quotes, lognormal for FX and normal for a
+ * swaption, so a row of another kind would put noise of the wrong size on every point.
+ */
+std::expected<ores::analytics::quant::service::contributor_noise_profile, std::string>
+profile_of(const ores::synthetic::domain::vol_contributor& row, std::string_view kind) {
+    if (row.surface_kind != kind)
+        return std::unexpected(
+            std::format("The view's contributor {} is the {} profile of {}, and the surface is {}.",
+                        boost::uuids::to_string(row.id),
+                        row.surface_kind,
+                        row.provider_code,
+                        kind));
+    return ores::analytics::quant::service::contributor_noise_profile{
+        .noise = row.noise,
+        .wing_widening = row.wing_widening,
+        .expiry_widening = row.expiry_widening,
+        .quote_step = row.quote_step,
+        .missing_probability = row.missing_probability,
+        .stale_probability = row.stale_probability,
+        .outlier_probability = row.outlier_probability,
+        .outlier_size = row.outlier_size,
+        .bias = row.bias};
+}
+
 std::shared_ptr<const surface_rows> read_surface_rows(const ores::database::context& ctx) {
     namespace repo = ores::synthetic::repository;
     auto rows = std::make_shared<surface_rows>();
     for (auto& e : repo::fx_vol_surface_feed_expiry_repository().read_latest(ctx))
         rows->expiries[e.feed_id].push_back(std::move(e));
-    for (auto& who : repo::fx_vol_contributor_repository().read_latest(ctx))
+    for (auto& who : repo::vol_contributor_repository().read_latest(ctx))
         rows->contributors.emplace(who.id, std::move(who));
     rows->views = repo::fx_vol_view_repository().read_latest(ctx);
     std::ranges::sort(rows->views, {}, [](const auto& view) { return view.contributor_id; });
@@ -1013,17 +1042,11 @@ feed_kind make_fx_vol_surface_kind() {
                         return {.input = std::nullopt,
                                 .skip_reason = "Feed config names a contributor with no row: " +
                                                boost::uuids::to_string(link.contributor_id)};
-                    const auto& c = found->second;
+                    auto profile = profile_of(found->second, "fx");
+                    if (!profile)
+                        return {.input = std::nullopt, .skip_reason = profile.error()};
                     contributors.push_back(boost::uuids::to_string(link.contributor_id));
-                    profiles.push_back({.noise = c.noise,
-                                        .wing_widening = c.wing_widening,
-                                        .expiry_widening = c.expiry_widening,
-                                        .quote_step = c.quote_step,
-                                        .missing_probability = c.missing_probability,
-                                        .stale_probability = c.stale_probability,
-                                        .outlier_probability = c.outlier_probability,
-                                        .outlier_size = c.outlier_size,
-                                        .bias = c.bias});
+                    profiles.push_back(*profile);
                 }
                 if (contributors.empty())
                     return {.input = std::nullopt,
@@ -1133,8 +1156,8 @@ feed_kind make_swaption_vol_surface_kind() {
         out.reserve(rows.size());
         if (rows.empty())
             return out;
-        std::map<boost::uuids::uuid, ores::synthetic::domain::fx_vol_contributor> contributors;
-        for (auto& who : repo::fx_vol_contributor_repository().read_latest(ctx))
+        std::map<boost::uuids::uuid, ores::synthetic::domain::vol_contributor> contributors;
+        for (auto& who : repo::vol_contributor_repository().read_latest(ctx))
             contributors.emplace(who.id, std::move(who));
         // In contributor id order: a contributor's noise stream is seeded by its place in the list.
         auto views = repo::swaption_vol_view_repository().read_latest(ctx);
@@ -1178,6 +1201,7 @@ feed_kind make_swaption_vol_surface_kind() {
             std::vector<std::string> names;
             std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles;
             std::string missing;
+            std::string wrong_kind;
             for (const auto& view : views) {
                 if (view.feed_id != cfg.id)
                     continue;
@@ -1197,21 +1221,17 @@ feed_kind make_swaption_vol_surface_kind() {
                                                                        cfg.currency_code) :
                                                     view.source_name,
                                  .enabled = view.enabled});
-                const auto& p = who->second;
+                auto profile = profile_of(who->second, "swaption");
+                if (!profile) {
+                    wrong_kind += (wrong_kind.empty() ? "" : " ") + profile.error();
+                    continue;
+                }
                 names.push_back(contributor);
-                profiles.push_back({.noise = p.noise,
-                                    .wing_widening = p.wing_widening,
-                                    .expiry_widening = p.expiry_widening,
-                                    .quote_step = p.quote_step,
-                                    .missing_probability = p.missing_probability,
-                                    .stale_probability = p.stale_probability,
-                                    .outlier_probability = p.outlier_probability,
-                                    .outlier_size = p.outlier_size,
-                                    .bias = p.bias});
+                profiles.push_back(*profile);
             }
 
             const bool curve_runs = curves.contains(cfg.curve_name);
-            c.build_input = [cfg, grid, names, profiles, missing, curve_runs](
+            c.build_input = [cfg, grid, names, profiles, missing, wrong_kind, curve_runs](
                                 const feed::feed_adapter&) -> feed_build_outcome {
                 if (!grid)
                     return {.input = std::nullopt, .skip_reason = grid.error()};
@@ -1219,6 +1239,8 @@ feed_kind make_swaption_vol_surface_kind() {
                     return {.input = std::nullopt,
                             .skip_reason =
                                 "Feed config names a contributor with no row: " + missing};
+                if (!wrong_kind.empty())
+                    return {.input = std::nullopt, .skip_reason = wrong_kind};
                 if (names.empty())
                     return {.input = std::nullopt,
                             .skip_reason =

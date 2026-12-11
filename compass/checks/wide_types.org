@@ -368,7 +368,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/feed_config_protocol.hpp | feed_start | 20 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/ir_curve_generation_config_protocol.hpp | ir_curve_generation_config_write | 25 |
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/calibration_policy_entity.hpp | calibration_policy_entity | 20 |
-| projects/ores.synthetic/core/include/ores.synthetic.core/repository/fx_vol_contributor_entity.hpp | fx_vol_contributor_entity | 20 |
+| projects/ores.synthetic/core/include/ores.synthetic.core/repository/vol_contributor_entity.hpp | vol_contributor_entity | 20 |
 | projects/ores.synthetic/core/include/ores.synthetic.core/repository/yield_curve_process_parameter_definition_entity.hpp | yield_curve_process_parameter_definition_entity | 20 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_forward.hpp | bond_forward | 20 |
 | projects/ores.trading/api/include/ores.trading.api/domain/equity_swap_instrument.hpp | equity_swap_instrument | 20 |
@@ -428,7 +428,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.reporting/core/include/ores.reporting.core/repository/cut_kind_entity.hpp | cut_kind_entity | 19 |
 | projects/ores.reporting/core/include/ores.reporting.core/service/report_run_admission_service.hpp | plan | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/calibration_policy.hpp | calibration_policy | 19 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/domain/fx_vol_contributor.hpp | fx_vol_contributor | 19 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/domain/vol_contributor.hpp | vol_contributor | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/domain/yield_curve_process_parameter_definition.hpp | yield_curve_process_parameter_definition | 19 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/feed_config_protocol.hpp | variance_calibration_summary | 21 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/market_regime_protocol.hpp | get_market_regime_response | 19 |

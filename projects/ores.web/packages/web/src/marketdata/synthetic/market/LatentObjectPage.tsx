@@ -24,6 +24,7 @@ import { useTranslation } from '../../../i18n/Provider.js';
 import { ReadFailure } from '../../../operations/GridJobs.js';
 import { logTime } from '../../../operations/LogsPage.js';
 import { AreaTrail } from '../../../shell/AreaTrail.js';
+import { syntheticStore } from '../../../refdata/store.js';
 import { PATHS } from '../../../shell/paths.js';
 import { Card } from '../../../ui/Card.js';
 import { Notice, PageHeader, Tag } from '../../../ui/Primitives.js';
@@ -371,8 +372,26 @@ function SettingsCard({ name }: { readonly name: string }): ReactNode {
 }
 
 /** The values of the object now and its vendor views, each with the checks it fails. */
+/**
+ * The vendor and surface kind each contributor row names, by its id: a view is recorded under
+ * the id of the row it reads, which a reader does not recognise.
+ */
+function useViewNames(): ReadonlyMap<string, string> {
+    const rows = useQuery({
+        queryKey: ['records', 'vol-contributors'],
+        queryFn: () => syntheticStore.records('vol-contributors'),
+    });
+    return new Map(
+        (rows.data ?? []).map((row) => [
+            String(row['id']),
+            `${String(row['provider_code'])} ${String(row['surface_kind'])}`,
+        ]),
+    );
+}
+
 function ShapeTab({ object }: { readonly object: LatentObject }): ReactNode {
     const { t } = useTranslation();
+    const names = useViewNames();
     const checkName = useCodeName('check');
     const parts = failsByPart(object.checks);
     const note = (fails: readonly LatentCheck[]): ReactNode =>
@@ -452,7 +471,7 @@ function ShapeTab({ object }: { readonly object: LatentObject }): ReactNode {
                                         <td
                                             className={`py-1 pr-4 font-mono text-xs ${fails.length > 0 ? 'text-down' : ''}`}
                                         >
-                                            {view.name}
+                                            {names.get(view.name) ?? view.name}
                                         </td>
                                         <td className="py-1 pr-4 tabular-nums">
                                             {view.delivered} / {view.expected}
@@ -472,6 +491,91 @@ function ShapeTab({ object }: { readonly object: LatentObject }): ReactNode {
                     </table>
                 </Card>
             )}
+            {object.views.length > 0 && <ProfilesCard views={object.views} names={names} />}
         </div>
+    );
+}
+
+/** A volatility in basis points, as a noise profile states its sizes. */
+function bp(volatility: number): string {
+    return (volatility * 10000).toFixed(2);
+}
+
+function percent(chance: number): string {
+    return `${(chance * 100).toFixed(1)}%`;
+}
+
+/**
+ * The noise profile each vendor view applies, beside the views it explains: a view's allowed
+ * distance is read from these numbers, so a reader sees what each vendor was set to do.
+ */
+export function ProfilesCard({
+    views,
+    names = new Map(),
+}: {
+    readonly views: LatentObject['views'];
+    readonly names?: ReadonlyMap<string, string>;
+}): ReactNode {
+    const { t } = useTranslation();
+    const columns = [
+        'view',
+        'noise',
+        'wingWidening',
+        'expiryWidening',
+        'quoteStep',
+        'missing',
+        'repeats',
+        'outliers',
+        'bias',
+    ] as const;
+    return (
+        <Card title={t(`${FIELD}.profiles`)}>
+            <p className="mb-2 text-sm text-ink-muted">{t(`${FIELD}.profilesLead`)}</p>
+            <table className="w-full text-sm" aria-label={t(`${FIELD}.profiles`)}>
+                <thead>
+                    <tr className="text-left text-xs text-ink-faint">
+                        {columns.map((column) => (
+                            <th key={column} className="py-1 pr-4 font-normal">
+                                {t(`${FIELD}.col.${column}`)}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>
+                    {views.map(({ name, profile }) => (
+                        <tr key={name} className="border-t border-line-subtle">
+                            <td className="py-1 pr-4 font-mono text-xs">
+                                {names.get(name) ?? name}
+                            </td>
+                            <td className="py-1 pr-4 font-mono tabular-nums">
+                                {bp(profile.noise)}
+                            </td>
+                            <td className="py-1 pr-4 font-mono tabular-nums">
+                                {profile.wingWidening.toFixed(2)}
+                            </td>
+                            <td className="py-1 pr-4 font-mono tabular-nums">
+                                {profile.expiryWidening.toFixed(2)}
+                            </td>
+                            <td className="py-1 pr-4 font-mono tabular-nums">
+                                {bp(profile.quoteStep)}
+                            </td>
+                            <td className="py-1 pr-4 tabular-nums">
+                                {percent(profile.missingProbability)}
+                            </td>
+                            <td className="py-1 pr-4 tabular-nums">
+                                {percent(profile.staleProbability)}
+                            </td>
+                            <td className="py-1 pr-4 tabular-nums">
+                                {t(`${FIELD}.col.outlierOf`, {
+                                    chance: percent(profile.outlierProbability),
+                                    size: bp(profile.outlierSize),
+                                })}
+                            </td>
+                            <td className="py-1 font-mono tabular-nums">{bp(profile.bias)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </Card>
     );
 }

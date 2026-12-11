@@ -87,16 +87,6 @@ swaption_vol_grid_of(const domain::swaption_vol_surface_feed& row);
 swaption_vol_driver_count(const swaption_vol_grid& grid);
 
 /**
- * @brief A noise profile stated in lognormal volatility, carried into normal volatility.
- *
- * The levels the profile states in volatility (the noise, the quote step, the outlier and the
- * bias) are multiplied by the scale; its factors and probabilities are not.
- */
-[[nodiscard]] ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::service::contributor_noise_profile
-scale_noise_profile(const ores::analytics::quant::service::contributor_noise_profile& profile,
-                    double scale);
-
-/**
  * @brief The forward swap rate of each tenor at each expiry, tenor by tenor, from the curve.
  *
  * Refuses what forward_swap_rate refuses. A swap that ends after the curve is priced on the curve
@@ -236,7 +226,7 @@ private:
     std::vector<std::string> series_uris_;
     swaption_vol_surface_feed_build_input input_;
     /// Each contributor's profile in normal volatility, as its emitter applies it.
-    std::vector<ores::analytics::quant::service::contributor_noise_profile> scaled_profiles_;
+    std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles_;
     std::uint64_t run_seed_ = 0;
     swaption_vol_grid grid_;
     std::size_t driver_count_ = 0;

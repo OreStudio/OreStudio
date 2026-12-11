@@ -100,6 +100,8 @@ export type FieldKind =
           readonly label: string;
           /** Where the choices are read; reference data unless it says otherwise. */
           readonly store?: RecordStore;
+          /** Fields a record must hold to be offered, such as the kind of a contributor row. */
+          readonly where?: Readonly<Record<string, string>>;
       }
     /**
      * A picker over a list the screen supplies, such as the tenor ladder or the
@@ -364,6 +366,15 @@ export function useMayRead(): (resource: string) => boolean {
 /** A record named by an identifier rather than a code; the identifier is never shown. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The records a picker offers: those holding every field value its `where` names. */
+export function offeredRecords(
+    rows: readonly RecordRow[],
+    where: Readonly<Record<string, string>> = {},
+): readonly RecordRow[] {
+    const wanted = Object.entries(where);
+    return rows.filter((row) => wanted.every(([field, value]) => show(row[field]) === value));
+}
+
 /** The choices of a picker: code and the words to show for it. */
 function useChoices(kind: FieldKind, flag?: FlagSource): readonly Choice[] {
     const flags = useFlags();
@@ -388,7 +399,7 @@ function useChoices(kind: FieldKind, flag?: FlagSource): readonly Choice[] {
         }));
     }
     if (kind.kind === 'record') {
-        return (records.data ?? []).map((row) => {
+        return offeredRecords(records.data ?? [], kind.where).map((row) => {
             const value = show(row[kind.value]);
             return {
                 value,

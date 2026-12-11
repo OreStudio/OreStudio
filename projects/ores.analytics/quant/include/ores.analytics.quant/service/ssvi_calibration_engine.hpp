@@ -146,7 +146,9 @@ struct ssvi_calibration final {
  * reversal and butterfly. Every expiry of a pair is an option on one underlying, so the ladder
  * links them: each slice is searched only among the slices free of butterfly arbitrage and of
  * calendar arbitrage against the expiry before it. What the quotes ask beyond that shows as the
- * error of their pillars. The violations of the result are what holding cannot remove: an
+ * error of their pillars. The fit runs from the shortest expiry out, so a slice that fits its own
+ * quotes badly bounds every later slice, and the error it causes shows on the later expiries'
+ * pillars, not on its own. The violations of the result are what holding cannot remove: an
  * expiry whose ATM total variance does not rise. A grid expiry between two quoted ones takes
  * theta, psi and rho psi linearly between them, so it is calendar-free whenever they are.
  *

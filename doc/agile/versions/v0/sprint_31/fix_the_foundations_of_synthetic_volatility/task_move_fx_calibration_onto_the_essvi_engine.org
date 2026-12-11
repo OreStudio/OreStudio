@@ -103,6 +103,12 @@ via its "Verifies task" field.
 |---+-----------------+------+----------+-------|
 | L1 | Local review: rho psi is interpolated, so an interpolated slice keeps abs(rho) at most 1 | =ssvi_calibration_engine.cpp= | No change | Each end has abs(rho psi) at most psi, so the blend does too. |
 | L2 | Local review: misspell check | all changed files | No change | Clean. |
+| 1 | Blank lines between functions were dropped | =ssvi_calibration_engine.cpp= | Accept | Restored. |
+| 2 | The held fit depends on expiry order; say so | =ssvi_calibration_engine.hpp= | Accept | The header says a bad early slice shows as error on later expiries' pillars. |
+| 3 | A slice resting on the calendar bound is not flagged as unconverged | =ssvi_calibration_engine.cpp= | Decline | A held slice is a slice the search chose. What the hold costs shows as pillar error, a soft finding, which is the right channel. |
+| 4 | Three starts with up to 300 steps each may be costly | =ssvi_calibration_engine.cpp= | Decline | 105 surfaces calibrate in the provisioning run without delay; revisit if a measurement shows a cost. |
+| 5 | Test a calendar violation end to end | =ssvi_calibration_engine_tests.cpp= | Accept | The existing falling-ATM test now also checks that the description names the earlier expiry. |
+| 6 | Stored rows may need an upgrade script | =marketdata_fx_vol_surface_calibrations_create.sql= | Decline | The schema has no upgrade scripts; environments are recreated from the create scripts, as the live check did. |
 
 * Result
 

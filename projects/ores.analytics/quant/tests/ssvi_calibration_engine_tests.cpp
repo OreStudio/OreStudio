@@ -341,9 +341,11 @@ TEST_CASE("a fit reports the calendar arbitrage its quotes imply", "[ssvi_calibr
     atm = std::sqrt(0.5 * tenors[2].theta / tenors[3].years);
     const auto fit = calibrate_ssvi(request);
     REQUIRE(fit.has_value());
-    CHECK(std::ranges::any_of(fit->violations, [](const ssvi_violation& v) {
+    const auto calendar = std::ranges::find_if(fit->violations, [](const ssvi_violation& v) {
         return v.kind == ssvi_arbitrage_kind::calendar && v.expiry_id == "2Y";
-    }));
+    });
+    REQUIRE(calendar != fit->violations.end());
+    CHECK(calendar->description.find("expiry 1Y") != std::string::npos);
 }
 
 TEST_CASE("a pillar beyond the tolerance is reported by name", "[ssvi_calibration_engine]") {

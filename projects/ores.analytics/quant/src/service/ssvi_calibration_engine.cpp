@@ -281,6 +281,7 @@ std::expected<essvi_slice, std::string> interpolate_slice(const essvi_surface& s
     return essvi_slice{
         .theta = between(lo.theta, hi.theta), .rho = psi > 0.0 ? x / psi : 0.0, .psi = psi};
 }
+
 std::expected<double, std::string> grid_log_moneyness(const ssvi_grid_expiry& expiry,
                                                       const ssvi_grid_strike& strike,
                                                       const essvi_slice& slice) {
@@ -314,6 +315,7 @@ std::expected<double, std::string> grid_log_moneyness(const ssvi_grid_expiry& ex
                                expiry.expiry_id + ": " + resolved.error());
     return *resolved;
 }
+
 /// What a reader is told about a slice that admits arbitrage.
 std::string described(const essvi_violation& v, const essvi_surface& surface) {
     const auto at = std::ranges::find(surface.expiries, v.expiry_id, &essvi_expiry::expiry_id);
@@ -330,6 +332,7 @@ std::string described(const essvi_violation& v, const essvi_surface& surface) {
                        s.theta,
                        before.slice.theta);
 }
+
 std::vector<double> strikes_of(const fit_pillar& pillar,
                                double forward,
                                const fx_atm_reading& atm,
@@ -433,6 +436,7 @@ std::expected<ssvi_calibration, std::string> calibrate_ssvi(const ssvi_request& 
                                   .description = described(v, out.surface)});
     return out;
 }
+
 std::vector<std::expected<ssvi_calibration, std::string>>
 calibrate_ssvi_batch(std::span<const ssvi_request> requests) {
     std::vector<std::expected<ssvi_calibration, std::string>> out;

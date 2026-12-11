@@ -37,6 +37,11 @@ inline constexpr double volatility_days_per_year = 252.0;
  * deviation from another, the short-run component of Engle and Lee (1999), reverts to zero
  * and may be below it; the volatility is still defined, where a log is not. The correlation
  * is of the underlying's shock with the factor's, which is what gives a smile its skew.
+ *
+ * The factor states only the motion its variance has beyond the state's backbone. A variance
+ * that moves only because the underlying's level does, as a square-root or a lognormal rate's
+ * does, states no motion of its own: the backbone already gives the smile that motion's skew,
+ * and a factor stating it too would give the skew twice.
  */
 struct variance_factor final {
     /// The variance the factor contributes now; below zero for a deviation under its mean, so it

@@ -1,0 +1,101 @@
+:PROPERTIES:
+:ID: 8BB7A6F7-381C-4DEA-99F0-2B6001763466
+:END:
+#+title: Task: Count a rate's backbone skew once in the latent law
+#+description: A square-root or lognormal rate's level skew reaches its swaption smile once, through the backbone, not twice.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:volatility:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/correlate-a-rate-with-its-variance
+#+pr: 5636
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-11
+#+updated: 2026-12-11
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A USD swaption smile rises about 29% per strike level, twice what its backbone of one half gives, so a vendor's surface built on it is steeper than published USD smiles (beta 0.5, rho between -0.5 and 0). The cause is a double count: a square-root or lognormal rate states its level's effect on its variance both as its backbone and as a variance factor perfectly correlated with the rate, and the law reads each as a skew. The rate's level effect must reach the smile once, through the backbone, so the smile's remaining skew is the leverage the unspanned variance factor's correlation states, the same term an FX law reads.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-11                               |
+
+* Acceptance
+
+- A clean USD 2Yx2Y smile rises by no more than the beta 0.5 backbone alone per strike level.
+- A square-root and a lognormal rate's own variance factor states no motion beyond the backbone.
+- The leverage the smile keeps is the unspanned factor's correlation, a process parameter the law tab shows for every asset class.
+
+* Plan
+
+The CIR state stated its variance factor as volatility of variance sigma over root r with a correlation of one, and a backbone of one half; Black-Karasinski stated two sigma, one, and a backbone of one. For a square-root rate the factor's stochastic-volatility skew rho nu over two equals the backbone's beta sigma over 2F, so the law gave the level's skew twice. The law's own test already read a square-root rate with a still variance as the backbone's smile alone, so the states were wrong, not the law.
+
+- A variance factor states only the motion beyond the backbone; the field's documentation says so.
+- The CIR and Black-Karasinski states carry a still rate factor; the unspanned factor's correlation is the leverage a rate's smile keeps.
+- A law test reads both processes' own states and checks the skew is the backbone's alone.
+- The components page states the rule and the derivation.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Law skew, USD 2Yx2Y, before | 0.1286 | compass sql over ores_synthetic_latent_values_tbl, label law skew 2Y 2Y | 783d7ff2fd |
+| Law skew, USD 2Yx2Y, after | 0.0700 (beta sigma over 2F at F 3.85%) | the same query, samples after the restart | 0690d7896d |
+| Bloomberg 2Yx2Y quotes -2..+2, before | 44, 58, 81, 108.5, 109.5 bp | compass sql over ores_marketdata_ticks_tbl | 783d7ff2fd |
+| Vendor 2Yx2Y quotes -2..+2, after | 87.5, 91.5, 100.5, 107, 124 bp | the same query, ticks after the restart | 0690d7896d |
+| ores.analytics.quant.tests | 997 of 997 passed | ores.analytics.quant.tests | 0690d7896d |
+| ores.synthetic.api.tests | 1292 of 1292 passed | ores.synthetic.api.tests | 0690d7896d |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5636][#5636]] | [quant] Count a rate's backbone skew once in the latent law |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The factor correlation product is now always zero for a rate | unspanned_variance_process.cpp | No change | The product stays right for a rate whose own factor moves; the law reads it only times that factor's motion, which is zero. |
+| 2 | Check cmath is still needed | cox_ingersoll_ross_process.cpp | No change | sqrt and exp are still used in the file. |
+| 3 | Test comments are accurate | process tests | No change | Nothing to do. |
+| 4 | Show the unspanned factor's skew survives | latent_surface_start_tests.cpp | Accept | A test wraps a CIR rate in an unspanned factor: none gives no expansion skew, a correlation of -0.4 gives a negative one, and the backbone's is unchanged. |
+| 5 | The vendor surface is still held back | PR | No change | The shared calibration engine is the next task. |
+
+* Result
+
+A square-root and a lognormal rate's level skew now reaches a swaption smile once, through the backbone. On the live USD surface the 2Yx2Y law skew fell from 0.1286 to 0.0700, the backbone's alone, and the vendors' clean smile rises about 8 to 10% per strike level instead of 29%, inside the range a backbone of one half gives. The leverage a rate's smile keeps is its unspanned factor's correlation, a process parameter seeded at zero and shown on the law tab. Both acceptance criteria hold. The vendor-calibrated surface still waits on the calibration engine, the next task.

@@ -21,6 +21,9 @@
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.analytics.quant/service/process_factory.hpp"
+#include "ores.analytics.quant/service/processes/black_karasinski_process.hpp"
+#include "ores.analytics.quant/service/processes/cox_ingersoll_ross_process.hpp"
+#include "ores.analytics.quant/service/processes/unspanned_variance_process.hpp"
 #include "ores.analytics.quant/service/ssvi_calibration_engine.hpp"
 #include "price_stream.hpp"
 #include <algorithm>
@@ -31,6 +34,7 @@
 #include <format>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <set>
 #include <span>
 #include <string_view>
@@ -492,6 +496,55 @@ TEST_CASE("a rate's backbone adds the smile its level gives, read at its forward
     normal.backbone = 0.0;
     REQUIRE(law->read(normal));
     CHECK(law->readings().front().backbone_skew == 0.0);
+}
+
+TEST_CASE("a level-driven rate's smile skew is its backbone's alone, counted once",
+          "[latent_surface_start]") {
+    // A square-root and a lognormal rate's variance move only as the rate does. Read from the
+    // processes' own states, the law gives the skew Hagan et al. (2002) give the backbone, and
+    // no second skew from a factor that states the same motion.
+    service::cox_ingersoll_ross_process cir(0.3, 0.04, 0.05, 0.038, price_stream(7));
+    service::black_karasinski_process bk(0.2, std::log(0.04), 0.25, 0.038, price_stream(7));
+    const std::vector<latent_surface_expiry> expiries{{.expiry_id = "2Y", .years = 2.0}};
+    const std::vector<double> forwards{0.038};
+    for (const auto& state :
+         {cir.physical_volatility().value(), bk.physical_volatility().value()}) {
+        auto law = service::swaption_tenor_law(expiries, 2.0, state.level_reversion);
+        REQUIRE(law);
+        REQUIRE(law->read(state, {}, forwards));
+        const auto& r = law->readings().front();
+        CHECK(r.expansion_skew == 0.0);
+        CHECK(r.backbone_skew > 0.0);
+        CHECK(r.smile.skew == Catch::Approx(r.backbone_skew));
+    }
+}
+
+TEST_CASE("an unspanned variance gives a square-root rate's smile the leverage it states",
+          "[latent_surface_start]") {
+    // The backbone states the level's skew; what the smile keeps beyond it is the unspanned
+    // factor's, so a negative correlation flattens a square-root rate's smile and none leaves it.
+    const std::vector<latent_surface_expiry> expiries{{.expiry_id = "2Y", .years = 2.0}};
+    const std::vector<double> forwards{0.038};
+    const auto reading = [&](double correlation) {
+        auto rate = std::make_unique<service::cox_ingersoll_ross_process>(
+            0.3, 0.04, 0.05, 0.038, price_stream(7));
+        rate->next();
+        service::unspanned_variance_process p(
+            std::move(rate),
+            {.reversion = 1.0, .volatility_of_variance = 0.6, .correlation = correlation},
+            price_stream(8),
+            1.0 / 252.0);
+        auto law = service::swaption_tenor_law(expiries, 2.0, 0.3);
+        REQUIRE(law);
+        REQUIRE(law->read(p.physical_volatility().value(), {}, forwards));
+        return law->readings().front();
+    };
+    const auto none = reading(0.0);
+    const auto negative = reading(-0.4);
+    CHECK(none.expansion_skew == Catch::Approx(0.0).margin(1e-12));
+    CHECK(negative.expansion_skew < 0.0);
+    CHECK(negative.smile.skew < none.smile.skew);
+    CHECK(negative.backbone_skew == Catch::Approx(none.backbone_skew));
 }
 
 TEST_CASE("a state or a ladder that cannot start a surface is refused", "[latent_surface_start]") {

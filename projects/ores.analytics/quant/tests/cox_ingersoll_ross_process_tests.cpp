@@ -344,9 +344,10 @@ TEST_CASE("the volatility state of a CIR rate scales with the shifted rate",
     CHECK(state->variance() == Catch::Approx(0.05 * 0.05 * 0.02));
     CHECK(state->long_run_variance() == Catch::Approx(0.05 * 0.05 * 0.04));
     CHECK(state->factors[0].reversion == Catch::Approx(0.3));
-    // The variance is linear in the rate: its log moves by sigma over the root of the rate.
-    CHECK(state->factors[0].volatility_of_variance == Catch::Approx(0.05 / std::sqrt(0.02)));
-    CHECK(state->factors[0].correlation == 1.0);
+    // The variance moves only as the rate does, which the backbone states: the factor's own
+    // motion would count the square root's skew a second time.
+    CHECK(state->factors[0].volatility_of_variance == 0.0);
+    CHECK(state->factors[0].correlation == 0.0);
     CHECK(state->backbone == 0.5);
     CHECK(state->level_reversion == Catch::Approx(0.3));
 }

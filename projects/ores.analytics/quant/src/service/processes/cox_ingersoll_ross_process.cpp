@@ -115,14 +115,11 @@ double cox_ingersoll_ross_process::current() const {
 
 std::optional<domain::volatility_state> cox_ingersoll_ross_process::physical_volatility() const {
     const double s2 = sigma_ * sigma_;
-    // The variance is linear in the shifted rate and moves with it, so the log of the variance
-    // moves by sigma over the root of the rate, on the rate's own shock.
-    const double volatility_of_variance = rate_ > 0.0 ? sigma_ / std::sqrt(rate_) : 0.0;
+    // The variance is linear in the shifted rate, and moves only as the rate does: the backbone of
+    // one half states that motion, so the factor states none of its own.
     return domain::volatility_state{.factors = {{{.variance = s2 * rate_,
                                                   .long_run_variance = s2 * theta_,
-                                                  .reversion = kappa_,
-                                                  .volatility_of_variance = volatility_of_variance,
-                                                  .correlation = 1.0}}},
+                                                  .reversion = kappa_}}},
                                     .factor_count = 1,
                                     .backbone = 0.5,
                                     .level_reversion = kappa_};

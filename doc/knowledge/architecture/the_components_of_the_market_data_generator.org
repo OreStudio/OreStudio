@@ -226,14 +226,23 @@ does not. A reader forecasts the variance to any horizon from the factors alone,
 smile from the whole member, as the latent surface pattern below sets out. The variance is of
 a log return for a price and of an absolute change for a rate.
 
+A factor states only the motion its variance has beyond the backbone. A square-root or a
+lognormal rate's variance moves only because its level does; the backbone already gives the
+smile that motion's skew, $\beta\sigma/(2F)$ below, and the same motion stated as a factor
+correlated one with the rate would give the stochastic-volatility skew $\rho\nu/2$ as well. For a
+square-root rate the two are equal, $\nu = \sigma_r/(2\sqrt{r})$ for $dr = \sigma_r\sqrt{r}\,dW$ and
+$\rho = 1$, so the smile would carry its level's skew twice. The rate's own factor therefore
+states none, and the skew a rate's smile keeps beyond its backbone is the leverage of its
+unspanned factor.
+
 | Process | Variance factors | Volatility of variance, and correlation with the underlying | Backbone | Independent part | Level reversion |
 |---------+------------------+--------------------------------------------------------------+----------+------------------+-----------------|
 | Two-component GJR-GARCH spot | a long-run level reverting at $-252\ln\rho$ to the long-run variance, and a short-run deviation from it reverting at $-252\ln\phi$ to zero, for the level's persistence $\rho$ and the short-run persistence $\phi$ | from each component's diffusion limit and the mixture's moments: the level's reaction to the day's squared surprise, and the short-run reaction with its asymmetry | one | the mixture's skewness and excess kurtosis | none |
 | Hull-White, Vasicek | one, constant at $\sigma^2$ | none | zero | normal | $a$ |
 | Two-factor Gaussian | one, constant at $\sigma_x^2+\sigma_y^2+2\rho\sigma_x\sigma_y$ | none | zero | normal | each factor's, weighted by its variance |
-| Cox-Ingersoll-Ross | one, $\sigma^2 r$ with $r$ shifted, reverting at $\kappa$ to $\sigma^2\theta$ | $\sigma/\sqrt{r}$, and one: the variance moves with the rate | one half | normal | $\kappa$ |
-| Black-Karasinski | one, $\sigma^2 r^2$, reverting at $\kappa$ to $\sigma^2 e^{2\theta}$, first order in $\sigma$ | $2\sigma$, and one | one | normal | $\kappa$, on the log of the rate |
-| Any short rate above, with an unspanned variance | the rate's own $V$, and a deviation $V(m - 1)$ from it reverting at $\kappa_v$ to zero | the rate's own; and $\xi$ over the whole variance, correlated $\rho_v$ with the rate, the two factors correlated by the product of the rate factor's correlation and $\rho_v$ | the rate's | the rate's | the rate's |
+| Cox-Ingersoll-Ross | one, $\sigma^2 r$ with $r$ shifted, reverting at $\kappa$ to $\sigma^2\theta$ | none: the variance moves only as the rate does, which the backbone states | one half | normal | $\kappa$ |
+| Black-Karasinski | one, $\sigma^2 r^2$, reverting at $\kappa$ to $\sigma^2 e^{2\theta}$, first order in $\sigma$ | none, as above | one | normal | $\kappa$, on the log of the rate |
+| Any short rate above, with an unspanned variance | the rate's own $V$, and a deviation $V(m - 1)$ from it reverting at $\kappa_v$ to zero | the rate's own; and $\xi$ over the whole variance, correlated $\rho_v$ with the rate; the rate's own factor states no motion, so the two factors' correlation is unread | the rate's | the rate's | the rate's |
 
 A GJR-GARCH variance forecast reverts geometrically at the persistence per day
 (Bollerslev 1986; Glosten, Jagannathan and Runkle 1993; [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH volatility models]]), which is the continuous reversion in

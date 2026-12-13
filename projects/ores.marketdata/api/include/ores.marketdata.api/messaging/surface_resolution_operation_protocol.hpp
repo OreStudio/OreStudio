@@ -71,14 +71,15 @@ struct record_surface_resolution_request {
      */
     std::string resolution_kind;
     /**
-     * @brief The oresmd address of the quote an exclusion leaves out, of the
-     * surface point an override marks, or empty for a resolution of the whole
+     * @brief The oresmd address of the quote an exclusion leaves out or of the
+     * surface point an override marks, the cell and parameter a pin keeps, as
+     * expiry=10Y&term=2Y&parameter=rho, or empty for a resolution of the whole
      * surface.
      */
     std::string target = "";
     /**
      * @brief The mark an override writes at its point, as a volatility in the
-     * surface's own quotation. Zero for every other kind.
+     * surface's own quotation, or the value a pin keeps. Zero for every other kind.
      */
     double value = 0.0;
     /**

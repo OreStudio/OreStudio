@@ -38,12 +38,13 @@ struct surface_resolution_statement {
     /// The blueprint of the surface, as a UUID string.
     std::string blueprint_id;
     std::chrono::system_clock::time_point as_of;
-    /// =exclude_quote=, =roll_forward= or =override_mark=.
+    /// =exclude_quote=, =roll_forward=, =override_mark= or =pin_parameter=.
     std::string resolution_kind;
-    /// The oresmd address of an excluded quote or of a marked surface point, or empty for the
-    /// whole surface.
+    /// The oresmd address of an excluded quote or of a marked surface point, the cell and
+    /// parameter a pin keeps, or empty for the whole surface.
     std::string target;
-    /// The mark an override writes, as a volatility; zero for every other kind.
+    /// The mark an override writes, as a volatility, or the value a pin keeps; zero for every
+    /// other kind.
     double value = 0.0;
     /// A change reason of the surface category that applies to a new record.
     std::string reason_code;

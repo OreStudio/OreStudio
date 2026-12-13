@@ -143,6 +143,12 @@ export interface CalibrateIrVolSurfaceResponse {
      */
     overridden_points: string[];
     /**
+     * @brief The cells and parameters the fit kept at a party's value, as
+     * expiry=10Y&term=2Y&parameter=rho, because a pin that stands for the blueprint and the as-of
+     * names them.
+     */
+    pinned_parameters: string[];
+    /**
      * @brief The oresmd address of the series the surface is written to. A point of the surface is
      * this address with the point's expiry, term and strike level, which an override names.
      */

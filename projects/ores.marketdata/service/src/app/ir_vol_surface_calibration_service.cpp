@@ -63,6 +63,7 @@ namespace mm = ores::marketdata::messaging;
 namespace refdata_repo = ores::refdata::repository;
 using time_point = std::chrono::system_clock::time_point;
 using context = ores::database::context;
+using ores::analytics::quant::service::essvi_slice_pins;
 
 auto& ir_vol_calibration_log() {
     static auto instance = ores::logging::make_logger(
@@ -213,6 +214,8 @@ struct ir_surface_build final {
     std::optional<time_point> rolled_from;
     /// The addresses of the points that carry a party's mark.
     std::vector<std::string> overridden;
+    /// The cells and parameters the fit kept at a party's value.
+    std::vector<std::string> pinned;
 };
 
 /// Whether a party's resolution that stands for the blueprint and as-of rolls the surface forward.
@@ -351,6 +354,26 @@ ir_surface_build fit_surface(const context& ctx,
         throw std::invalid_argument("The grid of " + blueprint.name +
                                     " is refused: " + ladder.error() + ".");
 
+    // The parameters a party pinned are kept, cell by cell, while the fit searches the rest.
+    std::map<std::pair<std::string, std::string>, essvi_slice_pins> pins;
+    std::vector<std::string> pinned_targets;
+    for (const auto& r : standing_surface_resolutions(ctx, blueprint.id, as_of)) {
+        if (r.resolution_kind != "pin_parameter")
+            continue;
+        const auto pin = pin_of(r.target,
+                                {.expiries = blueprint.output_expiries,
+                                 .terms = blueprint.output_terms,
+                                 .levels = blueprint.output_strike_levels,
+                                 .smile_model = blueprint.smile_model},
+                                r.value);
+        if (!pin)
+            throw std::invalid_argument("The pin " + boost::uuids::to_string(r.id) +
+                                        " cannot be applied: " + pin.error());
+        auto& cell = pins[{pin->expiry, pin->term}];
+        (pin->parameter == "rho" ? cell.rho : cell.psi) = r.value;
+        pinned_targets.push_back(pin->target);
+    }
+
     const auto quotes = read_ir_vol_quotes(
         ctx, blueprint.source_series_id, as_of, excluded_quotes(ctx, blueprint.id, as_of));
     if (quotes.by_cell.empty())
@@ -370,9 +393,11 @@ ir_surface_build fit_surface(const context& ctx,
         for (std::size_t j = 0; j < terms->size(); ++j) {
             const auto quoted = quotes.by_cell.find({expiries->labels[i], terms->labels[j]});
             const ir_vol_cell_quotes empty;
+            const auto pinned = pins.find({expiries->labels[i], terms->labels[j]});
             const auto fit = fit_cell(quoted == quotes.by_cell.end() ? empty : quoted->second,
                                       *ladder,
-                                      expiries->years[i]);
+                                      expiries->years[i],
+                                      pinned == pins.end() ? essvi_slice_pins{} : pinned->second);
             if (!fit.fitted) {
                 missing_levels[{i, j}] = fit.missing_levels;
                 continue;
@@ -514,6 +539,7 @@ ir_surface_build fit_surface(const context& ctx,
     out.max_cell_error = max_cell_error;
     out.cells_beyond_tolerance = cells_over_tolerance;
     out.excluded_quotes = quotes.excluded;
+    out.pinned = std::move(pinned_targets);
     return out;
 }
 
@@ -849,6 +875,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         out.excluded_quotes = built.excluded_quotes;
         out.rolled_forward_from = built.rolled_from;
         out.overridden_points = built.overridden;
+        out.pinned_parameters = built.pinned;
         out.output_series = output_series.oresmd_uri;
         if (built.rolled_from)
             out.message = std::format(

@@ -87,6 +87,26 @@ marked_point_of(const std::string& address,
                 const ir_vol_surface_axes& axes,
                 double mark);
 
+/// A parameter of a cell's smile a pin keeps: the cell, the parameter, and the text that names
+/// them, as expiry=10Y&term=2Y&parameter=rho.
+struct ir_vol_pin final {
+    std::string expiry;
+    std::string term;
+    std::string parameter;
+    std::string target;
+};
+
+/**
+ * @brief The cell and parameter a pin names, read from its target.
+ *
+ * The target is expiry=<tenor>&term=<tenor>&parameter=<rho or psi>. Refuses a target of another
+ * shape, a cell the blueprint's grid does not name, a parameter other than rho and psi, a rho
+ * outside essvi_rho_bound and a psi that is not positive. The target answered is in that order,
+ * so two spellings of one pin are one pin.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<ir_vol_pin, std::string>
+pin_of(const std::string& target, const ir_vol_surface_axes& axes, double value);
+
 /**
  * @brief Orders a surface's points on its blueprint's grid and cuts the slice asked for.
  *

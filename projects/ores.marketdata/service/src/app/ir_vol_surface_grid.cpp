@@ -22,6 +22,7 @@
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <stdexcept>
 
@@ -130,6 +131,51 @@ marked_point_of(const std::string& address,
         return std::unexpected("The point " + address + " has no oresmd address: " +
                                spelled.error() + ".");
     return ir_vol_marked_point{.datum = *named, .address = *spelled, .point = *point};
+}
+
+std::expected<ir_vol_pin, std::string>
+pin_of(const std::string& target, const ir_vol_surface_axes& axes, double value) {
+    std::map<std::string, std::string> fields;
+    std::size_t start = 0;
+    while (start <= target.size()) {
+        const auto end = std::min(target.find('&', start), target.size());
+        const auto part = target.substr(start, end - start);
+        const auto equals = part.find('=');
+        if (equals == std::string::npos || !fields.emplace(part.substr(0, equals),
+                                                           part.substr(equals + 1)).second)
+            return std::unexpected("A pin names its cell and parameter as "
+                                   "expiry=10Y&term=2Y&parameter=rho, not " + target + ".");
+        start = end + 1;
+    }
+    if (fields.size() != 3 || !fields.contains("expiry") || !fields.contains("term") ||
+        !fields.contains("parameter"))
+        return std::unexpected("A pin names its cell and parameter as "
+                               "expiry=10Y&term=2Y&parameter=rho, not " + target + ".");
+    ir_vol_pin pin{.expiry = fields["expiry"],
+                   .term = fields["term"],
+                   .parameter = fields["parameter"],
+                   .target = "expiry=" + fields["expiry"] + "&term=" + fields["term"] +
+                             "&parameter=" + fields["parameter"]};
+    if (axes.smile_model != "normal_essvi")
+        return std::unexpected(std::string("Only a fitted surface has a smile to pin."));
+    const auto expiries = tenor_ladder_from(axes.expiries, "expiry");
+    const auto terms = tenor_ladder_from(axes.terms, "term");
+    if (!expiries || !terms)
+        return std::unexpected(std::string("The blueprint's grid is refused."));
+    if (std::ranges::find(expiries->labels, pin.expiry) == expiries->labels.end() ||
+        std::ranges::find(terms->labels, pin.term) == terms->labels.end())
+        return std::unexpected("The cell " + pin.expiry + " " + pin.term +
+                               " is not on the blueprint's grid.");
+    if (pin.parameter == "rho") {
+        if (!(std::abs(value) <= ores::analytics::quant::service::essvi_rho_bound))
+            return std::unexpected(std::string("A pinned rho lies between -0.99 and 0.99."));
+    } else if (pin.parameter == "psi") {
+        if (!(value > 0.0 && std::isfinite(value)))
+            return std::unexpected(std::string("A pinned psi is greater than zero."));
+    } else {
+        return std::unexpected("A pin keeps rho or psi, not " + pin.parameter + ".");
+    }
+    return pin;
 }
 
 namespace {

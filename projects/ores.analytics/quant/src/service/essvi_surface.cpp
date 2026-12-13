@@ -182,6 +182,10 @@ essvi_slice_search search_essvi_slice(const essvi_residuals& residuals,
             const auto held = hold_essvi_slice(slice_of(x), options.earlier);
             x << held.theta, held.rho, held.psi;
         }
+        if (options.pinned_rho)
+            x[1] = *options.pinned_rho;
+        if (options.pinned_psi)
+            x[2] = *options.pinned_psi;
     };
     // Forward differences, each step a part of the parameter's own scale, since theta and psi
     // are of the order of a total variance and its root while rho is of order one. The step in
@@ -191,6 +195,11 @@ essvi_slice_search search_essvi_slice(const essvi_residuals& residuals,
             const std::array<double, 3> scale{theta0, 1.0, std::sqrt(theta0)};
             Eigen::VectorXd moved_r(r.size());
             for (Eigen::Index k = 0; k < 3; ++k) {
+                // A pinned parameter has no slope, so no step moves it.
+                if ((k == 1 && options.pinned_rho) || (k == 2 && options.pinned_psi)) {
+                    j.col(k).setZero();
+                    continue;
+                }
                 Eigen::VectorXd moved = x;
                 double h = options.difference_step * scale[static_cast<std::size_t>(k)];
                 if (k == 1 && x[1] > 0.0)
@@ -201,7 +210,7 @@ essvi_slice_search search_essvi_slice(const essvi_residuals& residuals,
             }
         };
     Eigen::VectorXd x(3);
-    x << start.theta, start.rho, start.psi;
+    x << start.theta, options.pinned_rho.value_or(start.rho), options.pinned_psi.value_or(start.psi);
     const auto found = math::levenberg_marquardt(read,
                                                  jacobian,
                                                  project,
@@ -215,6 +224,18 @@ essvi_slice_search search_essvi_slice(const essvi_residuals& residuals,
 
 std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essvi_quote> quotes,
                                                             double years) {
+    return fit_essvi_slice(quotes, years, essvi_slice_pins{});
+}
+
+std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essvi_quote> quotes,
+                                                            double years,
+                                                            const essvi_slice_pins& pins) {
+    if (pins.rho && !(std::abs(*pins.rho) <= essvi_rho_bound))
+        return std::unexpected(
+            std::format("A pinned rho of {} is outside the bound of {}.", *pins.rho, essvi_rho_bound));
+    if (pins.psi && !(*pins.psi > 0.0 && std::isfinite(*pins.psi)))
+        return std::unexpected(
+            std::format("A pinned psi of {} is not positive and finite.", *pins.psi));
     if (!(years > 0.0 && std::isfinite(years)))
         return std::unexpected(std::format("An expiry of {} years cannot be fitted.", years));
     std::set<double> monies;
@@ -233,9 +254,17 @@ std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essv
             return std::unexpected(std::string("A quote's money is not finite."));
         monies.insert(q.money);
     }
-    if (monies.size() < 3)
+    const std::size_t needed = 3 - (pins.rho ? 1U : 0U) - (pins.psi ? 1U : 0U);
+    if (monies.size() < needed && needed == 3)
         return std::unexpected(std::format(
             "A slice needs quotes at three distinct monies, and {} are given.", monies.size()));
+    if (monies.size() < needed)
+        return std::unexpected(
+            std::format("A slice with {} pinned parameter(s) needs quotes at {} distinct monies, "
+                        "and {} are given.",
+                        3 - needed,
+                        needed,
+                        monies.size()));
 
     const auto nearest = std::ranges::min_element(
         quotes, {}, [](const essvi_quote& q) { return std::abs(q.money); });
@@ -247,8 +276,11 @@ std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essv
             r[i] = std::sqrt(quotes[i].weight) * (fitted - quotes[i].volatility);
         }
     };
-    const auto found = search_essvi_slice(
-        residuals, quotes.size(), {.theta = theta0, .rho = 0.0, .psi = 0.1 * std::sqrt(theta0)});
+    const auto found =
+        search_essvi_slice(residuals,
+                           quotes.size(),
+                           {.theta = theta0, .rho = 0.0, .psi = 0.1 * std::sqrt(theta0)},
+                           {.pinned_rho = pins.rho, .pinned_psi = pins.psi});
     essvi_slice_fit fit{.slice = found.slice, .converged = found.converged};
     for (const auto& q : quotes) {
         const double w = essvi_total_variance(fit.slice, q.money);

@@ -54,7 +54,15 @@
  *   target is the oresmd address of the point, as the surface's output series
  *   writes it, and value is the mark.
  *
- * Only an override states a value; every other kind holds zero.
+ * - pin_parameter keeps one parameter of a cell's smile at the trader's value
+ *   while the fit searches the rest. target names the cell and the parameter,
+ *   as =expiry=10Y&term=2Y&parameter=rho=, and value is the pinned value. A
+ *   rho or a psi can be pinned; the level is the at-the-money point, which an
+ *   override marks.
+ *
+ * Only an override and a pin state a value; every other kind holds zero. An
+ * override's value is a volatility, so it is above zero; a pinned rho may be
+ * zero or below.
  *
  * The blueprint, the as-of and the target are the natural key, so one point of
  * one calibration carries one resolution, and the whole surface carries one. Two
@@ -93,8 +101,9 @@ create table if not exists "ores_marketdata_surface_resolutions_tbl" (
     check ("id" <> ores_utility_nil_uuid_fn()),
     check ("as_of" > '1970-01-01 00:00:00+00'::timestamp with time zone),
     check ("surface_kind" in ('ir_vol_surface', 'fx_vol_surface')),
-    check ("resolution_kind" in ('exclude_quote', 'roll_forward', 'override_mark')),
-    check (("resolution_kind" = 'override_mark') = ("value" > 0)),
+    check ("resolution_kind" in ('exclude_quote', 'roll_forward', 'override_mark', 'pin_parameter')),
+    check ("resolution_kind" <> 'override_mark' or "value" > 0),
+    check ("resolution_kind" in ('override_mark', 'pin_parameter') or "value" = 0),
     check (("resolution_kind" = 'roll_forward') = ("target" = '')),
     check ("change_commentary" <> '')
 );

@@ -155,6 +155,28 @@ marked_address_of(const ores::database::context& ctx,
     return marked->address;
 }
 
+/// The cell and parameter a pin keeps, in the one spelling, or why the surface has no such cell.
+[[nodiscard]] std::expected<std::string, std::string> pinned_target_of(
+    const ores::database::context& ctx, const std::string& blueprint_id, const std::string& target,
+    double value) {
+    const auto found =
+        ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx,
+                                                                                    blueprint_id);
+    if (found.empty())
+        return std::unexpected("No ir_vol_surface blueprint you can read has the id " +
+                               blueprint_id + ".");
+    const auto& blueprint = found.front();
+    const auto pin = pin_of(target,
+                            {.expiries = blueprint.output_expiries,
+                             .terms = blueprint.output_terms,
+                             .levels = blueprint.output_strike_levels,
+                             .smile_model = blueprint.smile_model},
+                            value);
+    if (!pin)
+        return std::unexpected(pin.error());
+    return pin->target;
+}
+
 /// The words that say what is wrong with a statement, or none when its parts are sound.
 [[nodiscard]] std::optional<std::string> refusal_of(const ores::database::context& ctx,
                                                     const surface_resolution_statement& s) {
@@ -179,11 +201,20 @@ marked_address_of(const ores::database::context& ctx,
             return "State the mark as a volatility greater than zero.";
         if (s.surface_kind == "fx_vol_surface")
             return "An FX surface calibration does not take a mark yet.";
+    } else if (s.resolution_kind == "pin_parameter") {
+        if (s.target.empty())
+            return "Name the cell and parameter to pin, as expiry=10Y&term=2Y&parameter=rho.";
+        if (!std::isfinite(s.value))
+            return "State the pinned value as a number.";
+        if (s.surface_kind == "fx_vol_surface")
+            return "An FX surface calibration does not take a pin yet.";
     } else {
-        return "Name what the resolution does: exclude_quote, roll_forward or override_mark.";
+        return "Name what the resolution does: exclude_quote, roll_forward, override_mark or "
+               "pin_parameter.";
     }
-    if (s.resolution_kind != "override_mark" && s.value != 0.0)
-        return "Only an override states a value.";
+    if (s.resolution_kind != "override_mark" && s.resolution_kind != "pin_parameter" &&
+        s.value != 0.0)
+        return "Only an override or a pin states a value.";
     if (!reason_applies(ctx, s.reason_code, reason_use::create))
         return "Say why, with a reason of the surface category that applies to a new "
                "resolution.";
@@ -268,6 +299,14 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
             return result;
         }
         stated.target = *address;
+    } else if (statement.resolution_kind == "pin_parameter") {
+        const auto pinned =
+            pinned_target_of(ctx, statement.blueprint_id, statement.target, statement.value);
+        if (!pinned) {
+            result.message = pinned.error();
+            return result;
+        }
+        stated.target = *pinned;
     }
 
     ores::database::repository::unit_of_work uow(ctx);

@@ -257,3 +257,19 @@ TEST_CASE("a_cell_names_its_outlier_and_fits_within_tolerance_once_it_is_left_ou
     CHECK(without.max_error < tolerance);
     CHECK(without.missing_levels == std::vector<std::string>{"+1"});
 }
+
+TEST_CASE("a_pinned_parameter_is_kept_and_a_thin_cell_is_fitted_around_it", "[ir_vol_fit]") {
+    const auto quotes = cell_of(usd_2y, 2.0);
+    const auto pinned = fit_cell(quotes, derived_ladder(), 2.0, {.rho = 0.1});
+    REQUIRE(pinned.fitted);
+    CHECK(pinned.smile.slice.rho == 0.1);
+
+    // The money and one further level fix a slice whose rho is pinned, and not one without.
+    ir_vol_cell_quotes thin;
+    thin.by_distance = {{0.0, quotes.by_distance.at(0.0)}, {1.0, quotes.by_distance.at(1.0)}};
+    CHECK_FALSE(fit_cell(thin, derived_ladder(), 2.0).fitted);
+    const auto held = fit_cell(thin, derived_ladder(), 2.0, {.rho = usd_2y.rho});
+    REQUIRE(held.fitted);
+    CHECK(held.smile.slice.rho == usd_2y.rho);
+    CHECK(held.quotes == 2);
+}

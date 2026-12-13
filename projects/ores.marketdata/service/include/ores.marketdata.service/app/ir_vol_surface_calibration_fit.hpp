@@ -133,10 +133,14 @@ struct ir_vol_cell_fit final {
  * root of the years from the money, as the vendor's ladder states its strikes, so the money sets
  * the scale. A cell is fitted when it quotes the money and two further levels, because a slice
  * has three parameters; a cell that quotes less, or whose quotes no slice reads, is reported
- * with the levels it lacks rather than fitted to too little.
+ * with the levels it lacks rather than fitted to too little. A parameter a person pinned is one
+ * fewer the quotes must fix, so each pin lowers the further levels the cell needs by one.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT ir_vol_cell_fit
-fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder, double years);
+fit_cell(const ir_vol_cell_quotes& quotes,
+         const ir_vol_strike_ladder& ladder,
+         double years,
+         const ores::analytics::quant::service::essvi_slice_pins& pins = {});
 
 /// The volatility a smile states at a standardised distance.
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT double volatility_at(const ir_vol_smile& smile,

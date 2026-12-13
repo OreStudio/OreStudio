@@ -170,8 +170,10 @@ std::expected<ir_vol_tenor_ladder, std::string> tenor_ladder_from(std::string_vi
     return sorted;
 }
 
-ir_vol_cell_fit
-fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder, double years) {
+ir_vol_cell_fit fit_cell(const ir_vol_cell_quotes& quotes,
+                         const ir_vol_strike_ladder& ladder,
+                         double years,
+                         const ores::analytics::quant::service::essvi_slice_pins& pins) {
     // The grid is the ladder's: a level the cell states beyond it belongs to another surface, and
     // fitting it would bend this one's smile and count a quote the grid does not hold.
     std::map<double, double> on_ladder;
@@ -186,17 +188,19 @@ fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder, d
             fit.missing_levels.push_back(ladder.labels[i]);
     fit.quotes = static_cast<int>(on_ladder.size());
 
-    // A slice has three parameters, so it needs the money and two further levels; the money also
-    // sets how far one standardised distance is, as the vendor's ladder states its strikes.
+    // A slice has three parameters, so it needs the money and two further levels, one fewer for
+    // each pinned parameter; the money also sets how far one standardised distance is, as the
+    // vendor's ladder states its strikes.
     const auto money = on_ladder.find(0.0);
-    if (money == on_ladder.end() || on_ladder.size() < 3 || !(years > 0.0))
+    const std::size_t needed = 3 - (pins.rho ? 1U : 0U) - (pins.psi ? 1U : 0U);
+    if (money == on_ladder.end() || on_ladder.size() < needed || !(years > 0.0))
         return fit;
 
     const double money_per_distance = money->second * std::sqrt(years);
     std::vector<ores::analytics::quant::service::essvi_quote> points;
     for (const auto& [distance, volatility] : on_ladder)
         points.push_back({.money = distance * money_per_distance, .volatility = volatility});
-    const auto slice = ores::analytics::quant::service::fit_essvi_slice(points, years);
+    const auto slice = ores::analytics::quant::service::fit_essvi_slice(points, years, pins);
     if (!slice)
         return fit;
 

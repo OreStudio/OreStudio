@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-a-partys-cap-and-floor-surface-to-ore
-#+pr:
+#+pr: 5649
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -117,7 +117,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5649][#5649]] | [marketdata] Publish a party's cap and floor surface to ORE |
 
 * Review
 

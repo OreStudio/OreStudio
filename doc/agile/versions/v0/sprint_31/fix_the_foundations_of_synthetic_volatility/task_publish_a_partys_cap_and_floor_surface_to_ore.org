@@ -96,6 +96,9 @@ task and name that file in the Command column.
 | Swaptions valued by the same run | 30 | =ores_reporting_run_results_vw= | 46412ba83a |
 | Export tests | 547 cases, 52424 assertions, all pass | =ores.marketdata.core.tests= | 46412ba83a |
 | Interest rate surface fit and grid tests | 15 cases, 140 assertions, all pass | =ores.marketdata.service.tests '[ir_vol_fit],[ir_vol_grid]'= | 46412ba83a |
+| Marketdata service suite | 594 of 596 cases pass; the 3 failed assertions are the ingest-loop timing ones (=app_feed_ingest_loop_tests.cpp:1185=, =1378=, =1381=) that fail with no change of this story | =ores.marketdata.service.tests= | 46412ba83a |
+| pgTAP | 151 of 153 files pass. =marketdata_series_identity_shape_test= names equity, credit, commodity, inflation and correlation families of the ORE sample bundle, none written here; =synthetic_feeds_publish_test= stops on a null =xccy_basis_basis_points=, a column nothing here writes | =projects/ores.sql/test/run_tests.sh= | 46412ba83a |
+| Format, credentials, compass-ng ratchet, changed site pages | clean; 0 new compass-ng diagnostics | =clang-format=, =check_no_committed_credentials.py=, =compass-ng check --ratchet=, =compass site page= | 46412ba83a |
 
 * Notes
 

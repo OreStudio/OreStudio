@@ -44,7 +44,13 @@ import {
     Textarea,
 } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
-import { levelsOf, markedAddressOf, pointLabelOf, toBasisPoints } from './surfaceResolution.js';
+import {
+    cellOf,
+    levelsOf,
+    markedAddressOf,
+    pointLabelOf,
+    toBasisPoints,
+} from './surfaceResolution.js';
 
 /**
  * The screen that resolves a surface's findings.
@@ -290,6 +296,9 @@ export function Findings({
 }): ReactNode {
     const levels = levelsOf(calibration.grid);
     const markable = calibration.output_series.includes('instrument=swaption');
+    // The fit's figures describe the quotes, so a cell a mark now covers is still counted beyond
+    // tolerance; the row says it carries a mark.
+    const marked = new Set(calibration.overridden_points.map(cellOf));
     const { t, language } = useTranslation();
     return (
         <section className="card space-y-4 p-6">
@@ -371,6 +380,13 @@ export function Findings({
                             >
                                 <td className="px-3 py-2 font-mono">
                                     {cell.expiry}×{cell.term}
+                                    {marked.has(`${cell.expiry}×${cell.term}`) && (
+                                        <span className="ml-2">
+                                            <Tag tone="accent" small>
+                                                {t('marketdata.surfaceResolution.marked')}
+                                            </Tag>
+                                        </span>
+                                    )}
                                 </td>
                                 <td className="px-3 py-2 font-mono">
                                     {toBasisPoints(cell.max_error)}

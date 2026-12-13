@@ -101,7 +101,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A stale override fails the calibration | ir_vol_surface_calibration_service.cpp | Decline | Intended: a candidate that silently dropped a recorded mark would reach the checker as less than the party asked; the refusal names the resolution to withdraw. |
+| 1 | Fit figures still count a marked cell | SurfaceResolutionPage.tsx | Accept | The figures describe the quotes, so they stay; the row of a cell a mark covers now carries a Marked tag. Web test added. |
+| 1 | No ceiling on the mark | surface_resolution_record.cpp | Accept | A mark of 1 or more on a normal surface (10 on a pass-through one) is refused as a slip; record test added. |
+| 1 | No migration for existing databases | marketdata_surface_resolutions_create.sql | Decline | The project rebuilds databases from the create scripts under a schema fingerprint; it has no migration path. |
+| 1 | A missing value reads as zero | surface_resolution_routes.cpp | Decline | The refusal asks for a mark above zero, which is what is missing. |
+| 1 | Include order | surface_resolution_record.cpp | Accept | Sorted. |
+| 1 | No unit test of apply_overrides | ir_vol_surface_calibration_service.cpp | Decline | It needs a stored blueprint, series and quotes for a full calibration, which no test builds yet; marked_point_of, the shared part, is unit-tested, and the live run covers both paths. |
 
 * Result
 

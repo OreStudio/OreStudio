@@ -6888,6 +6888,7 @@ export const en: SourceCatalogue = {
             noneBeyond: 'Every cell fits within tolerance.',
             exclude: 'Exclude quote',
             override: 'Mark a point',
+            marked: 'Marked',
             overridden: 'Points marked: {points}',
             withdraw: 'Withdraw',
             resolutions: 'Resolutions',

@@ -22,12 +22,12 @@
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.logging/logger.hpp"
-#include "ores.marketdata.api/messaging/surface_resolution_protocol.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
+#include "ores.marketdata.api/messaging/surface_resolution_protocol.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
-#include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include "ores.marketdata.core/repository/surface_resolution_repository.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
@@ -37,8 +37,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <expected>
 #include <exception>
+#include <expected>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -126,6 +126,14 @@ marked_address_of(const ores::database::context& ctx,
         return std::unexpected("No ir_vol_surface blueprint you can read has the id " +
                                blueprint_id + ".");
     const auto& blueprint = found.front();
+    // A normal volatility in decimal is a few hundredths, so a mark of one or more is a slip, such
+    // as a percentage typed for a decimal. A flat cap volatility may be quoted lognormal, which
+    // runs higher, so its ceiling is wider.
+    const double ceiling = blueprint.smile_model == "pass_through" ? 10.0 : 1.0;
+    if (mark >= ceiling)
+        return std::unexpected("A mark of " + std::to_string(mark) + " is not a volatility of " +
+                               blueprint.name + ", whose marks are below " +
+                               std::to_string(ceiling) + ". State it in decimal.");
     const auto series = ores::marketdata::repository::market_series_repository{}.read_latest(
         ctx, boost::uuids::to_string(blueprint.output_series_id));
     if (series.empty())

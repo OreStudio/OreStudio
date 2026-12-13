@@ -6982,6 +6982,7 @@ const fr: SourceCatalogue = {
             noneBeyond: 'Chaque cellule s’ajuste dans la tolérance.',
             exclude: 'Exclure la cotation',
             override: 'Marquer un point',
+            marked: 'Marqué',
             overridden: 'Points marqués : {points}',
             withdraw: 'Retirer',
             resolutions: 'Résolutions',

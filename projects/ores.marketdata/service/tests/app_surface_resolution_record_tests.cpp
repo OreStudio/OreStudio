@@ -308,6 +308,12 @@ TEST_CASE("an override off the surface, or with no mark, is refused", resolution
     negative.value = -0.01;
     CHECK_FALSE(record_surface_resolution(*f.party, negative).success);
 
+    auto percent = f.override_mark();
+    percent.value = 1.42;
+    const auto slip = record_surface_resolution(*f.party, percent);
+    CHECK_FALSE(slip.success);
+    CHECK(slip.message.find("State it in decimal") != std::string::npos);
+
     auto source_quote = f.override_mark();
     source_quote.target = resolution_quote_address;
     const auto refused = record_surface_resolution(*f.party, source_quote);

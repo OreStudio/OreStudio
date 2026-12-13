@@ -77,3 +77,15 @@ export function markedAddressOf(
 export function levelsOf(grid: readonly { readonly strike_level: string }[]): readonly string[] {
     return [...new Set(grid.map((point) => point.strike_level))];
 }
+
+/** The cell an oresmd address names, such as "10Y×2Y", or empty when it names none. */
+export function cellOf(address: string): string {
+    const query = address.indexOf('?');
+    if (query < 0) {
+        return '';
+    }
+    const fields = new URLSearchParams(address.slice(query + 1));
+    const expiry = fields.get('expiry');
+    const term = fields.get('term');
+    return expiry === null || term === null ? '' : `${expiry}×${term}`;
+}

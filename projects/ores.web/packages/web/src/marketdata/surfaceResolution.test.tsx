@@ -191,6 +191,24 @@ describe('the findings of a calibration', () => {
     });
 });
 
+describe('a cell a mark covers', () => {
+    it('stays beyond tolerance and says it carries a mark', () => {
+        const html = rendered(
+            <Findings
+                calibration={calibration({
+                    overridden_points: [
+                        'oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD&expiry=10Y&term=2Y&dimension=Smile&strike_level=-1',
+                    ],
+                })}
+                beyond={calibration({}).cells.filter((cell) => cell.beyond_tolerance)}
+                onExclude={() => undefined}
+                onOverride={() => undefined}
+            />,
+        );
+        expect(html).toContain('Marked');
+    });
+});
+
 describe('a thin cell and a marked point', () => {
     it('offers to mark a level the quotes leave empty, and says which points carry a mark', () => {
         const html = rendered(

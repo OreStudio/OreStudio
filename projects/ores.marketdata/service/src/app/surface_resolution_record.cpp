@@ -317,6 +317,11 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
         const auto found =
             ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(
                 ctx, statement.blueprint_id);
+        if (found.empty()) {
+            result.message = "No ir_vol_surface blueprint you can read has the id " +
+                             statement.blueprint_id + ".";
+            return result;
+        }
         const auto chosen = switched_source_of(ctx, found.front(), statement.target);
         if (!chosen) {
             result.message = chosen.error();

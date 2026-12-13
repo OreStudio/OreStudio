@@ -688,10 +688,18 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                         "write its surface over the quotes it read.");
 
         // A source switch that stands is read in place of the blueprint's source, so the fit,
-        // its refusals and the lineage of every point name the series the quotes came from.
+        // its refusals and the lineage of every point name the series the quotes came from. The
+        // guard above holds for the chosen series too, because switched_source_of refuses the
+        // output series.
+        bool switched = false;
         for (const auto& r : standing_surface_resolutions(ctx, blueprint.id, as_of)) {
             if (r.resolution_kind != "switch_source")
                 continue;
+            if (switched)
+                throw std::invalid_argument("Two source switches stand for " + blueprint.name +
+                                            " at this as-of, and a calibration reads one source. "
+                                            "Withdraw one of them.");
+            switched = true;
             const auto chosen = switched_source_of(ctx, blueprint, r.target);
             if (!chosen)
                 throw std::invalid_argument("The source switch " + boost::uuids::to_string(r.id) +

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/show-a-surfaces-findings-and-resolve-them
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A trader sees any surface kind's findings in one screen, resolves them, and send
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-13                               |
 
 * Acceptance
@@ -40,9 +40,23 @@ A trader sees any surface kind's findings in one screen, resolves them, and send
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The gateway gains five routes in a new =surface_resolution_routes=
+  beside the party fixing routes, which are the closest pattern (a party
+  records a statement and withdraws it): =POST /api/ir-vol-surfaces/calibrate=,
+  =POST /api/ir-vol-surfaces/publish=, =GET /api/surface-resolutions=,
+  =POST /api/surface-resolutions= and =POST /api/surface-resolutions/withdraw=.
+  Each checks only the shape of its body; the service owns every rule.
+- The web client gets its own module, =api/surfaceResolutions.ts=, and the
+  change reason read is generalised from the fixing category to any
+  category, so the dialogs list the surface reasons.
+- The screen sits under the IR surfaces at =/:blueprintId/resolve=, opened
+  from the published surface page. It calibrates at an as-of, shows the
+  cells beyond tolerance with the quote each misses most, the broken
+  conditions, the thin cells, the quotes left out and the surface a roll
+  copied, lists the standing resolutions with who and why, and offers
+  exclude, roll forward, withdraw and send to checker.
+- The FX side of the screen waits on subtask 8, which lifts the FX refusal
+  in the service; the client already states the surface kind on each record.
 
 * Measurements
 
@@ -56,7 +70,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Live calibrate at 2026-12-13T18:45Z, cells beyond tolerance | 14, worst 10Y×5Y at 12.46 bp, worst quote strike level +1 | =live_screen.sh= (POST =/api/ir-vol-surfaces/calibrate= through ores.http) | 9b16351c37 + branch |
+| Live recalibrate after excluding that quote | 13, largest error 5.79 bp, the quote listed as left out | same script | 9b16351c37 + branch |
+| Live resolution list | one row: exclude_quote, tenant_admin, surface.outlier_quote, the explanation | GET =/api/surface-resolutions= | 9b16351c37 + branch |
+| Live withdraw | list empty after it | POST =/api/surface-resolutions/withdraw= | 9b16351c37 + branch |
+| Route tests | 2 cases, 90 assertions | =ores.http.marketdata.tests "[surface_resolution_routes]"= | 9b16351c37 + branch |
+| HTTP marketdata suite | 103 cases, 1196 assertions | =ores.http.marketdata.tests= | 9b16351c37 + branch |
+| Web suite | 267 files, 3338 tests | =npx vitest run= | 9b16351c37 + branch |
 
 * Notes
 
@@ -84,3 +104,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The screen shows a surface's findings and resolves them. A trader opens it
+from a published IR surface, calibrates at an as-of and sees each cell beyond
+tolerance with the quote its smile misses most. Excluding that quote, with a
+surface reason and an explanation, and calibrating again clears the cell: live,
+the 10Y×5Y cell at 12.46 bp left the findings and the cell count fell from 14
+to 13. Every standing resolution shows its kind, its point, who recorded it,
+the reason code and the explanation, and can be withdrawn. Roll forward and
+send to checker are on the same screen; the publish raises the approval
+request a second person decides in the inbox.
+
+Both acceptance criteria are met for the IR surface. The FX surface reaches
+the same screen when subtask 8 lifts the service's FX refusal.

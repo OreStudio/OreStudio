@@ -23,6 +23,7 @@
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/surface_resolution_protocol.hpp"
+#include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/surface_resolution_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
@@ -62,28 +63,49 @@ reason_applies(const ores::database::context& ctx, const std::string& code, reas
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx,
         "select ores_dq_change_reason_applies_fn($1, 'surface', $2)::text",
+        // A withdrawal closes the row, so the reason it states is one that applies to a delete.
         {code, use == reason_use::create ? std::string("create") : std::string("delete")},
         surface_resolution_record_lg(),
         "Reading whether a surface reason applies");
     return !rows.empty() && rows.front()[0] && *rows.front()[0] == "true";
 }
 
-/// The party that owns a blueprint of a kind, or none when the caller cannot read one.
-[[nodiscard]] std::optional<boost::uuids::uuid> blueprint_party(const ores::database::context& ctx,
+/// What a resolution needs of the blueprint it acts on.
+struct blueprint_facts final {
+    boost::uuids::uuid party_id;
+    /// The series a swaption surface reads its quotes from; an FX surface mixes several.
+    std::optional<boost::uuids::uuid> source_series_id;
+};
+
+/// The facts of a blueprint of a kind, or none when the caller cannot read one.
+[[nodiscard]] std::optional<blueprint_facts> blueprint_facts_of(const ores::database::context& ctx,
                                                                 const std::string& kind,
                                                                 const std::string& id) {
     if (kind == "ir_vol_surface") {
         const auto found =
             ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx, id);
         if (!found.empty())
-            return found.front().party_id;
+            return blueprint_facts{.party_id = found.front().party_id,
+                                   .source_series_id = found.front().source_series_id};
     } else if (kind == "fx_vol_surface") {
         const auto found =
             ores::refdata::repository::fx_vol_surface_blueprint_repository{}.read_latest(ctx, id);
         if (!found.empty())
-            return found.front().party_id;
+            return blueprint_facts{.party_id = found.front().party_id, .source_series_id = {}};
     }
     return std::nullopt;
+}
+
+/// Whether @p series holds a quote at @p address at the as-of, so an exclusion acts on something.
+[[nodiscard]] bool quotes_at(const ores::database::context& ctx,
+                             const boost::uuids::uuid& series,
+                             const std::string& address,
+                             std::chrono::system_clock::time_point as_of) {
+    for (const auto& obs : ores::marketdata::repository::market_observation_repository{}.read_as_of(
+             ctx, series, stored(as_of)))
+        if (obs.oresmd_uri == address)
+            return true;
+    return false;
 }
 
 /// The words that say what is wrong with a statement, or none when its parts are sound.
@@ -166,10 +188,16 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
         result.message = "No blueprint has the id " + statement.blueprint_id + ".";
         return result;
     }
-    const auto party = blueprint_party(ctx, statement.surface_kind, statement.blueprint_id);
-    if (!party) {
+    const auto blueprint = blueprint_facts_of(ctx, statement.surface_kind, statement.blueprint_id);
+    if (!blueprint) {
         result.message = "No " + statement.surface_kind + " blueprint you can read has the id " +
                          statement.blueprint_id + ".";
+        return result;
+    }
+    if (statement.resolution_kind == "exclude_quote" && blueprint->source_series_id &&
+        !quotes_at(ctx, *blueprint->source_series_id, statement.target, statement.as_of)) {
+        result.message = "The surface's source holds no quote at " + statement.target +
+                         " at the as-of, so there is nothing to exclude.";
         return result;
     }
 
@@ -190,7 +218,7 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
     record.as_of = stored(statement.as_of);
     record.resolution_kind = statement.resolution_kind;
     record.target = statement.target;
-    record.party_id = *party;
+    record.party_id = blueprint->party_id;
     record.surface_kind = statement.surface_kind;
     record.modified_by = ores::service::messaging::delegated_actor(tx);
     record.performed_by = tx.service_account();

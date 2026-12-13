@@ -101,7 +101,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Confirm surface reasons are seeded under the system tenant | dq_change_reasons_populate.sql | No change | Confirmed: every surface reason is upserted with ores_utility_system_tenant_id_fn(). |
+| 2 | withdraw passes 'delete'; the words differ | surface_resolution_record.cpp | Accepted | A comment above the call says why. |
+| 3 | excluded_quotes may repeat an address | ir_vol_surface_calibration_service.cpp | Declined | read_as_of returns one observation per address, so an address is read once. |
+| 4 | An exclusion of an address the source does not hold is inert | surface_resolution_record.cpp | Accepted | The record act refuses it: the source series must hold a quote at the address at the as-of. Test added. |
+| 5 | address_by_distance.at could throw | ir_vol_surface_calibration_service.cpp | Accepted | find with no worst quote as the fallback. |
+| 6 | Ties in the worst quote | ir_vol_surface_calibration_fit.cpp | No change | Deterministic, as the review says. |
+| 7 | No service-level test of a standing exclusion | tests | Declined | No harness calibrates an IR surface against the database; the live run on Acme is the evidence, recorded in Measurements. |
 
 * Result
 

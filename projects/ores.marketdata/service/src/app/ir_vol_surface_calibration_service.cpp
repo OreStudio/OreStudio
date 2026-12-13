@@ -260,7 +260,10 @@ ir_surface_build fit_surface(const context& ctx,
                 continue;
             }
             if (fit.worst_distance)
-                worst_quote[{i, j}] = quoted->second.address_by_distance.at(*fit.worst_distance);
+                if (const auto address =
+                        quoted->second.address_by_distance.find(*fit.worst_distance);
+                    address != quoted->second.address_by_distance.end())
+                    worst_quote[{i, j}] = address->second;
             fits[{i, j}] = fit;
         }
     }

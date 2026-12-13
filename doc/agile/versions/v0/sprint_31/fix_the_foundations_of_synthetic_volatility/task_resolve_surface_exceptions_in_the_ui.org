@@ -64,7 +64,7 @@ Subtasks, each its own PR:
 
 1. Record a surface resolution (entity, SQL, the record, list and withdraw
    operations, the =surface= change reasons).
-2. Exclude a quote from a surface calibration (each calibration leaves out an
+2. Exclude a quote from a surface calibration (the IR calibration leaves out an
    excluded point, and a cell fit names its worst quote).
 3. Roll a surface forward (a calibration writes the last published surface at
    the new as-of).
@@ -73,6 +73,10 @@ Subtasks, each its own PR:
 5. Override a mark on a surface.
 6. Pin a parameter of a surface fit.
 7. Choose another source for a surface.
+8. Exclude a quote from an FX surface calibration. An FX pillar mixes the
+   quotes of several sources and one batch shares a snapshot of them, so the
+   FX calibration needs its own work; until then the record act refuses an FX
+   exclusion.
 
 Each later kind of resolution widens the check on the record's kind when its
 calibration reads it, so a kind that no calibration reads is never recorded.

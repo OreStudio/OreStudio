@@ -209,7 +209,9 @@ struct essvi_search_options final {
      */
     bool held = false;
     std::optional<essvi_slice> earlier;
-    /// The parameters the search does not move: each stays at its value from start to end.
+    /// The parameters the search does not move: each stays at its value from start to end. A
+    /// pin is a person's decision and wins over the hold, so a held search with a pin can visit a
+    /// slice the hold would have moved; the butterfly and calendar checks still report it.
     std::optional<double> pinned_rho;
     std::optional<double> pinned_psi;
 };

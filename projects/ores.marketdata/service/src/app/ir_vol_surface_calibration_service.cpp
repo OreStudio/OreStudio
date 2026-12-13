@@ -356,6 +356,7 @@ ir_surface_build fit_surface(const context& ctx,
 
     // The parameters a party pinned are kept, cell by cell, while the fit searches the rest.
     std::map<std::pair<std::string, std::string>, essvi_slice_pins> pins;
+    std::map<std::pair<std::string, std::string>, std::vector<std::string>> pin_targets;
     std::vector<std::string> pinned_targets;
     for (const auto& r : standing_surface_resolutions(ctx, blueprint.id, as_of)) {
         if (r.resolution_kind != "pin_parameter")
@@ -371,7 +372,7 @@ ir_surface_build fit_surface(const context& ctx,
                                         " cannot be applied: " + pin.error());
         auto& cell = pins[{pin->expiry, pin->term}];
         (pin->parameter == "rho" ? cell.rho : cell.psi) = r.value;
-        pinned_targets.push_back(pin->target);
+        pin_targets[{pin->expiry, pin->term}].push_back(pin->target);
     }
 
     const auto quotes = read_ir_vol_quotes(
@@ -398,6 +399,10 @@ ir_surface_build fit_surface(const context& ctx,
                                       *ladder,
                                       expiries->years[i],
                                       pinned == pins.end() ? essvi_slice_pins{} : pinned->second);
+            // A pin is reported as applied only where its cell was fitted with it.
+            if (fit.fitted && pinned != pins.end())
+                for (const auto& target : pin_targets[pinned->first])
+                    pinned_targets.push_back(target);
             if (!fit.fitted) {
                 missing_levels[{i, j}] = fit.missing_levels;
                 continue;

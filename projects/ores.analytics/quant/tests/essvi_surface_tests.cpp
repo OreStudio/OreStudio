@@ -210,7 +210,7 @@ TEST_CASE("a slice that cannot be fitted is refused, naming why", "[essvi_surfac
     const std::vector<essvi_quote> two{{.money = 0.0, .volatility = 0.01},
                                        {.money = 0.01, .volatility = 0.011}};
     CHECK(fit_essvi_slice(two, 1.0).error() ==
-          "A slice needs quotes at three distinct monies, and 2 are given.");
+          "A slice with 0 pinned parameter(s) needs quotes at 3 distinct monies, and 2 are given.");
     const std::vector<essvi_quote> repeated{{.money = 0.0, .volatility = 0.01},
                                             {.money = 0.0, .volatility = 0.011},
                                             {.money = 0.01, .volatility = 0.012}};

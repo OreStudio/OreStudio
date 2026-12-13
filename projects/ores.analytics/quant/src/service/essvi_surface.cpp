@@ -255,9 +255,6 @@ std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essv
         monies.insert(q.money);
     }
     const std::size_t needed = 3 - (pins.rho ? 1U : 0U) - (pins.psi ? 1U : 0U);
-    if (monies.size() < needed && needed == 3)
-        return std::unexpected(std::format(
-            "A slice needs quotes at three distinct monies, and {} are given.", monies.size()));
     if (monies.size() < needed)
         return std::unexpected(
             std::format("A slice with {} pinned parameter(s) needs quotes at {} distinct monies, "

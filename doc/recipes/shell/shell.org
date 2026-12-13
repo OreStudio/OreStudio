@@ -2405,3 +2405,7 @@ tangled into the runnable script library
 * Cap Floor Vol Views
 
 - [[id:A6DEB613-4BB3-5D16-B27B-4207DA3C2BE4][How do I run the cap_floor_vol_views commands from the shell?]]
+
+* Surface Resolutions
+
+- [[id:F23FBDDC-92AB-5F64-A401-A0BC92CE24BD][How do I run the surface_resolutions commands from the shell?]]

@@ -86,6 +86,8 @@
 \ir ./marketdata_party_fixings_notify_trigger_create.sql
 \ir ./marketdata_party_fixing_withdrawals_create.sql
 \ir ./marketdata_party_fixing_withdrawals_notify_trigger_create.sql
+\ir ./marketdata_surface_resolutions_create.sql
+\ir ./marketdata_surface_resolutions_notify_trigger_create.sql
 \ir ./marketdata_party_fixing_functions_create.sql
 \ir ./marketdata_series_classification_rules_create.sql
 \ir ./marketdata_series_identity_shapes_create.sql

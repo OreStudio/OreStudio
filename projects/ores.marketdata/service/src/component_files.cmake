@@ -81,6 +81,7 @@ set(files
     "app/series_source_reader.cpp"
     "app/set_withdrawal.cpp"
     "app/staleness_policy.cpp"
+    "app/surface_resolution_record.cpp"
     "app/tick_plan.cpp"
     "app/tick_writer.cpp"
     "app/usage_planner.cpp"
@@ -132,6 +133,7 @@ set(files
     "messaging/subscription_event_registrar.cpp"
     "messaging/subscription_interval_event_registrar.cpp"
     "messaging/supplier_event_registrar.cpp"
+    "messaging/surface_resolution_event_registrar.cpp"
 )
 
 # The headers are listed for the install and IDE targets.
@@ -206,6 +208,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/app/set_withdrawal.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/app/staleness_policy.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/app/store_backoff.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/app/surface_resolution_record.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/app/tick_age.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/app/tick_plan.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/app/tick_writer.hpp"
@@ -277,5 +280,7 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/messaging/subscription_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/messaging/subscription_interval_event_registrar.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/messaging/supplier_event_registrar.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/messaging/surface_resolution_event_registrar.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/messaging/surface_resolution_operations_handler.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.service/ores.marketdata.service.hpp"
 )

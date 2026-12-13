@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: marketdata
-Tables: 45
+Tables: 46
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -1801,6 +1801,60 @@ package "marketdata" #E3F2FD {
     that supplier.
     The system tenant owns the rows. Every tenant reads them and only the system
     tenant writes them.
+    end note
+
+    entity ores_marketdata_surface_resolutions_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * blueprint_id : uuid <<FK>>
+        * as_of : timestamptz
+        * target : text
+        * resolution_kind : text
+        * party_id : uuid <<FK>>
+        * surface_kind : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_surface_resolutions_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Surface Resolution Table
+    A calibration states its findings beside its candidate: a cell or a pillar
+    beyond the tolerance, an arbitrage, a point no contributor quoted. A trader who
+    reads them resolves each one. This record is one such resolution: it names the
+    surface by the kind of its blueprint and the blueprint itself, the as-of of the
+    calibration it applies to, the kind of resolution and the point it acts on.
+    A calibration of the blueprint at the as-of reads every resolution that stands
+    for them and applies it, so a rerun at the same as-of gives the resolved
+    candidate. That candidate is published as any other is, through an approval
+    request a second person decides: the publish is the check on the resolutions,
+    so a resolution needs no approval of its own.
+    Who recorded the resolution and why are the row's own audit columns:
+    modified_by names the person, and change_reason_code and
+    change_commentary give a reason of the surface category in that person's
+    words. A resolution is withdrawn by deleting its row. The act that withdraws it
+    first writes a version with the reason for the withdrawal, so the history keeps
+    who withdrew it and why as well as who recorded it.
+    The kind of resolution says what target names:
+    - exclude_quote leaves one quote out of the fit. target is the oresmd
+    address of the quote's point, as the source series states it.
+    - roll_forward writes the last published surface in place of a fit. It acts
+    on the whole surface, so target is empty.
+    The blueprint, the as-of and the target are the natural key, so one point of
+    one calibration carries one resolution, and the whole surface carries one. Two
+    resolutions of the same point would contradict each other.
+    The reason is a change reason of the surface category. The act that records
+    a resolution holds that rule, and the table does not, so a system write such as
+    a test fixture may state a reason of its own.
     end note
 
     entity ores_marketdata_tick_coords_tbl  #F7E5FF {

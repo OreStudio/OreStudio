@@ -88,6 +88,8 @@
 #include "ores.marketdata.service/messaging/subscription_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/subscription_interval_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/supplier_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/surface_resolution_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/surface_resolution_operations_handler.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.refdata.api/eventing/crm_driver_pair_event.hpp"
@@ -266,6 +268,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
         mdsm::register_party_fixing_event_mapping(event_source, event_bus, nats);
     auto party_fixing_withdrawal_sub =
         mdsm::register_party_fixing_withdrawal_event_mapping(event_source, event_bus, nats);
+    auto surface_resolution_sub =
+        mdsm::register_surface_resolution_event_mapping(event_source, event_bus, nats);
 
     // A route, a subscription, a source, a vendor instrument or a mapping changes what the loop
     // maps and to whom it stores, and what each adapter is asked to publish. Each of them
@@ -576,6 +580,20 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                       mm::party_fixing_operations_handler h(n, c, v);
                                       h.withdraw(std::move(msg));
                                   }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::record_surface_resolution_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::surface_resolution_operations_handler h(n, c, v);
+                                      h.record(std::move(msg));
+                                  }));
+            subs.push_back(n.queue_subscribe(
+                std::string(mm::withdraw_surface_resolution_request::nats_subject),
+                queue,
+                [&n, c, v](ores::nats::message msg) mutable {
+                    mm::surface_resolution_operations_handler h(n, c, v);
+                    h.withdraw(std::move(msg));
+                }));
             subs.push_back(n.queue_subscribe(std::string(mm::publish_curve_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {

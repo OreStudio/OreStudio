@@ -1,0 +1,245 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include "ores.marketdata.service/app/surface_resolution_record.hpp"
+#include "ores.database/domain/context.hpp"
+#include "ores.database/query_builder/execute.hpp"
+#include "ores.database/repository/unit_of_work.hpp"
+#include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/messaging/surface_resolution_protocol.hpp"
+#include "ores.marketdata.core/repository/surface_resolution_repository.hpp"
+#include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
+#include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
+#include "ores.service/messaging/handler_helpers.hpp"
+#include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/string_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
+#include <chrono>
+#include <cstdint>
+#include <exception>
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace ores::marketdata::service::app {
+
+using namespace ores::logging;
+
+namespace {
+
+[[nodiscard]] auto& surface_resolution_record_lg() {
+    static auto instance = make_logger("ores.marketdata.service.surface_resolution_record");
+    return instance;
+}
+
+/// An instant as the store keeps it, to the microsecond.
+[[nodiscard]] std::chrono::system_clock::time_point
+stored(std::chrono::system_clock::time_point t) {
+    return std::chrono::floor<std::chrono::microseconds>(t);
+}
+
+/// Whether a reason of the surface category applies to a new record, or to a delete.
+enum class reason_use : std::uint8_t { create, withdraw };
+
+[[nodiscard]] bool
+reason_applies(const ores::database::context& ctx, const std::string& code, reason_use use) {
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "select (case when $2 = 'create' then applies_to_new else applies_to_delete end)::text"
+        "  from ores_dq_change_reasons_tbl"
+        " where code = $1"
+        "   and category_code = 'surface'"
+        "   and valid_to = ores_utility_infinity_timestamp_fn()"
+        " limit 1",
+        {code, use == reason_use::create ? std::string("create") : std::string("withdraw")},
+        surface_resolution_record_lg(),
+        "Reading whether a surface reason applies");
+    return !rows.empty() && rows.front()[0] && *rows.front()[0] == "true";
+}
+
+/// The party that owns a blueprint of a kind, or none when the caller cannot read one.
+[[nodiscard]] std::optional<boost::uuids::uuid> blueprint_party(const ores::database::context& ctx,
+                                                                const std::string& kind,
+                                                                const std::string& id) {
+    if (kind == "ir_vol_surface") {
+        const auto found =
+            ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx, id);
+        if (!found.empty())
+            return found.front().party_id;
+    } else if (kind == "fx_vol_surface") {
+        const auto found =
+            ores::refdata::repository::fx_vol_surface_blueprint_repository{}.read_latest(ctx, id);
+        if (!found.empty())
+            return found.front().party_id;
+    }
+    return std::nullopt;
+}
+
+/// The words that say what is wrong with a statement, or none when its parts are sound.
+[[nodiscard]] std::optional<std::string> refusal_of(const ores::database::context& ctx,
+                                                    const surface_resolution_statement& s) {
+    if (s.surface_kind != "ir_vol_surface" && s.surface_kind != "fx_vol_surface")
+        return "Name the kind of the surface: ir_vol_surface or fx_vol_surface.";
+    if (s.resolution_kind == "exclude_quote") {
+        if (!s.target.starts_with("oresmd://"))
+            return "Name the quote to exclude by the oresmd address of its point.";
+    } else if (s.resolution_kind == "roll_forward") {
+        if (!s.target.empty())
+            return "A roll forward acts on the whole surface, so it names no point.";
+    } else {
+        return "Name what the resolution does: exclude_quote or roll_forward.";
+    }
+    if (!reason_applies(ctx, s.reason_code, reason_use::create))
+        return "Say why, with a reason of the surface category that applies to a new "
+               "resolution.";
+    if (s.commentary.empty())
+        return "Explain the resolution, so the person who approves the surface reads why.";
+    return std::nullopt;
+}
+
+/// The resolution that stands for the same point of the surface, if any.
+[[nodiscard]] std::optional<domain::surface_resolution>
+standing_like(const ores::database::context& ctx,
+              const boost::uuids::uuid& blueprint_id,
+              const surface_resolution_statement& s) {
+    for (const auto& r : standing_surface_resolutions(ctx, blueprint_id, s.as_of))
+        if (r.target == s.target)
+            return r;
+    return std::nullopt;
+}
+
+}
+
+surface_resolution_result record_surface_resolution(const ores::database::context& ctx,
+                                                    const surface_resolution_statement& statement) {
+    surface_resolution_result result;
+    // The rules below are the table's own checks, stated first so the refusal is in words a
+    // person reads. The table stays the authority.
+    if (const auto refusal = refusal_of(ctx, statement)) {
+        result.message = *refusal;
+        return result;
+    }
+    boost::uuids::uuid blueprint_id;
+    try {
+        blueprint_id = boost::uuids::string_generator{}(statement.blueprint_id);
+    } catch (const std::exception&) {
+        result.message = "No blueprint has the id " + statement.blueprint_id + ".";
+        return result;
+    }
+    const auto party = blueprint_party(ctx, statement.surface_kind, statement.blueprint_id);
+    if (!party) {
+        result.message = "No " + statement.surface_kind + " blueprint you can read has the id " +
+                         statement.blueprint_id + ".";
+        return result;
+    }
+
+    ores::database::repository::unit_of_work uow(ctx);
+    const auto& tx = uow.ctx();
+    if (const auto standing = standing_like(tx, blueprint_id, statement)) {
+        result.message = "Resolution " + boost::uuids::to_string(standing->id) + " already " +
+                         standing->resolution_kind +
+                         " for this point of the surface at the as-of. Withdraw it first.";
+        return result;
+    }
+
+    domain::surface_resolution record;
+    record.id = boost::uuids::random_generator{}();
+    record.tenant_id = tx.tenant_id();
+    record.blueprint_id = blueprint_id;
+    record.as_of = stored(statement.as_of);
+    record.resolution_kind = statement.resolution_kind;
+    record.target = statement.target;
+    record.party_id = *party;
+    record.surface_kind = statement.surface_kind;
+    record.modified_by = ores::service::messaging::delegated_actor(tx);
+    record.performed_by = tx.service_account();
+    record.change_reason_code = statement.reason_code;
+    record.change_commentary = statement.commentary;
+    ores::marketdata::repository::surface_resolution_repository{}.write(tx, record);
+    uow.commit();
+
+    ORES_LOG_SEV(surface_resolution_record_lg(), info)
+        << "Recorded " << statement.resolution_kind << " of " << statement.blueprint_id
+        << " as resolution " << record.id;
+    result.success = true;
+    result.id = boost::uuids::to_string(record.id);
+    return result;
+}
+
+surface_resolution_result withdraw_surface_resolution(const ores::database::context& ctx,
+                                                      const std::string& id,
+                                                      const std::string& reason_code,
+                                                      const std::string& commentary) {
+    surface_resolution_result result;
+    if (!reason_applies(ctx, reason_code, reason_use::withdraw)) {
+        result.message = "Say why, with a reason of the surface category that applies to a "
+                         "withdrawal.";
+        return result;
+    }
+    if (commentary.empty()) {
+        result.message = "Explain why the resolution no longer stands.";
+        return result;
+    }
+
+    ores::database::repository::unit_of_work uow(ctx);
+    const auto& tx = uow.ctx();
+    ores::marketdata::repository::surface_resolution_repository repo;
+    const auto found = repo.read_latest(tx, id);
+    if (found.empty()) {
+        result.message = "No resolution that stands has the id " + id + ".";
+        return result;
+    }
+    // The last version carries the withdrawal's reason, so the history keeps who withdrew the
+    // resolution and why once the delete has closed it.
+    auto last = found.front();
+    last.modified_by = ores::service::messaging::delegated_actor(tx);
+    last.performed_by = tx.service_account();
+    last.change_reason_code = reason_code;
+    last.change_commentary = commentary;
+    repo.write(tx, last);
+    repo.remove(tx, id);
+    uow.commit();
+
+    ORES_LOG_SEV(surface_resolution_record_lg(), info) << "Withdrew resolution " << id;
+    result.success = true;
+    result.id = id;
+    return result;
+}
+
+std::vector<domain::surface_resolution>
+standing_surface_resolutions(const ores::database::context& ctx,
+                             const boost::uuids::uuid& blueprint_id,
+                             std::chrono::system_clock::time_point as_of) {
+    constexpr std::uint32_t page = 500;
+    messaging::surface_resolutions_filter filter;
+    filter.blueprint_id = blueprint_id;
+    ores::marketdata::repository::surface_resolution_repository repo;
+    std::vector<domain::surface_resolution> out;
+    for (std::uint32_t offset = 0;; offset += page) {
+        const auto rows = repo.read_latest(ctx, offset, page, {}, filter);
+        for (const auto& r : rows)
+            if (stored(r.as_of) == stored(as_of))
+                out.push_back(r);
+        if (rows.size() < page)
+            break;
+    }
+    return out;
+}
+
+}

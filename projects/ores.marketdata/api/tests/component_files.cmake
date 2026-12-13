@@ -137,4 +137,7 @@ set(files
     "subscription_protocol_codec_roundtrip_tests.cpp"
     "supplier_codec_roundtrip_tests.cpp"
     "supplier_protocol_codec_roundtrip_tests.cpp"
+    "surface_resolution_codec_roundtrip_tests.cpp"
+    "surface_resolution_operation_protocol_codec_roundtrip_tests.cpp"
+    "surface_resolution_protocol_codec_roundtrip_tests.cpp"
 )

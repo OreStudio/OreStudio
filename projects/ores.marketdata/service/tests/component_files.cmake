@@ -66,6 +66,7 @@ set(files
     "app_series_source_reader_tests.cpp"
     "app_set_withdrawal_tests.cpp"
     "app_staleness_policy_tests.cpp"
+    "app_surface_resolution_record_tests.cpp"
     "app_tick_batch_tests.cpp"
     "app_tick_plan_tests.cpp"
     "app_tick_writer_tests.cpp"

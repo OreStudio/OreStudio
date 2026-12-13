@@ -40,7 +40,10 @@ const FIELD = 'marketdata.health.latent.object';
 
 const SURFACE_KINDS: ReadonlySet<string> = new Set(['fx_vol_surface', 'swaption_vol_surface']);
 /** The kinds whose volatilities are normal, as a rates surface states them. */
-const NORMAL_KINDS: ReadonlySet<string> = new Set(['swaption_vol_surface', 'cap_floor_vol_surface']);
+const NORMAL_KINDS: ReadonlySet<string> = new Set([
+    'swaption_vol_surface',
+    'cap_floor_vol_surface',
+]);
 const VOL_KINDS: ReadonlySet<string> = new Set([
     ...SURFACE_KINDS,
     ...NORMAL_KINDS,

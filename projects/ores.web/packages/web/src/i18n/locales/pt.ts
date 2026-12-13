@@ -6386,7 +6386,8 @@ const pt: SourceCatalogue = {
                             },
                             flatCap: {
                                 title: 'Volatilidade plana de um cap',
-                                formula: 'Σᵢ Pᵢ · Bachelier(Fᵢ, K, σ_flat, Tᵢ) = Σᵢ Pᵢ · Bachelier(Fᵢ, K, σᵢ(K), Tᵢ)',
+                                formula:
+                                    'Σᵢ Pᵢ · Bachelier(Fᵢ, K, σ_flat, Tᵢ) = Σᵢ Pᵢ · Bachelier(Fᵢ, K, σᵢ(K), Tᵢ)',
                                 source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the chapter on caps.',
                             },
                             butterfly: {

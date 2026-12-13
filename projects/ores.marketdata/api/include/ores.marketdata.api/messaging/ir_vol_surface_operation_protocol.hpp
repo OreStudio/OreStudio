@@ -69,6 +69,13 @@ struct ir_vol_cell_fit {
      * @brief How many of the cell's strike levels were quoted and fitted.
      */
     int quotes = 0;
+    /**
+     * @brief The address of the quote the smile misses most, the one max_error is measured at.
+     *
+     * A cell beyond tolerance is usually one outlier, and this is the quote a party excludes to
+     * resolve it.
+     */
+    std::string worst_quote;
 
     friend bool operator==(const ir_vol_cell_fit&, const ir_vol_cell_fit&) = default;
 };
@@ -163,6 +170,11 @@ struct calibrate_ir_vol_surface_response {
     std::vector<ir_vol_surface_point> grid;
     std::vector<ir_vol_violation> violations;
     std::vector<ir_vol_missing_cell> missing;
+    /**
+     * @brief The addresses of the source quotes the fit left out, because a party's resolution
+     * that stands for the blueprint and the as-of excludes them.
+     */
+    std::vector<std::string> excluded_quotes;
 
     friend bool operator==(const calibrate_ir_vol_surface_response&,
                            const calibrate_ir_vol_surface_response&) = default;
@@ -520,6 +532,7 @@ struct list_published_ir_vol_surfaces_response {
         ::ores::utility::codec::field{"max_error", &ir_vol_cell_fit::max_error},
         ::ores::utility::codec::field{"beyond_tolerance", &ir_vol_cell_fit::beyond_tolerance},
         ::ores::utility::codec::field{"quotes", &ir_vol_cell_fit::quotes},
+        ::ores::utility::codec::field{"worst_quote", &ir_vol_cell_fit::worst_quote},
     };
 }
 
@@ -617,6 +630,8 @@ struct list_published_ir_vol_surfaces_response {
         ::ores::utility::codec::field{"grid", &calibrate_ir_vol_surface_response::grid},
         ::ores::utility::codec::field{"violations", &calibrate_ir_vol_surface_response::violations},
         ::ores::utility::codec::field{"missing", &calibrate_ir_vol_surface_response::missing},
+        ::ores::utility::codec::field{"excluded_quotes",
+                                      &calibrate_ir_vol_surface_response::excluded_quotes},
     };
 }
 

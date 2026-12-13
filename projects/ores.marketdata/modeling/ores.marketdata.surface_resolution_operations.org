@@ -1,6 +1,7 @@
 :PROPERTIES:
 :ID: 45CD6724-4929-4158-B053-F89DE7E980C2
 :ores.cpp.wire-codec.enabled: true
+:ores.cpp.shell-command.enabled: true
 :END:
 #+title: ores.marketdata.surface_resolution_operations
 #+description: Codegen operation model for a surface resolution: the act that records how a party resolves a finding of a volatility surface, and the act that withdraws one.

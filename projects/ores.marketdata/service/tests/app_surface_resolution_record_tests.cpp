@@ -19,6 +19,10 @@
  */
 #include "ores.iam.api/generators/account_generator.hpp"
 #include "ores.iam.core/repository/account_repository.hpp"
+#include "ores.marketdata.api/generators/market_observation_generator.hpp"
+#include "ores.marketdata.api/generators/market_series_generator.hpp"
+#include "ores.marketdata.core/repository/market_observation_repository.hpp"
+#include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/surface_resolution_repository.hpp"
 #include "ores.marketdata.service/app/surface_resolution_record.hpp"
 #include "ores.refdata.api/generators/ir_vol_surface_blueprint_generator.hpp"
@@ -45,7 +49,9 @@ constexpr const char* resolution_tags = "[surface_resolution_record]";
 
 /// A quote of the surface's source series, which an exclusion names.
 constexpr const char* resolution_quote_address =
-    "oresmd://ir/USD?type=swaption_vol&expiry=5Y&term=10Y&strike=+50";
+    "oresmd://ir/"
+    "USD?type=quote&instrument=swaption&quote=rate_nvol&expiry=5Y&term=10Y&dimension=Smile&strike_"
+    "level=1";
 
 /// One party of a tenant, the person who resolves its surfaces, and a swaption blueprint it owns.
 struct resolution_fixture {
@@ -74,8 +80,22 @@ struct resolution_fixture {
         username = trader.username;
         party = h.context().with_party(h.tenant_id(), party_id, {party_id}, trader.username);
 
+        auto series = ores::marketdata::generators::generate_synthetic_market_series(gctx);
+        series.party_id = party_id;
+        series.oresmd_uri = "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol";
+        ores::marketdata::repository::market_series_repository{}.write(*party, series);
+        auto quote = ores::marketdata::generators::generate_synthetic_market_observation(gctx);
+        quote.party_id = party_id;
+        quote.series_id = series.id;
+        quote.observation_datetime = as_of - std::chrono::hours{1};
+        quote.oresmd_uri = resolution_quote_address;
+        quote.value = "0.0131";
+        quote.source = "derived";
+        ores::marketdata::repository::market_observation_repository{}.write(*party, quote);
+
         auto b = ores::refdata::generators::generate_synthetic_ir_vol_surface_blueprint(gctx);
         b.party_id = party_id;
+        b.source_series_id = series.id;
         b.currency_code = "USD";
         b.version = 0;
         b.change_reason_code = "system.test";
@@ -151,6 +171,20 @@ TEST_CASE("a resolution with no reason, or one that names the wrong point, is re
     auto delete_reason = f.exclusion();
     delete_reason.reason_code = "surface.recorded_in_error";
     CHECK_FALSE(record_surface_resolution(*f.party, delete_reason).success);
+
+    auto fx_exclusion = f.exclusion();
+    fx_exclusion.surface_kind = "fx_vol_surface";
+    const auto fx_refused = record_surface_resolution(*f.party, fx_exclusion);
+    CHECK_FALSE(fx_refused.success);
+    CHECK(fx_refused.message.find("does not exclude a quote yet") != std::string::npos);
+
+    auto unquoted = f.exclusion();
+    unquoted.target = "oresmd://ir/"
+                      "USD?type=quote&instrument=swaption&quote=rate_nvol&expiry=5Y&term=10Y&"
+                      "dimension=Smile&strike_level=2";
+    const auto unquoted_refused = record_surface_resolution(*f.party, unquoted);
+    CHECK_FALSE(unquoted_refused.success);
+    CHECK(unquoted_refused.message.find("nothing to exclude") != std::string::npos);
 
     auto roll_with_point = f.exclusion();
     roll_with_point.resolution_kind = "roll_forward";

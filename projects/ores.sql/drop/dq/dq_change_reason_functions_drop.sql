@@ -18,3 +18,4 @@
  *
  */
 drop function if exists ores_dq_validate_change_reason_fn;
+drop function if exists ores_dq_change_reason_applies_fn;

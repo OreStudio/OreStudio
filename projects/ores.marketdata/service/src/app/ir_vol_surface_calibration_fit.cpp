@@ -202,6 +202,14 @@ fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder, d
 
     fit.smile = {.slice = slice->slice, .years = years, .money_per_distance = money_per_distance};
     fit.max_error = slice->max_error;
+    double worst = -1.0;
+    for (const auto& [distance, volatility] : on_ladder) {
+        const double error = std::abs(volatility_at(fit.smile, distance) - volatility);
+        if (error > worst) {
+            worst = error;
+            fit.worst_distance = distance;
+        }
+    }
     fit.fitted = true;
     return fit;
 }

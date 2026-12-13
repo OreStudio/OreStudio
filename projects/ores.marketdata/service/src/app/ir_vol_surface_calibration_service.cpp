@@ -34,6 +34,7 @@
 #include "ores.marketdata.core/service/observation_lineage_service.hpp"
 #include "ores.marketdata.core/service/series_shape_writer.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
+#include "ores.marketdata.service/app/surface_resolution_record.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
@@ -47,6 +48,7 @@
 #include <format>
 #include <map>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -85,7 +87,19 @@ bool names_ir_vol_blueprint(const std::string& stated, const boost::uuids::uuid&
 /// The quotes of a source series: the volatility at each standardised distance, by cell.
 struct ir_vol_surface_quotes final {
     std::map<std::pair<std::string, std::string>, ir_vol_cell_quotes> by_cell;
+    /// The addresses of the quotes left out because a resolution excludes them.
+    std::vector<std::string> excluded;
 };
+
+/// The addresses a party excludes from the calibration of @p blueprint_id at @p as_of.
+std::set<std::string>
+excluded_quotes(const context& ctx, const boost::uuids::uuid& blueprint_id, time_point as_of) {
+    std::set<std::string> out;
+    for (const auto& r : standing_surface_resolutions(ctx, blueprint_id, as_of))
+        if (r.resolution_kind == "exclude_quote")
+            out.insert(r.target);
+    return out;
+}
 
 /// The strike level a quote names: the money for a datum that states no level, the distance
 /// otherwise.
@@ -107,11 +121,17 @@ std::optional<std::string> level_of(const datum::market_datum& quote) {
     return level->text();
 }
 
-ir_vol_surface_quotes
-read_ir_vol_quotes(const context& ctx, const boost::uuids::uuid& series_id, time_point as_of) {
+ir_vol_surface_quotes read_ir_vol_quotes(const context& ctx,
+                                         const boost::uuids::uuid& series_id,
+                                         time_point as_of,
+                                         const std::set<std::string>& excluded) {
     ir_vol_surface_quotes out;
     for (const auto& obs :
          repository::market_observation_repository{}.read_as_of(ctx, series_id, as_of)) {
+        if (excluded.contains(obs.oresmd_uri)) {
+            out.excluded.push_back(obs.oresmd_uri);
+            continue;
+        }
         // A quote the read cannot use is said out loud and left out: a source that lost points
         // silently would be fitted to a thinner grid than the blueprint names, while the record
         // said the cells were quoted. A level beyond the grid is not lost -- the fit leaves it
@@ -141,7 +161,9 @@ read_ir_vol_quotes(const context& ctx, const boost::uuids::uuid& series_id, time
                 << " whose expiry, term or strike level is not a level: " << obs.oresmd_uri;
             continue;
         }
-        out.by_cell[{expiry->text(), term->text()}].by_distance[*distance] = *value;
+        auto& cell = out.by_cell[{expiry->text(), term->text()}];
+        cell.by_distance[*distance] = *value;
+        cell.address_by_distance[*distance] = obs.oresmd_uri;
     }
     return out;
 }
@@ -182,6 +204,7 @@ struct ir_surface_build final {
     std::vector<mm::ir_vol_cell_fit> fitted;
     std::vector<mm::ir_vol_missing_cell> missing;
     std::vector<mm::ir_vol_violation> violations;
+    std::vector<std::string> excluded_quotes;
     double max_cell_error = 0.0;
     int cells_beyond_tolerance = 0;
 };
@@ -210,7 +233,8 @@ ir_surface_build fit_surface(const context& ctx,
         throw std::invalid_argument("The grid of " + blueprint.name +
                                     " is refused: " + ladder.error() + ".");
 
-    const auto quotes = read_ir_vol_quotes(ctx, blueprint.source_series_id, as_of);
+    const auto quotes = read_ir_vol_quotes(
+        ctx, blueprint.source_series_id, as_of, excluded_quotes(ctx, blueprint.id, as_of));
     if (quotes.by_cell.empty())
         throw std::invalid_argument("The source series " +
                                     boost::uuids::to_string(blueprint.source_series_id) + " of " +
@@ -223,6 +247,7 @@ ir_surface_build fit_surface(const context& ctx,
     std::vector<mm::ir_vol_cell_fit> fitted;
     std::map<std::pair<std::size_t, std::size_t>, std::vector<std::string>> missing_levels;
     std::map<std::pair<std::size_t, std::size_t>, ir_vol_cell_fit> fits;
+    std::map<std::pair<std::size_t, std::size_t>, std::string> worst_quote;
     for (std::size_t i = 0; i < expiries->size(); ++i) {
         for (std::size_t j = 0; j < terms->size(); ++j) {
             const auto quoted = quotes.by_cell.find({expiries->labels[i], terms->labels[j]});
@@ -234,6 +259,11 @@ ir_surface_build fit_surface(const context& ctx,
                 missing_levels[{i, j}] = fit.missing_levels;
                 continue;
             }
+            if (fit.worst_distance)
+                if (const auto address =
+                        quoted->second.address_by_distance.find(*fit.worst_distance);
+                    address != quoted->second.address_by_distance.end())
+                    worst_quote[{i, j}] = address->second;
             fits[{i, j}] = fit;
         }
     }
@@ -331,7 +361,8 @@ ir_surface_build fit_surface(const context& ctx,
                           .psi = fit.smile.slice.psi,
                           .max_error = fit.max_error,
                           .beyond_tolerance = over,
-                          .quotes = fit.quotes});
+                          .quotes = fit.quotes,
+                          .worst_quote = worst_quote[key]});
     }
     std::ranges::sort(fitted, [](const auto& a, const auto& b) {
         return a.expiry == b.expiry ? a.term < b.term : a.expiry < b.expiry;
@@ -364,6 +395,7 @@ ir_surface_build fit_surface(const context& ctx,
     out.violations = std::move(violations);
     out.max_cell_error = max_cell_error;
     out.cells_beyond_tolerance = cells_over_tolerance;
+    out.excluded_quotes = quotes.excluded;
     return out;
 }
 
@@ -689,6 +721,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         out.as_of = as_of;
         out.max_cell_error = built.max_cell_error;
         out.cells_beyond_tolerance = built.cells_beyond_tolerance;
+        out.excluded_quotes = built.excluded_quotes;
         ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::info) << out.message;
     } catch (const std::exception& e) {
         out = {};

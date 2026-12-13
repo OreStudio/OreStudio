@@ -95,9 +95,11 @@ struct ir_vol_tenor_ladder final {
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<ir_vol_tenor_ladder, std::string>
 tenor_ladder_from(std::string_view text, std::string_view what);
 
-/// The quotes of one cell of a surface: the volatility at each distance a contributor quoted.
+/// The quotes of one cell of a surface: the volatility at each distance a contributor quoted,
+/// and the address each quote was read from.
 struct ir_vol_cell_quotes final {
     std::map<double, double> by_distance;
+    std::map<double, std::string> address_by_distance;
 };
 
 /**
@@ -116,6 +118,8 @@ struct ir_vol_cell_fit final {
     ir_vol_smile smile;
     /// The largest absolute distance of a quote from the smile, in volatility.
     double max_error = 0.0;
+    /// The distance of the quote the smile misses most, the one max_error is measured at.
+    std::optional<double> worst_distance;
     int quotes = 0;
     /// The ladder's labels the cell holds no quote at, in ladder order.
     std::vector<std::string> missing_levels;

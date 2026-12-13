@@ -64,6 +64,7 @@ set(files
     "app/commands/marketdata/subscription_interval_commands.cpp"
     "app/commands/marketdata/supplier_commands.cpp"
     "app/commands/marketdata/surface_resolution_commands.cpp"
+    "app/commands/marketdata/surface_resolution_operation_operations_commands.cpp"
 )
 
 # The headers are listed for the install and IDE targets.
@@ -112,5 +113,6 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/subscription_interval_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/supplier_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/surface_resolution_commands.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/app/commands/marketdata/surface_resolution_operation_operations_commands.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.shell/ores.shell.marketdata.hpp"
 )

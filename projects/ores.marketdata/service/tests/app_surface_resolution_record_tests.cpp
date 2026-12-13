@@ -53,6 +53,12 @@ constexpr const char* resolution_quote_address =
     "USD?type=quote&instrument=swaption&quote=rate_nvol&expiry=5Y&term=10Y&dimension=Smile&strike_"
     "level=1";
 
+/// A point of the surface's output series, which an override marks.
+constexpr const char* resolution_marked_address =
+    "oresmd://ir/"
+    "USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD&expiry=5Y&term=10Y&"
+    "dimension=Smile&strike_level=-1";
+
 /// One party of a tenant, the person who resolves its surfaces, and a swaption blueprint it owns.
 struct resolution_fixture {
     resolution_fixture()
@@ -93,9 +99,20 @@ struct resolution_fixture {
         quote.source = "derived";
         ores::marketdata::repository::market_observation_repository{}.write(*party, quote);
 
+        auto output = ores::marketdata::generators::generate_synthetic_market_series(gctx);
+        output.party_id = party_id;
+        output.oresmd_uri =
+            "oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD";
+        ores::marketdata::repository::market_series_repository{}.write(*party, output);
+
         auto b = ores::refdata::generators::generate_synthetic_ir_vol_surface_blueprint(gctx);
         b.party_id = party_id;
         b.source_series_id = series.id;
+        b.output_series_id = output.id;
+        b.output_expiries = "1Y,5Y";
+        b.output_terms = "2Y,10Y";
+        b.output_strike_levels = "-1,ATM,+1";
+        b.smile_model = "normal_essvi";
         b.currency_code = "USD";
         b.version = 0;
         b.change_reason_code = "system.test";
@@ -113,6 +130,16 @@ struct resolution_fixture {
             .target = resolution_quote_address,
             .reason_code = "surface.outlier_quote",
             .commentary = "The vendor's 5Y 10Y +50 quote is 40 bp from the rest of the smile."};
+    }
+
+    [[nodiscard]] surface_resolution_statement override_mark() const {
+        auto s = exclusion();
+        s.resolution_kind = "override_mark";
+        s.target = resolution_marked_address;
+        s.value = 0.0142;
+        s.reason_code = "surface.outlier_quote";
+        s.commentary = "No quote supports 5Y 10Y -50; the desk marks it from the broker run.";
+        return s;
     }
 
     ores::testing::scoped_database_helper h;
@@ -254,4 +281,50 @@ TEST_CASE("another party can neither see, record on nor withdraw a party's resol
                     .success);
 
     CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of).size() == 1);
+}
+
+TEST_CASE("an override stands with its mark at a point of the surface", resolution_tags) {
+    resolution_fixture f;
+    const auto recorded = record_surface_resolution(*f.party, f.override_mark());
+    INFO(recorded.message);
+    REQUIRE(recorded.success);
+
+    const auto standing = standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of);
+    REQUIRE(standing.size() == 1);
+    CHECK(standing.front().resolution_kind == "override_mark");
+    CHECK(standing.front().target == resolution_marked_address);
+    CHECK(standing.front().value == 0.0142);
+    CHECK(standing.front().modified_by == f.username);
+}
+
+TEST_CASE("an override off the surface, or with no mark, is refused", resolution_tags) {
+    resolution_fixture f;
+
+    auto no_mark = f.override_mark();
+    no_mark.value = 0.0;
+    CHECK_FALSE(record_surface_resolution(*f.party, no_mark).success);
+
+    auto negative = f.override_mark();
+    negative.value = -0.01;
+    CHECK_FALSE(record_surface_resolution(*f.party, negative).success);
+
+    auto source_quote = f.override_mark();
+    source_quote.target = resolution_quote_address;
+    const auto refused = record_surface_resolution(*f.party, source_quote);
+    CHECK_FALSE(refused.success);
+    CHECK(refused.message.find("output series") != std::string::npos);
+
+    auto off_grid = f.override_mark();
+    off_grid.target = "oresmd://ir/"
+                      "USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD&"
+                      "expiry=7Y&term=10Y&dimension=Smile&strike_level=-1";
+    CHECK_FALSE(record_surface_resolution(*f.party, off_grid).success);
+
+    auto fx = f.override_mark();
+    fx.surface_kind = "fx_vol_surface";
+    CHECK_FALSE(record_surface_resolution(*f.party, fx).success);
+
+    auto valued_exclusion = f.exclusion();
+    valued_exclusion.value = 0.01;
+    CHECK_FALSE(record_surface_resolution(*f.party, valued_exclusion).success);
 }

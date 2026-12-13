@@ -38,7 +38,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 export type SurfaceKind = 'ir_vol_surface' | 'fx_vol_surface';
 
 /** What a resolution does. */
-export type ResolutionKind = 'exclude_quote' | 'roll_forward';
+export type ResolutionKind = 'exclude_quote' | 'roll_forward' | 'override_mark';
 
 /** One cell of a calibrated interest rate surface, as its fit found it. */
 const irCellFitSchema = z.object({
@@ -71,6 +71,14 @@ const irMissingCellSchema = z.object({
     missing_levels: z.array(z.string()).default([]),
 });
 
+/** A point of the candidate surface. */
+const irSurfacePointSchema = z.object({
+    expiry: z.string().default(''),
+    term: z.string().default(''),
+    strike_level: z.string().default(''),
+    volatility: z.number().default(0),
+});
+
 /** A calibration's candidate and what its fit found. */
 const irCalibrationSchema = z.object({
     calibration_id: z.string().default(''),
@@ -81,7 +89,10 @@ const irCalibrationSchema = z.object({
     cells: z.array(irCellFitSchema).default([]),
     violations: z.array(irViolationSchema).default([]),
     missing: z.array(irMissingCellSchema).default([]),
+    grid: z.array(irSurfacePointSchema).default([]),
     excluded_quotes: z.array(z.string()).default([]),
+    overridden_points: z.array(z.string()).default([]),
+    output_series: z.string().default(''),
     rolled_forward_from: nullableWireTimestampSchema.optional().default(null),
 });
 
@@ -94,6 +105,7 @@ const surfaceResolutionSchema = z.object({
     blueprint_id: z.string().default(''),
     as_of: wireTimestampSchema,
     target: z.string().default(''),
+    value: z.number().default(0),
     resolution_kind: z.string().default(''),
     surface_kind: z.string().default(''),
     modified_by: z.string().default(''),
@@ -166,6 +178,8 @@ export const surfaceResolutionsApi = {
         readonly asOf: string;
         readonly resolutionKind: ResolutionKind;
         readonly target: string;
+        /** The mark an override writes; zero for every other kind. */
+        readonly value: number;
         readonly reasonCode: string;
         readonly commentary: string;
     }): Promise<void> {
@@ -178,6 +192,7 @@ export const surfaceResolutionsApi = {
                 as_of: ask.asOf,
                 resolution_kind: ask.resolutionKind,
                 target: ask.target,
+                value: ask.value,
                 reason_code: ask.reasonCode,
                 commentary: ask.commentary,
             }),

@@ -211,6 +211,8 @@ struct ir_surface_build final {
     int cells_beyond_tolerance = 0;
     /// The as-of of the published surface a roll forward wrote again, when one did.
     std::optional<time_point> rolled_from;
+    /// The addresses of the points that carry a party's mark.
+    std::vector<std::string> overridden;
 };
 
 /// Whether a party's resolution that stands for the blueprint and as-of rolls the surface forward.
@@ -276,6 +278,53 @@ ir_surface_build rolled_surface(const context& ctx,
         throw std::invalid_argument("The last published surface of " + blueprint.name +
                                     " holds no point on the blueprint's grid.");
     return out;
+}
+
+/// Writes each standing override's mark at its point: in place of what the build states there,
+/// or as a point the build lacks where the quotes state nothing. An override whose point the grid
+/// no longer names is refused, so a candidate never drops a party's mark without saying so.
+void apply_overrides(const context& ctx,
+                     const ores::refdata::domain::ir_vol_surface_blueprint& blueprint,
+                     const datum::market_datum& series_datum,
+                     time_point as_of,
+                     ir_surface_build& built) {
+    for (const auto& r : standing_surface_resolutions(ctx, blueprint.id, as_of)) {
+        if (r.resolution_kind != "override_mark")
+            continue;
+        const auto marked = marked_point_of(r.target,
+                                            series_datum,
+                                            {.expiries = blueprint.output_expiries,
+                                             .terms = blueprint.output_terms,
+                                             .levels = blueprint.output_strike_levels,
+                                             .smile_model = blueprint.smile_model},
+                                            r.value);
+        if (!marked)
+            throw std::invalid_argument("The override " + boost::uuids::to_string(r.id) +
+                                        " cannot be applied: " + marked.error());
+        const auto at = std::ranges::find_if(built.datums, [&](const auto& d) {
+            const auto address = datum::oresmd_uri_codec::write(d);
+            return address && *address == marked->address;
+        });
+        const mm::ir_vol_surface_point point{.expiry = marked->point.expiry,
+                                             .term = marked->point.term,
+                                             .strike_level = marked->point.level,
+                                             .volatility = r.value};
+        if (at == built.datums.end()) {
+            built.datums.push_back(marked->datum);
+            built.values.push_back(r.value);
+            built.grid.push_back(point);
+        } else {
+            const auto i = static_cast<std::size_t>(at - built.datums.begin());
+            built.values[i] = r.value;
+            built.grid[i] = point;
+        }
+        // A marked level of a cell the quotes left empty is no longer one the surface lacks.
+        for (auto& cell : built.missing)
+            if (cell.expiry == point.expiry && cell.term == point.term)
+                std::erase(cell.missing_levels, point.strike_level);
+        std::erase_if(built.missing, [](const auto& cell) { return cell.missing_levels.empty(); });
+        built.overridden.push_back(marked->address);
+    }
 }
 
 /// The surface a normal_essvi blueprint fits: an eSSVI slice in each quoted cell, the cells
@@ -636,7 +685,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                         " is derived by " + output_series.derivation_kind +
                                         ", and only its own blueprint writes a surface into it.");
 
-        const auto built = rolls_forward(ctx, blueprint.id, as_of) ?
+        auto built = rolls_forward(ctx, blueprint.id, as_of) ?
                                rolled_surface(ctx, blueprint, as_of) :
                            blueprint.smile_model == "pass_through" ?
                                pass_through_surface(ctx, blueprint, *series_datum, as_of) :
@@ -645,6 +694,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                throw std::invalid_argument(
                                    "The blueprint " + blueprint.name + " names the smile model '" +
                                    blueprint.smile_model + "', which no calibration fits.");
+        apply_overrides(ctx, blueprint, *series_datum, as_of, built);
         const auto& datums = built.datums;
 
         const auto writer = ores::service::messaging::delegated_actor(ctx);
@@ -798,6 +848,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         out.cells_beyond_tolerance = built.cells_beyond_tolerance;
         out.excluded_quotes = built.excluded_quotes;
         out.rolled_forward_from = built.rolled_from;
+        out.overridden_points = built.overridden;
+        out.output_series = output_series.oresmd_uri;
         if (built.rolled_from)
             out.message = std::format(
                 "Rolled {} forward: wrote the {} point(s) of the surface published as of {}.",

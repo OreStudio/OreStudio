@@ -6927,6 +6927,8 @@ const pt: SourceCatalogue = {
             excluded: 'Cotações excluídas: {points}',
             noneBeyond: 'Todas as células se ajustam dentro da tolerância.',
             exclude: 'Excluir cotação',
+            override: 'Marcar um ponto',
+            overridden: 'Pontos marcados: {points}',
             withdraw: 'Retirar',
             resolutions: 'Resoluções',
             noResolutions: 'Nenhuma resolução se aplica a esta data de mercado.',
@@ -6934,6 +6936,7 @@ const pt: SourceCatalogue = {
                 cell: 'Célula',
                 error: 'Erro (pb)',
                 worstQuote: 'Pior cotação',
+                missingLevels: 'Níveis sem cotações suficientes',
                 kind: 'Resolução',
                 point: 'Ponto',
                 who: 'Registada por',
@@ -6943,6 +6946,7 @@ const pt: SourceCatalogue = {
             kinds: {
                 exclude_quote: 'Excluir uma cotação',
                 roll_forward: 'Reconduzir',
+                override_mark: 'Marcar um ponto',
             },
             dialog: {
                 reason: 'Motivo',
@@ -6952,6 +6956,15 @@ const pt: SourceCatalogue = {
                     title: 'Excluir uma cotação',
                     submit: 'Excluir',
                     effect: 'A próxima calibração nesta data de mercado deixa esta cotação fora do ajuste.',
+                },
+                override: {
+                    title: 'Marcar um ponto da superfície',
+                    submit: 'Marcar',
+                    level: 'Nível de strike',
+                    mark: 'Marca',
+                    markHint:
+                        'Uma volatilidade na cotação da superfície, por exemplo 0.0071 para 71 pb normal.',
+                    effect: 'A próxima calibração nesta data de mercado escreve esta marca no ponto, em vez do que o ajuste dá ou onde as cotações não dão nada.',
                 },
                 roll: {
                     title: 'Reconduzir a superfície',

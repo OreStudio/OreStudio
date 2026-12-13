@@ -53,6 +53,7 @@ domain::surface_resolution surface_resolution_mapper::map(const surface_resoluti
     r.resolution_kind = v.resolution_kind;
     r.party_id = v.party_id;
     r.surface_kind = v.surface_kind;
+    r.value = v.value;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -76,6 +77,7 @@ surface_resolution_entity surface_resolution_mapper::map(const domain::surface_r
     r.resolution_kind = v.resolution_kind;
     r.party_id = v.party_id;
     r.surface_kind = v.surface_kind;
+    r.value = v.value;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

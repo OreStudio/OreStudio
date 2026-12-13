@@ -360,6 +360,30 @@ message that names what failed.
  */
 #+end_src
 
+*** overridden_points
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The addresses of the surface points that carry a party's mark in place of what the fit
+ * states, because an override that stands for the blueprint and the as-of names them.
+ */
+#+end_src
+
+*** output_series
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The oresmd address of the series the surface is written to. A point of the surface is
+ * this address with the point's expiry, term and strike level, which an override names.
+ */
+#+end_src
+
 *** rolled_forward_from
 :PROPERTIES:
 :cpp_type: std::optional<std::chrono::system_clock::time_point>

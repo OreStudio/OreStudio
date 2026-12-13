@@ -6887,6 +6887,8 @@ export const en: SourceCatalogue = {
             excluded: 'Quotes left out: {points}',
             noneBeyond: 'Every cell fits within tolerance.',
             exclude: 'Exclude quote',
+            override: 'Mark a point',
+            overridden: 'Points marked: {points}',
             withdraw: 'Withdraw',
             resolutions: 'Resolutions',
             noResolutions: 'No resolution stands for this as-of.',
@@ -6894,6 +6896,7 @@ export const en: SourceCatalogue = {
                 cell: 'Cell',
                 error: 'Error (bp)',
                 worstQuote: 'Worst quote',
+                missingLevels: 'Levels without enough quotes',
                 kind: 'Resolution',
                 point: 'Point',
                 who: 'Recorded by',
@@ -6903,6 +6906,7 @@ export const en: SourceCatalogue = {
             kinds: {
                 exclude_quote: 'Exclude a quote',
                 roll_forward: 'Roll forward',
+                override_mark: 'Mark a point',
             },
             dialog: {
                 reason: 'Reason',
@@ -6912,6 +6916,15 @@ export const en: SourceCatalogue = {
                     title: 'Exclude a quote',
                     submit: 'Exclude',
                     effect: 'The next calibration at this as-of leaves this quote out of the fit.',
+                },
+                override: {
+                    title: 'Mark a point of the surface',
+                    submit: 'Mark',
+                    level: 'Strike level',
+                    mark: 'Mark',
+                    markHint:
+                        'A volatility in the surface’s quotation, for example 0.0071 for 71 bp normal.',
+                    effect: 'The next calibration at this as-of writes this mark at the point, in place of what the fit states or where the quotes state nothing.',
                 },
                 roll: {
                     title: 'Roll the surface forward',

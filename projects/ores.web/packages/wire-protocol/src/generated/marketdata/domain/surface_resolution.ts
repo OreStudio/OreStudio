@@ -40,6 +40,7 @@ export interface SurfaceResolution {
     resolution_kind: string;
     party_id: string;
     surface_kind: string;
+    value: number;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

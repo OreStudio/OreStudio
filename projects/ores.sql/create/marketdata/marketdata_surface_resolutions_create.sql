@@ -49,6 +49,12 @@
  *   address of the quote's point, as the source series states it.
  * - roll_forward writes the last published surface in place of a fit. It acts
  *   on the whole surface, so target is empty.
+ * - override_mark writes the trader's mark at one point of the surface, in
+ *   place of what the fit states there or where the quotes state nothing.
+ *   target is the oresmd address of the point, as the surface's output series
+ *   writes it, and value is the mark.
+ *
+ * Only an override states a value; every other kind holds zero.
  *
  * The blueprint, the as-of and the target are the natural key, so one point of
  * one calibration carries one resolution, and the whole surface carries one. Two
@@ -69,6 +75,7 @@ create table if not exists "ores_marketdata_surface_resolutions_tbl" (
     "resolution_kind" text not null,
     "party_id" uuid not null,
     "surface_kind" text not null,
+    "value" double precision not null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',
@@ -86,7 +93,8 @@ create table if not exists "ores_marketdata_surface_resolutions_tbl" (
     check ("id" <> ores_utility_nil_uuid_fn()),
     check ("as_of" > '1970-01-01 00:00:00+00'::timestamp with time zone),
     check ("surface_kind" in ('ir_vol_surface', 'fx_vol_surface')),
-    check ("resolution_kind" in ('exclude_quote', 'roll_forward')),
+    check ("resolution_kind" in ('exclude_quote', 'roll_forward', 'override_mark')),
+    check (("resolution_kind" = 'override_mark') = ("value" > 0)),
     check (("resolution_kind" = 'roll_forward') = ("target" = '')),
     check ("change_commentary" <> '')
 );

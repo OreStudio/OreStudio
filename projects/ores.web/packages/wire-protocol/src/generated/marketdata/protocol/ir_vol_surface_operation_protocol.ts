@@ -138,6 +138,16 @@ export interface CalibrateIrVolSurfaceResponse {
      */
     excluded_quotes: string[];
     /**
+     * @brief The addresses of the surface points that carry a party's mark in place of what the fit
+     * states, because an override that stands for the blueprint and the as-of names them.
+     */
+    overridden_points: string[];
+    /**
+     * @brief The oresmd address of the series the surface is written to. A point of the surface is
+     * this address with the point's expiry, term and strike level, which an override names.
+     */
+    output_series: string;
+    /**
      * @brief The as-of of the published surface the candidate writes again, when a party's roll
      * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
      *

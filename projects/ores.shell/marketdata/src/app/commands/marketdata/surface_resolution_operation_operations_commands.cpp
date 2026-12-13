@@ -55,7 +55,7 @@ void surface_resolution_operation_operations_commands::register_commands(cli::Me
             process_record_surface_resolution(std::ref(out), std::ref(session), std::move(args));
         },
         "record-surface-resolution <surface_kind> <blueprint_id> <as_of> <resolution_kind> "
-        "<reason_code> <commentary> [--target <v>]");
+        "<reason_code> <commentary> [--target <v>] [--value <v>]");
 
     menu->Insert(
         "withdraw-surface-resolution",
@@ -84,6 +84,7 @@ void surface_resolution_operation_operations_commands::process_record_surface_re
 
     const std::vector<flag_spec> specs{
         {.name = "target", .requires_value = true, .default_value = ""},
+        {.name = "value", .requires_value = true, .default_value = ""},
     };
     const auto parsed = parse_args(args, specs);
     if (!parsed) {
@@ -110,6 +111,9 @@ void surface_resolution_operation_operations_commands::process_record_surface_re
         req.commentary = parsed->positionals[next++];
         if (const auto& raw_target = parsed->flag("target"); !raw_target.empty()) {
             req.target = raw_target;
+        }
+        if (const auto& raw_value = parsed->flag("value"); !raw_value.empty()) {
+            req.value = ores::shell::app::from_token<double>(raw_value, "value");
         }
     } catch (const std::exception& e) {
         fail(out) << e.what() << std::endl;

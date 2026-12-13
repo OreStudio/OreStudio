@@ -59,6 +59,34 @@ grid_point_of(const ores::marketdata::datum::market_datum& point,
               const ir_vol_strike_ladder& levels,
               double volatility);
 
+/// The grid a blueprint's surface is written on, as the blueprint states it.
+struct ir_vol_surface_axes final {
+    std::string_view expiries;
+    std::string_view terms;
+    std::string_view levels;
+    std::string_view smile_model;
+};
+
+/// A surface point an override names: the datum it is written as, its address, and its place.
+struct ir_vol_marked_point final {
+    ores::marketdata::datum::market_datum datum;
+    std::string address;
+    ir_vol_grid_point point;
+};
+
+/**
+ * @brief The point of a surface an override names, read from its oresmd address.
+ *
+ * Refuses an address the grammar does not admit, a point of another series than @p output_series,
+ * and a point the blueprint's grid does not name. The address answered is the codec's own
+ * spelling, so two spellings of one point are one point.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<ir_vol_marked_point, std::string>
+marked_point_of(const std::string& address,
+                const ores::marketdata::datum::market_datum& output_series,
+                const ir_vol_surface_axes& axes,
+                double mark);
+
 /**
  * @brief Orders a surface's points on its blueprint's grid and cuts the slice asked for.
  *

@@ -56,6 +56,7 @@ namespace ores::marketdata::domain {
         utility::codec::field{"resolution_kind", &surface_resolution::resolution_kind},
         utility::codec::field{"party_id", &surface_resolution::party_id},
         utility::codec::field{"surface_kind", &surface_resolution::surface_kind},
+        utility::codec::field{"value", &surface_resolution::value},
         utility::codec::field{"modified_by", &surface_resolution::modified_by},
         utility::codec::field{"performed_by", &surface_resolution::performed_by},
         utility::codec::field{"change_reason_code", &surface_resolution::change_reason_code},

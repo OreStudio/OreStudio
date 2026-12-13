@@ -23,7 +23,7 @@ Sends =record_surface_resolution_request= and prints =record_surface_resolution_
 The command is shaped like this:
 
 #+begin_example
-surface_resolution_operation record-surface-resolution <surface_kind> <blueprint_id> <as_of> <resolution_kind> <reason_code> <commentary> [--target <v>]
+surface_resolution_operation record-surface-resolution <surface_kind> <blueprint_id> <as_of> <resolution_kind> <reason_code> <commentary> [--target <v>] [--value <v>]
 #+end_example
 
 It is addressed at =marketdata.v1.ops.record_surface_resolution=.

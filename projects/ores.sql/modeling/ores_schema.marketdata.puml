@@ -1814,6 +1814,7 @@ package "marketdata" #E3F2FD {
         * resolution_kind : text
         * party_id : uuid <<FK>>
         * surface_kind : text
+        * value : double
         * modified_by : text
         * performed_by : text
         * acting_agent : text
@@ -1849,6 +1850,11 @@ package "marketdata" #E3F2FD {
     address of the quote's point, as the source series states it.
     - roll_forward writes the last published surface in place of a fit. It acts
     on the whole surface, so target is empty.
+    - override_mark writes the trader's mark at one point of the surface, in
+    place of what the fit states there or where the quotes state nothing.
+    target is the oresmd address of the point, as the surface's output series
+    writes it, and value is the mark.
+    Only an override states a value; every other kind holds zero.
     The blueprint, the as-of and the target are the natural key, so one point of
     one calibration carries one resolution, and the whole surface carries one. Two
     resolutions of the same point would contradict each other.

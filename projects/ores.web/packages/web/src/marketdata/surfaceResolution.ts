@@ -49,3 +49,31 @@ export function pointLabelOf(address: string): string {
 export function toBasisPoints(volatility: number): string {
     return (volatility * 10000).toFixed(2);
 }
+
+/**
+ * The oresmd address of a point of a swaption surface: the output series' address
+ * as a quote, with the point's expiry, term and strike level. The service reads
+ * the address back and refuses one off the surface, so a wrong address is never
+ * stored. A surface of another instrument has no such address here, and the
+ * answer is empty.
+ */
+export function markedAddressOf(
+    outputSeries: string,
+    expiry: string,
+    term: string,
+    level: string,
+): string {
+    if (!outputSeries.includes('type=series') || !outputSeries.includes('instrument=swaption')) {
+        return '';
+    }
+    const point =
+        level === 'ATM'
+            ? 'dimension=ATM'
+            : `dimension=Smile&strike_level=${level.replace(/^\+/, '')}`;
+    return `${outputSeries.replace('type=series', 'type=quote')}&expiry=${expiry}&term=${term}&${point}`;
+}
+
+/** The strike levels of a candidate's grid, in the order the grid states them. */
+export function levelsOf(grid: readonly { readonly strike_level: string }[]): readonly string[] {
+    return [...new Set(grid.map((point) => point.strike_level))];
+}

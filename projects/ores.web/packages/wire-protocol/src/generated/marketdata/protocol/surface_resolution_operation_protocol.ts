@@ -47,10 +47,16 @@ export interface RecordSurfaceResolutionRequest {
      */
     resolution_kind: string;
     /**
-     * @brief The oresmd address of the quote an exclusion leaves out, or empty
-     * for a resolution of the whole surface.
+     * @brief The oresmd address of the quote an exclusion leaves out, of the
+     * surface point an override marks, or empty for a resolution of the whole
+     * surface.
      */
     target: string;
+    /**
+     * @brief The mark an override writes at its point, as a volatility in the
+     * surface's own quotation. Zero for every other kind.
+     */
+    value: number;
     /**
      * @brief Why the party resolves the finding: a change reason of the surface
      * category that applies to a new record.

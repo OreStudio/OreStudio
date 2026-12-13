@@ -31,6 +31,7 @@
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <chrono>
+#include <cmath>
 #include <exception>
 #include <string>
 #include <string_view>
@@ -58,7 +59,7 @@ constexpr std::string_view surface_malformed =
 /// What a record states when the body is not the shape the screen sends.
 constexpr std::string_view record_malformed =
     "A resolution names the surface kind, the blueprint, the as-of, what it does, the point it "
-    "acts on when it acts on one, the reason and an explanation.";
+    "acts on when it acts on one, the mark when it states one, the reason and an explanation.";
 
 /// What a withdrawal states when the body is not the shape the screen sends.
 constexpr std::string_view withdraw_malformed =
@@ -95,6 +96,7 @@ struct record_body {
     std::string as_of;
     std::string resolution_kind;
     std::string target;
+    double value{};
     std::string reason_code;
     std::string commentary;
 };
@@ -121,6 +123,7 @@ struct withdraw_body {
         field{"as_of", &record_body::as_of},
         field{"resolution_kind", &record_body::resolution_kind},
         field{"target", &record_body::target},
+        field{"value", &record_body::value},
         field{"reason_code", &record_body::reason_code},
         field{"commentary", &record_body::commentary}};
 }
@@ -278,8 +281,9 @@ void surface_resolution_routes::register_routes(
             .body<record_body>()
             .summary("Records how a party resolves a finding of a surface at an as-of")
             .description("The next calibration of the blueprint at the as-of applies the "
-                         "resolution: an exclusion leaves out the quote it names, and a roll "
-                         "forward writes the last published surface again. A point that already "
+                         "resolution: an exclusion leaves out the quote it names, a roll forward "
+                         "writes the last published surface again, and an override writes its "
+                         "mark at the surface point it names. A point that already "
                          "carries a resolution, a reason outside the surface category, and an "
                          "empty explanation are refused.")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
@@ -290,6 +294,7 @@ void surface_resolution_routes::register_routes(
                                                                         "as_of",
                                                                         "resolution_kind",
                                                                         "target",
+                                                                        "value",
                                                                         "reason_code",
                                                                         "commentary"},
                                                                        std::string(record_malformed));
@@ -299,6 +304,9 @@ void surface_resolution_routes::register_routes(
                     msg.as_of = instant_of(body.as_of, record_malformed);
                     msg.resolution_kind = text_of(body.resolution_kind, most_code, record_malformed);
                     msg.target = optional_text_of(body.target, most_target, record_malformed);
+                    if (!std::isfinite(body.value))
+                        rr::invalid(std::string(record_malformed));
+                    msg.value = body.value;
                     msg.reason_code = text_of(body.reason_code, most_code, record_malformed);
                     msg.commentary = text_of(body.commentary, most_commentary, record_malformed);
                     return answer_of(forwarding::forward(req, session, msg));

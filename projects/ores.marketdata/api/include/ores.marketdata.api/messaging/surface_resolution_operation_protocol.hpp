@@ -71,10 +71,16 @@ struct record_surface_resolution_request {
      */
     std::string resolution_kind;
     /**
-     * @brief The oresmd address of the quote an exclusion leaves out, or empty
-     * for a resolution of the whole surface.
+     * @brief The oresmd address of the quote an exclusion leaves out, of the
+     * surface point an override marks, or empty for a resolution of the whole
+     * surface.
      */
     std::string target = "";
+    /**
+     * @brief The mark an override writes at its point, as a volatility in the
+     * surface's own quotation. Zero for every other kind.
+     */
+    double value = 0.0;
     /**
      * @brief Why the party resolves the finding: a change reason of the surface
      * category that applies to a new record.
@@ -173,6 +179,7 @@ struct withdraw_surface_resolution_response {
         ::ores::utility::codec::field{"resolution_kind",
                                       &record_surface_resolution_request::resolution_kind},
         ::ores::utility::codec::field{"target", &record_surface_resolution_request::target},
+        ::ores::utility::codec::field{"value", &record_surface_resolution_request::value},
         ::ores::utility::codec::field{"reason_code",
                                       &record_surface_resolution_request::reason_code},
         ::ores::utility::codec::field{"commentary", &record_surface_resolution_request::commentary},

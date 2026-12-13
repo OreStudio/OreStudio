@@ -1,0 +1,120 @@
+:PROPERTIES:
+:ID: 43B6BB43-A691-4330-9472-F73D3832A2BE
+:END:
+#+title: Task: Record a surface resolution
+#+description: A party records how it resolves a finding of a surface at an as-of: what kind of resolution, which point it acts on, the value it sets, who made it and why.
+#+type: task
+#+level: s1
+#+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
+#+owner: marco
+#+branch: feature/record-a-surface-resolution
+#+pr: 5651
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One record holds every resolution of every surface kind, so a calibration reads the resolutions of its blueprint and as-of, and the history keeps who made each one and why.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-13                               |
+
+* Acceptance
+
+- A resolution is recorded, listed for its blueprint and as-of, and withdrawn through the marketdata service.
+- A resolution with no reason is refused, and each version keeps who recorded it.
+
+* Plan
+
+- A new entity, =marketdata.surface_resolution=, generated from its model:
+  party-scoped under tenant and party isolation, read-only to clients so the
+  acts are its only writers. The blueprint, the as-of and the target are the
+  natural key, so one point of one calibration carries one resolution. The
+  table checks the surface kind, the resolution kind (=exclude_quote= and
+  =roll_forward= for now), that a roll forward names no point, and a non-empty
+  commentary.
+- Who and why are the row's own audit columns: =modified_by=, and a change
+  reason of a new =surface= category with its commentary. Four reasons apply
+  to a new resolution and two to a withdrawal; each asks for commentary.
+- Two acts on the marketdata service, =record_surface_resolution= and
+  =withdraw_surface_resolution=, under a new permission
+  =marketdata::surface_resolution:record=. The record reads the blueprint to
+  find its party. The withdrawal writes a version with its own reason, then
+  deletes the row, so the history keeps who withdrew it and why.
+- =standing_surface_resolutions(blueprint, as_of)= is what a calibration reads
+  in the next subtasks. The entity's generated list, filtered by blueprint,
+  and its versions serve the screen.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Resolution tests | 5 cases, 32 assertions passed | =ores.marketdata.service.tests "[surface_resolution_record]"= | branch head |
+| Marketdata service suite | 601 cases passed | =ores.marketdata.service.tests= | branch head |
+| Marketdata core suite | 548 cases passed | =ores.marketdata.core.tests= | branch head |
+| Marketdata api suite | 1429 cases passed | =ores.marketdata.api.tests= | branch head |
+| IAM core suite | 331 cases passed | =ores.iam.core.tests= | branch head |
+| Shell marketdata suite | 541 cases passed | =ores.shell.marketdata.tests= | branch head |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5651][#5651]] | [marketdata] Record a surface resolution |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Duplicate check is a read then an insert; a racing second record gets a raw index error | surface_resolution_record.cpp | Accepted | A transaction advisory lock holds the point, as the party fixing statement does, so the second record reads after the first commits and gets the refusal. |
+| 2 | Standing resolutions filter the as-of in C++ over the blueprint's whole history | surface_resolution_record.cpp | Accepted | as_of is now filterable in the model, so the database filters it. Paging already orders with an id tie-break. |
+| 3 | No test of a caller from another party | app_surface_resolution_record_tests.cpp | Accepted | New test: another party sees none, cannot record on the blueprint and cannot withdraw. |
+| 4 | Reason rules live only in the service | surface_resolution_record.cpp | Declined | Intended, as the model states: a system write may give its own reason. |
+| 5 | surface_kind is not in the natural key | model | Declined | The record reads the blueprint of the stated kind, so the key's blueprint id is that kind's; random ids do not collide across tables in practice. |
+| 6 | Minor messages and the as-of floor | surface_resolution_record.cpp | No change | The review found these correct. |
+
+* Result
+
+A party now records how it resolves a finding of a surface at an as-of, and
+withdraws it, through two acts on the marketdata service. Each resolution keeps
+who recorded it and why in its own audit columns, and a withdrawal keeps who
+withdrew it and why in the last version. A reason outside the surface
+category, an empty commentary, a point that already carries a resolution, and
+a blueprint the caller cannot read are refused. Both acceptance items are met
+by the resolution tests. No calibration reads the resolutions yet: the next two
+subtasks do.

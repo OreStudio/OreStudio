@@ -109,6 +109,7 @@ set(files
     "subscription_eventing_integration_tests.cpp"
     "subscription_interval_eventing_integration_tests.cpp"
     "supplier_eventing_integration_tests.cpp"
+    "surface_resolution_eventing_integration_tests.cpp"
     "terms_provider_terms_tests.cpp"
     "tradeweb_notation_tests.cpp"
     "vendor_notation_catalogue_tests.cpp"

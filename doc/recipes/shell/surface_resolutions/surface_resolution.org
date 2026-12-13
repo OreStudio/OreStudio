@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: F23FBDDC-92AB-5F64-A401-A0BC92CE24BD
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the surface_resolutions commands from the shell?
+#+description: Every command the surface_resolutions submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:surface_resolutions:
+
+This file documents the surface_resolutions resource at the shell, one section per command. Every command is a subcommand of =surface_resolutions=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 7B63C371-E832-5C4D-87FD-C356D501FF3E
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+surface_resolutions list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.surface_resolutions.list=.
+
+#+name: surface_resolutions-list
+#+begin_src ores-shell :tangle surface_resolutions-list.ores :exports none
+surface_resolutions list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: D54D6EDC-2774-5031-B0A5-5470FC5EE9B4
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+surface_resolutions get <id>
+#+end_example
+
+It is addressed at =marketdata.v1.surface_resolutions.get=.
+
+#+name: surface_resolutions-get
+#+begin_src ores-shell :tangle surface_resolutions-get.ores :exports none
+surface_resolutions get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: A41B96A6-8A9A-5DD3-84B4-5B3EA0D719A8
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+surface_resolutions get-many <id>
+#+end_example
+
+It is addressed at =marketdata.v1.surface_resolutions.get_many=.
+
+#+name: surface_resolutions-get-many
+#+begin_src ores-shell :tangle surface_resolutions-get-many.ores :exports none
+surface_resolutions get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: B7B53CD2-28D9-5B28-9BAB-1267DAB5438C
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+surface_resolutions versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.surface_resolutions_versions.list=.
+
+#+name: surface_resolutions-versions
+#+begin_src ores-shell :tangle surface_resolutions-versions.ores :exports none
+surface_resolutions versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: C0F52DD1-B06C-50EA-A872-EFC853561184
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+surface_resolutions version <id> --version <n>
+#+end_example
+
+It is addressed at =marketdata.v1.surface_resolutions_versions.get=.
+
+#+name: surface_resolutions-version
+#+begin_src ores-shell :tangle surface_resolutions-version.ores :exports none
+surface_resolutions version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

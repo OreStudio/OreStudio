@@ -61,4 +61,5 @@ set(files
     "subscription_commands_tests.cpp"
     "subscription_interval_commands_tests.cpp"
     "supplier_commands_tests.cpp"
+    "surface_resolution_commands_tests.cpp"
 )

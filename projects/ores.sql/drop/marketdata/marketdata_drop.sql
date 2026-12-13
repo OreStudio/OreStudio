@@ -58,6 +58,8 @@
 \ir ./marketdata_suppliers_drop.sql
 \ir ./marketdata_adapters_notify_trigger_drop.sql
 \ir ./marketdata_adapters_drop.sql
+\ir ./marketdata_surface_resolutions_notify_trigger_drop.sql
+\ir ./marketdata_surface_resolutions_drop.sql
 \ir ./marketdata_party_fixing_withdrawals_notify_trigger_drop.sql
 \ir ./marketdata_party_fixing_withdrawals_drop.sql
 \ir ./marketdata_party_fixings_notify_trigger_drop.sql

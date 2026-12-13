@@ -1,0 +1,217 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include "ores.iam.api/generators/account_generator.hpp"
+#include "ores.iam.core/repository/account_repository.hpp"
+#include "ores.marketdata.core/repository/surface_resolution_repository.hpp"
+#include "ores.marketdata.service/app/surface_resolution_record.hpp"
+#include "ores.refdata.api/generators/ir_vol_surface_blueprint_generator.hpp"
+#include "ores.refdata.api/generators/party_generator.hpp"
+#include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
+#include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.testing/make_generation_context.hpp"
+#include "ores.testing/scoped_database_helper.hpp"
+#include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <chrono>
+#include <optional>
+#include <string>
+
+using ores::marketdata::service::app::record_surface_resolution;
+using ores::marketdata::service::app::standing_surface_resolutions;
+using ores::marketdata::service::app::surface_resolution_statement;
+using ores::marketdata::service::app::withdraw_surface_resolution;
+
+namespace {
+
+constexpr const char* resolution_tags = "[surface_resolution_record]";
+
+/// A quote of the surface's source series, which an exclusion names.
+constexpr const char* resolution_quote_address =
+    "oresmd://ir/USD?type=swaption_vol&expiry=5Y&term=10Y&strike=+50";
+
+/// One party of a tenant, the person who resolves its surfaces, and a swaption blueprint it owns.
+struct resolution_fixture {
+    resolution_fixture()
+        : gctx(ores::testing::make_generation_context(h))
+        , party_id(boost::uuids::random_generator{}()) {
+        ores::refdata::repository::party_repository parties;
+        auto p = ores::refdata::generators::generate_synthetic_party(gctx);
+        p.id = party_id;
+        p.version = 0;
+        p.is_registration_default = false;
+        for (const auto& e : parties.read_latest(h.context()))
+            if (e.tenant_id == h.tenant_id() && !e.parent_party_id) {
+                p.parent_party_id = e.id;
+                break;
+            }
+        p.change_reason_code = "system.test";
+        p.change_commentary = "surface resolution fixture";
+        parties.write(h.context(), p);
+
+        auto trader = ores::iam::generators::generate_synthetic_account(gctx);
+        trader.account_type = "service";
+        trader.change_reason_code = "system.test";
+        trader.change_commentary = "surface resolution fixture";
+        ores::iam::repository::account_repository{}.write(h.context(), trader);
+        username = trader.username;
+        party = h.context().with_party(h.tenant_id(), party_id, {party_id}, trader.username);
+
+        auto b = ores::refdata::generators::generate_synthetic_ir_vol_surface_blueprint(gctx);
+        b.party_id = party_id;
+        b.currency_code = "USD";
+        b.version = 0;
+        b.change_reason_code = "system.test";
+        b.change_commentary = "surface resolution fixture";
+        ores::refdata::repository::ir_vol_surface_blueprint_repository{}.write(*party, b);
+        blueprint_id = b.id;
+    }
+
+    [[nodiscard]] surface_resolution_statement exclusion() const {
+        return surface_resolution_statement{
+            .surface_kind = "ir_vol_surface",
+            .blueprint_id = boost::uuids::to_string(blueprint_id),
+            .as_of = as_of,
+            .resolution_kind = "exclude_quote",
+            .target = resolution_quote_address,
+            .reason_code = "surface.outlier_quote",
+            .commentary = "The vendor's 5Y 10Y +50 quote is 40 bp from the rest of the smile."};
+    }
+
+    ores::testing::scoped_database_helper h;
+    ores::utility::generation::generation_context gctx;
+    boost::uuids::uuid party_id;
+    std::optional<ores::database::context> party;
+    std::string username;
+    boost::uuids::uuid blueprint_id;
+    std::chrono::system_clock::time_point as_of =
+        std::chrono::sys_days{std::chrono::year{2031} / 3 / 5} + std::chrono::hours{18};
+};
+
+}
+
+TEST_CASE("a recorded resolution stands for its blueprint and as-of, with who and why",
+          resolution_tags) {
+    resolution_fixture f;
+    const auto recorded = record_surface_resolution(*f.party, f.exclusion());
+    INFO(recorded.message);
+    REQUIRE(recorded.success);
+
+    const auto standing = standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of);
+    REQUIRE(standing.size() == 1);
+    CHECK(boost::uuids::to_string(standing.front().id) == recorded.id);
+    CHECK(standing.front().party_id == f.party_id);
+    CHECK(standing.front().target == resolution_quote_address);
+    CHECK(standing.front().modified_by == f.username);
+    CHECK(standing.front().change_reason_code == "surface.outlier_quote");
+    CHECK(standing.front().change_commentary == f.exclusion().commentary);
+
+    // Another as-of of the same blueprint has no resolution.
+    CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of + std::chrono::hours{24})
+              .empty());
+}
+
+TEST_CASE("a point that already carries a resolution is refused", resolution_tags) {
+    resolution_fixture f;
+    REQUIRE(record_surface_resolution(*f.party, f.exclusion()).success);
+    const auto again = record_surface_resolution(*f.party, f.exclusion());
+    CHECK_FALSE(again.success);
+    CHECK(again.message.find("Withdraw it first") != std::string::npos);
+}
+
+TEST_CASE("a resolution with no reason, or one that names the wrong point, is refused",
+          resolution_tags) {
+    resolution_fixture f;
+
+    auto no_commentary = f.exclusion();
+    no_commentary.commentary.clear();
+    CHECK_FALSE(record_surface_resolution(*f.party, no_commentary).success);
+
+    auto wrong_category = f.exclusion();
+    wrong_category.reason_code = "fixing.not_published";
+    CHECK_FALSE(record_surface_resolution(*f.party, wrong_category).success);
+
+    auto delete_reason = f.exclusion();
+    delete_reason.reason_code = "surface.recorded_in_error";
+    CHECK_FALSE(record_surface_resolution(*f.party, delete_reason).success);
+
+    auto roll_with_point = f.exclusion();
+    roll_with_point.resolution_kind = "roll_forward";
+    CHECK_FALSE(record_surface_resolution(*f.party, roll_with_point).success);
+
+    auto unknown_blueprint = f.exclusion();
+    unknown_blueprint.blueprint_id = boost::uuids::to_string(boost::uuids::random_generator{}());
+    CHECK_FALSE(record_surface_resolution(*f.party, unknown_blueprint).success);
+
+    CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of).empty());
+}
+
+TEST_CASE("a withdrawn resolution stops standing, and its history keeps who withdrew it and why",
+          resolution_tags) {
+    resolution_fixture f;
+    const auto recorded = record_surface_resolution(*f.party, f.exclusion());
+    REQUIRE(recorded.success);
+
+    CHECK_FALSE(
+        withdraw_surface_resolution(*f.party, recorded.id, "surface.outlier_quote", "Not needed")
+            .success);
+    const auto withdrawn = withdraw_surface_resolution(
+        *f.party, recorded.id, "surface.source_corrected", "The vendor resent the quote.");
+    INFO(withdrawn.message);
+    REQUIRE(withdrawn.success);
+    CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of).empty());
+
+    const auto history = ores::marketdata::repository::surface_resolution_repository{}.read_all(
+        *f.party, recorded.id);
+    REQUIRE(history.size() == 2);
+    bool found_withdrawal = false;
+    for (const auto& v : history)
+        if (v.change_reason_code == "surface.source_corrected") {
+            found_withdrawal = true;
+            CHECK(v.modified_by == f.username);
+            CHECK(v.change_commentary == "The vendor resent the quote.");
+        }
+    CHECK(found_withdrawal);
+
+    // A withdrawn resolution may be recorded again.
+    CHECK(record_surface_resolution(*f.party, f.exclusion()).success);
+}
+
+TEST_CASE("another party can neither see, record on nor withdraw a party's resolutions",
+          resolution_tags) {
+    resolution_fixture f;
+    const auto recorded = record_surface_resolution(*f.party, f.exclusion());
+    REQUIRE(recorded.success);
+
+    const auto stranger_id = boost::uuids::random_generator{}();
+    const auto stranger =
+        f.h.context().with_party(f.h.tenant_id(), stranger_id, {stranger_id}, f.username);
+
+    CHECK(standing_surface_resolutions(stranger, f.blueprint_id, f.as_of).empty());
+    auto roll = f.exclusion();
+    roll.resolution_kind = "roll_forward";
+    roll.target.clear();
+    CHECK_FALSE(record_surface_resolution(stranger, roll).success);
+    CHECK_FALSE(withdraw_surface_resolution(
+                    stranger, recorded.id, "surface.source_corrected", "Not this party's surface.")
+                    .success);
+
+    CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of).size() == 1);
+}

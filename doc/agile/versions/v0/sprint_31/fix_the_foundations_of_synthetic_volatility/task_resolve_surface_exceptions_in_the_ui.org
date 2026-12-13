@@ -26,7 +26,7 @@ A trader sees any surface's findings and resolves each by excluding a quote, ove
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -40,9 +40,42 @@ A trader sees any surface's findings and resolves each by excluding a quote, ove
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task is split, as decided with the product owner on 2026-12-11. What
+exists already is reused rather than built again:
+
+- The findings: =findings_of(calibration)= in
+  =ores.marketdata.core/messaging/surface_findings.hpp= turns either kind's
+  calibration into one list, hard or soft by =severity_of=. The screen shows
+  that list.
+- The sign-off: a surface publish already raises an inbox approval request,
+  which a second person decides. That request is the checker step, so the
+  resolutions need no approval of their own.
+
+What is new is one record, =marketdata.surface_resolution=: a party's
+resolution of a finding of one surface at one as-of. It names the surface kind,
+the blueprint, the as-of, the kind of resolution and the point it acts on. Who
+made it and why are the row's own audit columns: =modified_by=, and a change
+reason of a new =surface= category with its commentary. A calibration reads
+the resolutions that stand for its blueprint and as-of, so a rerun at the same
+as-of applies them, and its candidate goes to the checker as before. A
+resolution is withdrawn by deleting its row, which the history keeps.
+
+Subtasks, each its own PR:
+
+1. Record a surface resolution (entity, SQL, the record, list and withdraw
+   operations, the =surface= change reasons).
+2. Exclude a quote from a surface calibration (each calibration leaves out an
+   excluded point, and a cell fit names its worst quote).
+3. Roll a surface forward (a calibration writes the last published surface at
+   the new as-of).
+4. Show a surface's findings and resolve them (the web screen, for every
+   surface kind). With subtasks 2 and 3 it meets this task's acceptance.
+5. Override a mark on a surface.
+6. Pin a parameter of a surface fit.
+7. Choose another source for a surface.
+
+Each later kind of resolution widens the check on the record's kind when its
+calibration reads it, so a kind that no calibration reads is never recorded.
 
 * Measurements
 
@@ -75,7 +108,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5651][#5651]] | [marketdata] Record a surface resolution |
 
 * Review
 

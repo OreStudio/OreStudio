@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :marketdata:volatility:web:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch: feature/record-a-surface-resolution
-#+pr: 5651
+#+branch:
+#+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11

@@ -21,11 +21,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { wireMillis } from '@ores/wire-protocol/browser';
 import { api, type PublishedIrSurfaceGrid } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
+import { surfaceResolutionPath } from '../shell/paths.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
@@ -131,6 +132,12 @@ export function PublishedIrSurfacePage(): ReactNode {
                 />
                 <div className="mb-4 flex flex-wrap items-center gap-2">
                     <Tag tone="neutral">{found.model}</Tag>
+                    <Link
+                        to={surfaceResolutionPath(blueprintId)}
+                        className="ml-auto text-sm text-accent hover:underline"
+                    >
+                        {t('marketdata.surfaceResolution.open')}
+                    </Link>
                     {found.superseded_at !== null && (
                         <Tag tone="muted">
                             {t('marketdata.surfaces.supersededAt', {

@@ -3757,6 +3757,17 @@ export const api = {
     async fixingReasons(
         act: 'state' | 'withdraw',
     ): Promise<readonly { readonly code: string; readonly description: string }[]> {
+        return api.changeReasons('fixing', act);
+    },
+
+    /**
+     * The reasons of a category: those a new record may carry, or those a
+     * withdrawal may, in display order.
+     */
+    async changeReasons(
+        category: string,
+        act: 'state' | 'withdraw',
+    ): Promise<readonly { readonly code: string; readonly description: string }[]> {
         const answer = z
             .object({
                 reasons: z.array(
@@ -3774,7 +3785,7 @@ export const api = {
         return answer.reasons
             .filter(
                 (reason) =>
-                    reason.categoryCode === 'fixing' &&
+                    reason.categoryCode === category &&
                     (act === 'state' ? reason.appliesToNew : reason.appliesToDelete),
             )
             .sort((a, b) => a.displayOrder - b.displayOrder)

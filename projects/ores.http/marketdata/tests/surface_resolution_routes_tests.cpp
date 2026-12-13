@@ -104,6 +104,10 @@ TEST_CASE("a_surface_resolution_that_is_not_one_is_refused_before_the_service",
     CHECK(posted(resolutions, resolution_with("as_of", "the fifth")).status ==
           http_status::bad_request);
     CHECK(posted(calibrate, R"({"blueprint_id":"usd"})").status == http_status::bad_request);
+    CHECK(posted(calibrate,
+                 R"({"blueprint_id":")" + blueprint + R"(","as_of":")" + as_of +
+                     R"(","reason":"A calibration states none."})")
+              .status == http_status::bad_request);
     CHECK(posted(withdraw, R"({"id":"","reason_code":"x","commentary":"y"})").status ==
           http_status::bad_request);
     CHECK(listed("", as_of).status == http_status::bad_request);

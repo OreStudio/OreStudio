@@ -68,10 +68,20 @@ constexpr std::string_view withdraw_malformed =
 constexpr std::string_view list_malformed =
     "The resolutions of a calibration are listed by its blueprint's id and its as-of.";
 
+/// The most characters of a code, such as a surface kind, a resolution kind or a reason.
+constexpr std::size_t most_code = 100;
+
+/// The most characters of an oresmd address a resolution names.
+constexpr std::size_t most_target = 500;
+
+/// The most characters of an explanation, as the screen allows.
+constexpr std::size_t most_commentary = 2000;
+
 /// The most resolutions one calibration lists: one for each point of the largest grid.
 constexpr std::uint32_t most_resolutions = 500;
 
-/// The body a screen sends to calibrate, or to send a candidate to the checker.
+/// The body a screen sends to calibrate, or to send a candidate to the checker. A calibration
+/// states no reason, so its route refuses one.
 struct surface_body {
     std::string blueprint_id;
     std::string as_of;
@@ -204,7 +214,7 @@ void surface_resolution_routes::register_routes(
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::calibrate_ir_vol_surface_request>([&] {
                     const auto body = rr::lenient_body_of<surface_body>(
-                        req, {"blueprint_id", "as_of", "reason"}, std::string(surface_malformed));
+                        req, {"blueprint_id", "as_of"}, std::string(surface_malformed));
                     marketdata_messaging::calibrate_ir_vol_surface_request msg;
                     msg.blueprint_id = id_of(body.blueprint_id, surface_malformed);
                     msg.as_of = instant_of(body.as_of, surface_malformed);
@@ -227,7 +237,7 @@ void surface_resolution_routes::register_routes(
                     marketdata_messaging::publish_ir_vol_surface_request msg;
                     msg.blueprint_id = id_of(body.blueprint_id, surface_malformed);
                     msg.as_of = instant_of(body.as_of, surface_malformed);
-                    msg.reason = optional_text_of(body.reason, 2000, surface_malformed);
+                    msg.reason = optional_text_of(body.reason, most_commentary, surface_malformed);
                     const auto reply = forwarding::forward(req, session, msg);
                     // A raised request that waits on the decision is the answer this act wants,
                     // so only a refusal that raised no request is a refusal.
@@ -284,13 +294,13 @@ void surface_resolution_routes::register_routes(
                                                                         "commentary"},
                                                                        std::string(record_malformed));
                     marketdata_messaging::record_surface_resolution_request msg;
-                    msg.surface_kind = text_of(body.surface_kind, 100, record_malformed);
+                    msg.surface_kind = text_of(body.surface_kind, most_code, record_malformed);
                     msg.blueprint_id = id_of(body.blueprint_id, record_malformed);
                     msg.as_of = instant_of(body.as_of, record_malformed);
-                    msg.resolution_kind = text_of(body.resolution_kind, 100, record_malformed);
-                    msg.target = optional_text_of(body.target, 500, record_malformed);
-                    msg.reason_code = text_of(body.reason_code, 100, record_malformed);
-                    msg.commentary = text_of(body.commentary, 2000, record_malformed);
+                    msg.resolution_kind = text_of(body.resolution_kind, most_code, record_malformed);
+                    msg.target = optional_text_of(body.target, most_target, record_malformed);
+                    msg.reason_code = text_of(body.reason_code, most_code, record_malformed);
+                    msg.commentary = text_of(body.commentary, most_commentary, record_malformed);
                     return answer_of(forwarding::forward(req, session, msg));
                 });
             }));
@@ -308,8 +318,8 @@ void surface_resolution_routes::register_routes(
                         req, {"id", "reason_code", "commentary"}, std::string(withdraw_malformed));
                     marketdata_messaging::withdraw_surface_resolution_request msg;
                     msg.id = id_of(body.id, withdraw_malformed);
-                    msg.reason_code = text_of(body.reason_code, 100, withdraw_malformed);
-                    msg.commentary = text_of(body.commentary, 2000, withdraw_malformed);
+                    msg.reason_code = text_of(body.reason_code, most_code, withdraw_malformed);
+                    msg.commentary = text_of(body.commentary, most_commentary, withdraw_malformed);
                     return answer_of(forwarding::forward(req, session, msg));
                 });
             }));

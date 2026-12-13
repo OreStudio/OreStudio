@@ -101,7 +101,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Calibrate accepts a reason it ignores | surface_resolution_routes.cpp | Accept | Calibrate's member list no longer names reason, so a body with one is refused; route test added. |
+| 1 | Length limits are magic numbers | surface_resolution_routes.cpp | Accept | most_code, most_target and most_commentary. |
+| 1 | Shape refusals do not name the field | surface_resolution_routes.cpp | Decline | One sentence per body is the gateway's pattern (party fixing routes); the screen builds the body. |
+| 1 | pointLabelOf sign rule lacks a test | surfaceResolution.ts | Decline | The test already covers -1, +2 and ATM. |
+| 1 | No test of a failed publish that raised a request | surface_resolution_routes.cpp | Decline | Route tests run with no service behind them, so no reply reaches that branch; the service's own publish tests cover the reply. |
 
 * Result
 

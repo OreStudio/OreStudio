@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-a-partys-cap-and-floor-surface-to-ore
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The publish path carries a party's cap quotes to ORE: CAPFLOOR/RATE_NVOL quote k
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -40,9 +40,41 @@ The publish path carries a party's cap quotes to ORE: CAPFLOOR/RATE_NVOL quote k
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+A swaption surface reaches ORE only as a published set: a party's copy of the
+system blueprint calibrates from its first vendor, the set is raised, signed off
+and applied, and the export writes the newest set at or before the close. The cap
+quotes had no such path, and the three vendors' raw series share one ORE key per
+point. The product owner chose a pass-through blueprint (2026-12-11): the cap
+surface keeps the publish lifecycle and fits nothing.
+
+- *Blueprint.* The interest rate blueprint gains a smile model, =pass_through=.
+  A cap blueprint names the cap maturities as its expiries, the index tenor as its
+  single term and the absolute strikes as its strike levels. The calibration
+  copies the source's quote at each point of the grid, found by the strike's
+  value, and records a point the source lacks as missing; the fit path is moved
+  into its own function and is otherwise unchanged.
+- *Series and blueprints.* For USD-LIBOR-1M and USD-LIBOR-6M, the system holds the
+  quotes series under Bloomberg and the surface series under the platform's own
+  provider, with the same URI: a capfloor series carries no quote tag, and a
+  series is one provider's. Only the absolute strikes are published; ORE reads a
+  cap's volatility from the strike grid, so the ATM series is not needed.
+- *Reader.* The published reader and the grid read a cap point's maturity, index
+  tenor and absolute strike, so the provisioning step finds a set it already
+  published.
+- *Export.* A published cap surface travels with every run, as a swaption surface
+  does, and every point is written; a raw quote of the same key gives way to the
+  published one.
+- *ORE configuration.* Each entity holding USD gets a normal cap and floor
+  volatility curve per index (strikes 1% to 7%, maturities 1Y to 20Y, optional
+  quotes, quotes naming their index, discounting on =Yield/USD/USD1D=) and a
+  =CapFloorVolatilities= collection keyed by index. The curve names its index
+  with =Index=; ORE calls =IborIndex= deprecated.
+- *Provisioning.* A party copies a blueprint only once it holds the vendor
+  series the blueprint reads, and the ingest writes that series on the first
+  tick. A cap feed ticks every five minutes, and its first tick landed after the
+  surfaces pass of a fresh run. The pass therefore waits for a blueprint's quotes
+  up to six minutes, a deadline the run's parties share, and calibrates at the
+  instant the wait ended. The swaption seeds skip =pass_through= blueprints.
 
 * Measurements
 
@@ -56,7 +88,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Party surfaces published by a fresh Acme provisioning | 38 of 38 for each of the four parties | provisioning script, step 13 | 46412ba83a |
+| Party cap surfaces published | 8: USD-LIBOR-1M-CAP and USD-LIBOR-6M-CAP for each party, 1 missing cell of 70 each, 0 violations | =irpub.sql= over =ores_marketdata_ir_vol_surface_publishes_tbl= | 46412ba83a |
+| CapFloor trades valued by the US Headline Position run of 13:30 | 30, with 0 cap errors | =ores_reporting_run_results_vw= and =ores_reporting_report_error_events_tbl= | 46412ba83a |
+| CAPFLOOR quotes in that run's market data | 138: 69 USD-LIBOR-1M and 69 USD-LIBOR-6M | =marketdata.csv= of job =ace9dc10= | 46412ba83a |
+| ORE's account of the US caps | "Found only 69 out of 70 quotes" per surface; =CapFloor 30= priced | =log.txt= of job =ace9dc10= | 46412ba83a |
+| Swaptions valued by the same run | 30 | =ores_reporting_run_results_vw= | 46412ba83a |
+| Export tests | 547 cases, 52424 assertions, all pass | =ores.marketdata.core.tests= | 46412ba83a |
+| Interest rate surface fit and grid tests | 15 cases, 140 assertions, all pass | =ores.marketdata.service.tests '[ir_vol_fit],[ir_vol_grid]'= | 46412ba83a |
 
 * Notes
 
@@ -84,3 +123,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A party's USD cap and floor surface is published from its first vendor's quotes
+and reaches ORE. On a fresh Acme environment every party published its two cap
+surfaces, the US Headline Position run valued its 30 caps with no cap error, and
+its market data held 138 published CAPFLOOR quotes. The UK and HK caps still
+fail: they reference GBP and HKD indices, which have no cap blueprint, feed or
+curve; that gap is not this task's. The switch from =IborIndex= to =Index= was
+made after the run and is unproven against ORE beyond ORE's own warning naming
+=Index= as the replacement.

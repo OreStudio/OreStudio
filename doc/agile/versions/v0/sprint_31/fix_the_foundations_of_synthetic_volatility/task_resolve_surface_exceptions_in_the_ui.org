@@ -8,7 +8,7 @@
 #+filetags: :marketdata:volatility:web:fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/record-a-surface-resolution
-#+pr:
+#+pr: 5651
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-11
@@ -108,7 +108,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5651][#5651]] | [marketdata] Record a surface resolution |
 
 * Review
 

@@ -209,6 +209,11 @@ struct essvi_search_options final {
      */
     bool held = false;
     std::optional<essvi_slice> earlier;
+    /// The parameters the search does not move: each stays at its value from start to end. A
+    /// pin is a person's decision and wins over the hold, so a held search with a pin can visit a
+    /// slice the hold would have moved; the butterfly and calendar checks still report it.
+    std::optional<double> pinned_rho;
+    std::optional<double> pinned_psi;
 };
 
 /// Where a slice search stopped, and the sum of squares there.
@@ -247,6 +252,22 @@ search_essvi_slice(const essvi_residuals& residuals,
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_slice_fit, std::string>
 fit_essvi_slice(std::span<const essvi_quote> quotes, double years);
+
+/// The parameters of a slice a person fixed, which a fit keeps rather than searches.
+struct essvi_slice_pins final {
+    std::optional<double> rho;
+    std::optional<double> psi;
+};
+
+/**
+ * @brief Fits one eSSVI slice as fit_essvi_slice does, keeping each pinned parameter at its value.
+ *
+ * A pinned parameter is one fewer the quotes must fix, so a slice with one pin needs quotes at
+ * two distinct monies and a slice with both needs one. Refuses a pinned rho outside
+ * essvi_rho_bound and a pinned psi that is not positive and finite.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<essvi_slice_fit, std::string>
+fit_essvi_slice(std::span<const essvi_quote> quotes, double years, const essvi_slice_pins& pins);
 
 }
 

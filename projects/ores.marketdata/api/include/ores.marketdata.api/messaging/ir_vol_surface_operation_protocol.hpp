@@ -181,6 +181,12 @@ struct calibrate_ir_vol_surface_response {
      */
     std::vector<std::string> overridden_points;
     /**
+     * @brief The cells and parameters the fit kept at a party's value, as
+     * expiry=10Y&term=2Y&parameter=rho, because a pin that stands for the blueprint and the as-of
+     * names them.
+     */
+    std::vector<std::string> pinned_parameters;
+    /**
      * @brief The oresmd address of the series the surface is written to. A point of the surface is
      * this address with the point's expiry, term and strike level, which an override names.
      */
@@ -652,6 +658,8 @@ struct list_published_ir_vol_surfaces_response {
                                       &calibrate_ir_vol_surface_response::excluded_quotes},
         ::ores::utility::codec::field{"overridden_points",
                                       &calibrate_ir_vol_surface_response::overridden_points},
+        ::ores::utility::codec::field{"pinned_parameters",
+                                      &calibrate_ir_vol_surface_response::pinned_parameters},
         ::ores::utility::codec::field{"output_series",
                                       &calibrate_ir_vol_surface_response::output_series},
         ::ores::utility::codec::field{"rolled_forward_from",

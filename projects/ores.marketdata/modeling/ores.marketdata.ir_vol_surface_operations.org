@@ -372,6 +372,19 @@ message that names what failed.
  */
 #+end_src
 
+*** pinned_parameters
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The cells and parameters the fit kept at a party's value, as
+ * expiry=10Y&term=2Y&parameter=rho, because a pin that stands for the blueprint and the as-of
+ * names them.
+ */
+#+end_src
+
 *** output_series
 :PROPERTIES:
 :cpp_type: std::string

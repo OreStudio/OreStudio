@@ -210,7 +210,7 @@ TEST_CASE("a slice that cannot be fitted is refused, naming why", "[essvi_surfac
     const std::vector<essvi_quote> two{{.money = 0.0, .volatility = 0.01},
                                        {.money = 0.01, .volatility = 0.011}};
     CHECK(fit_essvi_slice(two, 1.0).error() ==
-          "A slice needs quotes at three distinct monies, and 2 are given.");
+          "A slice with 0 pinned parameter(s) needs quotes at 3 distinct monies, and 2 are given.");
     const std::vector<essvi_quote> repeated{{.money = 0.0, .volatility = 0.01},
                                             {.money = 0.0, .volatility = 0.011},
                                             {.money = 0.01, .volatility = 0.012}};
@@ -249,4 +249,41 @@ TEST_CASE("a slice between two expiries keeps the surface calendar-free, and one
     const auto after = essvi_slice_at(expiries, 5.0);
     CHECK(after.theta / 5.0 == Catch::Approx(expiries[1].slice.theta / 2.0));
     CHECK(after.rho == expiries[1].slice.rho);
+}
+
+TEST_CASE("a pinned parameter keeps its value, and the rest are fitted around it",
+          "[essvi_surface]") {
+    const essvi_slice slice{.theta = 0.01 * 0.01 * 2.0, .rho = -0.4, .psi = 0.003};
+    const auto quotes = quotes_of(slice, 2.0, {-0.028, -0.014, 0.0, 0.014, 0.028});
+
+    // The quotes' own rho, pinned, fits them back exactly.
+    const auto exact = fit_essvi_slice(quotes, 2.0, {.rho = -0.4});
+    REQUIRE(exact);
+    CHECK(exact->slice.rho == -0.4);
+    CHECK(exact->slice.theta == Catch::Approx(slice.theta).epsilon(1e-6));
+    CHECK(exact->slice.psi == Catch::Approx(slice.psi).epsilon(1e-4));
+
+    // Another rho, pinned, stays where it is, and the fit misses the quotes by what it costs.
+    const auto pinned = fit_essvi_slice(quotes, 2.0, {.rho = 0.2});
+    REQUIRE(pinned);
+    CHECK(pinned->slice.rho == 0.2);
+    CHECK(pinned->max_error > 1e-5);
+
+    const auto curved = fit_essvi_slice(quotes, 2.0, {.psi = 0.004});
+    REQUIRE(curved);
+    CHECK(curved->slice.psi == 0.004);
+}
+
+TEST_CASE("a pinned slice needs fewer quotes, and a pin out of bounds is refused",
+          "[essvi_surface]") {
+    const essvi_slice slice{.theta = 0.01 * 0.01 * 2.0, .rho = -0.4, .psi = 0.003};
+    const auto two = quotes_of(slice, 2.0, {0.0, -0.014});
+
+    CHECK_FALSE(fit_essvi_slice(two, 2.0));
+    const auto pinned = fit_essvi_slice(two, 2.0, {.rho = -0.4});
+    REQUIRE(pinned);
+    CHECK(pinned->slice.psi == Catch::Approx(slice.psi).epsilon(1e-3));
+
+    CHECK_FALSE(fit_essvi_slice(two, 2.0, {.rho = 1.5}));
+    CHECK_FALSE(fit_essvi_slice(two, 2.0, {.psi = -0.1}));
 }

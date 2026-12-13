@@ -209,3 +209,27 @@ TEST_CASE("an_override_off_the_surface_is_refused", "[ir_vol_grid]") {
     }
     CHECK_FALSE(marked_point_of("not an address", output_series(), axes, 0.01).has_value());
 }
+
+TEST_CASE("a_pin_names_a_cell_of_the_grid_and_a_parameter_of_its_smile", "[ir_vol_grid]") {
+    const auto pin = pin_of("parameter=rho&term=5Y&expiry=1Y", axes, -0.3);
+    const std::string why = pin.has_value() ? std::string{} : pin.error();
+    INFO(why);
+    REQUIRE(pin.has_value());
+    CHECK(pin->expiry == "1Y");
+    CHECK(pin->term == "5Y");
+    CHECK(pin->parameter == "rho");
+    CHECK(pin->target == "expiry=1Y&term=5Y&parameter=rho");
+    CHECK(pin_of("expiry=1Y&term=5Y&parameter=psi", axes, 0.002).has_value());
+
+    CHECK_FALSE(pin_of("expiry=2Y&term=5Y&parameter=rho", axes, 0.1).has_value());
+    CHECK_FALSE(pin_of("expiry=1Y&term=5Y&parameter=theta", axes, 0.1).has_value());
+    CHECK_FALSE(pin_of("expiry=1Y&term=5Y&parameter=rho", axes, 1.2).has_value());
+    CHECK_FALSE(pin_of("expiry=1Y&term=5Y&parameter=psi", axes, 0.0).has_value());
+    CHECK_FALSE(pin_of("expiry=1Y&term=5Y", axes, 0.1).has_value());
+    CHECK_FALSE(pin_of("expiry=1Y&expiry=6M&parameter=rho", axes, 0.1).has_value());
+    CHECK_FALSE(pin_of("10Y 2Y rho", axes, 0.1).has_value());
+
+    const ir_vol_surface_axes caps{
+        .expiries = expiries, .terms = terms, .levels = levels, .smile_model = "pass_through"};
+    CHECK_FALSE(pin_of("expiry=1Y&term=5Y&parameter=rho", caps, 0.1).has_value());
+}

@@ -28,10 +28,13 @@
  * whole address. An address the screen cannot read is shown as it is.
  */
 
-/** The expiry, term and level an oresmd address names, such as "10Y×2Y −1". */
+/**
+ * The expiry, term and level an oresmd address names, such as "10Y×2Y −1", or
+ * the cell and parameter a pin names, such as "10Y×2Y rho".
+ */
 export function pointLabelOf(address: string): string {
     const query = address.indexOf('?');
-    if (query < 0) {
+    if (query < 0 && !address.includes('parameter=')) {
         return address;
     }
     const fields = new URLSearchParams(address.slice(query + 1));
@@ -39,6 +42,10 @@ export function pointLabelOf(address: string): string {
     const term = fields.get('term');
     if (expiry === null || term === null) {
         return address;
+    }
+    const parameter = fields.get('parameter');
+    if (parameter !== null) {
+        return `${expiry}×${term} ${parameter}`;
     }
     const level = fields.get('dimension') === 'ATM' ? 'ATM' : (fields.get('strike_level') ?? '');
     const signed = /^\d/.test(level) && level !== '0' ? `+${level}` : level;
@@ -88,4 +95,14 @@ export function cellOf(address: string): string {
     const expiry = fields.get('expiry');
     const term = fields.get('term');
     return expiry === null || term === null ? '' : `${expiry}×${term}`;
+}
+
+/** The parameters of a cell's smile a pin can keep. */
+export const PIN_PARAMETERS = ['rho', 'psi'] as const;
+
+export type PinParameter = (typeof PIN_PARAMETERS)[number];
+
+/** What a pin names: a cell of the grid and a parameter of its smile. */
+export function pinTargetOf(expiry: string, term: string, parameter: PinParameter): string {
+    return `expiry=${expiry}&term=${term}&parameter=${parameter}`;
 }

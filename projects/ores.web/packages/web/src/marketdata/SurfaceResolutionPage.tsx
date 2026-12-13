@@ -48,8 +48,11 @@ import {
     cellOf,
     levelsOf,
     markedAddressOf,
+    PIN_PARAMETERS,
+    pinTargetOf,
     pointLabelOf,
     toBasisPoints,
+    type PinParameter,
 } from './surfaceResolution.js';
 
 /**
@@ -58,8 +61,8 @@ import {
  * A trader calibrates the surface at an as-of and reads what the fit found: the
  * cells beyond tolerance, each with the quote its smile misses most, the
  * conditions the surface breaks, and the cells the source quotes too thinly.
- * The trader excludes a quote, marks a point the quotes cannot support, or rolls
- * the surface forward, with a reason and an explanation, and calibrates again. Each resolution that stands shows who
+ * The trader excludes a quote, marks a point the quotes cannot support, pins a
+ * parameter of a cell's smile, or rolls the surface forward, with a reason and an explanation, and calibrates again. Each resolution that stands shows who
  * recorded it and why. When the candidate is sound, the trader sends it to the
  * checker, who decides the publish in the inbox.
  */
@@ -74,6 +77,13 @@ type Asking =
           readonly term: string;
           readonly levels: readonly string[];
           readonly outputSeries: string;
+      }
+    | {
+          readonly act: 'pin';
+          readonly expiry: string;
+          readonly term: string;
+          /** What the fit found for the cell's parameters, when it fitted the cell. */
+          readonly fitted: { readonly rho: number; readonly psi: number } | undefined;
       }
     | { readonly act: 'withdraw'; readonly resolution: SurfaceResolution }
     | { readonly act: 'publish' };
@@ -170,6 +180,9 @@ export function SurfaceResolutionPage(): ReactNode {
                             levels,
                             outputSeries: calibration.output_series,
                         })
+                    }
+                    onPin={(expiry, term, fitted) =>
+                        setAsking({ act: 'pin', expiry, term, fitted })
                     }
                 />
             )}
@@ -287,12 +300,19 @@ export function Findings({
     beyond,
     onExclude,
     onOverride,
+    onPin,
 }: {
     readonly calibration: IrCalibration;
     readonly beyond: readonly IrCellFit[];
     readonly onExclude: (cell: IrCellFit) => void;
     /** Marks a point of a cell, choosing among the levels given. */
     readonly onOverride: (expiry: string, term: string, levels: readonly string[]) => void;
+    /** Pins a parameter of a cell's smile, starting from what the fit found when it fitted it. */
+    readonly onPin: (
+        expiry: string,
+        term: string,
+        fitted: { readonly rho: number; readonly psi: number } | undefined,
+    ) => void;
 }): ReactNode {
     const levels = levelsOf(calibration.grid);
     const markable = calibration.output_series.includes('instrument=swaption');
@@ -337,6 +357,13 @@ export function Findings({
                         at: formatDateTime(calibration.rolled_forward_from, language),
                     })}
                 </Notice>
+            )}
+            {calibration.pinned_parameters.length > 0 && (
+                <p className="text-sm text-ink-muted">
+                    {t('marketdata.surfaceResolution.pinned', {
+                        parameters: calibration.pinned_parameters.map(pointLabelOf).join(', '),
+                    })}
+                </p>
             )}
             {calibration.overridden_points.length > 0 && (
                 <p className="text-sm text-ink-muted">
@@ -410,6 +437,19 @@ export function Findings({
                                     >
                                         {t('marketdata.surfaceResolution.override')}
                                     </Button>
+                                    <Button
+                                        size="sm"
+                                        className="ml-2"
+                                        disabled={!markable}
+                                        onClick={() =>
+                                            onPin(cell.expiry, cell.term, {
+                                                rho: cell.rho,
+                                                psi: cell.psi,
+                                            })
+                                        }
+                                    >
+                                        {t('marketdata.surfaceResolution.pin')}
+                                    </Button>
                                 </td>
                             </tr>
                         ))}
@@ -451,6 +491,14 @@ export function Findings({
                                     >
                                         {t('marketdata.surfaceResolution.override')}
                                     </Button>
+                                    <Button
+                                        size="sm"
+                                        className="ml-2"
+                                        disabled={!markable}
+                                        onClick={() => onPin(cell.expiry, cell.term, undefined)}
+                                    >
+                                        {t('marketdata.surfaceResolution.pin')}
+                                    </Button>
                                 </td>
                             </tr>
                         ))}
@@ -491,14 +539,22 @@ function ResolveDialog({
     const [commentary, setCommentary] = useState('');
     const [level, setLevel] = useState(asking.act === 'override' ? (asking.levels[0] ?? '') : '');
     const [mark, setMark] = useState('');
+    const [parameter, setParameter] = useState<PinParameter>('rho');
     const markValue = Number(mark);
-    const markReady = asking.act !== 'override' || (Number.isFinite(markValue) && markValue > 0);
+    const markReady =
+        asking.act === 'override'
+            ? mark !== '' && Number.isFinite(markValue) && markValue > 0
+            : asking.act === 'pin'
+              ? mark !== '' && Number.isFinite(markValue)
+              : true;
     const target =
         asking.act === 'exclude'
             ? asking.cell.worst_quote
             : asking.act === 'override'
               ? markedAddressOf(asking.outputSeries, asking.expiry, asking.term, level)
-              : '';
+              : asking.act === 'pin'
+                ? pinTargetOf(asking.expiry, asking.term, parameter)
+                : '';
     const act = useMutation({
         mutationFn: () =>
             asking.act === 'withdraw'
@@ -516,9 +572,11 @@ function ResolveDialog({
                               ? 'exclude_quote'
                               : asking.act === 'override'
                                 ? 'override_mark'
-                                : 'roll_forward',
+                                : asking.act === 'pin'
+                                  ? 'pin_parameter'
+                                  : 'roll_forward',
                       target,
-                      value: asking.act === 'override' ? markValue : 0,
+                      value: asking.act === 'override' || asking.act === 'pin' ? markValue : 0,
                       reasonCode: reason,
                       commentary: commentary.trim(),
                   }),
@@ -556,6 +614,41 @@ function ResolveDialog({
             {act.isError && <Notice tone="error">{act.error.message}</Notice>}
             <div className="space-y-3">
                 {point !== '' && <p className="font-mono text-sm">{point}</p>}
+                {asking.act === 'pin' && (
+                    <>
+                        <Field label={t('marketdata.surfaceResolution.dialog.pin.parameter')}>
+                            <Select
+                                value={parameter}
+                                onChange={(event) =>
+                                    setParameter(event.target.value === 'psi' ? 'psi' : 'rho')
+                                }
+                            >
+                                {PIN_PARAMETERS.map((one) => (
+                                    <option key={one} value={one}>
+                                        {t(`marketdata.surfaceResolution.dialog.pin.${one}`)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field
+                            label={t('marketdata.surfaceResolution.dialog.pin.value')}
+                            hint={
+                                asking.fitted === undefined
+                                    ? t('marketdata.surfaceResolution.dialog.pin.noFit')
+                                    : t('marketdata.surfaceResolution.dialog.pin.fitted', {
+                                          value: asking.fitted[parameter].toPrecision(4),
+                                      })
+                            }
+                        >
+                            <Input
+                                value={mark}
+                                inputMode="decimal"
+                                className="font-mono"
+                                onChange={(event) => setMark(event.target.value.trim())}
+                            />
+                        </Field>
+                    </>
+                )}
                 {asking.act === 'override' && (
                     <>
                         <Field label={t('marketdata.surfaceResolution.dialog.override.level')}>

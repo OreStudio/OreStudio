@@ -334,3 +334,34 @@ TEST_CASE("an override off the surface, or with no mark, is refused", resolution
     valued_exclusion.value = 0.01;
     CHECK_FALSE(record_surface_resolution(*f.party, valued_exclusion).success);
 }
+
+TEST_CASE("a pin stands with its value for a cell of the surface", resolution_tags) {
+    resolution_fixture f;
+    auto pin = f.exclusion();
+    pin.resolution_kind = "pin_parameter";
+    pin.target = "parameter=rho&expiry=5Y&term=10Y";
+    pin.value = 0.0;
+    pin.commentary = "Two quotes cannot fix the skew; the desk holds it flat.";
+    const auto recorded = record_surface_resolution(*f.party, pin);
+    INFO(recorded.message);
+    REQUIRE(recorded.success);
+
+    const auto standing = standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of);
+    REQUIRE(standing.size() == 1);
+    CHECK(standing.front().resolution_kind == "pin_parameter");
+    CHECK(standing.front().target == "expiry=5Y&term=10Y&parameter=rho");
+    CHECK(standing.front().value == 0.0);
+
+    auto off_grid = pin;
+    off_grid.target = "expiry=7Y&term=10Y&parameter=rho";
+    CHECK_FALSE(record_surface_resolution(*f.party, off_grid).success);
+
+    auto out_of_bound = pin;
+    out_of_bound.target = "expiry=1Y&term=2Y&parameter=rho";
+    out_of_bound.value = 1.5;
+    CHECK_FALSE(record_surface_resolution(*f.party, out_of_bound).success);
+
+    auto level = pin;
+    level.target = "expiry=1Y&term=2Y&parameter=theta";
+    CHECK_FALSE(record_surface_resolution(*f.party, level).success);
+}

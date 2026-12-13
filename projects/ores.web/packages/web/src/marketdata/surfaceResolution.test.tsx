@@ -24,7 +24,13 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { IrCalibration, SurfaceResolution } from '../api/surfaceResolutions.js';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { levelsOf, markedAddressOf, pointLabelOf, toBasisPoints } from './surfaceResolution.js';
+import {
+    levelsOf,
+    markedAddressOf,
+    pinTargetOf,
+    pointLabelOf,
+    toBasisPoints,
+} from './surfaceResolution.js';
 import { Findings, Resolutions } from './SurfaceResolutionPage.js';
 
 /**
@@ -77,6 +83,7 @@ function calibration(overrides: Partial<IrCalibration>): IrCalibration {
         grid: [],
         excluded_quotes: [],
         overridden_points: [],
+        pinned_parameters: [],
         output_series: OUTPUT,
         rolled_forward_from: null,
         ...overrides,
@@ -152,6 +159,7 @@ describe('the findings of a calibration', () => {
                 beyond={calibration({}).cells.filter((cell) => cell.beyond_tolerance)}
                 onExclude={() => undefined}
                 onOverride={() => undefined}
+                onPin={() => undefined}
             />,
         );
         expect(html).toContain('10Y×2Y');
@@ -172,6 +180,7 @@ describe('the findings of a calibration', () => {
                 beyond={[]}
                 onExclude={() => undefined}
                 onOverride={() => undefined}
+                onPin={() => undefined}
             />,
         );
         expect(html).toContain('Every cell fits within tolerance.');
@@ -185,9 +194,33 @@ describe('the findings of a calibration', () => {
                 beyond={[]}
                 onExclude={() => undefined}
                 onOverride={() => undefined}
+                onPin={() => undefined}
             />,
         );
         expect(html).toContain('This candidate is a copy of the surface published at');
+    });
+});
+
+describe('a pin', () => {
+    it('names its cell and parameter, and the screen reads it back', () => {
+        expect(pinTargetOf('10Y', '2Y', 'rho')).toBe('expiry=10Y&term=2Y&parameter=rho');
+        expect(pointLabelOf('expiry=10Y&term=2Y&parameter=psi')).toBe('10Y×2Y psi');
+    });
+
+    it('is offered on a cell beyond tolerance, and the findings say which parameters are pinned', () => {
+        const html = rendered(
+            <Findings
+                calibration={calibration({
+                    pinned_parameters: ['expiry=10Y&term=2Y&parameter=rho'],
+                })}
+                beyond={calibration({}).cells.filter((cell) => cell.beyond_tolerance)}
+                onExclude={() => undefined}
+                onOverride={() => undefined}
+                onPin={() => undefined}
+            />,
+        );
+        expect(html).toContain('Pin a parameter');
+        expect(html).toContain('Parameters pinned: 10Y×2Y rho');
     });
 });
 
@@ -203,6 +236,7 @@ describe('a cell a mark covers', () => {
                 beyond={calibration({}).cells.filter((cell) => cell.beyond_tolerance)}
                 onExclude={() => undefined}
                 onOverride={() => undefined}
+                onPin={() => undefined}
             />,
         );
         expect(html).toContain('Marked');
@@ -222,6 +256,7 @@ describe('a thin cell and a marked point', () => {
                 beyond={[]}
                 onExclude={() => undefined}
                 onOverride={() => undefined}
+                onPin={() => undefined}
             />,
         );
         expect(html).toContain('30Y×30Y');

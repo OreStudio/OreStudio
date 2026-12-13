@@ -1854,7 +1854,14 @@ package "marketdata" #E3F2FD {
     place of what the fit states there or where the quotes state nothing.
     target is the oresmd address of the point, as the surface's output series
     writes it, and value is the mark.
-    Only an override states a value; every other kind holds zero.
+    - pin_parameter keeps one parameter of a cell's smile at the trader's value
+    while the fit searches the rest. target names the cell and the parameter,
+    as =expiry=10Y&term=2Y&parameter=rho=, and value is the pinned value. A
+    rho or a psi can be pinned; the level is the at-the-money point, which an
+    override marks.
+    Only an override and a pin state a value; every other kind holds zero. An
+    override's value is a volatility, so it is above zero; a pinned rho may be
+    zero or below.
     The blueprint, the as-of and the target are the natural key, so one point of
     one calibration carries one resolution, and the whole surface carries one. Two
     resolutions of the same point would contradict each other.

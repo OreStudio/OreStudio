@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/choose-another-source-for-a-surface
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A party whose usual vendor fails for a day calibrates from another vendor it hol
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-13                               |
 
 * Acceptance
@@ -39,9 +39,21 @@ A party whose usual vendor fails for a day calibrates from another vendor it hol
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The resolution gains the kind =switch_source=. Its target is the id of the
+  chosen series. One switch stands for a calibration at a time: every switch
+  of a calibration holds the same lock, and a second switch is refused.
+- One function, =switched_source_of=, holds the rule for a chosen series: it
+  has the source's address, the blueprint's party holds it, and it is neither
+  the source nor the output series. The record act and the calibration both
+  ask it, so a switch that stands is one the calibration reads; a switch that
+  no longer holds fails the calibration, as a stale override does.
+- The calibration reads the chosen series in place of the blueprint's source
+  before any quote is read, so the fit, its refusals and the lineage of every
+  point name it. The answer gains =source_series_id=.
+- The screen offers "Choose another source". The dialog lists the series the
+  party can see that quote what the source quotes under another provider,
+  from the existing series list. No new endpoint is needed. FX waits on
+  subtask 8.
 
 * Measurements
 
@@ -55,7 +67,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Live calibrate of USD-SWAPTION at 19:55, no switch | source e817a66e (bloomberg); 1Y×5Y rho 0.9072, 17.31 bp | =live_switch.sh= through ores.http | 747b0d8869 + branch |
+| Live recalibrate with a switch to ICE | source 52ed4e5d (ice); 1Y×5Y rho 0.5927, 0.26 bp | =live_switch.sh= | 747b0d8869 + branch |
+| Lineage of the surface's points at 19:55 | 180 current points, all with source_series_ids ["52ed4e5d-…"] | =compass sql -- -f lineage.sql= | 747b0d8869 + branch |
+| Record tests | 10 cases pass, 2 new | =ores.marketdata.service.tests "[surface_resolution_record]"= | 747b0d8869 + branch |
+| Service suite without the ingest file | 594 cases pass | =ores.marketdata.service.tests -# "~[#app_feed_ingest_loop_tests]"= | 747b0d8869 + branch |
+| api, core, shell marketdata, HTTP marketdata | 1429, 548, 548, 103 cases pass | each binary | 747b0d8869 + branch |
+| Web suite | 267 files, 3347 tests pass | =npx vitest run= | 747b0d8869 + branch |
 
 * Notes
 
@@ -83,3 +101,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A party can calibrate a surface from another vendor's series it holds. The
+switch is a =switch_source= resolution with who chose it and why. Live, a
+switch of the USD swaption surface from the Bloomberg series to the ICE
+series made the calibration read ICE, answer its id, and write the ICE
+series id into the lineage of all 180 points at that as-of.
+
+The acceptance is met for the IR surface. The FX surface takes a switch when
+subtask 8 lifts the service's FX refusal.

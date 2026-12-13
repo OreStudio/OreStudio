@@ -100,7 +100,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Confirm nothing keys on the old caplet expiry labels | cap_floor_vol_surface_emitter.cpp | Declined | Only the new law and the new butterfly faults read the caplet surface; nothing else consumes its expiry ids. |
+| 2 | Test a caplet expiry that is not a whole number of months | cap_floor_vol_surface_emitter.cpp | Declined | The helper is private and its expiries are the swaption surface's pillars, which are whole months; a fractional expiry falls back to its years explicitly. |
+| 3 | A view with no fresh point keeps distance and allowed at zero | cap_floor_vol_surface_feed.cpp | Declined | By design, as for the swaption feed: the distance check grades only the evidence, and the views check grades delivery and staleness. |
+| 4 | Share the allowed-distance rule between the swaption and cap feeds | cap_floor_vol_surface_feed.cpp | Declined | Out of scope for this task; the rule is the same in both feeds today. |
+| 5 | Detect the kind from the node, not from its name | feedNode.tsx | Declined | Every latent node has the graph kind latent; the name is what tells one surface kind from another. |
+| 6 | Name the bounds of the cap sample | cap_floor_vol_surface_feed.cpp | Accepted | Named constants for the least and most cap volatility. |
 
 * Result
 

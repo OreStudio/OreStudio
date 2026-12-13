@@ -44,6 +44,11 @@ using ores::analytics::quant::service::tick_context;
 
 namespace {
 
+/// The range a cap's normal volatility may take: a hundredth of a basis point a year to a
+/// thousand basis points.
+constexpr double least_cap_volatility = 1e-6;
+constexpr double most_cap_volatility = 0.1;
+
 auto& cap_floor_vol_surface_feed_lg() {
     static auto instance =
         ores::logging::make_logger("ores.synthetic.api.cap_floor_vol_surface_feed");
@@ -323,12 +328,11 @@ void cap_floor_vol_surface_feed::state_sample(std::chrono::system_clock::time_po
                                               const sink_map& sinks) {
     if (!watch_ || !watch_->due(source_name_, at) || !emitter_)
         return;
-    // A normal volatility from a hundredth of a basis point a year to a thousand basis points.
     latent_sample sample{.object = source_name_,
                          .kind = std::string(cap_floor_vol_surface_feed_kind),
                          .at = at,
-                         .low = 1e-6,
-                         .high = 0.1,
+                         .low = least_cap_volatility,
+                         .high = most_cap_volatility,
                          .stale_after_seconds =
                              latent_stale_after_seconds(arrival_.ticks_per_hour)};
     const auto points = emitter_->points();

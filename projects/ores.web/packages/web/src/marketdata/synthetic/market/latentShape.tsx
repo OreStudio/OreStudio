@@ -31,14 +31,19 @@ import { SmileChart, expiryColour, smilePaths } from '../../SmileChart.js';
  * its first part and the rest, such as "1M 25P" for an FX surface or "10Y 1M ATM"
  * for a swaption surface, so its values make a grid of one line for each first
  * part; any other object labels a value by its pillar, so its values make one
- * line. An object with one value, a spot, has no shape.
+ * line. A cap and floor surface labels its ATM value by its maturity, such as
+ * "5Y ATM", so its values make one line across maturities. An object with one
+ * value, a spot, has no shape.
  */
 
 const FIELD = 'marketdata.health.latent.object';
 
 const SURFACE_KINDS: ReadonlySet<string> = new Set(['fx_vol_surface', 'swaption_vol_surface']);
+/** The kinds whose volatilities are normal, as a rates surface states them. */
+const NORMAL_KINDS: ReadonlySet<string> = new Set(['swaption_vol_surface', 'cap_floor_vol_surface']);
 const VOL_KINDS: ReadonlySet<string> = new Set([
     ...SURFACE_KINDS,
+    ...NORMAL_KINDS,
     'derived_fx_vol',
     'derived_ir_vol',
 ]);
@@ -67,10 +72,11 @@ export function latentCubeOf(values: LatentObject['values'], kind: string): IrCu
 
 /**
  * How a value of the object reads on an axis: a normal volatility, as a swaption
- * surface states it, in basis points; any other volatility as a percentage.
+ * or a cap and floor surface states it, in basis points; any other volatility as
+ * a percentage.
  */
 export function latentFormat(kind: string): (value: number) => string {
-    if (kind === 'swaption_vol_surface') return (value) => `${(value * 10000).toFixed(1)} bp`;
+    if (NORMAL_KINDS.has(kind)) return (value) => `${(value * 10000).toFixed(1)} bp`;
     return VOL_KINDS.has(kind)
         ? (value) => `${(value * 100).toFixed(1)}%`
         : (value) => value.toFixed(4);

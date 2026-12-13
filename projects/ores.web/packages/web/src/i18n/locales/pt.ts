@@ -6159,6 +6159,7 @@ const pt: SourceCatalogue = {
                     ir_curve: 'Fluxos de curva',
                     fx_vol_surface: 'Superfícies FX latentes',
                     swaption_vol_surface: 'Superfícies de swaptions latentes',
+                    cap_floor_vol_surface: 'Superfícies de caps e floors latentes',
                     derived_fx_vol: 'Volatilidade FX derivada',
                     derived_ir_vol: 'Volatilidade de taxas derivada',
                 },
@@ -6167,6 +6168,7 @@ const pt: SourceCatalogue = {
                     ir_curve: 'Fluxo de curva',
                     fx_vol_surface: 'Superfície FX latente',
                     swaption_vol_surface: 'Superfície de swaptions latente',
+                    cap_floor_vol_surface: 'Superfície de caps e floors latente',
                     derived_fx_vol: 'Fonte de volatilidade FX derivada',
                     derived_ir_vol: 'Fonte de volatilidade de taxas derivada',
                 },
@@ -6235,7 +6237,7 @@ const pt: SourceCatalogue = {
                     turnPlot: 'A última amostra boa face à primeira má',
                     law: {
                         none: 'Este objeto ainda não segue nenhuma lei. Uma superfície indica a sua lei depois de seguir o estado do seu subjacente pela primeira vez.',
-                        lead: 'A superfície tira o seu smile alvo da lei do seu subjacente: o spot de uma superfície FX, ou a taxa curta da curva que uma superfície de swaptions segue. Uma superfície de swaptions indica cada vencimento sob o prazo do seu swap, por exemplo 10Y 1M, e as suas volatilidades são normais. As tabelas mostram o estado que a lei leu na última amostra, o smile que a lei dá em cada vencimento, a fatia que corresponde ao smile e os limites que alteraram essa fatia. O separador Última hora guarda cada número da lei na última hora.',
+                        lead: 'A superfície tira o seu smile alvo da lei do seu subjacente: o spot de uma superfície FX, ou a taxa curta da curva que uma superfície de swaptions segue. Uma superfície de swaptions indica cada vencimento sob o prazo do seu swap, por exemplo 10Y 1M, e as suas volatilidades são normais. Uma superfície de caps e floors segue a lei das swaptions no prazo do seu índice e indica cada vencimento de caplet; a sua fatia cotada é a fatia de caplet que o prazo de swaption mais curto dá. As tabelas mostram o estado que a lei leu na última amostra, o smile que a lei dá em cada vencimento, a fatia que corresponde ao smile e os limites que alteraram essa fatia. O separador Última hora guarda cada número da lei na última hora.',
                         stateTitle: 'Estado que a lei leu',
                         stateLead:
                             'Os fatores de variância de {underlying} na última amostra. Uma meia-vida é o número de dias úteis em que o desvio de um fator da sua variância de longo prazo diminui para metade.',
@@ -6375,6 +6377,17 @@ const pt: SourceCatalogue = {
                                 formula:
                                     'skew = ρν/2 + βσ/(2F);  curvature = (2 − 3ρ²)ν²/(12α) + σβ(β − 2)/(12F²)',
                                 source: 'Hagan, Kumar, Lesniewski and Woodward (2002), Managing smile risk, Wilmott.',
+                            },
+                            capletMap: {
+                                title: 'Fatia de caplet tirada do estado das swaptions',
+                                formula:
+                                    'θc = θc_law · θs / θs_law;  ρc = ρc_law + ρs − ρs_law;  ψc/√θc = ψc_law/√θc_law + ψs/√θs − ψs_law/√θs_law',
+                                source: 'O estado partilhado dos caps e das swaptions de uma moeda, fixado em cap_floor_law.hpp. Nenhuma fonte publicada.',
+                            },
+                            flatCap: {
+                                title: 'Volatilidade plana de um cap',
+                                formula: 'Σᵢ Pᵢ · Bachelier(Fᵢ, K, σ_flat, Tᵢ) = Σᵢ Pᵢ · Bachelier(Fᵢ, K, σᵢ(K), Tᵢ)',
+                                source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the chapter on caps.',
                             },
                             butterfly: {
                                 title: 'Limites que retêm uma fatia de um prazo',

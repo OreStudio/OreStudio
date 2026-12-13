@@ -261,14 +261,29 @@ function SettingsCard({ law }: { readonly law: LatentLaw }): ReactNode {
 /**
  * The equations of each law: an FX surface's law reads a spot's variance, a swaption
  * surface's projects a short rate's through each pillar and holds its slices by the
- * butterfly bounds alone, since a tenor's expiries are options on different swaps.
+ * butterfly bounds alone, since a tenor's expiries are options on different swaps. A
+ * cap and floor surface's law is the swaption law at the index's tenor; its caplets
+ * take the shortest swaption tenor's deviation from its law, and a cap quotes the
+ * flat volatility of its caplet strip.
  */
 const FX_EQUATIONS = ['forecast', 'expansion', 'independent', 'slice', 'bounds'] as const;
 const SWAPTION_EQUATIONS = ['projection', 'normalSmile', 'slice', 'butterfly'] as const;
+const CAP_EQUATIONS = [
+    'projection',
+    'normalSmile',
+    'slice',
+    'capletMap',
+    'flatCap',
+    'butterfly',
+] as const;
+const EQUATIONS_OF: Readonly<Record<string, readonly string[]>> = {
+    swaption_vol_surface: SWAPTION_EQUATIONS,
+    cap_floor_vol_surface: CAP_EQUATIONS,
+};
 
 function EquationsCard({ kind }: { readonly kind: string }): ReactNode {
     const { t } = useTranslation();
-    const equations = kind === 'swaption_vol_surface' ? SWAPTION_EQUATIONS : FX_EQUATIONS;
+    const equations = EQUATIONS_OF[kind] ?? FX_EQUATIONS;
     return (
         <Card title={t(`${LAW}.equationsTitle`)}>
             <details>

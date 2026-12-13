@@ -86,7 +86,8 @@ export function nodePage(
             : feedPageOf({ kind: 'fx_vol_view', id: node.feed_config_id });
     if (node.feed_config_id === '') return undefined;
     if (node.kind === 'latent')
-        return node.name.includes('.swaption_vol_surface.')
+        return node.name.includes('.swaption_vol_surface.') ||
+            node.name.includes('.cap_floor_vol_surface.')
             ? undefined
             : feedPageOf({ kind: 'fx_vol_surface', id: node.feed_config_id });
     return feedPageOf({

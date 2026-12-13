@@ -200,6 +200,8 @@ private:
     };
     using sink_map = std::map<std::string, sink>;
     static bool serves(const sink_map& sinks, const std::string& contributor);
+    /// States what the surface quotes now to the watch, when a sample is due.
+    void state_sample(std::chrono::system_clock::time_point at, const sink_map& sinks);
 
     ores::nats::service::client& nats_;
     std::string source_name_;

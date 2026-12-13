@@ -640,6 +640,7 @@ export const LATENT_KINDS = [
     'ir_curve',
     'fx_vol_surface',
     'swaption_vol_surface',
+    'cap_floor_vol_surface',
     'derived_fx_vol',
     'derived_ir_vol',
 ] as const;

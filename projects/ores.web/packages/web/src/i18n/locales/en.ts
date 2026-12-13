@@ -6127,6 +6127,7 @@ export const en: SourceCatalogue = {
                     ir_curve: 'Curve feeds',
                     fx_vol_surface: 'Latent FX surfaces',
                     swaption_vol_surface: 'Latent swaption surfaces',
+                    cap_floor_vol_surface: 'Latent cap and floor surfaces',
                     derived_fx_vol: 'Derived FX volatility',
                     derived_ir_vol: 'Derived rates volatility',
                 },
@@ -6135,6 +6136,7 @@ export const en: SourceCatalogue = {
                     ir_curve: 'Curve feed',
                     fx_vol_surface: 'Latent FX surface',
                     swaption_vol_surface: 'Latent swaption surface',
+                    cap_floor_vol_surface: 'Latent cap and floor surface',
                     derived_fx_vol: 'Derived FX volatility source',
                     derived_ir_vol: 'Derived rates volatility source',
                 },
@@ -6202,7 +6204,7 @@ export const en: SourceCatalogue = {
                     turnPlot: 'The last good sample against the first bad one',
                     law: {
                         none: 'This object follows no law yet. A surface states its law after it first follows the state of its underlying.',
-                        lead: 'The surface takes its target smile from the law of its underlying: the spot of an FX surface, or the short rate of the curve that a swaption surface follows. A swaption surface states each expiry under its swap tenor, such as 10Y 1M, and its volatilities are normal. The tables show the state that the law read at the last sample, the smile that the law gives at each expiry, the slice that matches the smile, and the bounds that changed that slice. The Last hour tab keeps each number of the law over the last hour.',
+                        lead: 'The surface takes its target smile from the law of its underlying: the spot of an FX surface, or the short rate of the curve that a swaption surface follows. A swaption surface states each expiry under its swap tenor, such as 10Y 1M, and its volatilities are normal. A cap and floor surface follows the swaption law at the tenor of its index, and states each caplet expiry; its quoted slice is the caplet slice that the shortest swaption tenor maps to. The tables show the state that the law read at the last sample, the smile that the law gives at each expiry, the slice that matches the smile, and the bounds that changed that slice. The Last hour tab keeps each number of the law over the last hour.',
                         stateTitle: 'State that the law read',
                         stateLead:
                             'The variance factors of {underlying} at the last sample. A half-life is the number of trading days in which the deviation of a factor from its long-run variance decreases by half.',
@@ -6342,6 +6344,17 @@ export const en: SourceCatalogue = {
                                 formula:
                                     'skew = ρν/2 + βσ/(2F);  curvature = (2 − 3ρ²)ν²/(12α) + σβ(β − 2)/(12F²)',
                                 source: 'Hagan, Kumar, Lesniewski and Woodward (2002), Managing smile risk, Wilmott.',
+                            },
+                            capletMap: {
+                                title: 'Caplet slice from the swaption state',
+                                formula:
+                                    'θc = θc_law · θs / θs_law;  ρc = ρc_law + ρs − ρs_law;  ψc/√θc = ψc_law/√θc_law + ψs/√θs − ψs_law/√θs_law',
+                                source: 'The shared state of a currency’s caps and swaptions, set in cap_floor_law.hpp. No published source.',
+                            },
+                            flatCap: {
+                                title: 'Flat volatility of a cap',
+                                formula: 'Σᵢ Pᵢ · Bachelier(Fᵢ, K, σ_flat, Tᵢ) = Σᵢ Pᵢ · Bachelier(Fᵢ, K, σᵢ(K), Tᵢ)',
+                                source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the chapter on caps.',
                             },
                             butterfly: {
                                 title: 'Bounds that hold a slice of one tenor',

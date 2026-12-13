@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/override-a-mark-on-a-surface
-#+pr:
+#+pr: 5655
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-13
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5655][#5655]] | [marketdata] Override a mark on a surface |
 
 * Review
 

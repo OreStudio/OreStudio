@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/roll-a-surface-forward
-#+pr:
+#+pr: 5653
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-13
@@ -90,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5653][#5653]] | [marketdata] Roll an IR surface forward |
 
 * Review
 

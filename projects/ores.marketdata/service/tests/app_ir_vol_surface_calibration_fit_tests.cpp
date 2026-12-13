@@ -17,6 +17,7 @@
  *
  */
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -236,4 +237,23 @@ TEST_CASE("a_terms_expiries_are_checked_each_alone_for_butterfly_and_never_for_c
     // psi 0.5 with rho 0.2 is 0.6 against 4, inside the first bound, but 0.25 * 1.2 = 0.3 against
     // 4 theta = 0.0512, so the second bound is the one named.
     CHECK(violations.front().description.find("exceeds 4 theta") != std::string::npos);
+}
+
+TEST_CASE("a_cell_names_its_outlier_and_fits_within_tolerance_once_it_is_left_out",
+          "[ir_vol_fit]") {
+    constexpr double tolerance = ir_vol_surface_calibration_service::cell_tolerance;
+    auto quotes = cell_of(usd_2y, 2.0);
+    quotes.by_distance[1.0] += 0.0040;
+
+    const auto with_outlier = fit_cell(quotes, derived_ladder(), 2.0);
+    REQUIRE(with_outlier.fitted);
+    CHECK(with_outlier.max_error > tolerance);
+    REQUIRE(with_outlier.worst_distance.has_value());
+    CHECK(*with_outlier.worst_distance == 1.0);
+
+    quotes.by_distance.erase(1.0);
+    const auto without = fit_cell(quotes, derived_ladder(), 2.0);
+    REQUIRE(without.fitted);
+    CHECK(without.max_error < tolerance);
+    CHECK(without.missing_levels == std::vector<std::string>{"+1"});
 }

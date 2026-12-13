@@ -152,6 +152,12 @@ TEST_CASE("a resolution with no reason, or one that names the wrong point, is re
     delete_reason.reason_code = "surface.recorded_in_error";
     CHECK_FALSE(record_surface_resolution(*f.party, delete_reason).success);
 
+    auto fx_exclusion = f.exclusion();
+    fx_exclusion.surface_kind = "fx_vol_surface";
+    const auto fx_refused = record_surface_resolution(*f.party, fx_exclusion);
+    CHECK_FALSE(fx_refused.success);
+    CHECK(fx_refused.message.find("does not exclude a quote yet") != std::string::npos);
+
     auto roll_with_point = f.exclusion();
     roll_with_point.resolution_kind = "roll_forward";
     CHECK_FALSE(record_surface_resolution(*f.party, roll_with_point).success);

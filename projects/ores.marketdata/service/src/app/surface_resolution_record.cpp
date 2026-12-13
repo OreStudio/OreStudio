@@ -61,13 +61,8 @@ enum class reason_use : std::uint8_t { create, withdraw };
 reason_applies(const ores::database::context& ctx, const std::string& code, reason_use use) {
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx,
-        "select (case when $2 = 'create' then applies_to_new else applies_to_delete end)::text"
-        "  from ores_dq_change_reasons_tbl"
-        " where code = $1"
-        "   and category_code = 'surface'"
-        "   and valid_to = ores_utility_infinity_timestamp_fn()"
-        " limit 1",
-        {code, use == reason_use::create ? std::string("create") : std::string("withdraw")},
+        "select ores_dq_change_reason_applies_fn($1, 'surface', $2)::text",
+        {code, use == reason_use::create ? std::string("create") : std::string("delete")},
         surface_resolution_record_lg(),
         "Reading whether a surface reason applies");
     return !rows.empty() && rows.front()[0] && *rows.front()[0] == "true";
@@ -99,6 +94,10 @@ reason_applies(const ores::database::context& ctx, const std::string& code, reas
     if (s.resolution_kind == "exclude_quote") {
         if (!s.target.starts_with("oresmd://"))
             return "Name the quote to exclude by the oresmd address of its point.";
+        // An FX pillar mixes the quotes of several sources, so no FX calibration reads an
+        // exclusion yet, and one recorded would stand while nothing applied it.
+        if (s.surface_kind == "fx_vol_surface")
+            return "An FX surface calibration does not exclude a quote yet.";
     } else if (s.resolution_kind == "roll_forward") {
         if (!s.target.empty())
             return "A roll forward acts on the whole surface, so it names no point.";

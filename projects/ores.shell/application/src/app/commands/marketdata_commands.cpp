@@ -55,6 +55,7 @@
 #include "ores.shell/app/commands/marketdata/series_identity_shape_commands.hpp"
 #include "ores.shell/app/commands/marketdata/series_identity_shape_entry_commands.hpp"
 #include "ores.shell/app/commands/marketdata/supplier_commands.hpp"
+#include "ores.shell/app/commands/marketdata/surface_resolution_commands.hpp"
 #include "ores.shell/app/request_helpers.hpp"
 #include "ores.shell/app/shell_root_menu.hpp"
 #include <boost/uuid/string_generator.hpp>
@@ -236,6 +237,7 @@ void marketdata_commands::register_commands(cli::Menu& root_menu, nats_client& s
     fx_vol_surface_calibration_commands::register_commands(root_menu, session);
     fx_vol_surface_publish_commands::register_commands(root_menu, session);
     ir_vol_surface_calibration_commands::register_commands(root_menu, session);
+    surface_resolution_commands::register_commands(root_menu, session);
     feed_commands::register_commands(root_menu, session);
     feed_scope_commands::register_commands(root_menu, session);
     adapter_commands::register_commands(root_menu, session);

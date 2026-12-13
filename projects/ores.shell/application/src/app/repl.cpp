@@ -69,6 +69,7 @@
 #include "ores.shell/app/commands/marketdata/produced_object_operation_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata/provider_terms_operations_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata/public_terms_commands.hpp"
+#include "ores.shell/app/commands/marketdata/surface_resolution_operation_operations_commands.hpp"
 #include "ores.shell/app/commands/marketdata_commands.hpp"
 #include "ores.shell/app/commands/navigation_commands.hpp"
 #include "ores.shell/app/commands/ore/ore_file_category_commands.hpp"
@@ -275,6 +276,7 @@ std::unique_ptr<cli::Cli> repl::setup_menus() {
     produced_object_operation_operations_commands::register_commands(*root, session_);
     provider_terms_operations_operations_commands::register_commands(*root, session_);
     public_terms_commands::register_commands(*root, session_);
+    surface_resolution_operation_operations_commands::register_commands(*root, session_);
     synthetic_commands::register_commands(*root, session_);
     synthetic_entity_commands::register_commands(*root, session_);
     provision_commands::register_commands(*root, session_);

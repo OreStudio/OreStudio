@@ -122,6 +122,20 @@ message that names what failed.
  */
 #+end_src
 
+*** worst_quote
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address of the quote the smile misses most, the one max_error is measured at.
+ *
+ * A cell beyond tolerance is usually one outlier, and this is the quote a party excludes to
+ * resolve it.
+ */
+#+end_src
+
 ** ir_vol_surface_point
 
 #+begin_src cpp :name comment
@@ -333,6 +347,18 @@ message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<ir_vol_missing_cell>
 :END:
+
+*** excluded_quotes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The addresses of the source quotes the fit left out, because a party's resolution
+ * that stands for the blueprint and the as-of excludes them.
+ */
+#+end_src
 
 ** publish_ir_vol_surface_request
 :PROPERTIES:

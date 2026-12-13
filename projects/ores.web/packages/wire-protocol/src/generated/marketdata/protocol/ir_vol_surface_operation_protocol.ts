@@ -51,6 +51,13 @@ export interface IrVolCellFit {
      * @brief How many of the cell's strike levels were quoted and fitted.
      */
     quotes: number;
+    /**
+     * @brief The address of the quote the smile misses most, the one max_error is measured at.
+     *
+     * A cell beyond tolerance is usually one outlier, and this is the quote a party excludes to
+     * resolve it.
+     */
+    worst_quote: string;
 }
 
 /**
@@ -125,6 +132,11 @@ export interface CalibrateIrVolSurfaceResponse {
     grid: IrVolSurfacePoint[];
     violations: IrVolViolation[];
     missing: IrVolMissingCell[];
+    /**
+     * @brief The addresses of the source quotes the fit left out, because a party's resolution
+     * that stands for the blueprint and the as-of excludes them.
+     */
+    excluded_quotes: string[];
 }
 
 /**

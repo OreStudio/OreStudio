@@ -1,0 +1,6 @@
+# =withdraw-surface-resolution=
+#
+# GENERATED from doc/recipes/shell/surface_resolution_operation/surface_resolution_operation.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+surface_resolution_operation withdraw-surface-resolution __none__ system.new_record generated_script

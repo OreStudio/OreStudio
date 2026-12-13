@@ -2409,3 +2409,7 @@ tangled into the runnable script library
 * Surface Resolutions
 
 - [[id:F23FBDDC-92AB-5F64-A401-A0BC92CE24BD][How do I run the surface_resolutions commands from the shell?]]
+
+* Surface Resolution Operation
+
+- [[id:7344BA76-3C2F-50E8-A0C4-07E4E0981085][How do I run the surface_resolution_operation commands from the shell?]]

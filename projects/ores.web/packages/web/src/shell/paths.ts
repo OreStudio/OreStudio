@@ -236,6 +236,15 @@ export function publishedIrSurfacePath(blueprintId: string, asOf: string): strin
     return `${PATHS.publishedIrSurfaces}/${encodeURIComponent(blueprintId)}/${encodeURIComponent(asOf)}`;
 }
 
+/**
+ * The address of the screen that resolves the findings of a blueprint's interest
+ * rate surface, opened at an as-of when one is named.
+ */
+export function surfaceResolutionPath(blueprintId: string, asOf?: string): string {
+    const query = asOf === undefined || asOf === '' ? '' : `?as_of=${encodeURIComponent(asOf)}`;
+    return `${PATHS.publishedIrSurfaces}/${encodeURIComponent(blueprintId)}/resolve${query}`;
+}
+
 export function publishedCurvePath(curve: string, party?: string): string {
     const query = party === undefined || party === '' ? '' : `?party=${encodeURIComponent(party)}`;
     return `${PATHS.publishedCurves}/${encodeURIComponent(curve)}${query}`;

@@ -43,6 +43,7 @@ set(files
     "routes/marketdata/series_routes.cpp"
     "routes/marketdata/shape_fields_routes.cpp"
     "routes/marketdata/subscription_routes.cpp"
+    "routes/marketdata/surface_resolution_routes.cpp"
     "routes/marketdata/surface_routes.cpp"
 )
 
@@ -72,5 +73,6 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/marketdata/series_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/marketdata/shape_fields_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/marketdata/subscription_routes.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/marketdata/surface_resolution_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/marketdata/surface_routes.hpp"
 )

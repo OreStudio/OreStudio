@@ -159,6 +159,7 @@ import { PublicationPage } from './marketdata/PublicationPage.js';
 import { PublicationsPage } from './marketdata/PublicationsPage.js';
 import { PublishedCurvesPage } from './marketdata/PublishedCurvesPage.js';
 import { PublishedIrSurfacePage } from './marketdata/PublishedIrSurfacePage.js';
+import { SurfaceResolutionPage } from './marketdata/SurfaceResolutionPage.js';
 import { PublishedIrSurfacesPage } from './marketdata/PublishedIrSurfacesPage.js';
 import { PublishedSurfacePage } from './marketdata/PublishedSurfacePage.js';
 import { PublishedSurfacesPage } from './marketdata/PublishedSurfacesPage.js';
@@ -1152,6 +1153,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <PublishedIrSurfacesPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.publishedIrSurfaces}/:blueprintId/resolve`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <SurfaceResolutionPage />
                     ),
                     'workspace',
                 )}

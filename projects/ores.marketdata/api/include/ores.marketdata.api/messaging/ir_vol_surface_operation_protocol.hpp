@@ -178,6 +178,9 @@ struct calibrate_ir_vol_surface_response {
     /**
      * @brief The as-of of the published surface the candidate writes again, when a party's roll
      * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     *
+     * A rolled candidate fits no cell, so its cells, its cell error and its count of cells beyond
+     * tolerance are empty or zero: they say nothing about the copied surface's quality.
      */
     std::optional<std::chrono::system_clock::time_point> rolled_forward_from;
 

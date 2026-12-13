@@ -243,19 +243,22 @@ ir_surface_build rolled_surface(const context& ctx,
                                     " was written to another output series, so it cannot be "
                                     "rolled forward into this one.");
 
+    // A surface is rolled forward whole or not at all: a candidate that dropped the points the
+    // grid no longer names would be recorded as the published surface while it is less.
     ir_surface_build out;
     out.rolled_from = found->as_of;
+    std::vector<std::string> unplaced;
     for (const auto& obs : repository::market_observation_repository{}.read_as_of(
              ctx, found->output_series_id, found->as_of)) {
         if (obs.observation_datetime != found->as_of)
             continue;
         const auto named = datum::oresmd_uri_codec::read(obs.oresmd_uri);
         const auto value = ores::platform::numeric::parse_double(obs.value);
-        if (!named || !value)
+        const auto point = named && value ? grid_point_of(*named, *levels, *value) : std::nullopt;
+        if (!point) {
+            unplaced.push_back(obs.oresmd_uri);
             continue;
-        const auto point = grid_point_of(*named, *levels, *value);
-        if (!point)
-            continue;
+        }
         out.datums.push_back(*named);
         out.values.push_back(*value);
         out.grid.push_back({.expiry = point->expiry,
@@ -263,6 +266,12 @@ ir_surface_build rolled_surface(const context& ctx,
                             .strike_level = point->level,
                             .volatility = point->volatility});
     }
+    if (!unplaced.empty())
+        throw std::invalid_argument("The last published surface of " + blueprint.name + " holds " +
+                                    std::to_string(unplaced.size()) +
+                                    " point(s) the blueprint's grid no longer names, "
+                                    "such as " +
+                                    unplaced.front() + ", so it cannot be rolled forward whole.");
     if (out.datums.empty())
         throw std::invalid_argument("The last published surface of " + blueprint.name +
                                     " holds no point on the blueprint's grid.");

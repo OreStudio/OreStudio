@@ -101,7 +101,6 @@ int missing_count_of(const domain::ir_vol_surface_calibration& calibration) {
     return missing ? static_cast<int>(missing->size()) : 0;
 }
 
-
 /// Refuses a subject a request of this kind already asks to publish.
 ///
 /// One raise at a time: a second request for the same calibration would publish

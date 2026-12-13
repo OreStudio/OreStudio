@@ -96,7 +96,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Two blank lines left by the move | ir_vol_surface_publication_kind.cpp | Accepted | One blank line. |
+| 2 | Points that do not place are skipped silently | ir_vol_surface_calibration_service.cpp | Accepted | The roll is refused when any published point does not sit on the grid, naming the count and one of them. |
+| 3 | Zero cell fields read as a perfect fit | ir_vol_surface_operations.org | Accepted | The rolled_forward_from comment says a rolled candidate's cell fields say nothing about its quality. |
+| 4 | Message counts datums | ir_vol_surface_calibration_service.cpp | No change | datums is a reference to built.datums. |
+| 5 | No unit test of the selection | tests | Declined | No database harness calibrates an IR surface; the live run is the evidence. |
+| 6 | Clearer message at an equal as-of | ir_vol_surface_calibration_service.cpp | No change | A set published at the same as-of is refused earlier: a published surface never changes. |
 
 * Result
 

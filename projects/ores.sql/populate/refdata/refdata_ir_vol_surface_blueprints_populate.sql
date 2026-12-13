@@ -71,6 +71,54 @@ where src.tenant_id = ores_utility_system_tenant_id_fn()
         and b.valid_to = ores_utility_infinity_timestamp_fn()
         and (b.id = 'b2540879-be66-4c54-abb4-431132ced848'::uuid or b.output_series_id = out.id));
 
+-- A USD cap and floor surface for each LIBOR index the Headline Position's caps
+-- reference. Its quotes are flat volatilities at absolute strikes, so the blueprint
+-- passes them through: the grid is the cap maturities, the index tenor as the single
+-- term, and the strikes the latent surface quotes, at-the-money left out. The quotes
+-- series and the surface series share a URI and differ by provider, as
+-- marketdata_cap_floor_surface_series_populate.sql states.
+insert into ores_refdata_ir_vol_surface_blueprints_tbl (
+    id, tenant_id, version, output_series_id, party_id, name, currency_code,
+    volatility_type, "shift", smile_model, expiry_interpolation,
+    source_series_id, output_expiries, output_terms, output_strike_levels,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select x.id,
+       ores_utility_system_tenant_id_fn(), 0,
+       out.id,
+       ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
+       x.name, 'USD',
+       'nvol', 0.0, 'pass_through', 'linear_total_variance',
+       src.id,
+       '1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y',
+       x.tenor,
+       '0.01,0.02,0.03,0.04,0.05,0.06,0.07',
+       current_user, current_user, 'system.initial_load',
+       'Initial population of interest rate volatility surface blueprints'
+from (values
+    ('a3f1c2d4-5b6e-4f78-9a0b-1c2d3e4f5a61'::uuid, 'USD-LIBOR-1M-CAP', '1M',
+     'oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-1M&index_tenor=1M&atm=0&relative=0'),
+    ('b4e2d3c5-6c7f-4a89-8b1c-2d3e4f5a6b72'::uuid, 'USD-LIBOR-6M-CAP', '6M',
+     'oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-6M&index_tenor=6M&atm=0&relative=0')
+) as x(id, name, tenor, uri)
+join ores_marketdata_market_series_tbl src
+  on src.tenant_id = ores_utility_system_tenant_id_fn()
+ and src.valid_to = ores_utility_infinity_timestamp_fn()
+ and src.party_id = ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn())
+ and src.oresmd_uri = x.uri
+ and src.provider_code = 'bloomberg'
+join ores_marketdata_market_series_tbl out
+  on out.tenant_id = ores_utility_system_tenant_id_fn()
+ and out.valid_to = ores_utility_infinity_timestamp_fn()
+ and out.party_id = ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn())
+ and out.oresmd_uri = x.uri
+ and out.provider_code = 'orestudio'
+where not exists (
+    select 1 from ores_refdata_ir_vol_surface_blueprints_tbl b
+    where b.tenant_id = ores_utility_system_tenant_id_fn()
+      and b.valid_to = ores_utility_infinity_timestamp_fn()
+      and (b.id = x.id or b.output_series_id = out.id));
+
 -- Summary.
 select 'refdata_ir_vol_surface_blueprints' as entity, count(*) as count
 from ores_refdata_ir_vol_surface_blueprints_tbl

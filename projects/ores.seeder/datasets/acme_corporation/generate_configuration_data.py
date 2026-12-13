@@ -348,6 +348,20 @@ SWAPTION_SURFACES = {
     },
 }
 
+# The cap and floor volatility each index a cap may reference is priced on, read from the surface
+# its blueprint publishes (refdata_ir_vol_surface_blueprints_populate.sql). The surface quotes
+# absolute strikes on the blueprint's grid and leaves the money out, so the curve does too. A deep
+# cap the latent surface cannot price is left unquoted, so a quote may be missing. ORE looks a
+# cap's volatility up by the index the trade names, and reads a quote that names its index.
+CAP_FLOOR_SURFACES = {
+    "USD": {
+        "calendar": "US",
+        "tenors": "1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y",
+        "strikes": "0.01,0.02,0.03,0.04,0.05,0.06,0.07",
+        "indices": {"USD-LIBOR-1M": "USD_LIBOR_1M_CF_N", "USD-LIBOR-6M": "USD_LIBOR_6M_CF_N"},
+    },
+}
+
 # The inflation index each currency's curve is written on, named as the refdata
 # zero inflation index conventions name it. A currency the catalogue carries no
 # index for states no inflation curve, because a curve whose index nothing
@@ -493,10 +507,15 @@ def swaption_currencies(company):
     return [c for c in ENTITY_CURRENCIES[company] if c in SWAPTION_SURFACES]
 
 
+def cap_floor_currencies(company):
+    """The currencies of the entity that have a published cap and floor surface."""
+    return [c for c in ENTITY_CURRENCIES[company] if c in CAP_FLOOR_SURFACES]
+
+
 def todays_market():
     """One configuration, default, that discounts every trade on its own overnight curve and
-    reads each FX volatility surface the entity calibrates and each swaption surface of its
-    currencies."""
+    reads each FX volatility surface the entity calibrates and each swaption and cap and floor
+    surface of its currencies."""
     headers, collections, entries, configurations, bindings = [], [], [], [], []
     for company in ENTITY_CURRENCIES:
         header_id = new_uuid(f"todays_market:{company}")
@@ -542,6 +561,13 @@ def todays_market():
                         for v in surfaces_of
                         for base in (v["short_swap_index_base"], v["swap_index_base"])])
             kinds += [("SwaptionVolatilities", "default"), ("SwapIndexCurves", "default")]
+        caps_of = [(c, index, curve_id) for c in cap_floor_currencies(company)
+                   for index, curve_id in CAP_FLOOR_SURFACES[c]["indices"].items()]
+        if caps_of:
+            collection(6, "CapFloorVolatilities", "default",
+                       [(index, f"CapFloorVolatility/{c}/{curve_id}")
+                        for c, index, curve_id in caps_of])
+            kinds += [("CapFloorVolatilities", "default")]
 
         configuration_id = new_uuid(f"todays_market:{company}:configuration:default")
         configurations.append(row(
@@ -704,6 +730,43 @@ def swaption_volatility_configuration():
     return definitions, configs
 
 
+def cap_floor_volatility_configuration():
+    """A normal cap and floor volatility curve for each index of each currency of the entity with
+    a published cap and floor surface. It reads the surface's quotes at absolute strikes, each
+    naming its index, and discounts on the currency's overnight curve."""
+    definitions, configs = [], []
+    for company in ENTITY_CURRENCIES:
+        position = 0
+        for ccy in cap_floor_currencies(company):
+            v = CAP_FLOOR_SURFACES[ccy]
+            for index, curve_id in v["indices"].items():
+                definition_id = new_uuid(f"cap_floor_volatility_configuration:{company}:{curve_id}")
+                definitions.append(row(
+                    company, id=definition_id,
+                    curve_configuration_id=new_uuid(f"curve_configuration:{company}"),
+                    section_code="CapFloorVolatilities", curve_id=curve_id,
+                    description=f"{index} normal cap and floor volatilities, read from the "
+                                f"published {index} cap surface",
+                    position=position))
+                position += 1
+                configs.append(row(
+                    company,
+                    id=new_uuid(f"cap_floor_volatility_configuration:{company}:{curve_id}:config"),
+                    curve_definition_id=definition_id,
+                    volatility_type="Normal", output_volatility_type=None, model_shift=None,
+                    output_shift=None, extrapolation="Flat", interpolation_method="Bilinear",
+                    include_atm="false", day_counter="A365", calendar=v["calendar"],
+                    business_day_convention="ModifiedFollowing", tenors=v["tenors"],
+                    strikes=v["strikes"], optional_quotes="true", ibor_index=None, index=index,
+                    rate_computation_period=None, on_cap_settlement_days=None,
+                    discount_curve=f"Yield/{ccy}/{ccy}1D", atm_tenors=None,
+                    settlement_days=None, interpolate_on=None, time_interpolation=None,
+                    strike_interpolation=None, input_type=None,
+                    quote_includes_index_name="true", flat_first_period=None,
+                    use_effecive_volatility=None, use_effective_volatility=None))
+    return definitions, configs
+
+
 def main():
     headers, products, parameters = pricing_engines()
     write("pricing_model_configs", headers)
@@ -723,14 +786,16 @@ def main():
     inflation_definitions, inflation_configs = inflation_curve_configuration()
     volatility_definitions, volatility_configs, volatility_smiles = fx_volatility_configuration()
     swaption_definitions, swaption_configs = swaption_volatility_configuration()
+    cap_floor_definitions, cap_floor_configs = cap_floor_volatility_configuration()
     records[1] = (records[1] + inflation_definitions + volatility_definitions
-                  + swaption_definitions)
+                  + swaption_definitions + cap_floor_definitions)
     for name, rows in zip(names, records):
         write(name, rows)
     write("inflation_curve_configs", inflation_configs)
     write("fx_volatility_configs", volatility_configs)
     write("fx_volatility_smiles", volatility_smiles)
     write("swaption_volatility_configs", swaption_configs)
+    write("cap_floor_volatility_configs", cap_floor_configs)
 
 
 if __name__ == "__main__":

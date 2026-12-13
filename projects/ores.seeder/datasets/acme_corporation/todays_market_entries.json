@@ -286,6 +286,32 @@
     "position": 1
   },
   {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "3c0056da-c4eb-5205-b423-e569fafddee6",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "USD-LIBOR-1M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_1M_CF_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_group",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "c5808c00-c0ec-5f5b-b995-96dcfc4eb5d2",
+    "todays_market_config_id": "f922f760-0d6b-5bf1-8f70-deac22c4f381",
+    "todays_market_collection_id": "4c7689b3-6191-5e85-b529-d27df197058c",
+    "key_value": "USD-LIBOR-6M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
+    "discounting": null,
+    "position": 1
+  },
+  {
     "company_code": "acme_uk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -1417,6 +1443,32 @@
     "position": 1
   },
   {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "528baa80-5b54-51b2-b446-bf7699cf8327",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "3d7dd87f-b9fd-5538-9d7e-f616c2356588",
+    "key_value": "USD-LIBOR-1M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_1M_CF_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_uk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ee99db73-dc87-505f-ae8c-f4b12ff71ae5",
+    "todays_market_config_id": "9a9cf3ba-ad78-59ae-9e4f-ccc0e8b1e32b",
+    "todays_market_collection_id": "3d7dd87f-b9fd-5538-9d7e-f616c2356588",
+    "key_value": "USD-LIBOR-6M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
+    "discounting": null,
+    "position": 1
+  },
+  {
     "company_code": "acme_us",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -1911,6 +1963,32 @@
     "position": 1
   },
   {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "eac72f38-aec6-5e7c-9b27-980e1059144c",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "44e47dee-99fa-52ea-a69c-dce616f8cda6",
+    "key_value": "USD-LIBOR-1M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_1M_CF_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_us",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "ed42793b-3f9b-55da-a249-e5361f47e2ee",
+    "todays_market_config_id": "135d59a9-075e-50d1-81f6-83f6b866c18a",
+    "todays_market_collection_id": "44e47dee-99fa-52ea-a69c-dce616f8cda6",
+    "key_value": "USD-LIBOR-6M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
+    "discounting": null,
+    "position": 1
+  },
+  {
     "company_code": "acme_hk",
     "version": 0,
     "party_id": "00000000-0000-0000-0000-000000000000",
@@ -2376,6 +2454,32 @@
     "key_value_2": null,
     "target": "",
     "discounting": "USD-SOFR",
+    "position": 1
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "951fda65-2d5b-5c8f-acba-cf6d77582dbe",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
+    "key_value": "USD-LIBOR-1M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_1M_CF_N",
+    "discounting": null,
+    "position": 0
+  },
+  {
+    "company_code": "acme_hk",
+    "version": 0,
+    "party_id": "00000000-0000-0000-0000-000000000000",
+    "id": "70d7b6d2-64df-562a-b11d-7ce3bf43ad6b",
+    "todays_market_config_id": "512eaa01-5828-5e84-8728-aa1b106e4b0f",
+    "todays_market_collection_id": "43e4a124-7ce4-51b1-9e1d-3bc1f851659d",
+    "key_value": "USD-LIBOR-6M",
+    "key_value_2": null,
+    "target": "CapFloorVolatility/USD/USD_LIBOR_6M_CF_N",
+    "discounting": null,
     "position": 1
   }
 ]

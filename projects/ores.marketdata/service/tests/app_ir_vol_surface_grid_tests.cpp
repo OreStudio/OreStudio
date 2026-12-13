@@ -124,3 +124,23 @@ TEST_CASE("a_surface_the_grid_does_not_hold_is_refused", "[ir_vol_grid]") {
     REQUIRE_FALSE(empty.has_value());
     CHECK(empty.error().find("no point of the slice") != std::string::npos);
 }
+
+TEST_CASE("a_pass_through_surface_is_ordered_on_maturities_and_absolute_strikes", "[ir_vol_grid]") {
+    const std::vector<ir_vol_grid_point> caps{
+        {.expiry = "5Y", .term = "1M", .level = "0.02", .volatility = 0.012},
+        {.expiry = "1Y", .term = "1M", .level = "0.02", .volatility = 0.011},
+        {.expiry = "1Y", .term = "1M", .level = "0.01", .volatility = 0.010}};
+    const auto grid =
+        ir_vol_surface_grid_of(caps, "5Y,1Y", "1M", "0.02,0.01", "", "", "pass_through");
+    const std::string why = grid.has_value() ? std::string{} : grid.error();
+    INFO(why);
+    REQUIRE(grid.has_value());
+    CHECK(grid->expiries == std::vector<std::string>{"1Y", "5Y"});
+    CHECK(grid->levels == std::vector<std::string>{"0.01", "0.02"});
+    REQUIRE(grid->points.size() == 3);
+    CHECK(grid->points[0].volatility == 0.010);
+    CHECK(grid->points[2].volatility == 0.012);
+
+    // The same strikes read as distances from the money are refused.
+    CHECK_FALSE(ir_vol_surface_grid_of(caps, "5Y,1Y", "1M", "0.02,0.01", "", "").has_value());
+}

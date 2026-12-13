@@ -134,6 +134,42 @@ std::optional<std::string> listed_level(const std::string& text,
     return std::nullopt;
 }
 
+/// Where a published point sits on its blueprint's grid: a swaption's expiry, term and strike
+/// level, or a cap's maturity, index tenor and absolute strike. None for a point off the grid.
+std::optional<ir_vol_grid_point> grid_point_of(const datum::market_datum& point,
+                                               const ir_vol_strike_ladder& levels,
+                                               double volatility) {
+    if (point.type() == datum::instrument_type::capfloor) {
+        const auto* maturity = point.get<datum::field::term>();
+        const auto* tenor = point.get<datum::field::index_tenor>();
+        const auto* strike = point.get<datum::field::strike_level>();
+        const auto rate =
+            strike ? ores::platform::numeric::parse_double(strike->text()) : std::nullopt;
+        if (!maturity || !tenor || !rate)
+            return std::nullopt;
+        const auto at = std::ranges::find(levels.distances, *rate);
+        if (at == levels.distances.end())
+            return std::nullopt;
+        return ir_vol_grid_point{
+            .expiry = maturity->text(),
+            .term = tenor->text(),
+            .level = levels.labels[static_cast<std::size_t>(at - levels.distances.begin())],
+            .volatility = volatility};
+    }
+    if (!point.holds(datum::field::expiry) || !point.holds(datum::field::term))
+        return std::nullopt;
+    const auto* expiry = point.get<datum::field::expiry>();
+    const auto* term = point.get<datum::field::term>();
+    const auto level = published_level_of(point);
+    if (!expiry || !term || !level)
+        return std::nullopt;
+    const auto listed = listed_level(*level, levels.labels);
+    if (!listed)
+        return std::nullopt;
+    return ir_vol_grid_point{
+        .expiry = expiry->text(), .term = term->text(), .level = *listed, .volatility = volatility};
+}
+
 /// Refuses a subject a request of this kind already asks to publish.
 ///
 /// One raise at a time: a second request for the same calibration would publish
@@ -403,7 +439,9 @@ msg::get_published_ir_vol_surface_response ir_vol_surface_published_reader::read
                           datetime::to_iso8601_utc(req.as_of) + ".";
             return out;
         }
-        const auto level_axis = strike_ladder_from(blueprint.output_strike_levels);
+        const auto level_axis = blueprint.smile_model == "pass_through" ?
+                                    cap_strike_ladder_from(blueprint.output_strike_levels) :
+                                    strike_ladder_from(blueprint.output_strike_levels);
         if (!level_axis)
             throw std::invalid_argument("The grid of " + blueprint.name +
                                         " is refused: " + level_axis.error() + ".");
@@ -420,27 +458,16 @@ msg::get_published_ir_vol_surface_response ir_vol_surface_published_reader::read
                     << " that does not read: " << obs.oresmd_uri;
                 continue;
             }
-            if (!named->holds(datum::field::expiry) || !named->holds(datum::field::term))
-                continue;
-            const auto* expiry = named->get<datum::field::expiry>();
-            const auto* term = named->get<datum::field::term>();
-            const auto level = published_level_of(*named);
-            if (!expiry || !term || !level)
-                continue;
-            const auto listed = listed_level(*level, level_axis->labels);
-            if (!listed)
-                continue;
-            points.push_back({.expiry = expiry->text(),
-                              .term = term->text(),
-                              .level = *listed,
-                              .volatility = *value});
+            if (auto point = grid_point_of(*named, *level_axis, *value))
+                points.push_back(std::move(*point));
         }
         const auto grid = ir_vol_surface_grid_of(std::move(points),
                                                  blueprint.output_expiries,
                                                  blueprint.output_terms,
                                                  blueprint.output_strike_levels,
                                                  req.expiry,
-                                                 req.term);
+                                                 req.term,
+                                                 blueprint.smile_model);
         if (!grid)
             throw std::invalid_argument("The published surface of " + blueprint.name + ": " +
                                         grid.error() + ".");

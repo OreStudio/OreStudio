@@ -54,7 +54,8 @@ struct ir_vol_grid final {
  *
  * A non-empty @p expiry keeps that expiry across the terms and the strike levels, and a non-empty
  * @p term keeps that term across the expiries. Refuses a point the grid does not name, a slice the
- * surface does not hold, and an axis value that is not a tenor or a strike level.
+ * surface does not hold, and an axis value that is not a tenor or a strike level. A
+ * pass_through surface's strike levels are absolute strikes, read by cap_strike_ladder_from.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<ir_vol_grid, std::string>
 ir_vol_surface_grid_of(std::vector<ir_vol_grid_point> points,
@@ -62,7 +63,8 @@ ir_vol_surface_grid_of(std::vector<ir_vol_grid_point> points,
                        std::string_view terms,
                        std::string_view levels,
                        const std::string& expiry,
-                       const std::string& term);
+                       const std::string& term,
+                       std::string_view smile_model = "normal_essvi");
 
 }
 

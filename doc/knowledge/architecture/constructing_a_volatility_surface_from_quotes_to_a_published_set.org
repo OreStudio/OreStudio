@@ -271,6 +271,20 @@ enumerator, a switch case and an implementation, and no step of the lifecycle
 changes; the declaration's public comment states less than that, and a planner who
 reads it will size the work wrong.
 
+The cap and floor surface shows the division from the other side: a kind may share
+a blueprint and keep only part of the calibration. A cap is quoted as the flat
+volatility that reprices its strip of caplets at an absolute strike, and ORE's cap
+and floor volatility configuration reads exactly those quotes: term volatilities on
+a grid of maturities and strikes, from which ORE builds its own surface. A fit
+before the export would restate the quotes in another form, and ORE would read the
+restatement as if it were the quotes. The interest rate
+blueprint states this as a second smile model, =pass_through=, under which the
+calibration copies the source's quotes onto the blueprint's grid: the cap
+maturities as the expiries, the index tenor as the single term, and the absolute
+strikes as the strike levels. The publish lifecycle is unchanged, so a party's cap
+surface is published, approved and superseded as its swaption surface is, and a
+point the source does not quote is recorded as missing rather than invented.
+
 * Conclusion
 
 In the target state a surface is constructed, not observed, and the construction

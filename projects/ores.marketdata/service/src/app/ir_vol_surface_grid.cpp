@@ -42,14 +42,16 @@ ir_vol_surface_grid_of(std::vector<ir_vol_grid_point> points,
                        std::string_view terms,
                        std::string_view levels,
                        const std::string& expiry,
-                       const std::string& term) {
+                       const std::string& term,
+                       std::string_view smile_model) {
     const auto expiry_axis = tenor_ladder_from(expiries, "expiry");
     if (!expiry_axis)
         return std::unexpected(expiry_axis.error());
     const auto term_axis = tenor_ladder_from(terms, "term");
     if (!term_axis)
         return std::unexpected(term_axis.error());
-    const auto level_axis = strike_ladder_from(levels);
+    const auto level_axis =
+        smile_model == "pass_through" ? cap_strike_ladder_from(levels) : strike_ladder_from(levels);
     if (!level_axis)
         return std::unexpected(level_axis.error());
 

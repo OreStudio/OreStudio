@@ -293,7 +293,9 @@ begin
      and c.currency_code = b.currency_code
      and c.tenor = ''
     where b.tenant_id = v_tenant_id
-      and b.valid_to = ores_utility_infinity_timestamp_fn();
+      and b.valid_to = ores_utility_infinity_timestamp_fn()
+      -- A pass_through blueprint publishes a cap and floor surface, not a swaption grid.
+      and b.smile_model <> 'pass_through';
 
     if not exists (select 1 from t_swaption_currencies) then
         raise exception 'No swaption blueprint currency has a Bloomberg curve: the blueprints must be published first.';

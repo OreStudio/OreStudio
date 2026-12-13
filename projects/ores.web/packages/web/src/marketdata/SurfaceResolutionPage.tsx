@@ -44,7 +44,9 @@ import {
     Textarea,
 } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
+import { curves } from '../api/curves.js';
 import {
+    alternativeSourcesOf,
     cellOf,
     levelsOf,
     markedAddressOf,
@@ -62,7 +64,7 @@ import {
  * cells beyond tolerance, each with the quote its smile misses most, the
  * conditions the surface breaks, and the cells the source quotes too thinly.
  * The trader excludes a quote, marks a point the quotes cannot support, pins a
- * parameter of a cell's smile, or rolls the surface forward, with a reason and an explanation, and calibrates again. Each resolution that stands shows who
+ * parameter of a cell's smile, chooses another source, or rolls the surface forward, with a reason and an explanation, and calibrates again. Each resolution that stands shows who
  * recorded it and why. When the candidate is sound, the trader sends it to the
  * checker, who decides the publish in the inbox.
  */
@@ -71,6 +73,7 @@ import {
 type Asking =
     | { readonly act: 'exclude'; readonly cell: IrCellFit }
     | { readonly act: 'roll' }
+    | { readonly act: 'switch'; readonly sourceSeriesId: string }
     | {
           readonly act: 'override';
           readonly expiry: string;
@@ -156,6 +159,17 @@ export function SurfaceResolutionPage(): ReactNode {
                     <>
                         <Button onClick={() => setAsking({ act: 'roll' })}>
                             {t('marketdata.surfaceResolution.rollForward')}
+                        </Button>
+                        <Button
+                            disabled={calibration.source_series_id === ''}
+                            onClick={() =>
+                                setAsking({
+                                    act: 'switch',
+                                    sourceSeriesId: calibration.source_series_id,
+                                })
+                            }
+                        >
+                            {t('marketdata.surfaceResolution.switchSource')}
                         </Button>
                         <Button onClick={() => setAsking({ act: 'publish' })}>
                             {t('marketdata.surfaceResolution.sendToChecker')}
@@ -540,6 +554,16 @@ function ResolveDialog({
     const [level, setLevel] = useState(asking.act === 'override' ? (asking.levels[0] ?? '') : '');
     const [mark, setMark] = useState('');
     const [parameter, setParameter] = useState<PinParameter>('rho');
+    const [chosenSeries, setChosenSeries] = useState('');
+    const listed = useQuery({
+        queryKey: ['surface-source-candidates'],
+        queryFn: () => curves.seriesList(),
+        enabled: asking.act === 'switch',
+    });
+    const sources =
+        asking.act === 'switch'
+            ? alternativeSourcesOf(listed.data?.series ?? [], asking.sourceSeriesId)
+            : undefined;
     const markValue = Number(mark);
     const markReady =
         asking.act === 'override'
@@ -554,7 +578,9 @@ function ResolveDialog({
               ? markedAddressOf(asking.outputSeries, asking.expiry, asking.term, level)
               : asking.act === 'pin'
                 ? pinTargetOf(asking.expiry, asking.term, parameter)
-                : '';
+                : asking.act === 'switch'
+                  ? chosenSeries
+                  : '';
     const act = useMutation({
         mutationFn: () =>
             asking.act === 'withdraw'
@@ -574,7 +600,9 @@ function ResolveDialog({
                                 ? 'override_mark'
                                 : asking.act === 'pin'
                                   ? 'pin_parameter'
-                                  : 'roll_forward',
+                                  : asking.act === 'switch'
+                                    ? 'switch_source'
+                                    : 'roll_forward',
                       target,
                       value: asking.act === 'override' || asking.act === 'pin' ? markValue : 0,
                       reasonCode: reason,
@@ -586,7 +614,11 @@ function ResolveDialog({
         },
     });
     const point =
-        asking.act === 'withdraw' ? pointLabelOf(asking.resolution.target) : pointLabelOf(target);
+        asking.act === 'withdraw'
+            ? pointLabelOf(asking.resolution.target)
+            : asking.act === 'switch'
+              ? ''
+              : pointLabelOf(target);
     return (
         <Dialog
             title={t(`marketdata.surfaceResolution.dialog.${asking.act}.title`)}
@@ -601,7 +633,8 @@ function ResolveDialog({
                             reason === '' ||
                             commentary.trim() === '' ||
                             !markReady ||
-                            (asking.act === 'override' && target === '')
+                            ((asking.act === 'override' || asking.act === 'switch') &&
+                                target === '')
                         }
                         pending={act.isPending}
                         onClick={() => act.mutate()}
@@ -614,6 +647,40 @@ function ResolveDialog({
             {act.isError && <Notice tone="error">{act.error.message}</Notice>}
             <div className="space-y-3">
                 {point !== '' && <p className="font-mono text-sm">{point}</p>}
+                {sources !== undefined && (
+                    <Field
+                        label={t('marketdata.surfaceResolution.dialog.switch.series')}
+                        {...(sources.source === undefined
+                            ? {}
+                            : {
+                                  hint: t('marketdata.surfaceResolution.dialog.switch.current', {
+                                      provider: sources.source.series_identity.provider_code,
+                                  }),
+                              })}
+                    >
+                        {listed.isError ? (
+                            <Notice tone="error">{listed.error.message}</Notice>
+                        ) : sources.others.length === 0 && !listed.isPending ? (
+                            <p className="text-sm text-ink-muted">
+                                {t('marketdata.surfaceResolution.dialog.switch.none')}
+                            </p>
+                        ) : (
+                            <Select
+                                value={chosenSeries}
+                                onChange={(event) => setChosenSeries(event.target.value)}
+                            >
+                                <option value="">
+                                    {t('marketdata.surfaceResolution.dialog.switch.choose')}
+                                </option>
+                                {sources.others.map((series) => (
+                                    <option key={series.series_id} value={series.series_id}>
+                                        {series.series_identity.provider_code}
+                                    </option>
+                                ))}
+                            </Select>
+                        )}
+                    </Field>
+                )}
                 {asking.act === 'pin' && (
                     <>
                         <Field label={t('marketdata.surfaceResolution.dialog.pin.parameter')}>

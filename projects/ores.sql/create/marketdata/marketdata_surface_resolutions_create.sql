@@ -59,6 +59,11 @@
  *   as =expiry=10Y&term=2Y&parameter=rho=, and value is the pinned value. A
  *   rho or a psi can be pinned; the level is the at-the-money point, which an
  *   override marks.
+ * - switch_source fits the surface from another series the party holds in
+ *   place of the blueprint's source, such as a second vendor's quotes on a day
+ *   the usual vendor fails. target is the id of the chosen series, which quotes
+ *   the same thing as the blueprint's source. One switch stands for a
+ *   calibration at a time.
  *
  * Only an override and a pin state a value; every other kind holds zero. An
  * override's value is a volatility, so it is above zero; a pinned rho may be
@@ -101,7 +106,7 @@ create table if not exists "ores_marketdata_surface_resolutions_tbl" (
     check ("id" <> ores_utility_nil_uuid_fn()),
     check ("as_of" > '1970-01-01 00:00:00+00'::timestamp with time zone),
     check ("surface_kind" in ('ir_vol_surface', 'fx_vol_surface')),
-    check ("resolution_kind" in ('exclude_quote', 'roll_forward', 'override_mark', 'pin_parameter')),
+    check ("resolution_kind" in ('exclude_quote', 'roll_forward', 'override_mark', 'pin_parameter', 'switch_source')),
     check ("resolution_kind" <> 'override_mark' or "value" > 0),
     check ("resolution_kind" in ('override_mark', 'pin_parameter') or "value" = 0),
     check (("resolution_kind" = 'roll_forward') = ("target" = '')),

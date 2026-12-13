@@ -675,7 +675,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         if (blueprints.empty())
             throw std::invalid_argument("No interest rate volatility surface blueprint " +
                                         req.blueprint_id + " is visible to your party.");
-        const auto& blueprint = blueprints.front();
+        auto blueprint = blueprints.front();
         if (!names_ir_vol_blueprint(req.blueprint_id, blueprint.id))
             throw std::invalid_argument("The recipe is not the blueprint the calibration names.");
         if (blueprint.party_id != party)
@@ -686,6 +686,26 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             throw std::invalid_argument("The blueprint " + blueprint.name +
                                         " reads and writes one series, and a calibration cannot "
                                         "write its surface over the quotes it read.");
+
+        // A source switch that stands is read in place of the blueprint's source, so the fit,
+        // its refusals and the lineage of every point name the series the quotes came from. The
+        // guard above holds for the chosen series too, because switched_source_of refuses the
+        // output series.
+        bool switched = false;
+        for (const auto& r : standing_surface_resolutions(ctx, blueprint.id, as_of)) {
+            if (r.resolution_kind != "switch_source")
+                continue;
+            if (switched)
+                throw std::invalid_argument("Two source switches stand for " + blueprint.name +
+                                            " at this as-of, and a calibration reads one source. "
+                                            "Withdraw one of them.");
+            switched = true;
+            const auto chosen = switched_source_of(ctx, blueprint, r.target);
+            if (!chosen)
+                throw std::invalid_argument("The source switch " + boost::uuids::to_string(r.id) +
+                                            " cannot be applied: " + chosen.error());
+            blueprint.source_series_id = *chosen;
+        }
 
         // A published surface never changes: its grid is what the publish authorised, and a
         // reader at that as-of is served the observations it wrote. A calibration that
@@ -717,14 +737,14 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                         ", and only its own blueprint writes a surface into it.");
 
         auto built = rolls_forward(ctx, blueprint.id, as_of) ?
-                               rolled_surface(ctx, blueprint, as_of) :
-                           blueprint.smile_model == "pass_through" ?
-                               pass_through_surface(ctx, blueprint, *series_datum, as_of) :
-                           blueprint.smile_model == "normal_essvi" ?
-                               fit_surface(ctx, blueprint, *series_datum, as_of) :
-                               throw std::invalid_argument(
-                                   "The blueprint " + blueprint.name + " names the smile model '" +
-                                   blueprint.smile_model + "', which no calibration fits.");
+                         rolled_surface(ctx, blueprint, as_of) :
+                     blueprint.smile_model == "pass_through" ?
+                         pass_through_surface(ctx, blueprint, *series_datum, as_of) :
+                     blueprint.smile_model == "normal_essvi" ?
+                         fit_surface(ctx, blueprint, *series_datum, as_of) :
+                         throw std::invalid_argument(
+                             "The blueprint " + blueprint.name + " names the smile model '" +
+                             blueprint.smile_model + "', which no calibration fits.");
         apply_overrides(ctx, blueprint, *series_datum, as_of, built);
         const auto& datums = built.datums;
 
@@ -881,6 +901,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         out.rolled_forward_from = built.rolled_from;
         out.overridden_points = built.overridden;
         out.pinned_parameters = built.pinned;
+        out.source_series_id = boost::uuids::to_string(blueprint.source_series_id);
         out.output_series = output_series.oresmd_uri;
         if (built.rolled_from)
             out.message = std::format(

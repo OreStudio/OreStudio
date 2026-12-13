@@ -154,6 +154,11 @@ export interface CalibrateIrVolSurfaceResponse {
      */
     output_series: string;
     /**
+     * @brief The id of the series the fit read its quotes from: the blueprint's source, or the series
+     * a source switch that stands for the blueprint and the as-of chose.
+     */
+    source_series_id: string;
+    /**
      * @brief The as-of of the published surface the candidate writes again, when a party's roll
      * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
      *

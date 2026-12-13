@@ -38,7 +38,8 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 export type SurfaceKind = 'ir_vol_surface' | 'fx_vol_surface';
 
 /** What a resolution does. */
-export type ResolutionKind = 'exclude_quote' | 'roll_forward' | 'override_mark' | 'pin_parameter';
+export type ResolutionKind =
+    'exclude_quote' | 'roll_forward' | 'override_mark' | 'pin_parameter' | 'switch_source';
 
 /** One cell of a calibrated interest rate surface, as its fit found it. */
 const irCellFitSchema = z.object({
@@ -94,6 +95,7 @@ const irCalibrationSchema = z.object({
     overridden_points: z.array(z.string()).default([]),
     pinned_parameters: z.array(z.string()).default([]),
     output_series: z.string().default(''),
+    source_series_id: z.string().default(''),
     rolled_forward_from: nullableWireTimestampSchema.optional().default(null),
 });
 

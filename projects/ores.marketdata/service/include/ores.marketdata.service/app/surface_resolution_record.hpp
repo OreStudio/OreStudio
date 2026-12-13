@@ -22,8 +22,10 @@
 
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.api/domain/surface_resolution.hpp"
+#include "ores.refdata.api/domain/ir_vol_surface_blueprint.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
+#include <expected>
 #include <string>
 #include <vector>
 
@@ -93,6 +95,20 @@ std::vector<domain::surface_resolution>
 standing_surface_resolutions(const ores::database::context& ctx,
                              const boost::uuids::uuid& blueprint_id,
                              std::chrono::system_clock::time_point as_of);
+
+/**
+ * @brief The series a source switch chooses for a surface, or why the calibration cannot read it
+ * in place of the blueprint's source.
+ *
+ * The chosen series quotes what the source quotes under another provider: it has the source's
+ * address, the blueprint's party holds it, and it is neither the source nor the output series.
+ * The act that records a switch and the calibration that applies it both ask this, so a switch
+ * that stands is one the calibration reads.
+ */
+[[nodiscard]] std::expected<boost::uuids::uuid, std::string>
+switched_source_of(const ores::database::context& ctx,
+                   const ores::refdata::domain::ir_vol_surface_blueprint& blueprint,
+                   const std::string& target);
 
 }
 

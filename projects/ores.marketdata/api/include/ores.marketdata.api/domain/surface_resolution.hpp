@@ -71,6 +71,11 @@ namespace ores::marketdata::domain {
  *   as =expiry=10Y&term=2Y&parameter=rho=, and value is the pinned value. A
  *   rho or a psi can be pinned; the level is the at-the-money point, which an
  *   override marks.
+ * - switch_source fits the surface from another series the party holds in
+ *   place of the blueprint's source, such as a second vendor's quotes on a day
+ *   the usual vendor fails. target is the id of the chosen series, which quotes
+ *   the same thing as the blueprint's source. One switch stands for a
+ *   calibration at a time.
  *
  * Only an override and a pin state a value; every other kind holds zero. An
  * override's value is a volatility, so it is above zero; a pinned rho may be

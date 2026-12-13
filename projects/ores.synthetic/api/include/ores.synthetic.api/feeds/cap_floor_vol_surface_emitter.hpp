@@ -26,6 +26,7 @@
 #include "ores.analytics.quant/service/latent_surface_generator.hpp"
 #include "ores.analytics.quant/service/latent_surface_start.hpp"
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/latent_law.hpp"
 #include "ores.synthetic.api/feeds/latent_surface.hpp"
 #include <chrono>
 #include <cstddef>
@@ -153,7 +154,35 @@ public:
     /// The caplet slices the last step mapped, one for each expiry of the swaption surface.
     [[nodiscard]] std::span<const ores::analytics::quant::service::essvi_expiry>
     caplets() const noexcept {
+        return caplets_.expiries;
+    }
+
+    /// The caplet slices the last step mapped, as a surface whose expiries are each an option on
+    /// a forward rate of its own.
+    [[nodiscard]] const ores::analytics::quant::service::essvi_surface&
+    caplet_surface() const noexcept {
         return caplets_;
+    }
+
+    /// The caplet law, as the last step read it, or none when no law is laid out.
+    [[nodiscard]] const ores::analytics::quant::service::surface_law* law() const noexcept {
+        return caplet_law_.law ? &*caplet_law_.law : nullptr;
+    }
+
+    /// The swaption state the last step that succeeded read, or none before the first.
+    [[nodiscard]] const std::optional<ores::analytics::quant::domain::volatility_state>&
+    followed() const noexcept {
+        return caplet_law_.followed;
+    }
+
+    /// How far each point one contributor quotes sits in the wing, as the noise reads it.
+    [[nodiscard]] std::span<const double> wings() const noexcept {
+        return wings_;
+    }
+
+    /// The years of the maturity of each point one contributor quotes.
+    [[nodiscard]] std::span<const double> years() const noexcept {
+        return years_;
     }
 
     [[nodiscard]] double index_years() const noexcept {
@@ -174,10 +203,18 @@ private:
     std::vector<std::vector<ores::analytics::quant::math::caplet_period>> strips_;
     std::vector<double> variances_;
     std::vector<double> forwards_;
-    std::optional<ores::analytics::quant::service::surface_law> law_;
-    std::vector<double> law_years_;
-    double law_reversion_ = 0.0;
-    std::vector<ores::analytics::quant::service::essvi_expiry> caplets_;
+    /// The caplet law, the expiries and the reversion it was laid out on, and the swaption state
+    /// of the last step that succeeded.
+    struct caplet_law_state {
+        std::optional<ores::analytics::quant::service::surface_law> law;
+        std::vector<double> years;
+        double reversion = 0.0;
+        std::optional<ores::analytics::quant::domain::volatility_state> followed;
+    };
+
+    ores::analytics::quant::service::essvi_surface caplets_{
+        .ladder = ores::analytics::quant::service::expiry_ladder::own_underlyings};
+    caplet_law_state caplet_law_;
     /// The slices the step maps into, which become caplets_ once the step succeeds.
     std::vector<ores::analytics::quant::service::essvi_expiry> mapped_;
     std::vector<ores::analytics::quant::service::contributor_noise_profile> profiles_;
@@ -192,6 +229,14 @@ private:
     std::vector<double> years_;
     std::vector<std::optional<double>> published_;
 };
+
+/**
+ * @brief How the caplet law read the swaption state the surface last followed, as the wire states
+ * it: each caplet expiry, with the slice the caplets were mapped to. None before the surface's
+ * first step that succeeded.
+ */
+[[nodiscard]] ORES_SYNTHETIC_API_EXPORT std::optional<messaging::latent_law>
+latent_law_of(const cap_floor_vol_surface_emitter& emitter, const std::string& underlying);
 
 }
 

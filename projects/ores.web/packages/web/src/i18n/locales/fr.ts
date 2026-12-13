@@ -6209,6 +6209,7 @@ const fr: SourceCatalogue = {
                     ir_curve: 'Flux de courbe',
                     fx_vol_surface: 'Surfaces FX latentes',
                     swaption_vol_surface: 'Surfaces de swaptions latentes',
+                    cap_floor_vol_surface: 'Surfaces de caps et floors latentes',
                     derived_fx_vol: 'Volatilité FX dérivée',
                     derived_ir_vol: 'Volatilité de taux dérivée',
                 },
@@ -6217,6 +6218,7 @@ const fr: SourceCatalogue = {
                     ir_curve: 'Flux de courbe',
                     fx_vol_surface: 'Surface FX latente',
                     swaption_vol_surface: 'Surface de swaptions latente',
+                    cap_floor_vol_surface: 'Surface de caps et floors latente',
                     derived_fx_vol: 'Source de volatilité FX dérivée',
                     derived_ir_vol: 'Source de volatilité de taux dérivée',
                 },
@@ -6286,7 +6288,7 @@ const fr: SourceCatalogue = {
                     turnPlot: 'Le dernier bon échantillon face au premier mauvais',
                     law: {
                         none: "Cet objet ne suit encore aucune loi. Une surface indique sa loi après avoir suivi l'état de son sous-jacent une première fois.",
-                        lead: "La surface prend son smile cible de la loi de son sous-jacent : le spot d'une surface FX, ou le taux court de la courbe que suit une surface de swaptions. Une surface de swaptions indique chaque échéance sous la maturité de son swap, par exemple 10Y 1M, et ses volatilités sont normales. Les tableaux montrent l'état que la loi a lu au dernier échantillon, le smile que la loi donne à chaque échéance, la tranche qui correspond au smile et les bornes qui ont modifié cette tranche. L'onglet Dernière heure garde chaque nombre de la loi sur la dernière heure.",
+                        lead: "La surface prend son smile cible de la loi de son sous-jacent : le spot d'une surface FX, ou le taux court de la courbe que suit une surface de swaptions. Une surface de swaptions indique chaque échéance sous la maturité de son swap, par exemple 10Y 1M, et ses volatilités sont normales. Une surface de caps et floors suit la loi des swaptions à la maturité de son indice et indique chaque échéance de caplet ; sa tranche cotée est la tranche de caplet que donne la plus courte maturité de swaption. Les tableaux montrent l'état que la loi a lu au dernier échantillon, le smile que la loi donne à chaque échéance, la tranche qui correspond au smile et les bornes qui ont modifié cette tranche. L'onglet Dernière heure garde chaque nombre de la loi sur la dernière heure.",
                         stateTitle: 'État que la loi a lu',
                         stateLead:
                             "Les facteurs de variance de {underlying} au dernier échantillon. Une demi-vie est le nombre de jours de bourse pendant lesquels l'écart d'un facteur à sa variance de long terme diminue de moitié.",
@@ -6426,6 +6428,18 @@ const fr: SourceCatalogue = {
                                 formula:
                                     'skew = ρν/2 + βσ/(2F);  curvature = (2 − 3ρ²)ν²/(12α) + σβ(β − 2)/(12F²)',
                                 source: 'Hagan, Kumar, Lesniewski and Woodward (2002), Managing smile risk, Wilmott.',
+                            },
+                            capletMap: {
+                                title: "Tranche de caplet tirée de l'état des swaptions",
+                                formula:
+                                    'θc = θc_law · θs / θs_law;  ρc = ρc_law + ρs − ρs_law;  ψc/√θc = ψc_law/√θc_law + ψs/√θs − ψs_law/√θs_law',
+                                source: "L'état partagé des caps et des swaptions d'une devise, fixé dans cap_floor_law.hpp. Aucune source publiée.",
+                            },
+                            flatCap: {
+                                title: "Volatilité plate d'un cap",
+                                formula:
+                                    'Σᵢ Pᵢ · Bachelier(Fᵢ, K, σ_flat, Tᵢ) = Σᵢ Pᵢ · Bachelier(Fᵢ, K, σᵢ(K), Tᵢ)',
+                                source: 'Brigo and Mercurio (2006), Interest Rate Models: Theory and Practice, the chapter on caps.',
                             },
                             butterfly: {
                                 title: "Bornes qui retiennent une tranche d'une maturité",

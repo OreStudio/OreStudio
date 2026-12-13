@@ -83,6 +83,22 @@ describe('the shape of a latent object', () => {
         expect(latentFormat('swaption_vol_surface')(0.0085)).toBe('85.0 bp');
     });
 
+    it('reads a cap and floor surface as one line of its ATM caps, in basis points', () => {
+        const cube = latentCubeOf(
+            [
+                { label: '1Y ATM', value: 0.0079 },
+                { label: '5Y ATM', value: 0.0091 },
+                { label: '10Y ATM', value: 0.0088 },
+            ],
+            'cap_floor_vol_surface',
+        );
+
+        expect(cube?.expiries).toEqual(['']);
+        expect(cube?.terms).toEqual(['1Y ATM', '5Y ATM', '10Y ATM']);
+        expect(cube?.at(0, 1, 0)).toBe(0.0091);
+        expect(latentFormat('cap_floor_vol_surface')(0.0091)).toBe('91.0 bp');
+    });
+
     it('reads a curve as one line of its pillars, in the order it states them', () => {
         const cube = latentCubeOf(
             [

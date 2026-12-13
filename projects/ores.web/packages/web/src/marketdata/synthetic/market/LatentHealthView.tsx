@@ -90,6 +90,7 @@ const LATENT_CLASS: Readonly<Record<LatentKind, string>> = {
     fx_spot: 'fx',
     fx_vol_surface: 'fx',
     swaption_vol_surface: 'interest_rates',
+    cap_floor_vol_surface: 'interest_rates',
     derived_fx_vol: 'fx',
     ir_curve: 'interest_rates',
     derived_ir_vol: 'interest_rates',

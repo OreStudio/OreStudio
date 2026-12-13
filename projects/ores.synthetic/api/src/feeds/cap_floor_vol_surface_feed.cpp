@@ -18,6 +18,7 @@
  */
 #include "ores.synthetic.api/feeds/cap_floor_vol_surface_feed.hpp"
 #include "ores.analytics.quant/math/rng_stream.hpp"
+#include "ores.analytics.quant/service/essvi_surface.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
@@ -27,6 +28,7 @@
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <ranges>
 #include <set>
 #include <stdexcept>
@@ -41,6 +43,11 @@ using ores::analytics::quant::service::run_market;
 using ores::analytics::quant::service::tick_context;
 
 namespace {
+
+/// The range a cap's normal volatility may take: a hundredth of a basis point a year to a
+/// thousand basis points.
+constexpr double least_cap_volatility = 1e-6;
+constexpr double most_cap_volatility = 0.1;
 
 auto& cap_floor_vol_surface_feed_lg() {
     static auto instance =
@@ -313,7 +320,78 @@ std::string cap_floor_vol_surface_feed::tick(const tick_context& context) {
         }
     }
     published_.fetch_add(sent, std::memory_order_relaxed);
+    state_sample(now, *sinks);
     return std::format("{} point(s)", sent);
+}
+
+void cap_floor_vol_surface_feed::state_sample(std::chrono::system_clock::time_point at,
+                                              const sink_map& sinks) {
+    if (!watch_ || !watch_->due(source_name_, at) || !emitter_)
+        return;
+    latent_sample sample{.object = source_name_,
+                         .kind = std::string(cap_floor_vol_surface_feed_kind),
+                         .at = at,
+                         .low = least_cap_volatility,
+                         .high = most_cap_volatility,
+                         .stale_after_seconds =
+                             latent_stale_after_seconds(arrival_.ticks_per_hour)};
+    const auto points = emitter_->points();
+    const auto clean = emitter_->clean();
+    const auto per_contributor = emitter_->points_per_contributor();
+    for (std::size_t i = 0; i < per_contributor; ++i)
+        if (points[i].strike_id == "ATM" && clean[i])
+            sample.values.push_back({.label = points[i].maturity_id + " ATM", .value = *clean[i]});
+    if (auto law = latent_law_of(*emitter_, input_.config.curve_name)) {
+        sample.law_values = latent_law_values(*law);
+        sample.law = std::move(law);
+    }
+    // Each caplet is an option on a forward rate of its own, so no calendar bound links two
+    // expiries: only a butterfly is a fault of the shape.
+    for (const auto& violation :
+         ores::analytics::quant::service::essvi_violations(emitter_->caplet_surface()))
+        if (violation.kind == ores::analytics::quant::service::essvi_arbitrage_kind::butterfly)
+            sample.shape_faults.push_back({.kind = "butterfly", .where = violation.expiry_id});
+
+    const auto wings = emitter_->wings();
+    const auto years = emitter_->years();
+    for (std::size_t c = 0; c < emitter_->contributor_count(); ++c) {
+        const auto& who = emitter_->contributor_name(c);
+        if (!serves(sinks, who))
+            continue;
+        const auto profile = input_.contributor_profiles.empty() ?
+                                 ores::analytics::quant::service::contributor_noise_profile{} :
+                                 input_.contributor_profiles[c];
+        latent_view view{.name = who, .expected = per_contributor, .profile = profile};
+        double worst_excess = -std::numeric_limits<double>::infinity();
+        for (std::size_t i = 0; i < per_contributor; ++i) {
+            const auto& point = points[c * per_contributor + i];
+            // A cap no market quotes this step is not expected of anyone.
+            if (!clean[i]) {
+                --view.expected;
+                continue;
+            }
+            if (!point.value)
+                continue;
+            ++view.delivered;
+            if (point.stale) {
+                ++view.stale;
+                continue;
+            }
+            // Four deviations of the point's noise, beside its bias, outlier and half a step.
+            const double noise = profile.noise * (1.0 + profile.wing_widening * wings[i]) *
+                                 (1.0 + profile.expiry_widening * std::max(0.0, years[i] - 1.0));
+            const double allowed = std::abs(profile.bias) + profile.outlier_size +
+                                   0.5 * profile.quote_step + 4.0 * noise;
+            const double distance = std::abs(*point.value - *clean[i]);
+            if (distance - allowed > worst_excess) {
+                worst_excess = distance - allowed;
+                view.distance = distance;
+                view.allowed = allowed;
+            }
+        }
+        sample.views.push_back(std::move(view));
+    }
+    watch_->observe(std::move(sample));
 }
 
 void cap_floor_vol_surface_feed::attach(const std::string& adapter_id,

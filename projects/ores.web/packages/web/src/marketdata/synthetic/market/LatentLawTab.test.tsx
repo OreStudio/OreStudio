@@ -159,6 +159,14 @@ describe('the law tab of a latent surface', () => {
         expect(swaption).toContain('data-law-equation="butterfly"');
         expect(swaption).not.toContain('data-law-equation="forecast"');
         expect(swaption).not.toContain('data-law-equation="bounds"');
+        expect(swaption).not.toContain('data-law-equation="capletMap"');
+
+        const cap = render(LAW, 'cap_floor_vol_surface');
+        expect(cap).toContain('data-law-equation="projection"');
+        expect(cap).toContain('data-law-equation="capletMap"');
+        expect(cap).toContain('data-law-equation="flatCap"');
+        expect(cap).toContain('data-law-equation="butterfly"');
+        expect(cap).not.toContain('data-law-equation="forecast"');
     });
 
     it('says a surface that follows no law yet has none to show', () => {

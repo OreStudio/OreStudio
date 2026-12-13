@@ -293,3 +293,43 @@ TEST_CASE("a cap too deep in the money to hold a volatility is quoted by no one,
         CHECK(*emitter->clean()[atm] > 0.0);
     }
 }
+
+TEST_CASE("a cap surface states the caplet law it read and the slices it mapped",
+          "[cap_floor_vol_surface_emitter]") {
+    auto emitter = make_cap_emitter();
+    REQUIRE(emitter);
+    CHECK_FALSE(latent_law_of(*emitter, "USD-LIBOR-3M"));
+
+    const auto curve = cap_curve();
+    REQUIRE(emitter->step({.swaption = swaption_on_law(1.2),
+                           .state = cap_rate,
+                           .curve = curve,
+                           .spot_date = cap_spot}));
+    REQUIRE(emitter->followed());
+    CHECK(emitter->followed()->level_reversion == cap_rate.level_reversion);
+
+    const auto law = latent_law_of(*emitter, "USD-LIBOR-3M");
+    REQUIRE(law);
+    CHECK(law->underlying == "USD-LIBOR-3M");
+    REQUIRE(law->expiries.size() == cap_expiries.size());
+    // A caplet expiry is named as a desk reads it, in months under a year and in years after.
+    CHECK(law->expiries[0].expiry_id == "3M");
+    CHECK(law->expiries[1].expiry_id == "1Y");
+    CHECK(law->expiries[3].expiry_id == "5Y");
+
+    // The law is the caplet law, and the quoted slice is the caplet slice the swaption tenor's
+    // deviation maps to: a tenor 1.2 times its law's variance gives a caplet 1.2 times its law's.
+    const auto caplet_law = law_slices(cap_index);
+    for (std::size_t e = 0; e < cap_expiries.size(); ++e) {
+        CHECK(law->expiries[e].held.theta == Catch::Approx(caplet_law[e].theta).epsilon(1e-12));
+        CHECK(law->expiries[e].quoted.theta ==
+              Catch::Approx(1.2 * caplet_law[e].theta).epsilon(1e-12));
+        CHECK(emitter->caplets()[e].slice.theta == law->expiries[e].quoted.theta);
+    }
+
+    // The noise reads each point's wing and maturity: an ATM cap sits at no wing.
+    REQUIRE(emitter->wings().size() == emitter->points_per_contributor());
+    CHECK(emitter->wings()[0] == 0.0);
+    CHECK(emitter->years()[0] == 1.0);
+    CHECK(emitter->years()[3] == 5.0);
+}

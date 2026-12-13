@@ -215,6 +215,12 @@ TEST_CASE("each kind states the checks that apply to it", latent_checks_tags) {
     CHECK(codes_of(latent_checks_of(swaption, levels, 0.0)) ==
           std::vector<std::string>{
               "inputs", "range", "motion", "butterfly", "views", "view_distance"});
+    // Each caplet is an option on a forward rate of its own, so no calendar check applies.
+    const latent_sample cap{
+        .object = "c", .kind = "cap_floor_vol_surface", .low = 0.0, .high = 0.1};
+    CHECK(codes_of(latent_checks_of(cap, levels, 0.0)) ==
+          std::vector<std::string>{
+              "inputs", "range", "motion", "butterfly", "views", "view_distance"});
     CHECK(codes_of(latent_checks_of(spot, levels, 0.0)) ==
           std::vector<std::string>{"inputs", "range", "motion"});
     CHECK(codes_of(latent_checks_of(surface, levels, 0.0)) ==

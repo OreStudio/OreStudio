@@ -39,6 +39,15 @@ double cap_wing_of(double distance) {
     return 0.5 * std::erf(std::abs(distance) / std::numbers::sqrt2);
 }
 
+/// A caplet expiry's name as a desk reads it: whole months under a year, whole years after.
+std::string caplet_expiry_label(double years) {
+    const double months = std::round(years * 12.0);
+    if (std::abs(years * 12.0 - months) > 1e-6)
+        return std::format("{:.4g}Y", years);
+    const auto whole = static_cast<long>(months);
+    return whole % 12 == 0 ? std::format("{}Y", whole / 12) : std::format("{}M", whole);
+}
+
 }
 
 std::expected<cap_floor_vol_surface_emitter, std::string>
@@ -133,25 +142,26 @@ std::expected<void, std::string> cap_floor_vol_surface_emitter::prepare(
                 "the swaption surface's {}Y expiry is not finite with a positive variance",
                 p.years));
     }
-    const bool same =
-        law_ && law_reversion_ == level_reversion &&
-        std::ranges::equal(law_years_, swaption, {}, {}, [](const auto& p) { return p.years; });
+    const bool same = caplet_law_.law && caplet_law_.reversion == level_reversion &&
+                      std::ranges::equal(caplet_law_.years, swaption, {}, {}, [](const auto& p) {
+                          return p.years;
+                      });
     if (same)
         return {};
     std::vector<ores::analytics::quant::service::latent_surface_expiry> expiries;
-    law_years_.clear();
+    caplet_law_.years.clear();
     for (const auto& p : swaption) {
-        expiries.push_back({.expiry_id = std::format("{}Y", p.years), .years = p.years});
-        law_years_.push_back(p.years);
+        expiries.push_back({.expiry_id = caplet_expiry_label(p.years), .years = p.years});
+        caplet_law_.years.push_back(p.years);
     }
     auto law = ores::analytics::quant::service::swaption_tenor_law(
         expiries, index_years_, level_reversion);
     if (!law) {
-        law_.reset();
+        caplet_law_.law.reset();
         return std::unexpected("the caplet law: " + law.error());
     }
-    law_ = std::move(*law);
-    law_reversion_ = level_reversion;
+    caplet_law_.law = std::move(*law);
+    caplet_law_.reversion = level_reversion;
     mapped_.assign(swaption.size(), {});
     for (std::size_t e = 0; e < swaption.size(); ++e) {
         mapped_[e].expiry_id = expiries[e].expiry_id;
@@ -178,9 +188,9 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
         }
         forwards = forwards_;
     }
-    if (auto read = law_->read(market.state, {}, forwards); !read)
+    if (auto read = caplet_law_.law->read(market.state, {}, forwards); !read)
         return std::unexpected("the caplet law: " + read.error());
-    const auto law = law_->slices();
+    const auto law = caplet_law_.law->slices();
     for (std::size_t e = 0; e < market.swaption.size(); ++e) {
         const auto& p = market.swaption[e];
         mapped_[e].slice = ores::analytics::quant::service::caplet_slice_of(
@@ -226,7 +236,8 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
 
     // The step has succeeded: what it quoted replaces what the last step left.
     clean_.swap(quoting_);
-    caplets_ = mapped_;
+    caplets_.expiries = mapped_;
+    caplet_law_.followed = market.state;
     for (std::size_t c = 0; c < names_.size(); ++c) {
         const std::size_t base = c * clean_.size();
         for (std::size_t local = 0; local < clean_.size(); ++local) {
@@ -252,6 +263,15 @@ cap_floor_vol_surface_emitter::step(const cap_floor_market& market) {
         }
     }
     return std::span<const cap_point_tick>(points_);
+}
+
+std::optional<messaging::latent_law> latent_law_of(const cap_floor_vol_surface_emitter& emitter,
+                                                   const std::string& underlying) {
+    if (!emitter.followed() || !emitter.law())
+        return std::nullopt;
+    const latent_law_part part{
+        .name = {}, .law = emitter.law(), .surface = &emitter.caplet_surface()};
+    return latent_law_of(*emitter.followed(), std::span(&part, 1), underlying);
 }
 
 }

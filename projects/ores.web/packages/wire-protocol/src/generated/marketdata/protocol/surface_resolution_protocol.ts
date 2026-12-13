@@ -37,14 +37,18 @@ export interface SurfaceResolutionLookup {
 
 export interface SurfaceResolutionsFilter {
     blueprint_id: string | null;
+    as_of: string | null;
     resolution_kind: string | null;
     party_id: string | null;
     surface_kind: string | null;
     id_one_of: string[] | null;
     blueprint_id_one_of: string[] | null;
+    as_of_one_of: string[] | null;
     resolution_kind_one_of: string[] | null;
     party_id_one_of: string[] | null;
     surface_kind_one_of: string[] | null;
+    as_of_from: string | null;
+    as_of_to: string | null;
 }
 
 export interface SurfaceResolutionEvent {

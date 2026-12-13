@@ -42,6 +42,7 @@
 // does not count as a use.
 #include "ores.database/domain/context.hpp"
 #include "ores.database/domain/outcome_code.hpp"
+#include "ores.database/repository/range_bound.hpp"
 #include "ores.database/repository/valid_at.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/domain/protocol.hpp"
@@ -145,6 +146,13 @@ messaging::list_surface_resolutions_response surface_resolution_service::list_su
                    {.field = "blueprint_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
+    if (request.filter && request.filter->as_of_one_of &&
+        request.filter->as_of_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "as_of_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
     if (request.filter && request.filter->resolution_kind_one_of &&
         request.filter->resolution_kind_one_of->size() > max_batch_size) {
         response.result =
@@ -164,6 +172,20 @@ messaging::list_surface_resolutions_response surface_resolution_service::list_su
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "surface_kind_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->as_of_from &&
+        !ores::database::repository::range_bound(
+            *request.filter->as_of_from, ores::database::repository::range_end::from, true)) {
+        response.result = refuse(outcome_code::filter_range_invalid,
+                                 {.field = "as_of_from", .value = *request.filter->as_of_from});
+        return response;
+    }
+    if (request.filter && request.filter->as_of_to &&
+        !ores::database::repository::range_bound(
+            *request.filter->as_of_to, ores::database::repository::range_end::to, true)) {
+        response.result = refuse(outcome_code::filter_range_invalid,
+                                 {.field = "as_of_to", .value = *request.filter->as_of_to});
         return response;
     }
     // A stated instant is checked here, so a malformed one is the caller's

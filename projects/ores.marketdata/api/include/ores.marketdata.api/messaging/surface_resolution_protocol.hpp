@@ -58,14 +58,18 @@ struct surface_resolution_lookup {
 
 struct surface_resolutions_filter {
     std::optional<boost::uuids::uuid> blueprint_id;
+    std::optional<std::chrono::system_clock::time_point> as_of;
     std::optional<std::string> resolution_kind;
     std::optional<boost::uuids::uuid> party_id;
     std::optional<std::string> surface_kind;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> blueprint_id_one_of;
+    std::optional<std::vector<std::chrono::system_clock::time_point>> as_of_one_of;
     std::optional<std::vector<std::string>> resolution_kind_one_of;
     std::optional<std::vector<boost::uuids::uuid>> party_id_one_of;
     std::optional<std::vector<std::string>> surface_kind_one_of;
+    std::optional<std::string> as_of_from;
+    std::optional<std::string> as_of_to;
 
     friend bool operator==(const surface_resolutions_filter&,
                            const surface_resolutions_filter&) = default;
@@ -285,17 +289,21 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.surface_resolu
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<surface_resolutions_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"blueprint_id", &surface_resolutions_filter::blueprint_id},
+        utility::codec::field{"as_of", &surface_resolutions_filter::as_of},
         utility::codec::field{"resolution_kind", &surface_resolutions_filter::resolution_kind},
         utility::codec::field{"party_id", &surface_resolutions_filter::party_id},
         utility::codec::field{"surface_kind", &surface_resolutions_filter::surface_kind},
         utility::codec::field{"id_one_of", &surface_resolutions_filter::id_one_of},
         utility::codec::field{"blueprint_id_one_of",
                               &surface_resolutions_filter::blueprint_id_one_of},
+        utility::codec::field{"as_of_one_of", &surface_resolutions_filter::as_of_one_of},
         utility::codec::field{"resolution_kind_one_of",
                               &surface_resolutions_filter::resolution_kind_one_of},
         utility::codec::field{"party_id_one_of", &surface_resolutions_filter::party_id_one_of},
         utility::codec::field{"surface_kind_one_of",
                               &surface_resolutions_filter::surface_kind_one_of},
+        utility::codec::field{"as_of_from", &surface_resolutions_filter::as_of_from},
+        utility::codec::field{"as_of_to", &surface_resolutions_filter::as_of_to},
     };
 }
 

@@ -113,6 +113,31 @@ reason_applies(const ores::database::context& ctx, const std::string& code, reas
     return std::nullopt;
 }
 
+/**
+ * @brief Holds one point of one calibration for the rest of the transaction.
+ *
+ * Two records of the same point raised at the same instant would both read no
+ * resolution that stands. The unique index refuses the second insert, but with a
+ * database error rather than a reason; the lock makes the second record read after
+ * the first has committed, so it is refused with the resolution that stands.
+ */
+void lock_point(const ores::database::context& tx,
+                const boost::uuids::uuid& blueprint_id,
+                const surface_resolution_statement& s) {
+    const auto at =
+        std::chrono::duration_cast<std::chrono::microseconds>(stored(s.as_of).time_since_epoch())
+            .count();
+    const auto key = "marketdata.surface_resolution:" + tx.tenant_id().to_string() + ":" +
+                     boost::uuids::to_string(blueprint_id) + ":" + std::to_string(at) + ":" +
+                     s.target;
+    ores::database::query_builder::execute_parameterized_multi_column_query(
+        tx,
+        "select (pg_advisory_xact_lock(hashtextextended($1, 0)) is null)::text",
+        {key},
+        surface_resolution_record_lg(),
+        "Holding one point of one calibration for one resolution");
+}
+
 /// The resolution that stands for the same point of the surface, if any.
 [[nodiscard]] std::optional<domain::surface_resolution>
 standing_like(const ores::database::context& ctx,
@@ -151,6 +176,7 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
 
     ores::database::repository::unit_of_work uow(ctx);
     const auto& tx = uow.ctx();
+    lock_point(tx, blueprint_id, statement);
     if (const auto standing = standing_like(tx, blueprint_id, statement)) {
         result.message = "Resolution " + boost::uuids::to_string(standing->id) + " already " +
                          standing->resolution_kind +
@@ -229,13 +255,12 @@ standing_surface_resolutions(const ores::database::context& ctx,
     constexpr std::uint32_t page = 500;
     messaging::surface_resolutions_filter filter;
     filter.blueprint_id = blueprint_id;
+    filter.as_of = stored(as_of);
     ores::marketdata::repository::surface_resolution_repository repo;
     std::vector<domain::surface_resolution> out;
     for (std::uint32_t offset = 0;; offset += page) {
         const auto rows = repo.read_latest(ctx, offset, page, {}, filter);
-        for (const auto& r : rows)
-            if (stored(r.as_of) == stored(as_of))
-                out.push_back(r);
+        out.insert(out.end(), rows.begin(), rows.end());
         if (rows.size() < page)
             break;
     }

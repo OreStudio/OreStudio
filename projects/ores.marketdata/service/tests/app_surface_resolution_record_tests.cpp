@@ -193,3 +193,25 @@ TEST_CASE("a withdrawn resolution stops standing, and its history keeps who with
     // A withdrawn resolution may be recorded again.
     CHECK(record_surface_resolution(*f.party, f.exclusion()).success);
 }
+
+TEST_CASE("another party can neither see, record on nor withdraw a party's resolutions",
+          resolution_tags) {
+    resolution_fixture f;
+    const auto recorded = record_surface_resolution(*f.party, f.exclusion());
+    REQUIRE(recorded.success);
+
+    const auto stranger_id = boost::uuids::random_generator{}();
+    const auto stranger =
+        f.h.context().with_party(f.h.tenant_id(), stranger_id, {stranger_id}, f.username);
+
+    CHECK(standing_surface_resolutions(stranger, f.blueprint_id, f.as_of).empty());
+    auto roll = f.exclusion();
+    roll.resolution_kind = "roll_forward";
+    roll.target.clear();
+    CHECK_FALSE(record_surface_resolution(stranger, roll).success);
+    CHECK_FALSE(withdraw_surface_resolution(
+                    stranger, recorded.id, "surface.source_corrected", "Not this party's surface.")
+                    .success);
+
+    CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of).size() == 1);
+}

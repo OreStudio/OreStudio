@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/record-a-surface-resolution
-#+pr:
+#+pr: 5651
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-13
@@ -71,8 +71,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Resolution tests | 4 cases, 27 assertions passed | =ores.marketdata.service.tests "[surface_resolution_record]"= | branch head |
-| Marketdata service suite | 600 cases passed | =ores.marketdata.service.tests= | branch head |
+| Resolution tests | 5 cases, 32 assertions passed | =ores.marketdata.service.tests "[surface_resolution_record]"= | branch head |
+| Marketdata service suite | 601 cases passed | =ores.marketdata.service.tests= | branch head |
 | Marketdata core suite | 548 cases passed | =ores.marketdata.core.tests= | branch head |
 | Marketdata api suite | 1429 cases passed | =ores.marketdata.api.tests= | branch head |
 | IAM core suite | 331 cases passed | =ores.iam.core.tests= | branch head |
@@ -95,13 +95,18 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5651][#5651]] | [marketdata] Record a surface resolution |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Duplicate check is a read then an insert; a racing second record gets a raw index error | surface_resolution_record.cpp | Accepted | A transaction advisory lock holds the point, as the party fixing statement does, so the second record reads after the first commits and gets the refusal. |
+| 2 | Standing resolutions filter the as-of in C++ over the blueprint's whole history | surface_resolution_record.cpp | Accepted | as_of is now filterable in the model, so the database filters it. Paging already orders with an id tie-break. |
+| 3 | No test of a caller from another party | app_surface_resolution_record_tests.cpp | Accepted | New test: another party sees none, cannot record on the blueprint and cannot withdraw. |
+| 4 | Reason rules live only in the service | surface_resolution_record.cpp | Declined | Intended, as the model states: a system write may give its own reason. |
+| 5 | surface_kind is not in the natural key | model | Declined | The record reads the blueprint of the stated kind, so the key's blueprint id is that kind's; random ids do not collide across tables in practice. |
+| 6 | Minor messages and the as-of floor | surface_resolution_record.cpp | No change | The review found these correct. |
 
 * Result
 

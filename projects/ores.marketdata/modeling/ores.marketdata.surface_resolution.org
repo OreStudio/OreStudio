@@ -89,6 +89,7 @@ ctx.generate_uuid()
 :cpp_type: std::chrono::system_clock::time_point
 :natural_key: true
 :sortable: true
+:filterable: true
 :END:
 
 The as-of of the calibration the resolution applies to.

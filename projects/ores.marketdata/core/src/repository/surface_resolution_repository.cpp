@@ -26,6 +26,7 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.database/repository/helpers.hpp"
+#include "ores.database/repository/range_bound.hpp"
 #include "ores.marketdata.api/domain/surface_resolution.hpp"
 #include "ores.marketdata.api/domain/surface_resolution_json_io.hpp" // IWYU pragma: keep.
 #include "ores.marketdata.api/messaging/surface_resolution_protocol.hpp"
@@ -97,6 +98,8 @@ std::optional<query_builder::condition> surface_resolution_filter_condition(
     if (filter->blueprint_id)
         r.push_back(query_builder::equals("blueprint_id",
                                           query_builder::filter_value(*filter->blueprint_id)));
+    if (filter->as_of)
+        r.push_back(query_builder::equals("as_of", query_builder::filter_value(*filter->as_of)));
     if (filter->resolution_kind)
         r.push_back(query_builder::equals("resolution_kind",
                                           query_builder::filter_value(*filter->resolution_kind)));
@@ -118,6 +121,12 @@ std::optional<query_builder::condition> surface_resolution_filter_condition(
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("blueprint_id", std::move(values)));
     }
+    if (filter->as_of_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->as_of_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("as_of", std::move(values)));
+    }
     if (filter->resolution_kind_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->resolution_kind_one_of)
@@ -135,6 +144,20 @@ std::optional<query_builder::condition> surface_resolution_filter_condition(
         for (const auto& v : *filter->surface_kind_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("surface_kind", std::move(values)));
+    }
+    if (filter->as_of_from) {
+        const auto bound = range_bound(*filter->as_of_from, range_end::from, true);
+        if (!bound)
+            throw std::invalid_argument("The bound " + *filter->as_of_from +
+                                        " of as_of_from is not a valid date or time.");
+        r.push_back(query_builder::at_least("as_of", query_builder::filter_value(*bound)));
+    }
+    if (filter->as_of_to) {
+        const auto bound = range_bound(*filter->as_of_to, range_end::to, true);
+        if (!bound)
+            throw std::invalid_argument("The bound " + *filter->as_of_to +
+                                        " of as_of_to is not a valid date or time.");
+        r.push_back(query_builder::at_most("as_of", query_builder::filter_value(*bound)));
     }
     return query_builder::all_of(std::move(r));
 }

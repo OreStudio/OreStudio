@@ -8,7 +8,7 @@
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
 #+branch: feature/exclude-a-quote-from-an-fx-surface-calibration
-#+pr:
+#+pr: 5658
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-13
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5658][#5658]] | [marketdata] Exclude a quote from an FX surface calibration |
 
 * Review
 

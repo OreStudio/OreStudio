@@ -45,8 +45,12 @@
  *
  * The kind of resolution says what target names:
  *
- * - exclude_quote leaves one quote out of the fit. target is the oresmd
- *   address of the quote's point, as the source series states it.
+ * - exclude_quote leaves one quote out of the fit. For a swaption surface,
+ *   target is the oresmd address of the quote's point, as the source series
+ *   states it. An FX pillar mixes the quotes of several series that share one
+ *   address, so for an FX surface target names the series and the pillar, as
+ *   series<series id>&point=1Y/25RR=, and the pillar is mixed from the other
+ *   sources.
  * - roll_forward writes the last published surface in place of a fit. It acts
  *   on the whole surface, so target is empty.
  * - override_mark writes the trader's mark at one point of the surface, in

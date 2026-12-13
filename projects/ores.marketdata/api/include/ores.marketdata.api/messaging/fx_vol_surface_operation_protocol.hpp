@@ -50,6 +50,12 @@ struct fx_vol_pillar_fit {
     double fitted = 0.0;
     double error = 0.0;
     bool beyond_tolerance = false;
+    /**
+     * @brief The source quote of the pillar farthest from the fitted value, as an exclusion names
+     * it: series=<series id>&point=1Y/25RR. A pillar mixes the quotes of its sources, so an outlier
+     * of one source pulls the mix, and this names the quote to exclude.
+     */
+    std::string worst_quote;
 
     friend bool operator==(const fx_vol_pillar_fit&, const fx_vol_pillar_fit&) = default;
 };
@@ -146,6 +152,14 @@ struct calibrate_fx_vol_surface_response {
     std::vector<fx_vol_grid_point> grid;
     std::vector<fx_vol_violation> violations;
     std::vector<fx_vol_missing_pillar> missing;
+    /**
+     * @brief The as-of of the published surface the candidate writes again, when a party's roll
+     * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     *
+     * A rolled candidate fits nothing: its expiries, pillars and errors are the published
+     * calibration's, so the checker reads the quality of the surface it is asked to publish again.
+     */
+    std::optional<std::chrono::system_clock::time_point> rolled_forward_from;
 
     friend bool operator==(const calibrate_fx_vol_surface_response&,
                            const calibrate_fx_vol_surface_response&) = default;
@@ -558,6 +572,7 @@ struct list_published_fx_vol_surfaces_response {
         ::ores::utility::codec::field{"fitted", &fx_vol_pillar_fit::fitted},
         ::ores::utility::codec::field{"error", &fx_vol_pillar_fit::error},
         ::ores::utility::codec::field{"beyond_tolerance", &fx_vol_pillar_fit::beyond_tolerance},
+        ::ores::utility::codec::field{"worst_quote", &fx_vol_pillar_fit::worst_quote},
     };
 }
 
@@ -671,6 +686,8 @@ struct list_published_fx_vol_surfaces_response {
         ::ores::utility::codec::field{"grid", &calibrate_fx_vol_surface_response::grid},
         ::ores::utility::codec::field{"violations", &calibrate_fx_vol_surface_response::violations},
         ::ores::utility::codec::field{"missing", &calibrate_fx_vol_surface_response::missing},
+        ::ores::utility::codec::field{"rolled_forward_from",
+                                      &calibrate_fx_vol_surface_response::rolled_forward_from},
     };
 }
 

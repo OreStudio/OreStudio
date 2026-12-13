@@ -125,12 +125,46 @@ struct missing_surface_pillar final {
     std::vector<boost::uuids::uuid> series_ids;
 };
 
-/// A source a pillar's quote came from, with the weight it carried.
+/// A source a pillar's quote came from, with the weight it carried and the quote it gave.
 struct used_surface_source final {
     boost::uuids::uuid series_id;
     std::string contributor;
     double weight = 0.0;
+    double volatility = 0.0;
 };
+
+/// One source's quote at one pillar, left out of the mix by a party's exclusion.
+struct fx_quote_exclusion final {
+    boost::uuids::uuid series_id;
+    std::string expiry;
+    std::string label;
+    /// The exclusion in its one spelling: series=<series id>&point=1Y/25RR.
+    std::string target;
+};
+
+/**
+ * @brief Reads an FX exclusion's target, as series=<series id>&point=1Y/25RR in either order.
+ *
+ * Refuses a target with any other key, a key twice, a series that is not an id, or a point that
+ * is not an expiry and a strike label.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<fx_quote_exclusion, std::string>
+fx_exclusion_of(const std::string& target);
+
+/// The exclusion target of one source's quote at a pillar point, such as 1Y/25RR.
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::string
+fx_exclusion_target(const boost::uuids::uuid& series_id, const std::string& point);
+
+/// The quotes with each excluded source's quote at its pillar removed, so the pillar mixes the
+/// other sources, or is missing when no other source quotes it.
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::map<boost::uuids::uuid, surface_series_quotes>
+without_excluded(std::map<boost::uuids::uuid, surface_series_quotes> quotes,
+                 const std::vector<fx_quote_exclusion>& exclusions);
+
+/// The exclusion target of the source quote farthest from the fitted value of a pillar, or
+/// empty when the pillar has no source.
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::string worst_quote_of(
+    const std::string& point, const std::vector<used_surface_source>& sources, double fitted);
 
 /// The engine's request, and what the calibration needs beside it to write the candidate.
 struct prepared_surface_calibration final {

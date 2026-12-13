@@ -33,6 +33,12 @@ export interface FxVolPillarFit {
     fitted: number;
     error: number;
     beyond_tolerance: boolean;
+    /**
+     * @brief The source quote of the pillar farthest from the fitted value, as an exclusion names
+     * it: series=<series id>&point=1Y/25RR. A pillar mixes the quotes of its sources, so an outlier
+     * of one source pulls the mix, and this names the quote to exclude.
+     */
+    worst_quote: string;
 }
 
 /**
@@ -105,6 +111,14 @@ export interface CalibrateFxVolSurfaceResponse {
     grid: FxVolGridPoint[];
     violations: FxVolViolation[];
     missing: FxVolMissingPillar[];
+    /**
+     * @brief The as-of of the published surface the candidate writes again, when a party's roll
+     * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     *
+     * A rolled candidate fits nothing: its expiries, pillars and errors are the published
+     * calibration's, so the checker reads the quality of the surface it is asked to publish again.
+     */
+    rolled_forward_from: string | null;
 }
 
 /**

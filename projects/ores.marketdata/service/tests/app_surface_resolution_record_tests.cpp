@@ -27,8 +27,12 @@
 #include "ores.marketdata.service/app/surface_resolution_record.hpp"
 #include "ores.refdata.api/generators/ir_vol_surface_blueprint_generator.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
+#include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
+#include "ores.refdata.core/repository/fx_vol_surface_pillar_repository.hpp"
+#include "ores.refdata.core/repository/fx_vol_surface_pillar_source_repository.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.testing/fx_vol_surface_fixture.hpp"
 #include "ores.testing/make_generation_context.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -134,6 +138,33 @@ struct resolution_fixture {
         return s.id;
     }
 
+    /// An FX surface of the party whose pillars read the source series, with fresh ids; its id.
+    [[nodiscard]] boost::uuids::uuid fx_surface() {
+        auto rows = ores::testing::eur_usd_ssvi_surface(
+            party_id, source_series_id, {"1Y"}, {"ATM", "25RR", "25BF"});
+        boost::uuids::random_generator ids;
+        rows.blueprint.id = ids();
+        rows.blueprint.output_series_id = output_series_id;
+        rows.blueprint.version = 0;
+        rows.blueprint.change_reason_code = "system.test";
+        rows.blueprint.change_commentary = "surface resolution fixture";
+        ores::refdata::repository::fx_vol_surface_blueprint_repository{}.write(*party,
+                                                                               rows.blueprint);
+        for (std::size_t i = 0; i < rows.pillars.size(); ++i) {
+            auto& p = rows.pillars[i];
+            auto& src = rows.sources[i];
+            p.id = ids();
+            p.blueprint_id = rows.blueprint.id;
+            p.change_reason_code = src.change_reason_code = "system.test";
+            p.change_commentary = src.change_commentary = "surface resolution fixture";
+            src.id = ids();
+            src.pillar_id = p.id;
+            ores::refdata::repository::fx_vol_surface_pillar_repository{}.write(*party, p);
+            ores::refdata::repository::fx_vol_surface_pillar_source_repository{}.write(*party, src);
+        }
+        return rows.blueprint.id;
+    }
+
     [[nodiscard]] surface_resolution_statement source_switch(const boost::uuids::uuid& to) const {
         auto s = exclusion();
         s.resolution_kind = "switch_source";
@@ -227,7 +258,7 @@ TEST_CASE("a resolution with no reason, or one that names the wrong point, is re
     fx_exclusion.surface_kind = "fx_vol_surface";
     const auto fx_refused = record_surface_resolution(*f.party, fx_exclusion);
     CHECK_FALSE(fx_refused.success);
-    CHECK(fx_refused.message.find("does not exclude a quote yet") != std::string::npos);
+    CHECK(fx_refused.message.find("series=<series id>&point=1Y/25RR") != std::string::npos);
 
     auto unquoted = f.exclusion();
     unquoted.target = "oresmd://ir/"
@@ -433,4 +464,39 @@ TEST_CASE("a source switch to the source, the output or another quote is refused
     CHECK_FALSE(record_surface_resolution(*f.party, not_an_id).success);
 
     CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of).empty());
+}
+
+TEST_CASE("an FX exclusion names a source of a pillar, and an FX roll forward stands",
+          resolution_tags) {
+    resolution_fixture f;
+    const auto fx = f.fx_surface();
+    auto exclusion = f.exclusion();
+    exclusion.surface_kind = "fx_vol_surface";
+    exclusion.blueprint_id = boost::uuids::to_string(fx);
+    exclusion.target = "point=1Y/25RR&series=" + boost::uuids::to_string(f.source_series_id);
+    const auto recorded = record_surface_resolution(*f.party, exclusion);
+    INFO(recorded.message);
+    REQUIRE(recorded.success);
+    const auto standing = standing_surface_resolutions(*f.party, fx, f.as_of);
+    REQUIRE(standing.size() == 1);
+    CHECK(standing.front().target ==
+          "series=" + boost::uuids::to_string(f.source_series_id) + "&point=1Y/25RR");
+
+    auto not_a_source = exclusion;
+    not_a_source.target = "series=" + boost::uuids::to_string(f.output_series_id) + "&point=1Y/ATM";
+    const auto refused = record_surface_resolution(*f.party, not_a_source);
+    CHECK_FALSE(refused.success);
+    CHECK(refused.message.find("is not a source") != std::string::npos);
+
+    auto off_surface = exclusion;
+    off_surface.target = "series=" + boost::uuids::to_string(f.source_series_id) + "&point=5Y/25RR";
+    CHECK_FALSE(record_surface_resolution(*f.party, off_surface).success);
+
+    auto roll = exclusion;
+    roll.resolution_kind = "roll_forward";
+    roll.target = "";
+    roll.commentary = "Every contributor's 1Y quotes are stale; the desk rolls yesterday forward.";
+    const auto rolled = record_surface_resolution(*f.party, roll);
+    INFO(rolled.message);
+    CHECK(rolled.success);
 }

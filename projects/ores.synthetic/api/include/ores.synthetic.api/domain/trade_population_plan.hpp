@@ -120,6 +120,13 @@ struct trade_population_trader final {
     std::string username;
 };
 
+/**
+ * @brief The share of rate trades a population draws on an Ibor index where its
+ * config states none: enough that a person sees an Ibor trade booked, fixed
+ * and priced, in a book that is otherwise overnight.
+ */
+inline constexpr double default_ibor_share = 0.1;
+
 // compass:except(wide_types/over_ceiling) expires=2026-12-04 approver=marco reason=the scope names every filter a generation run takes, and #5027 added to it
 struct trade_generation_scope final {
     boost::uuids::uuid config_id;
@@ -147,6 +154,8 @@ struct trade_generation_scope final {
      * the population it made rather than of the configuration.
      */
     std::uint32_t structures_per_book = 0;
+    /// The share of rate trades drawn on an Ibor index rather than an overnight one.
+    double ibor_share = default_ibor_share;
     /**
      * @brief The commodities the tenant's catalogue holds.
      *

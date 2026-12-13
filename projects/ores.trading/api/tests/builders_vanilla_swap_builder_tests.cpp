@@ -261,3 +261,51 @@ TEST_CASE("a_convention_day_count_reads_as_the_code_a_trade_leg_states", "[build
     CHECK(trade_day_count_of("A365F") == "A365F");
     CHECK_FALSE(trade_day_count_of("ACT/364").has_value());
 }
+
+TEST_CASE("an_overnight_swap_compounds_in_arrears_on_its_ois_convention", tags) {
+    constexpr auto sofr = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR";
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "USD-SOFR";
+    index.fixing_calendar = "US-GOV";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = sofr;
+    ores::refdata::domain::ois_convention ois;
+    ois.id = "USD-SOFR-OIS";
+    ois.index = "USD-SOFR";
+    ois.spot_lag = 2;
+    ois.fixed_day_count_fraction = "A360";
+    ois.fixed_frequency = "Annual";
+    ois.payment_lag = 2;
+    ois.oresmd_uri = sofr;
+    conv::convention_lookup lookup(
+        conv::convention_set{.overnight_indices = {index}, .ois_swaps = {ois}});
+
+    auto stated = terms(sofr);
+    stated.currency = std::string("USD");
+    const auto swap = vanilla_swap_builder(lookup, stated).build();
+    REQUIRE(swap.has_value());
+    REQUIRE(swap->legs.size() == 2);
+    CHECK(swap->legs[0].payment_frequency_code == "Annual");
+    CHECK(swap->legs[0].day_count_fraction_code == "A360");
+
+    const auto& floating = swap->legs[1];
+    CHECK(floating.floating_index_code == sofr);
+    CHECK(floating.payment_frequency_code == "Annual");
+    CHECK(floating.is_in_arrears == true);
+    CHECK(floating.fixing_days == 0);
+    CHECK(floating.payment_lag == "2");
+    CHECK(swap->schedules[1].calendar == "US-GOV");
+}
+
+TEST_CASE("an_overnight_index_with_no_ois_convention_fails_and_names_the_term", tags) {
+    constexpr auto sofr = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR";
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "USD-SOFR";
+    index.fixing_calendar = "US-GOV";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = sofr;
+    conv::convention_lookup lookup(conv::convention_set{.overnight_indices = {index}});
+    const auto swap = vanilla_swap_builder(lookup, terms(sofr)).build();
+    REQUIRE_FALSE(swap.has_value());
+    CHECK(swap.error().term == "index");
+}

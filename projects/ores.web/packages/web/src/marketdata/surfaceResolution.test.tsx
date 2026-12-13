@@ -24,7 +24,9 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { IrCalibration, SurfaceResolution } from '../api/surfaceResolutions.js';
 import { TranslationProvider } from '../i18n/Provider.js';
+import type { ListedSeries } from '@ores/contracts';
 import {
+    alternativeSourcesOf,
     levelsOf,
     markedAddressOf,
     pinTargetOf,
@@ -84,6 +86,7 @@ function calibration(overrides: Partial<IrCalibration>): IrCalibration {
         excluded_quotes: [],
         overridden_points: [],
         pinned_parameters: [],
+        source_series_id: '',
         output_series: OUTPUT,
         rolled_forward_from: null,
         ...overrides,
@@ -198,6 +201,47 @@ describe('the findings of a calibration', () => {
             />,
         );
         expect(html).toContain('This candidate is a copy of the surface published at');
+    });
+});
+
+function listed(id: string, provider: string, quoteTag?: string): ListedSeries {
+    return {
+        series_id: id,
+        series_identity: {
+            asset: 'USD',
+            scope: 'ir',
+            instrument_type: 'swaption',
+            quote_type: 'rate_nvol',
+            party_id: 'party-1',
+            provider_code: provider,
+            fields: quoteTag === undefined ? [] : [{ name: 'quote_tag', text: quoteTag }],
+        },
+        axes: [],
+    };
+}
+
+describe('another source', () => {
+    it('is a series that quotes what the source quotes, under another provider', () => {
+        const series = [
+            listed('A1', 'bloomberg'),
+            listed('b2', 'ice'),
+            listed('c3', 'tradeweb'),
+            listed('d4', 'orestudio', 'SURFACE-USD'),
+            {
+                ...listed('e5', 'ice'),
+                series_identity: {
+                    ...listed('e5', 'ice').series_identity,
+                    quote_type: 'rate_lnvol',
+                },
+            },
+        ];
+        const found = alternativeSourcesOf(series, 'a1');
+        expect(found.source?.series_identity.provider_code).toBe('bloomberg');
+        expect(found.others.map((one) => one.series_id)).toEqual(['b2', 'c3']);
+    });
+
+    it('is none when the list does not hold the source', () => {
+        expect(alternativeSourcesOf([listed('b2', 'ice')], 'a1').others).toEqual([]);
     });
 });
 

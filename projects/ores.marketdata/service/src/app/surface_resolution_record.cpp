@@ -119,9 +119,8 @@ marked_address_of(const ores::database::context& ctx,
                   const std::string& blueprint_id,
                   const std::string& target,
                   double mark) {
-    const auto found =
-        ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx,
-                                                                                    blueprint_id);
+    const auto found = ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(
+        ctx, blueprint_id);
     if (found.empty())
         return std::unexpected("No ir_vol_surface blueprint you can read has the id " +
                                blueprint_id + ".");
@@ -141,8 +140,7 @@ marked_address_of(const ores::database::context& ctx,
     const auto series_datum =
         ores::marketdata::datum::oresmd_uri_codec::read(series.front().oresmd_uri);
     if (!series_datum)
-        return std::unexpected("The output series of " + blueprint.name +
-                               " is not a series URI.");
+        return std::unexpected("The output series of " + blueprint.name + " is not a series URI.");
     const auto marked = marked_point_of(target,
                                         *series_datum,
                                         {.expiries = blueprint.output_expiries,
@@ -156,12 +154,13 @@ marked_address_of(const ores::database::context& ctx,
 }
 
 /// The cell and parameter a pin keeps, in the one spelling, or why the surface has no such cell.
-[[nodiscard]] std::expected<std::string, std::string> pinned_target_of(
-    const ores::database::context& ctx, const std::string& blueprint_id, const std::string& target,
-    double value) {
-    const auto found =
-        ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx,
-                                                                                    blueprint_id);
+[[nodiscard]] std::expected<std::string, std::string>
+pinned_target_of(const ores::database::context& ctx,
+                 const std::string& blueprint_id,
+                 const std::string& target,
+                 double value) {
+    const auto found = ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(
+        ctx, blueprint_id);
     if (found.empty())
         return std::unexpected("No ir_vol_surface blueprint you can read has the id " +
                                blueprint_id + ".");
@@ -201,6 +200,11 @@ marked_address_of(const ores::database::context& ctx,
             return "State the mark as a volatility greater than zero.";
         if (s.surface_kind == "fx_vol_surface")
             return "An FX surface calibration does not take a mark yet.";
+    } else if (s.resolution_kind == "switch_source") {
+        if (s.target.empty())
+            return "Name the series to calibrate from by its id.";
+        if (s.surface_kind == "fx_vol_surface")
+            return "An FX surface calibration does not switch its source yet.";
     } else if (s.resolution_kind == "pin_parameter") {
         if (s.target.empty())
             return "Name the cell and parameter to pin, as expiry=10Y&term=2Y&parameter=rho.";
@@ -209,8 +213,8 @@ marked_address_of(const ores::database::context& ctx,
         if (s.surface_kind == "fx_vol_surface")
             return "An FX surface calibration does not take a pin yet.";
     } else {
-        return "Name what the resolution does: exclude_quote, roll_forward, override_mark or "
-               "pin_parameter.";
+        return "Name what the resolution does: exclude_quote, roll_forward, override_mark, "
+               "pin_parameter or switch_source.";
     }
     if (s.resolution_kind != "override_mark" && s.resolution_kind != "pin_parameter" &&
         s.value != 0.0)
@@ -237,9 +241,10 @@ void lock_point(const ores::database::context& tx,
     const auto at =
         std::chrono::duration_cast<std::chrono::microseconds>(stored(s.as_of).time_since_epoch())
             .count();
+    // A calibration reads one source, so every switch of it holds the same lock.
+    const auto point = s.resolution_kind == "switch_source" ? std::string("source") : s.target;
     const auto key = "marketdata.surface_resolution:" + tx.tenant_id().to_string() + ":" +
-                     boost::uuids::to_string(blueprint_id) + ":" + std::to_string(at) + ":" +
-                     s.target;
+                     boost::uuids::to_string(blueprint_id) + ":" + std::to_string(at) + ":" + point;
     ores::database::query_builder::execute_parameterized_multi_column_query(
         tx,
         "select (pg_advisory_xact_lock(hashtextextended($1, 0)) is null)::text",
@@ -248,13 +253,14 @@ void lock_point(const ores::database::context& tx,
         "Holding one point of one calibration for one resolution");
 }
 
-/// The resolution that stands for the same point of the surface, if any.
+/// The resolution that stands for the same point of the surface, or any switch for a switch.
 [[nodiscard]] std::optional<domain::surface_resolution>
 standing_like(const ores::database::context& ctx,
               const boost::uuids::uuid& blueprint_id,
               const surface_resolution_statement& s) {
     for (const auto& r : standing_surface_resolutions(ctx, blueprint_id, s.as_of))
-        if (r.target == s.target)
+        if (r.target == s.target ||
+            (s.resolution_kind == "switch_source" && r.resolution_kind == "switch_source"))
             return r;
     return std::nullopt;
 }
@@ -307,6 +313,16 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
             return result;
         }
         stated.target = *pinned;
+    } else if (statement.resolution_kind == "switch_source") {
+        const auto found =
+            ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(
+                ctx, statement.blueprint_id);
+        const auto chosen = switched_source_of(ctx, found.front(), statement.target);
+        if (!chosen) {
+            result.message = chosen.error();
+            return result;
+        }
+        stated.target = boost::uuids::to_string(*chosen);
     }
 
     ores::database::repository::unit_of_work uow(ctx);
@@ -315,7 +331,10 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
     if (const auto standing = standing_like(tx, blueprint_id, stated)) {
         result.message = "Resolution " + boost::uuids::to_string(standing->id) + " already " +
                          standing->resolution_kind +
-                         " for this point of the surface at the as-of. Withdraw it first.";
+                         (stated.resolution_kind == "switch_source" ?
+                              " the source of this calibration." :
+                              " for this point of the surface at the as-of.") +
+                         " Withdraw it first.";
         return result;
     }
 
@@ -401,6 +420,42 @@ standing_surface_resolutions(const ores::database::context& ctx,
             break;
     }
     return out;
+}
+
+std::expected<boost::uuids::uuid, std::string>
+switched_source_of(const ores::database::context& ctx,
+                   const ores::refdata::domain::ir_vol_surface_blueprint& blueprint,
+                   const std::string& target) {
+    boost::uuids::uuid chosen;
+    try {
+        chosen = boost::uuids::string_generator{}(target);
+    } catch (const std::exception&) {
+        return std::unexpected("A source switch names the chosen series by its id, and " + target +
+                               " is not one.");
+    }
+    if (chosen == blueprint.source_series_id)
+        return std::unexpected("The series " + target + " is already the source of " +
+                               blueprint.name + ".");
+    if (chosen == blueprint.output_series_id)
+        return std::unexpected("The series " + target + " is the surface " + blueprint.name +
+                               " writes, and a calibration cannot read the surface it writes.");
+    ores::marketdata::repository::market_series_repository series_repo;
+    const auto source =
+        series_repo.read_latest(ctx, boost::uuids::to_string(blueprint.source_series_id));
+    if (source.empty())
+        return std::unexpected("The source series of " + blueprint.name + " is not stored.");
+    const auto found = series_repo.read_latest(ctx, boost::uuids::to_string(chosen));
+    if (found.empty())
+        return std::unexpected("No series you can read has the id " + target + ".");
+    const auto& series = found.front();
+    if (series.party_id != blueprint.party_id)
+        return std::unexpected("The series " + target + " belongs to another party, and " +
+                               blueprint.name + " reads only what its party holds.");
+    if (series.oresmd_uri != source.front().oresmd_uri)
+        return std::unexpected("The series " + target + " quotes " + series.oresmd_uri +
+                               ", and the source of " + blueprint.name + " quotes " +
+                               source.front().oresmd_uri + ".");
+    return chosen;
 }
 
 }

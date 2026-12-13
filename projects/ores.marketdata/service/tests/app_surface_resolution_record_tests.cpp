@@ -119,6 +119,28 @@ struct resolution_fixture {
         b.change_commentary = "surface resolution fixture";
         ores::refdata::repository::ir_vol_surface_blueprint_repository{}.write(*party, b);
         blueprint_id = b.id;
+        source_series_id = series.id;
+        output_series_id = output.id;
+    }
+
+    /// A series the party holds, from another provider, at an address.
+    [[nodiscard]] boost::uuids::uuid series_of(const std::string& provider,
+                                               const std::string& address) {
+        auto s = ores::marketdata::generators::generate_synthetic_market_series(gctx);
+        s.party_id = party_id;
+        s.provider_code = provider;
+        s.oresmd_uri = address;
+        ores::marketdata::repository::market_series_repository{}.write(*party, s);
+        return s.id;
+    }
+
+    [[nodiscard]] surface_resolution_statement source_switch(const boost::uuids::uuid& to) const {
+        auto s = exclusion();
+        s.resolution_kind = "switch_source";
+        s.target = boost::uuids::to_string(to);
+        s.reason_code = "surface.outlier_quote";
+        s.commentary = "The usual vendor sent no swaption quotes today; the desk reads ICE.";
+        return s;
     }
 
     [[nodiscard]] surface_resolution_statement exclusion() const {
@@ -148,6 +170,8 @@ struct resolution_fixture {
     std::optional<ores::database::context> party;
     std::string username;
     boost::uuids::uuid blueprint_id;
+    boost::uuids::uuid source_series_id;
+    boost::uuids::uuid output_series_id;
     std::chrono::system_clock::time_point as_of =
         std::chrono::sys_days{std::chrono::year{2031} / 3 / 5} + std::chrono::hours{18};
 };
@@ -364,4 +388,49 @@ TEST_CASE("a pin stands with its value for a cell of the surface", resolution_ta
     auto level = pin;
     level.target = "expiry=1Y&term=2Y&parameter=theta";
     CHECK_FALSE(record_surface_resolution(*f.party, level).success);
+}
+
+TEST_CASE("a source switch stands for a series that quotes what the source quotes",
+          resolution_tags) {
+    resolution_fixture f;
+    const auto ice =
+        f.series_of("ice", "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol");
+    const auto recorded = record_surface_resolution(*f.party, f.source_switch(ice));
+    INFO(recorded.message);
+    REQUIRE(recorded.success);
+
+    const auto standing = standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of);
+    REQUIRE(standing.size() == 1);
+    CHECK(standing.front().resolution_kind == "switch_source");
+    CHECK(standing.front().target == boost::uuids::to_string(ice));
+
+    const auto tradeweb =
+        f.series_of("tradeweb", "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol");
+    const auto second = record_surface_resolution(*f.party, f.source_switch(tradeweb));
+    CHECK_FALSE(second.success);
+    CHECK(second.message.find("the source of this calibration") != std::string::npos);
+}
+
+TEST_CASE("a source switch to the source, the output or another quote is refused",
+          resolution_tags) {
+    resolution_fixture f;
+    const auto to_source = record_surface_resolution(*f.party, f.source_switch(f.source_series_id));
+    CHECK_FALSE(to_source.success);
+    CHECK(to_source.message.find("already the source") != std::string::npos);
+
+    const auto to_output = record_surface_resolution(*f.party, f.source_switch(f.output_series_id));
+    CHECK_FALSE(to_output.success);
+    CHECK(to_output.message.find("the surface") != std::string::npos);
+
+    const auto lognormal =
+        f.series_of("ice", "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_lnvol");
+    const auto other_quote = record_surface_resolution(*f.party, f.source_switch(lognormal));
+    CHECK_FALSE(other_quote.success);
+    CHECK(other_quote.message.find("rate_lnvol") != std::string::npos);
+
+    auto not_an_id = f.source_switch(lognormal);
+    not_an_id.target = "ice";
+    CHECK_FALSE(record_surface_resolution(*f.party, not_an_id).success);
+
+    CHECK(standing_surface_resolutions(*f.party, f.blueprint_id, f.as_of).empty());
 }

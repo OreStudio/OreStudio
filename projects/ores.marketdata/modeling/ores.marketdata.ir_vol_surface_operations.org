@@ -397,6 +397,18 @@ message that names what failed.
  */
 #+end_src
 
+*** source_series_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The id of the series the fit read its quotes from: the blueprint's source, or the series
+ * a source switch that stands for the blueprint and the as-of chose.
+ */
+#+end_src
+
 *** rolled_forward_from
 :PROPERTIES:
 :cpp_type: std::optional<std::chrono::system_clock::time_point>

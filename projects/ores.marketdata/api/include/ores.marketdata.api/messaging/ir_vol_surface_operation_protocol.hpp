@@ -192,6 +192,11 @@ struct calibrate_ir_vol_surface_response {
      */
     std::string output_series;
     /**
+     * @brief The id of the series the fit read its quotes from: the blueprint's source, or the
+     * series a source switch that stands for the blueprint and the as-of chose.
+     */
+    std::string source_series_id;
+    /**
      * @brief The as-of of the published surface the candidate writes again, when a party's roll
      * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
      *
@@ -662,6 +667,8 @@ struct list_published_ir_vol_surfaces_response {
                                       &calibrate_ir_vol_surface_response::pinned_parameters},
         ::ores::utility::codec::field{"output_series",
                                       &calibrate_ir_vol_surface_response::output_series},
+        ::ores::utility::codec::field{"source_series_id",
+                                      &calibrate_ir_vol_surface_response::source_series_id},
         ::ores::utility::codec::field{"rolled_forward_from",
                                       &calibrate_ir_vol_surface_response::rolled_forward_from},
     };

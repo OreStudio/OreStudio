@@ -19,6 +19,8 @@
  *
  */
 
+import type { ListedSeries } from '@ores/contracts';
+
 /**
  * The words the surface resolution screen shows for a quote's address and an
  * error.
@@ -105,4 +107,46 @@ export type PinParameter = (typeof PIN_PARAMETERS)[number];
 /** What a pin names: a cell of the grid and a parameter of its smile. */
 export function pinTargetOf(expiry: string, term: string, parameter: PinParameter): string {
     return `expiry=${expiry}&term=${term}&parameter=${parameter}`;
+}
+
+/** The parts of a series' identity that say what it quotes, whoever provides it. */
+function quotedOf(series: ListedSeries): string {
+    const identity = series.series_identity;
+    const fields = identity.fields
+        .map((field) => `${field.name}=${field.text}`)
+        .sort()
+        .join('&');
+    return [
+        identity.asset,
+        identity.scope,
+        identity.instrument_type,
+        identity.quote_type,
+        identity.party_id,
+        fields,
+    ].join('|');
+}
+
+/**
+ * The series a surface can calibrate from in place of its source: those that
+ * quote what the source quotes, under another provider.
+ */
+export function alternativeSourcesOf(
+    listed: readonly ListedSeries[],
+    sourceSeriesId: string,
+): { readonly source: ListedSeries | undefined; readonly others: readonly ListedSeries[] } {
+    const same = (id: string): boolean => id.toLowerCase() === sourceSeriesId.toLowerCase();
+    const source = listed.find((series) => same(series.series_id));
+    if (source === undefined) {
+        return { source, others: [] };
+    }
+    const quoted = quotedOf(source);
+    return {
+        source,
+        others: listed.filter(
+            (series) =>
+                !same(series.series_id) &&
+                series.series_identity.provider_code !== source.series_identity.provider_code &&
+                quotedOf(series) === quoted,
+        ),
+    };
 }

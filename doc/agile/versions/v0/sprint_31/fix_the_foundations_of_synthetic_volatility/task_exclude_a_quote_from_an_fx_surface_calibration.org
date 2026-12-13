@@ -37,6 +37,7 @@ An outlier quote of one source of an FX pillar can be excluded, and the next cal
 
 - An injected outlier quote makes its pillar beyond tolerance, and the pillar fit names that quote.
 - With the quote excluded, a rerun of the calibration at the same as-of fits the pillar within tolerance, and the record act accepts an FX exclusion.
+- With a roll forward standing, the FX calibration writes the last published surface at the new as-of and says so, and the record act accepts an FX roll forward.
 
 * Plan
 

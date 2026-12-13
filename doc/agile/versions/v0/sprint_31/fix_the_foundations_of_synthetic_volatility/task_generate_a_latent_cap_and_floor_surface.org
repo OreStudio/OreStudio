@@ -26,11 +26,11 @@ Cap and floor quotes come from a latent surface of their own, consistent with th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Planned; subtasks created.             |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Subtask 1.                             |
+| Next         | Nothing. |
 | Last touched | 2026-12-09                               |
 
 * Acceptance
@@ -114,3 +114,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The eight subtasks shipped, each in its own PR. USD caps and floors now come
+from a latent surface that shares the swaption state by the rule of OD-9 option
+(c): a caplet's law is the swaption tenor law at the index tenor, and the
+caplet slice takes the shortest swaption tenor's deviation from its law. One
+feed runs for each index the Headline Position's caps reference, USD-LIBOR-1M
+and USD-LIBOR-6M. Three vendors observe each surface, a party's surface is
+published to ORE through a pass-through blueprint, and the US Headline run
+valued its 30 cap and floor trades with no cap error. Both surfaces grade green
+on every check in latent health on a fresh Acme run.
+
+The first acceptance item holds for USD only. GBP and HKD have no cap feed and
+no cap publish path, so the UK and HK Headline runs still fail on their caps.
+The capture [[id:53281C77-B175-4920-8A1C-83E6D872865B][Publish GBP and HKD cap and floor surfaces]] tracks that work.

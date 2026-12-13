@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/show-the-cap-and-floor-surface-in-latent-health
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The latent health screen lists each cap and floor surface with its grades and it
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -39,9 +39,24 @@ The latent health screen lists each cap and floor surface with its grades and it
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Follow the swaption surface's path into latent health (PR #5635), so a cap
+and floor surface states the same sample and the screen reads it the same way.
+
+- The cap emitter keeps the caplet surface it mapped and the swaption state it
+  followed. It states a law of one part: the caplet law, read from the shared
+  short rate, beside the caplet slice that the shortest swaption tenor maps to.
+  A caplet expiry is named as a desk reads it, such as 3M or 2Y.
+- The cap feed states a sample each time the watch asks: the ATM value of each
+  maturity, the law and its values, a butterfly fault for each caplet slice
+  that breaks the bound, and one view for each contributor that a sink serves.
+  A view's allowed distance is the swaption surface's: the bias, the outlier,
+  half a quote step and four deviations of the point's noise.
+- The cap kind takes the butterfly, views and distance checks and no calendar
+  check, since each caplet is an option on a forward rate of its own. The
+  service keeps the cap kind's samples.
+- The web lists the cap kind under interest rates, draws its ATM values as one
+  line in basis points, and shows its law with the caplet mapping and the flat
+  cap volatility among its equations.
 
 * Measurements
 
@@ -55,7 +70,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Synthetic api suite | 1366 cases passed | =ores.synthetic.api.tests= | branch head |
+| Synthetic service suite | 172 of 174; the two failures are the environmental ones the live services cause | =ores.synthetic.service.tests= | branch head |
+| Web synthetic tests | 338 passed; =tsc --noEmit= clean | =npx vitest run src/marketdata/synthetic= | branch head |
+| Live checks of the two USD cap surfaces, fresh Acme run | butterfly, inputs, motion, range, views and view_distance, green in every grading (10 for LIBOR 1M, 3 for LIBOR 6M) | latent grades since the surfaces started | branch head |
+| Live views of each cap surface | 3 vendor views; 77 to 79 of 80 points delivered; worst distance 2.97 bp against at least 7.41 bp allowed | latent views since the surfaces started | branch head |
+| Live stored series of each cap surface | 46: the ATM values and the law values | latent values since the surfaces started | branch head |
 
 * Notes
 
@@ -83,3 +103,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Each USD cap and floor surface now appears in latent health under interest
+rates, beside the swaption surface. Its sample carries the ATM value of each
+maturity, the caplet law with the slice that the swaption state maps to, the
+butterfly faults of the caplet slices, and one view for each vendor. On a fresh
+Acme run both surfaces graded green on every check in every grading, which
+meets the acceptance. The law tab lists the caplet mapping and the flat cap
+volatility among its equations, and the shape tab draws the ATM caps as one line
+in basis points.

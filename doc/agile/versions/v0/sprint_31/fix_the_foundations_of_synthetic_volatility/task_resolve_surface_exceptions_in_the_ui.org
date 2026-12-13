@@ -73,10 +73,10 @@ Subtasks, each its own PR:
 5. Override a mark on a surface.
 6. Pin a parameter of a surface fit.
 7. Choose another source for a surface.
-8. Exclude a quote from an FX surface calibration. An FX pillar mixes the
-   quotes of several sources and one batch shares a snapshot of them, so the
-   FX calibration needs its own work; until then the record act refuses an FX
-   exclusion.
+8. Exclude a quote from an FX surface calibration, and roll an FX surface
+   forward. An FX pillar mixes the quotes of several sources and one batch
+   shares a snapshot of them, so the FX calibration needs its own work; until
+   then the record act refuses both kinds for an FX surface.
 
 Each later kind of resolution widens the check on the record's kind when its
 calibration reads it, so a kind that no calibration reads is never recorded.

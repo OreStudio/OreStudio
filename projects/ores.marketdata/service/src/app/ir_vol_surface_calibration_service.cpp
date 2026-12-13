@@ -34,8 +34,10 @@
 #include "ores.marketdata.core/service/observation_lineage_service.hpp"
 #include "ores.marketdata.core/service/series_shape_writer.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include "ores.marketdata.service/app/surface_resolution_record.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/codec/json_codec.hpp"
@@ -207,7 +209,74 @@ struct ir_surface_build final {
     std::vector<std::string> excluded_quotes;
     double max_cell_error = 0.0;
     int cells_beyond_tolerance = 0;
+    /// The as-of of the published surface a roll forward wrote again, when one did.
+    std::optional<time_point> rolled_from;
 };
+
+/// Whether a party's resolution that stands for the blueprint and as-of rolls the surface forward.
+bool rolls_forward(const context& ctx, const boost::uuids::uuid& blueprint_id, time_point as_of) {
+    return std::ranges::any_of(standing_surface_resolutions(ctx, blueprint_id, as_of),
+                               [](const auto& r) { return r.resolution_kind == "roll_forward"; });
+}
+
+/// The surface a roll forward writes: the last surface published before the as-of, point for
+/// point, at the new as-of. A party whose quotes give no sound surface publishes the last one
+/// again, and the publish approval decides it as it decides a fitted one.
+ir_surface_build rolled_surface(const context& ctx,
+                                const ores::refdata::domain::ir_vol_surface_blueprint& blueprint,
+                                time_point as_of) {
+    const auto levels = blueprint.smile_model == "pass_through" ?
+                            cap_strike_ladder_from(blueprint.output_strike_levels) :
+                            strike_ladder_from(blueprint.output_strike_levels);
+    if (!levels)
+        throw std::invalid_argument("The grid of " + blueprint.name +
+                                    " is refused: " + levels.error() + ".");
+    const auto sets = repository::ir_vol_surface_publish_repository{}.read_published_for_blueprint(
+        ctx, blueprint.id);
+    const auto found = std::ranges::find_if(sets, [&](const auto& s) { return s.as_of < as_of; });
+    if (found == sets.end())
+        throw std::invalid_argument("No surface of " + blueprint.name +
+                                    " is published before the as-of, so there is none to roll "
+                                    "forward.");
+    if (found->output_series_id != blueprint.output_series_id)
+        throw std::invalid_argument("The last published surface of " + blueprint.name +
+                                    " was written to another output series, so it cannot be "
+                                    "rolled forward into this one.");
+
+    // A surface is rolled forward whole or not at all: a candidate that dropped the points the
+    // grid no longer names would be recorded as the published surface while it is less.
+    ir_surface_build out;
+    out.rolled_from = found->as_of;
+    std::vector<std::string> unplaced;
+    for (const auto& obs : repository::market_observation_repository{}.read_as_of(
+             ctx, found->output_series_id, found->as_of)) {
+        if (obs.observation_datetime != found->as_of)
+            continue;
+        const auto named = datum::oresmd_uri_codec::read(obs.oresmd_uri);
+        const auto value = ores::platform::numeric::parse_double(obs.value);
+        const auto point = named && value ? grid_point_of(*named, *levels, *value) : std::nullopt;
+        if (!point) {
+            unplaced.push_back(obs.oresmd_uri);
+            continue;
+        }
+        out.datums.push_back(*named);
+        out.values.push_back(*value);
+        out.grid.push_back({.expiry = point->expiry,
+                            .term = point->term,
+                            .strike_level = point->level,
+                            .volatility = point->volatility});
+    }
+    if (!unplaced.empty())
+        throw std::invalid_argument("The last published surface of " + blueprint.name + " holds " +
+                                    std::to_string(unplaced.size()) +
+                                    " point(s) the blueprint's grid no longer names, "
+                                    "such as " +
+                                    unplaced.front() + ", so it cannot be rolled forward whole.");
+    if (out.datums.empty())
+        throw std::invalid_argument("The last published surface of " + blueprint.name +
+                                    " holds no point on the blueprint's grid.");
+    return out;
+}
 
 /// The surface a normal_essvi blueprint fits: an eSSVI slice in each quoted cell, the cells
 /// between two fitted expiries joined by the blueprint's rule.
@@ -567,7 +636,9 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                         " is derived by " + output_series.derivation_kind +
                                         ", and only its own blueprint writes a surface into it.");
 
-        const auto built = blueprint.smile_model == "pass_through" ?
+        const auto built = rolls_forward(ctx, blueprint.id, as_of) ?
+                               rolled_surface(ctx, blueprint, as_of) :
+                           blueprint.smile_model == "pass_through" ?
                                pass_through_surface(ctx, blueprint, *series_datum, as_of) :
                            blueprint.smile_model == "normal_essvi" ?
                                fit_surface(ctx, blueprint, *series_datum, as_of) :
@@ -698,7 +769,11 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         record.performed_by = ctx.service_account();
         record.change_reason_code = "system.surface_calibration";
         record.change_commentary =
-            "Interest rate volatility surface calibration of " + blueprint.name;
+            built.rolled_from ?
+                "Interest rate volatility surface of " + blueprint.name +
+                    " rolled forward from the surface published as of " +
+                    ores::platform::time::datetime::to_iso8601_utc(*built.rolled_from) :
+                "Interest rate volatility surface calibration of " + blueprint.name;
         repository::ir_vol_surface_calibration_repository{}.write(tx, record);
         uow.commit();
 
@@ -722,6 +797,13 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         out.max_cell_error = built.max_cell_error;
         out.cells_beyond_tolerance = built.cells_beyond_tolerance;
         out.excluded_quotes = built.excluded_quotes;
+        out.rolled_forward_from = built.rolled_from;
+        if (built.rolled_from)
+            out.message = std::format(
+                "Rolled {} forward: wrote the {} point(s) of the surface published as of {}.",
+                blueprint.name,
+                datums.size(),
+                ores::platform::time::datetime::to_iso8601_utc(*built.rolled_from));
         ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::info) << out.message;
     } catch (const std::exception& e) {
         out = {};

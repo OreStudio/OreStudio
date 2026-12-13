@@ -19,8 +19,11 @@
 #ifndef ORES_MARKETDATA_SERVICE_APP_IR_VOL_SURFACE_GRID_HPP
 #define ORES_MARKETDATA_SERVICE_APP_IR_VOL_SURFACE_GRID_HPP
 
+#include "ores.marketdata.api/datum/market_datum.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,6 +51,13 @@ struct ir_vol_grid final {
     /// Cell by cell, each cell's strike levels in order.
     std::vector<ir_vol_grid_point> points;
 };
+
+/// Where a published point sits on its blueprint's grid: a swaption's expiry, term and strike
+/// level, or a cap's maturity, index tenor and absolute strike. None for a point off the grid.
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::optional<ir_vol_grid_point>
+grid_point_of(const ores::marketdata::datum::market_datum& point,
+              const ir_vol_strike_ladder& levels,
+              double volatility);
 
 /**
  * @brief Orders a surface's points on its blueprint's grid and cuts the slice asked for.

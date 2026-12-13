@@ -175,6 +175,14 @@ struct calibrate_ir_vol_surface_response {
      * that stands for the blueprint and the as-of excludes them.
      */
     std::vector<std::string> excluded_quotes;
+    /**
+     * @brief The as-of of the published surface the candidate writes again, when a party's roll
+     * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     *
+     * A rolled candidate fits no cell, so its cells, its cell error and its count of cells beyond
+     * tolerance are empty or zero: they say nothing about the copied surface's quality.
+     */
+    std::optional<std::chrono::system_clock::time_point> rolled_forward_from;
 
     friend bool operator==(const calibrate_ir_vol_surface_response&,
                            const calibrate_ir_vol_surface_response&) = default;
@@ -632,6 +640,8 @@ struct list_published_ir_vol_surfaces_response {
         ::ores::utility::codec::field{"missing", &calibrate_ir_vol_surface_response::missing},
         ::ores::utility::codec::field{"excluded_quotes",
                                       &calibrate_ir_vol_surface_response::excluded_quotes},
+        ::ores::utility::codec::field{"rolled_forward_from",
+                                      &calibrate_ir_vol_surface_response::rolled_forward_from},
     };
 }
 

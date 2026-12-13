@@ -68,7 +68,9 @@ strike_ladder_from(std::string_view text);
  * @brief Reads a cap and floor blueprint's comma-separated absolute strikes, lowest first.
  *
  * A cap is quoted at an absolute strike, so each label is a rate and its distance is that rate.
- * Refuses a label that is not a finite rate and a rate listed twice.
+ * Refuses a label that is not a finite rate and a rate listed twice. Two labels are the same
+ * rate when they parse to the same double, which holds for two spellings of one decimal and not
+ * for a rate computed by arithmetic.
  */
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<ir_vol_strike_ladder, std::string>
 cap_strike_ladder_from(std::string_view text);

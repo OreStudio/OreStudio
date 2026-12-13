@@ -394,7 +394,8 @@ pass_through_surface(const context& ctx,
                                     " is refused: " + ladder.error() + ".");
 
     // A quote is found by its strike's value, so a source that spells 0.01 another way still
-    // names the grid's strike.
+    // names the grid's strike. The match is exact: both sides are parsed from decimal text, and
+    // the same decimal parses to the same double.
     std::map<std::pair<std::string, double>, double> quoted;
     for (const auto& obs : repository::market_observation_repository{}.read_as_of(
              ctx, blueprint.source_series_id, as_of)) {
@@ -404,6 +405,14 @@ pass_through_surface(const context& ctx,
         const auto* strike = named ? named->get<datum::field::strike_level>() : nullptr;
         const auto rate =
             strike ? ores::platform::numeric::parse_double(strike->text()) : std::nullopt;
+        const auto* quote_tenor = named ? named->get<datum::field::index_tenor>() : nullptr;
+        if (quote_tenor && quote_tenor->text() != index_tenor->text()) {
+            ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+                << "Skipping a quote of " << boost::uuids::to_string(blueprint.source_series_id)
+                << " on the index tenor " << quote_tenor->text() << ", not " << index_tenor->text()
+                << ": " << obs.oresmd_uri;
+            continue;
+        }
         if (!term || !rate || !value || !std::isfinite(*value)) {
             ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
                 << "Skipping a quote of " << boost::uuids::to_string(blueprint.source_series_id)

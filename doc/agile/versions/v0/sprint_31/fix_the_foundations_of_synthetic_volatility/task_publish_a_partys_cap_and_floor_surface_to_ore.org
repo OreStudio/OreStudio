@@ -123,7 +123,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Run the =Index= cap config against ORE before merging | generate_configuration_data.py | Accepted | The US Headline input of job =aae36a91= rerun with the wrapper's ORE 1.8.17, once as published and once with =IborIndex= renamed =Index=: both build both cap surfaces from 69 of 70 quotes, price the same 30 CapFloor trades, carry the same 20 alerts with none about caps, and the =Index= run drops the deprecation warning. |
+| 2 | The 6-minute wait sleeps on the handler thread; check the step budget | provisioning_step_handler.hpp | Declined | The step's budget is =orchestrating_step_timeout=, 20 minutes. The FX pass of the same step sleeps only on short connection retries, so the IR wait is the step's only long one. Provisioning has no cancellation signal for a step to observe. |
+| 3 | =as_of= moves forward for the party's swaptions too | provisioning_step_handler.hpp | Declined | The published set records its own as-of, and nothing compares it with the run's: the export and the reader ask for the newest set at or before an instant. |
+| 4 | A quote's index tenor is not checked against the blueprint's | ir_vol_surface_calibration_service.cpp | Accepted | A quote on another index tenor is now skipped with a warning. |
+| 5 | Strikes match by exact double equality | ir_vol_surface_calibration_service.cpp, ir_vol_surface_calibration_fit.hpp | Accepted | Both places now say why the exact match holds. |
+| 6 | =smile_model= is not validated in the refdata service | ir_vol_surface_blueprint_service.cpp | Declined | The SQL check constraint refuses any other value at write, so the service cannot store one; the dispatch's message covers the rest. |
+| 7 | No unit test for =pass_through_surface= or =grid_point_of= | — | Declined | Both read the database; the fresh Acme run exercised them for 8 cap surfaces, including the missing cell, and the read-back that finds a published set. |
+| 8 | Track the UK and HK caps | — | Accepted | Capture [[id:53281C77-B175-4920-8A1C-83E6D872865B][Publish GBP and HKD cap and floor surfaces]]. |
+| 9 | Use an allow-list =smile_model = 'normal_essvi'= in the seeds | synthetic_feeds_latent_populate.sql, marketdata_derived_inventory_populate.sql | Accepted | A future smile model is no longer read as a swaption one. |
 
 * Result
 
@@ -133,5 +141,4 @@ surfaces, the US Headline Position run valued its 30 caps with no cap error, and
 its market data held 138 published CAPFLOOR quotes. The UK and HK caps still
 fail: they reference GBP and HKD indices, which have no cap blueprint, feed or
 curve; that gap is not this task's. The switch from =IborIndex= to =Index= was
-made after the run and is unproven against ORE beyond ORE's own warning naming
-=Index= as the replacement.
+proven by rerunning a US Headline input with ORE 1.8.17 under both spellings.

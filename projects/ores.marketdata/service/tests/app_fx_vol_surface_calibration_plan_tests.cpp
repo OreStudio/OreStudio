@@ -578,6 +578,9 @@ TEST_CASE("an FX exclusion names a series and a pillar, in one spelling",
     CHECK_FALSE(fx_exclusion_of("oresmd://fx/EUR?type=quote&ccy=USD"));
     CHECK_FALSE(fx_exclusion_of("series=broker&point=1Y/25RR"));
     CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y"));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y/25RR&"));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point="));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y/25/RR"));
     CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y/25RR&x=1"));
     CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&series=" +
                                 boost::uuids::to_string(series)));

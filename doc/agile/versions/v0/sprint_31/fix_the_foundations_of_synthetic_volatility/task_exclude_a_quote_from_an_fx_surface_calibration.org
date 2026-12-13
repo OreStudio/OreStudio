@@ -104,7 +104,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A roll forward with no published surface is recorded, then fails each calibration | surface_resolution_record.cpp | Declined | The calibration names the cause; withdrawing the resolution clears it, as for the swaption roll forward. |
+| 2 | The rolled path has no unit test | fx_vol_surface_calibration_service.cpp | Declined | It needs a published surface in a DB fixture; verified live, twice. |
+| 3 | The rolled record copies the old calibration whole | fx_vol_surface_calibration_service.cpp | Accepted | Comment states why the fit facts and forward set are kept; worst quotes are cleared, as they name quotes of the published as-of. Stored fits now read leniently, so a fit stored before worst_quote existed still reads. |
+| 4 | A single-source pillar names a useless worst quote | fx_vol_surface_calibration_plan.cpp | Declined | It names the quote that set the pillar; a missing pillar is a visible, honest result of excluding it. |
+| 5 | The batch copies the whole quotes map per surface | fx_vol_surface_calibration_service.cpp | Accepted | A surface with exclusions copies only its own sources' series. |
+| 6 | An exclusion that matches nothing is silent | fx_vol_surface_calibration_plan.cpp | Declined | The record act refuses a series that is not a source of the pillar; a later blueprint change is out of scope. |
+| 7 | Target spelling in the generated comment | ores.marketdata.surface_resolution.org | Accepted | Org verbatim markup fixed; regenerated. |
+| 8 | Misleading fallback in fx_exclusion_of | fx_vol_surface_calibration_plan.cpp | Accepted | Key checked first; an empty value is refused. |
+| 9 | More parse failure tests | app_fx_vol_surface_calibration_plan_tests.cpp | Accepted | Trailing &, empty value and a point with two slashes. |
 
 * Result
 

@@ -627,8 +627,10 @@ std::expected<fx_quote_exclusion, std::string> fx_exclusion_of(const std::string
         if (equals == std::string::npos)
             return std::unexpected(shape);
         const auto key = part.substr(0, equals);
-        auto& slot = key == "series" ? series : key == "point" ? point : series;
-        if ((key != "series" && key != "point") || slot)
+        if (key != "series" && key != "point")
+            return std::unexpected(shape);
+        auto& slot = key == "series" ? series : point;
+        if (slot || equals + 1 == part.size())
             return std::unexpected(shape);
         slot = part.substr(equals + 1);
         at = end + 1;

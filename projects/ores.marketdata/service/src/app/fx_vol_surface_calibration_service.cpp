@@ -518,12 +518,18 @@ void gather_rolled(const context& ctx,
     record.change_commentary = "FX volatility surface " + blueprint.name +
                                " rolled forward from the surface published as of " + from;
 
-    out.expiries = ores::utility::codec::json::read_expected<std::vector<mm::fx_vol_expiry_fit>>(
+    out.expiries = ores::utility::codec::json::read_lenient<std::vector<mm::fx_vol_expiry_fit>>(
                        record.expiry_fits)
                        .value_or(std::vector<mm::fx_vol_expiry_fit>{});
-    out.pillars = ores::utility::codec::json::read_expected<std::vector<mm::fx_vol_pillar_fit>>(
+    // The rolled calibration copies the published one's fit facts and forward set, because the
+    // surface it writes is that one. A worst quote named a quote of the published as-of, which
+    // this calibration does not read, so none is named.
+    out.pillars = ores::utility::codec::json::read_lenient<std::vector<mm::fx_vol_pillar_fit>>(
                       record.pillar_fits)
                       .value_or(std::vector<mm::fx_vol_pillar_fit>{});
+    for (auto& pillar : out.pillars)
+        pillar.worst_quote.clear();
+    record.pillar_fits = ores::utility::codec::json::write(out.pillars);
     out.success = true;
     out.message = "Rolled " + blueprint.name + " forward from the surface published as of " + from +
                   " at " + std::to_string(published.size()) + " points.";
@@ -581,12 +587,19 @@ void gather(const context& ctx,
         throw std::invalid_argument("The recipe of " + recipe.blueprint.name +
                                     " is refused: " + checked.error() + ".");
     surface.forwards = offered_again([&] { return read_forwards(ctx, recipe, as_of); });
-    const auto kept = exclusions.empty() ? std::map<boost::uuids::uuid, surface_series_quotes>{} :
-                                           without_excluded(quotes, exclusions);
+    // The batch shares one snapshot of every party's quotes, so a surface with exclusions
+    // filters a copy of only the series its own pillars read.
+    std::map<boost::uuids::uuid, surface_series_quotes> own;
+    if (!exclusions.empty()) {
+        for (const auto& source : recipe.sources)
+            if (const auto found = quotes.find(source.market_series_id); found != quotes.end())
+                own.emplace(*found);
+        own = without_excluded(std::move(own), exclusions);
+    }
     auto prepared = prepare_calibration(recipe,
                                         *checked,
                                         surface.forwards,
-                                        exclusions.empty() ? quotes : kept,
+                                        exclusions.empty() ? quotes : own,
                                         fx_vol_surface_calibration_service::pillar_tolerance,
                                         fx_vol_surface_calibration_service::minimum_expiries);
     if (!prepared)

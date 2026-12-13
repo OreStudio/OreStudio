@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :fix_the_foundations_of_synthetic_volatility:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/override-a-mark-on-a-surface
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A point the quotes cannot support carries the trader's mark, recorded with who s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-13                               |
 
 * Acceptance
@@ -39,9 +39,23 @@ A point the quotes cannot support carries the trader's mark, recorded with who s
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The resolution record gains =value= (double precision, zero for every
+  kind but an override) and the kind =override_mark=. The table checks that
+  an override, and only an override, states a value above zero.
+- The override's =target= is the oresmd address of the surface point, as the
+  output series writes it. One function, =marked_point_of= in the grid module,
+  reads the address, holds it to the blueprint's output series and grid, and
+  answers the codec's spelling. The record act stores that spelling, and the
+  calibration places the mark with the same function, so the two cannot
+  disagree about which point an address names.
+- The calibration applies each standing override after the build: it replaces
+  the point's value where the build states one, and adds the point where the
+  quotes state nothing, taking that level out of the cell's missing levels.
+  The response lists the overridden points and the output series' address.
+- The screen offers "Mark a point" on each cell beyond tolerance and each thin
+  cell. It composes the point's address from the output series, and the
+  service refuses an address off the surface, so a wrong composition is never
+  stored. FX waits on subtask 8.
 
 * Measurements
 
@@ -55,7 +69,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Live override of a fitted point, 5Y×10Y −1 at 18:55 | fit 0.02172, after the override 0.0142; listed as overridden | =live_override.sh= through ores.http | 70819c4791 + branch |
+| Live override of a thin cell, 5Y×30Y ATM at 18:56 | the cell had no point; after the override 0.0142, stored as an observation at 18:56 | =live_override_missing.sh=, then a select on the observations | 70819c4791 + branch |
+| Live off-grid override (4Y expiry) | refused: not on the blueprint's grid | same scripts | 70819c4791 + branch |
+| Record and grid tests | 7 and 6 cases pass | =ores.marketdata.service.tests "[surface_resolution_record]"=, ="[ir_vol_grid]"= | 70819c4791 + branch |
+| Service suite without the ingest file | 589 cases pass | =ores.marketdata.service.tests -# "~[#app_feed_ingest_loop_tests]"= | 70819c4791 + branch |
+| api, core, shell marketdata suites | 1429, 548, 548 cases pass | each binary | 70819c4791 + branch |
+| HTTP marketdata suite | 103 cases pass | =ores.http.marketdata.tests= | 70819c4791 + branch |
+| Web suite | 267 files, 3342 tests pass | =npx vitest run= | 70819c4791 + branch |
 
 * Notes
 
@@ -83,3 +104,14 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A trader can mark a point the quotes cannot support. The mark is recorded as
+an =override_mark= resolution with its value, who set it and why, and the next
+calibration at the as-of writes it at the point: in place of the fit's value,
+or as a new point in a cell the quotes leave thin. Live, the thin 5Y×30Y ATM
+point was written at 0.0142 at the as-of, and the calibration's answer named
+the override. An address off the surface's output series or grid is refused
+when it is recorded, and again if it stands when the grid changes.
+
+The acceptance is met for the IR surface. The FX surface takes a mark when
+subtask 8 lifts the service's FX refusal.

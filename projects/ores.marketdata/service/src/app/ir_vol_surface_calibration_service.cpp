@@ -174,6 +174,298 @@ datum::market_datum point_datum(const datum::market_datum& series,
     return std::move(*datum);
 }
 
+/// The points a calibration writes, in order, with what it found on the way.
+struct ir_surface_build final {
+    std::vector<datum::market_datum> datums;
+    std::vector<double> values;
+    std::vector<mm::ir_vol_surface_point> grid;
+    std::vector<mm::ir_vol_cell_fit> fitted;
+    std::vector<mm::ir_vol_missing_cell> missing;
+    std::vector<mm::ir_vol_violation> violations;
+    double max_cell_error = 0.0;
+    int cells_beyond_tolerance = 0;
+};
+
+/// The surface a normal_essvi blueprint fits: an eSSVI slice in each quoted cell, the cells
+/// between two fitted expiries joined by the blueprint's rule.
+ir_surface_build fit_surface(const context& ctx,
+                             const ores::refdata::domain::ir_vol_surface_blueprint& blueprint,
+                             const datum::market_datum& series_datum,
+                             time_point as_of) {
+    const auto rule = interpolation_rule_named(blueprint.expiry_interpolation);
+    if (!rule)
+        throw std::invalid_argument("The blueprint " + blueprint.name + " joins its expiries by '" +
+                                    blueprint.expiry_interpolation +
+                                    "', which no interpolation rule states.");
+    const auto expiries = tenor_ladder_from(blueprint.output_expiries, "expiry");
+    if (!expiries)
+        throw std::invalid_argument("The grid of " + blueprint.name +
+                                    " is refused: " + expiries.error() + ".");
+    const auto terms = tenor_ladder_from(blueprint.output_terms, "term");
+    if (!terms)
+        throw std::invalid_argument("The grid of " + blueprint.name +
+                                    " is refused: " + terms.error() + ".");
+    const auto ladder = strike_ladder_from(blueprint.output_strike_levels);
+    if (!ladder)
+        throw std::invalid_argument("The grid of " + blueprint.name +
+                                    " is refused: " + ladder.error() + ".");
+
+    const auto quotes = read_ir_vol_quotes(ctx, blueprint.source_series_id, as_of);
+    if (quotes.by_cell.empty())
+        throw std::invalid_argument("The source series " +
+                                    boost::uuids::to_string(blueprint.source_series_id) + " of " +
+                                    blueprint.name +
+                                    " holds no swaption quote at the as-of, so there is nothing "
+                                    "to fit.");
+
+    // The cell of the grid a quote belongs to is named by the blueprint's own labels, so a
+    // quote the grid does not name is another surface's and is not read.
+    std::vector<mm::ir_vol_cell_fit> fitted;
+    std::map<std::pair<std::size_t, std::size_t>, std::vector<std::string>> missing_levels;
+    std::map<std::pair<std::size_t, std::size_t>, ir_vol_cell_fit> fits;
+    for (std::size_t i = 0; i < expiries->size(); ++i) {
+        for (std::size_t j = 0; j < terms->size(); ++j) {
+            const auto quoted = quotes.by_cell.find({expiries->labels[i], terms->labels[j]});
+            const ir_vol_cell_quotes empty;
+            const auto fit = fit_cell(quoted == quotes.by_cell.end() ? empty : quoted->second,
+                                      *ladder,
+                                      expiries->years[i]);
+            if (!fit.fitted) {
+                missing_levels[{i, j}] = fit.missing_levels;
+                continue;
+            }
+            fits[{i, j}] = fit;
+        }
+    }
+    if (fits.empty())
+        throw std::invalid_argument("No cell of " + blueprint.name +
+                                    " could be fitted: every expiry and term of the grid lacks "
+                                    "the quotes a smile needs at the as-of.");
+
+    // The surface's points, in the order they are written: shortest expiry first, then
+    // shortest term, then the strike ladder from its lowest level. A cell the quotes do not
+    // state is joined from the two fitted expiries it lies between, by the blueprint's rule;
+    // a cell outside the fitted range is not invented.
+    struct surface_point final {
+        std::size_t expiry;
+        std::size_t term;
+        std::size_t level;
+        double volatility;
+    };
+    std::vector<surface_point> points;
+    for (std::size_t j = 0; j < terms->size(); ++j) {
+        std::vector<std::size_t> pillars;
+        for (std::size_t i = 0; i < expiries->size(); ++i)
+            if (fits.contains({i, j}))
+                pillars.push_back(i);
+        for (std::size_t i = 0; i < expiries->size(); ++i) {
+            if (const auto fit = fits.find({i, j}); fit != fits.end()) {
+                for (std::size_t k = 0; k < ladder->size(); ++k)
+                    points.push_back(
+                        {.expiry = i,
+                         .term = j,
+                         .level = k,
+                         .volatility = volatility_at(fit->second.smile, ladder->distances[k])});
+                continue;
+            }
+            // A cell no quote states is stated only where two fits bracket it.
+            const auto lower = std::ranges::find_if(
+                pillars, [&](std::size_t p) { return expiries->years[p] <= expiries->years[i]; });
+            const auto upper = std::ranges::find_if(
+                pillars, [&](std::size_t p) { return expiries->years[p] >= expiries->years[i]; });
+            if (lower == pillars.end() || upper == pillars.end() || *lower == *upper) {
+                missing_levels[{i, j}] = ladder->labels;
+                continue;
+            }
+            const auto& earlier = fits.at({*lower, j});
+            const auto& later = fits.at({*upper, j});
+            std::vector<double> stated;
+            for (std::size_t k = 0; k < ladder->size(); ++k) {
+                const auto joined =
+                    interpolated_volatility(*rule,
+                                            expiries->years[i],
+                                            expiries->years[*lower],
+                                            volatility_at(earlier.smile, ladder->distances[k]),
+                                            expiries->years[*upper],
+                                            volatility_at(later.smile, ladder->distances[k]));
+                if (!joined)
+                    break;
+                stated.push_back(*joined);
+            }
+            if (stated.size() != ladder->size()) {
+                missing_levels[{i, j}] = ladder->labels;
+                continue;
+            }
+            // The rule states this cell, so the surface holds it and it is no longer one of
+            // the cells the surface lacks.
+            missing_levels.erase({i, j});
+            for (std::size_t k = 0; k < ladder->size(); ++k)
+                points.push_back({.expiry = i, .term = j, .level = k, .volatility = stated[k]});
+        }
+    }
+
+    std::vector<mm::ir_vol_violation> violations;
+    for (std::size_t j = 0; j < terms->size(); ++j) {
+        std::vector<ir_vol_fitted_expiry> by_expiry;
+        for (std::size_t i = 0; i < expiries->size(); ++i)
+            if (const auto fit = fits.find({i, j}); fit != fits.end())
+                by_expiry.push_back({.expiry = expiries->labels[i], .smile = fit->second.smile});
+        for (const auto& v : butterfly_violations(terms->labels[j], by_expiry))
+            violations.push_back({.kind = v.kind,
+                                  .expiry = v.expiry,
+                                  .term = v.term,
+                                  .strike_level = v.level,
+                                  .description = v.description});
+    }
+
+    double max_cell_error = 0.0;
+    int cells_over_tolerance = 0;
+    for (const auto& [key, fit] : fits) {
+        const bool over = fit.max_error > ir_vol_surface_calibration_service::cell_tolerance;
+        max_cell_error = std::max(max_cell_error, fit.max_error);
+        cells_over_tolerance += over ? 1 : 0;
+        fitted.push_back({.expiry = expiries->labels[key.first],
+                          .term = terms->labels[key.second],
+                          .at_money = volatility_at(fit.smile, 0.0),
+                          .rho = fit.smile.slice.rho,
+                          .psi = fit.smile.slice.psi,
+                          .max_error = fit.max_error,
+                          .beyond_tolerance = over,
+                          .quotes = fit.quotes});
+    }
+    std::ranges::sort(fitted, [](const auto& a, const auto& b) {
+        return a.expiry == b.expiry ? a.term < b.term : a.expiry < b.expiry;
+    });
+    std::vector<mm::ir_vol_missing_cell> missing;
+    for (const auto& [key, levels] : missing_levels)
+        missing.push_back({.expiry = expiries->labels[key.first],
+                           .term = terms->labels[key.second],
+                           .missing_levels = levels});
+
+    std::vector<datum::market_datum> datums;
+    datums.reserve(points.size());
+    for (const auto& point : points)
+        datums.push_back(point_datum(series_datum,
+                                     expiries->labels[point.expiry],
+                                     terms->labels[point.term],
+                                     ladder->distances[point.level]));
+
+    ir_surface_build out;
+    out.datums = std::move(datums);
+    for (const auto& point : points) {
+        out.values.push_back(point.volatility);
+        out.grid.push_back({.expiry = expiries->labels[point.expiry],
+                            .term = terms->labels[point.term],
+                            .strike_level = ladder->labels[point.level],
+                            .volatility = point.volatility});
+    }
+    out.fitted = std::move(fitted);
+    out.missing = std::move(missing);
+    out.violations = std::move(violations);
+    out.max_cell_error = max_cell_error;
+    out.cells_beyond_tolerance = cells_over_tolerance;
+    return out;
+}
+
+/// The surface a pass_through blueprint publishes: the source's quote at each point of the grid,
+/// as it was quoted. A cap and floor surface is published so: its quotes are flat volatilities
+/// at absolute strikes, which no smile is fitted to.
+ir_surface_build
+pass_through_surface(const context& ctx,
+                     const ores::refdata::domain::ir_vol_surface_blueprint& blueprint,
+                     const datum::market_datum& series_datum,
+                     time_point as_of) {
+    if (series_datum.type() != datum::instrument_type::capfloor)
+        throw std::invalid_argument("The blueprint " + blueprint.name +
+                                    " passes its quotes through, which only a cap and floor "
+                                    "surface does.");
+    const auto maturities = tenor_ladder_from(blueprint.output_expiries, "maturity");
+    if (!maturities)
+        throw std::invalid_argument("The grid of " + blueprint.name +
+                                    " is refused: " + maturities.error() + ".");
+    const auto* index_tenor = series_datum.get<datum::field::index_tenor>();
+    if (!index_tenor || blueprint.output_terms != index_tenor->text())
+        throw std::invalid_argument("The grid of " + blueprint.name + " names the term '" +
+                                    blueprint.output_terms +
+                                    "', and a cap surface's single term is its index tenor.");
+    const auto ladder = cap_strike_ladder_from(blueprint.output_strike_levels);
+    if (!ladder)
+        throw std::invalid_argument("The grid of " + blueprint.name +
+                                    " is refused: " + ladder.error() + ".");
+
+    // A quote is found by its strike's value, so a source that spells 0.01 another way still
+    // names the grid's strike. The match is exact: both sides are parsed from decimal text, and
+    // the same decimal parses to the same double.
+    std::map<std::pair<std::string, double>, double> quoted;
+    for (const auto& obs : repository::market_observation_repository{}.read_as_of(
+             ctx, blueprint.source_series_id, as_of)) {
+        const auto named = datum::oresmd_uri_codec::read(obs.oresmd_uri);
+        const auto value = ores::platform::numeric::parse_double(obs.value);
+        const auto* term = named ? named->get<datum::field::term>() : nullptr;
+        const auto* strike = named ? named->get<datum::field::strike_level>() : nullptr;
+        const auto rate =
+            strike ? ores::platform::numeric::parse_double(strike->text()) : std::nullopt;
+        const auto* quote_tenor = named ? named->get<datum::field::index_tenor>() : nullptr;
+        if (quote_tenor && quote_tenor->text() != index_tenor->text()) {
+            ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+                << "Skipping a quote of " << boost::uuids::to_string(blueprint.source_series_id)
+                << " on the index tenor " << quote_tenor->text() << ", not " << index_tenor->text()
+                << ": " << obs.oresmd_uri;
+            continue;
+        }
+        if (!term || !rate || !value || !std::isfinite(*value)) {
+            ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+                << "Skipping a quote of " << boost::uuids::to_string(blueprint.source_series_id)
+                << " that does not read as a cap: " << obs.oresmd_uri << " = " << obs.value;
+            continue;
+        }
+        quoted[{term->text(), *rate}] = *value;
+    }
+    if (quoted.empty())
+        throw std::invalid_argument(
+            "The source series " + boost::uuids::to_string(blueprint.source_series_id) + " of " +
+            blueprint.name + " holds no cap quote at the as-of, so there is nothing to publish.");
+
+    ir_surface_build out;
+    for (const auto& maturity : maturities->labels) {
+        std::vector<std::string> missing;
+        for (std::size_t k = 0; k < ladder->size(); ++k) {
+            const auto& strike = ladder->labels[k];
+            const auto found = quoted.find({maturity, ladder->distances[k]});
+            if (found == quoted.end()) {
+                missing.push_back(strike);
+                continue;
+            }
+            std::vector<datum::field_value> coordinates;
+            for (const auto& [f, text] : {std::pair{datum::field::term, maturity},
+                                          std::pair{datum::field::strike_level, strike}}) {
+                auto parsed = datum::parse_value(f, text);
+                if (!parsed)
+                    throw std::invalid_argument("The cap point " + maturity + " " + strike + ": " +
+                                                parsed.error() + ".");
+                coordinates.push_back({f, std::move(*parsed)});
+            }
+            auto point = datum::datum_at(series_datum, coordinates);
+            if (!point)
+                throw std::invalid_argument("The cap point " + maturity + " " + strike + ": " +
+                                            point.error() + ".");
+            out.datums.push_back(std::move(*point));
+            out.values.push_back(found->second);
+            out.grid.push_back({.expiry = maturity,
+                                .term = blueprint.output_terms,
+                                .strike_level = strike,
+                                .volatility = found->second});
+        }
+        if (!missing.empty())
+            out.missing.push_back(
+                {.expiry = maturity, .term = blueprint.output_terms, .missing_levels = missing});
+    }
+    if (out.datums.empty())
+        throw std::invalid_argument("No point of " + blueprint.name +
+                                    " is quoted at the as-of: the source quotes none of the "
+                                    "grid's maturities at its strikes.");
+    return out;
+}
 }
 
 boost::uuids::uuid ir_vol_calibration_id_of(const boost::uuids::uuid& blueprint_id,
@@ -214,28 +506,6 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                         " reads and writes one series, and a calibration cannot "
                                         "write its surface over the quotes it read.");
 
-        const auto rule = interpolation_rule_named(blueprint.expiry_interpolation);
-        if (!rule)
-            throw std::invalid_argument(
-                "The blueprint " + blueprint.name + " joins its expiries by '" +
-                blueprint.expiry_interpolation + "', which no interpolation rule states.");
-        if (blueprint.smile_model != "normal_essvi")
-            throw std::invalid_argument("The blueprint " + blueprint.name +
-                                        " fits the smile model '" + blueprint.smile_model +
-                                        "', and this calibration fits normal_essvi.");
-        const auto expiries = tenor_ladder_from(blueprint.output_expiries, "expiry");
-        if (!expiries)
-            throw std::invalid_argument("The grid of " + blueprint.name +
-                                        " is refused: " + expiries.error() + ".");
-        const auto terms = tenor_ladder_from(blueprint.output_terms, "term");
-        if (!terms)
-            throw std::invalid_argument("The grid of " + blueprint.name +
-                                        " is refused: " + terms.error() + ".");
-        const auto ladder = strike_ladder_from(blueprint.output_strike_levels);
-        if (!ladder)
-            throw std::invalid_argument("The grid of " + blueprint.name +
-                                        " is refused: " + ladder.error() + ".");
-
         // A published surface never changes: its grid is what the publish authorised, and a
         // reader at that as-of is served the observations it wrote. A calibration that
         // rewrote them would change a published set without a decision, so it is refused.
@@ -247,141 +517,6 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                     "The surface of " + blueprint.name +
                     " as of this instant is published, and a published surface never changes. "
                     "Calibrate at a new as-of.");
-
-        const auto quotes = read_ir_vol_quotes(ctx, blueprint.source_series_id, as_of);
-        if (quotes.by_cell.empty())
-            throw std::invalid_argument(
-                "The source series " + boost::uuids::to_string(blueprint.source_series_id) +
-                " of " + blueprint.name +
-                " holds no swaption quote at the as-of, so there is nothing "
-                "to fit.");
-
-        // The cell of the grid a quote belongs to is named by the blueprint's own labels, so a
-        // quote the grid does not name is another surface's and is not read.
-        std::vector<mm::ir_vol_cell_fit> fitted;
-        std::map<std::pair<std::size_t, std::size_t>, std::vector<std::string>> missing_levels;
-        std::map<std::pair<std::size_t, std::size_t>, ir_vol_cell_fit> fits;
-        for (std::size_t i = 0; i < expiries->size(); ++i) {
-            for (std::size_t j = 0; j < terms->size(); ++j) {
-                const auto quoted = quotes.by_cell.find({expiries->labels[i], terms->labels[j]});
-                const ir_vol_cell_quotes empty;
-                const auto fit = fit_cell(quoted == quotes.by_cell.end() ? empty : quoted->second,
-                                          *ladder,
-                                          expiries->years[i]);
-                if (!fit.fitted) {
-                    missing_levels[{i, j}] = fit.missing_levels;
-                    continue;
-                }
-                fits[{i, j}] = fit;
-            }
-        }
-        if (fits.empty())
-            throw std::invalid_argument("No cell of " + blueprint.name +
-                                        " could be fitted: every expiry and term of the grid lacks "
-                                        "the quotes a smile needs at the as-of.");
-
-        // The surface's points, in the order they are written: shortest expiry first, then
-        // shortest term, then the strike ladder from its lowest level. A cell the quotes do not
-        // state is joined from the two fitted expiries it lies between, by the blueprint's rule;
-        // a cell outside the fitted range is not invented.
-        struct surface_point final {
-            std::size_t expiry;
-            std::size_t term;
-            std::size_t level;
-            double volatility;
-        };
-        std::vector<surface_point> points;
-        for (std::size_t j = 0; j < terms->size(); ++j) {
-            std::vector<std::size_t> pillars;
-            for (std::size_t i = 0; i < expiries->size(); ++i)
-                if (fits.contains({i, j}))
-                    pillars.push_back(i);
-            for (std::size_t i = 0; i < expiries->size(); ++i) {
-                if (const auto fit = fits.find({i, j}); fit != fits.end()) {
-                    for (std::size_t k = 0; k < ladder->size(); ++k)
-                        points.push_back(
-                            {.expiry = i,
-                             .term = j,
-                             .level = k,
-                             .volatility = volatility_at(fit->second.smile, ladder->distances[k])});
-                    continue;
-                }
-                // A cell no quote states is stated only where two fits bracket it.
-                const auto lower = std::ranges::find_if(pillars, [&](std::size_t p) {
-                    return expiries->years[p] <= expiries->years[i];
-                });
-                const auto upper = std::ranges::find_if(pillars, [&](std::size_t p) {
-                    return expiries->years[p] >= expiries->years[i];
-                });
-                if (lower == pillars.end() || upper == pillars.end() || *lower == *upper) {
-                    missing_levels[{i, j}] = ladder->labels;
-                    continue;
-                }
-                const auto& earlier = fits.at({*lower, j});
-                const auto& later = fits.at({*upper, j});
-                std::vector<double> stated;
-                for (std::size_t k = 0; k < ladder->size(); ++k) {
-                    const auto joined =
-                        interpolated_volatility(*rule,
-                                                expiries->years[i],
-                                                expiries->years[*lower],
-                                                volatility_at(earlier.smile, ladder->distances[k]),
-                                                expiries->years[*upper],
-                                                volatility_at(later.smile, ladder->distances[k]));
-                    if (!joined)
-                        break;
-                    stated.push_back(*joined);
-                }
-                if (stated.size() != ladder->size()) {
-                    missing_levels[{i, j}] = ladder->labels;
-                    continue;
-                }
-                // The rule states this cell, so the surface holds it and it is no longer one of
-                // the cells the surface lacks.
-                missing_levels.erase({i, j});
-                for (std::size_t k = 0; k < ladder->size(); ++k)
-                    points.push_back({.expiry = i, .term = j, .level = k, .volatility = stated[k]});
-            }
-        }
-
-        std::vector<mm::ir_vol_violation> violations;
-        for (std::size_t j = 0; j < terms->size(); ++j) {
-            std::vector<ir_vol_fitted_expiry> by_expiry;
-            for (std::size_t i = 0; i < expiries->size(); ++i)
-                if (const auto fit = fits.find({i, j}); fit != fits.end())
-                    by_expiry.push_back(
-                        {.expiry = expiries->labels[i], .smile = fit->second.smile});
-            for (const auto& v : butterfly_violations(terms->labels[j], by_expiry))
-                violations.push_back({.kind = v.kind,
-                                      .expiry = v.expiry,
-                                      .term = v.term,
-                                      .strike_level = v.level,
-                                      .description = v.description});
-        }
-
-        double max_cell_error = 0.0;
-        int cells_over_tolerance = 0;
-        for (const auto& [key, fit] : fits) {
-            const bool over = fit.max_error > cell_tolerance;
-            max_cell_error = std::max(max_cell_error, fit.max_error);
-            cells_over_tolerance += over ? 1 : 0;
-            fitted.push_back({.expiry = expiries->labels[key.first],
-                              .term = terms->labels[key.second],
-                              .at_money = volatility_at(fit.smile, 0.0),
-                              .rho = fit.smile.slice.rho,
-                              .psi = fit.smile.slice.psi,
-                              .max_error = fit.max_error,
-                              .beyond_tolerance = over,
-                              .quotes = fit.quotes});
-        }
-        std::ranges::sort(fitted, [](const auto& a, const auto& b) {
-            return a.expiry == b.expiry ? a.term < b.term : a.expiry < b.expiry;
-        });
-        std::vector<mm::ir_vol_missing_cell> missing;
-        for (const auto& [key, levels] : missing_levels)
-            missing.push_back({.expiry = expiries->labels[key.first],
-                               .term = terms->labels[key.second],
-                               .missing_levels = levels});
 
         auto series_rows = repository::market_series_repository{}.read_latest(
             ctx, boost::uuids::to_string(blueprint.output_series_id));
@@ -400,13 +535,14 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                         " is derived by " + output_series.derivation_kind +
                                         ", and only its own blueprint writes a surface into it.");
 
-        std::vector<datum::market_datum> datums;
-        datums.reserve(points.size());
-        for (const auto& point : points)
-            datums.push_back(point_datum(*series_datum,
-                                         expiries->labels[point.expiry],
-                                         terms->labels[point.term],
-                                         ladder->distances[point.level]));
+        const auto built = blueprint.smile_model == "pass_through" ?
+                               pass_through_surface(ctx, blueprint, *series_datum, as_of) :
+                           blueprint.smile_model == "normal_essvi" ?
+                               fit_surface(ctx, blueprint, *series_datum, as_of) :
+                               throw std::invalid_argument(
+                                   "The blueprint " + blueprint.name + " names the smile model '" +
+                                   blueprint.smile_model + "', which no calibration fits.");
+        const auto& datums = built.datums;
 
         const auto writer = ores::service::messaging::delegated_actor(ctx);
         // The lineage's two JSON columns go through the one codec, so a value that needs escaping
@@ -465,9 +601,9 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
 
         std::vector<domain::market_observation> observations;
         std::vector<domain::observation_lineage> lineages;
-        observations.reserve(points.size());
-        lineages.reserve(points.size());
-        for (std::size_t i = 0; i < points.size(); ++i) {
+        observations.reserve(datums.size());
+        lineages.reserve(datums.size());
+        for (std::size_t i = 0; i < datums.size(); ++i) {
             const auto& uri = uris[i];
             domain::market_observation obs;
             obs.id = uuid_gen();
@@ -476,7 +612,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             obs.series_id = blueprint.output_series_id;
             obs.observation_datetime = as_of;
             obs.oresmd_uri = uri;
-            obs.value = std::format("{:.17g}", points[i].volatility);
+            obs.value = std::format("{:.17g}", built.values[i]);
             obs.source = "ir_vol_surface_calibration:" + boost::uuids::to_string(blueprint.id);
             obs.feed_id = domain::catalogue_ids::ore_derived_feed_id();
             observations.push_back(std::move(obs));
@@ -521,11 +657,11 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         record.output_series_id = blueprint.output_series_id;
         record.smile_model = blueprint.smile_model;
         record.expiry_interpolation = blueprint.expiry_interpolation;
-        record.max_cell_error = max_cell_error;
-        record.cells_beyond_tolerance = cells_over_tolerance;
-        record.cell_fits = ores::utility::codec::json::write(fitted);
-        record.violations = ores::utility::codec::json::write(violations);
-        record.missing_cells = ores::utility::codec::json::write(missing);
+        record.max_cell_error = built.max_cell_error;
+        record.cells_beyond_tolerance = built.cells_beyond_tolerance;
+        record.cell_fits = ores::utility::codec::json::write(built.fitted);
+        record.violations = ores::utility::codec::json::write(built.violations);
+        record.missing_cells = ores::utility::codec::json::write(built.missing);
         record.modified_by = writer;
         record.performed_by = ctx.service_account();
         record.change_reason_code = "system.surface_calibration";
@@ -534,29 +670,25 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         repository::ir_vol_surface_calibration_repository{}.write(tx, record);
         uow.commit();
 
-        for (auto& point : points)
-            out.grid.push_back({.expiry = expiries->labels[point.expiry],
-                                .term = terms->labels[point.term],
-                                .strike_level = ladder->labels[point.level],
-                                .volatility = point.volatility});
-        out.cells = std::move(fitted);
-        out.missing = std::move(missing);
-        out.violations = std::move(violations);
+        out.grid = built.grid;
+        out.cells = built.fitted;
+        out.missing = built.missing;
+        out.violations = built.violations;
         out.success = true;
         out.message = std::format(
             "Calibrated {} at {} point(s) of which {} cell(s) were quoted; the largest cell error "
             "is {:.6g} and {} condition(s) are broken.",
             blueprint.name,
-            points.size(),
+            datums.size(),
             out.cells.size(),
-            max_cell_error,
+            built.max_cell_error,
             out.violations.size());
         out.calibration_id = boost::uuids::to_string(record.id);
         out.blueprint_name = blueprint.name;
         out.blueprint_version = blueprint.version;
         out.as_of = as_of;
-        out.max_cell_error = max_cell_error;
-        out.cells_beyond_tolerance = cells_over_tolerance;
+        out.max_cell_error = built.max_cell_error;
+        out.cells_beyond_tolerance = built.cells_beyond_tolerance;
         ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::info) << out.message;
     } catch (const std::exception& e) {
         out = {};

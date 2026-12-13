@@ -80,6 +80,19 @@ TEST_CASE("a_strike_ladder_is_ordered_by_distance_and_must_quote_the_money", "[i
     CHECK_FALSE(strike_ladder_from("ATM,+1,+1").has_value());
 }
 
+TEST_CASE("a_cap_strike_ladder_is_ordered_by_rate_and_needs_no_money", "[ir_vol_fit]") {
+    const auto ladder = cap_strike_ladder_from("0.03,0.01,0.02");
+    const std::string why = ladder.has_value() ? std::string{} : ladder.error();
+    INFO(why);
+    REQUIRE(ladder.has_value());
+    CHECK(ladder->labels == std::vector<std::string>{"0.01", "0.02", "0.03"});
+    CHECK(ladder->distances == std::vector<double>{0.01, 0.02, 0.03});
+
+    CHECK_FALSE(cap_strike_ladder_from("ATM,0.01").has_value());
+    CHECK_FALSE(cap_strike_ladder_from("0.01,0.010").has_value());
+    CHECK_FALSE(cap_strike_ladder_from("").has_value());
+}
+
 TEST_CASE("a_tenor_ladder_is_ordered_by_length_and_refuses_a_label_that_is_no_tenor",
           "[ir_vol_fit]") {
     const auto expiries = tenor_ladder_from("10Y,1M,1Y,3M", "expiry");

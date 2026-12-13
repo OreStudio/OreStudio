@@ -79,7 +79,9 @@ begin
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '57b61a1f-9423-5e5c-b65f-2b2a7c35b01a', '86155cef-0292-5a80-bb2e-5bfd125c2550', 'FXVolatilities', 'USDINR', 'USD/INR volatility surface, read from the published USDINR_SSVI grid', 6),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '22b9540d-7f85-50d8-8762-a24c5983d02a', '86155cef-0292-5a80-bb2e-5bfd125c2550', 'FXVolatilities', 'USDJPY', 'USD/JPY volatility surface, read from the published USDJPY_SSVI grid', 7),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'cf1a2299-53d5-5eb2-8239-ea302db1f1af', '86155cef-0292-5a80-bb2e-5bfd125c2550', 'FXVolatilities', 'USDSGD', 'USD/SGD volatility surface, read from the published USDSGD_SSVI grid', 8),
-        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '483a9b67-8042-599b-a723-15a6270a91f1', '86155cef-0292-5a80-bb2e-5bfd125c2550', 'SwaptionVolatilities', 'USD_SW_N', 'USD normal swaption volatilities at the money, read from the published SURFACE-USD surface', 0);
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '483a9b67-8042-599b-a723-15a6270a91f1', '86155cef-0292-5a80-bb2e-5bfd125c2550', 'SwaptionVolatilities', 'USD_SW_N', 'USD normal swaption volatilities at the money, read from the published SURFACE-USD surface', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '06f23d0c-3bbc-5fab-8407-ee2adec4972a', '86155cef-0292-5a80-bb2e-5bfd125c2550', 'CapFloorVolatilities', 'USD_LIBOR_1M_CF_N', 'USD-LIBOR-1M normal cap and floor volatilities, read from the published USD-LIBOR-1M cap surface', 0),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '65de6822-aafb-5995-b3ab-f6ff391156ab', '86155cef-0292-5a80-bb2e-5bfd125c2550', 'CapFloorVolatilities', 'USD_LIBOR_6M_CF_N', 'USD-LIBOR-6M normal cap and floor volatilities, read from the published USD-LIBOR-6M cap surface', 1);
 
     delete from ores_dq_yield_curve_configs_artefact_tbl
     where dataset_id = v_dataset_id;
@@ -269,4 +271,14 @@ begin
     )
     values
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '5a014d23-20ab-53f9-9e9d-65c25f65d15c', '483a9b67-8042-599b-a723-15a6270a91f1', 'ATM', 'Normal', null, 'Flat', null, null, null, 'A365', 'US', 'ModifiedFollowing', '1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y', '2Y,5Y,10Y,30Y', 'USD-CMS-SOFR-1Y', 'USD-CMS-SOFR-30Y', 'SURFACE-USD');
+
+    delete from ores_dq_cap_floor_volatility_configs_artefact_tbl
+    where dataset_id = v_dataset_id;
+
+    insert into ores_dq_cap_floor_volatility_configs_artefact_tbl (
+        dataset_id, tenant_id, version, party_id, id, curve_definition_id, volatility_type, output_volatility_type, model_shift, output_shift, extrapolation, interpolation_method, include_atm, day_counter, calendar, business_day_convention, tenors, strikes, optional_quotes, ibor_index, index, rate_computation_period, on_cap_settlement_days, discount_curve, atm_tenors, settlement_days, interpolate_on, time_interpolation, strike_interpolation, input_type, quote_includes_index_name, flat_first_period, use_effecive_volatility, use_effective_volatility
+    )
+    values
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', '00f5794d-5d47-5b7a-9579-0a69c16b33cf', '06f23d0c-3bbc-5fab-8407-ee2adec4972a', 'Normal', null, null, null, 'Flat', 'Bilinear', 'false', 'A365', 'US', 'ModifiedFollowing', '1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y', '0.01,0.02,0.03,0.04,0.05,0.06,0.07', 'true', null, 'USD-LIBOR-1M', null, null, 'Yield/USD/USD1D', null, null, null, null, null, null, 'true', null, null, null),
+        (v_dataset_id, ores_utility_system_tenant_id_fn(), 0, '00000000-0000-0000-0000-000000000000', 'a5e8aa02-11d9-5d4c-9979-a5f2dc695262', '65de6822-aafb-5995-b3ab-f6ff391156ab', 'Normal', null, null, null, 'Flat', 'Bilinear', 'false', 'A365', 'US', 'ModifiedFollowing', '1Y,2Y,3Y,4Y,5Y,7Y,10Y,12Y,15Y,20Y', '0.01,0.02,0.03,0.04,0.05,0.06,0.07', 'true', null, 'USD-LIBOR-6M', null, null, 'Yield/USD/USD1D', null, null, null, null, null, null, 'true', null, null, null);
 end $$;

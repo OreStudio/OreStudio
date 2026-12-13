@@ -293,7 +293,9 @@ begin
      and c.currency_code = b.currency_code
      and c.tenor = ''
     where b.tenant_id = v_tenant_id
-      and b.valid_to = ores_utility_infinity_timestamp_fn();
+      and b.valid_to = ores_utility_infinity_timestamp_fn()
+      -- Only a swaption blueprint states a swaption grid; a pass_through one is a cap surface.
+      and b.smile_model = 'normal_essvi';
 
     if not exists (select 1 from t_swaption_currencies) then
         raise exception 'No swaption blueprint currency has a Bloomberg curve: the blueprints must be published first.';

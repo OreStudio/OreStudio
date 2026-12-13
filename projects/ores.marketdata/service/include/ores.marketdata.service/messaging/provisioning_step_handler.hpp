@@ -2175,11 +2175,13 @@ private:
      * is the party's own surface series. That is the same rule the FX pass follows, and the same
      * lifecycle publishes it.
      *
-     * The step waits for no quote here, unlike the FX pass. The quotes are the derived source's,
-     * which states a day's rates once; a run that has them has them, and a run that lacks them
-     * waits on a source rather than on this step. The party that lacks them is named as one that
-     * holds no quote, which is the absence the run must not pass over, and the copy is written by
-     * the run that finds them.
+     * A blueprint waits for its quotes until quote_deadline. A swaption surface reads the derived
+     * source, which states a day's rates once, so its quotes are there or are not coming; a cap
+     * and floor surface reads a vendor feed, whose first tick can land after the run reaches this
+     * pass. The deadline is the run's, shared by its parties, so a quote that never comes costs
+     * the wait once. A party still without its quotes at the deadline is named as one that holds
+     * no quote, which is the absence the run must not pass over, and the copy is written by the
+     * run that finds them.
      */
     surface_pass
     publish_party_ir_surfaces(const ores::marketdata::messaging::ir_surface_blueprints& catalogue,
@@ -2187,10 +2189,26 @@ private:
                               const ores::database::context& party_ctx,
                               const boost::uuids::uuid& party_id,
                               std::chrono::system_clock::time_point as_of,
-                              const std::string& party_name) {
+                              const std::string& party_name,
+                              std::chrono::steady_clock::time_point quote_deadline) {
         surface_pass pass;
         auto plan = ores::marketdata::messaging::plan_party_ir_vol_surfaces(
             catalogue, read_party_ir_surface_holdings(party_ctx, party_id));
+        std::size_t waits = 0;
+        while (!plan.waiting.empty() && std::chrono::steady_clock::now() < quote_deadline) {
+            const auto wait = quote_backoff.after(++waits);
+            ORES_LOG_SEV(lg(), ores::logging::info)
+                << "publish_party_surfaces: " << party_name << ": " << plan.waiting.size()
+                << " interest rate surface(s) wait for their quotes, asking again in "
+                << std::chrono::duration_cast<std::chrono::seconds>(wait).count() << "s";
+            std::this_thread::sleep_for(wait);
+            plan = ores::marketdata::messaging::plan_party_ir_vol_surfaces(
+                catalogue, read_party_ir_surface_holdings(party_ctx, party_id));
+        }
+        // A quote that arrived during the wait is newer than the run's as-of, so the surface is
+        // read at the instant the wait ended.
+        if (waits > 0)
+            as_of = std::chrono::system_clock::now();
         pass.considered = plan.ready.size() + plan.waiting.size();
         // The kind is new and the pass states what it found before it states what it did: a run
         // that holds no interest rate blueprint at all and a run whose blueprint it cannot copy
@@ -2409,6 +2427,10 @@ private:
         // The installation states its interest rate blueprint once, so the catalogue is read
         // once for the run and every party copies from it.
         const auto ir_catalogue = read_ir_surface_catalogue();
+        // A cap feed ticks every five minutes, so six minutes sees its first tick once the feed
+        // runs, and stays inside the step's budget beside the FX pass.
+        constexpr auto ir_quote_patience = std::chrono::minutes{6};
+        const auto ir_quote_deadline = std::chrono::steady_clock::now() + ir_quote_patience;
 
         provision_step_result result;
         result.kind = command.kind;
@@ -2425,8 +2447,13 @@ private:
             std::vector<surface_pass> passes;
             passes.push_back(
                 publish_party_fx_surfaces(wf, party_ctx, party->id, as_of, party_name));
-            passes.push_back(publish_party_ir_surfaces(
-                ir_catalogue, service_ctx, party_ctx, party->id, as_of, party_name));
+            passes.push_back(publish_party_ir_surfaces(ir_catalogue,
+                                                       service_ctx,
+                                                       party_ctx,
+                                                       party->id,
+                                                       as_of,
+                                                       party_name,
+                                                       ir_quote_deadline));
             for (const auto& pass : passes) {
                 result.surfaces.insert(
                     result.surfaces.end(), pass.published.begin(), pass.published.end());

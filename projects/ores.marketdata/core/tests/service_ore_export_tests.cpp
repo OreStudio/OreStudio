@@ -55,6 +55,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 using namespace ores::logging;
@@ -539,7 +540,7 @@ const auto surface_as_of =
 const std::string swaption_surface_uri =
     "oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD";
 
-enum class surface_kind { fx, swaption };
+enum class surface_kind { fx, swaption, cap };
 
 /// The FX surface's points: the 1Y at the money and the 1Y 25 delta put.
 const std::string fx_atm_point =
@@ -558,6 +559,31 @@ const std::string swaption_wing_point =
     "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD"
     "&expiry=1Y&term=5Y&dimension=Smile&strike_level=-2";
 
+const std::string cap_surface_uri =
+    "oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-1M"
+    "&index_tenor=1M&atm=0&relative=0";
+
+/// The cap surface's points: the 5Y cap at two strikes.
+const std::string cap_low_point =
+    "oresmd://ir/USD?type=quote&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-1M"
+    "&term=5Y&index_tenor=1M&atm=0&relative=0&strike_level=0.02";
+const std::string cap_high_point =
+    "oresmd://ir/USD?type=quote&instrument=capfloor&quote=rate_nvol&index_name=USD-LIBOR-1M"
+    "&term=5Y&index_tenor=1M&atm=0&relative=0&strike_level=0.03";
+
+/// The series URI and the two point URIs of a surface of @p kind.
+std::tuple<std::string, std::string, std::string> surface_uris_of(surface_kind kind) {
+    switch (kind) {
+        case surface_kind::fx:
+            return {surface_series_uri, fx_atm_point, fx_wing_point};
+        case surface_kind::swaption:
+            return {swaption_surface_uri, swaption_atm_point, swaption_wing_point};
+        case surface_kind::cap:
+            return {cap_surface_uri, cap_low_point, cap_high_point};
+    }
+    return {};
+}
+
 /// The surface's two points at @p as_of, the money at @p atm_value and the wing just above it.
 void write_surface_points(export_tenant& t,
                           const boost::uuids::uuid& series,
@@ -567,9 +593,7 @@ void write_surface_points(export_tenant& t,
                           const std::string& wing_value = "0.0552") {
     boost::uuids::random_generator gen;
     ores::marketdata::repository::market_observation_repository obs_repo;
-    const auto& [atm, wing] = kind == surface_kind::fx ?
-                                  std::pair{fx_atm_point, fx_wing_point} :
-                                  std::pair{swaption_atm_point, swaption_wing_point};
+    const auto [series_uri, atm, wing] = surface_uris_of(kind);
     for (const auto& [uri, value] : {std::pair{atm, atm_value}, std::pair{wing, wing_value}}) {
         ores::marketdata::domain::market_observation o;
         o.id = gen();
@@ -592,7 +616,7 @@ boost::uuids::uuid write_surface(export_tenant& t,
     s.id = gen();
     s.tenant_id = t.ctx.tenant_id();
     s.party_id = t.ctx.party_id().value_or(boost::uuids::uuid{});
-    s.oresmd_uri = kind == surface_kind::fx ? surface_series_uri : swaption_surface_uri;
+    s.oresmd_uri = std::get<0>(surface_uris_of(kind));
     s.series_subclass = "volatility";
     s.probability_measure = "risk_neutral";
     s.provider_code = "orestudio";
@@ -738,6 +762,30 @@ TEST_CASE("export_writes_the_money_of_a_published_swaption_surface", "[service][
     CHECK(swaptions == 1);
     CHECK(std::ranges::find(keys, "SWAPTION/RATE_NVOL/USD/SURFACE-USD/1Y/5Y/ATM") != keys.end());
     CHECK(result.market_data.contains("# risk_neutral\torestudio\t" + swaption_surface_uri));
+}
+
+TEST_CASE("export_writes_every_point_of_a_published_cap_surface_over_a_raw_quote_of_its_key",
+          "[service][ore_export]") {
+    auto lg(make_logger(test_suite));
+
+    export_tenant t;
+    const auto blueprint = boost::uuids::random_generator{}();
+    const auto series = write_surface(t, blueprint, surface_kind::cap);
+    // A vendor's raw quote of the same cap, which the published surface replaces.
+    write_fx_row(t, cap_surface_uri, cap_low_point, "0.0099");
+
+    const auto unpublished = ore_export_service(t.ctx).write_all(
+        std::string("2026-11-11"), std::nullopt, std::set<std::string>{});
+    CHECK_FALSE(unpublished.market_data.contains("CAPFLOOR"));
+
+    publish_surface(t, blueprint, series, surface_kind::cap);
+    const auto result = ore_export_service(t.ctx).write_all(std::string("2026-11-11"));
+    const auto keys = body_keys(result.market_data);
+    const auto low = std::string("CAPFLOOR/RATE_NVOL/USD/USD-LIBOR-1M/5Y/1M/0/0/0.02");
+    const auto high = std::string("CAPFLOOR/RATE_NVOL/USD/USD-LIBOR-1M/5Y/1M/0/0/0.03");
+    CHECK(std::ranges::count(keys, low) == 1);
+    CHECK(std::ranges::count(keys, high) == 1);
+    CHECK_FALSE(result.market_data.contains("0.0099"));
 }
 
 TEST_CASE("export_writes_the_swaption_set_published_at_or_before_the_close",

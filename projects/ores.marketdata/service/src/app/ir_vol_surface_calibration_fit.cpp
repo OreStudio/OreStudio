@@ -19,12 +19,14 @@
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
 #include "ores.analytics.quant/service/essvi_surface.hpp"
 #include "ores.analytics.quant/service/fx_expiry_dates.hpp"
+#include "ores.platform/numeric/floating_point.hpp"
 #include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <format>
 #include <set>
 #include <stdexcept>
+#include <utility>
 
 namespace ores::marketdata::service::app {
 
@@ -110,6 +112,28 @@ std::expected<ir_vol_strike_ladder, std::string> strike_ladder_from(std::string_
         sorted.distances.push_back(ladder.distances[i]);
     }
     return sorted;
+}
+
+std::expected<ir_vol_strike_ladder, std::string> cap_strike_ladder_from(std::string_view text) {
+    const auto labels = labels_of(text, "strike");
+    if (!labels)
+        return std::unexpected(labels.error());
+    std::vector<std::pair<double, std::string>> rates;
+    for (const auto& label : *labels) {
+        const auto rate = ores::platform::numeric::parse_double(label);
+        if (!rate || !std::isfinite(*rate))
+            return std::unexpected("the strike '" + label + "' is not a rate");
+        if (std::ranges::any_of(rates, [&](const auto& r) { return r.first == *rate; }))
+            return std::unexpected("the strike '" + label + "' is listed twice");
+        rates.emplace_back(*rate, label);
+    }
+    std::ranges::sort(rates);
+    ir_vol_strike_ladder ladder;
+    for (const auto& [rate, label] : rates) {
+        ladder.labels.push_back(label);
+        ladder.distances.push_back(rate);
+    }
+    return ladder;
 }
 
 std::expected<ir_vol_tenor_ladder, std::string> tenor_ladder_from(std::string_view text,

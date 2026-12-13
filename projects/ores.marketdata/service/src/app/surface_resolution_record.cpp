@@ -27,8 +27,12 @@
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/surface_resolution_repository.hpp"
+#include "ores.marketdata.service/app/catalogue_page.hpp"
+#include "ores.marketdata.service/app/fx_vol_surface_calibration_plan.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
+#include "ores.refdata.core/repository/fx_vol_surface_pillar_repository.hpp"
+#include "ores.refdata.core/repository/fx_vol_surface_pillar_source_repository.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include <boost/uuid/random_generator.hpp>
@@ -176,23 +180,58 @@ pinned_target_of(const ores::database::context& ctx,
     return pin->target;
 }
 
+/// The exclusion in its one spelling, or why the blueprint has no such source at that pillar.
+[[nodiscard]] std::expected<std::string, std::string>
+fx_excluded_source_of(const ores::database::context& ctx,
+                      const boost::uuids::uuid& blueprint_id,
+                      const std::string& target) {
+    const auto exclusion = fx_exclusion_of(target);
+    if (!exclusion)
+        return std::unexpected(exclusion.error());
+    ores::refdata::messaging::fx_vol_surface_pillars_filter of_blueprint;
+    of_blueprint.blueprint_id = blueprint_id;
+    const auto pillars = read_all_pages([&](std::uint32_t offset, std::uint32_t limit) {
+        return ores::refdata::repository::fx_vol_surface_pillar_repository{}.read_latest(
+            ctx, offset, limit, {}, of_blueprint);
+    });
+    const auto pillar = std::ranges::find_if(pillars, [&](const auto& p) {
+        return p.expiry_code == exclusion->expiry && p.strike_label == exclusion->label;
+    });
+    if (pillar == pillars.end())
+        return std::unexpected("The surface has no pillar " + exclusion->expiry + "/" +
+                               exclusion->label + ".");
+    ores::refdata::messaging::fx_vol_surface_pillar_sources_filter of_pillar;
+    of_pillar.pillar_id_one_of = {pillar->id};
+    const auto sources = read_all_pages([&](std::uint32_t offset, std::uint32_t limit) {
+        return ores::refdata::repository::fx_vol_surface_pillar_source_repository{}.read_latest(
+            ctx, offset, limit, {}, of_pillar);
+    });
+    if (std::ranges::none_of(sources, [&](const auto& source) {
+            return source.market_series_id == exclusion->series_id;
+        }))
+        return std::unexpected("The series " + boost::uuids::to_string(exclusion->series_id) +
+                               " is not a source of the pillar " + exclusion->expiry + "/" +
+                               exclusion->label + ".");
+    return exclusion->target;
+}
+
 /// The words that say what is wrong with a statement, or none when its parts are sound.
 [[nodiscard]] std::optional<std::string> refusal_of(const ores::database::context& ctx,
                                                     const surface_resolution_statement& s) {
     if (s.surface_kind != "ir_vol_surface" && s.surface_kind != "fx_vol_surface")
         return "Name the kind of the surface: ir_vol_surface or fx_vol_surface.";
     if (s.resolution_kind == "exclude_quote") {
-        if (!s.target.starts_with("oresmd://"))
+        // An FX pillar mixes the quotes of several series that share one address, so an FX
+        // exclusion names the series as well as the pillar.
+        if (s.surface_kind == "fx_vol_surface") {
+            if (const auto exclusion = fx_exclusion_of(s.target); !exclusion)
+                return exclusion.error();
+        } else if (!s.target.starts_with("oresmd://")) {
             return "Name the quote to exclude by the oresmd address of its point.";
-        // An FX pillar mixes the quotes of several sources, so no FX calibration reads an
-        // exclusion yet, and one recorded would stand while nothing applied it.
-        if (s.surface_kind == "fx_vol_surface")
-            return "An FX surface calibration does not exclude a quote yet.";
+        }
     } else if (s.resolution_kind == "roll_forward") {
         if (!s.target.empty())
             return "A roll forward acts on the whole surface, so it names no point.";
-        if (s.surface_kind == "fx_vol_surface")
-            return "An FX surface calibration does not roll a surface forward yet.";
     } else if (s.resolution_kind == "override_mark") {
         if (!s.target.starts_with("oresmd://"))
             return "Name the point to mark by the oresmd address of the surface's point.";
@@ -297,7 +336,15 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
     }
 
     auto stated = statement;
-    if (statement.resolution_kind == "override_mark") {
+    if (statement.resolution_kind == "exclude_quote" &&
+        statement.surface_kind == "fx_vol_surface") {
+        const auto excluded = fx_excluded_source_of(ctx, blueprint_id, statement.target);
+        if (!excluded) {
+            result.message = excluded.error();
+            return result;
+        }
+        stated.target = *excluded;
+    } else if (statement.resolution_kind == "override_mark") {
         const auto address =
             marked_address_of(ctx, statement.blueprint_id, statement.target, statement.value);
         if (!address) {

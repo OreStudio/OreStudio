@@ -523,3 +523,65 @@ TEST_CASE("a source that cannot be fitted is answered with why, and the others a
     CHECK(large.error().contains("ice holds 1001"));
     CHECK(reads == 1);
 }
+
+TEST_CASE("an outlier of one source puts its pillar beyond tolerance, and excluding it mixes the "
+          "pillar from the others",
+          "[app][fx_vol_surface_calibration_plan]") {
+    auto recipe = eur_usd_recipe();
+    const auto& rr_1y = *std::ranges::find_if(recipe.pillars, [](const auto& p) {
+        return p.expiry_code == "1Y" && p.strike_label == "25RR";
+    });
+    ores::refdata::domain::fx_vol_surface_pillar_source broker;
+    broker.pillar_id = rr_1y.id;
+    broker.market_series_id = uuid_of("00000000-0000-4000-8000-0000000000e2");
+    broker.contributor_code = "broker";
+    broker.weight = 1.0;
+    recipe.sources.push_back(broker);
+    auto quotes = flat_smile_quotes();
+    quotes[broker.market_series_id][{"1Y", "25RR"}] = 0.04;
+
+    const auto fit_of = [&](const std::map<boost::uuids::uuid, surface_series_quotes>& q) {
+        const auto prepared =
+            prepare_calibration(recipe, *check_recipe(recipe), eur_usd_forward_set(), q, 0.001, 3);
+        REQUIRE(prepared);
+        auto fit = qs::calibrate_ssvi(prepared->request);
+        REQUIRE(fit);
+        const auto pillar =
+            std::ranges::find(fit->pillars, std::string("1Y/25RR"), &qs::ssvi_pillar_fit::point_id);
+        REQUIRE(pillar != fit->pillars.end());
+        return std::pair{*pillar, prepared->sources_by_point.at("1Y/25RR")};
+    };
+
+    const auto [outlier, sources] = fit_of(quotes);
+    CHECK(outlier.beyond_tolerance);
+    const auto worst = worst_quote_of("1Y/25RR", sources, outlier.fitted);
+    CHECK(worst == fx_exclusion_target(broker.market_series_id, "1Y/25RR"));
+
+    const auto exclusion = fx_exclusion_of(worst);
+    REQUIRE(exclusion);
+    const auto [mixed, kept] = fit_of(without_excluded(quotes, {*exclusion}));
+    CHECK_FALSE(mixed.beyond_tolerance);
+    REQUIRE(kept.size() == 1);
+    CHECK(kept.front().series_id == derived_quotes_series);
+}
+
+TEST_CASE("an FX exclusion names a series and a pillar, in one spelling",
+          "[app][fx_vol_surface_calibration_plan]") {
+    const auto series = uuid_of("00000000-0000-4000-8000-0000000000e2");
+    const auto read = fx_exclusion_of("point=1Y/25RR&series=00000000-0000-4000-8000-0000000000e2");
+    REQUIRE(read);
+    CHECK(read->series_id == series);
+    CHECK(read->expiry == "1Y");
+    CHECK(read->label == "25RR");
+    CHECK(read->target == "series=00000000-0000-4000-8000-0000000000e2&point=1Y/25RR");
+
+    CHECK_FALSE(fx_exclusion_of("oresmd://fx/EUR?type=quote&ccy=USD"));
+    CHECK_FALSE(fx_exclusion_of("series=broker&point=1Y/25RR"));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y"));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y/25RR&"));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point="));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y/25/RR"));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&point=1Y/25RR&x=1"));
+    CHECK_FALSE(fx_exclusion_of("series=00000000-0000-4000-8000-0000000000e2&series=" +
+                                boost::uuids::to_string(series)));
+}

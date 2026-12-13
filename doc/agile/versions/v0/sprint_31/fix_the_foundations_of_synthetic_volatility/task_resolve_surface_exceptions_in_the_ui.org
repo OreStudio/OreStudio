@@ -26,11 +26,11 @@ A trader sees any surface's findings and resolves each by excluding a quote, ove
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:CF166446-5224-4002-B827-D4FE08DBC26E][Fix the foundations of synthetic volatility]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-11                               |
 
 * Acceptance
@@ -121,3 +121,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Every subtask has merged: the resolution record, exclusion and roll forward
+for the swaption surface, the findings screen, override, pin, source switch,
+and FX exclusion and roll forward. A calibration reads the resolutions that
+stand for its blueprint and as-of; each is recorded with who made it and why,
+and the publish approval is the checker step.
+
+Both acceptance points are met: an injected outlier is a finding and its
+exclusion clears it, and every resolution carries its author and reason.
+
+One part of the goal is not met: the findings screen serves the swaption and
+cap surfaces, and an FX surface is resolved through the shell. Override, pin
+and source switch apply to the swaption surface only.

@@ -81,6 +81,19 @@ refusal is a reply with =success= false and a message that names what failed.
 :default: false
 :END:
 
+*** worst_quote
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The source quote of the pillar farthest from the fitted value, as an exclusion names
+ * it: series=<series id>&point=1Y/25RR. A pillar mixes the quotes of its sources, so an outlier
+ * of one source pulls the mix, and this names the quote to exclude.
+ */
+#+end_src
+
 ** fx_vol_expiry_fit
 
 #+begin_src cpp :name comment
@@ -299,6 +312,21 @@ refusal is a reply with =success= false and a message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<fx_vol_missing_pillar>
 :END:
+
+*** rolled_forward_from
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The as-of of the published surface the candidate writes again, when a party's roll
+ * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+ *
+ * A rolled candidate fits nothing: its expiries, pillars and errors are the published
+ * calibration's, so the checker reads the quality of the surface it is asked to publish again.
+ */
+#+end_src
 
 ** publish_fx_vol_surface_request
 :PROPERTIES:

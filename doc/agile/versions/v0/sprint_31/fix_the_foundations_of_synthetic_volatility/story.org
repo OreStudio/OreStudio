@@ -21,11 +21,11 @@ A user who watches the synthetic market sees each volatility surface evolve with
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The documented foundations are corrected. |
+| Now           | Every task is done. |
 | Waiting on    | Nothing.                               |
-| Next          | State the measure of the derived volatility series. |
+| Next          | Nothing. |
 | Last touched  | 2026-12-09                               |
 
 * Acceptance
@@ -71,7 +71,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:020775AE-A4E1-460C-B558-059F09B950A3][Calibrate a party's swaption surface from its vendor]] | DONE | 2026-12-10 | 2026-12-11 | A party's swaption surface reads its vendor's quotes, not the derived source. |
 | [[id:BA92D336-D8ED-4A51-86BD-7A95976A6CC5][Move FX calibration onto the eSSVI engine]] | DONE | 2026-12-11 | 2026-12-11 | The FX surface calibrates with the shared eSSVI slice fit, and the power-law SSVI and its stored eta and gamma go. |
 | [[id:52BB8F1A-C615-4C9D-9BEE-AA24C1FEBA5E][Declare hard and soft surface findings per kind]] | DONE | 2026-12-11 | 2026-12-11 | Each surface kind declares which findings block a publish and which need a sign-off. |
-| [[id:7B4B393A-F12F-4D45-A101-341A9C8C27CD][Resolve surface exceptions in the UI]] | STARTED | 2026-12-13 | | A user resolves any surface kind's findings: exclude, override, pin, switch source or roll forward, then sign off. |
+| [[id:7B4B393A-F12F-4D45-A101-341A9C8C27CD][Resolve surface exceptions in the UI]] | DONE | 2026-12-13 | 2026-12-13 | A user resolves any surface kind's findings: exclude, override, pin, switch source or roll forward, then sign off. |
 | [[id:442CA0A5-0631-4E3B-AAE1-5D634AB2A46A][Give each vendor a noise profile per surface kind]] | DONE | 2026-12-11 | 2026-12-11 | A vendor's quote noise is stated per surface kind, so swaption quotes carry rate-vol noise rather than a scaled FX profile. |
 | [[id:BBC307CC-ED81-4A33-87C5-FA4B7719196B][Read a caplet's smile from the swaption state]] | DONE | 2026-12-11 | 2026-12-11 | A caplet's slice is its law's, moved by the shortest swaption tenor's deviation from its own law, and a cap's flat volatility reprices its caplet strip. |
 | [[id:FF38082F-1176-4215-B001-176B9CB73D60][Publish a latent swaption surface on the market board]] | DONE | 2026-12-11 | 2026-12-11 | The swaption feed publishes its shortest tenor's slices and law on the market board, so another feed can read the swaption state. |
@@ -88,7 +88,7 @@ A user who watches the synthetic market sees each volatility surface evolve with
 | [[id:00C2E849-C97A-43DC-AAA7-A6CBDAB7C4A0][Override a mark on a surface]] | DONE | 2026-12-13 | 2026-12-13 | A trader sets the value of one point of a surface, and the calibration writes that value in place of the fitted one. |
 | [[id:2B0D86E1-9517-4D80-A339-6ED0B4AB646D][Pin a parameter of a surface fit]] | DONE | 2026-12-13 | 2026-12-13 | A trader holds one parameter of a slice at a value, and the calibration fits the rest around it. |
 | [[id:D74A8DF8-213F-4DDB-AB75-7BE845DBB9DE][Choose another source for a surface]] | DONE | 2026-12-13 | 2026-12-13 | A trader points one calibration at another source series, and the calibration reads its quotes from that series. |
-| [[id:8B66D6A2-E40D-4D91-BCFC-2D485D41DAE7][Exclude a quote from an FX surface calibration]] | BACKLOG | | | An FX calibration leaves out each source quote a standing exclusion names, and a pillar fit names the quote it misses most. |
+| [[id:8B66D6A2-E40D-4D91-BCFC-2D485D41DAE7][Exclude a quote from an FX surface calibration]] | DONE | 2026-12-13 | 2026-12-13 | An FX calibration leaves out each source quote a standing exclusion names, and a pillar fit names the quote it misses most. |
 
 * Decisions
 

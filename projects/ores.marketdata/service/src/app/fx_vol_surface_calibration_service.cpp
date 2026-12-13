@@ -40,7 +40,9 @@
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_plan.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
+#include "ores.marketdata.service/app/surface_resolution_record.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/fx_option_convention_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_pillar_repository.hpp"
@@ -361,6 +363,9 @@ struct batch_surface final {
     std::vector<domain::market_observation> observations;
     std::vector<domain::observation_lineage> lineages;
     domain::fx_vol_surface_calibration record;
+    /// The as-of of the published surface a roll forward writes again; such a surface is not
+    /// fitted, and its rows are built when it is gathered.
+    std::optional<time_point> rolled_from;
 };
 
 /// The most attempts one call on the store gets when the store makes it wait for a connection:
@@ -385,6 +390,160 @@ double seconds_since(std::chrono::steady_clock::time_point started) {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 }
 
+/**
+ * @brief Builds the candidate a roll forward writes: the last surface published before the
+ * as-of, point for point, at the new as-of, with the published calibration's fit.
+ *
+ * A party whose quotes give no sound surface publishes the last one again, and the publish
+ * approval decides it as it decides a fitted one. Each point's lineage names the output series
+ * at the published as-of, which is where its value came from.
+ */
+void gather_rolled(const context& ctx,
+                   batch_surface& surface,
+                   const std::vector<domain::fx_vol_surface_publish>& published_sets,
+                   time_point as_of) {
+    const auto& blueprint = surface.recipe->blueprint;
+    const domain::fx_vol_surface_publish* last = nullptr;
+    for (const auto& set : published_sets)
+        if (set.as_of < as_of && (!last || set.as_of > last->as_of))
+            last = &set;
+    if (!last)
+        throw std::invalid_argument("No surface of " + blueprint.name +
+                                    " is published before the as-of, so there is none to roll "
+                                    "forward.");
+    if (last->output_series_id != blueprint.output_series_id)
+        throw std::invalid_argument("The last published surface of " + blueprint.name +
+                                    " was written to another output series, so it cannot be "
+                                    "rolled forward into this one.");
+    const auto calibrations = offered_again([&] {
+        return repository::fx_vol_surface_calibration_repository{}.read_latest(
+            ctx, boost::uuids::to_string(last->calibration_id));
+    });
+    if (calibrations.empty())
+        throw std::invalid_argument("The calibration the last published surface of " +
+                                    blueprint.name + " was made from is not stored.");
+    const auto series_rows = offered_again([&] {
+        return repository::market_series_repository{}.read_latest(
+            ctx, boost::uuids::to_string(blueprint.output_series_id));
+    });
+    if (series_rows.empty())
+        throw std::invalid_argument("The output series of " + blueprint.name + " is not stored.");
+    auto series_datum = datum::oresmd_uri_codec::read(series_rows.front().oresmd_uri);
+    if (!series_datum || !series_datum->is_series())
+        throw std::invalid_argument("The output series of " + blueprint.name +
+                                    " is not a series URI.");
+    surface.series_datum.emplace(std::move(*series_datum));
+
+    std::vector<domain::market_observation> published;
+    for (const auto& obs : offered_again([&] {
+             return repository::market_observation_repository{}.read_as_of(
+                 ctx, last->output_series_id, last->as_of);
+         }))
+        if (obs.observation_datetime == last->as_of)
+            published.push_back(obs);
+    if (published.empty())
+        throw std::invalid_argument("The last published surface of " + blueprint.name +
+                                    " holds no point, so there is nothing to roll forward.");
+
+    std::vector<repository::observation_lineage_repository::point_key> points;
+    for (const auto& obs : published)
+        points.push_back({as_of, obs.oresmd_uri});
+    std::map<std::string, boost::uuids::uuid> annex_of;
+    for (const auto& row : offered_again([&] {
+             return repository::observation_lineage_repository{}.read_latest_for_points(
+                 ctx, blueprint.output_series_id, points);
+         }))
+        annex_of.emplace(row.oresmd_uri, row.id);
+
+    const auto writer = ores::service::messaging::delegated_actor(ctx);
+    const auto source_series_ids =
+        json_strings({boost::uuids::to_string(blueprint.output_series_id)});
+    const auto source_weights = json_numbers({1.0});
+    const auto from = ores::platform::time::datetime::to_iso8601_utc(last->as_of);
+    auto& out = surface.out;
+    boost::uuids::random_generator uuid_gen;
+    for (const auto& point : published) {
+        const auto named = datum::oresmd_uri_codec::read(point.oresmd_uri);
+        if (!named)
+            throw std::invalid_argument("The published point " + point.oresmd_uri +
+                                        " is not an oresmd address.");
+        surface.datums.push_back(*named);
+        auto obs = point;
+        obs.id = uuid_gen();
+        obs.tenant_id = ctx.tenant_id();
+        obs.observation_datetime = as_of;
+        obs.source = "fx_vol_surface_calibration:" + boost::uuids::to_string(blueprint.id);
+        obs.feed_id = domain::catalogue_ids::ore_derived_feed_id();
+        surface.observations.push_back(std::move(obs));
+
+        const auto* expiry = named->get<datum::field::expiry>();
+        const auto* strike = named->get<datum::field::strike>();
+        const auto value = ores::platform::numeric::parse_double(point.value);
+        out.grid.push_back({.expiry = expiry ? expiry->text() : std::string{},
+                            .strike = strike ? strike->text() : std::string{},
+                            .log_moneyness = 0.0,
+                            .volatility = value.value_or(0.0)});
+
+        const auto existing = annex_of.find(point.oresmd_uri);
+        domain::observation_lineage lin;
+        lin.tenant_id = ctx.tenant_id();
+        lin.id = existing != annex_of.end() ? existing->second : uuid_gen();
+        lin.party_id = blueprint.party_id;
+        lin.series_id = blueprint.output_series_id;
+        lin.observation_datetime = as_of;
+        lin.oresmd_uri = point.oresmd_uri;
+        lin.derivation_config_id = blueprint.id;
+        lin.derivation_config_version = blueprint.version;
+        lin.source_as_of = last->as_of;
+        lin.source_series_ids = source_series_ids;
+        lin.source_weights = source_weights;
+        lin.modified_by = writer;
+        lin.performed_by = ctx.service_account();
+        lin.change_reason_code = "system.surface_calibration";
+        lin.change_commentary = "FX volatility surface " + blueprint.name +
+                                " rolled forward from the surface published as of " + from;
+        surface.lineages.push_back(std::move(lin));
+    }
+
+    auto& record = surface.record;
+    record = calibrations.front();
+    record.tenant_id = ctx.tenant_id();
+    record.id = calibration_id_of(blueprint.id, as_of);
+    record.version = 0;
+    record.as_of = as_of;
+    record.blueprint_version = blueprint.version;
+    record.modified_by = writer;
+    record.performed_by = ctx.service_account();
+    record.change_reason_code = "system.surface_calibration";
+    record.change_commentary = "FX volatility surface " + blueprint.name +
+                               " rolled forward from the surface published as of " + from;
+
+    out.expiries = ores::utility::codec::json::read_lenient<std::vector<mm::fx_vol_expiry_fit>>(
+                       record.expiry_fits)
+                       .value_or(std::vector<mm::fx_vol_expiry_fit>{});
+    // The rolled calibration copies the published one's fit facts and forward set, because the
+    // surface it writes is that one. A worst quote named a quote of the published as-of, which
+    // this calibration does not read, so none is named.
+    out.pillars = ores::utility::codec::json::read_lenient<std::vector<mm::fx_vol_pillar_fit>>(
+                      record.pillar_fits)
+                      .value_or(std::vector<mm::fx_vol_pillar_fit>{});
+    for (auto& pillar : out.pillars)
+        pillar.worst_quote.clear();
+    record.pillar_fits = ores::utility::codec::json::write(out.pillars);
+    out.success = true;
+    out.message = "Rolled " + blueprint.name + " forward from the surface published as of " + from +
+                  " at " + std::to_string(published.size()) + " points.";
+    out.calibration_id = boost::uuids::to_string(record.id);
+    out.blueprint_name = blueprint.name;
+    out.blueprint_version = blueprint.version;
+    out.as_of = as_of;
+    out.forward_publish_id = boost::uuids::to_string(record.forward_publish_id);
+    out.converged = record.converged;
+    out.max_abs_error = record.max_abs_error;
+    out.rolled_forward_from = last->as_of;
+    surface.rolled_from = last->as_of;
+}
+
 /// Reads what a surface's fit needs and builds the engine's request.
 void gather(const context& ctx,
             batch_surface& surface,
@@ -392,24 +551,55 @@ void gather(const context& ctx,
             time_point as_of) {
     const auto& recipe = *surface.recipe;
     // A published surface never changes: its grid is what the publish authorised.
-    for (const auto& published : offered_again([&] {
-             return repository::fx_vol_surface_publish_repository{}.read_published_for_blueprint(
-                 ctx, recipe.blueprint.id);
-         }))
+    const auto published_sets = offered_again([&] {
+        return repository::fx_vol_surface_publish_repository{}.read_published_for_blueprint(
+            ctx, recipe.blueprint.id);
+    });
+    for (const auto& published : published_sets)
         if (published.as_of == as_of)
             throw std::invalid_argument("The surface of " + recipe.blueprint.name +
                                         " as of this instant is "
                                         "published, and a published surface never changes. "
                                         "Calibrate at a new as-of.");
+
+    // The party's resolutions for this as-of: a roll forward writes the last published surface
+    // in place of a fit, and an exclusion leaves one source's quote out of its pillar's mix.
+    const auto resolutions = offered_again(
+        [&] { return standing_surface_resolutions(ctx, recipe.blueprint.id, as_of); });
+    if (std::ranges::any_of(resolutions,
+                            [](const auto& r) { return r.resolution_kind == "roll_forward"; })) {
+        gather_rolled(ctx, surface, published_sets, as_of);
+        return;
+    }
+    std::vector<fx_quote_exclusion> exclusions;
+    for (const auto& r : resolutions) {
+        if (r.resolution_kind != "exclude_quote")
+            continue;
+        const auto exclusion = fx_exclusion_of(r.target);
+        if (!exclusion)
+            throw std::invalid_argument("The exclusion " + boost::uuids::to_string(r.id) +
+                                        " cannot be applied: " + exclusion.error());
+        exclusions.push_back(*exclusion);
+    }
+
     const auto checked = check_recipe(recipe);
     if (!checked)
         throw std::invalid_argument("The recipe of " + recipe.blueprint.name +
                                     " is refused: " + checked.error() + ".");
     surface.forwards = offered_again([&] { return read_forwards(ctx, recipe, as_of); });
+    // The batch shares one snapshot of every party's quotes, so a surface with exclusions
+    // filters a copy of only the series its own pillars read.
+    std::map<boost::uuids::uuid, surface_series_quotes> own;
+    if (!exclusions.empty()) {
+        for (const auto& source : recipe.sources)
+            if (const auto found = quotes.find(source.market_series_id); found != quotes.end())
+                own.emplace(*found);
+        own = without_excluded(std::move(own), exclusions);
+    }
     auto prepared = prepare_calibration(recipe,
                                         *checked,
                                         surface.forwards,
-                                        quotes,
+                                        exclusions.empty() ? quotes : own,
                                         fx_vol_surface_calibration_service::pillar_tolerance,
                                         fx_vol_surface_calibration_service::minimum_expiries);
     if (!prepared)
@@ -551,7 +741,11 @@ void build(const context& ctx,
                                .quoted = p.quoted,
                                .fitted = p.fitted,
                                .error = p.error,
-                               .beyond_tolerance = p.beyond_tolerance});
+                               .beyond_tolerance = p.beyond_tolerance,
+                               .worst_quote = {}});
+        if (const auto used = surface.prepared.sources_by_point.find(p.point_id);
+            used != surface.prepared.sources_by_point.end())
+            out.pillars.back().worst_quote = worst_quote_of(p.point_id, used->second, p.fitted);
     }
     for (const auto& v : fit.violations)
         out.violations.push_back(
@@ -711,7 +905,7 @@ fx_vol_surface_calibration_service::calibrate_batch(
     std::vector<qs::ssvi_request> requests;
     std::vector<batch_surface*> fitted;
     for (auto& surface : surfaces) {
-        if (surface.refused)
+        if (surface.refused || surface.rolled_from)
             continue;
         requests.push_back(std::move(surface.prepared.request));
         fitted.push_back(&surface);
@@ -721,6 +915,9 @@ fx_vol_surface_calibration_service::calibrate_batch(
 
     started = std::chrono::steady_clock::now();
     std::vector<batch_surface*> ready;
+    for (auto& surface : surfaces)
+        if (!surface.refused && surface.rolled_from)
+            ready.push_back(&surface);
     for (std::size_t i = 0; i < fitted.size(); ++i) {
         auto& surface = *fitted[i];
         try {

@@ -64,7 +64,7 @@ public:
 
     /**
      * @brief record-surface-resolution <surface_kind> <blueprint_id> <as_of> <resolution_kind>
-     * <reason_code> <commentary> [--target <v>]
+     * <reason_code> <commentary> [--target <v>] [--value <v>]
      */
     static void process_record_surface_resolution(std::ostream& out,
                                                   ores::nats::service::nats_client& session,

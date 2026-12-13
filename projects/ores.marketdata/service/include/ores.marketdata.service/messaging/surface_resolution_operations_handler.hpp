@@ -82,6 +82,7 @@ public:
                                                            .as_of = req->as_of,
                                                            .resolution_kind = req->resolution_kind,
                                                            .target = req->target,
+                                                           .value = req->value,
                                                            .reason_code = req->reason_code,
                                                            .commentary = req->commentary});
             resp.success = result.success;

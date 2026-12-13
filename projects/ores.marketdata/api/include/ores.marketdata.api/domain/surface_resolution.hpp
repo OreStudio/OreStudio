@@ -61,6 +61,12 @@ namespace ores::marketdata::domain {
  *   address of the quote's point, as the source series states it.
  * - roll_forward writes the last published surface in place of a fit. It acts
  *   on the whole surface, so target is empty.
+ * - override_mark writes the trader's mark at one point of the surface, in
+ *   place of what the fit states there or where the quotes state nothing.
+ *   target is the oresmd address of the point, as the surface's output series
+ *   writes it, and value is the mark.
+ *
+ * Only an override states a value; every other kind holds zero.
  *
  * The blueprint, the as-of and the target are the natural key, so one point of
  * one calibration carries one resolution, and the whole surface carries one. Two
@@ -117,6 +123,12 @@ struct surface_resolution final {
      * @brief The kind of the blueprint: ir_vol_surface or fx_vol_surface.
      */
     std::string surface_kind;
+
+    /**
+     * @brief The mark an override writes at its point, as a volatility in the surface's own
+     * quotation. Zero for every other kind.
+     */
+    double value{};
 
     /**
      * @brief Username of the person who last modified this surface resolution.

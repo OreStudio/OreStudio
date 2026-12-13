@@ -28,6 +28,7 @@
 #include "ores.marketdata.api/domain/surface_resolution.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include <boost/uuid/uuid_io.hpp>
+#include <string>
 #include <vector>
 
 namespace ores::marketdata::presentation {
@@ -45,6 +46,7 @@ render_surface_resolution_fields(const domain::surface_resolution& v) {
     fields.push_back({.name = "Resolution Kind", .value = v.resolution_kind});
     fields.push_back({.name = "Party ID", .value = boost::uuids::to_string(v.party_id)});
     fields.push_back({.name = "Surface Kind", .value = v.surface_kind});
+    fields.push_back({.name = "Value", .value = std::to_string(v.value)});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

@@ -44,7 +44,13 @@ import {
     Textarea,
 } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
-import { pointLabelOf, toBasisPoints } from './surfaceResolution.js';
+import {
+    cellOf,
+    levelsOf,
+    markedAddressOf,
+    pointLabelOf,
+    toBasisPoints,
+} from './surfaceResolution.js';
 
 /**
  * The screen that resolves a surface's findings.
@@ -52,8 +58,8 @@ import { pointLabelOf, toBasisPoints } from './surfaceResolution.js';
  * A trader calibrates the surface at an as-of and reads what the fit found: the
  * cells beyond tolerance, each with the quote its smile misses most, the
  * conditions the surface breaks, and the cells the source quotes too thinly.
- * The trader excludes a quote or rolls the surface forward, with a reason and an
- * explanation, and calibrates again. Each resolution that stands shows who
+ * The trader excludes a quote, marks a point the quotes cannot support, or rolls
+ * the surface forward, with a reason and an explanation, and calibrates again. Each resolution that stands shows who
  * recorded it and why. When the candidate is sound, the trader sends it to the
  * checker, who decides the publish in the inbox.
  */
@@ -62,6 +68,13 @@ import { pointLabelOf, toBasisPoints } from './surfaceResolution.js';
 type Asking =
     | { readonly act: 'exclude'; readonly cell: IrCellFit }
     | { readonly act: 'roll' }
+    | {
+          readonly act: 'override';
+          readonly expiry: string;
+          readonly term: string;
+          readonly levels: readonly string[];
+          readonly outputSeries: string;
+      }
     | { readonly act: 'withdraw'; readonly resolution: SurfaceResolution }
     | { readonly act: 'publish' };
 
@@ -149,6 +162,15 @@ export function SurfaceResolutionPage(): ReactNode {
                     calibration={calibration}
                     beyond={beyond}
                     onExclude={(cell) => setAsking({ act: 'exclude', cell })}
+                    onOverride={(expiry, term, levels) =>
+                        setAsking({
+                            act: 'override',
+                            expiry,
+                            term,
+                            levels,
+                            outputSeries: calibration.output_series,
+                        })
+                    }
                 />
             )}
 
@@ -264,11 +286,19 @@ export function Findings({
     calibration,
     beyond,
     onExclude,
+    onOverride,
 }: {
     readonly calibration: IrCalibration;
     readonly beyond: readonly IrCellFit[];
     readonly onExclude: (cell: IrCellFit) => void;
+    /** Marks a point of a cell, choosing among the levels given. */
+    readonly onOverride: (expiry: string, term: string, levels: readonly string[]) => void;
 }): ReactNode {
+    const levels = levelsOf(calibration.grid);
+    const markable = calibration.output_series.includes('instrument=swaption');
+    // The fit's figures describe the quotes, so a cell a mark now covers is still counted beyond
+    // tolerance; the row says it carries a mark.
+    const marked = new Set(calibration.overridden_points.map(cellOf));
     const { t, language } = useTranslation();
     return (
         <section className="card space-y-4 p-6">
@@ -308,6 +338,13 @@ export function Findings({
                     })}
                 </Notice>
             )}
+            {calibration.overridden_points.length > 0 && (
+                <p className="text-sm text-ink-muted">
+                    {t('marketdata.surfaceResolution.overridden', {
+                        points: calibration.overridden_points.map(pointLabelOf).join(', '),
+                    })}
+                </p>
+            )}
             {calibration.excluded_quotes.length > 0 && (
                 <p className="text-sm text-ink-muted">
                     {t('marketdata.surfaceResolution.excluded', {
@@ -343,6 +380,13 @@ export function Findings({
                             >
                                 <td className="px-3 py-2 font-mono">
                                     {cell.expiry}×{cell.term}
+                                    {marked.has(`${cell.expiry}×${cell.term}`) && (
+                                        <span className="ml-2">
+                                            <Tag tone="accent" small>
+                                                {t('marketdata.surfaceResolution.marked')}
+                                            </Tag>
+                                        </span>
+                                    )}
                                 </td>
                                 <td className="px-3 py-2 font-mono">
                                     {toBasisPoints(cell.max_error)}
@@ -357,6 +401,55 @@ export function Findings({
                                         onClick={() => onExclude(cell)}
                                     >
                                         {t('marketdata.surfaceResolution.exclude')}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        className="ml-2"
+                                        disabled={!markable}
+                                        onClick={() => onOverride(cell.expiry, cell.term, levels)}
+                                    >
+                                        {t('marketdata.surfaceResolution.override')}
+                                    </Button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+            {calibration.missing.length > 0 && (
+                <table className="w-full text-sm">
+                    <thead className="text-left text-ink-faint">
+                        <tr>
+                            <th className="px-3 py-2">
+                                {t('marketdata.surfaceResolution.columns.cell')}
+                            </th>
+                            <th className="px-3 py-2">
+                                {t('marketdata.surfaceResolution.columns.missingLevels')}
+                            </th>
+                            <th className="px-3 py-2" />
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {calibration.missing.map((cell) => (
+                            <tr
+                                key={`${cell.expiry}x${cell.term}`}
+                                className="border-t border-line"
+                            >
+                                <td className="px-3 py-2 font-mono">
+                                    {cell.expiry}×{cell.term}
+                                </td>
+                                <td className="px-3 py-2 font-mono">
+                                    {cell.missing_levels.join(', ')}
+                                </td>
+                                <td className="px-3 py-2 text-right">
+                                    <Button
+                                        size="sm"
+                                        disabled={!markable}
+                                        onClick={() =>
+                                            onOverride(cell.expiry, cell.term, cell.missing_levels)
+                                        }
+                                    >
+                                        {t('marketdata.surfaceResolution.override')}
                                     </Button>
                                 </td>
                             </tr>
@@ -396,6 +489,16 @@ function ResolveDialog({
     });
     const [reason, setReason] = useState('');
     const [commentary, setCommentary] = useState('');
+    const [level, setLevel] = useState(asking.act === 'override' ? (asking.levels[0] ?? '') : '');
+    const [mark, setMark] = useState('');
+    const markValue = Number(mark);
+    const markReady = asking.act !== 'override' || (Number.isFinite(markValue) && markValue > 0);
+    const target =
+        asking.act === 'exclude'
+            ? asking.cell.worst_quote
+            : asking.act === 'override'
+              ? markedAddressOf(asking.outputSeries, asking.expiry, asking.term, level)
+              : '';
     const act = useMutation({
         mutationFn: () =>
             asking.act === 'withdraw'
@@ -408,8 +511,14 @@ function ResolveDialog({
                       surfaceKind: 'ir_vol_surface',
                       blueprintId,
                       asOf,
-                      resolutionKind: asking.act === 'exclude' ? 'exclude_quote' : 'roll_forward',
-                      target: asking.act === 'exclude' ? asking.cell.worst_quote : '',
+                      resolutionKind:
+                          asking.act === 'exclude'
+                              ? 'exclude_quote'
+                              : asking.act === 'override'
+                                ? 'override_mark'
+                                : 'roll_forward',
+                      target,
+                      value: asking.act === 'override' ? markValue : 0,
                       reasonCode: reason,
                       commentary: commentary.trim(),
                   }),
@@ -419,11 +528,7 @@ function ResolveDialog({
         },
     });
     const point =
-        asking.act === 'exclude'
-            ? pointLabelOf(asking.cell.worst_quote)
-            : asking.act === 'withdraw'
-              ? pointLabelOf(asking.resolution.target)
-              : '';
+        asking.act === 'withdraw' ? pointLabelOf(asking.resolution.target) : pointLabelOf(target);
     return (
         <Dialog
             title={t(`marketdata.surfaceResolution.dialog.${asking.act}.title`)}
@@ -434,7 +539,12 @@ function ResolveDialog({
                     <Button onClick={onClose}>{t('common.cancel')}</Button>
                     <Button
                         variant={withdrawing ? 'danger' : 'primary'}
-                        disabled={reason === '' || commentary.trim() === ''}
+                        disabled={
+                            reason === '' ||
+                            commentary.trim() === '' ||
+                            !markReady ||
+                            (asking.act === 'override' && target === '')
+                        }
                         pending={act.isPending}
                         onClick={() => act.mutate()}
                     >
@@ -446,6 +556,33 @@ function ResolveDialog({
             {act.isError && <Notice tone="error">{act.error.message}</Notice>}
             <div className="space-y-3">
                 {point !== '' && <p className="font-mono text-sm">{point}</p>}
+                {asking.act === 'override' && (
+                    <>
+                        <Field label={t('marketdata.surfaceResolution.dialog.override.level')}>
+                            <Select
+                                value={level}
+                                onChange={(event) => setLevel(event.target.value)}
+                            >
+                                {asking.levels.map((one) => (
+                                    <option key={one} value={one}>
+                                        {one}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field
+                            label={t('marketdata.surfaceResolution.dialog.override.mark')}
+                            hint={t('marketdata.surfaceResolution.dialog.override.markHint')}
+                        >
+                            <Input
+                                value={mark}
+                                inputMode="decimal"
+                                className="font-mono"
+                                onChange={(event) => setMark(event.target.value.trim())}
+                            />
+                        </Field>
+                    </>
+                )}
                 <Field label={t('marketdata.surfaceResolution.dialog.reason')}>
                     <Select value={reason} onChange={(event) => setReason(event.target.value)}>
                         <option value="">

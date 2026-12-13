@@ -57,6 +57,13 @@ std::string resolution_with(const std::string& member, const std::string& value)
            one("commentary", "The quote is far from the rest of the smile.") + "}";
 }
 
+/// A body with a mark stated before its reason, as the screen sends an override.
+std::string with_value(std::string body, const std::string& value) {
+    const auto at = body.find("\"reason_code\"");
+    body.insert(at, "\"value\":" + value + ",");
+    return body;
+}
+
 http_response posted(const std::string& address, const std::string& body) {
     http_request req;
     req.body = body;
@@ -85,6 +92,9 @@ TEST_CASE("a_surface_resolution_and_its_calibration_reach_the_service",
     CHECK(listed(blueprint, as_of).status == http_status::bad_gateway);
     CHECK(posted(resolutions, resolution_with("", "")).status == http_status::bad_gateway);
     CHECK(posted(resolutions, resolution_with("target", "")).status == http_status::bad_gateway);
+    CHECK(posted(resolutions,
+                 with_value(resolution_with("resolution_kind", "override_mark"), "0.0142"))
+              .status == http_status::bad_gateway);
     CHECK(posted(withdraw,
                  R"({"id":")" + blueprint +
                      R"(","reason_code":"surface.source_corrected","commentary":"Resent."})")
@@ -103,6 +113,9 @@ TEST_CASE("a_surface_resolution_that_is_not_one_is_refused_before_the_service",
               http_status::bad_request);
     CHECK(posted(resolutions, resolution_with("as_of", "the fifth")).status ==
           http_status::bad_request);
+    CHECK(posted(resolutions,
+                 with_value(resolution_with("", ""), "\"high\""))
+              .status == http_status::bad_request);
     CHECK(posted(calibrate, R"({"blueprint_id":"usd"})").status == http_status::bad_request);
     CHECK(posted(calibrate,
                  R"({"blueprint_id":")" + blueprint + R"(","as_of":")" + as_of +

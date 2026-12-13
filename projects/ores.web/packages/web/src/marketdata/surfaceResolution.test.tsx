@@ -24,7 +24,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { IrCalibration, SurfaceResolution } from '../api/surfaceResolutions.js';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { pointLabelOf, toBasisPoints } from './surfaceResolution.js';
+import { levelsOf, markedAddressOf, pointLabelOf, toBasisPoints } from './surfaceResolution.js';
 import { Findings, Resolutions } from './SurfaceResolutionPage.js';
 
 /**
@@ -37,6 +37,9 @@ import { Findings, Resolutions } from './SurfaceResolutionPage.js';
 
 const OUTLIER =
     'oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&expiry=10Y&term=2Y&dimension=Smile&strike_level=-1';
+
+const OUTPUT =
+    'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD';
 
 function calibration(overrides: Partial<IrCalibration>): IrCalibration {
     return {
@@ -71,7 +74,10 @@ function calibration(overrides: Partial<IrCalibration>): IrCalibration {
         ],
         violations: [],
         missing: [],
+        grid: [],
         excluded_quotes: [],
+        overridden_points: [],
+        output_series: OUTPUT,
         rolled_forward_from: null,
         ...overrides,
     };
@@ -106,6 +112,38 @@ describe('the words the screen shows for a quote', () => {
     });
 });
 
+describe('the address of a surface point an override marks', () => {
+    it('is the output series as a quote, with the point', () => {
+        expect(markedAddressOf(OUTPUT, '5Y', '10Y', '-1')).toBe(
+            'oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD&expiry=5Y&term=10Y&dimension=Smile&strike_level=-1',
+        );
+        expect(markedAddressOf(OUTPUT, '5Y', '10Y', '+1')).toContain('strike_level=1');
+        expect(markedAddressOf(OUTPUT, '5Y', '10Y', 'ATM')).toContain('&dimension=ATM');
+    });
+
+    it('is empty for a surface that is not a swaption surface', () => {
+        expect(
+            markedAddressOf(
+                'oresmd://ir/USD?type=series&instrument=capfloor&quote=rate_nvol',
+                '5Y',
+                '6M',
+                '0.03',
+            ),
+        ).toBe('');
+    });
+
+    it('offers the grid’s levels in its order', () => {
+        expect(
+            levelsOf([
+                { strike_level: '-1' },
+                { strike_level: 'ATM' },
+                { strike_level: '-1' },
+                { strike_level: '+1' },
+            ]),
+        ).toEqual(['-1', 'ATM', '+1']);
+    });
+});
+
 describe('the findings of a calibration', () => {
     it('shows an outlier as a finding, with the quote to exclude', () => {
         const html = rendered(
@@ -113,6 +151,7 @@ describe('the findings of a calibration', () => {
                 calibration={calibration({})}
                 beyond={calibration({}).cells.filter((cell) => cell.beyond_tolerance)}
                 onExclude={() => undefined}
+                onOverride={() => undefined}
             />,
         );
         expect(html).toContain('10Y×2Y');
@@ -128,7 +167,12 @@ describe('the findings of a calibration', () => {
             excluded_quotes: [OUTLIER],
         });
         const html = rendered(
-            <Findings calibration={cleared} beyond={[]} onExclude={() => undefined} />,
+            <Findings
+                calibration={cleared}
+                beyond={[]}
+                onExclude={() => undefined}
+                onOverride={() => undefined}
+            />,
         );
         expect(html).toContain('Every cell fits within tolerance.');
         expect(html).toContain('Quotes left out: 10Y×2Y -1');
@@ -140,9 +184,50 @@ describe('the findings of a calibration', () => {
                 calibration={calibration({ rolled_forward_from: '2026-12-13T17:16:31Z' })}
                 beyond={[]}
                 onExclude={() => undefined}
+                onOverride={() => undefined}
             />,
         );
         expect(html).toContain('This candidate is a copy of the surface published at');
+    });
+});
+
+describe('a cell a mark covers', () => {
+    it('stays beyond tolerance and says it carries a mark', () => {
+        const html = rendered(
+            <Findings
+                calibration={calibration({
+                    overridden_points: [
+                        'oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD&expiry=10Y&term=2Y&dimension=Smile&strike_level=-1',
+                    ],
+                })}
+                beyond={calibration({}).cells.filter((cell) => cell.beyond_tolerance)}
+                onExclude={() => undefined}
+                onOverride={() => undefined}
+            />,
+        );
+        expect(html).toContain('Marked');
+    });
+});
+
+describe('a thin cell and a marked point', () => {
+    it('offers to mark a level the quotes leave empty, and says which points carry a mark', () => {
+        const html = rendered(
+            <Findings
+                calibration={calibration({
+                    missing: [{ expiry: '30Y', term: '30Y', missing_levels: ['-1', '+1'] }],
+                    overridden_points: [
+                        'oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD&expiry=5Y&term=10Y&dimension=Smile&strike_level=-1',
+                    ],
+                })}
+                beyond={[]}
+                onExclude={() => undefined}
+                onOverride={() => undefined}
+            />,
+        );
+        expect(html).toContain('30Y×30Y');
+        expect(html).toContain('-1, +1');
+        expect(html).toContain('Mark a point');
+        expect(html).toContain('Points marked: 5Y×10Y -1');
     });
 });
 
@@ -157,6 +242,7 @@ describe('the resolutions that stand', () => {
             resolution_kind: 'exclude_quote',
             surface_kind: 'ir_vol_surface',
             modified_by: 'p.nakamura',
+            value: 0,
             change_reason_code: 'surface.outlier_quote',
             change_commentary: 'The quote is far from the rest of the smile.',
             recorded_at: '2026-12-13T17:31:00Z',

@@ -53,6 +53,7 @@ generate_synthetic_surface_resolution(utility::generation::generation_context& c
     r.resolution_kind = std::string("exclude_quote");
     r.party_id = ctx.generate_uuid();
     r.surface_kind = std::string("fx_vol_surface");
+    r.value = 0.0;
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

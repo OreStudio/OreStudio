@@ -22,9 +22,12 @@
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/messaging/surface_resolution_protocol.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
+#include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/surface_resolution_repository.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
@@ -32,8 +35,10 @@
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <exception>
+#include <expected>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -108,6 +113,48 @@ struct blueprint_facts final {
     return false;
 }
 
+/// The point an override marks, in the codec's spelling, or why the surface has no such point.
+[[nodiscard]] std::expected<std::string, std::string>
+marked_address_of(const ores::database::context& ctx,
+                  const std::string& blueprint_id,
+                  const std::string& target,
+                  double mark) {
+    const auto found =
+        ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx,
+                                                                                    blueprint_id);
+    if (found.empty())
+        return std::unexpected("No ir_vol_surface blueprint you can read has the id " +
+                               blueprint_id + ".");
+    const auto& blueprint = found.front();
+    // A normal volatility in decimal is a few hundredths, so a mark of one or more is a slip, such
+    // as a percentage typed for a decimal. A flat cap volatility may be quoted lognormal, which
+    // runs higher, so its ceiling is wider.
+    const double ceiling = blueprint.smile_model == "pass_through" ? 10.0 : 1.0;
+    if (mark >= ceiling)
+        return std::unexpected("A mark of " + std::to_string(mark) + " is not a volatility of " +
+                               blueprint.name + ", whose marks are below " +
+                               std::to_string(ceiling) + ". State it in decimal.");
+    const auto series = ores::marketdata::repository::market_series_repository{}.read_latest(
+        ctx, boost::uuids::to_string(blueprint.output_series_id));
+    if (series.empty())
+        return std::unexpected("The output series of " + blueprint.name + " is not stored.");
+    const auto series_datum =
+        ores::marketdata::datum::oresmd_uri_codec::read(series.front().oresmd_uri);
+    if (!series_datum)
+        return std::unexpected("The output series of " + blueprint.name +
+                               " is not a series URI.");
+    const auto marked = marked_point_of(target,
+                                        *series_datum,
+                                        {.expiries = blueprint.output_expiries,
+                                         .terms = blueprint.output_terms,
+                                         .levels = blueprint.output_strike_levels,
+                                         .smile_model = blueprint.smile_model},
+                                        mark);
+    if (!marked)
+        return std::unexpected(marked.error());
+    return marked->address;
+}
+
 /// The words that say what is wrong with a statement, or none when its parts are sound.
 [[nodiscard]] std::optional<std::string> refusal_of(const ores::database::context& ctx,
                                                     const surface_resolution_statement& s) {
@@ -125,9 +172,18 @@ struct blueprint_facts final {
             return "A roll forward acts on the whole surface, so it names no point.";
         if (s.surface_kind == "fx_vol_surface")
             return "An FX surface calibration does not roll a surface forward yet.";
+    } else if (s.resolution_kind == "override_mark") {
+        if (!s.target.starts_with("oresmd://"))
+            return "Name the point to mark by the oresmd address of the surface's point.";
+        if (!std::isfinite(s.value) || s.value <= 0.0)
+            return "State the mark as a volatility greater than zero.";
+        if (s.surface_kind == "fx_vol_surface")
+            return "An FX surface calibration does not take a mark yet.";
     } else {
-        return "Name what the resolution does: exclude_quote or roll_forward.";
+        return "Name what the resolution does: exclude_quote, roll_forward or override_mark.";
     }
+    if (s.resolution_kind != "override_mark" && s.value != 0.0)
+        return "Only an override states a value.";
     if (!reason_applies(ctx, s.reason_code, reason_use::create))
         return "Say why, with a reason of the surface category that applies to a new "
                "resolution.";
@@ -203,10 +259,21 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
         return result;
     }
 
+    auto stated = statement;
+    if (statement.resolution_kind == "override_mark") {
+        const auto address =
+            marked_address_of(ctx, statement.blueprint_id, statement.target, statement.value);
+        if (!address) {
+            result.message = address.error();
+            return result;
+        }
+        stated.target = *address;
+    }
+
     ores::database::repository::unit_of_work uow(ctx);
     const auto& tx = uow.ctx();
-    lock_point(tx, blueprint_id, statement);
-    if (const auto standing = standing_like(tx, blueprint_id, statement)) {
+    lock_point(tx, blueprint_id, stated);
+    if (const auto standing = standing_like(tx, blueprint_id, stated)) {
         result.message = "Resolution " + boost::uuids::to_string(standing->id) + " already " +
                          standing->resolution_kind +
                          " for this point of the surface at the as-of. Withdraw it first.";
@@ -217,20 +284,21 @@ surface_resolution_result record_surface_resolution(const ores::database::contex
     record.id = boost::uuids::random_generator{}();
     record.tenant_id = tx.tenant_id();
     record.blueprint_id = blueprint_id;
-    record.as_of = stored(statement.as_of);
-    record.resolution_kind = statement.resolution_kind;
-    record.target = statement.target;
+    record.as_of = stored(stated.as_of);
+    record.resolution_kind = stated.resolution_kind;
+    record.target = stated.target;
+    record.value = stated.value;
     record.party_id = blueprint->party_id;
-    record.surface_kind = statement.surface_kind;
+    record.surface_kind = stated.surface_kind;
     record.modified_by = ores::service::messaging::delegated_actor(tx);
     record.performed_by = tx.service_account();
-    record.change_reason_code = statement.reason_code;
-    record.change_commentary = statement.commentary;
+    record.change_reason_code = stated.reason_code;
+    record.change_commentary = stated.commentary;
     ores::marketdata::repository::surface_resolution_repository{}.write(tx, record);
     uow.commit();
 
     ORES_LOG_SEV(surface_resolution_record_lg(), info)
-        << "Recorded " << statement.resolution_kind << " of " << statement.blueprint_id
+        << "Recorded " << stated.resolution_kind << " of " << stated.blueprint_id
         << " as resolution " << record.id;
     result.success = true;
     result.id = boost::uuids::to_string(record.id);

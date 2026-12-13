@@ -64,6 +64,7 @@ struct surface_resolution_entity {
     std::string resolution_kind;
     boost::uuids::uuid party_id;
     std::string surface_kind;
+    double value{};
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -85,6 +86,7 @@ struct surface_resolution_entity {
                query_builder::bind("resolution_kind", &e::resolution_kind) |
                query_builder::bind("party_id", &e::party_id) |
                query_builder::bind("surface_kind", &e::surface_kind) |
+               query_builder::bind("value", &e::value) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

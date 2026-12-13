@@ -6981,6 +6981,9 @@ const fr: SourceCatalogue = {
             excluded: 'Cotations exclues : {points}',
             noneBeyond: 'Chaque cellule s’ajuste dans la tolérance.',
             exclude: 'Exclure la cotation',
+            override: 'Marquer un point',
+            marked: 'Marqué',
+            overridden: 'Points marqués : {points}',
             withdraw: 'Retirer',
             resolutions: 'Résolutions',
             noResolutions: 'Aucune résolution ne s’applique à cette date de marché.',
@@ -6988,6 +6991,7 @@ const fr: SourceCatalogue = {
                 cell: 'Cellule',
                 error: 'Erreur (pb)',
                 worstQuote: 'Pire cotation',
+                missingLevels: 'Niveaux sans assez de cotations',
                 kind: 'Résolution',
                 point: 'Point',
                 who: 'Enregistrée par',
@@ -6997,6 +7001,7 @@ const fr: SourceCatalogue = {
             kinds: {
                 exclude_quote: 'Exclure une cotation',
                 roll_forward: 'Reconduire',
+                override_mark: 'Marquer un point',
             },
             dialog: {
                 reason: 'Motif',
@@ -7006,6 +7011,15 @@ const fr: SourceCatalogue = {
                     title: 'Exclure une cotation',
                     submit: 'Exclure',
                     effect: 'La prochaine calibration à cette date de marché exclut cette cotation de l’ajustement.',
+                },
+                override: {
+                    title: 'Marquer un point de la surface',
+                    submit: 'Marquer',
+                    level: 'Niveau de prix d’exercice',
+                    mark: 'Marque',
+                    markHint:
+                        'Une volatilité dans la cotation de la surface, par exemple 0.0071 pour 71 pb normale.',
+                    effect: 'La prochaine calibration à cette date de marché écrit cette marque au point, à la place de ce que donne l’ajustement ou là où les cotations ne donnent rien.',
                 },
                 roll: {
                     title: 'Reconduire la surface',

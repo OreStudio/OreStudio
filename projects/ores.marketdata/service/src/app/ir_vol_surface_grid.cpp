@@ -18,6 +18,7 @@
  */
 #include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
 #include "ores.marketdata.api/datum/market_datum.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include <algorithm>
@@ -97,6 +98,38 @@ std::optional<ir_vol_grid_point> grid_point_of(const datum::market_datum& point,
         return std::nullopt;
     return ir_vol_grid_point{
         .expiry = expiry->text(), .term = term->text(), .level = *listed, .volatility = volatility};
+}
+
+std::expected<ir_vol_marked_point, std::string>
+marked_point_of(const std::string& address,
+                const datum::market_datum& output_series,
+                const ir_vol_surface_axes& axes,
+                double mark) {
+    const auto named = datum::oresmd_uri_codec::read(address);
+    if (!named)
+        return std::unexpected("The point " + address + " is not an oresmd address: " +
+                               named.error() + ".");
+    const auto series = datum::oresmd_uri_codec::write(datum::series_of(*named));
+    const auto expected_series = datum::oresmd_uri_codec::write(output_series);
+    if (!series || !expected_series || *series != *expected_series)
+        return std::unexpected("The point " + address +
+                               " is not a point of the surface's output series" +
+                               (expected_series ? ", " + *expected_series : std::string{}) + ".");
+    const auto levels = axes.smile_model == "pass_through" ? cap_strike_ladder_from(axes.levels) :
+                                                             strike_ladder_from(axes.levels);
+    const auto expiries = tenor_ladder_from(axes.expiries, "expiry");
+    const auto terms = tenor_ladder_from(axes.terms, "term");
+    if (!levels || !expiries || !terms)
+        return std::unexpected(std::string("The blueprint's grid is refused."));
+    const auto point = grid_point_of(*named, *levels, mark);
+    if (!point || std::ranges::find(expiries->labels, point->expiry) == expiries->labels.end() ||
+        std::ranges::find(terms->labels, point->term) == terms->labels.end())
+        return std::unexpected("The point " + address + " is not on the blueprint's grid.");
+    const auto spelled = datum::oresmd_uri_codec::write(*named);
+    if (!spelled)
+        return std::unexpected("The point " + address + " has no oresmd address: " +
+                               spelled.error() + ".");
+    return ir_vol_marked_point{.datum = *named, .address = *spelled, .point = *point};
 }
 
 namespace {

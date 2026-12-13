@@ -176,6 +176,16 @@ struct calibrate_ir_vol_surface_response {
      */
     std::vector<std::string> excluded_quotes;
     /**
+     * @brief The addresses of the surface points that carry a party's mark in place of what the fit
+     * states, because an override that stands for the blueprint and the as-of names them.
+     */
+    std::vector<std::string> overridden_points;
+    /**
+     * @brief The oresmd address of the series the surface is written to. A point of the surface is
+     * this address with the point's expiry, term and strike level, which an override names.
+     */
+    std::string output_series;
+    /**
      * @brief The as-of of the published surface the candidate writes again, when a party's roll
      * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
      *
@@ -640,6 +650,10 @@ struct list_published_ir_vol_surfaces_response {
         ::ores::utility::codec::field{"missing", &calibrate_ir_vol_surface_response::missing},
         ::ores::utility::codec::field{"excluded_quotes",
                                       &calibrate_ir_vol_surface_response::excluded_quotes},
+        ::ores::utility::codec::field{"overridden_points",
+                                      &calibrate_ir_vol_surface_response::overridden_points},
+        ::ores::utility::codec::field{"output_series",
+                                      &calibrate_ir_vol_surface_response::output_series},
         ::ores::utility::codec::field{"rolled_forward_from",
                                       &calibrate_ir_vol_surface_response::rolled_forward_from},
     };

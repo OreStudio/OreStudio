@@ -186,6 +186,12 @@ TEST_CASE("a resolution with no reason, or one that names the wrong point, is re
     CHECK_FALSE(unquoted_refused.success);
     CHECK(unquoted_refused.message.find("nothing to exclude") != std::string::npos);
 
+    auto fx_roll = f.exclusion();
+    fx_roll.surface_kind = "fx_vol_surface";
+    fx_roll.resolution_kind = "roll_forward";
+    fx_roll.target.clear();
+    CHECK_FALSE(record_surface_resolution(*f.party, fx_roll).success);
+
     auto roll_with_point = f.exclusion();
     roll_with_point.resolution_kind = "roll_forward";
     CHECK_FALSE(record_surface_resolution(*f.party, roll_with_point).success);

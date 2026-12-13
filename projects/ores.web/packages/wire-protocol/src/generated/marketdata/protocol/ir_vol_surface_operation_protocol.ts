@@ -137,6 +137,11 @@ export interface CalibrateIrVolSurfaceResponse {
      * that stands for the blueprint and the as-of excludes them.
      */
     excluded_quotes: string[];
+    /**
+     * @brief The as-of of the published surface the candidate writes again, when a party's roll
+     * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+     */
+    rolled_forward_from: string | null;
 }
 
 /**

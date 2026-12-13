@@ -123,6 +123,8 @@ struct blueprint_facts final {
     } else if (s.resolution_kind == "roll_forward") {
         if (!s.target.empty())
             return "A roll forward acts on the whole surface, so it names no point.";
+        if (s.surface_kind == "fx_vol_surface")
+            return "An FX surface calibration does not roll a surface forward yet.";
     } else {
         return "Name what the resolution does: exclude_quote or roll_forward.";
     }

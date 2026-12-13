@@ -17,12 +17,87 @@
  *
  */
 #include "ores.marketdata.service/app/ir_vol_surface_grid.hpp"
+#include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_fit.hpp"
+#include "ores.platform/numeric/floating_point.hpp"
 #include <algorithm>
 #include <map>
 #include <stdexcept>
 
 namespace ores::marketdata::service::app {
+
+namespace datum = ores::marketdata::datum;
+
+namespace {
+
+/// The strike level a published point names: the money for a datum that states no level, the
+/// distance otherwise.
+std::optional<std::string> published_level_of(const datum::market_datum& quote) {
+    if (!quote.holds(datum::field::dimension))
+        return std::nullopt;
+    const auto* dimension = quote.get<datum::field::dimension>();
+    if (!dimension)
+        return std::nullopt;
+    if (dimension->text() == "ATM")
+        return std::string("ATM");
+    if (!quote.holds(datum::field::strike_level))
+        return std::nullopt;
+    const auto* level = quote.get<datum::field::strike_level>();
+    if (!level)
+        return std::nullopt;
+    return level->text();
+}
+
+/// The level the blueprint lists a published distance under, so that a series that writes -1 and
+/// a grid that lists -1 name one level.
+std::optional<std::string> listed_level(const std::string& text,
+                                        const std::vector<std::string>& labels) {
+    const auto stated = strike_distance(text);
+    if (!stated)
+        return std::nullopt;
+    for (const auto& label : labels) {
+        const auto distance = strike_distance(label);
+        if (distance && *distance == *stated)
+            return label;
+    }
+    return std::nullopt;
+}
+
+}
+
+std::optional<ir_vol_grid_point> grid_point_of(const datum::market_datum& point,
+                                               const ir_vol_strike_ladder& levels,
+                                               double volatility) {
+    if (point.type() == datum::instrument_type::capfloor) {
+        const auto* maturity = point.get<datum::field::term>();
+        const auto* tenor = point.get<datum::field::index_tenor>();
+        const auto* strike = point.get<datum::field::strike_level>();
+        const auto rate =
+            strike ? ores::platform::numeric::parse_double(strike->text()) : std::nullopt;
+        if (!maturity || !tenor || !rate)
+            return std::nullopt;
+        const auto at = std::ranges::find(levels.distances, *rate);
+        if (at == levels.distances.end())
+            return std::nullopt;
+        return ir_vol_grid_point{
+            .expiry = maturity->text(),
+            .term = tenor->text(),
+            .level = levels.labels[static_cast<std::size_t>(at - levels.distances.begin())],
+            .volatility = volatility};
+    }
+    if (!point.holds(datum::field::expiry) || !point.holds(datum::field::term))
+        return std::nullopt;
+    const auto* expiry = point.get<datum::field::expiry>();
+    const auto* term = point.get<datum::field::term>();
+    const auto level = published_level_of(point);
+    if (!expiry || !term || !level)
+        return std::nullopt;
+    const auto listed = listed_level(*level, levels.labels);
+    if (!listed)
+        return std::nullopt;
+    return ir_vol_grid_point{
+        .expiry = expiry->text(), .term = term->text(), .level = *listed, .volatility = volatility};
+}
 
 namespace {
 

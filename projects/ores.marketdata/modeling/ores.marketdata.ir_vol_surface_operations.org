@@ -360,6 +360,18 @@ message that names what failed.
  */
 #+end_src
 
+*** rolled_forward_from
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The as-of of the published surface the candidate writes again, when a party's roll
+ * forward stands for the blueprint and the as-of. Empty for a fitted candidate.
+ */
+#+end_src
+
 ** publish_ir_vol_surface_request
 :PROPERTIES:
 :subject: marketdata.v1.ops.publish_ir_vol_surface

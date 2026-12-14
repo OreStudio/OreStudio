@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-14
 #+updated: 2026-12-14
-#+environment:
+#+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:CD94984C-6DD2-4507-BA19-9FC27A7879D5][Show the terms of every instrument type]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -21,7 +21,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 * Goal
 
 The trade read route in =trade_read_routes.cpp= answers =routed: false= for
-every type but Bond, although the trading service holds 67 instrument tables and
+every type but Bond, although the trading service holds 65 instrument tables and
 each has the same generated =list_<x>_instruments= request with a
 =trade_id_one_of= filter. The trade type catalogue already names the table of
 each type and generates the export routing from that name. This task generates
@@ -66,7 +66,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Instrument list protocols in ores.trading | 65 | =find projects/ores.trading -name '*_instrument_protocol.hpp' \vert wc -l= | 7281e67272 |
 
 * Notes
 

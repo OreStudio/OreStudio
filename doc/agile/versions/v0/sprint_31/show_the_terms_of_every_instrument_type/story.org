@@ -23,7 +23,7 @@ A person opens any trade in ores.web and reads its instrument terms, whatever it
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Scaffolded; the scaffold PR is open.   |
 | Waiting on    | Nothing.                               |
 | Next          | Serve the terms of every held trade type. |
 | Last touched  | 2026-12-14                               |

@@ -127,7 +127,7 @@ struct trade_population_trader final {
  */
 inline constexpr double default_ibor_share = 0.1;
 
-// compass:except(wide_types/over_ceiling) expires=2026-12-04 approver=marco reason=the scope names every filter a generation run takes, and #5027 added to it
+// compass:except(wide_types/over_ceiling) expires=2027-06-14 approver=marco reason=the scope names every filter and parameter a generation run takes, and the Ibor share added to it
 struct trade_generation_scope final {
     boost::uuids::uuid config_id;
     boost::uuids::uuid party_id;

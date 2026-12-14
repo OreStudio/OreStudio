@@ -23,6 +23,7 @@
 #include "ores.inbox.core/repository/approval_request_repository.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
+#include "ores.platform/environment/environment.hpp"
 #include "ores.refdata.api/generators/book_generator.hpp"
 #include "ores.refdata.api/generators/currency_generator.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
@@ -131,7 +132,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <chrono>
-#include <cstdlib>
 #include <exception>
 #include <fstream>
 #include <functional>
@@ -2076,8 +2076,9 @@ TEST_CASE("a_trade_of_every_held_type_reads_back_its_instrument", "[service]") {
  * src/trading/instrumentTermsFixture.json.
  */
 TEST_CASE("write_the_terms_of_every_held_type_for_the_trade_page", "[.fixture]") {
-    const char* path = std::getenv("ORES_TRADE_TERMS_FIXTURE");
-    REQUIRE(path != nullptr);
+    const auto path =
+        ores::platform::environment::environment::get_value("ORES_TRADE_TERMS_FIXTURE");
+    REQUIRE(path.has_value());
     fixture f;
     std::string out = "{";
     for (const auto& held : held_types()) {
@@ -2092,5 +2093,5 @@ TEST_CASE("write_the_terms_of_every_held_type_for_the_trade_page", "[.fixture]")
         out += '}';
     }
     out += '}';
-    std::ofstream(path) << out;
+    std::ofstream(*path) << out;
 }

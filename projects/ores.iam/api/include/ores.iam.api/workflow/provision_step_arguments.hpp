@@ -610,6 +610,15 @@ struct trade_generation_assignment {
     std::optional<std::uint32_t> trades_per_book = {};
     std::optional<std::uint32_t> structures_per_book = {};
     std::vector<std::string> trade_type_codes = {};
+    /**
+     * @brief Whether the config books its stated count whatever population the
+     * run states.
+     *
+     * A display config books one trade of every type its class holds; a share
+     * of the run's total would book a different book, so the population knobs
+     * leave it out of its class's share.
+     */
+    bool keeps_count = false;
 };
 
 /**
@@ -631,7 +640,8 @@ struct trade_generation_assignment {
         field{"seed", &trade_generation_assignment::seed},
         field{"trades_per_book", &trade_generation_assignment::trades_per_book},
         field{"structures_per_book", &trade_generation_assignment::structures_per_book},
-        field{"trade_type_codes", &trade_generation_assignment::trade_type_codes}};
+        field{"trade_type_codes", &trade_generation_assignment::trade_type_codes},
+        field{"keeps_count", &trade_generation_assignment::keeps_count}};
 }
 
 static_assert(::ores::utility::codec::names_every_member<trade_generation_assignment>(),

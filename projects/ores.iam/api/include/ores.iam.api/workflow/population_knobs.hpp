@@ -181,9 +181,19 @@ apply_population_knobs(std::vector<trade_generation_assignment>& assignments,
         return;
     }
 
+    /*
+     * A config that keeps its count is no part of its class's share: it books
+     * what it states, and only the floor of its codes is asked of it.
+     */
+    std::vector<trade_generation_assignment> kept;
     std::map<std::string, std::vector<trade_generation_assignment*>> by_class;
-    for (auto& assignment : assignments)
-        by_class[assignment.asset_class_code].push_back(&assignment);
+    for (auto& assignment : assignments) {
+        if (assignment.keeps_count)
+            kept.push_back(assignment);
+        else
+            by_class[assignment.asset_class_code].push_back(&assignment);
+    }
+    detail::require_every_config_holds_its_codes(kept, code_count);
 
     std::uint32_t stated = 0;
     for (const auto& [asset_class, percent] : knobs.percent)

@@ -689,6 +689,40 @@ TEST_CASE("a mix states each class's share of the total, remainder first", "[pop
     CHECK(fx[3] == 68);
 }
 
+TEST_CASE("a config that keeps its count stays out of its class's share", "[population_knobs]") {
+    auto assignments = all_configs();
+    auto display = four_configs("bond").front();
+    display.name = "bond display";
+    display.trades_per_book = 11;
+    display.keeps_count = true;
+    assignments.push_back(display);
+
+    apply_population_knobs(
+        assignments, read_population_knobs(page_mix(1100, "population_fx_percent", 25)), codes_of);
+
+    // The four bond configs share the class's forty-four trades as they did
+    // before the display config joined, and the display config books its own.
+    const auto bond = counts_of(assignments, "bond");
+    REQUIRE(bond.size() == 5);
+    for (std::size_t i = 0; i < 4; ++i)
+        CHECK(bond[i] == 11);
+    CHECK(bond[4] == 11);
+}
+
+TEST_CASE("a config that keeps a count shorter than its codes is refused", "[population_knobs]") {
+    auto assignments = all_configs();
+    auto display = four_configs("bond").front();
+    display.trades_per_book = 3;
+    display.keeps_count = true;
+    assignments.push_back(display);
+
+    CHECK_THROWS_WITH(
+        apply_population_knobs(assignments,
+                               read_population_knobs(page_mix(1100, "population_fx_percent", 25)),
+                               codes_of),
+        Catch::Matchers::ContainsSubstring("drops the rest"));
+}
+
 TEST_CASE("a mix that does not sum to a hundred is scaled, not refused", "[population_knobs]") {
     /*
      * The shares are shares: a mix of ninety-nine is scaled to the total the

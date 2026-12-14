@@ -8,7 +8,7 @@
 #+filetags: :derive_volatility_from_a_history:sprint_31:v0:
 #+owner: marco
 #+branch: feature/draw-most-rate-trades-on-overnight-indices
-#+pr:
+#+pr: 5661
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-13
@@ -131,7 +131,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5661][#5661]] | [synthetic] Draw most rate trades on overnight indices |
 
 * Review
 

@@ -28,8 +28,8 @@
 #include "ores.utility/codec/shaped_wire_traits.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <chrono>
-#include <optional>
 #include <memory>
+#include <optional>
 #include <type_traits>
 #include <vector>
 

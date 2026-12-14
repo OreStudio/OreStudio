@@ -26,7 +26,6 @@
 #include "ores.http/routes/marketdata/market_reads_routes.hpp"
 #include "ores.http/routes/marketdata/oresmd_routes.hpp"
 #include "ores.http/routes/marketdata/party_fixing_routes.hpp"
-#include "ores.http/routes/marketdata/surface_resolution_routes.hpp"
 #include "ores.http/routes/marketdata/produced_object_routes.hpp"
 #include "ores.http/routes/marketdata/public_rate_routes.hpp"
 #include "ores.http/routes/marketdata/public_rates_views.hpp"
@@ -40,6 +39,7 @@
 #include "ores.http/routes/marketdata/series_routes.hpp"
 #include "ores.http/routes/marketdata/shape_fields_routes.hpp"
 #include "ores.http/routes/marketdata/subscription_routes.hpp"
+#include "ores.http/routes/marketdata/surface_resolution_routes.hpp"
 #include "ores.http/routes/marketdata/surface_routes.hpp"
 
 namespace ores::http::routes::marketdata {

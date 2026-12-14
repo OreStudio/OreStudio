@@ -1006,9 +1006,9 @@ TEST_CASE("the law every surface follows is measured against a tick",
         }
         std::ranges::sort(samples);
         std::cout << "follow: surface_law, " << surfaces
-                  << " surface(s) of 13 expiries, 2 factors: "
-                  << "every smile median " << samples[2] << " us, " << samples[2] / surfaces
-                  << " us a surface (" << samples.front() << "-" << samples.back() << "), 5 runs\n";
+                  << " surface(s) of 13 expiries, 2 factors: " << "every smile median "
+                  << samples[2] << " us, " << samples[2] / surfaces << " us a surface ("
+                  << samples.front() << "-" << samples.back() << "), 5 runs\n";
     }
     double gap = 0.0;
     for (const auto& state : {stressed, two_factor_spot(), flat_factor(0.04, 0.3, 4.0, -0.9)}) {

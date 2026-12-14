@@ -210,7 +210,8 @@ essvi_slice_search search_essvi_slice(const essvi_residuals& residuals,
             }
         };
     Eigen::VectorXd x(3);
-    x << start.theta, options.pinned_rho.value_or(start.rho), options.pinned_psi.value_or(start.psi);
+    x << start.theta, options.pinned_rho.value_or(start.rho),
+        options.pinned_psi.value_or(start.psi);
     const auto found = math::levenberg_marquardt(read,
                                                  jacobian,
                                                  project,
@@ -227,12 +228,11 @@ std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essv
     return fit_essvi_slice(quotes, years, essvi_slice_pins{});
 }
 
-std::expected<essvi_slice_fit, std::string> fit_essvi_slice(std::span<const essvi_quote> quotes,
-                                                            double years,
-                                                            const essvi_slice_pins& pins) {
+std::expected<essvi_slice_fit, std::string>
+fit_essvi_slice(std::span<const essvi_quote> quotes, double years, const essvi_slice_pins& pins) {
     if (pins.rho && !(std::abs(*pins.rho) <= essvi_rho_bound))
-        return std::unexpected(
-            std::format("A pinned rho of {} is outside the bound of {}.", *pins.rho, essvi_rho_bound));
+        return std::unexpected(std::format(
+            "A pinned rho of {} is outside the bound of {}.", *pins.rho, essvi_rho_bound));
     if (pins.psi && !(*pins.psi > 0.0 && std::isfinite(*pins.psi)))
         return std::unexpected(
             std::format("A pinned psi of {} is not positive and finite.", *pins.psi));

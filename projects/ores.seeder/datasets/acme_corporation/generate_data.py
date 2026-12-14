@@ -681,6 +681,8 @@ def build_office(office, faker, group_ceo_username=None):
 
     build_tree_org(office, business_units, portfolios, books, add_account,
                    head_of_trading_username)
+    if company_code == DISPLAY_BOOK_COMPANY:
+        add_display_book(office, portfolios, books)
 
     for func in SUPPORT_FUNCTIONS:
         func_code = f"{company_code}.{func['code']}"
@@ -741,6 +743,44 @@ def build_office(office, faker, group_ceo_username=None):
                     reports_to_username=func_head_reports_to)
 
     return lei, lei_entity, business_units, portfolios, books, accounts
+
+
+DISPLAY_BOOK_COMPANY = "acme_uk"
+
+
+def add_display_book(office, portfolios, books):
+    """A book that holds one trade of every product the group books, so a person
+    can open each product's terms. Its purpose is Test: it carries no risk, so no
+    run values it and the trade generator draws its trades whatever market data
+    the party expects. It sits under a root of its own, outside the Global
+    Portfolio whose subtree every report reads. The products it permits are
+    curated in books.json, as every book's are."""
+    company_code = office["code"]
+    code = f"{company_code}.instrument_display"
+    portfolios.append({
+        "company_code": company_code,
+        "id": new_uuid(f"portfolio:{code}"),
+        "name": "Instrument Display Portfolio",
+        "parent_portfolio_code": None,
+        "portfolio_code": code,
+        "owner_unit_code": f"{company_code}.global_markets",
+        "aggregation_ccy": OFFICE_TREE[company_code]["currency"],
+        "is_virtual": False,
+    })
+    books.append({
+        "company_code": company_code,
+        "id": new_uuid(f"book:{code}"),
+        "name": "Instrument Display",
+        "portfolio_code": code,
+        "functional_currency": OFFICE_TREE[company_code]["currency"],
+        "gl_account_ref": None,
+        "cost_center": "CC-UK-DISPLAY",
+        "book_status": "Active",
+        "regulatory_book_type": "Trading",
+        "is_sweepable": False,
+        "rates_centre_code": "GBLO",
+        "book_purpose_type": "Test",
+    })
 
 
 def build_tree_org(office, business_units, portfolios, books, add_account,

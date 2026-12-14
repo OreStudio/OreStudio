@@ -947,6 +947,23 @@ TEST_CASE("an_overnight_rate_population_still_fixes_its_agreements_on_an_ibor_in
     CHECK(saw_agreement);
 }
 
+TEST_CASE("an_overnight_index_with_two_ois_conventions_draws_on_the_least_id",
+          "[trade_population]") {
+    auto scope = overnight_rate_scope(0.0);
+    auto quarterly = scope.conventions.ois_swaps.back();
+    quarterly.id = "EUR-ESTR-OIS-QUARTERLY";
+    quarterly.fixed_frequency = "Quarterly";
+    scope.conventions.ois_swaps.push_back(quarterly);
+
+    const auto plan = plan_of(scope);
+    const auto [overnight, vanilla] = overnight_count(plan);
+    REQUIRE(vanilla > 0u);
+    CHECK(overnight == vanilla);
+    for (const auto& slot : plan.slots)
+        if (slot.trade_type_code == "Swap")
+            CHECK(slot.instruments.swap_legs.back().payment_frequency_code == "Annual");
+}
+
 TEST_CASE("a_rate_population_states_its_legs_in_the_book_currency", "[trade_population]") {
     const auto scope = rate_scope();
     const auto plan = plan_of(scope);

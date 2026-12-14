@@ -152,7 +152,10 @@ term_legs(const leg_context& context, const marketdata::conventions::index_defin
 std::expected<swap_legs, build_error>
 overnight_legs(const leg_context& context,
                const refdata::domain::overnight_index_convention& index) {
-    const auto ois = context.conventions.ois_convention_of(context.terms.index.get());
+    const auto ois = context.terms.convention ?
+                         context.conventions.ois_convention_by_id(*context.terms.convention,
+                                                                  context.terms.index.get()) :
+                         context.conventions.ois_convention_of(context.terms.index.get());
     if (!ois)
         return std::unexpected(index_error(ois.error()));
     const auto stated = ois->fixed_frequency.value_or("1Y");

@@ -309,3 +309,34 @@ TEST_CASE("an_overnight_index_with_no_ois_convention_fails_and_names_the_term", 
     REQUIRE_FALSE(swap.has_value());
     CHECK(swap.error().term == "index");
 }
+
+TEST_CASE("an_overnight_index_with_two_ois_conventions_builds_on_the_one_the_terms_name", tags) {
+    constexpr auto saron = "oresmd://ir/CHF?type=fixing&index=ibor&name=SARON";
+    ores::refdata::domain::overnight_index_convention index;
+    index.id = "CHF-SARON";
+    index.fixing_calendar = "CH";
+    index.day_count_fraction = "A360";
+    index.oresmd_uri = saron;
+    ores::refdata::domain::ois_convention annual;
+    annual.id = "CHF-OIS";
+    annual.index = "CHF-SARON";
+    annual.fixed_day_count_fraction = "A360";
+    annual.fixed_frequency = "Annual";
+    annual.oresmd_uri = saron;
+    auto quarterly = annual;
+    quarterly.id = "CHF-OIS-SARON-CONVENTIONS";
+    quarterly.fixed_frequency = "Quarterly";
+    conv::convention_lookup lookup(
+        conv::convention_set{.overnight_indices = {index}, .ois_swaps = {annual, quarterly}});
+
+    auto stated = terms(saron);
+    stated.currency = std::string("CHF");
+    REQUIRE_FALSE(vanilla_swap_builder(lookup, stated).build().has_value());
+
+    stated.convention = "CHF-OIS-SARON-CONVENTIONS";
+    const auto swap = vanilla_swap_builder(lookup, stated).build();
+    REQUIRE(swap.has_value());
+    CHECK(swap->legs[0].payment_frequency_code == "Quarterly");
+    CHECK(swap->legs[1].payment_frequency_code == "Quarterly");
+    CHECK(swap->legs[1].is_in_arrears == true);
+}

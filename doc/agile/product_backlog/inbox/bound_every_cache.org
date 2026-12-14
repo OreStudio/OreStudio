@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: E43073C1-3C62-44D4-8C21-C1BBD14B97BC
+:END:
+#+title: Bound every cache. The engine package cache is stated as bou…
+#+description: Bound every cache. The engine package cache is stated as bounded by its keying, a package named by its digest, but every rebuild of the ORE package has a new digest, so each rebuild adds a full unpacked engine and nothing removes the old ones. The wrappers also cache per node under publish/run/wrappers/node_N/packages, not in the shared publish/run/packages the catalogue row names: on clever_dijkstra that was 1.6 to 1.9 GB on each of five nodes, about 9 GB. Every cache gets a bound: the package cache keeps the newest digests per host and evicts the rest, its catalogue row names the folder the wrappers really use, and any other cache the platform keeps states its bound in the retention catalogue. Also note that db recreate leaves publish/storage, so objects of a dropped database stay until their prefix expires (90 days for compute output): a dev recreate should clear them or dev should expire them within 24 hours.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

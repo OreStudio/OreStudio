@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 30327C3C-FD67-4726-B70C-E919130C6E32
+:END:
+#+title: Release failed job folders after a stated retention. A compu…
+#+description: Release failed job folders after a stated retention. A compute wrapper releases a job's folder when the job succeeds (ce7f8c5e27), and keeps a failed job's folder for ever as the account of why it stopped. The retention catalogue declares compute.node_scratch with policy release_directory after one day (scheduler_retained_stores_artefact_populate.sql), but no scheduler action handler implements release_directory, so the policy never runs. On clever_dijkstra the wrapper folders reached 15 GB between 2026-11-25 and 2026-12-14 and filled the disk, which stopped Postgres. Most Headline runs end with ORE failing its analytics today, so failed folders are the bulk, and a dev environment cannot keep them. Implement release_directory. Change the configuration so a failed job's folder also goes once the retention passes, and set the dev retention to 24 hours. The run's log already reaches the log store, which is the account a person reads.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

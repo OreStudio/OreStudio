@@ -21,7 +21,7 @@
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http/routes/trading/trade_read_routes.hpp"
 #include "ores.logging/logger.hpp"
-#include "ores.trading.api/domain/instrument_batch.hpp"
+#include "ores.trading.api/domain/instrument_terms_json.hpp"
 #include "ores.trading.api/domain/trade_type_routing.hpp"
 #include "route_answer.hpp"
 #include "test_suite.hpp"
@@ -256,7 +256,7 @@ TEST_CASE("trade_reads_state_the_terms_of_every_routed_table", "[trade_read]") {
     for (const auto table : tables) {
         const auto member = std::string(trading_domain::batch_member_of(table));
         INFO(member);
-        const auto answer = trade_read_routes::instrument_json(batch, table, trade_one);
+        const auto answer = trading_domain::instrument_terms_json(batch, table, trade_one);
         CHECK(answer.starts_with(R"("terms":{)"));
         CHECK_FALSE(holds(answer, "\"" + member + "\":"));
         CHECK(holds(answer, R"("parts":{")"));
@@ -270,7 +270,7 @@ TEST_CASE("trade_reads_keep_another_trades_row_out_of_the_terms", "[trade_read]"
     trading_domain::instrument_batch batch;
     batch.fx_forward_instruments.emplace_back();
     stamp_trade(batch.fx_forward_instruments.back(), trade_two);
-    const auto answer = trade_read_routes::instrument_json(
+    const auto answer = trading_domain::instrument_terms_json(
         batch, trading_domain::instrument_table::fx_forward_instrument, trade_one);
     CHECK(answer.starts_with(R"("terms":null,"parts":{"fx_forward_instruments":[)"));
 }
@@ -279,7 +279,7 @@ TEST_CASE("trade_reads_state_no_parts_for_an_empty_batch", "[trade_read]") {
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing an instrument with no rows";
 
-    const auto answer = trade_read_routes::instrument_json(
+    const auto answer = trading_domain::instrument_terms_json(
         {}, trading_domain::instrument_table::bond_instrument, trade_one);
     CHECK(answer == R"("terms":null,"parts":{})");
 }

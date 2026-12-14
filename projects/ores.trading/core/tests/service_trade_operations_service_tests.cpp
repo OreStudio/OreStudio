@@ -37,6 +37,7 @@
 #include "ores.trading.api/domain/fx_variance_swap_instrument.hpp"
 #include "ores.trading.api/domain/instrument_batch.hpp"
 #include "ores.trading.api/domain/instrument_batch_mapper.hpp"
+#include "ores.trading.api/domain/instrument_terms_json.hpp"
 #include "ores.trading.api/domain/instrument_underlying.hpp"
 #include "ores.trading.api/domain/origin.hpp"
 #include "ores.trading.api/domain/scripted_instrument.hpp"
@@ -130,10 +131,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include <chrono>
+#include <cstdlib>
 #include <exception>
+#include <fstream>
 #include <functional>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1772,8 +1776,10 @@ std::vector<held_type> held_types() {
          }},
         {"Bond",
          [](batch& b, fixture& f) {
-             b.bond_instruments.push_back(
-                 f.bond_request(f.stored_issue()).instruments.bond_instruments.front());
+             auto bond = f.bond_request(f.stored_issue()).instruments.bond_instruments.front();
+             bond.instrument.notional =
+                 ores::utility::decimal::decimal::from_string("1000000").value();
+             b.bond_instruments.push_back(bond);
          }},
         {"CashPosition",
          [](batch& b, fixture& f) {
@@ -2014,6 +2020,28 @@ bool holds_row(const held_batch& instruments,
     return found;
 }
 
+/**
+ * @brief A trade booked through the booking service and its instrument as the
+ * route reads it back.
+ */
+struct read_back final {
+    boost::uuids::uuid trade_id;
+    held_batch instruments;
+};
+
+read_back book_and_read_back(fixture& f, const held_type& held) {
+    auto request = f.request();
+    request.anchor.trade_type = held.trade_type;
+    held.fill(request.instruments, f);
+    const auto booked = trade_operations_service(f.ctx, every_book_open).book_trade(request, {});
+    if (booked.result.outcome != ores::utility::domain::outcome::ok)
+        throw std::runtime_error("booking " + held.trade_type +
+                                 " failed: " + booked.result.message);
+    return {request.anchor.id,
+            ores::trading::service::trade_export_service(f.ctx).instruments_of(
+                {boost::uuids::to_string(request.anchor.id)})};
+}
+
 }
 
 TEST_CASE("every_routed_table_has_a_held_type", "[service]") {
@@ -2032,25 +2060,37 @@ TEST_CASE("a_trade_of_every_held_type_reads_back_its_instrument", "[service]") {
     fixture f;
     for (const auto& held : held_types()) {
         INFO(held.trade_type);
-        auto request = f.request();
-        request.anchor.trade_type = held.trade_type;
-        held.fill(request.instruments, f);
-
-        ores::trading::messaging::book_trade_response booked;
         try {
-            booked = trade_operations_service(f.ctx, every_book_open).book_trade(request, {});
+            const auto read = book_and_read_back(f, held);
+            const auto table = *ores::trading::domain::instrument_table_for(held.trade_type);
+            CHECK(holds_row(read.instruments, table, read.trade_id));
         } catch (const std::exception& e) {
-            FAIL_CHECK("booking " << held.trade_type << " failed: " << e.what());
-            continue;
+            FAIL_CHECK(e.what());
         }
-        INFO(booked.result.message);
-        CHECK(booked.result.outcome == ores::utility::domain::outcome::ok);
-        if (booked.result.outcome != ores::utility::domain::outcome::ok)
-            continue;
-
-        const auto read = ores::trading::service::trade_export_service(f.ctx).instruments_of(
-            {boost::uuids::to_string(request.anchor.id)});
-        const auto table = *ores::trading::domain::instrument_table_for(held.trade_type);
-        CHECK(holds_row(read, table, request.anchor.id));
     }
+}
+
+/*
+ * Hidden: it writes the trade page's fixture rather than checking anything. Run
+ * it by name with ORES_TRADE_TERMS_FIXTURE naming the web package's
+ * src/trading/instrumentTermsFixture.json.
+ */
+TEST_CASE("write_the_terms_of_every_held_type_for_the_trade_page", "[.fixture]") {
+    const char* path = std::getenv("ORES_TRADE_TERMS_FIXTURE");
+    REQUIRE(path != nullptr);
+    fixture f;
+    std::string out = "{";
+    for (const auto& held : held_types()) {
+        const auto read = book_and_read_back(f, held);
+        const auto table = *ores::trading::domain::instrument_table_for(held.trade_type);
+        if (out.size() > 1)
+            out += ',';
+        out += '"';
+        out += held.trade_type;
+        out += R"(":{)";
+        out += ores::trading::domain::instrument_terms_json(read.instruments, table, read.trade_id);
+        out += '}';
+    }
+    out += '}';
+    std::ofstream(path) << out;
 }

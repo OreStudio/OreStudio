@@ -23,7 +23,7 @@
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.refdata.api/messaging/counterparty_protocol.hpp"
-#include "ores.trading.api/domain/instrument_batch.hpp"
+#include "ores.trading.api/domain/instrument_terms_json.hpp"
 #include "ores.trading.api/domain/trade_type_routing.hpp"
 #include "ores.trading.api/messaging/structure_identifier_protocol.hpp"
 #include "ores.trading.api/messaging/structure_member_protocol.hpp"
@@ -268,40 +268,9 @@ std::string instrument_members(const http_request& req,
     if (!reply.success)
         return std::string(refused);
     return R"("routed":true,"refused":false,)" +
-           trade_read_routes::instrument_json(reply.instruments, *table, id);
+           trading_domain::instrument_terms_json(reply.instruments, *table, id);
 }
 
-}
-
-std::string trade_read_routes::instrument_json(const trading_domain::instrument_batch& batch,
-                                               trading_domain::instrument_table table,
-                                               const boost::uuids::uuid& trade_id) {
-    const auto routed = trading_domain::batch_member_of(table);
-    std::string terms = "null";
-    std::string parts;
-    ores::utility::codec::for_each_field(batch, [&](std::string_view name, const auto& rows) {
-        using row_type = typename std::remove_cvref_t<decltype(rows)>::value_type;
-        std::vector<row_type> rest;
-        for (const auto& row : rows) {
-            if constexpr (trading_domain::keyed_by_trade<row_type>) {
-                if (name == routed && terms == "null" &&
-                    trading_domain::trade_id_of(row) == trade_id) {
-                    terms = json::write(row);
-                    continue;
-                }
-            }
-            rest.push_back(row);
-        }
-        if (rest.empty())
-            return;
-        if (!parts.empty())
-            parts += ',';
-        parts += '"';
-        parts += name;
-        parts += "\":";
-        parts += json::write(rest);
-    });
-    return R"("terms":)" + terms + R"(,"parts":{)" + parts + "}";
 }
 
 std::map<std::string, std::string> trade_read_routes::best_identifiers(

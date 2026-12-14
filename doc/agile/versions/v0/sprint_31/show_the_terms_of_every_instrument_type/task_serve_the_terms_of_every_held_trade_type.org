@@ -8,7 +8,7 @@
 #+filetags: :show_the_terms_of_every_instrument_type:sprint_31:v0:
 #+owner: marco
 #+branch: feature/serve-the-terms-of-every-held-trade-type
-#+pr:
+#+pr: 5662
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-14
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5662][#5662]] | [http,web] Serve the terms of every held trade type |
 
 * Review
 

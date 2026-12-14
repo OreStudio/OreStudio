@@ -2710,6 +2710,28 @@ TEST_CASE("a_config_whose_types_have_no_candidate_plans_no_trade", "[trade_popul
     }
 }
 
+TEST_CASE("a_test_book_draws_every_type_whatever_market_data_the_party_expects",
+          "[trade_population]") {
+    using namespace ores::synthetic::service;
+    auto scope = fx_scope();
+    scope.trades_per_book = static_cast<std::uint32_t>(routed_code_count("fx"));
+    auto approvals = no_matrix(scope);
+    REQUIRE(plan_on_expected_market_data(scope, approvals).slots.empty());
+    for (auto& approval : approvals)
+        approval.carries_risk = false;
+
+    const auto plan = plan_on_expected_market_data(scope, approvals);
+
+    std::uint32_t planned = 0;
+    for (const auto& outcome : plan.type_outcomes) {
+        INFO(outcome.trade_type_code);
+        CHECK(outcome.planned > 0);
+        CHECK(outcome.reason.empty());
+        planned += outcome.planned;
+    }
+    CHECK(planned == scope.trades_per_book * scope.book_ids.size());
+}
+
 TEST_CASE("a_type_the_party_expects_nothing_for_says_so_rather_than_that_the_tenant_holds_none",
           "[trade_population]") {
     using namespace ores::synthetic::service;

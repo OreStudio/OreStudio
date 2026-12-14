@@ -175,11 +175,25 @@ trading_trade_population_writer::book_approvals(const std::vector<boost::uuids::
     request.book_ids = book_ids;
     const auto answer = read_from(nats_, ores::nats::default_wire_codec(), request);
 
+    /*
+     * A test book carries no risk, so no run values it; the planner reads that
+     * from the approval, because it decides per book what a book may draw.
+     */
+    ores::refdata::messaging::list_books_request books_req;
+    books_req.limit = page;
+    const auto books = read_from(nats_, ores::nats::default_wire_codec(), books_req).books;
+    const auto carries_risk = [&](const boost::uuids::uuid& book_id) {
+        const auto book = std::ranges::find(books, book_id, [](const auto& b) { return b.id; });
+        return book == books.end() || book->book_purpose_type != "Test";
+    };
+
     std::vector<domain::book_approval> approvals;
     approvals.reserve(answer.approvals.size());
     for (const auto& approval : answer.approvals)
-        approvals.push_back(domain::book_approval{
-            .book_id = approval.book_id, .allowed_product_types = approval.allowed_product_types});
+        approvals.push_back(
+            domain::book_approval{.book_id = approval.book_id,
+                                  .allowed_product_types = approval.allowed_product_types,
+                                  .carries_risk = carries_risk(approval.book_id)});
     return approvals;
 }
 

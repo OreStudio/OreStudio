@@ -8,7 +8,7 @@
 #+filetags: :show_the_terms_of_every_instrument_type:sprint_31:v0:
 #+owner: marco
 #+branch: feature/generate-a-display-book-of-every-held-type
-#+pr:
+#+pr: 5665
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-14
@@ -92,7 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5665][#5665]] | [synthetic,seeder] Book one trade of every held type into a display book |
 
 * Review
 

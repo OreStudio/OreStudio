@@ -22,11 +22,14 @@ A member's type is stated in full, namespace and all: a child whose array takes
 its own name, such as =bond_trs=, otherwise makes the declaration read as the
 member being declared, which GCC refuses with -Wchanges-meaning.
 
-The header also carries the readers the batch needs. =trade_id_of= picks the
+The header also carries the readers the batch needs. =keyed_by_trade= says
+whether a member names a trade at all, and =trade_id_of= picks the
 key shape a member has, because a generated entity nests its key in an identity
 group, a document container holds the entity that does, and a flat child states
 it directly. =append= adds one value to the array that holds its type, and
-=find= and =find_all= read a trade's rows out.
+=find= and =find_all= read a trade's rows out. =batch_member_of= names the
+array that holds an instrument table's rows, so a reader that routes a trade
+with =instrument_table_for= finds its row by name on the wire.
 
 * Template
 
@@ -40,8 +43,10 @@ it directly. =append= adds one value to the array that holds its type, and
 {{#batch_shape_includes}}
 #include "{{{.}}}"
 {{/batch_shape_includes}}
+#include "ores.trading.api/domain/trade_type_routing.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <boost/uuid/uuid.hpp>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -71,6 +76,15 @@ struct instrument_batch {
 };
 
 /**
+ * @brief Whether a batch member is keyed by a trade id. A security's own rows,
+ * such as a bond issue and its legs, are keyed by the security instead.
+ */
+template <typename T>
+concept keyed_by_trade = requires(const T& v) { v.identity.trade_id; } ||
+                         requires(const T& v) { v.instrument.identity.trade_id; } ||
+                         requires(const T& v) { v.trade_id; };
+
+/**
  * @brief The trade id a batch member is keyed by.
  *
  * A generated entity nests its key in an identity group, a document container
@@ -78,7 +92,7 @@ struct instrument_batch {
  * picks the shape the member has, so no member needs its own accessor and a
  * model that gains or loses the group needs no change here.
  */
-template <typename T>
+template <keyed_by_trade T>
 [[nodiscard]] boost::uuids::uuid trade_id_of(const T& v) {
     if constexpr (requires { v.identity.trade_id; })
         return v.identity.trade_id;
@@ -119,6 +133,22 @@ find_all(const std::vector<T>& members, boost::uuids::uuid trade_id) {
         if (trade_id_of(member) == trade_id)
             found.push_back(member);
     return found;
+}
+
+/**
+ * @brief The array that holds the rows of an instrument table, named as the
+ * wire names it.
+ */
+[[nodiscard]] constexpr std::string_view batch_member_of(instrument_table table) {
+    switch (table) {
+{{#batch}}
+{{#routed}}
+    case instrument_table::{{entity}}:
+        return "{{name}}";
+{{/routed}}
+{{/batch}}
+    }
+    return {};
 }
 
 /**

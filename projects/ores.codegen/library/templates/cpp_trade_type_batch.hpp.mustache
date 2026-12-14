@@ -7,8 +7,10 @@
 {{#batch_shape_includes}}
 #include "{{{.}}}"
 {{/batch_shape_includes}}
+#include "ores.trading.api/domain/trade_type_routing.hpp"
 #include "ores.utility/codec/wire_fields.hpp"
 #include <boost/uuid/uuid.hpp>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -38,6 +40,15 @@ struct instrument_batch {
 };
 
 /**
+ * @brief Whether a batch member is keyed by a trade id. A security's own rows,
+ * such as a bond issue and its legs, are keyed by the security instead.
+ */
+template <typename T>
+concept keyed_by_trade = requires(const T& v) { v.identity.trade_id; } ||
+                         requires(const T& v) { v.instrument.identity.trade_id; } ||
+                         requires(const T& v) { v.trade_id; };
+
+/**
  * @brief The trade id a batch member is keyed by.
  *
  * A generated entity nests its key in an identity group, a document container
@@ -45,7 +56,7 @@ struct instrument_batch {
  * picks the shape the member has, so no member needs its own accessor and a
  * model that gains or loses the group needs no change here.
  */
-template <typename T>
+template <keyed_by_trade T>
 [[nodiscard]] boost::uuids::uuid trade_id_of(const T& v) {
     if constexpr (requires { v.identity.trade_id; })
         return v.identity.trade_id;
@@ -86,6 +97,22 @@ find_all(const std::vector<T>& members, boost::uuids::uuid trade_id) {
         if (trade_id_of(member) == trade_id)
             found.push_back(member);
     return found;
+}
+
+/**
+ * @brief The array that holds the rows of an instrument table, named as the
+ * wire names it.
+ */
+[[nodiscard]] constexpr std::string_view batch_member_of(instrument_table table) {
+    switch (table) {
+{{#batch}}
+{{#routed}}
+    case instrument_table::{{entity}}:
+        return "{{name}}";
+{{/routed}}
+{{/batch}}
+    }
+    return {};
 }
 
 /**

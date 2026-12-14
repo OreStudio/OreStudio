@@ -4116,6 +4116,8 @@ plan_on_expected_market_data(const domain::trade_generation_scope& scope,
                 planned_by_type.emplace(outcome.trade_type_code, outcome);
             for (auto& slot : book_plan.slots)
                 plan.slots.push_back(std::move(slot));
+            for (auto& structure : book_plan.structures)
+                plan.structures.push_back(std::move(structure));
         }
 
         /*

@@ -122,3 +122,9 @@ a row of every member and requires terms and parts for each of the 44 tables;
 the HTTP suite passes, 212 assertions in 8 cases. The API suite passes, 21690
 assertions in 5756 cases, with the new codec round trips. The trading core suite
 passes, 2726 assertions in 396 cases. The web suite passes, 3353 tests.
+
+Live: on the provisioned =acme_demo= tenant, a trade of each of the 16 held types
+it books reads back through =GET /api/trades/{id}= with =routed: true= and its
+row as the terms, each family with its children among the parts: swap legs,
+schedules, option rows and strikes. A Package, which is a structure, answers
+=routed: false=. The answers are in =evidence/live_trade_page_answers.txt=.

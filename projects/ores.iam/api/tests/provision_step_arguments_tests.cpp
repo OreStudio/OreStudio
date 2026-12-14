@@ -298,8 +298,9 @@ TEST_CASE("a market data step reads the parties that subscribe to every fixing p
           std::vector<std::string>{"Acme Corporation Plc", "ACME Corporation UK plc"});
 }
 
-TEST_CASE("a market data step that names no fixing subscriber subscribes no party to the publishers",
-          "[provision_step]") {
+TEST_CASE(
+    "a market data step that names no fixing subscriber subscribes no party to the publishers",
+    "[provision_step]") {
     const auto arguments =
         parse_market_data_arguments(R"({"provider": "bloomberg", "source": "bloomberg-a"})");
 

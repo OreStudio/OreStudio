@@ -546,10 +546,9 @@ TEST_CASE("service_catalogue_lists_every_entry_ordered_by_display_name", "[repos
     const auto suffix = boost::uuids::to_string(gen());
     const auto first = "ores.test.catalogue.aaa-" + suffix;
     const auto second = "ores.test.catalogue.zzz-" + suffix;
-    const std::string insert =
-        "INSERT INTO ores_telemetry_services_tbl "
-        "(service_name, display_name, description, replicas, enabled) "
-        "VALUES ($1, $2, $3, $4::integer, $5::boolean)";
+    const std::string insert = "INSERT INTO ores_telemetry_services_tbl "
+                               "(service_name, display_name, description, replicas, enabled) "
+                               "VALUES ($1, $2, $3, $4::integer, $5::boolean)";
 
     ores::database::query_builder::execute_parameterized_command(
         h.context(),

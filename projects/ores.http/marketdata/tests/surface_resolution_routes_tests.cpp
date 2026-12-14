@@ -109,13 +109,11 @@ TEST_CASE("a_surface_resolution_that_is_not_one_is_refused_before_the_service",
     CHECK(posted(resolutions, "").status == http_status::bad_request);
     for (const auto* member :
          {"surface_kind", "blueprint_id", "as_of", "resolution_kind", "reason_code", "commentary"})
-        CHECK(posted(resolutions, resolution_with(member, " ")).status ==
-              http_status::bad_request);
+        CHECK(posted(resolutions, resolution_with(member, " ")).status == http_status::bad_request);
     CHECK(posted(resolutions, resolution_with("as_of", "the fifth")).status ==
           http_status::bad_request);
-    CHECK(posted(resolutions,
-                 with_value(resolution_with("", ""), "\"high\""))
-              .status == http_status::bad_request);
+    CHECK(posted(resolutions, with_value(resolution_with("", ""), "\"high\"")).status ==
+          http_status::bad_request);
     CHECK(posted(calibrate, R"({"blueprint_id":"usd"})").status == http_status::bad_request);
     CHECK(posted(calibrate,
                  R"({"blueprint_id":")" + blueprint + R"(","as_of":")" + as_of +

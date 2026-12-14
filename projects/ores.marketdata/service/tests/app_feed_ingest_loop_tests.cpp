@@ -1423,7 +1423,8 @@ TEST_CASE("a_fixing_routed_to_a_party_makes_no_copy_for_it_and_is_not_dropped",
     REQUIRE(loop.fixings().pending() == 0);
     CHECK(loop.fixings().stored() == 0);
     CHECK(market_series_repository{}
-              .read_latest_by_key(f.h.context(), index_uri, "ore", boost::uuids::to_string(f.party_id))
+              .read_latest_by_key(
+                  f.h.context(), index_uri, "ore", boost::uuids::to_string(f.party_id))
               .empty());
     CHECK(loop.translator()->drops(source,
                                    ores::marketdata::service::app::adapter_tick_drop::stale) == 0);

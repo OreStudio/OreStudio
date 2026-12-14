@@ -108,8 +108,8 @@ marked_point_of(const std::string& address,
                 double mark) {
     const auto named = datum::oresmd_uri_codec::read(address);
     if (!named)
-        return std::unexpected("The point " + address + " is not an oresmd address: " +
-                               named.error() + ".");
+        return std::unexpected("The point " + address +
+                               " is not an oresmd address: " + named.error() + ".");
     const auto series = datum::oresmd_uri_codec::write(datum::series_of(*named));
     const auto expected_series = datum::oresmd_uri_codec::write(output_series);
     if (!series || !expected_series || *series != *expected_series)
@@ -128,8 +128,8 @@ marked_point_of(const std::string& address,
         return std::unexpected("The point " + address + " is not on the blueprint's grid.");
     const auto spelled = datum::oresmd_uri_codec::write(*named);
     if (!spelled)
-        return std::unexpected("The point " + address + " has no oresmd address: " +
-                               spelled.error() + ".");
+        return std::unexpected("The point " + address +
+                               " has no oresmd address: " + spelled.error() + ".");
     return ir_vol_marked_point{.datum = *named, .address = *spelled, .point = *point};
 }
 
@@ -141,16 +141,18 @@ pin_of(const std::string& target, const ir_vol_surface_axes& axes, double value)
         const auto end = std::min(target.find('&', start), target.size());
         const auto part = target.substr(start, end - start);
         const auto equals = part.find('=');
-        if (equals == std::string::npos || !fields.emplace(part.substr(0, equals),
-                                                           part.substr(equals + 1)).second)
+        if (equals == std::string::npos ||
+            !fields.emplace(part.substr(0, equals), part.substr(equals + 1)).second)
             return std::unexpected("A pin names its cell and parameter as "
-                                   "expiry=10Y&term=2Y&parameter=rho, not " + target + ".");
+                                   "expiry=10Y&term=2Y&parameter=rho, not " +
+                                   target + ".");
         start = end + 1;
     }
     if (fields.size() != 3 || !fields.contains("expiry") || !fields.contains("term") ||
         !fields.contains("parameter"))
         return std::unexpected("A pin names its cell and parameter as "
-                               "expiry=10Y&term=2Y&parameter=rho, not " + target + ".");
+                               "expiry=10Y&term=2Y&parameter=rho, not " +
+                               target + ".");
     ir_vol_pin pin{.expiry = fields["expiry"],
                    .term = fields["term"],
                    .parameter = fields["parameter"],

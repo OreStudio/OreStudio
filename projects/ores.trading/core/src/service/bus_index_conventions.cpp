@@ -88,7 +88,7 @@ void add(conventions_by_address& known, std::span<const Row> rows, fixing_observ
 template <typename Request, typename Row>
 std::vector<Row> list_all(ores::nats::service::client& nats,
                           const std::unordered_map<std::string, std::string>& headers,
-                          std::vector<Row> Request::response_type::* rows) {
+                          std::vector<Row> Request::response_type::*rows) {
     const auto& codec = ores::nats::default_wire_codec();
     return all_pages<Row>(index_convention_page, [&](std::uint32_t offset, std::uint32_t limit) {
         Request request;

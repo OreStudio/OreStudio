@@ -91,7 +91,10 @@ public:
         list_produced_objects_response resp;
         try {
             resp = ores::marketdata::service::app::list_produced_objects(
-                *req_ctx, *req, readable, has_permission(*req_ctx, "marketdata::market_series:read"));
+                *req_ctx,
+                *req,
+                readable,
+                has_permission(*req_ctx, "marketdata::market_series:read"));
         } catch (const std::exception& e) {
             resp.success = false;
             resp.message = e.what();

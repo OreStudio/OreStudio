@@ -44,8 +44,8 @@ constexpr const char* record_tags = "[latent_record]";
 /// An object of the test's own in the environment's record, removed when the test ends.
 struct recorded_object final {
     ores::database::context ctx = ores::testing::test_database_manager::make_context();
-    std::string name = "test.latent.record." +
-                       boost::uuids::to_string(boost::uuids::random_generator()());
+    std::string name =
+        "test.latent.record." + boost::uuids::to_string(boost::uuids::random_generator()());
     std::chrono::system_clock::time_point now =
         std::chrono::floor<std::chrono::microseconds>(std::chrono::system_clock::now());
 

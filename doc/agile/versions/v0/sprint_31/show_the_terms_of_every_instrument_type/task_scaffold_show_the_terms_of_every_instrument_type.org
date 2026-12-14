@@ -8,7 +8,7 @@
 #+filetags: :show_the_terms_of_every_instrument_type:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-the-terms-of-every-instrument-type
-#+pr:
+#+pr: 5660
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-14
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5660][#5660]] | [agile] Scaffold story: Show the terms of every instrument type |
 
 * Review
 

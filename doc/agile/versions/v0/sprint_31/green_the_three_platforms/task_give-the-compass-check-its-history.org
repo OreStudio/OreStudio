@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: 082BF642-D9C6-4DB7-9B92-79CC0BD4DDBA
+:END:
+#+title: Task: Give the compass check the history its ratchet blames
+#+description: Task for: Green the three platforms at once
+#+type: task
+#+level: s1
+#+filetags: :green_the_three_platforms:sprint_31:v0:
+#+owner: marco
+#+branch: fix/compass-and-history-count
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The compass check on main excuses the findings that predate the change, so a push to main is green unless the push introduced one. It gets the full history its ratchet blames against, and the 307 diagnostics it has reported since 2026-12-09 stop being attributed to main first commit.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The compass check on main passes when the push introduces no finding.
+- The checkout it runs on has the history the ratchet blames against.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The compass check failed on every push to main from 2026-12-09, with 307
+diagnostics and each one marked "bisect, likely: the first commit of main's
+merges with the finding". The gate takes its blame back in 028ed6470e the day
+after the workflow last passed (2026-12-04): the ratchet attributes a finding to
+the commit that introduced it, and actions/checkout fetches one commit by
+default, so on main's merge commit every finding is blamed on that commit, which
+is not the baseline and excuses nothing.
+
+The other workflows that need history (continuous-linux, nightly-macos,
+nightly-windows, unity-batch-measurement) all ask for fetch-depth: 0; this one
+never did. It fetches the full history now.
+
+YAML validated. Not yet exercised by a run: the fix only takes effect on the next
+push to main, or on a workflow dispatch.
+

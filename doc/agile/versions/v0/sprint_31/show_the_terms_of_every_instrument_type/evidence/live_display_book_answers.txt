@@ -1,0 +1,131 @@
+One trade of every held type, booked by the acme_demo display configs into the
+Instrument Display book and read through GET /api/trades/{id} on the running
+ores.http, 2026-12-14, at branch feature/generate-a-display-book-of-every-held-type.
+The held types are the planners' own cycles, as the display configs' planned-by-type
+lines name them. Every report config scopes Global Portfolio (65) or Group Treasury
+Portfolio (7); the Instrument Display Portfolio is a root of its own.
+
+tenant trade rows listed: 940; display book trade rows: 147
+held types (the planners' cycles): 119; in the display book: 119
+held types missing from the display book: []
+held types whose page carries no terms: []
+
+Ascot                                    routed=True refused=False terms=row parts={}
+Autocallable_01                          routed=True refused=False terms=row parts={'instrument_schedules': 2, 'instrument_underlyings': 1, 'instrument_values': 5}
+BalanceGuaranteedSwap                    routed=True refused=False terms=row parts={'balance_guaranteed_swap_instruments': 1, 'balance_guaranteed_swap_tranches': 1, 'balance_guaranteed_swap_tranche_notionals': 1, 'instrument_schedules': 3, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2}
+Bond                                     routed=True refused=False terms=row parts={}
+BondFuture                               routed=True refused=False terms=row parts={}
+BondFutureOption                         routed=True refused=False terms=row parts={}
+BondOption                               routed=True refused=False terms=row parts={}
+BondPosition                             routed=True refused=False terms=row parts={}
+BondRepo                                 routed=True refused=False terms=row parts={}
+BondTRS                                  routed=True refused=False terms=row parts={}
+CBO                                      routed=True refused=False terms=row parts={'cbo_instruments': 1, 'cbo_basket_members': 3, 'cbo_structures': 1, 'cbo_tranches': 2, 'instrument_schedules': 1, 'swap_legs': 2, 'swap_leg_rates': 2}
+CallableBond                             routed=True refused=False terms=row parts={}
+CallableSwap                             routed=True refused=False terms=row parts={'callable_swap_call_dates': 3, 'callable_swap_instruments': 1, 'instrument_options': 1, 'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2}
+CapFloor                                 routed=True refused=False terms=row parts={'cap_floor_instruments': 1, 'instrument_schedules': 1, 'instrument_strikes': 1, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1}
+CashPosition                             routed=True refused=False terms=row parts={}
+CommodityAccumulator                     routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1, 'range_bounds': 2}
+CommodityAsianOption                     routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1}
+CommodityAveragePriceOption              routed=True refused=False terms=row parts={'instrument_options': 1}
+CommodityBasketOption                    routed=True refused=False terms=row parts={'commodity_basket_constituents': 3, 'instrument_options': 1}
+CommodityBasketVarianceSwap              routed=True refused=False terms=row parts={'commodity_basket_constituents': 3, 'instrument_schedules': 1}
+CommodityBestEntryOption                 routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_underlyings': 1}
+CommodityDigitalAveragePriceOption       routed=True refused=False terms=row parts={'instrument_options': 1}
+CommodityDigitalOption                   routed=True refused=False terms=row parts={'instrument_options': 1}
+CommodityForward                         routed=True refused=False terms=row parts={}
+CommodityForwardVolatilityAgreement      routed=True refused=False terms=row parts={'instrument_underlyings': 1}
+CommodityGenericBarrierOption            routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1}
+CommodityOption                          routed=True refused=False terms=row parts={'instrument_options': 1}
+CommodityOptionStrip                     routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_strikes': 1, 'swap_legs': 1, 'swap_leg_amounts': 1}
+CommodityPosition                        routed=True refused=False terms=row parts={'instrument_underlyings': 1}
+CommodityRainbowOption                   routed=True refused=False terms=row parts={'commodity_basket_constituents': 3, 'instrument_options': 1}
+CommoditySpreadOption                    routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2}
+CommodityStrikeResettableOption          routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_underlyings': 1}
+CommoditySwap                            routed=True refused=False terms=row parts={'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 1}
+CommoditySwaption                        routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 1}
+CommodityTaRF                            routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1, 'range_bounds': 2}
+CommodityVarianceSwap                    routed=True refused=False terms=row parts={}
+CommodityWindowBarrierOption             routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_underlyings': 1}
+CommodityWorstOfBasketSwap               routed=True refused=False terms=row parts={'commodity_basket_constituents': 3, 'basket_swap_periods': 8, 'instrument_schedules': 2, 'instrument_schedule_dates': 18, 'swap_legs': 2, 'swap_leg_rates': 1}
+CompositeTrade                           routed=True refused=False terms=row parts={'equity_option_instruments': 2, 'instrument_options': 2, 'structure_members': 3}
+ContractForDifference                    routed=True refused=False terms=row parts={'equity_position_instruments': 1, 'instrument_schedules': 1, 'structure_members': 2}
+ConvertibleBond                          routed=True refused=False terms=row parts={}
+CreditDefaultSwap                        routed=True refused=False terms=row parts={'credit_default_swap_instruments': 1, 'instrument_schedules': 1, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1}
+CreditDefaultSwapOption                  routed=True refused=False terms=row parts={'credit_default_swap_instruments': 1, 'index_credit_default_swap_option_instruments': 1, 'instrument_options': 1, 'instrument_schedules': 2, 'instrument_schedule_dates': 1, 'instrument_strikes': 1, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1}
+CreditLinkedSwap                         routed=True refused=False terms=row parts={'credit_linked_swap_instruments': 1, 'instrument_schedules': 1, 'swap_legs': 3, 'swap_leg_amounts': 3, 'swap_leg_rates': 1}
+CrossCurrencySwap                        routed=True refused=False terms=row parts={'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2, 'vanilla_swap_instruments': 1}
+DoubleDigitalOption                      routed=True refused=False terms=row parts={'instrument_underlyings': 2}
+EquityAccumulator                        routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1, 'range_bounds': 2}
+EquityAsianOption                        routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1}
+EquityAutoDeltaHedgedOption              routed=True refused=False terms=row parts={'equity_position_option_underlyings': 2}
+EquityBarrierOption                      routed=True refused=False terms=row parts={'instrument_options': 1}
+EquityBasketOption                       routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_schedule_dates': 1, 'instrument_underlyings': 2}
+EquityBasketVarianceSwap                 routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_underlyings': 2}
+EquityBestEntryOption                    routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_schedule_dates': 8, 'instrument_underlyings': 1}
+EquityCliquetOption                      routed=True refused=False terms=row parts={'instrument_schedules': 1}
+EquityDigitalOption                      routed=True refused=False terms=row parts={'instrument_options': 1}
+EquityDoubleBarrierOption                routed=True refused=False terms=row parts={'instrument_options': 1}
+EquityDoubleTouchOption                  routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 2, 'instrument_options': 1}
+EquityEuropeanBarrierOption              routed=True refused=False terms=row parts={'instrument_options': 1}
+EquityForward                            routed=True refused=False terms=row parts={}
+EquityForwardVolatilityAgreement         routed=True refused=False terms=row parts={'instrument_underlyings': 1}
+EquityFutureOption                       routed=True refused=False terms=row parts={'instrument_options': 1}
+EquityGenericBarrierOption               routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 2, 'instrument_schedule_dates': 1, 'instrument_underlyings': 1}
+EquityOption                             routed=True refused=False terms=row parts={'instrument_options': 1}
+EquityOptionPosition                     routed=True refused=False terms=row parts={'equity_position_option_underlyings': 1}
+EquityOutperformanceOption               routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_underlyings': 2}
+EquityPairwiseVarianceSwap               routed=True refused=False terms=row parts={'instrument_schedules': 1}
+EquityPosition                           routed=True refused=False terms=row parts={'structure_members': 1}
+EquityRainbowOption                      routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_schedule_dates': 1, 'instrument_underlyings': 2}
+EquityStrikeResettableOption             routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_schedule_dates': 4, 'instrument_underlyings': 1}
+EquitySwap                               routed=True refused=False terms=row parts={'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 1, 'swap_leg_rates': 1}
+EquityTaRF                               routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1, 'range_bounds': 2}
+EquityTouchOption                        routed=True refused=False terms=row parts={'instrument_options': 1}
+EquityVarianceSwap                       routed=True refused=False terms=row parts={}
+EquityWindowBarrierOption                routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_schedule_dates': 1, 'instrument_underlyings': 1}
+EquityWorstOfBasketSwap                  routed=True refused=False terms=row parts={'equity_basket_constituents': 2, 'basket_swap_periods': 8, 'instrument_schedules': 2, 'instrument_schedule_dates': 18}
+EuropeanOptionBarrier                    routed=True refused=False terms=row parts={'instrument_underlyings': 2}
+FlexiSwap                                routed=True refused=False terms=row parts={'flexi_swap_instruments': 1, 'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2}
+ForwardBond                              routed=True refused=False terms=row parts={}
+ForwardRateAgreement                     routed=True refused=False terms=row parts={'fra_instruments': 1, 'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2}
+FxAccumulator                            routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1, 'range_bounds': 2}
+FxAsianOption                            routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1}
+FxAverageForward                         routed=True refused=False terms=row parts={'instrument_schedules': 1}
+FxBarrierOption                          routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1}
+FxBasketOption                           routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_schedule_dates': 1, 'instrument_underlyings': 2}
+FxBasketVarianceSwap                     routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_underlyings': 2}
+FxBestEntryOption                        routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_schedule_dates': 4, 'instrument_underlyings': 1}
+FxDigitalBarrierOption                   routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1}
+FxDigitalOption                          routed=True refused=False terms=row parts={'instrument_options': 1}
+FxDoubleBarrierOption                    routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 2, 'instrument_options': 1}
+FxDoubleTouchOption                      routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 2, 'instrument_options': 1}
+FxEuropeanBarrierOption                  routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1}
+FxForward                                routed=True refused=False terms=row parts={}
+FxForwardVolatilityAgreement             routed=True refused=False terms=row parts={'instrument_underlyings': 1}
+FxGenericBarrierOption                   routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1}
+FxKIKOBarrierOption                      routed=True refused=False terms=row parts={'instrument_barriers': 2, 'instrument_barrier_levels': 2, 'instrument_options': 1}
+FxOption                                 routed=True refused=False terms=row parts={'instrument_options': 1}
+FxPairwiseVarianceSwap                   routed=True refused=False terms=row parts={'instrument_schedules': 1}
+FxRainbowOption                          routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_schedule_dates': 1, 'instrument_underlyings': 2}
+FxStrikeResettableOption                 routed=True refused=False terms=row parts={'instrument_schedules': 1, 'instrument_schedule_dates': 8, 'instrument_underlyings': 1}
+FxSwap                                   routed=True refused=False terms=row parts={}
+FxTaRF                                   routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_underlyings': 1, 'range_bounds': 2}
+FxTouchOption                            routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1}
+FxVarianceSwap                           routed=True refused=False terms=row parts={'instrument_underlyings': 1}
+FxWindowBarrierOption                    routed=True refused=False terms=row parts={'instrument_barriers': 1, 'instrument_barrier_levels': 1, 'instrument_options': 1, 'instrument_schedules': 1, 'instrument_schedule_dates': 1, 'instrument_underlyings': 1}
+FxWorstOfBasketSwap                      routed=True refused=False terms=row parts={'instrument_schedules': 3, 'instrument_schedule_dates': 5, 'instrument_underlyings': 2, 'instrument_values': 6}
+IndexCreditDefaultSwap                   routed=True refused=False terms=row parts={'index_credit_default_swap_instruments': 1, 'instrument_schedules': 1, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1}
+IndexCreditDefaultSwapOption             routed=True refused=False terms=row parts={'index_credit_default_swap_instruments': 1, 'index_credit_default_swap_option_instruments': 1, 'instrument_options': 1, 'instrument_schedules': 2, 'instrument_schedule_dates': 1, 'instrument_strikes': 1, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1}
+InflationSwap                            routed=True refused=False terms=row parts={'inflation_swap_instruments': 1, 'instrument_schedules': 2, 'instrument_schedule_dates': 1, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2}
+IntradayPowerForward                     routed=True refused=False terms=row parts={}
+KnockOutSwap                             routed=True refused=False terms=row parts={'instrument_schedules': 2, 'knock_out_swap_instruments': 1, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2}
+PerformanceOption_01                     routed=True refused=False terms=row parts={'instrument_underlyings': 2, 'instrument_values': 3}
+RateDigitalOption                        routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 1, 'instrument_schedule_dates': 1, 'rate_digital_option_instruments': 1}
+RiskParticipationAgreement               routed=True refused=False terms=row parts={'instrument_schedules': 2, 'risk_participation_agreement_instruments': 1, 'swap_legs': 3, 'swap_leg_amounts': 3, 'swap_leg_rates': 2}
+ScriptedTrade                            routed=True refused=False terms=row parts={'instrument_schedules': 2, 'instrument_schedule_dates': 6, 'scripted_parameters': 22, 'scripted_parameter_values': 8}
+Swap                                     routed=True refused=False terms=row parts={'instrument_schedules': 2, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2, 'vanilla_swap_instruments': 1}
+Swaption                                 routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 3, 'instrument_schedule_dates': 1, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2, 'swaption_instruments': 1}
+SwaptionStraddle                         routed=True refused=False terms=row parts={'instrument_options': 1, 'instrument_schedules': 3, 'instrument_schedule_dates': 1, 'swap_legs': 2, 'swap_leg_amounts': 2, 'swap_leg_rates': 2, 'swaption_instruments': 1}
+SyntheticCDO                             routed=True refused=False terms=row parts={'instrument_schedules': 1, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1, 'synthetic_cdo_instruments': 1}
+TotalReturnSwap                          routed=True refused=False terms=row parts={'equity_position_instruments': 1, 'instrument_schedules': 2, 'swap_legs': 1, 'swap_leg_amounts': 1, 'swap_leg_rates': 1, 'structure_members': 2}

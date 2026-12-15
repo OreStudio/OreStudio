@@ -467,6 +467,16 @@ cross join (values
         "ACME Corporation US Inc",
         "ACME Corporation HK Ltd"
     ]}'::jsonb),
+    -- The UK entity's display configs book one trade of every type their class
+    -- holds into the Instrument Display book, so a person can open each type's
+    -- terms. The book's purpose is Test: no run values it, so its trades are
+    -- drawn whatever market data the party expects, and it sits outside the
+    -- Global Portfolio every report reads. Each config states its class's whole
+    -- cycle, one trade per type, and keeps that count whatever population the
+    -- run states, so they are the step's kept configs. They group no trades
+    -- into structures of their own; a container
+    -- type still writes the structure its legs need. A class that gains a type
+    -- refuses the run until its count holds the new type.
     ('acme_demo', 'generate_trades', 80, '{"configs": [
         {"party": "Acme Corporation Plc", "name": "ACME ACMCOR bonds",
          "description": "The bonds the group books, in its intercompany book.",
@@ -550,6 +560,47 @@ cross join (values
          "asset_class_code": "fx", "book": "Asia EM Spot Forward",
          "min_tenor_code": "1M", "max_tenor_code": "2Y",
          "min_notional": "1000000", "max_notional": "50000000", "seed": 53, "trades_per_book": 62, "structures_per_book": 2}
+    ], "kept_configs": [
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display bonds",
+         "description": "One trade of every bonds type, in the instrument display book, which no run values.",
+         "asset_class_code": "bond", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "100000", "max_notional": "10000000", "seed": 70, "trades_per_book": 11, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display rates",
+         "description": "One trade of every rates type, in the instrument display book, which no run values.",
+         "asset_class_code": "interest_rates", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 71, "trades_per_book": 11, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display inflation",
+         "description": "One trade of every inflation type, in the instrument display book, which no run values.",
+         "asset_class_code": "inflation", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "10Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 72, "trades_per_book": 1, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display scripted",
+         "description": "One trade of every scripted type, in the instrument display book, which no run values.",
+         "asset_class_code": "scripted", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "5Y",
+         "min_notional": "1000000", "max_notional": "25000000", "seed": 73, "trades_per_book": 5, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display equity",
+         "description": "One trade of every equity type, in the instrument display book, which no run values.",
+         "asset_class_code": "equity", "book": "Instrument Display",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 74, "trades_per_book": 33, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display commodity",
+         "description": "One trade of every commodity type, in the instrument display book, which no run values.",
+         "asset_class_code": "commodity", "book": "Instrument Display",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 75, "trades_per_book": 24, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display credit",
+         "description": "One trade of every credit type, in the instrument display book, which no run values.",
+         "asset_class_code": "credit", "book": "Instrument Display",
+         "min_tenor_code": "1Y", "max_tenor_code": "5Y",
+         "min_notional": "1000000", "max_notional": "25000000", "seed": 76, "trades_per_book": 8, "structures_per_book": 0},
+        {"party": "ACME Corporation UK plc", "name": "ACME ACCOUK display FX",
+         "description": "One trade of every FX type, in the instrument display book, which no run values.",
+         "asset_class_code": "fx", "book": "Instrument Display",
+         "min_tenor_code": "1M", "max_tenor_code": "2Y",
+         "min_notional": "1000000", "max_notional": "50000000", "seed": 77, "trades_per_book": 26, "structures_per_book": 0}
     ]}'::jsonb),
     -- Northwind Traders: the second demonstration tenant. Lighter than ACME --
     -- one legal entity, one party, nine staff and thirteen books -- and its party

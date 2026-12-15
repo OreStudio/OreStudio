@@ -280,6 +280,16 @@
     "is_virtual": false
   },
   {
+    "company_code": "acme_uk",
+    "id": "3b2d0a5c-73b3-586a-9d0d-cc183a9a185f",
+    "name": "Instrument Display Portfolio",
+    "parent_portfolio_code": null,
+    "portfolio_code": "acme_uk.instrument_display",
+    "owner_unit_code": "acme_uk.global_markets",
+    "aggregation_ccy": "GBP",
+    "is_virtual": false
+  },
+  {
     "company_code": "acme_us",
     "id": "8be4b2e1-2c9c-526f-8b01-d23c8456f09e",
     "name": "Global Portfolio",

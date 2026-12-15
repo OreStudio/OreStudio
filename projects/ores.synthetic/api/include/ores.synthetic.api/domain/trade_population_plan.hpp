@@ -452,6 +452,14 @@ struct trade_population_plan final {
 struct book_approval final {
     boost::uuids::uuid book_id;
     std::optional<std::vector<std::string>> allowed_product_types;
+    /**
+     * @brief Whether the book carries risk, and so is valued.
+     *
+     * A book of purpose Test carries none: no run values it, so its trades need
+     * no market data, and a population draws them from every candidate rather
+     * than only those whose market data the party expects.
+     */
+    bool carries_risk = true;
 };
 
 }

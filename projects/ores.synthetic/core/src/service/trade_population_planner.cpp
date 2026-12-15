@@ -4055,10 +4055,13 @@ void refuse_products_the_books_do_not_permit(const domain::trade_population_plan
 /*
  * The population one book's scope states. The planner is asked once per book,
  * because a book states its own approval and the answer is therefore the book's.
+ * A book that carries risk draws only the candidates whose market data the party
+ * expects, because its trades are valued; one that carries none draws from all.
  */
-domain::trade_population_plan plan_for_scope(const domain::trade_generation_scope& scope) {
+domain::trade_population_plan plan_for_scope(const domain::trade_generation_scope& scope,
+                                             bool carries_risk) {
     const auto& planner = planner_for(scope.asset_class_code);
-    const auto candidates = expected_candidates(scope);
+    const auto candidates = carries_risk ? expected_candidates(scope) : scope;
 
     std::vector<std::string> booked;
     for (const auto& code : planner.codes())
@@ -4143,11 +4146,14 @@ plan_on_expected_market_data(const domain::trade_generation_scope& scope,
          */
         std::map<std::string, domain::trade_type_outcome> planned_by_type;
         if (!book_scope.trade_type_codes.empty()) {
-            auto book_plan = plan_for_scope(book_scope);
+            auto book_plan =
+                plan_for_scope(book_scope, approval_of(approvals, book_id)->carries_risk);
             for (const auto& outcome : book_plan.type_outcomes)
                 planned_by_type.emplace(outcome.trade_type_code, outcome);
             for (auto& slot : book_plan.slots)
                 plan.slots.push_back(std::move(slot));
+            for (auto& structure : book_plan.structures)
+                plan.structures.push_back(std::move(structure));
         }
 
         /*

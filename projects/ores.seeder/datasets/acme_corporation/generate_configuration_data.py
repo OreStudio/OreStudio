@@ -335,7 +335,8 @@ ENTITY_CURRENCIES = {
 # serves, so each subsidiary builds a curve for each of them. The surfaces stay on the entity's
 # own currencies, the ones it calibrates and publishes.
 GROUP_OVERNIGHT_CURRENCIES = list(dict.fromkeys(
-    c for company in ("acme_uk", "acme_us", "acme_hk") for c in ENTITY_CURRENCIES[company]))
+    c for company, currencies in ENTITY_CURRENCIES.items() if company != "acme_group"
+    for c in currencies))
 MARKET_CURRENCIES = {
     company: (currencies if company == "acme_group" else
               currencies + [c for c in GROUP_OVERNIGHT_CURRENCIES if c not in currencies])

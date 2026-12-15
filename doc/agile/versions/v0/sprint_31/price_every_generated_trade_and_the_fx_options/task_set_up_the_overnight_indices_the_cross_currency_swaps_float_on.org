@@ -99,7 +99,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Cost of the extra curves not measured | generate_configuration_data.py | Noted | Stated as a limitation; the next round's time is the baseline for later changes. |
+| 2 | Make sure the ZAR task exists | story.org | Checked | Build the ZAR curve on a calendar ORE reads is the story's next task. |
+| 3 | The subsidiary list is hardcoded | generate_configuration_data.py | Accepted | Derived from ENTITY_CURRENCIES without the group; regeneration leaves no diff. |
+| 4 | Comment placement | generate_configuration_data.py | No change | The reviewer found it compliant. |
 
 * Result
 

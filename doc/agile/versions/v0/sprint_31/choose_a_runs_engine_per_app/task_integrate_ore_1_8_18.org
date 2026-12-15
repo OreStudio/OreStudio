@@ -1,0 +1,92 @@
+:PROPERTIES:
+:ID: 1A4E53C2-148C-437B-896B-74D19A7CAB32
+:END:
+#+title: Task: Integrate ORE 1.8.18.0 and its intraday build
+#+description: Download and verify the ore-packages-1.8.18.0 release, update the manifest and the app seed for six packages on three platforms with their release notes, publish them with a release note option on compute publish-package, and remove the packaging scripts that now live in the Engine fork.
+#+type: task
+#+level: s1
+#+filetags: :compute:ore:packaging:choose_a_runs_engine_per_app:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Take up the =ore-packages-1.8.18.0= release of the OreStudio/Engine fork: six packages, regular and intraday for x64-linux, x64-osx and x64-windows. The Engine packaging session states when the release is published. This task runs after the engine resolution, because publishing the intraday version before it would move every run onto that build.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The release is downloaded with =gh release download ore-packages-1.8.18.0 -R OreStudio/Engine= and every file matches =SHA256SUMS=.
+- =external/ore/packages/manifest.json= holds the six packages from their =.provenance.json= files, and the 1.8.17.0 entries stay.
+- =compute_ore_app_seed.sql= holds 1.8.18.0 and 1.8.18.0-intraday on the three platforms, each with its release note from =ore-1.8.18.0.release-note.txt= and =ore-1.8.18.0-intraday.release-note.txt=.
+- =compute publish-package= takes a =--release-note= option with a file, and each of the six packages is published with it.
+- =external/ore/tools= packaging scripts and =.github/workflows/ore-engine-windows.yml= are removed, and =packages/README.md= and =methodology.txt= point at the Engine fork's =package-ore.yml=.
+- Whether ORE Studio books or sends a swaption straddle premium is checked, because v18 builds straddles with the full premium of the whole straddle; the synthetic builder writes none, and the import path is the one left to check.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The brief came from the Engine packaging session on 2026-12-15 and was corrected the same day from eight packages to six: arm64-osx is dropped. Upstream never tagged v1.8.17.0; the fork's tag of that name was provisional, as the manifest already says. The intraday build is tagged =v1.8.18.0-intraday= on the fork.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

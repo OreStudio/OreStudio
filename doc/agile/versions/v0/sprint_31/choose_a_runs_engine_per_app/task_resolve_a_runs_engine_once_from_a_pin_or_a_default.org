@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID: BD2A1D66-F1EA-4F12-82C6-6D6EFF6E61AA
+:END:
+#+title: Task: Resolve a run's engine once, from a pin or a default
+#+description: One resolution at run start chooses the app version from the run's pin, the definition's pin, the tenant's default or the platform's default, writes it on the instance, and both the cut and the compute step read it. The two implicit maxima go.
+#+type: task
+#+level: s1
+#+filetags: :compute:reporting:engine:choose_a_runs_engine_per_app:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Replace the two implicit engine choices with one explicit resolution. Today =report_submit_handler.cpp= takes =max_element= over =engine_version= strings and =nats_cut_body_reader.cpp= takes the app version with the largest row =version=. After this task a run resolves its app version once, records it on its instance, the cut states it and the compute step uses it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:A401660F-BE60-44AA-95B0-0A876AAD2D4B][Choose a run's engine per app, and take up ORE 1.8.18]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- A temporal table holds a default app version per tenant and app, and the system tenant's row is the platform default.
+- A report definition and a run request may each pin an app version per app.
+- The resolution applies the run's pin, the definition's pin, the tenant's default and the platform's default in that order, and a run with none fails in preprocessing with the cause.
+- =ores_reporting_report_instances_tbl= records =app_version_id=, and the cut body's engine version is that app version's.
+- =submit_compute_request= carries the app version, and compute refuses a request without one.
+- The =max_element= in the submit handler and the row-version loop in the cut body reader are deleted.
+- Tests cover each step of the precedence and the refusal.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

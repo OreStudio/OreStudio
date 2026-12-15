@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: 01487A91-0E12-4A41-A962-E2D4F8B2EED1
+:END:
+#+title: Task: Diff two runs at every level
+#+description: A database function joins the metrics of two runs on their full key and returns what moved, what did not, what is in one run only and the trades that failed in one run only. The diff type refuses when the two runs' inputs differ. The baseline compare of a run calls the same function.
+#+type: task
+#+level: s1
+#+filetags: :reporting:comparison:sql:http:compose_a_report_from_other_reports:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-15
+#+updated: 2026-12-15
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Write the diff of two runs. A database function joins their metrics on the full key and returns, per level, the rows that moved, the count that did not, the rows in one run only and the trades that failed in one run only. The diff group type first compares the two runs' input bundles and refuses when they differ. An HTTP route serves it, and the existing =?baseline== compare of =result_routes.cpp= becomes a caller.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:03B1E5C6-8B67-490C-A561-1B2CF2250871][Compose a report from other reports, and compare two engines with it]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-15                               |
+
+* Acceptance
+
+- The function joins on measure, subject type, subject, currency, scenario, factor and qualifiers, comparing nullable columns with =is not distinct from=.
+- It answers at trade, book, counterparty and measure level, with absolute and relative change, a tolerance and an only moved filter.
+- The diff refuses two runs whose cut, trade versions or series differ, and states which.
+- Rows in one run only and trades that failed in one run only come back as their own sections.
+- The run page's baseline compare reads from the same function and its totals are unchanged.
+- Tests cover a moved row, an unmoved row, a row in each run only, a null scenario and a refused pair.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

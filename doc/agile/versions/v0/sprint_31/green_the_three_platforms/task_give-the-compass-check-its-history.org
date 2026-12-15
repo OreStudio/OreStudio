@@ -8,7 +8,7 @@
 #+filetags: :green_the_three_platforms:sprint_31:v0:
 #+owner: marco
 #+branch: fix/compass-and-history-count
-#+pr:
+#+pr: 5683
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5683][#5683]] | [ci] Give the compass check the history its ratchet blames |
 
 * Review
 

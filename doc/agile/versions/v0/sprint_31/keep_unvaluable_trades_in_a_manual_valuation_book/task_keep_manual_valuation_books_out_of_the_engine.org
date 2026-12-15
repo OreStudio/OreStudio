@@ -8,7 +8,7 @@
 #+filetags: :keep_unvaluable_trades_in_a_manual_valuation_book:sprint_31:v0:
 #+owner: marco
 #+branch: feature/keep-manual-valuation-books-out-of-the-engine
-#+pr: 5669
+#+pr: 5670
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-15
@@ -83,6 +83,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5670][#5670]] | [agile] Keep the live answers after the manual valuation review fixes |
 | [[https://github.com/OreStudio/OreStudio/pull/5669][#5669]] | [reporting,sql] Keep manual valuation books out of the engine |
 
 * Review

@@ -31,10 +31,16 @@
 #include "ores.trading.api/domain/trade_identifier.hpp"
 #include "ores.trading.api/domain/trade_link.hpp"
 #include "ores.trading.api/domain/trade_summary.hpp"
+#include <boost/uuid/uuid.hpp>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
+
+namespace ores::trading::domain {
+struct instrument_batch;
+enum class instrument_table;
+}
 
 namespace ores::http::routes::trading {
 
@@ -85,6 +91,16 @@ public:
     static std::string links_json(const std::vector<ores::trading::domain::trade_link>& links,
                                   bool other_is_to,
                                   const std::map<std::string, std::string>& labels);
+
+    /**
+     * @brief A trade's instrument as its page reads it: the row of the table
+     * its type routes to as the terms, and every other row the batch holds,
+     * such as the legs, the issue or a composite's components, as the parts,
+     * one array per table.
+     */
+    static std::string instrument_json(const ores::trading::domain::instrument_batch& batch,
+                                       ores::trading::domain::instrument_table table,
+                                       const boost::uuids::uuid& trade_id);
 
     static void register_routes(std::shared_ptr<ores::http::net::router> router,
                                 std::shared_ptr<ores::http::openapi::endpoint_registry> registry,

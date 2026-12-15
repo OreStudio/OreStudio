@@ -377,6 +377,10 @@ function InstrumentTab({ record }: { readonly record: TradePageRecord }): ReactN
     if (terms === null) {
         return <Notice tone="info">{t('trading.page.instrumentNoTerms')}</Notice>;
     }
+    // A bond's row holds the instrument beside its issue; every other family's
+    // row is the instrument itself.
+    const instrument =
+        (terms['instrument'] as Readonly<Record<string, unknown>> | undefined) ?? terms;
     const issue = terms['issue'] as Readonly<Record<string, unknown>> | null | undefined;
     const value = (given: unknown): string =>
         given === undefined || given === null ? '' : String(given);
@@ -388,55 +392,60 @@ function InstrumentTab({ record }: { readonly record: TradePageRecord }): ReactN
                     label={t('trading.page.tradeTypeCode')}
                     value={record.trade.instrument_type}
                 />
-                {sizeOf(terms) !== undefined && (
-                    <Fact label={t(sizeOf(terms)!.labelKey)} value={sizeOf(terms)!.value} />
+                {sizeOf(instrument) !== undefined && (
+                    <Fact
+                        label={t(sizeOf(instrument)!.labelKey)}
+                        value={sizeOf(instrument)!.value}
+                    />
                 )}
             </dl>
-            <section className="space-y-3">
-                <h2 className="text-sm font-medium text-ink">{t('trading.page.issue')}</h2>
-                {issue === null || issue === undefined ? (
-                    <Notice tone="info">{t('trading.page.issueMissing')}</Notice>
-                ) : (
-                    <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-                        <Fact
-                            label={t('trading.page.securityId')}
-                            value={value(issue['security_id'])}
-                        />
-                        <Fact
-                            label={t('trading.page.issuer')}
-                            value={withoutId(value(issue['issuer']))}
-                        />
-                        <Fact
-                            label={t('trading.page.faceValue')}
-                            value={value(issue['face_value'])}
-                        />
-                        <Fact
-                            label={t('trading.page.issueDate')}
-                            value={value(issue['issue_date'])}
-                        />
-                        <Fact
-                            label={t('trading.page.settlementDays')}
-                            value={value(issue['settlement_days'])}
-                        />
-                        <Fact label={t('trading.page.calendar')}>
-                            {calendar === '' ? (
-                                '—'
-                            ) : (
-                                <Link
-                                    className="text-accent hover:text-accent-bright"
-                                    to={`${PATHS.calendars}/${encodeURIComponent(calendar)}`}
-                                >
-                                    {calendar}
-                                </Link>
-                            )}
-                        </Fact>
-                        <Fact
-                            label={t('trading.page.creditGroup')}
-                            value={value(issue['credit_group'])}
-                        />
-                    </dl>
-                )}
-            </section>
+            {'issue' in terms && (
+                <section className="space-y-3">
+                    <h2 className="text-sm font-medium text-ink">{t('trading.page.issue')}</h2>
+                    {issue === null || issue === undefined ? (
+                        <Notice tone="info">{t('trading.page.issueMissing')}</Notice>
+                    ) : (
+                        <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                            <Fact
+                                label={t('trading.page.securityId')}
+                                value={value(issue['security_id'])}
+                            />
+                            <Fact
+                                label={t('trading.page.issuer')}
+                                value={withoutId(value(issue['issuer']))}
+                            />
+                            <Fact
+                                label={t('trading.page.faceValue')}
+                                value={value(issue['face_value'])}
+                            />
+                            <Fact
+                                label={t('trading.page.issueDate')}
+                                value={value(issue['issue_date'])}
+                            />
+                            <Fact
+                                label={t('trading.page.settlementDays')}
+                                value={value(issue['settlement_days'])}
+                            />
+                            <Fact label={t('trading.page.calendar')}>
+                                {calendar === '' ? (
+                                    '—'
+                                ) : (
+                                    <Link
+                                        className="text-accent hover:text-accent-bright"
+                                        to={`${PATHS.calendars}/${encodeURIComponent(calendar)}`}
+                                    >
+                                        {calendar}
+                                    </Link>
+                                )}
+                            </Fact>
+                            <Fact
+                                label={t('trading.page.creditGroup')}
+                                value={value(issue['credit_group'])}
+                            />
+                        </dl>
+                    )}
+                </section>
+            )}
         </div>
     );
 }

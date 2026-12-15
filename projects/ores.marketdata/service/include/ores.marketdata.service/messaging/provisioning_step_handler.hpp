@@ -2269,15 +2269,24 @@ private:
                 ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
                     party_ctx, calibrate);
             // A contributor drops quotes at random, and a cell its first tick dropped arrives on
-            // the next. A pricer refuses a surface with a hole, so while the run's patience lasts
-            // the surface is fitted again after the next tick rather than published without it.
+            // the next. A pricer refuses a surface whose money is missing at a cell, so while the
+            // run's patience lasts the surface is fitted again after the next tick rather than
+            // published without it. A cap surface states no money, and its pricer reads the
+            // strikes it has.
+            const auto lacks_money = [](const auto& fitted) {
+                return std::ranges::any_of(fitted.missing, [](const auto& cell) {
+                    return std::ranges::find(cell.missing_levels, "ATM") !=
+                           cell.missing_levels.end();
+                });
+            };
             std::size_t gaps = 0;
-            while (calibrated.success && !calibrated.missing.empty() &&
+            while (calibrated.success && lacks_money(calibrated) &&
                    std::chrono::steady_clock::now() < quote_deadline) {
                 const auto wait = quote_backoff.after(++gaps);
                 ORES_LOG_SEV(lg(), ores::logging::info)
-                    << "publish_party_surfaces: " << party_name << ": " << held.name << " lacks "
-                    << calibrated.missing.size() << " cell(s), fitting it again in "
+                    << "publish_party_surfaces: " << party_name << ": " << held.name
+                    << " lacks the money at " << calibrated.missing.size()
+                    << " cell(s), fitting it again in "
                     << std::chrono::duration_cast<std::chrono::seconds>(wait).count() << "s";
                 std::this_thread::sleep_for(wait);
                 calibrate.as_of = std::chrono::system_clock::now();
@@ -2285,9 +2294,9 @@ private:
                     ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
                         party_ctx, calibrate);
             }
-            if (calibrated.success && !calibrated.missing.empty())
+            if (calibrated.success && lacks_money(calibrated))
                 pass.without_quotes.push_back(
-                    party_name + ": " + held.name + ": published without " +
+                    party_name + ": " + held.name + ": published without the money at " +
                     std::to_string(calibrated.missing.size()) +
                     " cell(s) its quotes never stated within the run's patience");
             if (!calibrated.success) {

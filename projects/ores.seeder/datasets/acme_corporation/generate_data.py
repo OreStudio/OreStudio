@@ -683,6 +683,7 @@ def build_office(office, faker, group_ceo_username=None):
                    head_of_trading_username)
     if company_code == DISPLAY_BOOK_COMPANY:
         add_display_book(office, portfolios, books)
+    add_manual_valuation_books(company_code, books)
 
     for func in SUPPORT_FUNCTIONS:
         func_code = f"{company_code}.{func['code']}"
@@ -781,6 +782,37 @@ def add_display_book(office, portfolios, books):
         "rates_centre_code": "GBLO",
         "book_purpose_type": "Test",
     })
+
+
+# The books whose market data the party does not expect for every type they
+# permit. Each gets a sibling that takes the types the engine cannot value.
+MANUAL_VALUATION_BOOKS = {
+    "acme_uk": ["Liquidity Buffer Bonds", "GBP Inflation Swaps", "Cross Asset Solutions",
+                "GBP Equity Derivatives", "USD Commodity Derivatives", "IG CDS EMEA"],
+    "acme_us": ["Liquidity Buffer Bonds"],
+    "acme_hk": ["Liquidity Buffer Bonds"],
+}
+
+
+def manual_valuation_sibling(book):
+    """The sibling of a book whose types the party's market data cannot all
+    value. It sits beside the book, in the same portfolio and permitting the same
+    products, and is valued from external marks rather than by the engine: the
+    trade generator books into it the types its book cannot value, so every type
+    exists and no report run sends it to the engine."""
+    sibling = dict(book)
+    sibling["name"] = f"{book['name']} Manual Valuation"
+    sibling["id"] = new_uuid(f"book:{book['portfolio_code']}.{sibling['name']}")
+    sibling["book_purpose_type"] = "Trading"
+    sibling["valuation_route"] = "Manual"
+    return sibling
+
+
+def add_manual_valuation_books(company_code, books):
+    """Adds the manual valuation sibling of each book the entity names."""
+    for name in MANUAL_VALUATION_BOOKS.get(company_code, []):
+        book = next(b for b in books if b["company_code"] == company_code and b["name"] == name)
+        books.append(manual_valuation_sibling(book))
 
 
 def build_tree_org(office, business_units, portfolios, books, add_account,

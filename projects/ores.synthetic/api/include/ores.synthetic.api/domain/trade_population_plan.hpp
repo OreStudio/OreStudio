@@ -441,6 +441,18 @@ struct trade_population_plan final {
 };
 
 /**
+ * @brief Which candidates a book draws, from how the book is valued.
+ *
+ * A Grid book is valued by the engine, so it draws only the candidates whose
+ * market data the party expects. A Manual book is real but valued from an
+ * external mark, so it draws the types the expected market data cannot value,
+ * and only those: a type the engine values belongs in the Grid book. A book
+ * that is not valued, a Test book or one routed None, needs no market data and
+ * draws from every candidate.
+ */
+enum class book_draw { valued, unvaluable_remainder, every_candidate };
+
+/**
  * @brief The product types one book of a scope permits, as the approval chain
  * resolves them.
  *
@@ -452,14 +464,7 @@ struct trade_population_plan final {
 struct book_approval final {
     boost::uuids::uuid book_id;
     std::optional<std::vector<std::string>> allowed_product_types;
-    /**
-     * @brief Whether the book carries risk, and so is valued.
-     *
-     * A book of purpose Test carries none: no run values it, so its trades need
-     * no market data, and a population draws them from every candidate rather
-     * than only those whose market data the party expects.
-     */
-    bool carries_risk = true;
+    book_draw draw = book_draw::valued;
 };
 
 }

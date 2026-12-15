@@ -838,6 +838,51 @@ export type LatentMarket = z.infer<typeof latentMarketSchema>;
 const latentValueSchema = z.object({ label: z.string(), value: z.number() });
 
 /** One latent object over its last hour, and the last grading where it turned from green. */
+const derivedIrCellSchema = z.object({
+    expiry: z.string(),
+    term: z.string(),
+    window: z.number().default(0),
+    level: z.number().default(0),
+    expiry_factor: z.number().default(0),
+    atm: z.number().default(0),
+    risk_premium: z.number().default(0),
+    implied_atm: z.number().default(0),
+    alpha: z.number().default(0),
+    rho: z.number().default(0),
+    nu: z.number().default(0),
+    quotes: z.array(z.object({ strike: z.string(), volatility: z.number() })).default([]),
+});
+
+/** How a currency's derived swaption surface was projected, cell by cell. */
+const derivedIrProjectionSchema = z.object({
+    success: z.boolean().default(false),
+    message: z.string().default(''),
+    ccy: z.string().default(''),
+    as_of: z.string().default(''),
+    method_version: z.number().default(0),
+    model: z.string().default(''),
+    mean_reversion: z.number().default(0),
+    expiries: z.array(z.string()).default([]),
+    terms: z.array(z.string()).default([]),
+    cells: z.array(derivedIrCellSchema).default([]),
+    refusals: z.array(z.string()).default([]),
+    co_terminals: z
+        .array(
+            z.object({
+                expiry: z.string(),
+                term: z.string(),
+                first_term: z.string(),
+                second_expiry: z.string(),
+                second_term: z.string(),
+                residual: z.number(),
+            }),
+        )
+        .default([]),
+});
+
+export type DerivedIrProjection = z.infer<typeof derivedIrProjectionSchema>;
+export type DerivedIrCell = z.infer<typeof derivedIrCellSchema>;
+
 const latentTraceSchema = z.object({
     asOf: z.string().default(''),
     paths: z
@@ -4702,6 +4747,20 @@ export const api = {
     async latentMarket(): Promise<LatentMarket> {
         return latentMarketSchema.parse(
             await request('/api/synthetic/latent-market', { method: 'GET' }),
+        );
+    },
+
+    /**
+     * How a currency's derived swaption surface was projected from its history,
+     * replayed at a day when one is given. A refused read answers its reason.
+     */
+    async derivedIrProjection(ccy: string, asOf: string): Promise<DerivedIrProjection> {
+        const query = new URLSearchParams({ ccy });
+        if (asOf !== '') query.set('asOf', asOf);
+        return derivedIrProjectionSchema.parse(
+            await request(`/api/synthetic/derived-ir-projection?${query.toString()}`, {
+                method: 'GET',
+            }),
         );
     },
 

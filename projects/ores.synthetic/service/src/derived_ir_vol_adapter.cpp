@@ -107,6 +107,7 @@ derived_ir_vol_adapter::~derived_ir_vol_adapter() {
 }
 
 std::expected<std::string, std::string> derived_ir_vol_adapter::system_party() {
+    const std::lock_guard lock(party_mu_);
     if (!system_party_) {
         ores::refdata::repository::party_repository parties;
         const auto system = parties.read_system_party(db_ctx_, db_ctx_.tenant_id().to_string());
@@ -176,7 +177,7 @@ bool derived_ir_vol_adapter::load_term_series(
 }
 
 std::expected<std::vector<qm::dated_level>, std::string>
-derived_ir_vol_adapter::read_fixings(const term_series& series) {
+derived_ir_vol_adapter::read_fixings(const term_series& series, bool counted) {
     const auto party = system_party();
     if (!party)
         return std::unexpected(party.error());
@@ -212,9 +213,11 @@ derived_ir_vol_adapter::read_fixings(const term_series& series) {
     levels.reserve(days.size());
     for (const auto& [day, level] : days)
         levels.push_back({.date = day, .level = level});
-    read_.series += 1;
-    read_.points += levels.size();
-    read_.seconds += std::chrono::duration<double>(clock::now() - started).count();
+    if (counted) {
+        read_.series += 1;
+        read_.points += levels.size();
+        read_.seconds += std::chrono::duration<double>(clock::now() - started).count();
+    }
     return levels;
 }
 
@@ -248,6 +251,36 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
     return histories;
 }
 
+std::expected<std::vector<feed::derived_ir_history>, std::string>
+derived_ir_vol_adapter::explained_terms_of(const std::string& ccy) {
+    std::vector<feed::derived_ir_history> histories;
+    for (const auto& series : inputs().terms) {
+        if (series.ccy != ccy)
+            continue;
+        auto levels = read_fixings(series, false);
+        if (!levels)
+            return std::unexpected(std::format("the fixings of {} from {} cannot be read: {}",
+                                               series.uri,
+                                               series.provider_code,
+                                               levels.error()));
+        histories.push_back({.term = series.term, .levels = std::move(*levels)});
+    }
+    if (histories.empty())
+        return std::unexpected(std::format("the store holds no term fixing of {}", ccy));
+    return histories;
+}
+
+std::expected<feed::derived_ir_explanation, std::string>
+derived_ir_vol_adapter::explain(const std::string& ccy,
+                                std::optional<std::chrono::year_month_day> as_of) {
+    if (!ready_.load(std::memory_order_acquire))
+        return std::unexpected("the source has not read its universe yet");
+    const feed::derived_ir_readers readers{
+        .terms = [this](const std::string& c) { return explained_terms_of(c); },
+        .model = [this](const std::string& c) { return model_of(c); }};
+    return feed_.explain(ccy, as_of, &readers);
+}
+
 std::expected<qm::short_rate_projection, std::string>
 derived_ir_vol_adapter::model_of(const std::string& ccy) {
     namespace repo = ores::synthetic::repository;
@@ -274,10 +307,7 @@ derived_ir_vol_adapter::model_of(const std::string& ccy) {
 
 feed::derived_ir_readers derived_ir_vol_adapter::make_readers() {
     return {.terms = [this](const std::string& ccy) { return terms_of(ccy); },
-            .model =
-                [this](const std::string& ccy) {
-                    return model_of(ccy);
-                }};
+            .model = [this](const std::string& ccy) { return model_of(ccy); }};
 }
 
 feed::derived_ir_store derived_ir_vol_adapter::make_store() {

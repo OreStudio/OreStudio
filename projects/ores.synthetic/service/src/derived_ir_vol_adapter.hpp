@@ -130,6 +130,15 @@ public:
     };
 
     /// The term fixing series the source reads and the currencies that wait. Safe from any thread.
+    /**
+     * @brief How a currency's surface was projected, run again on the history up to @p as_of.
+     *
+     * Served beside the source's loop: the read lists the terms the loop last stored and reads
+     * their fixings itself, so it shares nothing with a refresh or a history being kept.
+     */
+    [[nodiscard]] std::expected<feed::derived_ir_explanation, std::string>
+    explain(const std::string& ccy, std::optional<std::chrono::year_month_day> as_of);
+
     [[nodiscard]] store_inputs inputs() const {
         const std::lock_guard lock(terms_.shared_mu);
         return terms_.shared;
@@ -155,7 +164,9 @@ private:
     feed::derived_ir_store make_store();
     std::expected<std::string, std::string> system_party();
     std::expected<std::vector<ores::analytics::quant::math::dated_level>, std::string>
-    read_fixings(const term_series& series);
+    read_fixings(const term_series& series, bool counted = true);
+    std::expected<std::vector<feed::derived_ir_history>, std::string>
+    explained_terms_of(const std::string& ccy);
     std::expected<std::vector<feed::derived_ir_history>, std::string>
     terms_of(const std::string& ccy);
     std::expected<ores::analytics::quant::math::short_rate_projection, std::string>
@@ -180,6 +191,8 @@ private:
     derived_ir_vol_timing timing_;
     /** Guards the demand the NATS thread hands to the loop, and nothing else. */
     std::mutex mu_;
+    /// Guards the system party, which the loop and an explanation may read first.
+    std::mutex party_mu_;
     /// The term fixing series the store lists, read before the feed asks for a history.
     struct term_list final {
         std::vector<term_series> series;

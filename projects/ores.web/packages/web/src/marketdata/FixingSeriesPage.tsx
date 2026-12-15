@@ -49,6 +49,7 @@ import {
 import { LineChart, SERIES_COLOURS } from './LineChart.js';
 import { methodOf } from './derivationKind.js';
 import { MethodNote } from './MethodNote.js';
+import { ProjectionPanel, projectionTarget } from './ProjectionPanel.js';
 import { SeriesGenerator } from './seriesGenerator.js';
 import { SeriesSources } from './seriesSources.js';
 
@@ -192,6 +193,7 @@ export function FixingSeriesPage(): ReactNode {
     const { t } = useTranslation();
     const [params] = useSearchParams();
     const uri = params.get('uri') ?? '';
+    const projected = projectionTarget(uri);
     const label = params.get('label') ?? '';
     const provider = params.get('provider') ?? '';
     /*
@@ -375,6 +377,9 @@ export function FixingSeriesPage(): ReactNode {
                         kind={data.series.derivation_kind}
                         version={data.series.derivation_config_version}
                     />
+                    {data.series.derivation_kind === 'IR_VOL_DERIVATION' && projected && (
+                        <ProjectionPanel target={projected} />
+                    )}
                     <SeriesSources
                         sources={data.sources}
                         asOf={data.sources_as_of}

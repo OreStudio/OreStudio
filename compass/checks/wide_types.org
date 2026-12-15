@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :compass:check:cpp:design:
 #+created: 2026-11-19
-#+updated: 2026-11-20
+#+updated: 2026-12-14
 #+options: prop:t
 
 This page defines a =check= that compass runs over ORE Studio. Its =* Definition=
@@ -58,6 +58,12 @@ level is slower than the short run and present with its reaction and start, so e
 column of the record. They form a group, and the fit that proposes them holds them as one;
 the record stays flat because its model composes no domain groups, and a split of the whole
 record is the alternative this rise declines.
+
+The synthetic =trade_generation_config= and its entity rose by one each, to twenty-three and
+twenty-four on 2026-12-14, by =ibor_share=: the share of a population's rate trades drawn on
+an Ibor index rather than an overnight one. The store checks it lies between nought and one as
+the row is written, so it is a column of the record, and it is a parameter of the run beside
+the trade count and the structure count, with no group of its own to join.
 
 * Why
 
@@ -258,7 +264,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/yield_curve_config_entity.hpp | yield_curve_config_entity | 23 |
 | projects/ores.ore/api/include/ores.ore.api/domain/ore_parameter.hpp | ore_parameter | 23 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/messaging/fx_vol_surface_feed_protocol.hpp | fx_vol_surface_feed_write | 26 |
-| projects/ores.synthetic/core/include/ores.synthetic.core/repository/trade_generation_config_entity.hpp | trade_generation_config_entity | 23 |
+| projects/ores.synthetic/core/include/ores.synthetic.core/repository/trade_generation_config_entity.hpp | trade_generation_config_entity | 24 |
 | projects/ores.synthetic/core/src/service/trade_population_planner.cpp | drawn_commodity | 23 |
 | projects/ores.synthetic/service/src/derived_fx_vol_adapter.hpp | derived_fx_vol_adapter | 23 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_floating_leg_data.hpp | bond_floating_leg_data | 23 |
@@ -288,7 +294,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.reporting/core/include/ores.reporting.core/repository/file_type_entity.hpp | file_type_entity | 22 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/report_cashflow_entity.hpp | report_cashflow_entity | 22 |
 | projects/ores.reporting/core/include/ores.reporting.core/repository/risk_report_config_entity.hpp | risk_report_config_entity | 22 |
-| projects/ores.synthetic/api/include/ores.synthetic.api/domain/trade_generation_config.hpp | trade_generation_config | 22 |
+| projects/ores.synthetic/api/include/ores.synthetic.api/domain/trade_generation_config.hpp | trade_generation_config | 23 |
 | projects/ores.synthetic/api/include/ores.synthetic.api/feeds/ir_curve_feed.hpp | ir_curve_feed | 19 |
 | projects/ores.trading/api/include/ores.trading.api/domain/bond_issue_leg.hpp | bond_issue_leg | 22 |
 | projects/ores.trading/api/include/ores.trading.api/domain/credit_default_swap_instrument.hpp | credit_default_swap_instrument | 22 |

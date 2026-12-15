@@ -71,6 +71,7 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] | DONE | | 2026-12-04 | A dataset names the licences of the values it carries, and an install refuses when any of them has no current acceptance, so compliance rests on a check rather than on a claim. |
 | [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]] | BACKLOG | | | A bundle keeps its members and can still be installed whole, for a test, while a service installs one named dataset from it on demand, and provisioning leaves that bundle alone. |
 | [[id:0F62322B-D2F6-417A-8BBD-167270547563][Story: State every instant through one writer on each side]] | DONE | 2026-12-05 | 2026-12-05 | One writer per platform states every date, time and timestamp, and the modules that keep a private copy of the shape are deleted. |
+| [[id:30A1FC83-D244-479F-8B4D-42427FDC5E1D][Keep dev environments within their disk]] | BACKLOG | | | Every store the platform keeps gets a retention it really enforces, 24 hours for dev: failed job folders, engine package caches and the storage objects of a dropped database. |
 
 ** Hotfixes
 

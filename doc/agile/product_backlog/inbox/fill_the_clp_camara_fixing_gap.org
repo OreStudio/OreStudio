@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: 611ED17B-029C-4AF4-9FD0-96FBD73A3EA0
+:END:
+#+title: Fill the CLP CAMARA fixing gap
+#+description: On the Acme provision of 2026-12-14, an overnight CLP leg fails in Headline Position with OvernightIndexedCouponPricer: missing CLP-CAMARASN fixing for fixing date 2026-08-21, one trade per party. The stored CAMARA series has a hole on that date, so every overnight CLP trade that started before it fails. Either the public sources adapter backfills the date, or a gap in an official series is filled and stated as filled. Measured with evidence/headline_failures_by_key.sql of the Derive volatility from a history story.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+On the Acme provision of 2026-12-14, an overnight CLP leg fails in Headline
+Position with OvernightIndexedCouponPricer: missing CLP-CAMARASN fixing for
+fixing date 2026-08-21, one trade per party. The stored CAMARA series has a hole
+on that date, so every overnight CLP trade that started before it fails. Either
+the public sources adapter backfills the date, or a gap in an official series is
+filled and stated as filled. Measured with evidence/headline_failures_by_key.sql
+of the Derive volatility from a history story.
+
+* Why
+
+Found on the live check of Draw most rate trades on overnight indices, in the
+Derive volatility from a history story.
+
+* References
+
+-
+
+* See also
+
+-

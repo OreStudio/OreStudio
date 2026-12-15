@@ -1,0 +1,192 @@
+:PROPERTIES:
+:ID: 98C2C418-31A0-4D41-9820-C61B9841EE86
+:END:
+#+title: Task: Draw most rate trades on overnight indices
+#+description: The generated rate books should be mostly modern OIS trades, with a small share on Ibor indices kept so a user can see how an Ibor trade is booked and priced. Today the planner draws a swap uniformly over every convention the market serves.
+#+type: task
+#+level: s1
+#+filetags: :derive_volatility_from_a_history:sprint_31:v0:
+#+owner: marco
+#+branch: feature/draw-most-rate-trades-on-overnight-indices
+#+pr: 5661
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-13
+#+updated: 2026-12-13
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The product direction, stated on 2026-12-09: most generated rate trades are modern
+overnight-index (OIS) trades, and a small share float on Ibor indices, kept so a user
+can see how an Ibor trade is booked, fixed and priced. Today =swap_choices_of= in
+=trade_population_planner.cpp= collects one choice per swap convention the market
+serves and a draw picks among them uniformly, so the Ibor share is whatever share of
+the conventions is Ibor. On the database of 2026-12-09 the books held 93 swaps, 93
+FRAs, 93 caps and 90 swaptions, and every cap and swaption named an Ibor index
+(GBP-LIBOR, USD-LIBOR, HKD-HIBOR). The draw should weight overnight swaps, with the
+Ibor share a stated parameter of the population. A forward rate agreement and an
+Ibor cap stay Ibor by nature; caps and swaptions on overnight rates should be drawn
+where the conventions state them.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-14                             |
+
+* Acceptance
+
+- A rate population draws its swaps, caps, swaptions and cross currency swaps on
+  an overnight index, save for the share its config states as Ibor.
+- The share is a column of the trade generation config, a tenth by default, and
+  a provisioning step that states none takes the default.
+- A forward rate agreement still fixes on an Ibor index.
+- On a fresh Acme provision, the Headline books hold mostly overnight trades,
+  and each trade that fails names what it lacks.
+
+* Plan
+
+- Decision of 2026-12-13, by the user: draw overnight first, before any cap or
+  swaption surface work, and keep a tenth of the rate trades on Ibor by default.
+- =swap_choices_of= gains overnight pools, one swap per index an OIS convention
+  states and the market serves. Only the rate family reads them, so a bond's or a
+  commodity's funding index draws as before.
+- The rate builder draws stream 3 of each slot: below the share it takes the
+  Ibor pool, otherwise the overnight pool, and an empty overnight pool falls back
+  to Ibor. Swap, CapFloor, Swaption, SwaptionStraddle and the cross currency
+  swap draw this way. The forward rate agreement, the digital and the exotic
+  swaps stay on the Ibor pool.
+- The vanilla swap builder branches on the index's kind. An overnight index
+  takes its legs from its OIS convention: both legs on the convention's fixed
+  frequency, annual where it states none, and the floating leg in arrears, with
+  no fixing lag, and the convention's payment lag and rate cutoff.
+- =ibor_share= is a new config column. The provisioning step's assignment takes
+  an optional share and writes the synthetic default where it states none.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Planner and builder suites | trade_population 96 cases, vanilla_swap 15 cases, ores.marketdata.api 1429 cases, all pass | =ores.synthetic.core.tests "[trade_population]"=, =ores.trading.api.tests "[vanilla_swap]"=, =ores.marketdata.api.tests= | c5883ecb5e |
+| Trades of a fresh Acme provision that float overnight, of all | Swap 84 of 93, CapFloor 87 of 93, Swaption 86 of 90, CrossCurrencySwap legs 82 of 93, ForwardRateAgreement 0 of 93 | =evidence/rate_index_mix.sql= | c5883ecb5e |
+| Trades the first provision left unwritten | every rate trade of each party that drew CHF SARON or MXN FTIIE: "more than one OIS convention names it" | the =generate_trades= step log | be243790f3 |
+| Trades the provision left unwritten after the fix | 0; all 13 =generate_trades= steps completed without warnings | the =generate_trades= step log | c5883ecb5e |
+| Headline Position failures at 11:30 | Swap 47 of 93, CrossCurrencySwap 35 of 93, CapFloor 89 of 93, Swaption 60 of 90 | =evidence/headline_by_type.sql= | c5883ecb5e |
+| Headline Position failures at 17:00 | Swap 25 of 93, CrossCurrencySwap 25 of 93, CapFloor 89 of 93, Swaption 60 of 90, ForwardRateAgreement 0 of 93 | =evidence/headline_by_type.sql= | c5883ecb5e |
+| What each failure at 17:00 lacks | missing SONIA or TONA fixing of 2026-12-11 (32); cap volatility under the overnight or Ibor key (90); swaption volatility under GBP-SONIA (30), HKD-HONIA (28), HKD-HIBOR (2); no ORE index for BRL-CDI, EUR-ESTER, MXN-FTIIE, NOK-NOWA, PLN-POLONIA (14); ZAR-ZARONIA curve (2); CLP CAMARA fixing of 2026-08-21 (3) | =evidence/headline_failures_by_key.sql= | c5883ecb5e |
+
+* Notes
+
+** What the live run found
+
+- Some overnight indices have more than one OIS convention: CHF SARON has
+  CHF-OIS and CHF-OIS-SARON-CONVENTIONS, MXN FTIIE has MXN-FTIIE-OIS and
+  MXN-OIS. The builder looked the convention up by index and refused, so the
+  first provision wrote no rate trade for any party that drew such an index. The
+  planner already names the convention it chose (the least id), and the builder
+  now builds on it through =ois_convention_by_id=, as it does for swap
+  conventions.
+- USD swaptions now float on SOFR and none fails, so the USD surface serves the
+  overnight key. GBP and HKD swaptions fail under GBP-SONIA and HKD-HONIA, and
+  caps under every key: the next task's surfaces have new keys to serve.
+- Official overnight fixings for a business day reach the store on the next
+  business day at hours that differ by publisher. Between the 11:30 and the
+  17:00 runs SOFR, CORRA and CDI arrived and their failures went. The SONIA and
+  TONA failures stay until those publishers give the day.
+- Each remaining cause is a capture: the publication lag
+  (=value_overnight_trades_before_the_last_fixing_is_published=), the missing
+  ORE indices (=give_ore_every_overnight_index_a_trade_names=), the ZARONIA
+  curve (=build_the_zaronia_curve=) and the CAMARA gap
+  (=fill_the_clp_camara_fixing_gap=).
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5661][#5661]] | [synthetic] Draw most rate trades on overnight indices |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | =ibor_share= has no SQL default, so a migration over existing rows fails | =synthetic_trade_generation_configs_create.sql= | Declined | The project has no migration framework; a schema change lands by recreate, and the live DB was patched by hand. |
+| 2 | No range check in the service or the shell | =trade_generation_config_service.cpp= | Declined | The service and shell are generated; the store refuses an out-of-range or NaN share by its named check, as for every check column. |
+| 3 | History prints =0.100000= | =trade_generation_config_history_field_mapper.cpp= | Declined | Generated; every double in the synthetic history mappers uses =std::to_string=. |
+| 4 | A currency with no overnight swap falls back to Ibor silently | =trade_population_plan.hpp= | Accepted | The scope's =ibor_share= comment now states the fallback. |
+| 5 | Confirm a test covers a partly filtered overnight pool | =trade_population_tests.cpp= | Accepted | New test: an OIS convention whose index the party does not expect is never drawn. |
+| 6 | Both legs on the OIS fixed frequency, floating adjustment MF | =vanilla_swap_builder.cpp= | Declined | ORE's OIS convention states no floating schedule of its own; an OIS leg pays on the fixed frequency and the convention's payment lag, so the choice follows ORE. |
+| 7 | Run pgtap before merge for the schema change | | Accepted | pgtap: 153 files, 151 pass. The two reds are on main from the cross currency basis change and touch no table of this branch; recorded on the capture See the SQL suites on trunk. |
+
+* Result
+
+A rate population now draws its swaps, caps, swaptions, straddles and cross
+currency swaps on an overnight index, save for the share its config states as
+Ibor. =ibor_share= is a column of the trade generation config, 0.1 by default,
+and the provisioning step writes the default where its assignment states none.
+The vanilla swap builder builds an overnight leg from its OIS convention:
+compounded in arrears, no fixing lag, the convention's frequency, payment lag
+and rate cutoff. Forward rate agreements still fix on an Ibor index. On a fresh
+Acme provision about nine rate trades in ten float overnight, and each trade
+Headline Position fails names the fixing, index, curve or volatility it lacks.
+
+* Promoted from capture
+
+Captured 2026-12-09 in the product backlog; promoted preserving the UUID.
+
+** What
+
+The product direction, stated on 2026-12-09: most generated rate trades are modern
+overnight-index (OIS) trades, and a small share float on Ibor indices, kept so a user
+can see how an Ibor trade is booked, fixed and priced. Today =swap_choices_of= in
+=trade_population_planner.cpp= collects one choice per swap convention the market
+serves and a draw picks among them uniformly, so the Ibor share is whatever share of
+the conventions is Ibor. On the database of 2026-12-09 the books held 93 swaps, 93
+FRAs, 93 caps and 90 swaptions, and every cap and swaption named an Ibor index
+(GBP-LIBOR, USD-LIBOR, HKD-HIBOR). The draw should weight overnight swaps, with the
+Ibor share a stated parameter of the population. A forward rate agreement and an
+Ibor cap stay Ibor by nature; caps and swaptions on overnight rates should be drawn
+where the conventions state them.
+
+** Why
+
+Ibor indices have ceased in most currencies, so a book that is mostly Ibor teaches
+the wrong market. It also makes every option need a forwarding curve and a volatility
+surface for a ceased index, which is the work the volatility story is doing for
+USD, GBP and HKD Ibor swaptions today.
+
+** References
+
+- =projects/ores.synthetic/core/src/service/trade_population_planner.cpp=, =swap_choices_of=.
+
+** See also
+
+- [[id:B1234477-CF4C-4358-AB45-67998AF91CDB][Value the generated trades against ORE's own NPVs]]
+- [[id:B1A4BB76-AF41-411E-8DC2-17AFCA782479][Export the swaption volatilities and price a swaption]]

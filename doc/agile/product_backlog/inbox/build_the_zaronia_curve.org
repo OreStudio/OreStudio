@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: B6E97ABF-1C14-401C-A666-4674EB5D8877
+:END:
+#+title: Build the ZAR ZARONIA curve
+#+description: On the Acme provision of 2026-12-14, Headline Position fails a trade per party with Cannot build all required curves for IndexCurve(ZAR-ZARONIA): one run reports Cannot convert SouthAfrica to calendar, another reports Unsupported enum value for StructuredMessage::Group while building Yield/ZAR/ZAR1D. The calendar name the ZAR conventions state is not one ORE parses (ORE names it ZAR or ZA). Measured with evidence/headline_failures_by_key.sql of the Derive volatility from a history story.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+On the Acme provision of 2026-12-14, Headline Position fails a trade per party
+with Cannot build all required curves for IndexCurve(ZAR-ZARONIA): one run
+reports Cannot convert SouthAfrica to calendar, another reports Unsupported enum
+value for StructuredMessage::Group while building Yield/ZAR/ZAR1D. The calendar
+name the ZAR conventions state is not one ORE parses (ORE names it ZAR or ZA).
+Measured with evidence/headline_failures_by_key.sql of the Derive volatility
+from a history story.
+
+* Why
+
+Found on the live check of Draw most rate trades on overnight indices, in the
+Derive volatility from a history story.
+
+* References
+
+-
+
+* See also
+
+-

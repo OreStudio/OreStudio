@@ -176,6 +176,15 @@ public:
     ois_convention_of(const datum::market_reference& index) const;
 
     /**
+     * @brief The OIS convention whose id is @p id, when its floating leg uses @p index.
+     *
+     * An overnight index may have more than one OIS convention, such as CHF SARON; a caller
+     * that chose one names it by id.
+     */
+    [[nodiscard]] std::expected<refdata::domain::ois_convention, lookup_error>
+    ois_convention_by_id(std::string_view id, const datum::market_reference& index) const;
+
+    /**
      * @brief The CDS convention ORE names @p id.
      *
      * A CDS convention defines no index, and the address it states leaves the

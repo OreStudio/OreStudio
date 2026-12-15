@@ -1,0 +1,40 @@
+:PROPERTIES:
+:ID: C6CAA61F-D1DF-4499-8CF4-0B8E05BFEA62
+:END:
+#+title: Value overnight trades before the last fixing is published
+#+description: Official overnight fixings for a business day are published on the next business day, at hours that differ by publisher. On 2026-12-14 the store gained SOFR for 2026-12-11 at 13:00 UTC, CORRA at 14:00 and CDI at 16:44; SONIA and TONA still ended at 2026-12-10 at 17:00. ORE's OvernightIndexedCouponPricer refuses a missing past fixing, so a Headline Position run before a publication fails every seasoned overnight trade in that currency: 47 swap failures at 11:30, 25 at 17:00 (SONIA and TONA alone). Now that most generated rate trades float on overnight indices, this decides how much of a book values on a given morning. Options: value as of the previous close, have the run state a missing latest fixing as projected from the curve, or have the public sources adapter poll until the fixing arrives. Measured with evidence/headline_failures_by_key.sql of the Derive volatility from a history story.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-14
+#+updated: 2026-12-14
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Official overnight fixings for a business day are published on the next business
+day, at hours that differ by publisher. On 2026-12-14 the store gained SOFR for
+2026-12-11 at 13:00 UTC, CORRA at 14:00 and CDI at 16:44; SONIA and TONA still
+ended at 2026-12-10 at 17:00. ORE's OvernightIndexedCouponPricer refuses a
+missing past fixing, so a Headline Position run before a publication fails every
+seasoned overnight trade in that currency: 47 swap failures at 11:30, 25 at
+17:00 (SONIA and TONA alone). Now that most generated rate trades float on
+overnight indices, this decides how much of a book values on a given morning.
+Options: value as of the previous close, have the run state a missing latest
+fixing as projected from the curve, or have the public sources adapter poll
+until the fixing arrives. Measured with evidence/headline_failures_by_key.sql of
+the Derive volatility from a history story.
+
+* Why
+
+Found on the live check of Draw most rate trades on overnight indices, in the
+Derive volatility from a history story.
+
+* References
+
+-
+
+* See also
+
+-

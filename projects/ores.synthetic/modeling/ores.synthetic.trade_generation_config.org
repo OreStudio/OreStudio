@@ -267,6 +267,25 @@ It is a count per book and not a total, like the trade count beside it.
 std::uint32_t{2}
 #+end_src
 
+** ibor_share
+:PROPERTIES:
+:type:          double precision
+:cpp_type:      double
+:nullable:      false
+:default_value: 0.1
+:END:
+
+The share of interest rate trades that float on an Ibor index rather than an
+overnight one, from zero to one. Most Ibor indices have ceased, so a modern
+book is mostly overnight; a small share stays Ibor so a person can see how an
+Ibor trade is booked, fixed and priced. A forward rate agreement fixes on an
+Ibor index whatever the share, and a currency whose conventions state no
+overnight swap draws Ibor.
+
+#+begin_src cpp :name generator
+0.1
+#+end_src
+
 ** enabled
 :PROPERTIES:
 :type:     boolean
@@ -329,6 +348,7 @@ which of two labels is longer.
 | "max_notional" >= "min_notional"            |
 | "seed" > 0                                  |
 | "trades_per_book" > 0                       |
+| "ibor_share" between 0 and 1                |
 
 * Insert trigger
 ** Validations
@@ -426,6 +446,7 @@ which of two labels is longer.
 | max_notional     | Max Notional     | maxNotionalEdit          | line_edit |        | true        | Largest notional to draw          |
 | as_of_date       | As Of            | asOfDateEdit             | line_edit |        | true        | Anchor date, YYYY-MM-DD           |
 | seed             | Seed             | seedEdit                 | line_edit |        | true        |                                   |
+| ibor_share       | Ibor Share       | iborShareEdit            | line_edit |        | true        | Share of rate trades on Ibor, 0 to 1 |
 | enabled          | Enabled          | enabledCheck             | check_box |        |             |                                   |
 
 *** Columns

@@ -502,9 +502,9 @@ ore_export_service::write_all(const std::optional<std::string>& valuation_date,
         for (const auto& fill : fill_fixing_gaps(fixings, *date)) {
             filled += fill.count;
             ORES_LOG_SEV(lg(), warn)
-                << "market data export: filled " << fill.count << " missing fixing(s) of "
-                << fill.index_name << " from "
-                << ores::platform::time::datetime::to_iso8601_date(fill.first) << " to "
+                << "market data export: filled " << fill.count
+                << " missing weekday fixing(s), holidays included, of " << fill.index_name
+                << " from " << ores::platform::time::datetime::to_iso8601_date(fill.first) << " to "
                 << ores::platform::time::datetime::to_iso8601_date(fill.last)
                 << " with the last fixing before each, within " << fixing_fallback_lag_days
                 << " days";

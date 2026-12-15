@@ -88,7 +88,7 @@ Decided with the owner on 2026-12-15:
   year before it without a fixing takes the last fixing before it, when that fixing is at most
   seven days older (=fill_fixing_gaps=, =fixing_fallback.hpp=). The fill lives only in the run's
   file, so a real fixing that arrives later wins. Each index's fills are a warning in the market
-  data service log ("market data export: filled N missing fixing(s) of <index>"), and the export
+  data service log ("market data export: filled N missing weekday fixing(s), holidays included, of <index>"), and the export
   states how many of its fixings were filled. It goes when ORE is fixed.
 - Projecting a missing fixing from the curve, and making a fill visible to a system user, is the
   capture [[id:B63B9375-A5C3-4262-AB3C-3EEA690F8DE1][Project a missing past fixing from the published curve]].
@@ -135,7 +135,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Log a gap the fill refuses | ore_export_service.cpp | Declined | ORE's own "Missing ... fixing" error names the index and the day for each failed trade. |
+| 2 | Fill count includes holiday weekdays | ore_export_service.cpp | Accepted | The warning now says "missing weekday fixing(s), holidays included". |
+| 3 | Reserve the added vector | fixing_fallback.cpp | Declined | A few dozen fills a run; no measured cost. |
+| 4 | Test the lag boundary, a single fixing, the window start | service_fixing_fallback_tests.cpp | Declined | Covered: 1 Dec fills 8 Dec and not 9 Dec from a single fixing; the March 2025 case is inside the lag but outside the year. |
+| 5 | Confirm the regeneration is clean | acme engine settings SQL | Checked | A second run of generate_report_data.py and generate_sql.py leaves no diff. |
+| 6 | Link the upstream ORE report | fixing_fallback.hpp | Declined for now | No issue exists yet; the task's Plan records the report, and the link is added when the ORE session files it. |
 
 * Result
 
